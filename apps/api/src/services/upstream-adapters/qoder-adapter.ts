@@ -174,11 +174,26 @@ function upstreamModelName(model: string): string {
 
 /** 桥请求体:只保留桥会消费的字段,采样参数透传(桥当前忽略,不伪造生效) */
 export function buildBridgeBody(req: NormalizedChatRequest): Record<string, unknown> {
+  // 桥的硬约束(2026-12-15 实测):「最后一条消息必须是 user」。
+  // OpenAI 形态的多轮工具对话里最后一条恒为 role:'tool'(工具回执),直接透传
+  // 必被桥 400 拒绝 —— 表现为产品里「第一轮工具调用成功、第二轮 400」。
+  // 这里把 tool 回执就地转成 user 文本(带 tool_call_id 标注),既守住桥的格式,
+  // 又让模型在正文面看到工具结果;若转换后末条仍非 user,再补一条续跑提示。
   const messages = Array.isArray(req.messages)
     ? req.messages
         .filter((m) => m && typeof m.role === 'string')
-        .map((m) => ({ role: m.role, content: m.content }))
+        .map((m) => {
+          if (m.role === 'tool') {
+            const id = (m as { tool_call_id?: string }).tool_call_id
+            const raw = typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? '')
+            return { role: 'user', content: `${id ? `【工具结果 ${id}】` : '【工具结果】'}\n${raw}` }
+          }
+          return { role: m.role, content: m.content }
+        })
     : []
+  if (messages.length > 0 && messages[messages.length - 1].role !== 'user') {
+    messages.push({ role: 'user', content: '请基于以上工具结果继续完成任务;若已完成,直接给出最终答复。' })
+  }
   // 文本工具桥(2026-12-12):qoder 桥的 options.tools 是 SDK 内置工具白名单,
   // 不收外部 schema(桥内固定 tools=[]),故把协议作为 system 消息注入正文面。
   const tools = Array.isArray(req.tools) ? req.tools : []

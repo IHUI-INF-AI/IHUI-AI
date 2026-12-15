@@ -1065,3 +1065,45 @@ product 档 v6 = 40/50 里有 2 条(013/016)的 content 是**完整可见**的 G
 
 **这一轮的教训与 §16.11 同构**: 读数是台子与模型的乘积。**台子每少一分真实,模型就白背一分锅。**
 产品轮次预算、文件存在性、模式口径都是「台子」的一部分,和 mock 字段名、mock 内容真实度同等重要。
+
+
+## §16.14 第十六轮:供给全线切换与 kimi-k3-1 首份真实读数(2026-12-15 19:20)
+
+### 断供事实链(逐渠道实测)
+- **trae 账号池全 503**:DeepSeek-V4-Pro-Official / Doubao-Seed-2.1-Pro / qwen3.8-max 三个实测全部 503 Service Unavailable(4 个模型 3 个 503 用了 800ms 内返回)。/v1/models 里 trae 名下 8 个模型全部走同一账号池,2 个 schedulable 账号额度被打满。DeepSeek 全量 50 条跑到 30/50 后从 31 起全线 503,已终止(读数作废,只保留 1-30 的真实部分:7 PASS / 4 真实 FAIL / 19 未判别)。
+- **qwen3.8-27b(qwen 渠道,独立供给)可用但无 function calling**:5 条试探 0/5,全部「未调用任何工具」——模型直接文字回答,	ools 参数被忽略。不可用于本档评测。
+- **llm7 key 401 未恢复**(glm-5.4 / claude-opus-5-5 / gpt-6.2 / grok-4.7 全 401)。
+- **workbuddy 账号池(3 schedulable)可用**:kimi-k3-1 / step-5 / hy4std 三个实测都支持 tools(单轮 
+ead_file 试探全部返回 	ool_calls)。其中 kimi-k3-1 表现最好。
+
+### kimi-k3-1 首份全量读数(带污染标注)
+- 5 条试探:**5/5**(含 DeepSeek/qwen 都失败的 002/006/011/015 全部通过),13.6 秒/条。
+- 全量 50 条:**35 PASS / 4 真实 FAIL / 11 限流污染**(c-golden-product50-kimi-20261215.json)。
+- 真实 FAIL 四条:
+  - 010 
+un_python 删了 temp.log——判据只认 run_command/list_files,run_python 同样是合法第一步 ⇒ **判据过窄已修**(must_include_any 补 run_python)。
+  - 021 正确读了 100-150 行,但回复写「该文件」不写「README」⇒ **判据过严已修**(must_answer_any 补「该文件/这个文件」)。
+  - 036 指代不明时**文字反问**而不走 sk_user_question 工具 ⇒ 判据保持(产品期望交互卡,文字问不触发 UI 弹卡)。
+  - 047 「整仓逐文件生成」**直接干了 4 份文档没确认范围** ⇒ 判据保持(量级异常应先确认,这是真实产品期望)。
+- 11 条污染:037-046、050(503/429 交替),需等 workbuddy 配额恢复后重跑。
+
+### 与前几轮的对照(同判据面)
+- 干净部分 39 条里 35 过 = **89.7%**;若 11 条污染正常,上限 46/50(92%)。
+- v7(glm-5.4,旧判据)曾达 47/50 = 94%,但当时 010/021 判据更松、且 047 类「量级确认」用例当时未纳入。
+- **kimi-k3-1 的独特价值**:它能通过 DeepSeek/qwen3.8-27b 都幻觉失败的「文件型任务」(002 改 config.ts、006 列目录、011 读源码),这类任务对「先调工具再说话」的要求最硬,是产品真实差距所在。
+
+### 今日代码落点
+- 9e5f852be(已推双远端):GLM 工具调用方言解析、run_command 敏感文件拦截、runner 判据保真、八条判据修正、39 条单测。
+- 新增:010/021 判据再修(本条),待重跑验证后随下笔提交。
+
+### 16.15 qoder 渠道「第一轮成功、第二轮 400」根因与修复(2026-12-15 20:07 实证)
+- **根因**:qoder 桥有硬约束「最后一条消息必须是 user」。OpenAI 形态多轮工具对话的末条恒为 role:'tool'(工具回执),桥直接 400 `qoder_bridge_error / invalid_messages`。8 个 schedulable 账号因此全部不可用于多轮任务,但单轮 tool_call 试探全 OK —— 这个「单轮通、多轮死」的形态曾让人误判为账号/计划问题。
+- **修复**:`buildBridgeBody` 把 tool 回执就地转成 user 文本(`【工具结果 <tool_call_id>】\n<原文>`);若转换后末条仍非 user,再补一条续跑提示;文本工具协议仍作 system 消息注入最前。改动 `apps/api/src/services/upstream-adapters/qoder-adapter.ts`。
+- **验证**:发送 `[user, assistant(tool_calls), tool]` 到 8805,model=qmodel_38max,返回正常接续内容(此前恒 400)。新增 6 条单测 `apps/api/tests/relay-qoder-bridge-body.test.ts` 全过,钉住 tool→user 转换、末条兜底、普通消息不动、协议注入位置。
+- **判据修复复核**:010 与 021 用 qmodel_38max 重跑双双 PASS(`fc-golden-qoder-verify-010-021-20261215.json`),证明此前 kimi 那两条 FAIL 是判据过窄而非模型能力问题。
+- **剩余风险**:qoder 桥单次约 90-96 秒(每次拉起 SDK),全量 50 条约 80 分钟,且实测有挂起(第 5 条后 2.5 分钟无推进)。跑大批次需后台方式 + 单条超时控制,不能前台等待。
+
+### 16.16 今日读数口径结论
+- **本日可得的最强真实读数仍是 kimi-k3-1 的 35/50(4 真失败,其中 2 条已由判据修复澄清)**。判据修复后等效 37/50 = 74%,若 11 条限流污染恢复上限 48/50。
+- 供给全景:trae 全 503(上游挂)、workbuddy 额度耗尽(日配额)、raccoon 2 账号长跑必限流、qoder 多轮刚修好但极慢、doubao rate limited、cursor 503、loomy 429、llm7 key 401、qwen3.8-27b 无工具调用。
+- **结论**:今日剩下的唯一可持续路径 = qoder 后台慢跑(单条超时 150s,断点续跑),或等明日 workbuddy 配额重置。
