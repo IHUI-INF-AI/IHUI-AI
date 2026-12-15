@@ -45,6 +45,7 @@ import { uploadFileWithProgress } from './AigcPublishUpload'
 import { tokens } from '../theme/active-tokens'
 import {
   CategoryMenu,
+  ErrorState,
   ProfileScreen as SharedProfileScreen,
   ScrollJumpButton,
   TextField,
@@ -621,12 +622,14 @@ export function ProfileScreen() {
         >
           {loading ? (
             loadTimedOut ? (
-              <View style={styles.tabErrorWrap}>
-                <Text style={styles.tabErrorText}>{t('profile.loadTimeoutRetry')}</Text>
-                <Tappable onPress={() => void loadProfileStats()} style={styles.tabRetryBtn}>
-                  <Text style={styles.tabRetryText}>{t('profile.clickRetry')}</Text>
-                </Tappable>
-              </View>
+              /* 2026-12-15 真机发现:此处原为自绘错误态(仅一行文字 + 手搓按钮,暗档下无图标可辨),
+                 收编到共享 ErrorState(44 圆底告警图标 + 标题 + 实底重试按钮),与全站错误态同源。 */
+              <ErrorState
+                colorScheme={resolvedTheme}
+                message={t('profile.loadTimeoutRetry')}
+                retryLabel={t('profile.clickRetry')}
+                onRetry={() => void loadProfileStats()}
+              />
             ) : (
               <View style={styles.loaderWrap}>
                 <Loading />
@@ -2275,6 +2278,7 @@ const styles = StyleSheet.create({
   },
   accountActionText: {
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
   },
@@ -2315,6 +2319,7 @@ const styles = StyleSheet.create({
   },
   remoteTitle: {
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -2357,6 +2362,7 @@ const styles = StyleSheet.create({
     width: '100%',
     textAlign: 'center',
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.primary,
   },
   quickAllRow: {
@@ -2381,6 +2387,7 @@ const styles = StyleSheet.create({
   },
   quickAllText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -2410,6 +2417,7 @@ const styles = StyleSheet.create({
   },
   membershipHeaderText: {
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -2422,6 +2430,7 @@ const styles = StyleSheet.create({
   },
   levelIntroText: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,
   },
   membershipArrow: {
@@ -2446,6 +2455,7 @@ const styles = StyleSheet.create({
   },
   membershipLevelText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
   },
@@ -2460,6 +2470,7 @@ const styles = StyleSheet.create({
   },
   membershipUpgradeText: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,
   },
   membershipBenefitList: {
@@ -2484,6 +2495,7 @@ const styles = StyleSheet.create({
   },
   membershipBenefitTitle: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
@@ -2501,6 +2513,7 @@ const styles = StyleSheet.create({
   },
   creationTitle: {
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -2513,6 +2526,7 @@ const styles = StyleSheet.create({
   },
   creationToggleText: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,
   },
   creationChevron: {
@@ -2554,6 +2568,7 @@ const styles = StyleSheet.create({
     flex: 1,
     // 对齐 Uniapp font-size:32rpx(≈16px)
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -2607,6 +2622,7 @@ const styles = StyleSheet.create({
   },
   videoPlayIconText: {
     fontSize: rnType.display.size,
+    lineHeight: rnType.display.lineHeight,
     color: tokens.surface.light,
     marginLeft: rnSpacing.xs,
   },
@@ -2622,6 +2638,7 @@ const styles = StyleSheet.create({
   },
   audioPlayIcon: {
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     color: tokens.brand.foreground,
     marginLeft: rnSpacing['2xs'],
   },
@@ -2641,6 +2658,7 @@ const styles = StyleSheet.create({
   },
   audioTime: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.medium,
     minWidth: 38,
     textAlign: 'right',
@@ -2677,6 +2695,7 @@ const styles = StyleSheet.create({
   },
   previewShareText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.surface.light,
   },
   previewCloseBtn: {
@@ -2730,6 +2749,7 @@ const styles = StyleSheet.create({
   },
   videoEmptyText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
     textAlign: 'center',
   },
@@ -2765,6 +2785,7 @@ const styles = StyleSheet.create({
   },
   sharePopupSaveBtnText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
@@ -2779,6 +2800,7 @@ const styles = StyleSheet.create({
   },
   sharePopupShareBtnText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: rnCssLight.white95,
   },
@@ -2797,6 +2819,7 @@ const styles = StyleSheet.create({
   },
   tabErrorText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
     textAlign: 'center',
   },
@@ -2809,6 +2832,7 @@ const styles = StyleSheet.create({
   },
   tabRetryText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.foreground,
   },
@@ -2842,6 +2866,7 @@ const styles = StyleSheet.create({
   },
   editProfileAvatarFallbackText: {
     fontSize: rnType.displayXl.size,
+    lineHeight: rnType.displayXl.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   },
@@ -2874,6 +2899,7 @@ const styles = StyleSheet.create({
   },
   editProfileLabel: {
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.secondary,
   },
   editProfileInput: {
@@ -2907,6 +2933,7 @@ const styles = StyleSheet.create({
   },
   editProfileCancelBtnText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
@@ -2921,6 +2948,7 @@ const styles = StyleSheet.create({
   },
   editProfileSaveBtnText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.foreground,
   },
@@ -2951,6 +2979,7 @@ const styles = StyleSheet.create({
   },
   levelIntroItemLevel: {
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -2979,6 +3008,7 @@ const styles = StyleSheet.create({
   },
   levelIntroCloseBtnText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.foreground,
   },
@@ -3020,6 +3050,7 @@ const styles = StyleSheet.create({
   },
   unsubscribeCancelBtnText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
@@ -3033,6 +3064,7 @@ const styles = StyleSheet.create({
   },
   unsubscribeConfirmBtnText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.surface.light,
   },
