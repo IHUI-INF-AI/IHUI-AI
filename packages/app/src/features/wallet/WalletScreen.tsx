@@ -9,18 +9,12 @@ import { resolveWalletFlowMeta } from '@ihui/shared/utils/wallet-flow-meta'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { TextField } from '../../components/TextField'
 
-import {
-  Input,
-  cardSurfaceRaised,
-  Button,
-  Loading,
-  Tappable,
-  Refreshable,
-} from '@ihui/ui-native'
+import { cardSurfaceRaised, Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /** 钱包/Props 类型 re-export(单一来源 @ihui/types) */
 export type { WalletBalance, WalletOverview, WalletScreenProps }
 
@@ -152,8 +146,8 @@ export function WalletScreen({
               <Text style={styles.convertRule}>{t('wallet.convertRule')}</Text>
             </View>
             <View style={styles.convertRow}>
-              <Input
-                plain
+              <TextField
+                colorScheme={colorScheme}
                 style={styles.convertInput}
                 value={convert.amount}
                 onChangeText={convert.onAmountChange}
@@ -174,9 +168,7 @@ export function WalletScreen({
               </Button>
             </View>
             <Text style={styles.convertHint}>{t('wallet.convertMinHint')}</Text>
-            {convert.message ? (
-              <Text style={styles.convertMessage}>{convert.message}</Text>
-            ) : null}
+            {convert.message ? <Text style={styles.convertMessage}>{convert.message}</Text> : null}
           </View>
         ) : null}
 
@@ -383,10 +375,10 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 44,
       borderWidth: 1,
       borderColor: tk.stroke.default,
-      borderRadius: 8,
+      borderRadius: rnRadius.lg,
       paddingHorizontal: rnSpacing.sm,
       color: tk.text.primary,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.inputBg,
       fontSize: rnType.body.size,
     },
     convertBtnText: {
