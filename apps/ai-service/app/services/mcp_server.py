@@ -17497,6 +17497,9 @@ _TOOLS: list[MCPTool] = [
             "列出已调度的定时任务(schedule_task 创建的任务)。"
             "数据源 = task_scheduler(Redis 持久化,Redis 不可用降级内存,未配置 redis_url 时 stub 返回空)。"
             "conversation_id 可选,按任务记录里的该字段精确过滤。"
+            "不要用:新建/修改/取消定时任务。用户说「每天/到点提醒我/帮我自动做XX」是要**新建**,"
+            "周期任务走 schedule_task,按人归属的提醒与派活走 master_schedule(有归属、可取消、绑了 IM 会推送);"
+            "本工具只负责查看已有任务。"
             "admin 专属工具:任务记录无归属字段,与 schedule_task 同档。"
         ),
         input_schema={

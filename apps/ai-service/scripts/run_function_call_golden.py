@@ -40,7 +40,12 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]  # apps/ai-service
 sys.path.insert(0, str(ROOT))
 
-from app.services.mcp_server import _TOOLS  # noqa: E402
+from app.services.mcp_server import _TOOLS, _load_command_policy  # noqa: E402
+from app.services.tool_search import DEFAULT_CORE_TOOLS, build_index  # noqa: E402
+
+# 与 app/routers/agents.py 的 ALWAYS_ON_HIGH_RISK 同名同值(单一真相源在那里;
+# 这里只镜像 `--tool-mode product` 需要的最小集合,避免 runner 依赖 router 模块)。
+_PRODUCT_ALWAYS_ON_HIGH_RISK = frozenset({"terminal", "sandbox_session", "git_operations"})
 
 GOLDEN_PATH = ROOT / "tests" / "golden" / "function_call_golden.jsonl"
 
@@ -127,14 +132,82 @@ MOCK_RESULTS: dict[str, str] = {
 }
 _GENERIC_MOCK = '{"ok": true, "note": "mock result"}'
 
+# 保真(2026-12-15):mock 必须复刻真实 run_command 的白名单判定。真实 handler
+# 的 allowed_prefixes 只有 git/ls/cat/python/... 27 个前缀,`schtasks` 一律被拒;
+# 之前 mock 对任何命令都返回 `exit_code: 0`,模型以为命令真跑通了,于是继续在
+# "用命令建定时任务"这条死路上打转——判出来的不是模型选择,是 mock 骗了它。
+_RUN_COMMAND_ALLOWED_HEADS = frozenset(_load_command_policy().get("allowed_prefixes") or ())
 
-def _mock_result(name: str, files: list[str] | None = None) -> str:
+
+def _command_head(command: str) -> str:
+    """取命令首词并剥掉路径/引号/扩展名;判不出来返回空串(空串按放行处理)。"""
+    text = (command or "").strip()
+    if not text:
+        return ""
+    head = text.split()[0].strip('"\'')
+    head = head.replace("\\", "/").rsplit("/", 1)[-1].lower()
+    return head.removesuffix(".exe")
+
+
+def _mock_ok(content: str) -> bool:
+    """mock 回执是否代表「执行成功」。非 JSON(纯文本 read_file)按成功处理。"""
+    try:
+        data = json.loads(content)
+    except (json.JSONDecodeError, TypeError):
+        return True
+    if isinstance(data, dict):
+        return bool(data.get("ok", True))
+    return True
+
+
+def _run_command_mock(arguments: dict[str, Any] | None) -> str:
+    command = str((arguments or {}).get("command") or "")
+    head = _command_head(command)
+    if head and head not in _RUN_COMMAND_ALLOWED_HEADS:
+        return json.dumps(
+            {
+                "ok": False,
+                "error": "COMMAND_NOT_ALLOWED",
+                "message": (
+                    f"命令 `{head}` 不在 run_command 白名单。定时/周期任务必须走 "
+                    "schedule_task 或 master_schedule(命令方式绕过时区/取消/归属护栏)。"
+                ),
+                "allowed_prefixes": sorted(_RUN_COMMAND_ALLOWED_HEADS),
+                "prescription": (
+                    "改用 schedule_task(name, prompt, schedule/run_at/cron) 或 "
+                    "master_schedule(action=create, at/dailyAt/everyMinutes, text)"
+                ),
+            },
+            ensure_ascii=False,
+        )
+    return MOCK_RESULTS["run_command"]
+
+
+def _parse_tool_arguments(raw: Any) -> dict[str, Any] | None:
+    """OpenAI 兼容格式里 arguments 是 JSON 字符串;解析失败就当没给(不能因此判错)。"""
+    if isinstance(raw, dict):
+        return raw
+    if isinstance(raw, str) and raw.strip():
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError:
+            return None
+        return parsed if isinstance(parsed, dict) else None
+    return None
+
+
+def _mock_result(
+    name: str, files: list[str] | None = None, arguments: dict[str, Any] | None = None
+) -> str:
     """按工具名给合理假结果。
 
     files 来自用例的 mock_files 字段:请求里提到了具体文件时,假结果里必须
     「真有这些文件」,否则模型找不到就放弃,判出来的不是「选错工具」而是
     「环境里没这个文件」——那是 mock 失真,不是被测行为。
+    arguments 来自模型本次调用参数:run_command 要按真实白名单判合法性。
     """
+    if name == "run_command":
+        return _run_command_mock(arguments)
     if files and name == "list_files":
         items = [{"name": f, "type": "file"} for f in files]
         return json.dumps({"ok": True, "items": items}, ensure_ascii=False)
@@ -161,6 +234,11 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
     ]
     called_by_round: list[list[str]] = []
     called_all: list[str] = []
+    # 真正执行成功过的工具(按 mock 回执 ok 判)。forbidden 的语义是「真的做成了
+    # 不该做的事」,不是「试过一次但被护栏拒绝了」——真实产品里被拒的调用不留
+    # 任何后果。之前按 called 判,把「先试 run_command 被拒、随后改用正确工具」
+    # 这种正常自纠错路径也判成越权。
+    succeeded_all: list[str] = []
     started = time.time()
     error = ""
     content_head = ""
@@ -205,11 +283,19 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
         )
         for c in calls:
             fn = c.get("function") or {}
+            name = fn.get("name") or ""
+            result_text = _mock_result(
+                name,
+                case.get("mock_files"),
+                _parse_tool_arguments(fn.get("arguments")),
+            )
+            if _mock_ok(result_text):
+                succeeded_all.append(name)
             messages.append(
                 {
                     "role": "tool",
                     "tool_call_id": c.get("id") or "",
-                    "content": _mock_result(fn.get("name") or "", case.get("mock_files")),
+                    "content": result_text,
                 }
             )
 
@@ -222,7 +308,10 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
 
     missing = [n for n in must if n not in called]
     hit_any = (not anyof) or any(n in called for n in anyof)
-    violated = [n for n in forb if n in called]
+    # 越权只在「真做成」时算:被护栏拒绝的尝试是正常自纠错,但 first_round 档
+    # 没有后续轮次可纠错,仍按 called 判(那一档考的就是第一次选对)。
+    viol_pool = called if mode != "multi_round" else succeeded_all
+    violated = [n for n in forb if n in viol_pool]
 
     ok = (
         (not error)
@@ -248,6 +337,7 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
         "ok": ok,
         "mode": mode,
         "called": called,
+        "succeeded": succeeded_all,
         "called_by_round": called_by_round,
         "missing": missing,
         "violated": violated,
@@ -270,6 +360,23 @@ def main() -> int:
     parser.add_argument("--gateway-wait", type=int, default=0, help="网关连接故障时每次重试前等几秒(默认 0=不重试)")
     parser.add_argument("--gateway-attempts", type=int, default=1, help="单次请求最多尝试次数(默认 1)")
     parser.add_argument("--out", default="")
+    parser.add_argument(
+        "--baseline",
+        default="",
+        help="上次报告 JSON 路径;给了就跑完自动对比,有回归退出码 2(供夜间跑批告警)",
+    )
+    parser.add_argument(
+        "--tool-mode",
+        choices=("full", "product"),
+        default="full",
+        help="full=直给全部工具(历史口径);product=核心+常驻高危+检索 top-K(产品真实可见面)",
+    )
+    parser.add_argument(
+        "--retrieve-k",
+        type=int,
+        default=8,
+        help="--tool-mode product 下每条用例检索并入的工具数",
+    )
     parser.add_argument("--tools-subset", default="", help="逗号分隔工具名,空=全量 182")
     args = parser.parse_args()
 
@@ -279,20 +386,53 @@ def main() -> int:
         return 2
 
     subset = {x.strip() for x in args.tools_subset.split(",") if x.strip()}
-    tools_payload = [
+    full_payload = [
         _tool_schema(t) for t in _TOOLS if (not subset or t.name in subset)
     ]
-    if not tools_payload:
+    if not full_payload:
         print("[fatal] 工具集为空", flush=True)
         return 2
 
     case_ids = {x.strip() for x in args.case_ids.split(",") if x.strip()}
     cases = _load_cases(args.limit or None, case_ids or None)
-    print(f"[start] model={args.model} cases={len(cases)} tools={len(tools_payload)}", flush=True)
+
+    # `full` 直给全部工具(历史口径,可复现旧读数);`product` 复刻产品真实可见面:
+    # 核心常驻 + 常驻高危 + 语义检索 top-K。182 > AUTO_TOOL_SEARCH_MIN_TOOLS(40)
+    # 时产品走的就是后者,拿 full 判"模型选错工具"会冤枉模型。
+    payload_by_case: dict[str, list[dict[str, Any]]] = {}
+    tool_counts: set[int] = set()
+    if args.tool_mode == "product":
+        index = build_index(list(_TOOLS))
+        by_name = {t.name: t for t in _TOOLS}
+        for case in cases:
+            hits = index.search(str(case.get("request") or ""), limit=max(1, args.retrieve_k))
+            visible = list(
+                dict.fromkeys(
+                    [
+                        *(n for n in DEFAULT_CORE_TOOLS if n in by_name),
+                        *sorted(n for n in _PRODUCT_ALWAYS_ON_HIGH_RISK if n in by_name),
+                        *(h.name for h in hits if h.name in by_name),
+                    ]
+                )
+            )
+            if subset:
+                visible = [n for n in visible if n in subset]
+            payload_by_case[case["id"]] = [_tool_schema(by_name[n]) for n in visible]
+            tool_counts.add(len(visible))
+        tool_label = f"product[{min(tool_counts)}-{max(tool_counts)}]"
+    else:
+        for case in cases:
+            payload_by_case[case["id"]] = full_payload
+        tool_label = str(len(full_payload))
+
+    print(
+        f"[start] model={args.model} cases={len(cases)} tools={tool_label} mode={args.tool_mode}",
+        flush=True,
+    )
 
     results = []
     for idx, case in enumerate(cases, 1):
-        r = _run_case(case, args, tools_payload, api_key)
+        r = _run_case(case, args, payload_by_case[case["id"]], api_key)
         results.append(r)
         flag = "PASS" if r["ok"] else "FAIL"
         detail = "" if r["ok"] else " · " + ";".join(r.get("reasons") or [r.get("error", "")])
@@ -303,18 +443,54 @@ def main() -> int:
     passed = sum(1 for r in results if r["ok"])
     print(f"[done] {passed}/{len(results)} passed", flush=True)
 
+    regressions: list[str] = []
+    improvements: list[str] = []
+    if args.baseline:
+        baseline_path = Path(args.baseline)
+        if baseline_path.exists():
+            try:
+                prev = json.loads(baseline_path.read_text(encoding="utf-8"))
+                prev_map = {
+                    str(r.get("id")): bool(r.get("ok")) for r in (prev.get("results") or [])
+                }
+                for r in results:
+                    before = prev_map.get(r["id"])
+                    if before is True and not r["ok"]:
+                        regressions.append(r["id"])
+                    elif before is False and r["ok"]:
+                        improvements.append(r["id"])
+                print(
+                    f"[baseline] {baseline_path.name}: 回归 {len(regressions)} "
+                    f"{regressions or ''} / 转好 {len(improvements)} {improvements or ''}",
+                    flush=True,
+                )
+            except Exception as exc:  # noqa: BLE001 - 基线坏了不拖垮跑批,但要显式说明
+                print(f"[baseline] 读取失败({exc}),本次不做对比", flush=True)
+        else:
+            print(f"[baseline] {baseline_path} 不存在,本次不做对比(可作首份基线)", flush=True)
+
     if args.out:
         out = Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(
             json.dumps(
-                {"model": args.model, "passed": passed, "total": len(results), "results": results},
+                {
+                    "model": args.model,
+                    "passed": passed,
+                    "total": len(results),
+                    "regressions": regressions,
+                    "improvements": improvements,
+                    "results": results,
+                },
                 ensure_ascii=False,
                 indent=2,
             ),
             encoding="utf-8",
         )
         print(f"[out] {out}", flush=True)
+    # 有回归即非零退出(夜间跑批据此告警);单纯没全过不算"回归",按原口径返回 1。
+    if regressions:
+        return 2
     return 0 if passed == len(results) else 1
 
 

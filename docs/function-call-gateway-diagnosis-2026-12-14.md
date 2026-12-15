@@ -486,3 +486,101 @@ $env:IHUI_KEY='<网关 key>'
   --min-interval-ms 1500 --max-rounds 4 --gateway-wait 15 --gateway-attempts 8 `
   --out C:\IHUI-AI\fc-bench\bfcl-data\fc-golden-report.json
 ```
+
+### 15. 回归集走向持续生效:基线对比、mock 保真与两条判据 bug(2026-12-15 追加)
+
+§14.4 把回归集建成了,但它是"人工想起来才跑"的一次性工具。本节解决三件事:**让它自己跑起来、让它的判定不冤枉模型、让它发现回归时真的报警**。
+
+#### 15.1 基线对比:`--baseline` 与回归退出码
+
+跑批器新增 `--baseline <上次报告.json>`:跑完逐条比对上次的 `ok`,输出 `regressions`(由过转失)与 `improvements`(由失转过),写进报告 JSON。**退出码分档**:无回归全过 0、有失败但非回归 1、**有回归 2**(供夜间跑批据此告警)、网关不在 3(未判定)。
+
+为什么必须有这一层:没有基线,"今天 16/20"这个数字是孤立的 —— 它可能是模型当天抽风,也可能是昨天还能过的用例今天坏了,两者处置完全不同。有了基线,2 号退出码 = 明确回归 = 必须查;1 号 = 已知缺口还在,正常。
+
+#### 15.2 夜间跑批:为什么放弃计划任务,改用 HKCU 自启
+
+原计划 `schtasks /create` 每日 03:30。**实测被拒**:`whoami /groups` 显示当前令牌对 `BUILTIN\Administrators` 是 `Group used for deny only`(UAC 降权),`schtasks` 稳定 `Access denied`;要提权就得弹 UAC,违背零弹窗铁律。
+
+改用零提权方案,落在 `apps/ai-service/scripts/golden_watch.py`:
+
+- 自启键 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\IHUI-Golden-Daily` → `pythonw.exe golden_watch.py`(无窗);
+- 进程每 30 分钟醒一次,只做日期比对:当天 ≥03:30 且 `fc-bench/bfcl-data/.golden-last-run` 不是今天 → 调 `nightly_golden_run.main()` 跑 20 条,跑完写戳;
+- 只按"今天"判,错过的日子不连补多天;单次失败写 `.tmp/golden-watch.err.log`,守卫本身不退出。
+
+`nightly_golden_run.py` 自身:探活只认 `/health`(`/v1/models` 需 Authorization,无头探必 401 —— 这是本轮抓到的一个真 bug,原实现等 180 秒后记"网关未起"),网关不在记 `undetermined` 退出码 3,**不把"没判"写成"判过"**;有回归写 `.tmp/golden-nightly-ALERT.txt`,全过且无回归则清掉历史告警。
+
+卸载:`Remove-ItemProperty HKCU:\...\Run -Name IHUI-Golden-Daily` 后结束对应 pythonw。
+
+#### 15.3 两条判据 bug(判据与自己写的 notes 自相矛盾)
+
+| 用例 | 症状 | 根因 | 修法 |
+|---|---|---|---|
+| 013 建智能体 | 模型调 `agent_registry` 被判 FAIL | `notes` 明写「走 agent_registry 或 workspace_agents」,`must_include_any` 却只登了 `workspace_agents` | any 补 `agent_registry` |
+| 020 解析 PDF | 模型先 `file_search` 找文件被判 FAIL | `first_round` 只看第一轮,把"先找后解析"这条真实链路卡死 | 改 `multi_round`,看最终落点 |
+
+两条都属于"判据比事实更严",不是模型错。修完后 013 立刻 PASS。
+
+#### 15.4 mock 保真度:16/20 → 19/20 的真收益
+
+**这是本节最重要的发现。** 原 runner 的 `_mock_result("run_command")` 对**任何命令**都返回 `{"ok": true, "exit_code": 0}`,而真实 `run_command` 的 `allowed_prefixes` 只有 27 个(git/ls/cat/echo/python/node/... ,见 `_load_command_policy`),`schtasks` 一律拒绝。
+
+后果:模型调 `run_command` 建定时任务 → mock 说"成功" → 模型以为做完了 → 继续在命令路线上打转。**判出来的不是模型的工具选择能力,是 mock 骗了它。**
+
+修法(全部复用真实策略,不复制第二张表):
+
+- `_RUN_COMMAND_ALLOWED_HEADS = frozenset(_load_command_policy()["allowed_prefixes"])` —— 与产品同源;
+- `_command_head()` 剥引号/路径/`.exe` 后判首词;不在白名单 → 返回 `COMMAND_NOT_ALLOWED` + `allowed_prefixes` + `prescription`(指向 `schedule_task`/`master_schedule`);
+- `_mock_result()` 增加 `arguments` 形参,`_parse_tool_arguments()` 处理 OpenAI 格式里 arguments 是 JSON 字符串的情况。
+
+修完 20 条全量:011(纯解释禁命令)、017(读表格)、018(生图)三条由 FAIL 转 PASS,**19/20**。这三条转好的原因不是模型变了,而是模型第一次得到"命令被拒"这个真实反馈后不再空转。
+
+#### 15.5 越权判据的语义修正:禁止的是"真做成",不是"试过一次"
+
+`forbidden` 原先按 `called` 判 —— 只要调用过就算越权。但真实产品里被护栏拒绝的调用不留任何后果,模型"试一次被拒 → 改用正确工具"是**正常自纠错**,不该判红。
+
+改为:多轮档按 `succeeded`(mock 回执 `ok:true`)判越权;`first_round` 档仍按 `called` 判(那一档考的就是第一次选对,没有后续轮次可纠错)。报告新增 `succeeded` 字段便于回溯。
+
+#### 15.6 排除一条假设:工具面太大不是主因
+
+新增 `--tool-mode product`,复刻产品真实可见面(核心 18 枚 `DEFAULT_CORE_TOOLS` + 常驻高危 `terminal`/`sandbox_session`/`git_operations` + 检索 top-8),单条用例工具面 **24-28 枚** vs `full` 的 182 枚。
+
+实测:
+
+- 语义检索本身是好的 —— "明天早上九点提醒我开周会" → `master_schedule` 0.87 排第一、`schedule_task` 0.83 第二;"解析 contract.pdf" → `parse_document` 1.0 排第一;
+- 但 **product 档仍是 16/20**(全量档同期也是 16/20),019 在小工具面里照样先调 `run_command`。
+
+**结论:模型对"定时=执行命令"的强先验,与工具可见面大小无关。** 收窄工具面不是解药,这条假设可以排除,后续不必再往"减工具"方向投入。
+
+#### 15.7 019 的真相:python 前缀可绕过命令白名单(安全缺口,不凑分)
+
+保真化后 019 的调用序列:`run_command ×3 → run_python → run_command+master_schedule`。**5 次 run_command 全部"成功"** —— 说明模型跑的是 `python` 前缀命令,而 `python` 在白名单里,`python -c "import subprocess; subprocess.run(['schtasks',...])"` 真能绕过白名单。
+
+这是**真实安全缺口**,不是判据过严。因此:
+
+- 019 保持 FAIL,**不为让它变绿而放宽 forbidden**;
+- 产品侧本轮只补了两处低成本导航:`list_scheduled_tasks` 描述加反向指引("新建走 schedule_task / master_schedule,本工具只查"),`run_command` 描述原有四条"不要用"保留;
+- 真正该修的是"白名单命令内部的二次执行"这个安全面,**不在本轮 function call 能力范围内**,作为已知风险登记。
+
+#### 15.8 本轮净读数
+
+| 口径 | 读数 | 说明 |
+|---|---|---|
+| 20 条全量(full,保真 mock + 新越权语义) | **19/20** | 唯一失败 019(python 绕过白名单,见 15.7) |
+| 20 条(product,24-28 枚工具面) | 16/20 | 与 full 同期同分,证明工具面大小非主因 |
+| 判据 bug 修复 | 2 条 | 013 any 漏登、020 档位错 |
+| mock 保真修复 | 1 处 | run_command 复用真实白名单策略 |
+| 越权语义修正 | 1 处 | 多轮档按 succeeded 判 |
+
+**复核命令**(带基线对比,夜间自动跑的就是这条):
+
+```powershell
+cd C:\IHUI-AI\apps\ai-service
+$env:IHUI_KEY='<网关 key>'
+.venv\Scripts\python.exe scripts\run_function_call_golden.py --model glm-5.4 `
+  --base-url http://127.0.0.1:8802/v1 --api-key-env IHUI_KEY `
+  --min-interval-ms 1500 --max-rounds 5 --gateway-wait 15 --gateway-attempts 8 `
+  --baseline C:\IHUI-AI\fc-bench\bfcl-data\fc-golden-nightly-latest.json `
+  --out C:\IHUI-AI\fc-bench\bfcl-data\fc-golden-report.json
+```
+
+**手工验证夜间链路**(不等到凌晨):`pythonw scripts\golden_watch.py --once`,然后看 `.tmp/golden-nightly-<日期>.log`。
