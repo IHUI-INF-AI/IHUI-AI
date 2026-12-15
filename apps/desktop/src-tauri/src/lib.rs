@@ -7133,6 +7133,17 @@ pub fn run() {
                     // 逐帧唤醒合成器，实测单核 20%+。样式由桌面端兜底注入，绕开 CDN
                     // 对同名 CSS chunk 的一年 immutable 缓存，页面更新后立即生效。
                     let _ = wv.eval(CALM_MARKETING_CSS_JS);
+                    // 2026-12-15(李总实报·崩溃页,CDP 实证):
+                    // 站点 Service Worker 把 12-13 那版核心/静态资源(ihui-core-c34-20261213-1655)
+                    // 一直端给 WebView,而线上 HTML 已经换成新 chunk 名 ⇒ 新旧错配 ⇒
+                    // 客户端在 hydration 抛错被站点 global-error 接住("应用发生严重错误")。
+                    // 实测:只 reload 无效(SW 仍吐旧缓存);注销 SW + 清 caches + 硬刷新即恢复。
+                    // 自愈一次:渲染完成 6s 仍在错误边界 ⇒ 注销 SW/清 caches 后无 hash 重载。
+                    // sessionStorage 打标防循环;正常页面零副作用。
+                    log::info!("[selfheal] 注入首屏自愈脚本 label={label}");
+                    let _ = wv.eval(
+                        r#"(function(){try{var K='ihui-selfheal-sw-2';var n=0;console.log('[ihui] selfheal armed '+Date.now());var iv=setInterval(function(){try{n++;var t=(document.body&&document.body.innerText)||'';if(t.indexOf('\u5e94\u7528\u53d1\u751f\u4e25\u91cd\u9519\u8bef')<0){if(n>=10){clearInterval(iv);console.log('[ihui] selfheal idle, no error boundary')}return}clearInterval(iv);var c=parseInt(sessionStorage.getItem(K)||'0',10);if(c>=2)return;sessionStorage.setItem(K,String(c+1));console.warn('[ihui] 首帧落进错误边界,清 SW 缓存后带缓存绕过参数重载 count='+(c+1));var go=function(){location.replace(location.origin+'/?_ihui_r='+Date.now())};try{var p=(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)?navigator.serviceWorker.getRegistrations():Promise.resolve([]);p.then(function(rs){return Promise.all((rs||[]).map(function(r){return r.unregister()}))}).then(function(){return (window.caches&&caches.keys)?caches.keys():[]}).then(function(ks){return Promise.all((ks||[]).map(function(k){return caches.delete(k)}))}).then(go).catch(go)}catch(e){go()}}catch(e){}},1200)}catch(e){}})();"#,
+                    );
                 }
                 if label == "main" || label == "admin" {
                     // 2026-10-18 立 / 2026-10-26 改判序:深浅以**网页上报**为准(前端切主题会
@@ -8247,6 +8258,40 @@ pub fn run() {
             // 深链闸门在窗口未就绪时转队列,页面起来后会取回,不会静默吞掉。
             if let Some(file) = file_open_arg(&launch_args) {
                 dispatch_file_open(app.handle(), &file);
+            }
+            // 2026-12-15(李总实报):冷启动主窗偶发落站点 global-error(CDP 实证:首帧
+            // 远程页 IPC fetch 被站点 CSP 拦 → hydration 抛错 → 错误边界)。页面内自愈
+            // eval 依赖 on_page_load 时序,兜底再加一层**原生侧**判据:窗口标题(原生
+            // 属性,不经页面 JS)连续 6 次(每 3s)都拿不到站点名 ⇒ 判定首帧没起来,
+            // 带缓存绕过参数重载一次。标题正常则全程零副作用。
+            if let Some(w) = app.get_webview_window("main") {
+                let probe = w.clone();
+                tauri::async_runtime::spawn(async move {
+                    for i in 0..4 {
+                        tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+                        let title = probe.title().unwrap_or_default();
+                        if title.contains("智汇") || title.contains("IHUI") {
+                            log::info!("[selfheal] 原生兜底:标题正常(title={title} 第{}轮)⇒ 不重载", i + 1);
+                            return;
+                        }
+                    }
+                    let cur = probe.url().ok();
+                    let target = match cur {
+                        Some(u) => {
+                            let base = format!("{}://{}{}", u.scheme(), u.host_str().unwrap_or("www.aizhs.top"), u.path());
+                            format!("{base}?_ihui_r={}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0))
+                        }
+                        None => String::new(),
+                    };
+                    if target.is_empty() {
+                        log::warn!("[selfheal] 原生兜底:拿不到主窗 URL,放弃重载");
+                        return;
+                    }
+                    log::warn!("[selfheal] 原生兜底:12s 内标题始终异常 ⇒ 带缓存绕过参数重载 {target}");
+                    if let Ok(url) = tauri::Url::parse(&target) {
+                        let _ = probe.navigate(url);
+                    }
+                });
             }
             let _ = app;
             Ok(())
