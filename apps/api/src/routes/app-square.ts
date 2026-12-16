@@ -17,6 +17,7 @@ import {
 } from '@ihui/database'
 import { db } from '../db/index.js'
 import { checkAuthOrInternalService } from '../plugins/auth.js'
+import { resolveVerifiedTenantIdForUser } from '../plugins/tenant.js'
 import { currentUser, notifyUsers } from '../services/gen-app-helpers.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
@@ -67,7 +68,7 @@ export async function appSquareRoutes(server: FastifyInstance) {
     { schema: buildSchema({ tags: ['应用广场'], summary: '应用广场列表' }) },
     async (request, reply) => {
       const user = currentUser(request)
-      const tenantId = request.tenantId ?? null
+      const tenantId = request.tenantId ?? (await resolveVerifiedTenantIdForUser(user.userId))
       if (!tenantId) return reply.status(401).send(error(401, '缺少租户上下文', 'TENANT_REQUIRED'))
       const query = parseOrThrow(listSchema, request.query)
 
@@ -162,7 +163,7 @@ export async function appSquareRoutes(server: FastifyInstance) {
     { schema: buildSchema({ tags: ['应用广场'], summary: '收藏/取消收藏应用' }) },
     async (request, reply) => {
       const user = currentUser(request)
-      const tenantId = request.tenantId ?? null
+      const tenantId = request.tenantId ?? (await resolveVerifiedTenantIdForUser(user.userId))
       if (!tenantId) return reply.status(401).send(error(401, '缺少租户上下文', 'TENANT_REQUIRED'))
       const appId = z.uuid().parse((request.params as { appId?: string }).appId)
 
@@ -231,7 +232,7 @@ export async function appSquareRoutes(server: FastifyInstance) {
     },
     async (request, reply) => {
       const user = currentUser(request)
-      const tenantId = request.tenantId ?? null
+      const tenantId = request.tenantId ?? (await resolveVerifiedTenantIdForUser(user.userId))
       if (!tenantId) return reply.status(401).send(error(401, '缺少租户上下文', 'TENANT_REQUIRED'))
       const appId = z.uuid().parse((request.params as { appId?: string }).appId)
       const { reason } = z.object({ reason: z.string().trim().min(2).max(500) }).parse(request.body)
@@ -289,7 +290,7 @@ export async function appSquareRoutes(server: FastifyInstance) {
     },
     async (request, reply) => {
       const user = currentUser(request)
-      const tenantId = request.tenantId ?? null
+      const tenantId = request.tenantId ?? (await resolveVerifiedTenantIdForUser(user.userId))
       if (!tenantId) return reply.status(401).send(error(401, '缺少租户上下文', 'TENANT_REQUIRED'))
       const appId = z.uuid().parse((request.params as { appId?: string }).appId)
 
@@ -324,7 +325,7 @@ export async function appSquareRoutes(server: FastifyInstance) {
     { schema: buildSchema({ tags: ['应用广场'], summary: '作者主页' }) },
     async (request, reply) => {
       const user = currentUser(request)
-      const tenantId = request.tenantId ?? null
+      const tenantId = request.tenantId ?? (await resolveVerifiedTenantIdForUser(user.userId))
       if (!tenantId) return reply.status(401).send(error(401, '缺少租户上下文', 'TENANT_REQUIRED'))
       const userId = z.uuid().parse((request.params as { userId?: string }).userId)
 
