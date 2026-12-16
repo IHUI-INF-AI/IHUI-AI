@@ -13,11 +13,7 @@ import { AppImage } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { CanvasStore } from '@ihui/shared/canvas'
-import {
-  getCanvasNodeSpec,
-  isAiPanelNodeType,
-  worldToScreen,
-} from '@ihui/shared/canvas'
+import { getCanvasNodeSpec, isAiPanelNodeType, worldToScreen } from '@ihui/shared/canvas'
 import type { CanvasNode, CanvasViewport } from '@ihui/shared/canvas'
 import { useTheme } from '../../context/ThemeContext'
 
@@ -45,7 +41,9 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
   storeRef.current = store
   const onTapRef = useRef(onTap)
   onTapRef.current = onTap
-  const dragRef = useRef<{ id: string; startX: number; startY: number; moved: boolean } | null>(null)
+  const dragRef = useRef<{ id: string; startX: number; startY: number; moved: boolean } | null>(
+    null,
+  )
 
   const panResponder = useMemo(
     () =>
@@ -149,14 +147,22 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
                   {textValue}
                 </Text>
               ) : (
-                <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]}>点按节点后编辑文本</Text>
+                <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]}>
+                  点按节点后编辑文本
+                </Text>
               )
             ) : null}
             {node.type === 'image' ? (
               urlValue ? (
                 <AppImage source={{ uri: urlValue }} style={styles.nodeMedia} resizeMode="cover" />
               ) : (
-                <View style={[styles.nodeMedia, styles.mediaFallback, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}>
+                <View
+                  style={[
+                    styles.nodeMedia,
+                    styles.mediaFallback,
+                    { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle },
+                  ]}
+                >
                   <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]}>
                     {promptValue || '点按节点后填写图片地址'}
                   </Text>
@@ -164,7 +170,13 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
               )
             ) : null}
             {node.type === 'video' || node.type === 'audio' ? (
-              <View style={[styles.nodeMedia, styles.mediaFallback, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}>
+              <View
+                style={[
+                  styles.nodeMedia,
+                  styles.mediaFallback,
+                  { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle },
+                ]}
+              >
                 <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]} numberOfLines={4}>
                   {node.type === 'video' ? '视频节点' : '音频节点'}
                   {promptValue ? ` · ${promptValue}` : ''}
@@ -182,12 +194,12 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
         ) : null}
         <View
           pointerEvents="none"
-          style={[styles.portIn, { backgroundColor: tk.surface.card, borderColor: tk.brandAccent.deep }]}
+          style={[
+            styles.portIn,
+            { backgroundColor: tk.surface.card, borderColor: tk.brandAccent.deep },
+          ]}
         />
-        <View
-          pointerEvents="none"
-          style={[styles.portOut, { backgroundColor: tk.brand.cta }]}
-        />
+        <View pointerEvents="none" style={[styles.portOut, { backgroundColor: tk.brandAccent.deep }]} />
       </View>
     </View>
   )
@@ -277,7 +289,7 @@ function makeStyles(tk: AppTokens) {
       top: '50%',
       width: 12,
       height: 12,
-      marginTop: -6,
+      marginTop: -rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.full,
       borderWidth: 2,
     },
@@ -287,7 +299,7 @@ function makeStyles(tk: AppTokens) {
       top: '50%',
       width: 12,
       height: 12,
-      marginTop: -6,
+      marginTop: -rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.full,
     },
   })

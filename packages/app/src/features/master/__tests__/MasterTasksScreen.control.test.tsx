@@ -8,6 +8,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MasterTasksScreen } from '../MasterTasksScreen'
 import type { MasterRunView } from '@ihui/shared'
 
+const LIGHT_SCHEME = 'light' as const
+const DARK_SCHEME = 'dark' as const
+
 const TEXTS: Record<string, string> = {
   'masterTasks.title': '我的任务',
   'masterTasks.refresh': '刷新',
@@ -59,7 +62,7 @@ describe('MasterTasksScreen 急停', () => {
     render(
       <MasterTasksScreen
         t={t}
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
         runs={[run('running')]}
         onControlRun={onControlRun}
         showStats={false}
@@ -80,7 +83,7 @@ describe('MasterTasksScreen 急停', () => {
     render(
       <MasterTasksScreen
         t={t}
-        colorScheme="dark"
+        colorScheme={DARK_SCHEME}
         runs={[run('paused')]}
         onControlRun={onControlRun}
         showStats={false}
@@ -92,7 +95,7 @@ describe('MasterTasksScreen 急停', () => {
   })
 
   it('宿主不注入控制能力时不出这组按钮，窄屏仍只保留看的本领', () => {
-    render(<MasterTasksScreen t={t} colorScheme="light" runs={[run('running')]} showStats={false} />)
+    render(<MasterTasksScreen t={t} colorScheme={LIGHT_SCHEME} runs={[run('running')]} showStats={false} />)
 
     expect(screen.queryByRole('button', { name: '暂停' })).toBeNull()
     expect(screen.queryByRole('button', { name: '停止' })).toBeNull()
@@ -105,7 +108,7 @@ describe('MasterTasksScreen 急停', () => {
     render(
       <MasterTasksScreen
         t={t}
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
         runs={[run('running')]}
         onControlRun={onControlRun}
         showStats={false}
@@ -122,7 +125,7 @@ describe('MasterTasksScreen 急停', () => {
     render(
       <MasterTasksScreen
         t={t}
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
         runs={[run('running')]}
         onControlRun={vi.fn(async () => undefined)}
         onTalkRun={onTalkRun}
@@ -150,7 +153,7 @@ describe('MasterTasksScreen 急停', () => {
     render(
       <MasterTasksScreen
         t={t}
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
         runs={[run('running')]}
         onControlRun={vi.fn(async () => undefined)}
         onTalkRun={onTalkRun}
@@ -172,7 +175,7 @@ describe('MasterTasksScreen 急停', () => {
     render(
       <MasterTasksScreen
         t={t}
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
         runs={[run('failed')]}
         onFollowupRun={onFollowupRun}
         showStats={false}
@@ -191,7 +194,7 @@ describe('MasterTasksScreen 急停', () => {
     render(
       <MasterTasksScreen
         t={t}
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
         runs={[run('failed')]}
         showStats={false}
       />,
@@ -210,7 +213,7 @@ describe('MasterTasksScreen 急停', () => {
     const { rerender } = render(
       <MasterTasksScreen
         t={t}
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
         runs={[parent, child]}
         hierarchy={hierarchy}
         showStats={false}
@@ -221,7 +224,7 @@ describe('MasterTasksScreen 急停', () => {
     rerender(
       <MasterTasksScreen
         t={t}
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
         runs={[parent, child]}
         hierarchy={hierarchy}
         onClearHierarchy={onClearHierarchy}
@@ -234,7 +237,7 @@ describe('MasterTasksScreen 急停', () => {
     rerender(
       <MasterTasksScreen
         t={t}
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
         runs={[parent, child]}
         hierarchy={hierarchy}
         onClearHierarchy={onClearHierarchy}
