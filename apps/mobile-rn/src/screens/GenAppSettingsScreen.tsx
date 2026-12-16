@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     textAlign: 'center',
     paddingHorizontal: rnSpacing['2xl'],
-    lineHeight: 20,
+    lineHeight: rnType.body.lineHeight,
   },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })

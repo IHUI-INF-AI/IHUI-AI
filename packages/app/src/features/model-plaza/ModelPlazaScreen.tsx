@@ -19,13 +19,16 @@ import {
   MODEL_PLAZA_ALL_PROVIDERS,
 } from '@ihui/types'
 
-import { ELEVATION_STEPS,
+import {
+  ELEVATION_STEPS,
   rnRadius,
   rnCssLight,
   rnSpacing,
   rnType,
   rnControlHeight,
-  FONT_WEIGHTS, rnSpacingFor } from '@ihui/design-tokens'
+  FONT_WEIGHTS,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
@@ -34,7 +37,14 @@ import { PROVIDER_BRAND_COLORS } from './provider-colors'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { badgeBox, badgeTextStyle, cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  badgeTextStyle,
+  cardSurface,
+  Button,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 /** 模型广场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelPlazaItem, ModelPlazaProvider, ModelPlazaScreenProps }
 
@@ -143,13 +153,10 @@ export function ModelPlazaScreen({
   // 「全部厂商」哨兵 id:与 Web /models 默认首屏同口径 —— 先看全部模型,再按需收窄到某一厂商。
   // 哨兵常量来自 @ihui/types(唯一真源),壳与本屏共用同一份,不各自写字面量。
   const isAllProviders = providerId === MODEL_PLAZA_ALL_PROVIDERS
-  const listByProvider = isAllProviders
-    ? items
-    : items.filter((m) => m.providerId === providerId)
+  const listByProvider = isAllProviders ? items : items.filter((m) => m.providerId === providerId)
   const matchedList = keyword
     ? listByProvider.filter(
-        (m) =>
-          m.name.toLowerCase().includes(keyword) || m.desc.toLowerCase().includes(keyword),
+        (m) => m.name.toLowerCase().includes(keyword) || m.desc.toLowerCase().includes(keyword),
       )
     : listByProvider
   const filteredList =
@@ -208,7 +215,10 @@ export function ModelPlazaScreen({
             {items.length > 0 ? (
               <View style={[styles.providerCount, isAllProviders && styles.providerCountActive]}>
                 <Text
-                  style={[styles.providerCountText, isAllProviders && styles.providerCountTextActive]}
+                  style={[
+                    styles.providerCountText,
+                    isAllProviders && styles.providerCountTextActive,
+                  ]}
                 >
                   {items.length > 99 ? '99+' : items.length}
                 </Text>
@@ -221,13 +231,16 @@ export function ModelPlazaScreen({
             // 分组小标:与 Web 导航的「国际原厂 / 国内厂商 / 推理加速 / 云平台 / 聚合平台 / 本地」同一套文案,
             // 在每一组第一个胶囊前插一条,手机横向滑动即可看到"国内外"归属
             const groupKey = modelProviderGroupOf(p.id)
-            const prevGroupKey = idx > 0 ? modelProviderGroupOf(orderedProviders[idx - 1]!.id) : null
+            const prevGroupKey =
+              idx > 0 ? modelProviderGroupOf(orderedProviders[idx - 1]!.id) : null
             const showGroup = groupKey !== prevGroupKey
             return (
               <Fragment key={p.id}>
                 {showGroup ? (
                   <View style={styles.providerGroupTag}>
-                    <Text style={styles.providerGroupTagText}>{modelProviderGroupLabelOf(p.id)}</Text>
+                    <Text style={styles.providerGroupTagText}>
+                      {modelProviderGroupLabelOf(p.id)}
+                    </Text>
                   </View>
                 ) : null}
                 <Tappable
@@ -478,9 +491,13 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.surface.light,
-      lineHeight: 13,
+      lineHeight: rnType.caption.lineHeight,
     },
-    providerText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.secondary },
+    providerText: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.secondary,
+    },
     providerTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
     // 厂商模型数徽标(几何走 badgeBox 唯一档,16 高不撑破 32 高的胶囊)
     providerCount: {
@@ -515,7 +532,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    providerMeta: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    providerMeta: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
     providerDesc: {
       marginTop: rnSpacing['xs-loose'],
       fontSize: rnType.body.size,
@@ -527,7 +549,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       backgroundColor: tk.surface.card,
     },
-    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     typeSwitch: {
       marginVertical: rnSpacing['sm-loose'],
     },
@@ -559,7 +585,11 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       marginLeft: rnSpacing.sm,
     },
-    typeBadgeText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+    typeBadgeText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     priceRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -567,7 +597,11 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing['xs-loose'],
       flexWrap: 'wrap',
     },
-    priceLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    priceLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
     priceValue: {
       fontSize: rnType.body.size,
       color: tk.brand.DEFAULT,
@@ -578,7 +612,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.stroke.strong,
       marginHorizontal: rnSpacing['xs-loose'], // spacing-role-exempt: 价格行内分隔符局部间距(非页面级区块)
     },
-    priceExtra: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    priceExtra: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     cardDesc: {
       fontSize: rnType.body.size,
       color: tk.text.secondary,
@@ -604,8 +642,17 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md, // 原 3,R1 吸附至 xs(2)
       backgroundColor: tk.surface.muted,
     },
-    cardTagText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
-    payMode: { marginLeft: 'auto', fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    cardTagText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    payMode: {
+      marginLeft: 'auto',
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

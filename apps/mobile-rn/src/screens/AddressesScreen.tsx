@@ -421,7 +421,11 @@ function makeStyles() {
       backgroundColor: tokens.surface.muted,
     },
     badgeText: { fontSize: rnType.caption.size, color: tokens.text.secondary },
-    itemAddress: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
+    itemAddress: {
+      fontSize: rnType.bodySm.size,
+      color: tokens.text.secondary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
     actions: {
       flexDirection: 'row',
       justifyContent: 'flex-end',

@@ -2,13 +2,16 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS,
+import {
+  FONT_WEIGHTS,
   rnHue,
   rnRadius,
   rnTokens,
   rnSpacing,
   rnType,
-  rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { badgeBox, cardSurfaceRaised } from '@ihui/ui-native'
@@ -67,7 +70,11 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    heroSubtitle: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    heroSubtitle: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     searchBox: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -101,11 +108,23 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardSub: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
-    cardBody: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
+    cardSub: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    cardBody: {
+      fontSize: rnType.bodySm.size,
+      color: tk.text.secondary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
     row: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    rowSub: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    rowSub: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     metaRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -122,7 +141,11 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       ...badgeBox,
       alignSelf: 'flex-start',
     },
-    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     stars: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, letterSpacing: 1 },
     pager: {
       flexDirection: 'row',
@@ -130,7 +153,11 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    pagerText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    pagerText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     pagerBtn: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['xs-loose'],
@@ -154,7 +181,12 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
     },
-    errorText: { flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.error.onBg },
+    errorText: {
+      flex: 1,
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.error.onBg,
+    },
     skeletonTitle: {
       height: 20,
       width: 160,
@@ -169,7 +201,11 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       flex: 1,
     },
-    detailSub: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    detailSub: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     section: { gap: rnSpacing['xs-loose'] },
     sectionTitle: {
       fontSize: rnType.body.size,
@@ -181,9 +217,13 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       flex: 1,
       fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
-      lineHeight: 19,
+      lineHeight: rnType.bodySm.lineHeight,
     },
-    marker: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+    marker: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+    },
     fieldBox: {
       borderRadius: rnRadius.md,
       padding: rnSpacing['sm-loose'],
@@ -194,9 +234,18 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },
-    fieldValue: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 18 },
+    fieldValue: {
+      fontSize: rnType.bodySm.size,
+      color: tk.text.primary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
     linkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing['xs-loose'] },
-    linkText: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.brandAccent.deep },
+    linkText: {
+      flex: 1,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.brandAccent.deep,
+    },
     textarea: {
       minHeight: 96,
       textAlignVertical: 'top',
@@ -208,7 +257,12 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.primary,
     },
-    counter: { alignSelf: 'flex-end', fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    counter: {
+      alignSelf: 'flex-end',
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     input: {
       flex: 1,
       borderWidth: StyleSheet.hairlineWidth,
@@ -301,7 +355,11 @@ export function createEduAiStyles(tk: AppThemeTokens) {
     },
     historyRowActive: { backgroundColor: tk.surface.muted },
     historyMain: { flex: 1, gap: rnSpacing['2xs'] },
-    historyPrompt: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
+    historyPrompt: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.primary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

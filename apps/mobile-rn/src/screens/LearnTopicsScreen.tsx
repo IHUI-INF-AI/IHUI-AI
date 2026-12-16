@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   badge: { fontSize: rnType.caption.size },
-  detail: { fontSize: rnType.label.size, lineHeight: 18 },
+  detail: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight },
   hint: {
     fontSize: rnType.body.size,
     textAlign: 'center',

@@ -364,7 +364,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
+  lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   tabRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   chip: {
     borderRadius: rnRadius.md,

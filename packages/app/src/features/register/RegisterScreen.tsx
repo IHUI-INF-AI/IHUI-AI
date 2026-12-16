@@ -262,7 +262,8 @@ export function RegisterScreen({
               ) : null}
             </View>
           ) : null}
-          <Button variant="default"
+          <Button
+            variant="default"
             style={[styles.submitBtn, loading && styles.btnDisabled]}
             onPress={onRegister}
             disabled={loading}
@@ -284,7 +285,12 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
@@ -308,7 +314,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     phoneRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    phonePrefixText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
+    phonePrefixText: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.primary,
+    },
     labelRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -335,7 +345,12 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    error: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, marginTop: rnSpacing.md },
+    error: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      marginTop: rnSpacing.md,
+    },
     // ===== 协议同意行(对齐 LoginScreen AgreementRow 样式) =====
     agreementRow: { marginTop: rnSpacing.lg },
     agreementRowMain: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
@@ -358,7 +373,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     checkboxError: { borderColor: tk.danger.DEFAULT },
-    checkmark: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.bold, lineHeight: 16 },
+    checkmark: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      lineHeight: rnType.caption.lineHeight,
+    },
     agreementText: {
       flex: 1,
       fontSize: rnType.body.size,

@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   badge: { fontSize: rnType.caption.size },
-  desc: { fontSize: rnType.bodySm.size, lineHeight: 18 },
+  desc: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   tag: { fontSize: rnType.caption.size },
   linkRow: { flexDirection: 'row', gap: rnSpacing.lg },

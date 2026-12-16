@@ -113,10 +113,26 @@ export function EarningsHubScreen() {
 
   const cards = overview
     ? [
-        { label: '今日收入', value: money(overview.todayIncome), hint: trend(overview.todayIncomeTrend) },
-        { label: 'BYOK 抽成', value: money(overview.byokIncome), hint: trend(overview.byokIncomeTrend) },
-        { label: '今日引流', value: `${overview.referralCount} 人`, hint: trend(overview.referralTrend) },
-        { label: '付费转化率', value: `${overview.conversionRate}%`, hint: trend(overview.conversionTrend) },
+        {
+          label: '今日收入',
+          value: money(overview.todayIncome),
+          hint: trend(overview.todayIncomeTrend),
+        },
+        {
+          label: 'BYOK 抽成',
+          value: money(overview.byokIncome),
+          hint: trend(overview.byokIncomeTrend),
+        },
+        {
+          label: '今日引流',
+          value: `${overview.referralCount} 人`,
+          hint: trend(overview.referralTrend),
+        },
+        {
+          label: '付费转化率',
+          value: `${overview.conversionRate}%`,
+          hint: trend(overview.conversionTrend),
+        },
       ]
     : []
 
@@ -140,17 +156,37 @@ export function EarningsHubScreen() {
               {cards.map((card) => (
                 <View
                   key={card.label}
-                  style={[styles.metric, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
+                  style={[
+                    styles.metric,
+                    {
+                      borderWidth: 1,
+                      backgroundColor: tk.surface.card,
+                      borderColor: tk.stroke.default,
+                    },
+                  ]}
                 >
-                  <Text style={[styles.metricLabel, { color: tk.text.secondary }]}>{card.label}</Text>
+                  <Text style={[styles.metricLabel, { color: tk.text.secondary }]}>
+                    {card.label}
+                  </Text>
                   <Text style={[styles.metricValue, { color: tk.text.primary }]}>{card.value}</Text>
                   <Text style={[styles.metricHint, { color: tk.text.secondary }]}>{card.hint}</Text>
                 </View>
               ))}
             </View>
 
-            <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
-              <Text style={[styles.cardTitle, { color: tk.text.primary }]}>BYOK 抽成趋势（近 30 天）</Text>
+            <View
+              style={[
+                styles.card,
+                {
+                  borderWidth: 1,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
+                },
+              ]}
+            >
+              <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
+                BYOK 抽成趋势（近 30 天）
+              </Text>
               {trendPoints.length === 0 ? (
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无数据</Text>
               ) : (
@@ -175,8 +211,19 @@ export function EarningsHubScreen() {
               </Text>
             </View>
 
-            <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
-              <Text style={[styles.cardTitle, { color: tk.text.primary }]}>引流渠道（共 {totalReferral} 人）</Text>
+            <View
+              style={[
+                styles.card,
+                {
+                  borderWidth: 1,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
+                },
+              ]}
+            >
+              <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
+                引流渠道（共 {totalReferral} 人）
+              </Text>
               {referral.length === 0 ? (
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无数据</Text>
               ) : (
@@ -185,13 +232,24 @@ export function EarningsHubScreen() {
                     <Text style={[styles.rowLabel, { color: tk.text.secondary }]}>
                       {CHANNEL_LABELS[item.channel] ?? item.channel}
                     </Text>
-                    <Text style={[styles.rowValue, { color: tk.text.primary }]}>{item.count} 人</Text>
+                    <Text style={[styles.rowValue, { color: tk.text.primary }]}>
+                      {item.count} 人
+                    </Text>
                   </View>
                 ))
               )}
             </View>
 
-            <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+            <View
+              style={[
+                styles.card,
+                {
+                  borderWidth: 1,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
+                },
+              ]}
+            >
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>转化漏斗</Text>
               {funnel.length === 0 ? (
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无数据</Text>
@@ -212,7 +270,9 @@ export function EarningsHubScreen() {
                         ]}
                       />
                     </View>
-                    <Text style={[styles.funnelCount, { color: tk.text.primary }]}>{item.count}</Text>
+                    <Text style={[styles.funnelCount, { color: tk.text.primary }]}>
+                      {item.count}
+                    </Text>
                   </View>
                 ))
               )}
@@ -230,25 +290,52 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  hint: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, paddingVertical: rnSpacing.xl, textAlign: 'center' },
+  hint: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    paddingVertical: rnSpacing.xl,
+    textAlign: 'center',
+  },
   retry: { alignItems: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-  metric: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md, width: '48%' },
+  metric: {
+    borderRadius: rnRadiusFor.card,
+    gap: rnSpacing.xs,
+    padding: rnSpacing.md,
+    width: '48%',
+  },
   metricLabel: { fontSize: rnType.caption.size },
-  metricValue: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  metricValue: {
+    fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   metricHint: { fontSize: rnType.caption.size },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.sm, padding: rnSpacing.md },
-  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
-  meta: { fontSize: rnType.caption.size, lineHeight: 18 },
+  cardTitle: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
   chart: { alignItems: 'flex-end', flexDirection: 'row', gap: rnSpacing['2xs'], height: 96 },
   barColumn: { flex: 1, justifyContent: 'flex-end' },
   barFill: { borderRadius: rnRadiusFor.tiny, width: '100%' },
   row: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   rowLabel: { fontSize: rnType.bodySm.size },
-  rowValue: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  rowValue: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   funnelRow: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.sm },
   funnelTrack: { borderRadius: rnRadiusFor.tiny, flex: 1, height: 8, overflow: 'hidden' },
   funnelFill: { borderRadius: rnRadiusFor.tiny, height: '100%' },
-  funnelCount: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, minWidth: 44, textAlign: 'right' },
+  funnelCount: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    minWidth: 44,
+    textAlign: 'right',
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

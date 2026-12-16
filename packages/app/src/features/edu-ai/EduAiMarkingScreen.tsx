@@ -138,13 +138,21 @@ function createMarkingStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    itemField: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 18 },
+    itemField: {
+      fontSize: rnType.bodySm.size,
+      color: tk.text.primary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
     itemLabel: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
-    itemComment: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
+    itemComment: {
+      fontSize: rnType.bodySm.size,
+      color: tk.text.secondary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
     fieldRow: { flexDirection: 'row', gap: rnSpacing['sm-loose'] },
     fieldHalf: { flex: 1, gap: rnSpacing['2xs'] },
     sectionTitle: {
@@ -152,7 +160,11 @@ function createMarkingStyles(tk: ReturnType<typeof getTokens>) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    sectionLine: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
+    sectionLine: {
+      fontSize: rnType.bodySm.size,
+      color: tk.text.secondary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
     photoHintBox: { gap: rnSpacing['2xs'] },
   })
 }

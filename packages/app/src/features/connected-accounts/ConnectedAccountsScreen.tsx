@@ -275,11 +275,15 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
+    muted: {
+      fontSize: rnType.bodySm.size,
+      color: tk.text.secondary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
     hint: {
       fontSize: rnType.label.size,
       color: tk.text.medium,
-      lineHeight: 17,
+      lineHeight: rnType.label.lineHeight,
       marginTop: rnSpacing['2xs'],
     },
     error: {

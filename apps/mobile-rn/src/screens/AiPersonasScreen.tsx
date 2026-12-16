@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
+  lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   search: {
     borderRadius: rnRadiusFor.control,
     fontSize: rnType.bodySm.size,

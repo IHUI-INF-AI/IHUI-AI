@@ -264,7 +264,7 @@ function createStyles(tk: AppThemeTokens) {
     discoverHint: {
       maxWidth: 300,
       fontSize: rnType.body.size,
-      lineHeight: 22,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
       textAlign: 'center',
     },
@@ -279,7 +279,7 @@ function createStyles(tk: AppThemeTokens) {
     searchHint: {
       marginTop: rnSpacing['2xl'],
       fontSize: rnType.bodySm.size,
-      lineHeight: 20,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
       textAlign: 'center',
     },
@@ -303,7 +303,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardTitle: {
       fontSize: rnType.title.size,
-      lineHeight: 22,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },

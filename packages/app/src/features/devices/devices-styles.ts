@@ -9,14 +9,24 @@
 // 视觉上 RN 与小程序必须是同一张脸(AGENTS.md §4 跨端样式同步)。
 
 import { StyleSheet } from 'react-native'
-import { FONT_WEIGHTS,
+import {
+  FONT_WEIGHTS,
   RN_FONT_FAMILIES,
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+  rnControlHeight,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeTextStyle, badgeBox, cardSurface, buttonAppearance, buttonForeground } from '@ihui/ui-native'
+import {
+  badgeTextStyle,
+  badgeBox,
+  cardSurface,
+  buttonAppearance,
+  buttonForeground,
+} from '@ihui/ui-native'
 
 export function createStyles(tokens: AppThemeTokens) {
   return StyleSheet.create({
@@ -46,8 +56,16 @@ export function createStyles(tokens: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 18 },
-    error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tokens.danger.deepText },
+    muted: {
+      fontSize: rnType.bodySm.size,
+      color: tokens.text.secondary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
+    error: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tokens.danger.deepText,
+    },
     /** 离线/未启用提示:比正文弱一档、比辅助文字强一档,读得出来但不抢戏 */
     hint: {
       fontSize: rnType.bodySm.size,
@@ -81,7 +99,11 @@ export function createStyles(tokens: AppThemeTokens) {
       ...buttonAppearance(tokens, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
     },
-    outlineText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tokens.text.primary },
+    outlineText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tokens.text.primary,
+    },
     pairBox: { alignItems: 'center', gap: rnSpacing.xs, paddingVertical: rnSpacing.sm },
     pairCode: {
       fontSize: rnType.displayLg.size,
@@ -117,7 +139,11 @@ export function createStyles(tokens: AppThemeTokens) {
       ...badgeTextStyle,
       color: tokens.text.secondary,
     },
-    meta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.medium },
+    meta: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tokens.text.medium,
+    },
     actions: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -168,7 +194,12 @@ export function createStyles(tokens: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['xs-loose'],
     },
-    convTitle: { flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tokens.text.primary },
+    convTitle: {
+      flex: 1,
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tokens.text.primary,
+    },
     taskRow: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing['xs-loose'] },
     taskSession: {
       flex: 1,

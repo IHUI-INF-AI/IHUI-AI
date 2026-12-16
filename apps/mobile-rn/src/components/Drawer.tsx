@@ -485,7 +485,7 @@ function SwipeableConversationItem({
                 color: tokens.text.medium,
                 fontSize: rnType.badge.size,
                 includeFontPadding: false,
-                lineHeight: 15,
+                lineHeight: rnType.badge.lineHeight,
               }}
             >
               {item.modelConfig?.name || t('drawer.defaultModel')}
@@ -1346,7 +1346,7 @@ export function Drawer(props: DrawerProps) {
                           fontSize: rnType.label.size,
                           opacity: 0.7,
                           includeFontPadding: false,
-                          lineHeight: 16,
+                          lineHeight: rnType.label.lineHeight,
                         }}
                       >
                         {t('drawer.taskList')}
@@ -1371,7 +1371,7 @@ export function Drawer(props: DrawerProps) {
                                   fontWeight: FONT_WEIGHTS.medium,
                                   fontVariant: ['tabular-nums'],
                                   includeFontPadding: false,
-                                  lineHeight: 12,
+                                  lineHeight: rnType.badge.lineHeight,
                                 }}
                               >
                                 {historyCount}
@@ -1522,7 +1522,7 @@ export function Drawer(props: DrawerProps) {
                               color: tokens.text.secondary,
                               fontSize: rnType.label.size,
                               includeFontPadding: false,
-                              lineHeight: 16,
+                              lineHeight: rnType.label.lineHeight,
                             }}
                           >
                             {isLoggedIn ? t('drawer.noHistory') : t('drawer.loginRequired')}
@@ -1541,7 +1541,7 @@ export function Drawer(props: DrawerProps) {
                                 fontSize: rnType.label.size,
                                 fontWeight: FONT_WEIGHTS.medium,
                                 includeFontPadding: false,
-                                lineHeight: 16,
+                                lineHeight: rnType.label.lineHeight,
                               }}
                             >
                               {t(`drawer.${dg.bucket}`)}
@@ -1592,7 +1592,7 @@ export function Drawer(props: DrawerProps) {
                             color: tokens.text.medium,
                             fontSize: rnType.caption.size,
                             includeFontPadding: false,
-                            lineHeight: 16,
+                            lineHeight: rnType.caption.lineHeight,
                           }}
                         >
                           {t('drawer.viewAll')}

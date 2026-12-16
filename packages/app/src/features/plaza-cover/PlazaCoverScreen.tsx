@@ -119,7 +119,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.secondary,
       textAlign: 'center',
-      lineHeight: 19,
+      lineHeight: rnType.body.lineHeight,
     } as TextStyle,
     featureGrid: {
       flexDirection: 'row',

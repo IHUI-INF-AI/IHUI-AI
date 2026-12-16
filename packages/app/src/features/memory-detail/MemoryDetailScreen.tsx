@@ -292,7 +292,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    bodyText: { fontSize: rnType.body.size, lineHeight: 22, color: tk.text.secondary },
+    bodyText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     form: { gap: rnSpacing.sm },
     fieldLabel: {
       fontSize: rnType.caption.size,

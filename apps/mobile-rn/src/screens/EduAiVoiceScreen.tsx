@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.headline.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
   },
-  subtitle: { fontSize: rnType.bodySm.size, lineHeight: 20 },
+  subtitle: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   card: {
     borderRadius: rnRadiusFor.panel,
     paddingVertical: rnSpacing.lg,
@@ -316,7 +316,11 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
   },
-  error: { color: tokens.danger.deepText, fontSize: rnType.bodySm.size, lineHeight: 18 },
-  hint: { fontSize: rnType.bodySm.size, lineHeight: 20 },
+  error: {
+    color: tokens.danger.deepText,
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+  },
+  hint: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

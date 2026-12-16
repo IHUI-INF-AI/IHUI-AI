@@ -298,7 +298,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
-    muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
+    muted: {
+      fontSize: rnType.bodySm.size,
+      color: tk.text.secondary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
     quotaRow: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
     quotaCell: { flex: 1, gap: rnSpacing['2xs'] },
     metric: {

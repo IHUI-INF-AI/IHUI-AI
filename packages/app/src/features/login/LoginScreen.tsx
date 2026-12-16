@@ -422,7 +422,7 @@ function ThirdPartyLoginArea({
             color: tk.surface.light,
             fontSize: rnType.caption.size,
             fontWeight: FONT_WEIGHTS.semibold,
-            lineHeight: 13,
+            lineHeight: rnType.caption.lineHeight,
           }}
         >
           {opt.label.charAt(0).toUpperCase()}
@@ -1840,7 +1840,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: onBrandText,
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.bold,
-      lineHeight: 14,
+      lineHeight: rnType.caption.lineHeight,
     },
     agreementText: {
       flex: 1,
@@ -2030,7 +2030,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       textAlign: 'center',
-      lineHeight: 34,
+      lineHeight: rnType.bodySm.lineHeight,
       textAlignVertical: 'center',
     },
     // ===== QR tab =====

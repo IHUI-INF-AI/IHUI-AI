@@ -114,7 +114,10 @@ export function PluginMarketScreen() {
               onPress={() => setMode(key)}
               style={[
                 styles.tab,
-                { borderWidth: 1, borderColor: mode === key ? tk.stroke.selected : tk.stroke.field },
+                {
+                  borderWidth: 1,
+                  borderColor: mode === key ? tk.stroke.selected : tk.stroke.field,
+                },
               ]}
             >
               <Text
@@ -147,7 +150,11 @@ export function PluginMarketScreen() {
               key={p.id}
               style={[
                 styles.card,
-                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                {
+                  borderWidth: 1,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
+                },
               ]}
             >
               <View style={styles.cardHead}>
@@ -214,12 +221,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
   },
-  hint: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, paddingVertical: rnSpacing.xl, textAlign: 'center' },
+  hint: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    paddingVertical: rnSpacing.xl,
+    textAlign: 'center',
+  },
   retry: { alignItems: 'center' },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardHead: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.sm },
-  cardTitle: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
-  desc: { fontSize: rnType.caption.size, lineHeight: 18 },
+  cardTitle: {
+    flex: 1,
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  desc: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
   metaRow: { flexDirection: 'row', gap: rnSpacing.sm },
   meta: { fontSize: rnType.caption.size },
   chip: {
@@ -227,6 +244,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
   },
-  link: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, paddingTop: rnSpacing.xs },
+  link: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    paddingTop: rnSpacing.xs,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

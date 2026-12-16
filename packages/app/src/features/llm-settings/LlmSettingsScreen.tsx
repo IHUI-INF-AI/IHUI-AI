@@ -1002,7 +1002,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
-    cardMeta: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 16 },
+    cardMeta: {
+      fontSize: rnType.label.size,
+      color: tk.text.secondary,
+      lineHeight: rnType.label.lineHeight,
+    },
     metaOk: { color: tk.success.deepText },
     metaBad: { color: tk.danger.deepText },
     errLine: {

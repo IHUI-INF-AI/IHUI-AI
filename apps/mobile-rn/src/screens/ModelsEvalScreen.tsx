@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
+  lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardTitle: {
     fontSize: rnType.body.size,

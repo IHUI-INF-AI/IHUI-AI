@@ -319,7 +319,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardDesc: {
       fontSize: rnType.label.size,
-      lineHeight: 19,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     metaRow: {

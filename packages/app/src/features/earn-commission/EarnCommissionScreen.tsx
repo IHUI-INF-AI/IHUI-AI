@@ -8,7 +8,14 @@ import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { EarnCommissionScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { PageShell } from '../../components/PageShell'
@@ -233,7 +240,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
     },
-    statsLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    statsLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     inviteCard: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
@@ -302,7 +313,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    ruleText: { flex: 1, fontSize: rnType.body.size, lineHeight: 20, color: tk.text.primary },
+    ruleText: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     rateRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -324,7 +340,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.DEFAULT,
       minWidth: 44,
     },
-    rateDesc: { flex: 2, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    rateDesc: {
+      flex: 2,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     rateEmpty: {
       fontSize: rnType.body.size,
       color: tk.text.secondary,

@@ -139,9 +139,7 @@ export function ForgotPasswordScreen() {
           autoCapitalize="none"
           colorScheme={resolvedTheme}
         />
-        {error ? (
-          <Text style={[styles.message, { color: tk.danger.DEFAULT }]}>{error}</Text>
-        ) : null}
+        {error ? <Text style={[styles.message, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
         {message ? (
           <Text style={[styles.message, { color: tk.text.secondary }]}>{message}</Text>
         ) : null}
@@ -177,7 +175,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing.sm,
   },
-  hint: { fontSize: rnType.bodySm.size, lineHeight: 22 },
+  hint: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   codeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   codeInput: { flex: 1 },
   codeButton: {
@@ -186,9 +184,17 @@ const styles = StyleSheet.create({
     minWidth: 88,
     alignItems: 'center',
   },
-  codeButtonText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  codeButtonText: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   message: { fontSize: rnType.bodySm.size },
   primary: { alignItems: 'center', borderRadius: rnRadius.md, paddingVertical: rnSpacing.sm },
-  primaryText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  primaryText: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

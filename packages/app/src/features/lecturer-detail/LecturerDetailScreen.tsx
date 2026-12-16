@@ -534,7 +534,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     reviewContent: {
       fontSize: rnType.bodySm.size,
-      lineHeight: 19,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
     reviewTime: {

@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   status: { fontSize: rnType.label.size },
-  detail: { fontSize: rnType.label.size, lineHeight: 18 },
+  detail: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight },
   actions: { flexDirection: 'row', gap: 18, paddingTop: rnSpacing.xs },
   action: {
     fontSize: rnType.bodySm.size,

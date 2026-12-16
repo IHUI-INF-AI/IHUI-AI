@@ -298,17 +298,25 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       marginTop: rnSpacing['2xs'],
     },
-    bodyText: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 18 },
+    bodyText: {
+      fontSize: rnType.bodySm.size,
+      color: tk.text.primary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
     summaryBox: {
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.label.size,
-      lineHeight: 18,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.primary,
     },
-    hintText: { fontSize: rnType.label.size, lineHeight: 18, color: tk.text.secondary },
+    hintText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     mutedText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

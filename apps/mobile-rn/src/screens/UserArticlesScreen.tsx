@@ -269,7 +269,11 @@ function makeStyles() {
     badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     badgeTextPublished: { color: tokens.success.deepText },
     badgeTextDraft: { color: tokens.text.secondary },
-    summary: { fontSize: rnType.label.size, lineHeight: 16, color: tokens.text.secondary },
+    summary: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tokens.text.secondary,
+    },
     metaRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     metaItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     metaText: { fontSize: rnType.caption.size, color: tokens.text.medium },

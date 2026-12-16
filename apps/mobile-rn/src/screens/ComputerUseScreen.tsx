@@ -14,7 +14,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { AppImage, Input, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -78,7 +85,9 @@ export function ComputerUseScreen() {
         setText('')
         setElements([])
         setStatus(`已打开：${res.data.title || res.data.url}`)
-        const snap = await fetchApi<{ count: number; elements: SnapshotElement[] }>('/api/computer-use/snapshot')
+        const snap = await fetchApi<{ count: number; elements: SnapshotElement[] }>(
+          '/api/computer-use/snapshot',
+        )
         if (snap.success) setElements(snap.data?.elements ?? [])
       }),
     [run, url],
@@ -101,10 +110,13 @@ export function ComputerUseScreen() {
   const extractText = useCallback(
     () =>
       run(async () => {
-        const res = await fetchApi<{ text: string; length: number }>('/api/computer-use/extract-text', {
-          method: 'POST',
-          body: JSON.stringify({}),
-        })
+        const res = await fetchApi<{ text: string; length: number }>(
+          '/api/computer-use/extract-text',
+          {
+            method: 'POST',
+            body: JSON.stringify({}),
+          },
+        )
         if (!res.success || !res.data) throw new Error(res.error || '抓取失败')
         setText(res.data.text || '（页面没有可读正文）')
         setStatus(`已抓取正文 ${res.data.length} 字`)
@@ -145,16 +157,34 @@ export function ComputerUseScreen() {
   const actionStyle = (tone: Tone) => {
     if (tone === 'primary')
       // r3-cta-exempt: tone 助手与 actionText 同按 primary 成对(→ tk.brand.ctaForeground),函数式配色判据够不着 until 2027-02-14
-      return [styles.action, { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]
+      return [
+        styles.action,
+        { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+      ]
     if (tone === 'danger')
-      return [styles.action, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]
-    return [styles.action, { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]
+      return [
+        styles.action,
+        { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+      ]
+    return [
+      styles.action,
+      { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+    ]
   }
   const actionText = (tone: Tone) =>
-    tone === 'primary' ? tk.brand.ctaForeground : tone === 'danger' ? tk.danger.DEFAULT : tk.text.primary
+    tone === 'primary'
+      ? tk.brand.ctaForeground
+      : tone === 'danger'
+        ? tk.danger.DEFAULT
+        : tk.text.primary
 
   return (
-    <PageShell title="云端浏览器" onBack={() => navigation.goBack()} backLabel="返回" colorScheme={resolvedTheme}>
+    <PageShell
+      title="云端浏览器"
+      onBack={() => navigation.goBack()}
+      backLabel="返回"
+      colorScheme={resolvedTheme}
+    >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
           服务端开一个无头浏览器替你跑：打开网页、看截图、点元素、抓正文。手上没有电脑时也能查页面。
@@ -170,7 +200,12 @@ export function ComputerUseScreen() {
           placeholderTextColor={tk.text.tertiary}
           style={[
             styles.input,
-            { borderWidth: 1, backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary },
+            {
+              borderWidth: 1,
+              backgroundColor: tk.surface.inputBg,
+              borderColor: tk.stroke.field,
+              color: tk.text.primary,
+            },
           ]}
         />
 
@@ -178,10 +213,18 @@ export function ComputerUseScreen() {
           <Tappable disabled={busy} onPress={() => void openPage()} style={actionStyle('primary')}>
             <Text style={{ color: actionText('primary') }}>{busy ? '处理中…' : '打开'}</Text>
           </Tappable>
-          <Tappable disabled={busy} onPress={() => void takeScreenshot()} style={actionStyle('ghost')}>
+          <Tappable
+            disabled={busy}
+            onPress={() => void takeScreenshot()}
+            style={actionStyle('ghost')}
+          >
             <Text style={{ color: actionText('ghost') }}>截图</Text>
           </Tappable>
-          <Tappable disabled={busy} onPress={() => setFullPage((v) => !v)} style={actionStyle('ghost')}>
+          <Tappable
+            disabled={busy}
+            onPress={() => setFullPage((v) => !v)}
+            style={actionStyle('ghost')}
+          >
             <Text style={{ color: actionText('ghost') }}>{fullPage ? '整页 ✓' : '整页'}</Text>
           </Tappable>
         </View>
@@ -190,7 +233,11 @@ export function ComputerUseScreen() {
           <Tappable disabled={busy} onPress={() => void extractText()} style={actionStyle('ghost')}>
             <Text style={{ color: actionText('ghost') }}>抓正文</Text>
           </Tappable>
-          <Tappable disabled={busy} onPress={() => void closeBrowser()} style={actionStyle('danger')}>
+          <Tappable
+            disabled={busy}
+            onPress={() => void closeBrowser()}
+            style={actionStyle('danger')}
+          >
             <Text style={{ color: actionText('danger') }}>关闭</Text>
           </Tappable>
         </View>
@@ -198,7 +245,12 @@ export function ComputerUseScreen() {
         <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>{status}</Text>
 
         {error ? (
-          <View style={[styles.banner, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
+          <View
+            style={[
+              styles.banner,
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+            ]}
+          >
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
@@ -210,7 +262,12 @@ export function ComputerUseScreen() {
         ) : null}
 
         {shot ? (
-          <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+          <View
+            style={[
+              styles.card,
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            ]}
+          >
             <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>截图</Text>
             <AppImage
               source={{ uri: shot }}
@@ -221,8 +278,20 @@ export function ComputerUseScreen() {
         ) : null}
 
         {elements.length ? (
-          <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
-            <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold }}>
+          <View
+            style={[
+              styles.card,
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            ]}
+          >
+            <Text
+              style={{
+                color: tk.text.primary,
+                fontSize: rnType.bodySm.size,
+                lineHeight: rnType.bodySm.lineHeight,
+                fontWeight: FONT_WEIGHTS.semibold,
+              }}
+            >
               可点元素（{elements.length}）
             </Text>
             {elements.slice(0, 40).map((el) => (
@@ -232,21 +301,48 @@ export function ComputerUseScreen() {
                 onPress={() => void clickElement(el)}
                 style={[styles.item, { borderWidth: 1, borderColor: tk.stroke.field }]}
               >
-                <Text style={{ color: el.disabled ? tk.text.tertiary : tk.text.primary, flex: 1, fontSize: rnType.caption.size }}>
+                <Text
+                  style={{
+                    color: el.disabled ? tk.text.tertiary : tk.text.primary,
+                    flex: 1,
+                    fontSize: rnType.caption.size,
+                  }}
+                >
                   {el.name || el.role || el.tag}
                 </Text>
-                <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>#{el.ref}</Text>
+                <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                  #{el.ref}
+                </Text>
               </Tappable>
             ))}
           </View>
         ) : null}
 
         {text ? (
-          <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
-            <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold }}>
+          <View
+            style={[
+              styles.card,
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            ]}
+          >
+            <Text
+              style={{
+                color: tk.text.primary,
+                fontSize: rnType.bodySm.size,
+                lineHeight: rnType.bodySm.lineHeight,
+                fontWeight: FONT_WEIGHTS.semibold,
+              }}
+            >
               页面正文
             </Text>
-            <Text selectable style={{ color: tk.text.secondary, fontSize: rnType.caption.size, lineHeight: 19 }}>
+            <Text
+              selectable
+              style={{
+                color: tk.text.secondary,
+                fontSize: rnType.caption.size,
+                lineHeight: rnType.caption.lineHeight,
+              }}
+            >
               {text}
             </Text>
           </View>
@@ -262,12 +358,30 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  input: { borderRadius: rnRadiusFor.control, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
+  lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
+  input: {
+    borderRadius: rnRadiusFor.control,
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+  },
   row: { flexDirection: 'row', gap: rnSpacing.sm },
-  action: { alignItems: 'center', borderRadius: rnRadiusFor.control, flex: 1, paddingVertical: rnSpacing.xs },
+  action: {
+    alignItems: 'center',
+    borderRadius: rnRadiusFor.control,
+    flex: 1,
+    paddingVertical: rnSpacing.xs,
+  },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
-  item: { alignItems: 'center', borderRadius: rnRadiusFor.popover, flexDirection: 'row', gap: rnSpacing.xs, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing['2xs'] },
+  item: {
+    alignItems: 'center',
+    borderRadius: rnRadiusFor.popover,
+    flexDirection: 'row',
+    gap: rnSpacing.xs,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing['2xs'],
+  },
   shot: { borderRadius: rnRadius.md, height: 320, width: '100%' },
   banner: { borderRadius: rnRadiusFor.popover, padding: rnSpacing.sm },
 })

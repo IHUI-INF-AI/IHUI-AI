@@ -12,7 +12,16 @@
  * - rejected rose   → 资源已驳回(status=3)
  * 品牌色(进度条/进行中数值/快捷入口图标底)一律走 tk.brand token,不硬编码。
  */
-import { FONT_WEIGHTS, rnDarkTokens, rnHue, rnRadius, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnDarkTokens,
+  rnHue,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { badgeBox, cardSurfaceRaised } from '@ihui/ui-native'
@@ -58,7 +67,11 @@ export function createStudentStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    heroSubtitle: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    heroSubtitle: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     sectionTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -86,7 +99,11 @@ export function createStudentStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
     },
     statHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    statLabel: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    statLabel: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     statValue: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -152,7 +169,11 @@ export function createStudentStyles(tk: AppThemeTokens) {
       ...badgeBox,
       alignSelf: 'flex-start',
     },
-    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     // —— 列表行 ——
     row: {
       flexDirection: 'row',
@@ -166,8 +187,16 @@ export function createStudentStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    rowSub: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
-    rowBody: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
+    rowSub: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    rowBody: {
+      fontSize: rnType.bodySm.size,
+      color: tk.text.secondary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
     rowMeta: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -175,7 +204,11 @@ export function createStudentStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
     },
     metaItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    metaText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     thumb: {
       width: 84,
       height: 48,
@@ -235,7 +268,11 @@ export function createStudentStyles(tk: AppThemeTokens) {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.stroke.strong,
     },
-    ghostBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
+    ghostBtnText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
     // —— 分页 ——
     pagerRow: {
       flexDirection: 'row',
@@ -253,9 +290,21 @@ export function createStudentStyles(tk: AppThemeTokens) {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.stroke.strong,
     },
-    pagerBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
-    pagerBtnTextDisabled: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.medium },
-    pageInfo: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    pagerBtnText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.primary,
+    },
+    pagerBtnTextDisabled: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.medium,
+    },
+    pageInfo: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     // —— 空态 / 错误 / 骨架 ——
     /* 空态 2026-12-15 迁 EmptyState(student 四屏统一图标砖 + 标题) */
     errorBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing['2xl'] },
@@ -264,7 +313,11 @@ export function createStudentStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    errorSub: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    errorSub: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     refreshBtn: {
       alignSelf: 'center',
       alignItems: 'center',
@@ -318,7 +371,11 @@ export function createStudentStyles(tk: AppThemeTokens) {
       textAlignVertical: 'top',
     },
     formRow: { flexDirection: 'row', gap: rnSpacing['sm-loose'] },
-    formErr: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: STUDENT_PALETTE.rejected.fg },
+    formErr: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: STUDENT_PALETTE.rejected.fg,
+    },
     formActions: { flexDirection: 'row', gap: rnSpacing['sm-loose'] },
   })
 }

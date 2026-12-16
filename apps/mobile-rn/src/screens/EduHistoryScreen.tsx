@@ -199,7 +199,10 @@ function ErrorLine({ text, tk, onRetry }: { text: string; tk: Tokens; onRetry: (
 function Section({ title, tk, children }: { title: string; tk: Tokens; children: ReactNode }) {
   return (
     <View
-      style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
+      style={[
+        styles.card,
+        { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+      ]}
     >
       <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{title}</Text>
       {children}
@@ -315,7 +318,10 @@ function OverviewTab({
           <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无来源表</Text>
         ) : (
           sources.map((row) => (
-            <View key={row.id} style={[styles.itemRow, { borderBottomWidth: 1, borderColor: tk.stroke.default }]}>
+            <View
+              key={row.id}
+              style={[styles.itemRow, { borderBottomWidth: 1, borderColor: tk.stroke.default }]}
+            >
               <Text style={[styles.bodyText, { color: tk.text.primary }]}>
                 {row.workbook_title} / {row.sheet_name}
               </Text>
@@ -629,7 +635,10 @@ function MealsTab({
       {weeks.map((week) => (
         <Section key={week.weekIndex} title={`第 ${week.weekIndex + 1} 周`} tk={tk}>
           {week.days.map((day) => (
-            <View key={day.dayOfWeek} style={[styles.itemRow, { borderBottomWidth: 1, borderColor: tk.stroke.default }]}>
+            <View
+              key={day.dayOfWeek}
+              style={[styles.itemRow, { borderBottomWidth: 1, borderColor: tk.stroke.default }]}
+            >
               <Text style={[styles.bodyText, { color: tk.text.primary }]}>
                 {DAY_NAMES[day.dayOfWeek] ?? `第 ${day.dayOfWeek} 天`}
               </Text>
@@ -772,22 +781,39 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  pageHint: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, paddingVertical: rnSpacing.md, textAlign: 'center' },
+  pageHint: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    paddingVertical: rnSpacing.md,
+    textAlign: 'center',
+  },
   center: { alignItems: 'center', paddingVertical: rnSpacing.sm },
   card: {
     borderRadius: rnRadiusFor.card,
     gap: rnSpacing.sm,
     padding: rnSpacing.md,
   },
-  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
-  bodyText: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  meta: { fontSize: rnType.caption.size, lineHeight: 18 },
-  amount: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  bodyText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
+  meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
+  amount: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   rowBetween: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   itemRow: { gap: rnSpacing.xs, paddingVertical: rnSpacing.xs },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   metric: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, width: '48%' },
-  metricValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  metricValue: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   actionRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -800,6 +826,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.xs,
   },
-  actionText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  actionText: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

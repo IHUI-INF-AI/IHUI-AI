@@ -568,7 +568,7 @@ const styles = StyleSheet.create({
     color: tokens.brand.ctaForeground,
     fontSize: rnType.label.size,
     fontWeight: FONT_WEIGHTS.bold,
-    lineHeight: 14,
+    lineHeight: rnType.label.lineHeight,
   },
   /* empty-exempt: 留白/字号唯一源在 @ihui/shared/ui/model-list-spec(MODEL_LIST_EMPTY_*),并入共享档会破坏两端同源;本键同时承载加载态外壳 */
   empty: {

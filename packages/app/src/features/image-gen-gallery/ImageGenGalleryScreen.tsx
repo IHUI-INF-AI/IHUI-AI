@@ -272,7 +272,11 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
     },
     cardBody: { padding: rnSpacing.lg, gap: rnSpacing.xs },
-    prompt: { fontSize: rnType.label.size, lineHeight: 16, color: tk.text.primary },
+    prompt: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.primary,
+    },
     metaText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

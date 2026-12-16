@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
   },
-  line: { fontSize: rnType.bodySm.size, lineHeight: 18 },
+  line: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
   hint: { fontSize: rnType.body.size },
 })

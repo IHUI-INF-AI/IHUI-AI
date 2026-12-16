@@ -584,7 +584,7 @@ function createStyles(tk: AppThemeTokens) {
     fabIcon: {
       color: tk.brand.ctaForeground,
       textAlign: 'center',
-      lineHeight: 50,
+      lineHeight: rnType.displayXl.lineHeight,
       fontSize: rnType.displayXl.size,
       fontWeight: FONT_WEIGHTS.light,
     } as TextStyle,

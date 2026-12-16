@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
     color: tokens.brand.ctaForeground,
     fontSize: rnType.caption.size,
     fontWeight: FONT_WEIGHTS.bold,
-    lineHeight: 13,
+    lineHeight: rnType.caption.lineHeight,
   },
   loadingText: {
     textAlign: 'center',

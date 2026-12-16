@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   codeBlockContent: {
     padding: rnSpacing['sm-loose'],
     fontSize: rnType.label.size,
-    lineHeight: 17,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.gray['200'],
     fontFamily: Platform.select({
       ios: RN_FONT_FAMILIES.monoIos,
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingBottom: rnSpacing['sm-loose'],
     fontSize: rnType.label.size,
-    lineHeight: 17,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
   },
   // ── D99 富文本动作锚点:文本段内「原文片段 + 芯片」的行内流容器 ──

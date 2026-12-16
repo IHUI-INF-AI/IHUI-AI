@@ -408,7 +408,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     projectDesc: {
       fontSize: rnType.label.size,
-      lineHeight: 19,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     metaRow: {
@@ -500,7 +500,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 错误 / 重试 */
     errorText: {
       fontSize: rnType.caption.size,
-      lineHeight: 17,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.error.onBg,
     },
     uploadErrorExtra: {
@@ -558,7 +558,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     convertBody: {
       fontSize: rnType.label.size,
-      lineHeight: 21,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.primary,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)

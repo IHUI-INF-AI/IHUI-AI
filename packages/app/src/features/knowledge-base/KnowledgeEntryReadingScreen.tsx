@@ -280,7 +280,7 @@ function createStyles(tk: AppThemeTokens) {
     summary: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.label.size,
-      lineHeight: 19,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     metaCard: {

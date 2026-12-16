@@ -519,7 +519,11 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
+    muted: {
+      fontSize: rnType.bodySm.size,
+      color: tokens.text.secondary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
     meta: { fontSize: rnType.label.size, color: tokens.text.medium },
     value: { fontSize: rnType.body.size, color: tokens.text.primary },
     error: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },

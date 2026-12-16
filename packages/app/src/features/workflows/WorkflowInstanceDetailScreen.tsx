@@ -342,7 +342,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    errorText: { fontSize: rnType.label.size, color: tk.danger.deepText, lineHeight: 16 },
+    errorText: {
+      fontSize: rnType.label.size,
+      color: tk.danger.deepText,
+      lineHeight: rnType.label.lineHeight,
+    },
     errorBox: {
       flex: 1,
       alignItems: 'center',

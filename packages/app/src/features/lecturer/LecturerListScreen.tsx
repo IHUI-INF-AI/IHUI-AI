@@ -263,7 +263,7 @@ function createStyles(tk: AppThemeTokens) {
     intro: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.label.size,
-      lineHeight: 19,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     viewDetailRow: {

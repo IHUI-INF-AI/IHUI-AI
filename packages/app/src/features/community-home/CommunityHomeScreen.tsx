@@ -197,7 +197,11 @@ function createStyles(tk: AppThemeTokens) {
     container: { paddingBottom: rnSpacing['6xl'] + rnSpacing['3xl'] }, // spacing-role-exempt: TabBar 遮挡预留 64+32=96,不是留白语义
     header: { paddingHorizontal: rnSpacingFor.pagePadX, paddingTop: rnSpacingFor.pagePadTop },
     headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-    title: { fontSize: rnType.display.size, lineHeight: 32, fontWeight: FONT_WEIGHTS.bold },
+    title: {
+      fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+    },
     subtitle: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.body.size,
@@ -384,10 +388,15 @@ function createStyles(tk: AppThemeTokens) {
       minWidth: 0,
       minHeight: 44,
       fontSize: rnType.title.size,
-      lineHeight: 22,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    cardDesc: { minHeight: 36, minWidth: 0, fontSize: rnType.bodySm.size, lineHeight: 18 },
+    cardDesc: {
+      minHeight: 36,
+      minWidth: 0,
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
   })
 }
 

@@ -266,7 +266,7 @@ function createStyles(tk: AppThemeTokens) {
     profileIntro: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.label.size,
-      lineHeight: 21,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     sectionTitle: {

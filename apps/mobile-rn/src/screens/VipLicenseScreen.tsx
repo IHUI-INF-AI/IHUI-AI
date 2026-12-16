@@ -74,7 +74,10 @@ export function VipLicenseScreen() {
         {SECTIONS.map((section) => (
           <View
             key={section.title}
-            style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
+            style={[
+              styles.card,
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            ]}
           >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{section.title}</Text>
             {section.bullets.map((line) => (
@@ -85,7 +88,12 @@ export function VipLicenseScreen() {
           </View>
         ))}
 
-        <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+        <View
+          style={[
+            styles.card,
+            { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+          ]}
+        >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>退款与发票</Text>
           <Text style={[styles.bullet, { color: tk.text.secondary }]}>
             退款规则见「退款说明」；需要发票请用下单手机号联系客服，按实付金额开具。
@@ -105,10 +113,14 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  lead: { fontSize: rnType.body.size, lineHeight: 22 },
+  lead: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
-  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
-  bullet: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  meta: { fontSize: rnType.caption.size, lineHeight: 18 },
+  cardTitle: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  bullet: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
+  meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
+  lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
   chip: {
     borderRadius: rnRadiusFor.chip,

@@ -225,7 +225,11 @@ function makeStyles() {
       ...badgeTextStyle,
       color: tokens.brand.ctaForeground,
     },
-    muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 18 },
+    muted: {
+      fontSize: rnType.bodySm.size,
+      color: tokens.text.secondary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
     error: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },

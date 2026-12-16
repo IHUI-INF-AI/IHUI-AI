@@ -76,16 +76,43 @@ export function CapabilityDocList({ colorScheme, items, categoryLabel, sourceLab
 
       {filtered.map((item) => {
         const tone = MATURITY_TONE[item.maturity] ?? 'secondary'
-        const toneColor = tone === 'success' ? tk.success.deepText : tone === 'warning' ? tk.warning.amberText : tk.text.tertiary
+        const toneColor =
+          tone === 'success'
+            ? tk.success.deepText
+            : tone === 'warning'
+              ? tk.warning.amberText
+              : tk.text.tertiary
         return (
-          <View key={item.id} style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+          <View
+            key={item.id}
+            style={[
+              styles.card,
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            ]}
+          >
             <View style={styles.headRow}>
-              <Text style={{ color: tk.text.primary, flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold }}>
+              <Text
+                style={{
+                  color: tk.text.primary,
+                  flex: 1,
+                  fontSize: rnType.bodySm.size,
+                  lineHeight: rnType.bodySm.lineHeight,
+                  fontWeight: FONT_WEIGHTS.semibold,
+                }}
+              >
                 {item.name}
               </Text>
-              <Text style={{ color: toneColor, fontSize: rnType.caption.size }}>{item.maturity}</Text>
+              <Text style={{ color: toneColor, fontSize: rnType.caption.size }}>
+                {item.maturity}
+              </Text>
             </View>
-            <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size, lineHeight: 18 }}>
+            <Text
+              style={{
+                color: tk.text.secondary,
+                fontSize: rnType.caption.size,
+                lineHeight: rnType.caption.lineHeight,
+              }}
+            >
               {item.summary}
             </Text>
             <Text selectable style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
@@ -104,8 +131,13 @@ export function CapabilityDocList({ colorScheme, items, categoryLabel, sourceLab
 }
 
 const styles = StyleSheet.create({
-  body: { gap: rnSpacing.md, paddingHorizontal: rnSpacingFor.pagePadX, paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
-  lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
+  body: {
+    gap: rnSpacing.md,
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+  },
+  lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing['2xs'], padding: rnSpacing.md },
   headRow: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.xs },
 })

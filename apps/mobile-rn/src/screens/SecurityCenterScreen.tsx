@@ -545,7 +545,11 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 18 },
+    muted: {
+      fontSize: rnType.bodySm.size,
+      color: tokens.text.secondary,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
     scoreRow: {
       flexDirection: 'row',
       alignItems: 'baseline',

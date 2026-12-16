@@ -480,7 +480,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     bubbleText: {
       fontSize: rnType.body.size, // 历史 28rpx
-      lineHeight: 21, // rpx(42)
+      lineHeight: rnType.body.lineHeight, // rpx(42)
       color: tk.text.medium, // 历史 #333
     },
     readStatus: {

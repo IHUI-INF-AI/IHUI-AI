@@ -19,7 +19,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { Tappable } from '@ihui/ui-native'
 import { createCompareStyles } from './compare-styles'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 export interface CompareScreenProps {
   t: TFunction
@@ -213,7 +213,7 @@ function CompareDirectory({
     <>
       <Text style={styles.intro}>{t('comparePage.intro')}</Text>
       {COMPARE_GROUPS.map((group) => (
-        <View key={group.group} style={{ gap: 8 }}>
+        <View key={group.group} style={{ gap: rnSpacing.sm }}>
           <Text style={styles.groupTitle}>{group.group}</Text>
           <View style={styles.card}>
             {group.items.map((id) => {

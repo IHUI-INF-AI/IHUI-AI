@@ -82,7 +82,12 @@ export function FigmaImportScreen() {
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
   const inputStyle = [
     styles.input,
-    { borderWidth: 1, backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary },
+    {
+      borderWidth: 1,
+      backgroundColor: tk.surface.inputBg,
+      borderColor: tk.stroke.field,
+      color: tk.text.primary,
+    },
   ]
 
   return (
@@ -155,7 +160,10 @@ export function FigmaImportScreen() {
         <Tappable
           disabled={busy}
           onPress={() => void run()}
-          style={[styles.primary, { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
+          style={[
+            styles.primary,
+            { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+          ]}
         >
           <Text style={{ color: tk.brand.ctaForeground }}>{busy ? '转码中…' : '开始转码'}</Text>
         </Tappable>
@@ -178,8 +186,12 @@ export function FigmaImportScreen() {
                 result.irSummary?.width && result.irSummary?.height
                   ? `${result.irSummary.width}×${result.irSummary.height}`
                   : null,
-                result.irSummary?.nodeCount !== undefined ? `节点 ${result.irSummary.nodeCount}` : null,
-                result.irSummary?.textCount !== undefined ? `文本 ${result.irSummary.textCount}` : null,
+                result.irSummary?.nodeCount !== undefined
+                  ? `节点 ${result.irSummary.nodeCount}`
+                  : null,
+                result.irSummary?.textCount !== undefined
+                  ? `文本 ${result.irSummary.textCount}`
+                  : null,
                 result.language ? `语言 ${result.language}` : null,
               ]
                 .filter(Boolean)
@@ -191,7 +203,7 @@ export function FigmaImportScreen() {
                 color: tk.text.primary,
                 fontFamily: 'monospace',
                 fontSize: rnType.caption.size,
-                lineHeight: 17,
+                lineHeight: rnType.caption.lineHeight,
               }}
             >
               {result.code || '（空）'}

@@ -241,9 +241,7 @@ function AiTab({
   return (
     <ScrollView contentContainerStyle={styles.body}>
       {error ? <PageError text={error} tk={tk} onRetry={() => void analyze()} /> : null}
-      <View
-        style={[styles.card, cardSurfaceRaised(tk)]}
-      >
+      <View style={[styles.card, cardSurfaceRaised(tk)]}>
         <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
           拍小票，AI 三轮核对后落台账
         </Text>
@@ -282,12 +280,7 @@ function AiTab({
       </View>
 
       {result ? (
-        <View
-          style={[
-            styles.card,
-            cardSurfaceRaised(tk),
-          ]}
-        >
+        <View style={[styles.card, cardSurfaceRaised(tk)]}>
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>识别结果</Text>
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
             {result.procurement.procurementDate} ·{' '}
@@ -298,7 +291,10 @@ function AiTab({
             {money(result.procurement.totalAmount)}
           </Text>
           {result.items.map((item) => (
-            <View key={item.id} style={[styles.itemRow, { borderBottomWidth: 1, borderColor: tk.stroke.default }]}>
+            <View
+              key={item.id}
+              style={[styles.itemRow, { borderBottomWidth: 1, borderColor: tk.stroke.default }]}
+            >
               <Text style={[styles.itemName, { color: tk.text.primary }]}>{item.itemName}</Text>
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
                 {item.quantity ?? '—'} {item.unit ?? ''} · {money(item.amount)}
@@ -389,7 +385,11 @@ function LedgerTab({
               styles.chip,
               status === key
                 ? { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }
-                : { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+                : {
+                    borderWidth: 1,
+                    backgroundColor: tk.surface.muted,
+                    borderColor: tk.stroke.default,
+                  },
             ]}
           >
             <Text style={{ color: status === key ? tk.brand.ctaForeground : tk.text.secondary }}>
@@ -405,13 +405,7 @@ function LedgerTab({
         <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无采购单</Text>
       ) : (
         rows.map((row) => (
-          <View
-            key={row.id}
-            style={[
-              styles.card,
-              cardSurfaceRaised(tk),
-            ]}
-          >
+          <View key={row.id} style={[styles.card, cardSurfaceRaised(tk)]}>
             <View style={styles.rowBetween}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
                 {row.supplierName ?? '未填供应商'}
@@ -549,9 +543,7 @@ function SupplierTab({
   return (
     <ScrollView contentContainerStyle={styles.body}>
       {error ? <PageError text={error} tk={tk} onRetry={() => void load()} /> : null}
-      <View
-        style={[styles.card, cardSurfaceRaised(tk)]}
-      >
+      <View style={[styles.card, cardSurfaceRaised(tk)]}>
         <Text style={[styles.cardTitle, { color: tk.text.primary }]}>新增供应商</Text>
         <Field
           label="名称（必填）"
@@ -589,13 +581,7 @@ function SupplierTab({
         <Text style={[styles.meta, { color: tk.text.secondary }]}>还没有供应商</Text>
       ) : (
         rows.map((row) => (
-          <View
-            key={row.id}
-            style={[
-              styles.card,
-              cardSurfaceRaised(tk),
-            ]}
-          >
+          <View key={row.id} style={[styles.card, cardSurfaceRaised(tk)]}>
             <View style={styles.rowBetween}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{row.name}</Text>
               <Text style={[styles.badge, { color: tk.text.secondary }]}>
@@ -662,24 +648,13 @@ function StatsTab({
               { label: '明细项数', value: `${stats.summary.itemCount} 项` },
               { label: '单均金额', value: money(stats.summary.avgAmount) },
             ].map((item) => (
-              <View
-                key={item.label}
-                style={[
-                  styles.metric,
-                  cardSurfaceRaised(tk),
-                ]}
-              >
+              <View key={item.label} style={[styles.metric, cardSurfaceRaised(tk)]}>
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>{item.label}</Text>
                 <Text style={[styles.metricValue, { color: tk.text.primary }]}>{item.value}</Text>
               </View>
             ))}
           </View>
-          <View
-            style={[
-              styles.card,
-              cardSurfaceRaised(tk),
-            ]}
-          >
+          <View style={[styles.card, cardSurfaceRaised(tk)]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>品类排行</Text>
             {stats.byCategory.length === 0 ? (
               <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无数据</Text>
@@ -707,12 +682,7 @@ function StatsTab({
               ))
             )}
           </View>
-          <View
-            style={[
-              styles.card,
-              cardSurfaceRaised(tk),
-            ]}
-          >
+          <View style={[styles.card, cardSurfaceRaised(tk)]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>供应商排行</Text>
             {stats.bySupplier.length === 0 ? (
               <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无数据</Text>
@@ -727,12 +697,7 @@ function StatsTab({
               ))
             )}
           </View>
-          <View
-            style={[
-              styles.card,
-              cardSurfaceRaised(tk),
-            ]}
-          >
+          <View style={[styles.card, cardSurfaceRaised(tk)]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>月度走势</Text>
             {stats.byMonth.length === 0 ? (
               <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无数据</Text>
@@ -847,9 +812,18 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
     padding: rnSpacing.md,
   },
-  cardTitle: { flexShrink: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
-  meta: { fontSize: rnType.caption.size, lineHeight: 18 },
-  amount: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: {
+    flexShrink: 1,
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
+  amount: {
+    fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   badge: { fontSize: rnType.caption.size },
   rowBetween: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
@@ -859,7 +833,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.xs,
   },
-  actionText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  actionText: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   receipt: {
     borderRadius: rnRadiusFor.popover,
     height: 180,
@@ -889,7 +867,11 @@ const styles = StyleSheet.create({
   itemName: { flex: 1, fontSize: rnType.bodySm.size },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   metric: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, width: '48%' },
-  metricValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  metricValue: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   rankRow: { gap: rnSpacing.xs },
   rankHead: { flexDirection: 'row', justifyContent: 'space-between' },
   track: { borderRadius: rnRadiusFor.tiny, height: 8, overflow: 'hidden' },

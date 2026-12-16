@@ -2618,7 +2618,7 @@ const styles = StyleSheet.create({
   textContent: {
     // 对齐 Uniapp font-size:28rpx(≈14px) line-height:1.8(≈25)
     fontSize: rnType.body.size,
-    lineHeight: 25,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
   },
   imageColumn: {

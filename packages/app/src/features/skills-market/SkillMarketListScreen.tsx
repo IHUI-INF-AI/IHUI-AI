@@ -334,7 +334,7 @@ function createStyles(tk: AppThemeTokens) {
     subtitle: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.caption.size,
-      lineHeight: 17,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     searchRow: {

@@ -428,7 +428,7 @@ function createStyles(tk: AppThemeTokens) {
     countText: {
       fontSize: rnType.badge.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      lineHeight: 10,
+      lineHeight: rnType.badge.lineHeight,
       textAlign: 'center',
       fontVariant: ['tabular-nums'],
       color: tk.text.secondary,
@@ -500,7 +500,7 @@ function createStyles(tk: AppThemeTokens) {
     chipCountText: {
       fontSize: rnType.badge.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      lineHeight: 10,
+      lineHeight: rnType.badge.lineHeight,
       fontVariant: ['tabular-nums'],
       color: tk.text.secondary,
     },

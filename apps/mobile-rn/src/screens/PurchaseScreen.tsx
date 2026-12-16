@@ -536,7 +536,7 @@ function makeStyles() {
     noteText: {
       flex: 1,
       fontSize: rnType.caption.size,
-      lineHeight: 17,
+      lineHeight: rnType.caption.lineHeight,
       color: tokens.text.secondary,
     },
     payBtn: {

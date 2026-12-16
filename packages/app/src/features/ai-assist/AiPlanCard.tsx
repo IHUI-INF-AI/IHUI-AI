@@ -250,7 +250,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    confirmDesc: { fontSize: rnType.label.size, lineHeight: 16, color: tk.text.secondary },
+    confirmDesc: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     confirmRow: {
       flexDirection: 'row',
       justifyContent: 'flex-end',

@@ -358,7 +358,7 @@ function makeStyles() {
       flex: 1,
       fontSize: rnType.label.size,
       color: tokens.text.secondary,
-      lineHeight: 17,
+      lineHeight: rnType.label.lineHeight,
     },
     accountRow: {
       flexDirection: 'row',

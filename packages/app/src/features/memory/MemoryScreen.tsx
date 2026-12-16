@@ -14,7 +14,8 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnControlHeight, rnRadiusFor
+  rnControlHeight,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
@@ -226,7 +227,8 @@ export function MemoryScreen({
         </Tappable>
         <View style={styles.rowActions}>
           {onOpenDetail ? (
-            <Button variant="outline"
+            <Button
+              variant="outline"
               style={styles.detailBtn}
               onPress={() => onOpenDetail(item.id)}
               accessibilityLabel={t('memory.detail')}
@@ -234,7 +236,8 @@ export function MemoryScreen({
               <Text style={styles.detailText}>{t('memory.detail')}</Text>
             </Button>
           ) : null}
-          <Button variant="outline"
+          <Button
+            variant="outline"
             style={styles.deleteBtn}
             onPress={() => onDelete(item)}
             disabled={deleting}
@@ -271,7 +274,8 @@ export function MemoryScreen({
       </Text>
       <View style={styles.rowActions}>
         {onLongTermImportant ? (
-          <Button variant="outline"
+          <Button
+            variant="outline"
             style={styles.detailBtn}
             onPress={() => onLongTermImportant(item.memory_id)}
           >
@@ -279,7 +283,8 @@ export function MemoryScreen({
           </Button>
         ) : null}
         {onLongTermDelete ? (
-          <Button variant="outline"
+          <Button
+            variant="outline"
             style={styles.deleteBtn}
             onPress={() => onLongTermDelete(item.memory_id)}
           >
@@ -500,11 +505,7 @@ export function MemoryScreen({
           style={styles.chipsRowTight}
           testID="memory-new-scope-bar"
         />
-        <Button
-          style={styles.saveBtn}
-          onPress={onCreateSubmit}
-          disabled={saving}
-        >
+        <Button style={styles.saveBtn} onPress={onCreateSubmit} disabled={saving}>
           <Text style={styles.saveBtnText}>{saving ? t('common.loading') : t('memory.save')}</Text>
         </Button>
       </Sheet>
@@ -599,7 +600,7 @@ function createStyles(tk: AppThemeTokens) {
     entryText: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.label.size,
-      lineHeight: 19,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     metaText: {

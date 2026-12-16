@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.heading.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
   },
-  bodyText: { fontSize: rnType.body.size, lineHeight: 20 },
+  bodyText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
   itemTitle: {
     fontSize: rnType.strong.size,
     lineHeight: rnType.strong.lineHeight,
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
   // 装饰条:半径取轨道高一半(height 6 -> 3);细于 16px 的装饰条不参与真圆/胶囊判据
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6 },
-  code: { fontSize: rnType.label.size, lineHeight: 18 },
+  code: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight },
   image: { width: '100%', height: 170, borderRadius: rnRadiusFor.card },
   button: {
     borderRadius: rnRadiusFor.card,
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     textAlign: 'center',
     paddingHorizontal: rnSpacing['2xl'],
-    lineHeight: 20,
+    lineHeight: rnType.body.lineHeight,
   },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })

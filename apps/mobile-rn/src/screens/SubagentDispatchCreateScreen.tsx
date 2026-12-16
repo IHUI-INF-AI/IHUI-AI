@@ -16,7 +16,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron , PageShell } from '@ihui/rn-app'
+import { BackChevron, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -118,7 +118,12 @@ export function SubagentDispatchCreateScreen() {
   const tk = tokens
   const fieldStyle = [
     styles.input,
-    { borderWidth: 1, color: tk.text.primary, borderColor: tk.stroke.subtle, backgroundColor: tk.surface.inputBg },
+    {
+      borderWidth: 1,
+      color: tk.text.primary,
+      borderColor: tk.stroke.subtle,
+      backgroundColor: tk.surface.inputBg,
+    },
   ]
   const chipStyle = (active: boolean) => [
     styles.chip,
@@ -272,14 +277,22 @@ export function SubagentDispatchCreateScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   subtitle: { fontSize: rnType.label.size },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing.sm,
   },
-  label: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, marginTop: rnSpacing['xs-loose'] },
+  label: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    marginTop: rnSpacing['xs-loose'],
+  },
   input: {
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing['sm-loose'],
@@ -293,7 +306,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: 7,
   },
-  error: { fontSize: rnType.bodySm.size, lineHeight: 18 },
+  error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   primary: {
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing.md,

@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
+  lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   tabRow: { flexDirection: 'row', gap: rnSpacing.xs },
   tab: {
     borderRadius: rnRadius.md,
@@ -478,7 +478,11 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   meta: { fontSize: rnType.caption.size },
-  mono: { fontFamily: 'monospace', fontSize: rnType.caption.size, lineHeight: 18 },
+  mono: {
+    fontFamily: 'monospace',
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+  },
   banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
   action: {
     alignItems: 'center',
