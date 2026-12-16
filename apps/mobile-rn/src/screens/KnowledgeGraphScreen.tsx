@@ -164,6 +164,7 @@ export function KnowledgeGraphScreen() {
             style={[
               styles.textarea,
               {
+                borderWidth: 1,
                 color: tk.text.primary,
                 borderColor: tk.stroke.subtle,
                 backgroundColor: tk.surface.inputBg,
@@ -185,7 +186,7 @@ export function KnowledgeGraphScreen() {
             </Tappable>
             <Tappable
               onPress={clearAll}
-              style={[styles.secondary, { borderColor: tk.stroke.subtle }]}
+              style={[styles.secondary, { borderWidth: 1, borderColor: tk.stroke.subtle }]}
             >
               <Text style={{ color: tk.danger.deepText }}>清空</Text>
             </Tappable>
@@ -207,7 +208,7 @@ export function KnowledgeGraphScreen() {
                 key={item.id}
                 style={[
                   styles.card,
-                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
                 ]}
               >
                 <View style={styles.row}>
@@ -236,7 +237,7 @@ export function KnowledgeGraphScreen() {
                 key={item.id}
                 style={[
                   styles.card,
-                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
                 ]}
               >
                 <Text style={[styles.detail, { color: tk.text.primary }]}>
@@ -266,7 +267,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   textarea: {
-    borderWidth: 1,
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing.md,
     minHeight: 100,
@@ -275,10 +275,10 @@ const styles = StyleSheet.create({
   },
   actions: { flexDirection: 'row', gap: rnSpacing['sm-loose'], alignItems: 'center' },
   primary: { flex: 1, borderRadius: rnRadiusFor.card, paddingVertical: 11, alignItems: 'center' },
-  secondary: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingVertical: 11, paddingHorizontal: rnSpacing.lg },
+  secondary: { borderRadius: rnRadiusFor.card, paddingVertical: 11, paddingHorizontal: rnSpacing.lg },
   message: { fontSize: rnType.bodySm.size, lineHeight: 18 },
   section: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.bold, marginTop: rnSpacing['sm-loose'] },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, gap: rnSpacing.xs },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, gap: rnSpacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
   name: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
   badge: { fontSize: rnType.caption.size },

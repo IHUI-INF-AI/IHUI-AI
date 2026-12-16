@@ -49,7 +49,7 @@ function Field({
         style={[
           styles.input,
           multiline && styles.textarea,
-          { color: tk.text.primary, backgroundColor: tk.surface.inputBg },
+          { borderWidth: 1, borderColor: tk.stroke.field, color: tk.text.primary, backgroundColor: tk.surface.inputBg },
         ]}
       />
     </View>
@@ -209,7 +209,6 @@ const styles = StyleSheet.create({
   label: { fontSize: rnType.caption.size },
   input: {
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     fontSize: rnType.body.size,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.xs,

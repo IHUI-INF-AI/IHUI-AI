@@ -206,6 +206,7 @@ export function A2AConsoleScreen() {
               style={[
                 styles.tab,
                 {
+                  borderWidth: 1,
                   backgroundColor: tab === key ? tk.brand.cta : tk.surface.muted,
                   borderColor: tab === key ? tk.brand.cta : tk.stroke.default,
                 },
@@ -227,7 +228,7 @@ export function A2AConsoleScreen() {
           <View
             style={[
               styles.banner,
-              { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
             ]}
           >
             <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
@@ -237,7 +238,7 @@ export function A2AConsoleScreen() {
           <View
             style={[
               styles.banner,
-              { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
             ]}
           >
             <Text style={{ color: tk.success.deepText }}>{notice}</Text>
@@ -255,7 +256,7 @@ export function A2AConsoleScreen() {
                 key={agent.agent_id}
                 style={[
                   styles.card,
-                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
                 ]}
               >
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{agent.name}</Text>
@@ -277,7 +278,7 @@ export function A2AConsoleScreen() {
               onPress={() => void loadAgents()}
               style={[
                 styles.action,
-                { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
               ]}
             >
               <Text style={{ color: tk.text.primary }}>刷新列表</Text>
@@ -343,7 +344,7 @@ export function A2AConsoleScreen() {
             <Tappable
               onPress={() => void sendTask()}
               disabled={submitting}
-              style={[styles.action, { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
+              style={[styles.action, { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
             >
               <Text style={{ color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold }}>
                 {submitting ? '发送中…' : '发送任务'}
@@ -353,7 +354,7 @@ export function A2AConsoleScreen() {
               <View
                 style={[
                   styles.card,
-                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
                 ]}
               >
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
@@ -375,7 +376,7 @@ export function A2AConsoleScreen() {
                   onPress={() => void refreshTask()}
                   style={[
                     styles.action,
-                    { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+                    { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
                   ]}
                 >
                   <Text style={{ color: tk.text.primary }}>刷新状态</Text>
@@ -418,6 +419,7 @@ function Field({
           styles.input,
           multiline && styles.inputMultiline,
           {
+            borderWidth: 1,
             backgroundColor: tk.surface.inputBg,
             borderColor: tk.stroke.default,
             color: tk.text.primary,
@@ -438,26 +440,23 @@ const styles = StyleSheet.create({
   tabRow: { flexDirection: 'row', gap: rnSpacing.xs },
   tab: {
     borderRadius: rnRadius.md,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.xs,
   },
   tabText: { fontSize: rnType.bodySm.size },
   section: { gap: rnSpacing.sm },
-  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   meta: { fontSize: rnType.caption.size },
   mono: { fontFamily: 'monospace', fontSize: rnType.caption.size, lineHeight: 18 },
-  banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
+  banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
   action: {
     alignItems: 'center',
     borderRadius: rnRadius.md,
-    borderWidth: 1,
     padding: rnSpacing.sm,
   },
   input: {
     borderRadius: rnRadius.md,
-    borderWidth: 1,
     fontSize: rnType.bodySm.size,
     padding: rnSpacing.sm,
   },

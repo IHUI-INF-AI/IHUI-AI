@@ -113,7 +113,7 @@ export function AgentPlanProgressScreen() {
             <View
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={2}>
@@ -145,7 +145,7 @@ export function AgentPlanProgressScreen() {
                   key={task.task_id}
                   style={[
                     styles.taskRow,
-                    { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                    { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
                   ]}
                 >
                   <View
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
   },
   loadText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
   hint: { fontSize: rnType.bodySm.size, textAlign: 'center', paddingVertical: rnSpacing.xl },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, gap: rnSpacing.xs },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, gap: rnSpacing.xs },
   title: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   meta: { fontSize: rnType.caption.size },
   progressBlock: { gap: rnSpacing.xs, marginTop: rnSpacing.xs },
@@ -208,7 +208,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.sm,
     borderRadius: rnRadiusFor.popover,
-    borderWidth: 1,
     padding: rnSpacing.sm,
   },
   dot: { width: 8, height: 8, borderRadius: rnRadiusFor.tiny },

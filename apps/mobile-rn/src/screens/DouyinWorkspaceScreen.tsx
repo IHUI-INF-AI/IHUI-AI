@@ -92,7 +92,7 @@ export function DouyinWorkspaceScreen() {
               onPress={() => setTab(key)}
               style={[
                 styles.tab,
-                { borderColor: tab === key ? tk.stroke.selected : tk.stroke.field },
+                { borderWidth: 1, borderColor: tab === key ? tk.stroke.selected : tk.stroke.field },
               ]}
             >
               <Text
@@ -126,7 +126,7 @@ export function DouyinWorkspaceScreen() {
               key={item.itemId}
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={2}>
@@ -168,13 +168,12 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: rnSpacing.sm },
   tab: {
     borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
   },
   hint: { fontSize: rnType.bodySm.size, paddingVertical: rnSpacing.xl, textAlign: 'center' },
   retry: { alignItems: 'center' },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   title: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   meta: { fontSize: rnType.caption.size },
   link: { fontSize: rnType.caption.size, paddingTop: rnSpacing.xs },

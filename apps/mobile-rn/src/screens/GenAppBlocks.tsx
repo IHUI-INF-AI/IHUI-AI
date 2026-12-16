@@ -47,7 +47,7 @@ export function GenAppBlocks({
           case 'hero': {
             const image = text(props.image)
             return (
-              <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+              <View key={key} style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
                 {image ? <AppImage source={{ uri: image }} style={styles.heroImage} resizeMode="cover" /> : null}
                 <Text style={[styles.heroTitle, { color: tk.text.primary }]}>
                   {text(props.title, '欢迎使用')}
@@ -78,7 +78,7 @@ export function GenAppBlocks({
           case 'markdown': {
             const title = text(props.title)
             return (
-              <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+              <View key={key} style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
                 {title ? <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>{title}</Text> : null}
                 <Text style={[styles.body, { color: tk.text.secondary }]}>
                   {text(props.content, text(props.text, '暂无内容'))}
@@ -104,7 +104,7 @@ export function GenAppBlocks({
                 {array(props.items).map((item, i) => (
                   <View
                     key={`${key}-item-${i}`}
-                    style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+                    style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
                   >
                     <Text style={[styles.itemTitle, { color: tk.text.primary }]}>
                       {text(item.title, `条目 ${i + 1}`)}
@@ -118,7 +118,7 @@ export function GenAppBlocks({
             )
           case 'stat':
             return (
-              <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+              <View key={key} style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
                 <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
                   {text(props.title, '记录总数')}
                 </Text>
@@ -150,7 +150,7 @@ export function GenAppBlocks({
                 {array(props.items).map((item, i) => (
                   <Tappable
                     key={`${key}-nav-${i}`}
-                    style={[styles.chip, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}
+                    style={[styles.chip, { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}
                     onPress={() => {
                       const page = text(item.page)
                       if (page) onOpenPage(page)
@@ -171,7 +171,7 @@ export function GenAppBlocks({
           case 'custom_html':
           case 'custom_react':
             return (
-              <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+              <View key={key} style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
                 <Text style={[styles.body, { color: tk.text.secondary }]}>
                   {block.type === 'form' || block.type === 'record_list'
                     ? '表单与记录区块的数据管理请从应用的数据页进入。'
@@ -181,7 +181,7 @@ export function GenAppBlocks({
             )
           default:
             return (
-              <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+              <View key={key} style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
                 <Text style={[styles.body, { color: tk.text.secondary }]}>
                   未知区块类型：{block.type}
                 </Text>
@@ -197,7 +197,7 @@ const tk = tokens
 
 const styles = StyleSheet.create({
   wrap: { gap: rnSpacing['sm-loose'] },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.lg, gap: rnSpacing['xs-loose'] },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.lg, gap: rnSpacing['xs-loose'] },
   heroImage: { width: '100%', height: 150, borderRadius: rnRadiusFor.card, marginBottom: rnSpacing['xs-loose'] },
   heroTitle: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   sectionTitle: { fontSize: rnType.titleLg.size, fontWeight: FONT_WEIGHTS.semibold },
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   image: { width: '100%', height: 180, borderRadius: rnRadiusFor.card },
   divider: { height: rnSpacing.md },
   grid: { gap: rnSpacing.sm },
-  chip: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
+  chip: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
   button: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing['sm-loose'], alignSelf: 'flex-start' },
   stat: { fontSize: rnType.displayXl.size, fontWeight: FONT_WEIGHTS.bold },
 })

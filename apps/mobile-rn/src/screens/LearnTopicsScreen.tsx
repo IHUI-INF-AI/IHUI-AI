@@ -133,7 +133,7 @@ export function LearnTopicsScreen() {
             <View
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
               ]}
             >
               <View style={styles.row}>
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
   name: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
   badge: { fontSize: rnType.caption.size },

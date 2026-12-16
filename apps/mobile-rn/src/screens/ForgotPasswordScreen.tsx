@@ -116,6 +116,7 @@ export function ForgotPasswordScreen() {
             style={[
               styles.codeButton,
               {
+                borderWidth: 1,
                 borderColor: tk.stroke.strong,
                 opacity: !validPhone || sending || countdown > 0 ? 0.45 : 1,
               },
@@ -181,7 +182,6 @@ const styles = StyleSheet.create({
   codeInput: { flex: 1 },
   codeButton: {
     borderRadius: rnRadius.md,
-    borderWidth: 1,
     paddingVertical: rnSpacing.sm,
     minWidth: 88,
     alignItems: 'center',

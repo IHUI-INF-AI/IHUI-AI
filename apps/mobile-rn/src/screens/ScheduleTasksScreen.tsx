@@ -82,7 +82,7 @@ export function ScheduleTasksScreen() {
               key={row.id}
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <View style={styles.cardHead}>
@@ -125,7 +125,6 @@ const styles = StyleSheet.create({
   retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
   card: {
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
     paddingVertical: rnSpacing.md,
     gap: rnSpacing.xs,
   },

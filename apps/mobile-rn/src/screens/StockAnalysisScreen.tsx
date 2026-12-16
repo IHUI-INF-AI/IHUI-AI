@@ -109,7 +109,7 @@ export function StockAnalysisScreen() {
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
         <View
-          style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
+          style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
         >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
             {t('stockScreen.analyseTitle')}
@@ -167,7 +167,7 @@ export function StockAnalysisScreen() {
               <View
                 style={[
                   styles.card,
-                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
                 ]}
               >
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
@@ -200,7 +200,7 @@ export function StockAnalysisScreen() {
                   key={`${row.symbol}-${index}`}
                   style={[
                     styles.card,
-                    { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                    { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
                   ]}
                 >
                   <View style={styles.cardHead}>
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: rnType.bodySm.size, textAlign: 'center', paddingVertical: rnSpacing.xl },
   retry: { alignSelf: 'center', padding: rnSpacing.md },
   retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, gap: rnSpacing.xs },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, gap: rnSpacing.xs },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   balanceRow: {
     flexDirection: 'row',

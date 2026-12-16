@@ -154,7 +154,7 @@ export function AppSquareScreen() {
             <Tappable
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
               ]}
               onPress={() =>
                 navigation.navigate('GenAppView', {
@@ -217,7 +217,6 @@ const styles = StyleSheet.create({
   },
   card: {
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
     padding: rnSpacing['md-loose'],
     gap: rnSpacing['xs-loose'],
   },

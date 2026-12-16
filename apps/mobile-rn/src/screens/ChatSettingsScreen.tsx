@@ -105,7 +105,7 @@ export function ChatSettingsScreen() {
   const tk = tokens
   const fieldStyle = [
     styles.input,
-    { color: tk.text.primary, borderColor: tk.stroke.subtle, backgroundColor: tk.surface.inputBg },
+    { borderWidth: 1, color: tk.text.primary, borderColor: tk.stroke.subtle, backgroundColor: tk.surface.inputBg },
   ]
 
   return (
@@ -188,7 +188,6 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: rnType.label.size, marginTop: rnSpacing.xs },
   input: {
-    borderWidth: 1,
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing['sm-loose'],
     fontSize: rnType.body.size,

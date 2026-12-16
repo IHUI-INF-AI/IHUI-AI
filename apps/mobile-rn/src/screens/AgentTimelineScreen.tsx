@@ -102,7 +102,7 @@ export function AgentTimelineScreen() {
           填会话 ID 拉取整条活动链：步骤、上下文压缩、检查点、成本与注入。
         </Text>
 
-        <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+        <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>会话 ID</Text>
           <Input plain
             value={sessionId}
@@ -114,6 +114,7 @@ export function AgentTimelineScreen() {
             style={[
               styles.input,
               {
+                borderWidth: 1,
                 borderColor: tk.stroke.default,
                 color: tk.text.primary,
                 backgroundColor: tk.surface.inputBg,
@@ -122,7 +123,7 @@ export function AgentTimelineScreen() {
           />
           <Tappable
             onPress={() => void load()}
-            style={[styles.action, { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
+            style={[styles.action, { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
           >
             <Text style={{ color: tk.brand.ctaForeground }}>
               {loading ? '加载中…' : '拉取时间线'}
@@ -131,14 +132,14 @@ export function AgentTimelineScreen() {
         </View>
 
         {error ? (
-          <View style={[styles.banner, { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
+          <View style={[styles.banner, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
         {loading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
 
         {data ? (
-          <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+          <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>汇总</Text>
             <Row label="事件总数" value={String(events.length)} tk={tk} />
             <Row
@@ -167,7 +168,7 @@ export function AgentTimelineScreen() {
           return (
             <View
               key={`${event.kind}-${event.at}-${index}`}
-              style={[styles.event, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
+              style={[styles.event, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
             >
               <View style={styles.headRow}>
                 <Text style={{ color: tone.DEFAULT, fontSize: rnType.caption.size }}>
@@ -224,23 +225,21 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   input: {
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     fontSize: rnType.bodySm.size,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },
   row: { flexDirection: 'row', gap: rnSpacing.sm, justifyContent: 'space-between' },
   headRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  event: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing['2xs'], padding: rnSpacing.sm },
-  banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
+  event: { borderRadius: rnRadiusFor.card, gap: rnSpacing['2xs'], padding: rnSpacing.sm },
+  banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
   action: {
     alignItems: 'center',
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     paddingVertical: rnSpacing.xs,
   },
 })

@@ -78,7 +78,7 @@ export function CapabilityDocList({ colorScheme, items, categoryLabel, sourceLab
         const tone = MATURITY_TONE[item.maturity] ?? 'secondary'
         const toneColor = tone === 'success' ? tk.success.deepText : tone === 'warning' ? tk.warning.amberText : tk.text.tertiary
         return (
-          <View key={item.id} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+          <View key={item.id} style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
             <View style={styles.headRow}>
               <Text style={{ color: tk.text.primary, flex: 1, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold }}>
                 {item.name}
@@ -106,7 +106,7 @@ export function CapabilityDocList({ colorScheme, items, categoryLabel, sourceLab
 const styles = StyleSheet.create({
   body: { gap: rnSpacing.md, paddingHorizontal: rnSpacingFor.pagePadX, paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing['2xs'], padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing['2xs'], padding: rnSpacing.md },
   headRow: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.xs },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

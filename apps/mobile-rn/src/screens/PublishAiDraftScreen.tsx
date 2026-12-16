@@ -169,6 +169,7 @@ export function PublishAiDraftScreen() {
             style={[
               styles.textarea,
               {
+                borderWidth: 1,
                 color: tk.text.primary,
                 borderColor: tk.stroke.subtle,
                 backgroundColor: tk.surface.inputBg,
@@ -187,6 +188,7 @@ export function PublishAiDraftScreen() {
                   style={[
                     styles.chip,
                     {
+                      borderWidth: 1,
                       borderColor: active ? tk.brandAccent.deep : tk.stroke.subtle,
                       backgroundColor: active ? tk.brand.cta : 'transparent',
                     },
@@ -223,6 +225,7 @@ export function PublishAiDraftScreen() {
                     style={[
                       styles.chip,
                       {
+                        borderWidth: 1,
                         borderColor: active ? tk.brandAccent.deep : tk.stroke.subtle,
                         backgroundColor: active ? tk.brand.cta : 'transparent',
                       },
@@ -260,7 +263,7 @@ export function PublishAiDraftScreen() {
             <View
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
               ]}
             >
               {result.title ? (
@@ -314,7 +317,6 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: rnType.label.size, marginTop: rnSpacing['xs-loose'] },
   textarea: {
-    borderWidth: 1,
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing.md,
     minHeight: 96,
@@ -322,10 +324,10 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
   },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-  chip: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: 7 },
+  chip: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: 7 },
   error: { fontSize: rnType.bodySm.size, lineHeight: 18 },
   primary: { borderRadius: rnRadiusFor.card, paddingVertical: rnSpacing.md, alignItems: 'center', marginTop: rnSpacing.md },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'], marginTop: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'], marginTop: rnSpacing.md },
   draftTitle: { fontSize: rnType.titleLg.size, fontWeight: FONT_WEIGHTS.bold, lineHeight: 24 },
   draftBody: { fontSize: rnType.body.size, lineHeight: 22 },
   detail: { fontSize: rnType.label.size, lineHeight: 18 },

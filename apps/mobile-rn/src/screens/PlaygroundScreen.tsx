@@ -112,7 +112,7 @@ export function PlaygroundScreen() {
 
   const inputStyle = [
     styles.input,
-    { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary },
+    { borderWidth: 1, backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary },
   ]
 
   return (
@@ -187,19 +187,19 @@ export function PlaygroundScreen() {
         <Tappable
           disabled={busy}
           onPress={() => void send()}
-          style={[styles.primary, { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
+          style={[styles.primary, { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
         >
           <Text style={{ color: tk.brand.ctaForeground }}>{busy ? '请求中…' : '发送请求'}</Text>
         </Tappable>
 
         {error ? (
-          <View style={[styles.banner, { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
+          <View style={[styles.banner, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
 
         {content ? (
-          <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+          <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
             <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold }}>
               返回内容
             </Text>
@@ -232,12 +232,12 @@ const styles = StyleSheet.create({
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   label: { fontSize: rnType.caption.size, marginTop: rnSpacing['2xs'] },
-  input: { borderRadius: rnRadiusFor.control, borderWidth: 1, fontSize: rnType.bodySm.size, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
+  input: { borderRadius: rnRadiusFor.control, fontSize: rnType.bodySm.size, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
   multiline: { minHeight: 72, textAlignVertical: 'top' },
   row: { flexDirection: 'row', gap: rnSpacing.sm },
   flex1: { flex: 1, gap: rnSpacing['2xs'] },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
-  banner: { borderRadius: rnRadiusFor.popover, borderWidth: 1, padding: rnSpacing.sm },
-  primary: { alignItems: 'center', borderRadius: rnRadiusFor.control, borderWidth: 1, marginTop: rnSpacing.xs, paddingVertical: rnSpacing.sm },
+  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
+  banner: { borderRadius: rnRadiusFor.popover, padding: rnSpacing.sm },
+  primary: { alignItems: 'center', borderRadius: rnRadiusFor.control, marginTop: rnSpacing.xs, paddingVertical: rnSpacing.sm },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

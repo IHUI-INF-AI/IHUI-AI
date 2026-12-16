@@ -142,6 +142,7 @@ export function AgentCanvasScreen() {
             styles.input,
             styles.mono,
             {
+              borderWidth: 1,
               backgroundColor: tk.surface.inputBg,
               borderColor: tk.stroke.field,
               color: tk.text.primary,
@@ -160,6 +161,7 @@ export function AgentCanvasScreen() {
           style={[
             styles.input,
             {
+              borderWidth: 1,
               backgroundColor: tk.surface.inputBg,
               borderColor: tk.stroke.field,
               color: tk.text.primary,
@@ -171,7 +173,7 @@ export function AgentCanvasScreen() {
           <View
             style={[
               styles.banner,
-              { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
             ]}
           >
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
@@ -182,7 +184,7 @@ export function AgentCanvasScreen() {
           <View
             style={[
               styles.card,
-              { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
             ]}
           >
             <Text
@@ -222,7 +224,6 @@ const styles = StyleSheet.create({
   label: { fontSize: rnType.caption.size },
   input: {
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     fontSize: rnType.bodySm.size,
     minHeight: 120,
     padding: rnSpacing.sm,
@@ -230,11 +231,10 @@ const styles = StyleSheet.create({
   mono: { fontFamily: 'monospace', fontSize: rnType.caption.size },
   card: {
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
     gap: rnSpacing.xs,
     padding: rnSpacing.md,
   },
-  banner: { borderRadius: rnRadiusFor.popover, borderWidth: 1, padding: rnSpacing.sm },
+  banner: { borderRadius: rnRadiusFor.popover, padding: rnSpacing.sm },
   action: {
     alignItems: 'center',
     borderRadius: rnRadiusFor.control,

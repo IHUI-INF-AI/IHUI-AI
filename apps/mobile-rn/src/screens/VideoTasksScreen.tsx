@@ -133,7 +133,7 @@ export function VideoTasksScreen() {
               <View
                 style={[
                   styles.card,
-                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
                 ]}
               >
                 <View style={styles.row}>
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   row: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: rnSpacing.sm },
   prompt: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, lineHeight: 22 },
   status: { fontSize: rnType.label.size },

@@ -142,7 +142,7 @@ export function AgentKanbanScreen() {
           <View
             style={[
               styles.banner,
-              { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
             ]}
           >
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
@@ -162,7 +162,7 @@ export function AgentKanbanScreen() {
               key={task.id}
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <View style={styles.headRow}>
@@ -209,7 +209,7 @@ export function AgentKanbanScreen() {
                       onPress={() => void move(task.id, s)}
                       style={[
                         styles.chip,
-                        { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field },
+                        { borderWidth: 1, backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field },
                       ]}
                     >
                       <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
@@ -241,18 +241,16 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
   chip: {
     borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
   },
   card: {
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
     gap: rnSpacing['2xs'],
     padding: rnSpacing.md,
   },
   headRow: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.xs },
-  banner: { borderRadius: rnRadiusFor.popover, borderWidth: 1, padding: rnSpacing.sm },
+  banner: { borderRadius: rnRadiusFor.popover, padding: rnSpacing.sm },
   action: {
     alignItems: 'center',
     borderRadius: rnRadiusFor.control,

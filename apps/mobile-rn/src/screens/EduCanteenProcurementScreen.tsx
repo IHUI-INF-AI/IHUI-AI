@@ -890,7 +890,7 @@ const styles = StyleSheet.create({
   },
   itemName: { flex: 1, fontSize: rnType.bodySm.size },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-  metric: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, width: '48%' },
+  metric: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, width: '48%' },
   metricValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   rankRow: { gap: rnSpacing.xs },
   rankHead: { flexDirection: 'row', justifyContent: 'space-between' },

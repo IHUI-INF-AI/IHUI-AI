@@ -119,7 +119,7 @@ export function FundDataScreen() {
           <View
             style={[
               styles.card,
-              { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
             ]}
           >
             <View style={styles.cardHead}>
@@ -176,7 +176,7 @@ export function FundDataScreen() {
               onPress={() => void openDetail(row)}
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <View style={styles.cardHead}>
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   },
   netRow: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
   netValue: { fontSize: rnType.caption.size, fontVariant: ['tabular-nums'] },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, gap: rnSpacing.xs },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, gap: rnSpacing.xs },
   cardHead: {
     flexDirection: 'row',
     alignItems: 'center',

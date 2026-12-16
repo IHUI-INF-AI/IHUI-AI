@@ -145,10 +145,10 @@ export function ComputerUseScreen() {
   const actionStyle = (tone: Tone) => {
     if (tone === 'primary')
       // r3-cta-exempt: tone 助手与 actionText 同按 primary 成对(→ tk.brand.ctaForeground),函数式配色判据够不着 until 2027-02-14
-      return [styles.action, { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]
+      return [styles.action, { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]
     if (tone === 'danger')
-      return [styles.action, { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]
-    return [styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]
+      return [styles.action, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]
+    return [styles.action, { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]
   }
   const actionText = (tone: Tone) =>
     tone === 'primary' ? tk.brand.ctaForeground : tone === 'danger' ? tk.danger.DEFAULT : tk.text.primary
@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   input: { borderRadius: rnRadiusFor.control, borderWidth: 1, fontSize: rnType.bodySm.size, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
   row: { flexDirection: 'row', gap: rnSpacing.sm },
-  action: { alignItems: 'center', borderRadius: rnRadiusFor.control, borderWidth: 1, flex: 1, paddingVertical: rnSpacing.xs },
+  action: { alignItems: 'center', borderRadius: rnRadiusFor.control, flex: 1, paddingVertical: rnSpacing.xs },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
   item: { alignItems: 'center', borderRadius: rnRadiusFor.popover, borderWidth: 1, flexDirection: 'row', gap: rnSpacing.xs, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing['2xs'] },
   shot: { borderRadius: rnRadius.md, borderWidth: 1, height: 320, width: '100%' },

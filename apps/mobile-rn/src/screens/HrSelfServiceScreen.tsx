@@ -113,7 +113,7 @@ export function HrSelfServiceScreen() {
               onPress={() => setTab(item)}
               style={[
                 styles.tab,
-                { borderColor: active ? tk.brand.cta : tk.stroke.default },
+                { borderWidth: 1, borderColor: active ? tk.brand.cta : tk.stroke.default },
                 active && { backgroundColor: tk.brand.cta },
               ]}
             >
@@ -152,7 +152,7 @@ export function HrSelfServiceScreen() {
                 key={String(row.id ?? row.uuid ?? index)}
                 style={[
                   styles.card,
-                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
                 ]}
               >
                 <View style={styles.cardHead}>
@@ -185,7 +185,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
   },
   tabText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium },
   body: { flex: 1 },
@@ -199,7 +198,6 @@ const styles = StyleSheet.create({
   retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
   card: {
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
     paddingVertical: rnSpacing.md,
     gap: rnSpacing.xs,
   },

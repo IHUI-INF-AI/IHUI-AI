@@ -117,7 +117,7 @@ export function GenAppSettingsScreen() {
         </View>
       ) : !app ? null : (
         <ScrollView contentContainerStyle={styles.body}>
-          <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+          <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
             {[
               ['标识', app.slug],
               ['短码', app.shortCode],
@@ -153,7 +153,7 @@ export function GenAppSettingsScreen() {
                     } as never,
                   )
                 }
-                style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+                style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
               >
                 <Text style={[styles.rowValue, { color: tk.text.primary }]}>{item.name}</Text>
                 <Text style={[styles.rowKey, { color: tk.text.secondary }]}>
@@ -166,7 +166,7 @@ export function GenAppSettingsScreen() {
             onPress={() =>
               navigation.navigate('GenAppView', { appId, title: app.name } as never)
             }
-            style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+            style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
           >
             <Text style={[styles.rowValue, { color: tk.text.primary }]}>打开应用</Text>
             <Text style={[styles.rowKey, { color: tk.text.secondary }]}>回到原生应用浏览页</Text>
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.md },
   rowKey: { fontSize: rnType.label.size },
   rowValue: { fontSize: rnType.body.size, flexShrink: 1 },

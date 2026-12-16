@@ -45,7 +45,7 @@ export function OauthPlatformScreen() {
   const { resolvedTheme } = useTheme()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
-  const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }
+  const card = { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
 
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.sm, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.sm, padding: rnSpacing.md },
   item: { gap: rnSpacing['2xs'] },
   primary: {
     alignItems: 'center',

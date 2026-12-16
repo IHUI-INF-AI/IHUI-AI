@@ -106,7 +106,7 @@ export function FeatureCenterListScreen() {
             const detail = item.description ?? item.summary ?? ''
             const badge = item.language && item.version ? `${item.language} v${item.version}` : item.version ?? item.category
             return (
-              <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+              <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
                 <View style={styles.titleRow}>
                   <Text style={[styles.cardTitle, { color: tk.text.primary }]} numberOfLines={1}>
                     {name}
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
   cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, flexShrink: 1 },
   badge: { fontSize: rnType.caption.size },

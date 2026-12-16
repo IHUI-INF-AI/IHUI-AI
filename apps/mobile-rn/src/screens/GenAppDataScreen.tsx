@@ -210,7 +210,7 @@ export function GenAppDataScreen() {
                   <Tappable
                     disabled={acting === item.id}
                     onPress={() => void review(item, 'rejected')}
-                    style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}
+                    style={[styles.action, { backgroundColor: tk.surface.muted, borderWidth: 1, borderColor: tk.stroke.subtle }]}
                   >
                     <Text style={{ color: tk.text.primary }}>驳回</Text>
                   </Tappable>
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   fieldKey: { fontSize: rnType.caption.size },
   fieldValue: { fontSize: rnType.body.size },
   actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
-  action: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: rnSpacing['md-loose'], paddingVertical: rnSpacing.sm },
+  action: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing['md-loose'], paddingVertical: rnSpacing.sm },
   hint: { ...rnType.body, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'] },
   retry: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },

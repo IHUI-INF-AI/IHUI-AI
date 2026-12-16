@@ -144,7 +144,7 @@ export function EduTboxScreen() {
         <View
           style={[
             styles.card,
-            { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
           ]}
         >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
@@ -201,7 +201,7 @@ export function EduTboxScreen() {
               onPress={() => void openDetail(device.id)}
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <View style={styles.cardHead}>
@@ -225,7 +225,7 @@ export function EduTboxScreen() {
           <View
             style={[
               styles.card,
-              { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
             ]}
           >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
@@ -238,7 +238,7 @@ export function EduTboxScreen() {
                   accessibilityRole="button"
                   disabled={sending === command.key}
                   onPress={() => void send(command.key)}
-                  style={[styles.action, { borderColor: tk.stroke.strong }]}
+                  style={[styles.action, { borderWidth: 1, borderColor: tk.stroke.strong }]}
                 >
                   <Text style={[styles.actionText, { color: tk.text.primary }]}>
                     {t(`tboxScreen.${command.label}`)}
@@ -280,7 +280,6 @@ const styles = StyleSheet.create({
   retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
   card: {
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
     paddingVertical: rnSpacing.md,
     gap: rnSpacing.sm,
   },
@@ -296,7 +295,7 @@ const styles = StyleSheet.create({
   primary: { alignItems: 'center', borderRadius: rnRadiusFor.control, paddingVertical: rnSpacing.sm },
   primaryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
   actions: { flexDirection: 'row', gap: rnSpacing.xs, flexWrap: 'wrap' },
-  action: { borderRadius: rnRadiusFor.control, borderWidth: 1, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
+  action: { borderRadius: rnRadiusFor.control, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
   actionText: { fontSize: rnType.caption.size },
   commandRow: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
 })

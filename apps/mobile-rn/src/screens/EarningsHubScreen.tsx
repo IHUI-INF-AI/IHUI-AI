@@ -140,7 +140,7 @@ export function EarningsHubScreen() {
               {cards.map((card) => (
                 <View
                   key={card.label}
-                  style={[styles.metric, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
+                  style={[styles.metric, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
                 >
                   <Text style={[styles.metricLabel, { color: tk.text.secondary }]}>{card.label}</Text>
                   <Text style={[styles.metricValue, { color: tk.text.primary }]}>{card.value}</Text>
@@ -149,7 +149,7 @@ export function EarningsHubScreen() {
               ))}
             </View>
 
-            <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+            <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>BYOK 抽成趋势（近 30 天）</Text>
               {trendPoints.length === 0 ? (
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无数据</Text>
@@ -175,7 +175,7 @@ export function EarningsHubScreen() {
               </Text>
             </View>
 
-            <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+            <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>引流渠道（共 {totalReferral} 人）</Text>
               {referral.length === 0 ? (
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无数据</Text>
@@ -191,7 +191,7 @@ export function EarningsHubScreen() {
               )}
             </View>
 
-            <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+            <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>转化漏斗</Text>
               {funnel.length === 0 ? (
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无数据</Text>
@@ -233,11 +233,11 @@ const styles = StyleSheet.create({
   hint: { fontSize: rnType.bodySm.size, paddingVertical: rnSpacing.xl, textAlign: 'center' },
   retry: { alignItems: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-  metric: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md, width: '48%' },
+  metric: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md, width: '48%' },
   metricLabel: { fontSize: rnType.caption.size },
   metricValue: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
   metricHint: { fontSize: rnType.caption.size },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.sm, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.sm, padding: rnSpacing.md },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   meta: { fontSize: rnType.caption.size, lineHeight: 18 },
   chart: { alignItems: 'flex-end', flexDirection: 'row', gap: rnSpacing['2xs'], height: 96 },

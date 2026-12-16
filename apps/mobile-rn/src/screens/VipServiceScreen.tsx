@@ -87,7 +87,7 @@ export function VipCreditsScreen() {
                 key={p.id}
                 style={[
                   styles.card,
-                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
                 ]}
               >
                 <View style={styles.cardHead}>
@@ -252,7 +252,7 @@ export function VipRefundScreen() {
             key={section}
             style={[
               styles.card,
-              { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
             ]}
           >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{t(section)}</Text>
@@ -290,7 +290,6 @@ const styles = StyleSheet.create({
   retry: { alignItems: 'center' },
   card: {
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
     gap: rnSpacing.xs,
     padding: rnSpacing.md,
   },

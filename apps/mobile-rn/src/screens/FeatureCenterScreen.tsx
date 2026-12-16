@@ -99,7 +99,7 @@ export function FeatureCenterScreen() {
                 onPress={() =>
                   navigation.navigate('FeatureCenterList', { section: entry.section, title: entry.label } as never)
                 }
-                style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+                style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
               >
                 <View style={[styles.iconBox, { backgroundColor: tk.surface.muted }]}>
                   <Icon size={20} color={tk.text.primary} />
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], flexDirection: 'row', gap: rnSpacing.md, alignItems: 'center' },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], flexDirection: 'row', gap: rnSpacing.md, alignItems: 'center' },
   iconBox: { width: 40, height: 40, borderRadius: rnRadiusFor.card, alignItems: 'center', justifyContent: 'center' },
   cardBody: { flex: 1, gap: rnSpacing['2xs'] },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.md },

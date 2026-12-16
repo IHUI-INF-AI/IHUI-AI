@@ -127,7 +127,7 @@ export function WithdrawalRecordsScreen() {
               <View
                 style={[
                   styles.summaryCard,
-                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
                 ]}
               >
                 <Text style={[styles.label, { color: tk.text.secondary }]}>累计提现</Text>
@@ -138,7 +138,7 @@ export function WithdrawalRecordsScreen() {
               <View
                 style={[
                   styles.summaryCard,
-                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
                 ]}
               >
                 <Text style={[styles.label, { color: tk.text.secondary }]}>处理中</Text>
@@ -149,7 +149,7 @@ export function WithdrawalRecordsScreen() {
               <View
                 style={[
                   styles.summaryCard,
-                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
                 ]}
               >
                 <Text style={[styles.label, { color: tk.text.secondary }]}>记录数</Text>
@@ -164,7 +164,7 @@ export function WithdrawalRecordsScreen() {
             <View
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
               ]}
             >
               <View style={styles.row}>
@@ -203,10 +203,10 @@ const styles = StyleSheet.create({
     gap: rnSpacing['sm-loose'],
   },
   summaryRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingBottom: rnSpacing['xs-loose'] },
-  summaryCard: { flex: 1, borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['sm-loose'], gap: rnSpacing.xs },
+  summaryCard: { flex: 1, borderRadius: rnRadiusFor.card, padding: rnSpacing['sm-loose'], gap: rnSpacing.xs },
   label: { fontSize: rnType.caption.size },
   value: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
   amount: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold },
   status: { fontSize: rnType.label.size },

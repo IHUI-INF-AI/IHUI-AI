@@ -159,6 +159,7 @@ export function EduAiVoiceScreen() {
   const fieldStyle = [
     styles.input,
     {
+      borderWidth: 1,
       color: tk.text.primary,
       borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.inputBg,
@@ -189,7 +190,7 @@ export function EduAiVoiceScreen() {
         </Text>
 
         <View
-          style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+          style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
         >
           <Text style={[styles.label, { color: tk.text.secondary }]}>对方用户 ID</Text>
           <Input
@@ -229,7 +230,7 @@ export function EduAiVoiceScreen() {
           <View
             style={[
               styles.card,
-              { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
             ]}
           >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{statusText}</Text>
@@ -269,7 +270,6 @@ const styles = StyleSheet.create({
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   card: {
-    borderWidth: 1,
     borderRadius: rnRadiusFor.panel,
     paddingVertical: rnSpacing.lg,
     gap: rnSpacing.sm,
@@ -277,7 +277,6 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
   label: { fontSize: rnType.label.size },
   input: {
-    borderWidth: 1,
     borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['sm-loose'],

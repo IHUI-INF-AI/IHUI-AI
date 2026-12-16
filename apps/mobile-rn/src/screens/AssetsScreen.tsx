@@ -166,7 +166,7 @@ export function AssetsScreen() {
             <Tappable
               key={card.key}
               onPress={() => navigation.navigate(card.target as never)}
-              style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+              style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
             >
               <Text style={[styles.cardTitle, { color: tk.text.secondary }]}>{card.title}</Text>
               <Text style={[styles.value, { color: tk.text.primary }]}>{card.value}</Text>
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.lg, gap: rnSpacing.xs },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.lg, gap: rnSpacing.xs },
   cardTitle: { fontSize: rnType.bodySm.size },
   value: { fontSize: rnType.displayXl.size, fontWeight: FONT_WEIGHTS.bold },
   hint: { fontSize: rnType.label.size },

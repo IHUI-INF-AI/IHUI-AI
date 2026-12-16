@@ -111,6 +111,7 @@ export function OnboardingScreen() {
               style={[
                 styles.card,
                 {
+                  borderWidth: 1,
                   backgroundColor: tk.surface.card,
                   borderColor: isDone ? tk.stroke.selected : tk.stroke.subtle,
                 },
@@ -126,7 +127,7 @@ export function OnboardingScreen() {
               <Text style={[styles.desc, { color: tk.text.secondary }]}>{step.description}</Text>
               <Tappable
                 onPress={() => step.go(navigation)}
-                style={[styles.action, { borderColor: tk.stroke.default }]}
+                style={[styles.action, { borderWidth: 1, borderColor: tk.stroke.default }]}
               >
                 <Text style={[styles.actionText, { color: tk.text.primary }]}>{step.actionLabel}</Text>
               </Tappable>
@@ -144,13 +145,13 @@ const styles = StyleSheet.create({
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
   list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing.sm },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing.sm },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   index: { fontSize: rnType.label.size, width: 18 },
   stepTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
   state: { fontSize: rnType.label.size },
   desc: { ...rnType.bodySm },
-  action: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing['xs-loose'] },
+  action: { alignSelf: 'flex-start', borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing['xs-loose'] },
   actionText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

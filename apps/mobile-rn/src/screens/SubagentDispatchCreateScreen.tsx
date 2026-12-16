@@ -123,6 +123,7 @@ export function SubagentDispatchCreateScreen() {
   const chipStyle = (active: boolean) => [
     styles.chip,
     {
+      borderWidth: 1,
       borderColor: active ? tk.brandAccent.deep : tk.stroke.subtle,
       backgroundColor: active ? tk.brand.cta : 'transparent',
     },
@@ -288,7 +289,6 @@ const styles = StyleSheet.create({
   textareaSmall: { minHeight: 64, textAlignVertical: 'top' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   chip: {
-    borderWidth: 1,
     borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: 7,

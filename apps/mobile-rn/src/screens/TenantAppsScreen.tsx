@@ -261,7 +261,7 @@ export function TenantAppsScreen() {
         <View
           style={[
             styles.card,
-            { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
           ]}
         >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>当前租户</Text>
@@ -278,6 +278,7 @@ export function TenantAppsScreen() {
             style={[
               styles.input,
               {
+                borderWidth: 1,
                 backgroundColor: tk.surface.inputBg,
                 borderColor: tk.stroke.default,
                 color: tk.text.primary,
@@ -291,7 +292,7 @@ export function TenantAppsScreen() {
               className="h-auto"
               style={[
                 styles.action,
-                { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
               ]}
             >
               <Text style={{ color: tk.text.primary }}>刷新</Text>
@@ -302,7 +303,7 @@ export function TenantAppsScreen() {
               className="h-auto"
               style={[
                 styles.action,
-                { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
               ]}
             >
               <Text style={{ color: tk.text.primary }}>
@@ -317,6 +318,7 @@ export function TenantAppsScreen() {
             style={[
               styles.banner,
               {
+                borderWidth: 1,
                 backgroundColor: tk.surface.card,
                 borderColor: message.type === 'error' ? tk.danger.DEFAULT : tk.stroke.default,
               },
@@ -341,7 +343,7 @@ export function TenantAppsScreen() {
               key={app.platform}
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <View style={styles.cardHead}>
@@ -361,6 +363,7 @@ export function TenantAppsScreen() {
                 style={[
                   styles.input,
                   {
+                    borderWidth: 1,
                     backgroundColor: tk.surface.inputBg,
                     borderColor: tk.stroke.default,
                     color: tk.text.primary,
@@ -380,6 +383,7 @@ export function TenantAppsScreen() {
                 style={[
                   styles.input,
                   {
+                    borderWidth: 1,
                     backgroundColor: tk.surface.inputBg,
                     borderColor: tk.stroke.default,
                     color: tk.text.primary,
@@ -400,6 +404,7 @@ export function TenantAppsScreen() {
                   style={[
                     styles.input,
                     {
+                      borderWidth: 1,
                       backgroundColor: tk.surface.inputBg,
                       borderColor: tk.stroke.default,
                       color: tk.text.primary,
@@ -417,7 +422,7 @@ export function TenantAppsScreen() {
                   className="h-auto"
                   style={[
                     styles.action,
-                    { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+                    { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
                   ]}
                 >
                   <Text style={{ color: tk.text.primary }}>{app.enabled ? '停用' : '启用'}</Text>
@@ -429,7 +434,7 @@ export function TenantAppsScreen() {
                     className="h-auto"
                     style={[
                       styles.action,
-                      { backgroundColor: tk.surface.muted, borderColor: tk.danger.DEFAULT },
+                      { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.danger.DEFAULT },
                     ]}
                   >
                     <Text style={{ color: tk.danger.DEFAULT }}>删除</Text>
@@ -454,23 +459,21 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   meta: { fontSize: rnType.caption.size, lineHeight: 18 },
   input: {
     borderRadius: rnRadius.md,
-    borderWidth: 1,
     fontSize: rnType.bodySm.size,
     padding: rnSpacing.sm,
   },
   actionRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   action: {
     borderRadius: rnRadius.md,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.xs,
   },
-  banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
+  banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

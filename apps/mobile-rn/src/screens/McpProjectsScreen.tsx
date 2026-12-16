@@ -160,6 +160,7 @@ export function McpProjectsScreen() {
                 style={[
                   styles.chip,
                   {
+                    borderWidth: 1,
                     backgroundColor: active ? tk.brand.cta : tk.surface.card,
                     borderColor: active ? tk.brand.cta : tk.stroke.default,
                   },
@@ -177,7 +178,7 @@ export function McpProjectsScreen() {
           <View
             style={[
               styles.banner,
-              { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
             ]}
           >
             <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
@@ -197,7 +198,7 @@ export function McpProjectsScreen() {
                   key={server.id}
                   style={[
                     styles.card,
-                    { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                    { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
                   ]}
                 >
                   <View style={styles.headRow}>
@@ -214,7 +215,7 @@ export function McpProjectsScreen() {
                   <View style={styles.actionRow}>
                     <Tappable
                       onPress={() => void toggleServer(server)}
-                      style={[styles.action, { borderColor: tk.stroke.default }]}
+                      style={[styles.action, { borderWidth: 1, borderColor: tk.stroke.default }]}
                     >
                       <Text style={{ color: tk.text.primary }}>
                         {busy === server.id ? '处理中…' : connected ? '断开' : '连接'}
@@ -225,7 +226,7 @@ export function McpProjectsScreen() {
                         setActiveServer(server)
                         setTab('tools')
                       }}
-                      style={[styles.action, { borderColor: tk.stroke.default }]}
+                      style={[styles.action, { borderWidth: 1, borderColor: tk.stroke.default }]}
                     >
                       <Text style={{ color: tk.text.primary }}>看工具</Text>
                     </Tappable>
@@ -249,6 +250,7 @@ export function McpProjectsScreen() {
                     style={[
                       styles.chip,
                       {
+                        borderWidth: 1,
                         backgroundColor:
                           server.id === activeServer?.id ? tk.brand.cta : tk.surface.card,
                         borderColor:
@@ -275,7 +277,7 @@ export function McpProjectsScreen() {
                 key={tool.name}
                 style={[
                   styles.card,
-                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
                 ]}
               >
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{tool.name}</Text>
@@ -302,7 +304,7 @@ export function McpProjectsScreen() {
                 key={prompt.name}
                 style={[
                   styles.card,
-                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
                 ]}
               >
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{prompt.name}</Text>
@@ -327,7 +329,7 @@ export function McpProjectsScreen() {
           }}
           style={[
             styles.action,
-            { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+            { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
           ]}
         >
           <Text style={{ color: tk.text.primary }}>刷新</Text>
@@ -347,12 +349,11 @@ const styles = StyleSheet.create({
   tabRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   chip: {
     borderRadius: rnRadius.md,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
   },
   list: { gap: rnSpacing.sm },
-  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   headRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   meta: { fontSize: rnType.bodySm.size },
@@ -360,10 +361,9 @@ const styles = StyleSheet.create({
   action: {
     alignItems: 'center',
     borderRadius: rnRadius.md,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
   },
-  banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
+  banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

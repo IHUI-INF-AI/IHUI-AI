@@ -88,7 +88,7 @@ export function SettingsActivityScreen() {
               key={row.id}
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <View style={styles.head}>
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: rnType.bodySm.size, textAlign: 'center', paddingVertical: rnSpacing.xl },
   retry: { alignSelf: 'center', padding: rnSpacing.md },
   retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
-  card: { borderWidth: 1, borderRadius: rnRadius.lg, padding: rnSpacing.md, gap: rnSpacing.xs },
+  card: { borderRadius: rnRadius.lg, padding: rnSpacing.md, gap: rnSpacing.xs },
   head: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   event: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   status: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },

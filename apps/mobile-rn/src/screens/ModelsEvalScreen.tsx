@@ -87,7 +87,7 @@ export function ModelsEvalScreen() {
           <View
             style={[
               styles.banner,
-              { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
             ]}
           >
             <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
@@ -98,7 +98,7 @@ export function ModelsEvalScreen() {
         <View
           style={[
             styles.card,
-            { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
           ]}
         >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
@@ -122,7 +122,7 @@ export function ModelsEvalScreen() {
         <View
           style={[
             styles.card,
-            { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
           ]}
         >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
@@ -162,7 +162,7 @@ export function ModelsEvalScreen() {
           onPress={() => void load()}
           style={[
             styles.action,
-            { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+            { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
           ]}
         >
           <Text style={{ color: tk.text.primary }}>刷新</Text>
@@ -179,15 +179,14 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   item: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing['2xs'] },
   headRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
+  banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
   action: {
     alignItems: 'center',
     borderRadius: rnRadius.md,
-    borderWidth: 1,
     paddingVertical: rnSpacing.xs,
   },
 })

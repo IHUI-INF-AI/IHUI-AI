@@ -134,7 +134,7 @@ export function EduOutboundScreen() {
         <View
           style={[
             styles.card,
-            { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
           ]}
         >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
@@ -195,7 +195,7 @@ export function EduOutboundScreen() {
               key={row.id}
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <View style={styles.cardHead}>
@@ -213,7 +213,7 @@ export function EduOutboundScreen() {
                   accessibilityRole="button"
                   disabled={actionId === row.id}
                   onPress={() => void act(row.id, 'start')}
-                  style={[styles.action, { borderColor: tk.stroke.strong }]}
+                  style={[styles.action, { borderWidth: 1, borderColor: tk.stroke.strong }]}
                 >
                   <Text style={[styles.actionText, { color: tk.text.primary }]}>
                     {t('outboundScreen.start')}
@@ -223,7 +223,7 @@ export function EduOutboundScreen() {
                   accessibilityRole="button"
                   disabled={actionId === row.id}
                   onPress={() => void act(row.id, 'stop')}
-                  style={[styles.action, { borderColor: tk.stroke.strong }]}
+                  style={[styles.action, { borderWidth: 1, borderColor: tk.stroke.strong }]}
                 >
                   <Text style={[styles.actionText, { color: tk.text.primary }]}>
                     {t('outboundScreen.stop')}
@@ -233,7 +233,7 @@ export function EduOutboundScreen() {
                   accessibilityRole="button"
                   disabled={actionId === row.id}
                   onPress={() => void showStats(row.id)}
-                  style={[styles.action, { borderColor: tk.stroke.strong }]}
+                  style={[styles.action, { borderWidth: 1, borderColor: tk.stroke.strong }]}
                 >
                   <Text style={[styles.actionText, { color: tk.text.primary }]}>
                     {t('outboundScreen.stats')}
@@ -267,7 +267,6 @@ const styles = StyleSheet.create({
   retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
   card: {
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
     paddingVertical: rnSpacing.md,
     gap: rnSpacing.sm,
   },
@@ -284,7 +283,7 @@ const styles = StyleSheet.create({
   primaryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
   meta: { fontSize: rnType.caption.size },
   actions: { flexDirection: 'row', gap: rnSpacing.xs, flexWrap: 'wrap' },
-  action: { borderRadius: rnRadiusFor.control, borderWidth: 1, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
+  action: { borderRadius: rnRadiusFor.control, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
   actionText: { fontSize: rnType.caption.size },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

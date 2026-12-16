@@ -188,6 +188,7 @@ export function EduHomeworkManagementScreen() {
               style={[
                 styles.chip,
                 {
+                  borderWidth: 1,
                   borderColor: active ? tk.brandAccent.deep : tk.stroke.subtle,
                   backgroundColor: active ? tk.brand.cta : 'transparent',
                 },
@@ -216,6 +217,7 @@ export function EduHomeworkManagementScreen() {
               style={[
                 styles.chip,
                 {
+                  borderWidth: 1,
                   borderColor: active ? tk.brandAccent.deep : tk.stroke.subtle,
                   backgroundColor: active ? tk.brand.cta : 'transparent',
                 },
@@ -255,7 +257,7 @@ export function EduHomeworkManagementScreen() {
                   key={card.label}
                   style={[
                     styles.summaryCard,
-                    { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                    { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
                   ]}
                 >
                   <Text style={[styles.label, { color: tk.text.secondary }]}>{card.label}</Text>
@@ -273,7 +275,7 @@ export function EduHomeworkManagementScreen() {
             <View
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
               ]}
             >
               <View style={styles.row}>
@@ -303,6 +305,7 @@ export function EduHomeworkManagementScreen() {
                     style={[
                       styles.chip,
                       {
+                        borderWidth: 1,
                         borderColor: active ? tk.brandAccent.deep : tk.stroke.subtle,
                         backgroundColor: active ? tk.brand.cta : 'transparent',
                       },
@@ -333,17 +336,17 @@ const styles = StyleSheet.create({
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.label.size },
   termRow: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing['xs-loose'], gap: rnSpacing.sm },
-  chip: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing['xs-loose'] },
+  chip: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing['xs-loose'] },
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
   summaryRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingBottom: rnSpacing['xs-loose'] },
-  summaryCard: { flex: 1, borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['sm-loose'], gap: rnSpacing.xs },
+  summaryCard: { flex: 1, borderRadius: rnRadiusFor.card, padding: rnSpacing['sm-loose'], gap: rnSpacing.xs },
   label: { fontSize: rnType.caption.size },
   value: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
   name: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
   status: { fontSize: rnType.label.size },

@@ -194,7 +194,7 @@ export function MyAppsScreen() {
                   <Text style={{ color: tk.brand.ctaForeground }}>打开</Text>
                 </Tappable>
                 <Tappable
-                  style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}
+                  style={[styles.action, { backgroundColor: tk.surface.muted, borderWidth: 1, borderColor: tk.stroke.subtle }]}
                   onPress={() =>
                     navigation.navigate('GenAppSettings', { appId: item.id, title: item.name } as never)
                   }
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
   desc: { ...rnType.bodySm },
   meta: { fontSize: rnType.label.size },
   actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
-  action: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: rnSpacing['md-loose'], paddingVertical: rnSpacing.sm },
+  action: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing['md-loose'], paddingVertical: rnSpacing.sm },
   hint: { ...rnType.body, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'] },
   retry: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },

@@ -97,7 +97,7 @@ export function SkillEarningsScreen() {
             <View
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
@@ -124,7 +124,7 @@ export function SkillEarningsScreen() {
                   key={item.id}
                   style={[
                     styles.card,
-                    { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                    { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
                   ]}
                 >
                   <Text style={[styles.cardTitle, { color: tk.text.primary }]} numberOfLines={1}>
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   },
   hint: { fontSize: rnType.bodySm.size, paddingVertical: rnSpacing.xl, textAlign: 'center' },
   retry: { alignItems: 'center' },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   amount: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold },
   meta: { fontSize: rnType.caption.size },

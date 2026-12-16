@@ -114,7 +114,7 @@ export function PluginMarketScreen() {
               onPress={() => setMode(key)}
               style={[
                 styles.tab,
-                { borderColor: mode === key ? tk.stroke.selected : tk.stroke.field },
+                { borderWidth: 1, borderColor: mode === key ? tk.stroke.selected : tk.stroke.field },
               ]}
             >
               <Text
@@ -146,7 +146,7 @@ export function PluginMarketScreen() {
               key={p.id}
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <View style={styles.cardHead}>
@@ -156,7 +156,7 @@ export function PluginMarketScreen() {
                 <Tappable
                   accessibilityRole="button"
                   onPress={() => void toggle(p.id)}
-                  style={[styles.chip, { borderColor: tk.stroke.field }]}
+                  style={[styles.chip, { borderWidth: 1, borderColor: tk.stroke.field }]}
                 >
                   <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
                     {states[p.id] ? t('pluginMarket.installed') : t('pluginMarket.install')}
@@ -210,13 +210,12 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: rnSpacing.sm },
   tab: {
     borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
   },
   hint: { fontSize: rnType.bodySm.size, paddingVertical: rnSpacing.xl, textAlign: 'center' },
   retry: { alignItems: 'center' },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardHead: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.sm },
   cardTitle: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   desc: { fontSize: rnType.caption.size, lineHeight: 18 },
@@ -224,7 +223,6 @@ const styles = StyleSheet.create({
   meta: { fontSize: rnType.caption.size },
   chip: {
     borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
   },

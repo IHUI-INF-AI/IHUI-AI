@@ -139,7 +139,7 @@ export function AiOrchestrationScreen() {
           <View
             style={[
               styles.banner,
-              { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
             ]}
           >
             <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
@@ -152,7 +152,7 @@ export function AiOrchestrationScreen() {
             <View
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <View style={styles.headRow}>
@@ -183,7 +183,7 @@ export function AiOrchestrationScreen() {
             <View
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>支柱健康</Text>
@@ -209,7 +209,7 @@ export function AiOrchestrationScreen() {
             <View
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>预置 Playbook</Text>
@@ -229,7 +229,7 @@ export function AiOrchestrationScreen() {
             <View
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>最近事件</Text>
@@ -254,7 +254,7 @@ export function AiOrchestrationScreen() {
           onPress={() => void load()}
           style={[
             styles.action,
-            { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+            { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
           ]}
         >
           <Text style={{ color: tk.text.primary }}>刷新状态</Text>
@@ -288,16 +288,15 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   headRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   event: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
-  banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
+  banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
   action: {
     alignItems: 'center',
     borderRadius: rnRadius.md,
-    borderWidth: 1,
     padding: rnSpacing.sm,
   },
 })

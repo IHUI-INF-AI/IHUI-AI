@@ -144,7 +144,7 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
             ? available.map((row) => (
                 <View
                   key={row.providerCode}
-                  style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+                  style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
                 >
                   <Text style={[styles.name, { color: tk.text.primary }]}>{row.channelName}</Text>
                   <Text style={[styles.line, { color: tk.text.secondary }]}>
@@ -159,7 +159,7 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
             : status.map((row) => (
                 <View
                   key={row.providerCode}
-                  style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+                  style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
                 >
                   <View style={styles.rowHead}>
                     <Text style={[styles.name, { color: tk.text.primary }]}>{row.displayName}</Text>
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
   list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   rowHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rnSpacing.sm },
   name: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
   badge: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },

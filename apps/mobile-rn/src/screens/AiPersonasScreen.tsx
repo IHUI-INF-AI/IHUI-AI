@@ -129,12 +129,12 @@ export function AiPersonasScreen() {
           placeholderTextColor={tk.text.tertiary}
           style={[
             styles.search,
-            { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.default, color: tk.text.primary },
+            { borderWidth: 1, backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.default, color: tk.text.primary },
           ]}
         />
 
         {error ? (
-          <View style={[styles.banner, { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
+          <View style={[styles.banner, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
@@ -152,6 +152,7 @@ export function AiPersonasScreen() {
                 style={[
                   styles.card,
                   {
+                    borderWidth: 1,
                     backgroundColor: tk.surface.card,
                     borderColor: isSelected ? tk.stroke.selected : tk.stroke.default,
                   },
@@ -164,7 +165,7 @@ export function AiPersonasScreen() {
                 <Text style={{ color: tk.text.secondary }}>{persona.description || '—'}</Text>
               </Tappable>
               {isSelected ? (
-                <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+                <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
                   {detailLoading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
                   {detail ? (
                     <>
@@ -180,7 +181,7 @@ export function AiPersonasScreen() {
 
         <Tappable
           onPress={() => void load()}
-          style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]}
+          style={[styles.action, { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]}
         >
           <Text style={{ color: tk.text.primary }}>刷新列表</Text>
         </Tappable>
@@ -235,14 +236,14 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  search: { borderRadius: rnRadiusFor.control, borderWidth: 1, fontSize: rnType.bodySm.size, padding: rnSpacing.sm },
+  search: { borderRadius: rnRadiusFor.control, fontSize: rnType.bodySm.size, padding: rnSpacing.sm },
   section: { gap: rnSpacing.xs },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   field: { gap: rnSpacing['2xs'], paddingTop: rnSpacing.xs },
   fieldName: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium },
-  banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
-  action: { alignItems: 'center', borderRadius: rnRadiusFor.control, borderWidth: 1, padding: rnSpacing.sm },
+  banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
+  action: { alignItems: 'center', borderRadius: rnRadiusFor.control, padding: rnSpacing.sm },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

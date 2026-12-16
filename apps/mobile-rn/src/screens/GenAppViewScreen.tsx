@@ -179,6 +179,7 @@ export function GenAppViewScreen() {
                     style={[
                       styles.pageChip,
                       {
+                        borderWidth: 1,
                         backgroundColor: active ? tk.brand.cta : tk.surface.muted,
                         borderColor: tk.stroke.subtle,
                       },
@@ -221,7 +222,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing['sm-loose'],
   },
   pageNav: { gap: rnSpacing.sm, paddingBottom: rnSpacing['2xs'] },
-  pageChip: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
+  pageChip: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
   pageTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold },
   footer: { ...rnType.label, marginTop: rnSpacing['xs-loose'] },
   hint: { ...rnType.body, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'] },
