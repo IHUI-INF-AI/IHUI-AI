@@ -23,9 +23,10 @@
 //      插值(`@ihui/i18n/loader` 与 next-intl 都认 `{name}` 形态),key 与 web 端五语言逐值同源。
 
 import { useMemo } from 'react'
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import type { TFunction } from '@ihui/types'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { Button } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens, type AppThemeMode } from '../../theme/tokens'
 
 /** 连接器授权卡五态(穷尽,组件内不得有 default 分支)—— 与 web 端 CONNECTOR_AUTH_STATES 逐字同 */
@@ -121,64 +122,48 @@ export function ConnectorAuthCard({
             // cssInterop,函数形态声明会被 `{ ...declaration }` 清成 `{}`,整份内联样式静默消失。
             // 样式落内层 View 的数组形态,pressed 由 children 渲染函数供;外层无布局档(该行
             // alignItems 居中 + 主轴线 hug),故盒子尺寸与改前逐像素相同。
-            <Pressable
-              accessibilityRole="button"
+            <Button
+              variant="secondary"
+              size="mini"
               testID={`${testID}-action-connect`}
               onPress={() => onAction('connect')}
             >
-              {({ pressed }) => (
-                <View style={[styles.chip, pressed ? styles.chipPressed : null]}>
-                  <Text style={styles.chipText}>{t('chat.connectorAuth.connect')}</Text>
-                </View>
-              )}
-            </Pressable>
+              {t('chat.connectorAuth.connect')}
+            </Button>
           ) : null}
           {state === 'reconnect' ? (
-            <Pressable
-              accessibilityRole="button"
+            <Button
+              variant="secondary"
+              size="mini"
               testID={`${testID}-action-reconnect`}
               onPress={() => onAction('reconnect')}
             >
-              {({ pressed }) => (
-                <View style={[styles.chip, pressed ? styles.chipPressed : null]}>
-                  <Text style={styles.chipText}>
-                    {t('chat.connectorAuth.reconnect', { connectorName })}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
+              {t('chat.connectorAuth.reconnect', { connectorName })}
+            </Button>
           ) : null}
           {/* 负向出口:三态恒在,拒绝只影响该连接器动作,不阻断本轮对话 */}
-          <Pressable
-            accessibilityRole="button"
+          <Button
+            variant="ghost"
+            size="mini"
             testID={`${testID}-action-decline`}
             onPress={() => onAction('decline')}
           >
-            {({ pressed }) => (
-              <View style={[styles.flatChip, pressed ? styles.flatChipPressed : null]}>
-                <Text style={styles.declineText}>{t('chat.connectorAuth.decline')}</Text>
-              </View>
-            )}
-          </Pressable>
+            {t('chat.connectorAuth.decline')}
+          </Button>
         </View>
       ) : null}
 
       {/* 更多信息:五态均可展开连接器详情(宿主接线到既有连接器配置页/面板) */}
       {onAction ? (
-        <Pressable
-          accessibilityRole="button"
+        <Button
+          variant="ghost"
+          size="mini"
           testID={`${testID}-action-moreInfo`}
           onPress={() => onAction('moreInfo')}
-          // alignSelf 是外层在父容器(column,默认 stretch)里占槽位的**布局档**,必须留在
-          // 真正承担布局的那一层;留它是为了命中区仍与文字同宽(移到内层会让整行可点)。
           style={styles.moreInfoBox}
         >
-          {({ pressed }) => (
-            <View style={[styles.moreInfo, pressed ? styles.flatChipPressed : null]}>
-              <Text style={styles.moreInfoText}>{t('chat.connectorAuth.moreInfo')}</Text>
-            </View>
-          )}
-        </Pressable>
+          {t('chat.connectorAuth.moreInfo')}
+        </Button>
       ) : null}
     </View>
   )
@@ -233,45 +218,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.xs,
     },
-    chip: {
-      backgroundColor: tk.stroke.default,
-      borderRadius: rnRadiusFor.chip,
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing['2xs'],
-    },
-    chipPressed: {
-      backgroundColor: tk.stroke.strong,
-    },
-    chipText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.primary,
-    },
-    flatChip: {
-      borderRadius: rnRadiusFor.chip,
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing['2xs'],
-    },
-    flatChipPressed: {
-      opacity: 0.6,
-    },
-    declineText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.medium,
-    },
     moreInfoBox: {
       alignSelf: 'flex-start',
-    },
-    moreInfo: {
-      borderRadius: rnRadiusFor.popover,
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing['2xs'],
-    },
-    moreInfoText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.medium,
     },
   })
 }
