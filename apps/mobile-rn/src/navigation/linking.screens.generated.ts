@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=5e327ad39548b4ef97b2ca17ef254fbe434455c0f67fe1e4f988f3c8490976d2 navigator=0d5d3affc6f4b316ee55433144c6c0b3c923ad4a63add1abbe03d9d71c117a61 overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
+// inputSha256: contract=dc4251ac20a81c0bc4490764755a999e63b6433870772127afb0e08356a9a2ca navigator=0d5d3affc6f4b316ee55433144c6c0b3c923ad4a63add1abbe03d9d71c117a61 overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -500,7 +500,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
     ],
   },
   DouyinWorkspace: 'publish/workspace',
-  DownloadHub: 'download/:platform',
+  DownloadHub: { path: 'download', alias: ['download/:platform'] },
   Drama: 'drama',
   EarningsHub: 'earnings',
   EcosystemHub: 'ecosystem',
