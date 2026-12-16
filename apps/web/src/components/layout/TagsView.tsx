@@ -17,7 +17,7 @@ import { useNavigateWithProgress } from '@/stores/navigation'
 import { useIsoLayoutEffect } from '@/hooks/use-iso-layout-effect'
 import { useTagsViewStore, type TagItem } from '@/stores/tags-view'
 import { useWorkPanelStore } from '@/stores/work-panel'
-import { destroyDockedBrowser } from '@/lib/tauri-bridge'
+import { destroyDockedBrowser, onDockedBrowserTabs } from '@/lib/tauri-bridge'
 import { DESKTOP_COMMANDS } from '@/lib/desktop-commands'
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 
@@ -437,13 +437,18 @@ export function TagsView() {
         return typeof t?.url === 'string' && !!t.url
       })
     }
-    const tick = async () => {
+    const tick = async (prefetched?: NativeTab[]) => {
       if (stopped) return
       // 2026-12-17 对标 Chrome(后台零唤醒):最小化/进托盘(Tauri 报 hidden)时不跑对账 IPC,
       // 回到前台由 visibilitychange 立刻补一拍;原先 2.5s 一次的 invoke 在后台也照跑。
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
       try {
-        const tabs = await readNative()
+        // 事件推送来的标签列表直接用（零 IPC）；轮询兜底才走 readNative。
+        const tabs = prefetched
+          ? prefetched.filter((t): t is NativeTab & { url: string } => {
+              return typeof t?.url === 'string' && !!t.url
+            })
+          : await readNative()
         if (stopped) return
         if (!tabs.length) {
           // 原生一层已空了(用户关掉/销毁)→ 页签回落到 store 判定
@@ -483,8 +488,16 @@ export function TagsView() {
       }
     }
     void tick()
-    const timer = setInterval(() => void tick(), 2500)
-    // 回到前台立刻补一拍：不然后台期间错过的原生标签变化要再等满 2.5s 才被看见。
+    // 2026-12-17 对标 Chrome（事件驱动取代轮询）：原生侧建/关/切标签、换地址、改标题都会
+    // 推 `embedded-browser://dock-tabs`，收到直接用事件负载对账（零 IPC、即时生效），
+    // 不再每 2.5s invoke 一次；轮询降频到 15s，只兜底事件丢失/监听尚未就绪的首帧。
+    let offTabs: (() => void) | undefined
+    void onDockedBrowserTabs((tabs) => void tick(tabs)).then((off) => {
+      if (stopped) off()
+      else offTabs = off
+    })
+    const timer = setInterval(() => void tick(), 15000)
+    // 回到前台立刻补一拍：不然后台期间错过的原生标签变化要再等满一个兜底周期才被看见。
     const onVisible = () => {
       if (document.visibilityState === 'visible') void tick()
     }
@@ -493,6 +506,7 @@ export function TagsView() {
       stopped = true
       clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
+      offTabs?.()
     }
   }, [])
 
