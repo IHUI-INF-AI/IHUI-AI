@@ -140,6 +140,9 @@ def test_noninteractive_guidance_requires_plain_text_question() -> None:
     assert "不要猜对象也不要先执行" in guidance
     assert "没有任何写文件工具" in guidance
     assert "不要调用 orchestrate_agents" in guidance
+    # 2026-12-17 hy4flash 实测:列目录必须走 list_files,检索最多连续两次防止绕圈超时
+    assert "直接调用 list_files（path 传该目录）" in guidance
+    assert "最多连续调用 2 次" in guidance
 
 
 def test_strip_closing_only_dsml_residue() -> None:
