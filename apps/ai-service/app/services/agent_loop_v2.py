@@ -7064,8 +7064,11 @@ class AgentLoopV2:
                 logger.warning("budget 摘要获取失败(降级): %s", e)
                 result.budget = {"enabled": True, "pillar": self._budget_pillar, "error": str(e)}
         # L1-1 出口:成功完成后保存记忆(失败不阻塞,不覆盖 result)
+        # 2026-12-16:改为 fire-and-forget —— 记忆提炼是可选后置动作,内部要额外调一次 LLM
+        # (默认档 nvidia/nemotron 网关偶发长时间无响应,曾把 013 等用例拖到 3~5 分钟超时)。
+        # 与下方 _fire_post_success_closures 同一纪律:不阻塞主链路,不覆盖已生成的 result。
         if result.success:
-            await self._persist_memory_insights(messages)
+            self._fire_closure_task(self._persist_memory_insights(messages))
             # W1(2026-09):v1 特性闭环移植(对标 agent_loop.py L422-466 完成后出口)。
             # GraphRAG / memory consolidate / Skill 自进化评估,全部 fire-and-forget
             # + 失败 logger.warning 降级,绝不阻塞主链路 / 不覆盖已生成的 result。
