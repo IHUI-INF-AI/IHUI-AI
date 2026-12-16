@@ -20,8 +20,9 @@ import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Button, Refreshable, Tappable, cardSurface } from '@ihui/ui-native'
+import { Button, Refreshable, cardSurface } from '@ihui/ui-native'
 /**
  * McpStoreScreen — 跨端共享「MCP 商店 / 已注册 Server 管理屏」(G-921 第三枚,2026-10-21)。
  *
@@ -142,6 +143,16 @@ export function McpStoreScreen({
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           ) : null}
           <Text style={onBack ? styles.title : styles.titleNoBack}>{t('mcpStore.title')}</Text>
+          <CategoryMenu
+            items={[
+              { id: 'all', label: t('mcpStore.filterAll') },
+              { id: 'installed', label: t('mcpStore.filterInstalled') },
+            ]}
+            selectedId={filter}
+            onSelect={(v) => onFilterChange(v as McpStoreFilterKey)}
+            colorScheme={colorScheme}
+            testID="mcp-filter-bar"
+          />
         </PageShell.Header>
       }
     >
@@ -155,27 +166,6 @@ export function McpStoreScreen({
           icon={<Layers size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
           testID="mcp-hero"
         />
-      </View>
-      <View style={styles.filterRow}>
-        {(['all', 'installed'] as const).map((k) => {
-          const active = filter === k
-          return (
-            <Tappable
-              key={k}
-              onPress={() => onFilterChange(k)}
-              style={[styles.filterChip, active ? styles.filterChipOn : styles.filterChipOff]}
-              accessibilityRole="button"
-              testID={`mcp-filter-${k}`}
-              accessibilityLabel={
-                k === 'all' ? t('mcpStore.filterAll') : t('mcpStore.filterInstalled')
-              }
-            >
-              <Text style={active ? styles.filterChipOnText : styles.filterChipOffText}>
-                {k === 'all' ? t('mcpStore.filterAll') : t('mcpStore.filterInstalled')}
-              </Text>
-            </Tappable>
-          )
-        })}
       </View>
 
       {loading ? (
@@ -293,28 +283,7 @@ function createStyles(tk: AppThemeTokens) {
     heroWrap: {
       marginBottom: rnSpacing.sm,
     },
-    filterRow: {
-      flexDirection: 'row',
-      paddingBottom: rnSpacing.sm,
-    },
-    filterChip: {
-      marginRight: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.control,
-    },
-    filterChipOn: { backgroundColor: tk.brand.DEFAULT },
-    filterChipOff: { backgroundColor: tk.surface.muted },
-    filterChipOnText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.brand.foreground,
-    },
-    filterChipOffText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.medium,
-    },
+
     body: { flex: 1 },
     bodyContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     card: {

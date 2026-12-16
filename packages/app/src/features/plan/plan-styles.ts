@@ -90,29 +90,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
     },
-    filterRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    filterChip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.card,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.default,
-    },
-    filterChipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    filterChipText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.secondary,
-    },
-    filterChipActiveText: {
-      fontSize: rnType.bodySm.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    },
+
     card: {
       ...cardSurfaceRaised(tk, 'subtle'),
       padding: rnSpacing.md,

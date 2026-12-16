@@ -16,7 +16,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell, getTokens, SegmentedTabs } from '@ihui/rn-app'
+import { PageShell, getTokens, SegmentedTabs, CategoryMenu } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { AppImage, Button, cardSurfaceRaised, Input, ProgressBar, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -116,6 +116,7 @@ export function EduCanteenProcurementScreen() {
   const { resolvedTheme } = useTheme()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
   const [tab, setTab] = useState<TabKey>('ai')
+  const [ledgerStatus, setLedgerStatus] = useState('all')
   const [error, setError] = useState<string | null>(null)
 
   return (
@@ -124,6 +125,17 @@ export function EduCanteenProcurementScreen() {
       onBack={() => navigation.goBack()}
       backLabel="返回"
       colorScheme={resolvedTheme}
+      actions={
+        tab === 'ledger' ? (
+          <CategoryMenu
+            items={LEDGER_FILTERS.map(([id, label]) => ({ id, label }))}
+            selectedId={ledgerStatus}
+            onSelect={(v) => setLedgerStatus(v)}
+            colorScheme={resolvedTheme}
+            testID="edu-canteen-ledger-filter-bar"
+          />
+        ) : undefined
+      }
     >
       {/* 四格是「同一页里的互斥切换」⇒ 用全仓唯一的分段页签件(门 341 S7/S9),
           不再手搓 chip 条;配色仍是 brand.cta 黑白反转,等宽铺满。 */}
@@ -140,7 +152,14 @@ export function EduCanteenProcurementScreen() {
         />
       </View>
       {tab === 'ai' ? <AiTab tk={tk} error={error} setError={setError} /> : null}
-      {tab === 'ledger' ? <LedgerTab tk={tk} error={error} setError={setError} /> : null}
+      {tab === 'ledger' ? (
+        <LedgerTab
+          tk={tk}
+          error={error}
+          setError={setError}
+          status={ledgerStatus}
+        />
+      ) : null}
       {tab === 'supplier' ? <SupplierTab tk={tk} error={error} setError={setError} /> : null}
       {tab === 'stats' ? <StatsTab tk={tk} error={error} setError={setError} /> : null}
     </PageShell>
@@ -314,16 +333,17 @@ function LedgerTab({
   tk,
   error,
   setError,
+  status,
 }: {
   tk: Tokens
   error: string | null
   setError: (v: string | null) => void
+  status: string
 }) {
   const [rows, setRows] = useState<ProcurementRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
-  const [status, setStatus] = useState('all')
   const [loading, setLoading] = useState(true)
 
   const load = useCallback(
@@ -376,28 +396,6 @@ function LedgerTab({
   return (
     <ScrollView contentContainerStyle={styles.body}>
       {error ? <PageError text={error} tk={tk} onRetry={() => void load(page)} /> : null}
-      <View style={styles.chipRow}>
-        {LEDGER_FILTERS.map(([key, label]) => (
-          <Tappable
-            key={key}
-            onPress={() => setStatus(key)}
-            style={[
-              styles.chip,
-              status === key
-                ? { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }
-                : {
-                    borderWidth: 1,
-                    backgroundColor: tk.surface.muted,
-                    borderColor: tk.stroke.default,
-                  },
-            ]}
-          >
-            <Text style={{ color: status === key ? tk.brand.ctaForeground : tk.text.secondary }}>
-              {label}
-            </Text>
-          </Tappable>
-        ))}
-      </View>
       <Text style={[styles.meta, { color: tk.text.secondary }]}>共 {total} 单</Text>
       {loading ? (
         <Text style={[styles.meta, { color: tk.text.secondary }]}>加载中…</Text>
@@ -818,12 +816,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
   },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
-  chip: {
-    borderRadius: rnRadiusFor.chip,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-  },
+
   itemRow: {
     flexDirection: 'row',
     gap: rnSpacing.sm,

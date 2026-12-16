@@ -18,6 +18,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 /** 请假记录行(与 web attendance 页 LeaveRequest 同一数据面) */
@@ -76,24 +77,22 @@ export function EduLeaveScreen({
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
+      actions={
+        <CategoryMenu
+          items={[
+            {
+              id: 'pending',
+              label: t('eduAttendance.leavePending') || '待审批',
+            },
+            { id: 'all', label: t('eduAttendance.leaveAll') || '全部' },
+          ]}
+          selectedId={filter}
+          onSelect={(v) => onFilterChange(v as 'pending' | 'all')}
+          colorScheme={colorScheme}
+          testID="edu-leave-filter-bar"
+        />
+      }
     >
-      <View style={styles.filterRow}>
-        {(['pending', 'all'] as const).map((key) => (
-          <Tappable
-            key={key}
-            accessibilityRole="button"
-            accessibilityState={{ selected: filter === key }}
-            style={[styles.filterChip, filter === key ? styles.filterChipActive : null]}
-            onPress={() => onFilterChange(key)}
-          >
-            <Text style={[styles.filterText, filter === key ? styles.filterTextActive : null]}>
-              {key === 'pending'
-                ? t('eduAttendance.leavePending') || '待审批'
-                : t('eduAttendance.leaveAll') || '全部'}
-            </Text>
-          </Tappable>
-        ))}
-      </View>
       {loading ? (
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       ) : error ? (
@@ -172,27 +171,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    filterRow: {
-      flexDirection: 'row',
-      gap: rnSpacing.sm,
-      paddingBottom: rnSpacing.md,
-    },
-    filterChip: {
-      height: rnControlHeight.compact,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    filterChipActive: {
-      backgroundColor: tk.brand.cta,
-      borderColor: tk.brand.cta,
-      color: tk.brand.ctaForeground,
-    },
-    filterText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
-    filterTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
+
     empty: {
       paddingVertical: rnSpacing['3xl'],
       textAlign: 'center',

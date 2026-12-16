@@ -15,6 +15,7 @@ import { RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { Refreshable, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens } from '../../theme/tokens'
 import { createHealthStyles } from './master-health-styles'
@@ -66,6 +67,11 @@ export function MasterHealthScreen({
   const showError = !loading && !!error && !data
 
   const verdictLabel = (verdict: MasterHealthVerdict) => t(`masterHealth.verdict.${verdict}`)
+  const filterItems = FILTERS.map((key) => {
+    const count = key === 'all' ? rows.length : rows.filter((row) => row.verdict === key).length
+    const label = key === 'all' ? t('masterHealth.filterAll') : verdictLabel(key)
+    return { id: key, label: `${label} ${count}` }
+  })
 
   return (
     <PageShell
@@ -73,17 +79,26 @@ export function MasterHealthScreen({
       title={t('masterHealth.title')}
       onBack={onBack}
       actions={
-        onRefresh ? (
-          <Tappable
-            onPress={() => void onRefresh()}
-            style={styles.refresh}
-            accessibilityRole="button"
-            accessibilityLabel={t('masterHealth.refresh')}
-            hitSlop={8}
-          >
-            <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
-        ) : undefined
+        <View style={styles.headerActions}>
+          <CategoryMenu
+            items={filterItems}
+            selectedId={filter}
+            onSelect={(v) => setFilter(v as HealthFilter)}
+            colorScheme={colorScheme}
+            testID="master-health-filter-bar"
+          />
+          {onRefresh ? (
+            <Tappable
+              onPress={() => void onRefresh()}
+              style={styles.refresh}
+              accessibilityRole="button"
+              accessibilityLabel={t('masterHealth.refresh')}
+              hitSlop={8}
+            >
+              <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
+            </Tappable>
+          ) : null}
+        </View>
       }
     >
       <View style={styles.body} testID={testID}>
@@ -127,28 +142,6 @@ export function MasterHealthScreen({
                 idle: data.counts.idle,
               })}
             </Text>
-            <View style={styles.filterRow}>
-              {FILTERS.map((key) => {
-                const active = filter === key
-                const count =
-                  key === 'all' ? rows.length : rows.filter((row) => row.verdict === key).length
-                return (
-                  <Tappable
-                    key={key}
-                    style={[styles.filterChip, active ? styles.filterChipActive : null]}
-                    onPress={() => setFilter(key)}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      key === 'all' ? t('masterHealth.filterAll') : verdictLabel(key)
-                    }
-                  >
-                    <Text style={active ? styles.filterTextActive : styles.filterText}>
-                      {key === 'all' ? t('masterHealth.filterAll') : verdictLabel(key)} {count}
-                    </Text>
-                  </Tappable>
-                )
-              })}
-            </View>
 
             {visible.length === 0 ? (
               <Text style={styles.meta}>{t('masterHealth.filterEmpty')}</Text>

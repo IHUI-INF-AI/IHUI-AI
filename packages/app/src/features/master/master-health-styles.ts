@@ -28,6 +28,7 @@ export function createHealthStyles(tk: AppThemeTokens) {
     badgeTone,
     styles: StyleSheet.create({
       body: { flex: 1 },
+      headerActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
       refresh: {
         width: rnControlHeight.mini,
         height: rnControlHeight.mini,
@@ -49,32 +50,7 @@ export function createHealthStyles(tk: AppThemeTokens) {
         lineHeight: rnType.caption.lineHeight,
         color: tk.text.secondary,
       },
-      filterRow: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: rnSpacing.xs,
-      },
-      filterChip: {
-        ...badgeBox,
-        minHeight: rnControlHeight.mini,
-        paddingHorizontal: rnSpacing.sm,
-        borderWidth: 1,
-        borderColor: tk.stroke.default,
-        backgroundColor: tk.surface.card,
-      },
-      filterChipActive: {
-        borderColor: tk.stroke.selected,
-        backgroundColor: tk.surface.muted,
-      },
-      filterText: {
-        ...badgeTextStyle,
-        color: tk.text.secondary,
-      },
-      filterTextActive: {
-        ...badgeTextStyle,
-        color: tk.text.primary,
-        fontWeight: FONT_WEIGHTS.semibold,
-      },
+
       card: {
         ...cardSurfaceRaised(tk),
         padding: rnSpacing['sm-loose'],
