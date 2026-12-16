@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 37a46578be6b38c6bbefe61262775617e439ca55
-// inputsSha256: 45aa2250adaf9bd590189959802b56ff6cdd1eaef86078f3c459a6d7e398a421
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx a8c196a6c381e57286162de7e6a59814f0efb00dedf4b026aa3232ae5ad6ce20
+// sourceCommit: dc4b7b07cefbf136aced1196ff3ec1465df7b826
+// inputsSha256: 83968cda0b01450267c3057f9374c593e50d1e4e9a0968de5c4ec5e7bc618dfd
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 77c21398b99c7134d1b4c4c2ff4bd251d8b24e61e3232a5530e064d37b9c7995
 // input: apps/mobile-rn/src/navigation/linking.ts 2d0f941098cc0a2d1d1e94dc801eb39aeeedc4d8b33e1dbbdbbcea76dd9a4f82
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-16T15:43:46.736Z
+// generatedAt: 2026-12-16T18:18:27.428Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 444 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 443 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -230,7 +230,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'AiWorldDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'AiWorldEdit', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'AiWorldFavorites', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'AiWorldHistory', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduAi', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduOutbound', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduTbox', tab: false, requiresParams: false, requiredParams: [] },

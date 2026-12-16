@@ -367,7 +367,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   AiWorldDetail: { path: 'ai-world/:id', alias: ['ai-world/share/:id'] },
   AiWorldEdit: 'ai-world/edit/:id',
   AiWorldFavorites: 'ai-world/favorites',
-  AiWorldHistory: 'ai-world/history',
   Announcement: 'announcements',
   AnnouncementDetail: 'announcements/:id',
   ApiKeys: 'settings/api-keys',

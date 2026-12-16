@@ -415,7 +415,6 @@
     "AiWorldCreate": "ai-world/create",
     "AiWorldEdit": "ai-world/edit/:id",
     "AiWorldFavorites": "ai-world/favorites",
-    "AiWorldHistory": "ai-world/history",
     "ProfileAllFunctions": "all",
     "Announcement": "announcements",
     "AnnouncementDetail": "announcements/:id",

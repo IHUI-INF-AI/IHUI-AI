@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 9c586b46ed4a336641c5b82d4f526abea916f20e
-// inputsSha256: 4f1ebb3a935c22892761cccb5fa98c6166efc8bb6974526443e4d6d999cb32aa
+// sourceCommit: dc4b7b07cefbf136aced1196ff3ec1465df7b826
+// inputsSha256: 361a5f33d9cc801b03c494ef46529af2fee60b1104e12559dad3688d301b5f8b
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -370,10 +370,9 @@
 // input: apps/web/app/(main)/ai-world/create/page.tsx 885fc9c4509ff2d0c185b58c58a036761e62b8c23d74f51a2e335ca7c5b906d8
 // input: apps/web/app/(main)/ai-world/edit/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/ai-world/favorites/page.tsx 61958ceb3abbae4641bc785729da82179efad94b9b3838d82ae2fa4af5101e54
-// input: apps/web/app/(main)/ai-world/history/page.tsx 0fa387c652411bb3c8b8b3ae03be71a5a2caaa66f64fb7ef904e9285bff18003
 // input: apps/web/app/(main)/ai-world/page.tsx 034ae4047af6f444b0ac0b46a9b3c9e70d4921494040a5b91a24ef720d149000
 // input: apps/web/app/(main)/ai-world/share/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
-// input: apps/web/app/(main)/all/page.tsx 21b3045e265b8c0a189e521cf3dfdf3804ed3aadfa1434da4ab1067c2e04b76f
+// input: apps/web/app/(main)/all/page.tsx 58f2602262040ce60baf17f4b474305d9ba775687dbc1c5d6ec8316c2773583d
 // input: apps/web/app/(main)/announcements/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/announcements/page.tsx 7ffb0243534e39873b1c63bfd524a9a78ac0a0ae52cf5df92b8f3fcbf9d4a28d
 // input: apps/web/app/(main)/app-permissions/page.tsx 2c545a93b76c0a231440ba9d43ac6df057141d2d5a65d84d24fda2960df77915
@@ -889,7 +888,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 4a0640b91b55cdce036d25bc117851a18a7f6f3b1ed45a9a484ad8d1d3030b6e
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-16T15:47:51.202Z
+// generatedAt: 2026-12-16T18:18:27.258Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1246,7 +1245,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/ai-world/create', param: false, group: 'ai-world' },
   { path: '/ai-world/edit/:id', param: true, group: 'ai-world' },
   { path: '/ai-world/favorites', param: false, group: 'ai-world' },
-  { path: '/ai-world/history', param: false, group: 'ai-world' },
   { path: '/ai-world/share/:id', param: true, group: 'ai-world' },
   { path: '/all', param: false, group: 'all' },
   { path: '/announcements', param: false, group: 'announcements' },

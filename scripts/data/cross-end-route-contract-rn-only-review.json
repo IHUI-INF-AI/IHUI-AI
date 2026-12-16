@@ -522,20 +522,6 @@
       "disposition": "decided-not-applicable"
     },
     {
-      "rn": "apps/mobile-rn/src/screens/AiWorldHistoryScreen.tsx",
-      "routes": [
-        "ai-world/history"
-      ],
-      "priorVerdicts": [],
-      "decision": {
-        "verdict": "not-applicable",
-        "evidence": "2026-11-27 逐屏裁决: 小程序 pkg-user/ai-world-collection 承载 AiWorldFavoritesScreen（收藏），不是 /ai-world/history 的历史版本列表 ⇒ 平台差。 小程序主包余量仅 237,686 B，不为此再造 42 个原生页；保留 Web/RN 承载并在台账记平台差。",
-        "at": "2026-11-27",
-        "source": "cross-end-2026-11-27-closure"
-      },
-      "disposition": "decided-not-applicable"
-    },
-    {
       "rn": "apps/mobile-rn/src/screens/ApiKeysScreen.tsx",
       "routes": [
         "settings/api-keys"

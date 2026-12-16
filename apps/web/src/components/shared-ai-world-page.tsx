@@ -298,7 +298,6 @@ export function SharedAiWorldPage() {
       onSwitchTab={handleSwitchTab}
       onBack={() => router.back()}
       onPressFavorites={() => router.push('/ai-world/favorites')}
-      onPressHistory={() => router.push('/ai-world/history')}
       search={searchInput}
       onSearchChange={setSearchInput}
       filterActive={Boolean(search || category || region !== 'all')}

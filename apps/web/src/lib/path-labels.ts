@@ -302,7 +302,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/ai-skills/[id]', spec: { ns: 'aiSkills', key: 'detail' } },
   { href: '/ai-world/create', spec: { ns: 'aiWorldCreatePage', key: 'toastCreated' } },
   { href: '/ai-world/edit/[id]', spec: { ns: 'aiWorldEditPage', key: 'toastUpdated' } },
-  { href: '/ai-world/history', spec: { ns: 'aiWorld', key: 'title' } },
   { href: '/ai-world/share/[id]', spec: { ns: 'aiWorldSharePage', key: 'linkCopied' } },
   { href: '/announcements/[id]', spec: { ns: 'announcements', key: 'loading' } },
   { href: '/app-permissions', spec: { ns: 'appPermission', key: 'title' } },
