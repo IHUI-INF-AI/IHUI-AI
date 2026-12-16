@@ -153,12 +153,7 @@ export function EduCanteenProcurementScreen() {
       </View>
       {tab === 'ai' ? <AiTab tk={tk} error={error} setError={setError} /> : null}
       {tab === 'ledger' ? (
-        <LedgerTab
-          tk={tk}
-          error={error}
-          setError={setError}
-          status={ledgerStatus}
-        />
+        <LedgerTab tk={tk} error={error} setError={setError} status={ledgerStatus} />
       ) : null}
       {tab === 'supplier' ? <SupplierTab tk={tk} error={error} setError={setError} /> : null}
       {tab === 'stats' ? <StatsTab tk={tk} error={error} setError={setError} /> : null}
