@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadius } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadius, rnRadiusFor } from '@ihui/design-tokens'
 
 import { avatarInitial } from '@ihui/shared'
 export interface UserInfoCardProps {
@@ -149,6 +149,7 @@ function createStyles(tk: AppThemeTokens) {
       // 角色档 card → lg(8)。用户定档"卡片类一律 lg,不得在任一端单独取 xl/2xl"。
       // 同名元素在 apps/mobile-rn 那一份里本就是 lg(8)、小程序端根容器是 rounded-lg(8),
       // 这一份写 2xl(16) 会让同一个 UserInfoCard 在两个屏上长成两张脸。
+      borderRadius: rnRadiusFor.card,
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.md,
     },
