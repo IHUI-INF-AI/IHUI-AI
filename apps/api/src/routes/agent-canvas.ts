@@ -133,6 +133,38 @@ async function requireCanvasUser(
   return userId
 }
 
+/**
+ * 画布表运行时自愈:生产库即使还没来得及跑 drizzle 迁移,首个画布请求也会幂等建表。
+ * 与 drizzle/20261216230000_ai_canvases.sql 保持同一份 DDL;失败不缓存 rejected promise。
+ */
+let canvasSchemaPromise: Promise<void> | null = null
+export async function ensureAgentCanvasSchema(): Promise<void> {
+  if (!canvasSchemaPromise) {
+    const created = (async () => {
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS "ai_canvases" (
+          "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+          "user_id" uuid NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
+          "title" varchar(200) DEFAULT '未命名画布' NOT NULL,
+          "document" jsonb DEFAULT '{}'::jsonb NOT NULL,
+          "version" integer DEFAULT 1 NOT NULL,
+          "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+          "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+        )
+      `)
+      await db.execute(sql`
+        CREATE INDEX IF NOT EXISTS "ai_canvases_user_updated_idx"
+          ON "ai_canvases" ("user_id", "updated_at")
+      `)
+    })()
+    canvasSchemaPromise = created.catch((err) => {
+      canvasSchemaPromise = null
+      throw err
+    })
+  }
+  return canvasSchemaPromise
+}
+
 export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
   // ── 无限画布持久化:多端共享同一账号的同一份画布文档 ──
 
@@ -140,6 +172,7 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
   server.get('/projects', async (request, reply) => {
     const userId = await requireCanvasUser(request, reply)
     if (!userId) return
+    await ensureAgentCanvasSchema()
     const rows = await db
       .select({
         id: aiCanvases.id,
@@ -176,6 +209,7 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
   server.post('/projects', async (request, reply) => {
     const userId = await requireCanvasUser(request, reply)
     if (!userId) return
+    await ensureAgentCanvasSchema()
     const parsed = createProjectSchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
@@ -205,6 +239,7 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
   server.get('/projects/:id', async (request, reply) => {
     const userId = await requireCanvasUser(request, reply)
     if (!userId) return
+    await ensureAgentCanvasSchema()
     const params = projectIdParamSchema.safeParse(request.params)
     if (!params.success) return reply.status(400).send(error(400, 'id 非法'))
     const [row] = await db
@@ -220,6 +255,7 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
   server.put('/projects/:id', async (request, reply) => {
     const userId = await requireCanvasUser(request, reply)
     if (!userId) return
+    await ensureAgentCanvasSchema()
     const params = projectIdParamSchema.safeParse(request.params)
     if (!params.success) return reply.status(400).send(error(400, 'id 非法'))
     const parsed = updateProjectSchema.safeParse(request.body)
@@ -269,6 +305,7 @@ export const agentCanvasRoutes: FastifyPluginAsync = async (server) => {
   server.delete('/projects/:id', async (request, reply) => {
     const userId = await requireCanvasUser(request, reply)
     if (!userId) return
+    await ensureAgentCanvasSchema()
     const params = projectIdParamSchema.safeParse(request.params)
     if (!params.success) return reply.status(400).send(error(400, 'id 非法'))
     const [deleted] = await db

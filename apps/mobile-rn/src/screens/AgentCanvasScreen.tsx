@@ -30,6 +30,7 @@ import { Button, Input } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   CanvasSyncController,
+  aiPanelTabOfNodeType,
   bezierEdgePath,
   centerOnWorldPoint,
   clampZoom,
@@ -61,6 +62,7 @@ import { CanvasSheet } from '../components/canvas/CanvasSheet'
 import { CanvasPaletteSheet } from '../components/canvas/CanvasPaletteSheet'
 import { CanvasProjectsSheet } from '../components/canvas/CanvasProjectsSheet'
 import { CanvasNodeEditorSheet } from '../components/canvas/CanvasNodeEditorSheet'
+import { aiPanelNativeScreenOf } from '../components/canvas/canvas-ai-panel-screens'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type AppTokens = ReturnType<typeof getTokens>
@@ -221,6 +223,14 @@ export function AgentCanvasScreen() {
     if (selectedNodeIds.length === 0) return null
     return doc.nodes.find((node) => node.id === selectedNodeIds[0]) ?? null
   }, [doc.nodes, selectedNodeIds])
+
+  const selectedNativeScreen = useMemo(
+    () =>
+      selectedNode && isAiPanelNodeType(selectedNode.type)
+        ? aiPanelNativeScreenOf(aiPanelTabOfNodeType(selectedNode.type))
+        : undefined,
+    [selectedNode],
+  )
 
   const selectedNodeSet = useMemo(() => new Set(selectedNodeIds), [selectedNodeIds])
   const nodeById = useMemo(() => new Map(doc.nodes.map((node) => [node.id, node])), [doc.nodes])
@@ -811,6 +821,17 @@ export function AgentCanvasScreen() {
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={styles.selectionActions}
               >
+                {selectedNativeScreen ? (
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onPress={() =>
+                      navigation.dispatch(CommonActions.navigate(selectedNativeScreen.route))
+                    }
+                  >
+                    {`打开${selectedNativeScreen.label}`}
+                  </Button>
+                ) : null}
                 <Button variant="outline" size="sm" onPress={() => setSheet('editor')}>
                   编辑
                 </Button>

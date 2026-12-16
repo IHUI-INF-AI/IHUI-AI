@@ -22,13 +22,19 @@ export interface AiPanelNativeScreen {
 export const AI_PANEL_NATIVE_SCREENS: Partial<
   Record<AiPanelToolTabKey | 'chat', AiPanelNativeScreen>
 > = {
+  chat: { route: 'Master', label: 'AI 总管对话' },
   memory: { route: 'Memory', label: '记忆' },
   plan: { route: 'Plan', label: '计划' },
+  tasks: { route: 'MasterTasks', label: '我的任务' },
   progress: { route: 'AgentPlanProgress', label: '任务进度' },
+  agents: { route: 'MyAgents', label: '我的智能体' },
+  agentPlatform: { route: 'AgentMarket', label: '智能体市场' },
+  background: { route: 'CloudRun', label: '云运行' },
   swarm: { route: 'Subagents', label: '子智能体集群' },
   orchestration: { route: 'AiOrchestration', label: 'AI 编排' },
   routines: { route: 'ScheduleTasks', label: '定时任务' },
   trace: { route: 'AgentTimeline', label: '活动时间线' },
+  checkpoints: { route: 'ConversationHistory', label: 'AI 会话历史' },
   tokens: { route: 'Usage', label: '用量统计' },
   spec: { route: 'Spec', label: '规范模板' },
   runtime: { route: 'AgentRuntime', label: '智能体运行时' },
