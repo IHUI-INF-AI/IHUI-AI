@@ -273,6 +273,48 @@ export function extractCssVars(_content: string): Map<string, string> {
   return new Map()
 }
 
+// ── 品牌主卡色板(BrandHero 等共享组件直接读 rnCssLight / rnCssDark)──
+// 值镜像 packages/design-tokens/src/rn-tokens.ts 的暖金纸感/墨色两套主色,只补齐组件真实用到的键。
+const masterLight = {
+  masterCanvas: '#fbfaf7',
+  masterSurface: '#ffffff',
+  masterSoft: '#f2eee7',
+  masterLine: '#ded8ce',
+  masterInk: '#2c2823',
+  masterInkMuted: '#6d665b',
+  masterInkSubtle: '#8d8579',
+  masterGold: '#8a6114',
+  masterGoldSoft: '#fbf1d9',
+  masterGoldLine: '#e4d6bd',
+} as const
+
+const masterDark = {
+  masterCanvas: '#1a1815',
+  masterSurface: '#22201c',
+  masterSoft: '#2a2723',
+  masterLine: '#3a352e',
+  masterInk: '#f0eae0',
+  masterInkMuted: '#b3aa9c',
+  masterInkSubtle: '#857d70',
+  masterGold: '#d9a441',
+  masterGoldSoft: '#3a2f1a',
+  masterGoldLine: '#5a4a2a',
+} as const
+
+export const rnCssLight = {
+  black20: 'rgba(0,0,0,0.2)',
+  white70: 'rgba(255,255,255,0.7)',
+  white80: 'rgba(255,255,255,0.8)',
+  ...masterLight,
+} as const
+
+export const rnCssDark = {
+  black20: 'rgba(0,0,0,0.2)',
+  white70: 'rgba(255,255,255,0.7)',
+  white80: 'rgba(255,255,255,0.8)',
+  ...masterDark,
+} as const
+
 // ── component-props 导出 ──
 
 export interface VipBadgeBaseProps {
