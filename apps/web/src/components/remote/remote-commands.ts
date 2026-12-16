@@ -39,20 +39,20 @@ export const BUILTIN_COMMANDS: RemoteCommand[] = [
   {
     id: 'builtin-disk',
     label: '磁盘',
-    command:
-      'powershell -NoProfile -Command "Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free"',
+    // 直接写 PowerShell 脚本：由被控端 host.py 统一选 pwsh 7 解释器，不再硬编码旧版 powershell。
+    command: "Get-PSDrive -PSProvider FileSystem | Select-Object Name,Used,Free",
   },
   {
     id: 'builtin-memory',
     label: '内存',
     command:
-      'powershell -NoProfile -Command "$os=Get-CimInstance Win32_OperatingSystem; \'{0:N1} GB 可用 / {1:N1} GB 总共\' -f ($os.FreePhysicalMemory/1MB),($os.TotalVisibleMemorySize/1MB)"',
+      "$os=Get-CimInstance Win32_OperatingSystem; '{0:N1} GB 可用 / {1:N1} GB 总共' -f ($os.FreePhysicalMemory/1MB),($os.TotalVisibleMemorySize/1MB)",
   },
   {
     id: 'builtin-services',
     label: '运行中服务',
     command:
-      'powershell -NoProfile -Command "Get-Service | Where-Object Status -eq \'Running\' | Select-Object -First 15 Name,DisplayName"',
+      "Get-Service | Where-Object Status -eq 'Running' | Select-Object -First 15 Name,DisplayName",
   },
   {
     id: 'builtin-reboot',

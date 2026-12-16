@@ -550,6 +550,25 @@ def primary_mac() -> str:
         return ""
 
 
+def _powershell_exe() -> str:
+    """PowerShell 解释器：优先 pwsh 7，系统自带 powershell.exe 兜底（口径同 scripts/lib/pwsh-bin.mjs）。"""
+    override = os.environ.get("IHUI_PWSH_PATH", "").strip()
+    if override:
+        return override
+    program_files = os.environ.get("ProgramFiles") or os.environ.get("ProgramW6432") or r"C:\Program Files"
+    for parts in (("PowerShell", "7", "pwsh.exe"), ("PowerShell", "6", "pwsh.exe")):
+        candidate = os.path.join(program_files, *parts)
+        if os.path.exists(candidate):
+            return candidate
+    return os.path.join(
+        os.environ.get("SystemRoot", r"C:\Windows"),
+        "System32",
+        "WindowsPowerShell",
+        "v1.0",
+        "powershell.exe",
+    )
+
+
 def lan_broadcast() -> str:
     """本机默认网关所在网段的广播地址（如 192.168.1.255）；算不出来回受限广播。"""
     try:
@@ -558,7 +577,7 @@ def lan_broadcast() -> str:
             'if ($a) { "$($a.IPv4Address.IPAddress)/$($a.IPv4Address.PrefixLength)" }'
         )
         out = subprocess.run(
-            ["powershell.exe", "-NoLogo", "-NoProfile", "-Command", ps],
+            [_powershell_exe(), "-NoLogo", "-NoProfile", "-Command", ps],
             capture_output=True,
             text=True,
             timeout=10,
@@ -631,15 +650,9 @@ def run_terminal_command(command: str) -> dict:
     if not text:
         return {"ok": False, "message": "命令为空"}
     started = time.time()
-    ps = os.path.join(
-        os.environ.get("SystemRoot", r"C:\Windows"),
-        "System32",
-        "WindowsPowerShell",
-        "v1.0",
-        "powershell.exe",
-    )
+    ps = _powershell_exe()
     argv = [
-        ps if os.path.exists(ps) else "powershell.exe",
+        ps,
         "-NoLogo",
         "-NoProfile",
         "-Command",

@@ -57,6 +57,7 @@ import {
 } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 import { tmpdir } from 'node:os'
 
 import {
@@ -268,7 +269,7 @@ export function detectBusyWorktrees(worktreeRoots) {
   try {
     writeFileSync(tmpFile, psCwdProbeScript(process.pid), 'utf8')
     const out = execFileSync(
-      'powershell.exe',
+      resolvePowerShell(),
       ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', tmpFile],
       { encoding: 'utf8', windowsHide: true, timeout: 120_000, maxBuffer: 8 * 1024 * 1024 },
     )

@@ -40,6 +40,7 @@ import {
 } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const WORKTREE = dirname(HERE)
@@ -133,7 +134,7 @@ async function probeOnce(path, timeoutMs) {
 function listenerPid() {
   try {
     const out = execFileSync(
-      'powershell.exe',
+      resolvePowerShell(),
       [
         '-NoProfile',
         '-NonInteractive',
@@ -153,7 +154,7 @@ function listenerPid() {
 function assertIsRepoApi(pid) {
   try {
     const out = execFileSync(
-      'powershell.exe',
+      resolvePowerShell(),
       [
         '-NoProfile',
         '-NonInteractive',
@@ -198,7 +199,7 @@ function captureDiagnostics(pid) {
 
   try {
     const out = execFileSync(
-      'powershell.exe',
+      resolvePowerShell(),
       [
         '-NoProfile',
         '-NonInteractive',
@@ -223,7 +224,7 @@ function captureDiagnostics(pid) {
 
   try {
     const out = execFileSync(
-      'powershell.exe',
+      resolvePowerShell(),
       [
         '-NoProfile',
         '-NonInteractive',
@@ -287,7 +288,7 @@ await sql.end();
 }
 async function restartApi(pid) {
   try {
-    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Stop-Process -Id ${pid} -Force`], {
+    execFileSync(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', `Stop-Process -Id ${pid} -Force`], {
       windowsHide: true,
       timeout: 30_000,
       stdio: ['ignore', 'pipe', 'pipe'],

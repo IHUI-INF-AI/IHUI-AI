@@ -36,6 +36,17 @@ import { spawn, execFileSync } from 'node:child_process'
 
 import postgres from 'postgres'
 
+/** PowerShell 解释器:优先 pwsh 7,系统自带 powershell.exe 兜底(口径同 scripts/lib/pwsh-bin.mjs)。 */
+function resolvePowerShell() {
+  const programFiles = process.env.ProgramFiles || process.env.ProgramW6432 || 'C:\\Program Files'
+  const candidates = [
+    join(programFiles, 'PowerShell', '7', 'pwsh.exe'),
+    join(programFiles, 'PowerShell', '6', 'pwsh.exe'),
+  ]
+  for (const candidate of candidates) if (existsSync(candidate)) return candidate
+  return join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+}
+
 // 页面动作层（登录墙判定 / 成功判据 / 单步执行 / 官方域名校验）拆到独立模块：
 // 那边能被 selftest 在本地假页面上真跑一遍，这里只负责装配与状态机。
 import {
@@ -171,7 +182,7 @@ function killStaleProfileEdge(profileDir) {
     '| ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }',
   ].join(' ')
   try {
-    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+    execFileSync(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', script], {
       windowsHide: true,
       timeout: 15_000,
       stdio: 'ignore',

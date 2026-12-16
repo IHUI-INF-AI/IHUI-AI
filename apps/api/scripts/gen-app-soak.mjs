@@ -8,6 +8,7 @@
 import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { nearestRankPercentile } from '../../../scripts/lib/percentile.mjs' // arch-exempt: 本脚本是稳定性采样工具(非运行时依赖边),最近秩百分位全仓唯一实现在该 lib,自造第二份即破坏单一真相源;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
+import { resolvePowerShell } from '../../../scripts/lib/pwsh-bin.mjs' // arch-exempt: 本脚本是稳定性采样工具(非运行时依赖边),PowerShell 解释器统一解析全仓唯一实现在该 lib,自造第二份即破坏单一真相源 until 2027-01-16
 
 const BASE = (process.env.SOAK_BASE ?? 'http://127.0.0.1:8900').replace(/\/+$/, '')
 const MINUTES = Number(process.env.SOAK_MINUTES ?? 10)
@@ -115,7 +116,7 @@ function rssMb(pid) {
   if (!pid) return null
   try {
     const out = execFileSync(
-      'powershell',
+      resolvePowerShell(),
       ['-NoProfile', '-Command', `(Get-Process -Id ${pid} -ErrorAction SilentlyContinue).WorkingSet64`],
       { windowsHide: true, encoding: 'utf8', timeout: 8000 },
     ).trim()

@@ -29,6 +29,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { readBaselineFile } from './baseline-file.mjs'
+import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
 
 import {
   judgeServiceDrift,
@@ -94,7 +95,7 @@ function pidToProc() {
   const ps = 'chcp 65001 >$null; Get-Process | Select-Object Id,ProcessName | ConvertTo-Json -Compress -Depth 2'
   const map = new Map()
   try {
-    const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+    const out = execFileSync(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', ps], {
       cwd: ROOT, encoding: 'utf8', timeout: 60_000, windowsHide: true,
       maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'pipe'],
     })

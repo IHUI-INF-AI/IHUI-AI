@@ -28,6 +28,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const DEFAULT_LOCK = 'D:\\DevEnv\\secrets\\ADMIN-PASSWORD-LOCK.json'
 const DEFAULT_PWD_FILE = 'D:\\DevEnv\\secrets\\admin-password.txt'
@@ -45,7 +46,7 @@ function readServiceEnv(name) {
     `if($v -is [array]){$v -join [char]10}else{$v}`,
   ].join('')
   try {
-    const out = execFileSync('powershell.exe', ['-NoProfile', '-Command', ps], {
+    const out = execFileSync(resolvePowerShell(), ['-NoProfile', '-Command', ps], {
       encoding: 'utf8',
       windowsHide: true,
     })

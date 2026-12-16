@@ -56,6 +56,7 @@ import { join, dirname, resolve, isAbsolute, basename, relative, sep } from 'nod
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitBinary } from './lib/face-reader.mjs'
 import { tmpdir } from 'node:os'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const ROOT = resolve(join(dirname(fileURLToPath(import.meta.url)), '..'))
 const DEFAULT_WT_ROOT = process.env.IHUI_WT_ROOT || 'E:\\IHUI-worktrees'
@@ -127,7 +128,7 @@ function processesReferencing(path) {
   const script =
     `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains('${escaped}') } | ` +
     `ForEach-Object { "$($_.ProcessId)|$($_.Name)" }`
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+  const r = spawnSync(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', script], {
     encoding: 'utf8',
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],

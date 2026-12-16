@@ -36,6 +36,7 @@ import {
   remediationForScheduler,
   SCHEDULER_STATE,
 } from './lib/scheduler-health.mjs'
+import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = 'D:/IHUI-AI'
@@ -63,7 +64,7 @@ function run(file, args, timeoutMs) {
 function readBootAt() {
   try {
     const out = run(
-      'powershell.exe',
+      resolvePowerShell(),
       ['-NoProfile', '-NonInteractive', '-Command',
         "(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToString('o')"],
       60_000,
@@ -128,7 +129,7 @@ function parseCsvLine(line) {
  */
 function enumerateTasks() {
   const text = run(
-    'powershell.exe',
+    resolvePowerShell(),
     ['-NoProfile', '-NonInteractive', '-Command',
       'chcp 65001 >$null; schtasks /query /fo CSV /v /NH'],
     180_000,
@@ -254,7 +255,7 @@ function readStartFailures(windowMin = START_FAILURE_WINDOW_MIN) {
     'if($out.Count -gt 0){ $out | ConvertTo-Json -Compress }',
   ].join('\n')
   try {
-    const raw = run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], 120_000)
+    const raw = run(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', script], 120_000)
     const txt = String(raw || '').trim()
     if (!txt) return new Map()
     const j = JSON.parse(txt.split(/\r?\n/).slice(-1)[0])

@@ -15,8 +15,30 @@
  */
 
 import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { CredentialStoreError, type CredentialProtector } from './types.js'
+
+/**
+ * PowerShell 解释器:pwsh 7 优先、系统自带 powershell.exe 兜底。
+ * 口径与仓内 scripts/lib/pwsh-bin.mjs 一致(该文件是脚本层单一源,包内独立运行不跨包 import)。
+ */
+function resolvePowerShell(): string {
+  const override = String(process.env.IHUI_PWSH_PATH ?? '').trim()
+  if (override) return override
+  const programFiles = process.env.ProgramFiles || process.env.ProgramW6432 || 'C:\\Program Files'
+  const localAppData = process.env.LOCALAPPDATA || ''
+  const candidates = [
+    join(programFiles, 'PowerShell', '7', 'pwsh.exe'),
+    join(programFiles, 'PowerShell', '6', 'pwsh.exe'),
+    ...(localAppData ? [join(localAppData, 'Microsoft', 'WindowsApps', 'pwsh.exe')] : []),
+  ]
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate
+  }
+  return join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+}
 
 const ENTROPY = 'ihui-ai-credentials'
 
@@ -38,7 +60,7 @@ const UNPROTECT_SCRIPT = [
 
 function runProtected(script: string, payloadBase64: string): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+    const child = spawn(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', script], {
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
     })

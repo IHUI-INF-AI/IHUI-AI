@@ -26,6 +26,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { PARITY_STATE, judgeParity } from './lib/prod-parity.mjs'
 import { collectRows } from './check-prod-parity.mjs'
+import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
@@ -55,7 +56,7 @@ function restartServices() {
     'Start-Sleep -Seconds 3',
     `Start-Service -Name ${SERVICES.map((s) => `'${s}'`).join(',')}`,
   ].join('; ')
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], {
+  const r = spawnSync(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', cmd], {
     encoding: 'utf8',
     timeout: 120_000,
     windowsHide: true,

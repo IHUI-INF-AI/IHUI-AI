@@ -576,17 +576,46 @@ fn run_command_bounded(
     })
 }
 
+/// PowerShell 解释器：pwsh 7 优先，系统自带 powershell.exe 兜底（口径同 scripts/lib/pwsh-bin.mjs）。
+fn powershell_exe() -> std::ffi::OsString {
+    if let Ok(override_path) = std::env::var("IHUI_PWSH_PATH") {
+        let trimmed = override_path.trim();
+        if !trimmed.is_empty() {
+            return trimmed.into();
+        }
+    }
+    let program_files = std::env::var("ProgramFiles")
+        .or_else(|_| std::env::var("ProgramW6432"))
+        .unwrap_or_else(|_| "C:\\Program Files".to_string());
+    for rel in &[
+        ["PowerShell", "7", "pwsh.exe"],
+        ["PowerShell", "6", "pwsh.exe"],
+    ] {
+        let p = std::path::Path::new(&program_files).join(rel[0]).join(rel[1]).join(rel[2]);
+        if p.exists() {
+            return p.into_os_string();
+        }
+    }
+    let root = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".to_string());
+    std::path::Path::new(&root)
+        .join("System32")
+        .join("WindowsPowerShell")
+        .join("v1.0")
+        .join("powershell.exe")
+        .into_os_string()
+}
+
 #[cfg(windows)]
 fn dpapi_unprotect_powershell(data: &[u8]) -> Result<Vec<u8>, String> {
     let script = format!(
-        "$ErrorActionPreference='Stop';Add-Type -AssemblyName System.Security;\
+        "$ErrorActionPreference='Stop';try {{ Add-Type -AssemblyName System.Security.Cryptography.ProtectedData -ErrorAction Stop }} catch {{ Add-Type -AssemblyName System.Security }};\
          $i=[Convert]::FromBase64String('{}');\
          $o=[System.Security.Cryptography.ProtectedData]::Unprotect($i,$null,\
          [System.Security.Cryptography.DataProtectionScope]::CurrentUser);\
          [Convert]::ToBase64String($o)",
         B64_STD.encode(data)
     );
-    let mut cmd = std::process::Command::new("powershell");
+    let mut cmd = std::process::Command::new(powershell_exe());
     cmd.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
     creation_flags_if_windows(&mut cmd, 0x0800_0000);
     let out = run_command_bounded(cmd, std::time::Duration::from_secs(20))
@@ -1220,7 +1249,7 @@ fn reset_layer_machine_guid() -> ResetLayerReport {
          -Name MachineGuid -Value '{guid}' -Force -ErrorAction Stop; exit 0 }} \
          catch {{ exit 1 }}"
     );
-    let mut direct_cmd = std::process::Command::new("powershell");
+    let mut direct_cmd = std::process::Command::new(powershell_exe());
     direct_cmd.args(["-NoProfile", "-NonInteractive", "-Command", &direct]);
     creation_flags_if_windows(&mut direct_cmd, 0x0800_0000);
     let mut machine_guid_ok = false;
@@ -1237,7 +1266,7 @@ fn reset_layer_machine_guid() -> ResetLayerReport {
              -ArgumentList @('add','HKLM\\SOFTWARE\\Microsoft\\Cryptography','/v',\
              'MachineGuid','/t','REG_SZ','/d','{guid}','/f')"
         );
-        let mut elev = std::process::Command::new("powershell");
+        let mut elev = std::process::Command::new(powershell_exe());
         elev.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
         creation_flags_if_windows(&mut elev, 0x0800_0000);
         match elev.output() {
@@ -1283,7 +1312,7 @@ fn backup_sqm_machine_id() -> Result<(), String> {
         $p=\"$d\\SqmMachineId-backup.txt\"; \
         if (!(Test-Path $p)) { Set-Content -Path $p -Value $v -Encoding ascii }; \
         Write-Output $v; exit 0 } catch { exit 1 }";
-    let mut cmd = std::process::Command::new("powershell");
+    let mut cmd = std::process::Command::new(powershell_exe());
     cmd.args(["-NoProfile", "-NonInteractive", "-Command", script]);
     creation_flags_if_windows(&mut cmd, 0x0800_0000);
     match cmd.output() {
@@ -1308,7 +1337,7 @@ fn write_sqm_machine_id(guid: &str) -> Result<String, String> {
          -Name MachineId -Value '{guid}' -Force -ErrorAction Stop; exit 0 }} \
          catch {{ exit 1 }}"
     );
-    let mut direct_cmd = std::process::Command::new("powershell");
+    let mut direct_cmd = std::process::Command::new(powershell_exe());
     direct_cmd.args(["-NoProfile", "-NonInteractive", "-Command", &direct]);
     creation_flags_if_windows(&mut direct_cmd, 0x0800_0000);
     if let Ok(out) = direct_cmd.output() {
@@ -1321,7 +1350,7 @@ fn write_sqm_machine_id(guid: &str) -> Result<String, String> {
          -ArgumentList @('add','HKLM\\SOFTWARE\\Microsoft\\SQMClient','/v',\
          'MachineId','/t','REG_SZ','/d','{guid}','/f')"
     );
-    let mut elev = std::process::Command::new("powershell");
+    let mut elev = std::process::Command::new(powershell_exe());
     elev.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
     creation_flags_if_windows(&mut elev, 0x0800_0000);
     match elev.output() {
@@ -2409,7 +2438,7 @@ foreach ($a in $adapters) {
 $backup | Set-Content -Path '__BACKUP_PATH__' -Encoding utf8
 Write-Output "RESULT changed=$($script:changed) failed=$($script:failed) adapters=$($adapters.Count)"
 "#.replace("__BACKUP_PATH__", &backup_path);
-    let mut cmd = std::process::Command::new("powershell");
+    let mut cmd = std::process::Command::new(powershell_exe());
     cmd.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
     creation_flags_if_windows(&mut cmd, 0x0800_0000);
     match cmd.output() {
@@ -2977,7 +3006,7 @@ fn audit_sites_present() -> usize {
 /// 不再像旧实现那样把读线程和 `powershell.exe` 一起漏在后台。
 /// 旧审计脚本正是栽在 powershell 递归枚举整个注册表 hive 上 120s 超时 ETIMEDOUT。
 fn run_ps_capture(script: &str, timeout: std::time::Duration) -> Result<Vec<String>, String> {
-    let mut cmd = std::process::Command::new("powershell");
+    let mut cmd = std::process::Command::new(powershell_exe());
     cmd.args(["-NoProfile", "-NonInteractive", "-Command", script]);
     // `creation_flags_if_windows` 本身是 #[cfg(windows)] 的 —— 本函数未按平台拆分,
     // 故这行必须自带 cfg 门,否则 Linux/macOS 编译单元里找不到它(E0425)。
@@ -3743,7 +3772,7 @@ fn ensure_machine_guid_backup(backup_dir: &Path, install_id: &str) -> Result<Str
         $v=(Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Cryptography' -ErrorAction Stop).MachineGuid; \
         if ([string]::IsNullOrWhiteSpace($v)) { exit 1 }; \
         Write-Output $v; exit 0 } catch { exit 1 }";
-    let mut cmd = std::process::Command::new("powershell");
+    let mut cmd = std::process::Command::new(powershell_exe());
     cmd.args(["-NoProfile", "-NonInteractive", "-Command", script]);
     creation_flags_if_windows(&mut cmd, 0x0800_0000);
     match run_command_bounded(cmd, std::time::Duration::from_secs(20)) {

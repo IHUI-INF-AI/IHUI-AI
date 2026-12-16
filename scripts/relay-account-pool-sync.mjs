@@ -51,6 +51,7 @@ import { runProcess } from './relay-account-pool.mjs'
 import { groupForImport, planPoolSync } from './lib/pool-sync-plan.mjs'
 import { invertOwnerMap, maskPoolOwner, resolveDefaultPoolOwner } from './lib/pool-owner.mjs'
 import { RELAY_PROVIDER_CODES } from './lib/pool-providers.mjs'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const API_DIR = path.join(ROOT, 'apps', 'api')
@@ -718,7 +719,7 @@ try {
 }
 `.trim()
   const taskRun = await runProcess(
-    'powershell.exe',
+    resolvePowerShell(),
     ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', psScript],
     {},
   )

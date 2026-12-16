@@ -64,6 +64,7 @@ import { runCodeEval, compareCodeEval } from './private-code-eval.mjs'
 import { runLayeredRulerSync, writeRulerDownweight, isRulerDownweighted } from './autonomy-layered-ruler.mjs'
 // 票键唯一实现(§0.6 单一真相源):本器不再自持一份,改从 lib 收口处取,转出保持既有导出面不变。
 import { ticketKeyOf } from './lib/ticket-key.mjs'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 // 会话单通道排队闸(2026-12-06 立):上游并发会话上限是**全账号**口径,本机同时开两个会话
 // 只会互相撞墙(TM.00001041),撞出来的那班会被冤记成票的失败。闸门与判活口径住 lib。
 import { acquireSessionSlot, releaseSessionSlot } from './lib/session-slot.mjs'
@@ -5820,14 +5821,14 @@ function installTask({ apply = false } = {}) {
     console.log(`注册脚本已生成:${ps1}(InteractiveToken 档,每小时;--apply 执行真注册)`)
     return
   }
-  const PS51 = 'C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe'
-  if (!existsSync(PS51)) {
-    console.error('❌ 未判定:Windows PowerShell 5.1 不在位(注册通道的唯一可用宿主)')
+  const psBin = resolvePowerShell()
+  if (!existsSync(psBin)) {
+    console.error('❌ 未判定:PowerShell 解释器不在位(pwsh 7 / powershell.exe 候选均缺席)')
     process.exitCode = 2
     return
   }
   const r = spawnSync(
-    PS51,
+    psBin,
     ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ps1],
     {
       stdio: ['ignore', 'pipe', 'pipe'],

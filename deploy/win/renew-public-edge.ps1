@@ -63,7 +63,8 @@ if (Get-Service -Name $ServiceName -ErrorAction SilentlyContinue) {
 Write-Host "证书已就绪并应用：$cert"
 
 if ($InstallTask) {
-  $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+  $ps = Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe'
+  if (-not (Test-Path -LiteralPath $ps)) { $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe' }
   $tr = '"' + $ps + '" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $PSCommandPath + '"'
   & schtasks.exe /Create /TN 'IHUI-PUBLIC-EDGE-RENEW' /TR $tr /SC DAILY /ST '03:20' /RU 'SYSTEM' /RL HIGHEST /F | Out-Host
   if ($LASTEXITCODE -ne 0) { throw "登记自动续期任务失败，schtasks 退出码 $LASTEXITCODE" }

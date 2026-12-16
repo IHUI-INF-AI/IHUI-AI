@@ -29,6 +29,7 @@ import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
 
 import {
   INTAKE_EVENT_IDS,
@@ -144,7 +145,7 @@ function collect({ minutes, maxEvents }) {
 
   let raw
   try {
-    raw = run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], 240_000)
+    raw = run(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', script], 240_000)
   } catch (e) {
     return { events: null, oldest: null, newest: null, error: String(e?.message || e).split(/\r?\n/)[0] }
   }

@@ -21,7 +21,7 @@
  * (LINGMA_REGION_HOSTS,适配器按 secrets.region 选端点);提取器零映射,不读地域。
  *
  * 分工:node:sqlite(22.x 内置)只读 state.vscdb / node:crypto 做 AES-256-GCM /
- * powershell.exe(Win10+ 自带)只做 DPAPI 一步。
+ * PowerShell(pwsh 7 优先、系统自带 powershell.exe 兜底)只做 DPAPI 一步。
  *
  * 安全:令牌零回显——meta 摘要只有键名/类型/串长 + token 族字段的 sha256 前 12 位指纹。
  * 单一真相源(§0.6):credentials 文件与解密出的会话 JSON **逐字**直通,
@@ -35,6 +35,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
+import { resolvePowerShell } from './pwsh-bin.mjs'
 
 // node:sqlite(22.x experimental)经 createRequire 取用;sqlite 是 CJS 名空间,ESM 无裸 require
 const require = createRequire(import.meta.url)
@@ -54,15 +55,17 @@ const CRED_REL = path.join('.lingma', 'credentials')
 
 /**
  * DPAPI CurrentUser 解密(base64 进 base64 出)。
- * 用 Windows 自带 powershell 5.1 的 ProtectedData;失败 throw 带 code(不吞错)。
+ * 用 PowerShell 的 ProtectedData(pwsh 7 优先、系统自带 powershell.exe 兜底);失败 throw 带 code(不吞错)。
  */
 export function dpapiUnprotectBase64(b64, opts = {}) {
   const script =
-    "Add-Type -AssemblyName System.Security; [Console]::OutputEncoding=[Text.Encoding]::UTF8; " +
+    // PS7 的程序集名是 System.Security.Cryptography.ProtectedData;5.1 在 System.Security 里。
+    "try { Add-Type -AssemblyName System.Security.Cryptography.ProtectedData -ErrorAction Stop } " +
+    "catch { Add-Type -AssemblyName System.Security }; [Console]::OutputEncoding=[Text.Encoding]::UTF8; " +
     "[Convert]::ToBase64String([System.Security.Cryptography.ProtectedData]::Unprotect(" +
     `[Convert]::FromBase64String('${b64}'), $null, 'CurrentUser'))`
   const r = spawnSync(
-    opts.shellBin ?? 'powershell.exe',
+    opts.shellBin ?? resolvePowerShell(),
     ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
     { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true },
   )

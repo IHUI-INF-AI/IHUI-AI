@@ -10,15 +10,10 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { resolvePowerShell } from './pwsh-bin.mjs'
 
 const SYSTEM32 = join(process.env.SystemRoot || 'C:\\Windows', 'System32')
-const POWERSHELL = join(
-  process.env.SystemRoot || 'C:\\Windows',
-  'System32',
-  'WindowsPowerShell',
-  'v1.0',
-  'powershell.exe',
-)
+const POWERSHELL = resolvePowerShell()
 const TASKKILL = join(SYSTEM32, 'taskkill.exe')
 
 /**

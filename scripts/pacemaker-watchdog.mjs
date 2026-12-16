@@ -26,6 +26,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const STATE_DIR = path.join(REPO_ROOT, '.ihui-agent', 'state')
@@ -80,7 +81,7 @@ export function mapTaskStateCode(code) {
 function queryTaskStatus() {
   try {
     const out = execFileSync(
-      'powershell.exe',
+      resolvePowerShell(),
       [
         '-NoProfile',
         '-ExecutionPolicy',

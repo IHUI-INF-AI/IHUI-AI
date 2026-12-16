@@ -45,6 +45,7 @@ import {
   PID_FILE_NAME,
   LOG_FILE_NAME,
 } from './lib/ai-service-residency-runtime.mjs'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -83,7 +84,7 @@ async function probeHealth(timeoutMs = 3000) {
 /** CIM 取指定 pid 的创建时刻(毫秒);§12 deploy-lock 教训:判活的 pidStart 必须量自被问的那个 pid。 */
 function procStartMsOf(pid) {
   const r = spawnSync(
-    'powershell.exe',
+    resolvePowerShell(),
     [
       '-NoProfile',
       '-NonInteractive',
@@ -132,7 +133,7 @@ function readFleet() {
     `'{"instances":['+($items -join ',')+'],"listenerPid":'+$lp+'}'`,
   ].join('; ')
   const r = spawnSync(
-    'powershell.exe',
+    resolvePowerShell(),
     ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
     { windowsHide: true, timeout: 20_000, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' },
   )
@@ -293,7 +294,7 @@ async function doEnsure({ quiet }) {
 function processStartMs(pid) {
   if (process.platform !== 'win32' || !Number.isInteger(pid)) return null
   const res = spawnSync(
-    'powershell',
+    resolvePowerShell(),
     [
       '-NoProfile',
       '-Command',

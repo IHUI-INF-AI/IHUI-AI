@@ -27,6 +27,7 @@ import { promisify } from 'node:util'
 import { existsSync, appendFileSync, mkdirSync, writeFileSync, readFileSync, unlinkSync, readdirSync, statSync, copyFileSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
 
 const pexec = promisify(execFile)
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -538,7 +539,7 @@ async function captureGitCreators() {
     '-Command',
     "Get-CimInstance Win32_Process -Filter \"Name='git.exe'\" | Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress",
   ]
-  const r = await pexec('powershell.exe', ps, { encoding: 'utf8', windowsHide: true, timeout: 20000 }).catch(() => ({ stdout: '' }))
+  const r = await pexec(resolvePowerShell(), ps, { encoding: 'utf8', windowsHide: true, timeout: 20000 }).catch(() => ({ stdout: '' }))
   const raw = (r.stdout || '').trim()
   if (!raw) return []
   let arr

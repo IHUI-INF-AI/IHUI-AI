@@ -1,5 +1,19 @@
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
+
+// PowerShell 7 (pwsh.exe) preferred, Windows PowerShell powershell.exe fallback.
+function windowsPowerShell() {
+  const override = String(process.env.IHUI_PWSH_PATH ?? '').trim();
+  if (override) return override;
+  const programFiles = process.env.ProgramFiles || process.env.ProgramW6432 || 'C:\\Program Files';
+  const candidates = [
+    path.join(programFiles, 'PowerShell', '7', 'pwsh.exe'),
+    path.join(programFiles, 'PowerShell', '6', 'pwsh.exe'),
+    path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+  ];
+  return candidates.find((p) => existsSync(p)) || 'powershell.exe';
+}
 
 const OPENERS = {
   darwin: {
@@ -15,7 +29,7 @@ const OPENERS = {
     args: (target) => [target],
   },
   win32: {
-    command: 'powershell.exe',
+    command: windowsPowerShell(),
     method: 'powershell',
     // PowerShell cold starts can approach five seconds on hosted Windows
     // runners. Keep the launch bounded without treating normal startup as a

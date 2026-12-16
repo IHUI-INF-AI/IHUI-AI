@@ -69,9 +69,28 @@ def find_cookie_db() -> str:
     return hits[0]
 
 
+def _powershell_exe() -> str:
+    """PowerShell 解释器：优先 pwsh 7，系统自带 powershell.exe 兜底（口径同 scripts/lib/pwsh-bin.mjs）。"""
+    override = os.environ.get("IHUI_PWSH_PATH", "").strip()
+    if override:
+        return override
+    program_files = os.environ.get("ProgramFiles") or os.environ.get("ProgramW6432") or r"C:\Program Files"
+    for parts in (("PowerShell", "7", "pwsh.exe"), ("PowerShell", "6", "pwsh.exe")):
+        candidate = os.path.join(program_files, *parts)
+        if os.path.exists(candidate):
+            return candidate
+    return os.path.join(
+        os.environ.get("SystemRoot", r"C:\Windows"),
+        "System32",
+        "WindowsPowerShell",
+        "v1.0",
+        "powershell.exe",
+    )
+
+
 def run_ps(script: str) -> str:
     r = subprocess.run(
-        ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+        [_powershell_exe(), "-NoProfile", "-NonInteractive", "-Command", script],
         capture_output=True,
         creationflags=0x08000000,
         timeout=180,

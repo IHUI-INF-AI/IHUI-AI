@@ -46,6 +46,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(__dirname, '..')
@@ -194,7 +195,7 @@ if (args.force || sizeMB > args.thresholdMB) {
     //   ③ 判不出(查询失败) ⇒ 维持阻断(fail-closed),不冒带病缓存风险。
     console.error(`[turbopack-cache] 首次清理失败: ${err.message}`)
     const ps = spawnSync(
-      'powershell.exe',
+      resolvePowerShell(),
       ['-NoProfile', '-Command',
         "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { $_.CommandLine -match 'next|turbopack' } | ForEach-Object { \"$($_.ProcessId)|$($_.CommandLine)\" }"],
       { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', windowsHide: true, timeout: 20_000 },

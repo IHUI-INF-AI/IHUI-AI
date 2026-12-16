@@ -28,6 +28,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { inspectGuardianLock } from './lib/guardian-lock.mjs'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const STATE = join(ROOT, '.ihui-agent', 'state')
@@ -271,7 +272,7 @@ function probeProcesses() {
     `| ConvertTo-Json -Compress`,
   ].join(' ')
   try {
-    const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+    const out = execFileSync(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', script], {
       encoding: 'utf8',
       windowsHide: true,
       timeout: 30_000,

@@ -33,7 +33,8 @@ If Not fso.FileExists(target) Then
     WScript.Quit 1
 End If
 
-psBin = shell.ExpandEnvironmentStrings("%SystemRoot%") & "\System32\WindowsPowerShell\v1.0\powershell.exe"
+psBin = shell.ExpandEnvironmentStrings("%ProgramFiles%") & "\PowerShell\7\pwsh.exe"
+If Not fso.FileExists(psBin) Then psBin = shell.ExpandEnvironmentStrings("%SystemRoot%") & "\System32\WindowsPowerShell\v1.0\powershell.exe"
 
 cmd = """" & psBin & """ -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File """ & target & """"
 

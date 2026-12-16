@@ -27,6 +27,7 @@ import { existsSync, mkdirSync, appendFileSync, readFileSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
 
 import {
   judgeLiveness,
@@ -132,7 +133,7 @@ function healByName(names) {
   const done = []
   for (const svc of svcs) {
     try {
-      execFileSync('powershell.exe',
+      execFileSync(resolvePowerShell(),
         ['-NoProfile', '-NonInteractive', '-Command', `Stop-Service -Name '${svc}' -Force; Start-Sleep -Seconds 3; Start-Service -Name '${svc}'`],
         { encoding: 'utf8', timeout: 120_000, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
       done.push(`${svc}: 已重启`)
