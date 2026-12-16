@@ -178,6 +178,7 @@ function AiTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
+  const { resolvedTheme } = useTheme()
   const [image, setImage] = useState<{ uri: string; dataUri: string } | null>(null)
   const [hint, setHint] = useState('')
   const [notes, setNotes] = useState('')
@@ -341,6 +342,7 @@ function LedgerTab({
   setError: (v: string | null) => void
   status: string
 }) {
+  const { resolvedTheme } = useTheme()
   const [rows, setRows] = useState<ProcurementRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -471,6 +473,7 @@ function SupplierTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
+  const { resolvedTheme } = useTheme()
   const [rows, setRows] = useState<SupplierRow[]>([])
   const [loading, setLoading] = useState(true)
   const [name, setName] = useState('')
@@ -620,6 +623,7 @@ function StatsTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
+  const { resolvedTheme } = useTheme()
   const [stats, setStats] = useState<StatsResp | null>(null)
   const [loading, setLoading] = useState(true)
 

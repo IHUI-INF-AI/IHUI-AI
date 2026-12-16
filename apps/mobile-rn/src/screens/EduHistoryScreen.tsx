@@ -219,6 +219,7 @@ function OverviewTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
+  const { resolvedTheme } = useTheme()
   const [overview, setOverview] = useState<Overview | null>(null)
   const [sources, setSources] = useState<SourceRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -386,6 +387,7 @@ function StudentsTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
+  const { resolvedTheme } = useTheme()
   const [list, setList] = useState<StudentRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -469,6 +471,7 @@ function PaymentsTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
+  const { resolvedTheme } = useTheme()
   const [list, setList] = useState<PaymentRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -553,6 +556,7 @@ function AttendanceTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
+  const { resolvedTheme } = useTheme()
   const [list, setList] = useState<AttendanceRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -629,6 +633,7 @@ function MealsTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
+  const { resolvedTheme } = useTheme()
   const [weeks, setWeeks] = useState<MealWeek[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -694,6 +699,7 @@ function IssuesTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
+  const { resolvedTheme } = useTheme()
   const [list, setList] = useState<IssueRow[]>([])
   const [loading, setLoading] = useState(true)
 
