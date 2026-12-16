@@ -12,9 +12,10 @@ import { AppImage, Button, Input } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
 import { rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import type { CanvasEdge, CanvasNode, CanvasStore } from '@ihui/shared/canvas'
-import { getCanvasNodeSpec, isAiPanelNodeType } from '@ihui/shared/canvas'
+import { aiPanelTabOfNodeType, getCanvasNodeSpec, isAiPanelNodeType } from '@ihui/shared/canvas'
 import { useTheme } from '../../context/ThemeContext'
 import { CanvasSheet, useCanvasSheetStyles } from './CanvasSheet'
+import { aiPanelNativeScreenOf, type AiPanelNativeScreen } from './canvas-ai-panel-screens'
 
 interface CanvasNodeEditorSheetProps {
   node: CanvasNode
@@ -22,6 +23,7 @@ interface CanvasNodeEditorSheetProps {
   edges: readonly CanvasEdge[]
   store: CanvasStore
   onClose: () => void
+  onOpenNativeScreen?: (screen: AiPanelNativeScreen) => void
 }
 
 function stringOf(value: unknown): string {
@@ -34,12 +36,14 @@ export function CanvasNodeEditorSheet({
   edges,
   store,
   onClose,
+  onOpenNativeScreen,
 }: CanvasNodeEditorSheetProps) {
   const { resolvedTheme } = useTheme()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
   const { styles: panelStyles } = useCanvasSheetStyles()
   const spec = getCanvasNodeSpec(node.type)
   const isAiPanel = isAiPanelNodeType(node.type)
+  const nativeScreen = isAiPanel ? aiPanelNativeScreenOf(aiPanelTabOfNodeType(node.type)) : undefined
   const textValue = stringOf(node.data.text)
   const promptValue = stringOf(node.data.prompt)
   const urlValue = stringOf(node.data.url)
@@ -75,8 +79,20 @@ export function CanvasNodeEditorSheet({
           <Text style={panelStyles.itemTitle}>{spec.label}</Text>
           <Text style={panelStyles.hintText}>{spec.description}</Text>
           <Text style={panelStyles.itemMeta}>
-            该节点与 Web 端 AI 面板共用同一画布数据:在 Web 端打开画布即可直接操作组件内容;移动端可调整位置、尺寸、标题与连线。
+            该节点与 Web 端 AI 面板共用同一画布数据,Web 端可直接在卡片内操作组件内容;移动端可调整位置、尺寸、标题与连线。
           </Text>
+          {nativeScreen && onOpenNativeScreen ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onPress={() => {
+                onClose()
+                onOpenNativeScreen(nativeScreen)
+              }}
+            >
+              {`打开原生「${nativeScreen.label}」`}
+            </Button>
+          ) : null}
         </View>
       ) : null}
 
