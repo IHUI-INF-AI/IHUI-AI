@@ -19,7 +19,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Refreshable } from '@ihui/ui-native'
 import {
   cancelSubagentDispatch,
   getAllSubagentDispatches,
@@ -32,7 +32,6 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import NavBar from '../components/NavBar'
 import { appAlert } from '../components/BottomPops'
 import { NavChrome } from '../components/NavChrome'
-import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { statusBadgeClass, statusLabel } from './subagents-status'
@@ -57,7 +56,6 @@ export function SubagentDispatchDetailScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'SubagentDispatchDetail'>>()
   const { id } = route.params
   const { t } = useI18n()
-  const { resolvedTheme } = useTheme()
   const [dispatch, setDispatch] = useState<SubagentDispatch | null>(null)
   const [messages, setMessages] = useState<SubagentDispatchMessage[]>([])
   const [loading, setLoading] = useState(true)
@@ -66,12 +64,11 @@ export function SubagentDispatchDetailScreen() {
   const [cancelling, setCancelling] = useState(false)
   const aliveRef = useRef(true)
 
-  const bgClass = 'bg-white dark:bg-neutral-900'
-  const cardClass =
-    'border-gray-200 bg-white dark:border-neutral-700 dark:bg-neutral-800'
-  const textPrimary = resolvedTheme === 'dark' ? 'text-white' : 'text-gray-900'
-  const textSecondary = resolvedTheme === 'dark' ? 'text-neutral-400' : 'text-gray-500'
-  const textTertiary = resolvedTheme === 'dark' ? 'text-neutral-500' : 'text-gray-400'
+  const bgClass = 'bg-background'
+  const cardClass = 'border-stroke-default bg-card'
+  const textPrimary = 'text-foreground'
+  const textSecondary = 'text-muted-foreground'
+  const textTertiary = 'text-muted-foreground'
 
   const load = useCallback(
     async (silent = false) => {
@@ -153,9 +150,9 @@ export function SubagentDispatchDetailScreen() {
       ) : error ? (
         <View className="flex-1 items-center justify-center px-8">
           <Text className={`mb-3 text-center text-sm ${textSecondary}`}>{error}</Text>
-          <Tappable className="rounded-lg bg-orange-500 px-4 py-2" onPress={() => void load()}>
-            <Text className="text-sm font-medium text-white">{t('common.retry')}</Text>
-          </Tappable>
+          <Button variant="default" size="sm" onPress={() => void load()}>
+            {t('common.retry')}
+          </Button>
         </View>
       ) : !dispatch ? (
         <View className="flex-1 items-center justify-center px-8">
@@ -206,17 +203,14 @@ export function SubagentDispatchDetailScreen() {
 
           {/* 取消 */}
           {canCancel ? (
-            <Tappable
-              className={`mt-4 items-center rounded-xl border py-3 ${
-                resolvedTheme === 'dark' ? 'border-red-800 bg-red-950' : 'border-red-200 bg-red-50'
-              }`}
+            <Button
+              variant="destructive"
+              className="mt-4"
               disabled={cancelling}
               onPress={onCancel}
             >
-              <Text className="text-sm font-medium text-red-600">
-                {cancelling ? t('common.loading') : t('subagents.detailCancel')}
-              </Text>
-            </Tappable>
+              {cancelling ? t('common.loading') : t('subagents.detailCancel')}
+            </Button>
           ) : null}
         </ScrollView>
       )}

@@ -209,9 +209,9 @@ export function ResourcesScreen() {
     if (list.error) {
       return (
         <View className="flex-1 items-center justify-center px-6">
-          <Text className="mb-3 text-sm text-neutral-600 dark:text-neutral-300">{list.error}</Text>
-          <Tappable onPress={list.refresh} className="rounded-md bg-neutral-900 px-4 py-2">
-            <Text className="text-sm text-neutral-50">{t('common.retry')}</Text>
+          <Text className="mb-3 text-sm text-muted-foreground text-foreground">{list.error}</Text>
+          <Tappable onPress={list.refresh} className="rounded-md bg-cta px-4 py-2">
+            <Text className="text-sm text-cta-foreground">{t('common.retry')}</Text>
           </Tappable>
         </View>
       )
@@ -223,19 +223,19 @@ export function ResourcesScreen() {
       >
         {list.items.length === 0 && !list.hasMore ? (
           <View className="items-center py-16">
-            <Text className="text-sm text-neutral-500">{t('resources.empty')}</Text>
+            <Text className="text-sm text-muted-foreground">{t('resources.empty')}</Text>
           </View>
         ) : null}
 
         {list.items.map((item) => (
           <Tappable key={item.id} onPress={() => void openDetail(item)}>
-            <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
-              <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+            <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+              <Text className="text-sm font-semibold text-foreground">
                 {item.title}
               </Text>
               {item.intro ? (
                 <Text
-                  className="mt-1 text-xs text-neutral-600 dark:text-neutral-400"
+                  className="mt-1 text-xs text-muted-foreground"
                   numberOfLines={2}
                 >
                   {item.intro}
@@ -243,15 +243,15 @@ export function ResourcesScreen() {
               ) : null}
               <View className="mt-2 flex-row flex- items-center">
                 {item.fileType ? (
-                  <Text className="mr-3 text-xs text-neutral-500">{item.fileType}</Text>
+                  <Text className="mr-3 text-xs text-muted-foreground">{item.fileType}</Text>
                 ) : null}
-                <Text className="mr-3 text-xs text-neutral-500">
+                <Text className="mr-3 text-xs text-muted-foreground">
                   {t('resources.fileSize')}: {formatFileSize(item.fileSize)}
                 </Text>
-                <Text className="mr-3 text-xs text-neutral-500">
+                <Text className="mr-3 text-xs text-muted-foreground">
                   {t('resources.viewCount')}: {item.viewCount ?? 0}
                 </Text>
-                <Text className="text-xs text-neutral-500">
+                <Text className="text-xs text-muted-foreground">
                   {t('resources.downloadCount')}: {item.downloadCount ?? 0}
                 </Text>
               </View>
@@ -263,9 +263,9 @@ export function ResourcesScreen() {
           <Tappable
             disabled={list.loadingMore}
             onPress={list.loadMore}
-            className="mx-4 mb-6 items-center rounded-md border border-neutral-300 py-2 dark:border-neutral-700"
+            className="mx-4 mb-6 items-center rounded-md border border-stroke-default py-2"
           >
-            <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+            <Text className="text-xs text-foreground">
               {list.loadingMore ? t('common.loading') : t('resources.loadMore')}
             </Text>
           </Tappable>
@@ -287,81 +287,81 @@ export function ResourcesScreen() {
           <Refreshable refreshing={detailLoading} onRefresh={() => void openDetail(resource)} />
         }
       >
-        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
-          <Text className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
+        <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-4">
+          <Text className="text-base font-semibold text-foreground">
             {resource.title}
           </Text>
           {resource.intro ? (
-            <Text className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
+            <Text className="mt-1 text-xs text-muted-foreground">
               {resource.intro}
             </Text>
           ) : null}
 
           <View className="mt-3 flex-row flex- items-center">
             {categoryName ? (
-              <Text className="mr-3 text-xs text-neutral-500">{categoryName}</Text>
+              <Text className="mr-3 text-xs text-muted-foreground">{categoryName}</Text>
             ) : null}
             {resource.fileType ? (
-              <Text className="mr-3 text-xs text-neutral-500">{resource.fileType}</Text>
+              <Text className="mr-3 text-xs text-muted-foreground">{resource.fileType}</Text>
             ) : null}
-            <Text className="mr-3 text-xs text-neutral-500">
+            <Text className="mr-3 text-xs text-muted-foreground">
               {t('resources.fileSize')}: {formatFileSize(resource.fileSize)}
             </Text>
-            <Text className="mr-3 text-xs text-neutral-500">
+            <Text className="mr-3 text-xs text-muted-foreground">
               {t('resources.viewCount')}: {resource.viewCount ?? 0}
             </Text>
-            <Text className="text-xs text-neutral-500">
+            <Text className="text-xs text-muted-foreground">
               {t('resources.downloadCount')}: {resource.downloadCount ?? 0}
             </Text>
           </View>
 
-          <Text className="mt-2 text-xs text-neutral-500">
+          <Text className="mt-2 text-xs text-muted-foreground">
             {t('resources.publishedAt', { date: formatDay(resource.createdAt) })}
           </Text>
 
           {detailError ? (
-            <Text className="mt-3 text-xs text-red-600 dark:text-red-400">{detailError}</Text>
+            <Text className="mt-3 text-xs text-danger-text">{detailError}</Text>
           ) : null}
 
           {/* 编辑入口：本资源 id 带进原生编辑屏（web 侧对应 /resources/edit?id=…） */}
           <Tappable
             onPress={() => navigation.navigate('ResourceEdit', { id: resource.id })}
-            className="mt-3 items-center rounded-md border border-neutral-300 py-2 dark:border-neutral-700"
+            className="mt-3 items-center rounded-md border border-stroke-default py-2"
             accessibilityLabel={t('resourceEdit.editTitle')}
           >
-            <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+            <Text className="text-xs text-foreground">
               {t('resourceEdit.editTitle')}
             </Text>
           </Tappable>
         </View>
 
-        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
-          <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+        <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-4">
+          <Text className="text-sm font-semibold text-foreground">
             {t('resources.introTitle')}
           </Text>
-          <Text className="mt-2 text-sm text-neutral-700 dark:text-neutral-300">
+          <Text className="mt-2 text-sm text-foreground">
             {introduction ? introduction : t('resources.noIntro')}
           </Text>
         </View>
 
         {detailRelated.length > 0 ? (
-          <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
-            <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+          <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-4">
+            <Text className="text-sm font-semibold text-foreground">
               {t('resources.relatedResources')}
             </Text>
             {detailRelated.map((related) => (
               <Tappable
                 key={related.id}
                 onPress={() => void openDetail(related)}
-                className="mt-2 flex-row items-center justify-between rounded-md bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
+                className="mt-2 flex-row items-center justify-between rounded-md bg-muted px-3 py-2"
               >
                 <Text
-                  className="mr-3 flex-1 text-xs text-neutral-800 dark:text-neutral-200"
+                  className="mr-3 flex-1 text-xs text-foreground"
                   numberOfLines={1}
                 >
                   {related.title}
                 </Text>
-                <Text className="text-xs text-neutral-500">
+                <Text className="text-xs text-muted-foreground">
                   {t('resources.downloadCount')}: {related.downloadCount ?? 0}
                 </Text>
               </Tappable>
@@ -373,14 +373,14 @@ export function ResourcesScreen() {
           <Tappable
             disabled={downloading}
             onPress={() => onDownload(resource)}
-            className="mx-4 mb-6 items-center rounded-md bg-neutral-900 py-2.5 dark:bg-neutral-100"
+            className="mx-4 mb-6 items-center rounded-md bg-cta py-2.5"
           >
-            <Text className="text-sm text-neutral-50 dark:text-neutral-900">
+            <Text className="text-sm text-cta-foreground">
               {t('resources.download')}
             </Text>
           </Tappable>
         ) : (
-          <Text className="mx-4 mb-6 text-xs text-neutral-500">{t('resources.noFile')}</Text>
+          <Text className="mx-4 mb-6 text-xs text-muted-foreground">{t('resources.noFile')}</Text>
         )}
       </ScrollView>
     )
@@ -397,7 +397,7 @@ export function ResourcesScreen() {
       ) : (
         <>
           <View className="px-4 pb-2">
-            <Text className="mb-1 text-xs text-neutral-500">{t('resources.subtitle')}</Text>
+            <Text className="mb-1 text-xs text-muted-foreground">{t('resources.subtitle')}</Text>
             <SearchInput
               colorScheme={resolvedTheme}
               value={search}
@@ -427,10 +427,10 @@ export function ResourcesScreen() {
           <View className="px-4 pb-2">
             <Tappable
               onPress={() => navigation.navigate('ResourceEdit', {})}
-              className="items-center rounded-md border border-neutral-300 py-2 dark:border-neutral-700"
+              className="items-center rounded-md border border-stroke-default py-2"
               accessibilityLabel={t('resourceEdit.createTitle')}
             >
-              <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+              <Text className="text-xs text-foreground">
                 {t('resourceEdit.createTitle')}
               </Text>
             </Tappable>

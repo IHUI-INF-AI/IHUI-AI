@@ -142,6 +142,7 @@ const styles = StyleSheet.create({
   },
   courseTitle: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -161,6 +162,7 @@ const styles = StyleSheet.create({
   },
   bannerTitle: {
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     // 恒纯白:压在 black50 遮罩上,两档都必须白。不取 surface.onBrand / brand.foreground ——
     // 那两个令牌暗档会翻黑、直接糊进遮罩(2026-12-15 复审:属「深底上的必然白字」,非硬编码遗留)。
@@ -352,6 +354,7 @@ export default function Carousel({
           本文件只留配色与圆角两个端内落点(圆角归守门 77、配色归 tokens 派生链)。 */}
       <View style={carouselIndicatorWrapStyle(toUnit)}>
         {slides.map((_, index) => (
+          // palette-bg-exempt: 轮播指示点是压在图片上的白点浮层,不是页面容器底
           <View
             key={index}
             style={carouselDotStyle(toUnit, index === activeIndex)}

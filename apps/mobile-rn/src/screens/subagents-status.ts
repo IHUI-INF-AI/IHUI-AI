@@ -21,16 +21,16 @@ import { dispatchStatusLabel, dispatchStatusTone } from '@ihui/shared/subagents'
 
 /** 状态徽章样式:tone → RN 类(暗色由调用方用 dark: 变体处理) */
 export function statusBadgeClass(status: string): string {
-  const neutral = 'bg-gray-200 text-gray-500 dark:bg-neutral-700 dark:text-neutral-400'
+  const neutral = 'bg-muted text-muted-foreground'
   switch (dispatchStatusTone(status)) {
     case 'info':
-      return 'bg-orange-100 text-orange-600 dark:bg-orange-900 dark:text-orange-300'
+      return 'bg-info/10 text-info-text'
     case 'warning':
-      return 'bg-amber-100 text-amber-600 dark:bg-amber-900 dark:text-amber-300'
+      return 'bg-warning/10 text-warning-text'
     case 'success':
-      return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'
+      return 'bg-success/10 text-success-text'
     case 'danger':
-      return 'bg-red-100 text-red-600 dark:bg-red-900 dark:text-red-300'
+      return 'bg-danger/10 text-danger-text'
     case 'neutral':
       return neutral
   }

@@ -59,7 +59,7 @@ export function CliImportPanel() {
   const { resolvedTheme } = useTheme()
   const { onToast } = useHostPorts()
   const isDark = resolvedTheme === 'dark'
-  // 勾选图标取主题的第三档文字灰(与相邻 text-neutral-500 同档),不再写死色值
+  // 勾选图标取主题的第三档文字灰(与相邻 text-muted-foreground 同档),不再写死色值
   const checkColor = (isDark ? rnDarkTokens : rnLightTokens).text.tertiary
 
   const [sources, setSources] = useState<SourceOption[]>([])
@@ -206,14 +206,14 @@ export function CliImportPanel() {
   return (
     <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: rnSpacingFor.pageBottom }}>
       {error ? (
-        <Text className="mx-4 mb-2 text-xs text-red-600 dark:text-red-400">{error}</Text>
+        <Text className="mx-4 mb-2 text-xs text-danger-text">{error}</Text>
       ) : null}
 
-      <View className="mx-4 mb-3 rounded-lg border border-neutral-200 bg-card p-4 dark:border-neutral-800">
-        <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+      <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
+        <Text className="text-sm font-semibold text-foreground">
           {t('cliImport.sourceTitle')}
         </Text>
-        <Text className="mt-1 text-xs text-neutral-500">{t('cliImport.sourceHint')}</Text>
+        <Text className="mt-1 text-xs text-muted-foreground">{t('cliImport.sourceHint')}</Text>
         {loading ? (
           <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : (
@@ -235,19 +235,19 @@ export function CliImportPanel() {
         )}
       </View>
 
-      <View className="mx-4 mb-3 rounded-lg border border-neutral-200 bg-card p-4 dark:border-neutral-800">
-        <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+      <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
+        <Text className="text-sm font-semibold text-foreground">
           {t('cliImport.fileTitle')}
         </Text>
         <Tappable
           onPress={() => void onPickFile()}
-          className="mt-3 items-center rounded-md border border-dashed border-neutral-300 py-3 dark:border-neutral-700"
+          className="mt-3 items-center rounded-md border border-dashed border-stroke-default py-3"
         >
-          <Text className="text-xs text-neutral-600 dark:text-neutral-400">
+          <Text className="text-xs text-muted-foreground">
             {file ? file.name : t('cliImport.chooseFile')}
           </Text>
           {file ? (
-            <Text className="mt-1 text-xs text-neutral-500">{formatSize(file.size)}</Text>
+            <Text className="mt-1 text-xs text-muted-foreground">{formatSize(file.size)}</Text>
           ) : null}
         </Tappable>
         <Button
@@ -261,20 +261,20 @@ export function CliImportPanel() {
       </View>
 
       {preview ? (
-        <View className="mx-4 mb-3 rounded-lg border border-neutral-200 bg-card p-4 dark:border-neutral-800">
+        <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
           <View className="flex-row items-center justify-between">
-            <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+            <Text className="text-sm font-semibold text-foreground">
               {t('cliImport.previewTitle', { count: preview.providers.length })}
             </Text>
             <Tappable onPress={toggleAll}>
-              <Text className="text-xs text-neutral-600 dark:text-neutral-400">
+              <Text className="text-xs text-muted-foreground">
                 {allSelected ? t('cliImport.unselectAll') : t('cliImport.selectAll')}
               </Text>
             </Tappable>
           </View>
 
           {preview.globalWarnings.length > 0 ? (
-            <Text className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+            <Text className="mt-2 text-xs text-warning-text">
               {preview.globalWarnings.join('；')}
             </Text>
           ) : null}
@@ -294,21 +294,21 @@ export function CliImportPanel() {
                 }
                 className={`mt-2 rounded-md border p-3 ${
                   checked
-                    ? 'border-neutral-900 bg-neutral-50 dark:border-neutral-100 dark:bg-neutral-800'
-                    : 'border-neutral-200 dark:border-neutral-800'
+                    ? 'border-cta bg-muted'
+                    : 'border-stroke-default'
                 }`}
               >
                 <View className="flex-row items-center justify-between">
-                  <Text className="mr-2 flex-1 text-xs font-medium text-neutral-900 dark:text-neutral-100">
+                  <Text className="mr-2 flex-1 text-xs font-medium text-foreground">
                     {provider.name}
                   </Text>
                   {checked ? <Check size={14} color={checkColor} /> : null}
                 </View>
-                <Text className="mt-1 text-xs text-neutral-500" numberOfLines={1}>
+                <Text className="mt-1 text-xs text-muted-foreground" numberOfLines={1}>
                   {provider.baseUrl || provider.providerCode}
                 </Text>
                 {provider.warnings.length > 0 ? (
-                  <Text className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                  <Text className="mt-1 text-xs text-warning-text">
                     {provider.warnings.join('；')}
                   </Text>
                 ) : null}
@@ -316,7 +316,7 @@ export function CliImportPanel() {
             )
           })}
 
-          <Text className="mt-4 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+          <Text className="mt-4 text-sm font-semibold text-foreground">
             {t('cliImport.strategyTitle')}
           </Text>
           <CategoryMenu
@@ -343,30 +343,30 @@ export function CliImportPanel() {
         </View>
       ) : null}
 
-      <View className="mx-4 mb-3 rounded-lg border border-neutral-200 bg-card p-4 dark:border-neutral-800">
-        <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+      <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
+        <Text className="text-sm font-semibold text-foreground">
           {t('cliImport.historyTitle')}
         </Text>
         {history.length === 0 ? (
-          <Text className="mt-2 text-xs text-neutral-500">{t('cliImport.historyEmpty')}</Text>
+          <Text className="mt-2 text-xs text-muted-foreground">{t('cliImport.historyEmpty')}</Text>
         ) : (
           history.slice(0, 20).map((item) => (
             <View
               key={item.id}
-              className="mt-2 rounded-md bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
+              className="mt-2 rounded-md bg-muted px-3 py-2"
             >
               <View className="flex-row items-center justify-between">
                 <Text
-                  className="mr-2 flex-1 text-xs text-neutral-800 dark:text-neutral-200"
+                  className="mr-2 flex-1 text-xs text-foreground"
                   numberOfLines={1}
                 >
                   {item.sourcePath || item.source}
                 </Text>
-                <Text className="text-xs text-neutral-500">
+                <Text className="text-xs text-muted-foreground">
                   {t(`cliImport.status.${item.status}`)}
                 </Text>
               </View>
-              <Text className="mt-1 text-xs text-neutral-500">
+              <Text className="mt-1 text-xs text-muted-foreground">
                 {t('cliImport.historyMeta', {
                   imported: item.importedCount,
                   skipped: item.skippedCount,
@@ -379,7 +379,7 @@ export function CliImportPanel() {
         )}
       </View>
 
-      <Text className={`mx-4 text-xs ${isDark ? 'text-neutral-500' : 'text-neutral-400'}`}>
+      <Text className={`mx-4 text-xs ${isDark ? 'text-muted-foreground' : 'text-muted-foreground'}`}>
         {t('cliImport.securityHint')}
       </Text>
     </ScrollView>

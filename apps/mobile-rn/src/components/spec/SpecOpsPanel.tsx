@@ -79,7 +79,7 @@ function PipelineResultView({
           : 'spec.pipelineStatusRunning'
   return (
     <View className="mt-2 rounded-lg p-2.5">
-      <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+      <Text className="text-xs font-semibold text-foreground">
         {t('spec.pipelineStages')}: {t(statusKey)}
         {result.pipelineId ? ` · ID ${result.pipelineId}` : ''}
       </Text>
@@ -88,12 +88,12 @@ function PipelineResultView({
         const stageStatusLabel = STAGE_STATUS_LABEL[stage.status]
         return (
           <View key={stage.name} className="mt-1.5">
-            <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+            <Text className="text-xs text-foreground">
               {stageLabel ? t(stageLabel) : stage.name} ·{' '}
               {stageStatusLabel ? t(stageStatusLabel) : stage.status}
             </Text>
             {stage.log ? (
-              <Text className="mt-0.5 text-caption text-neutral-500 dark:text-neutral-400">
+              <Text className="mt-0.5 text-caption text-muted-foreground">
                 {stage.log}
               </Text>
             ) : null}
@@ -101,17 +101,17 @@ function PipelineResultView({
         )
       })}
       {result.backupDir ? (
-        <Text selectable className="mt-2 text-caption text-neutral-500 dark:text-neutral-400">
+        <Text selectable className="mt-2 text-caption text-muted-foreground">
           {t('spec.pipelineBackup')}: {result.backupDir}
         </Text>
       ) : null}
       {result.commitSha ? (
-        <Text selectable className="mt-0.5 text-caption text-neutral-500 dark:text-neutral-400">
+        <Text selectable className="mt-0.5 text-caption text-muted-foreground">
           {t('spec.pipelineCommit')}: {result.commitSha}
         </Text>
       ) : null}
       {result.error ? (
-        <Text className="mt-1 text-xs text-red-600 dark:text-red-400">{result.error}</Text>
+        <Text className="mt-1 text-xs text-danger-text">{result.error}</Text>
       ) : null}
     </View>
   )
@@ -336,11 +336,11 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
   )
 
   return (
-    <View className="mt-4 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
-      <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+    <View className="mt-4 rounded-xl border border-stroke-default bg-card p-4">
+      <Text className="text-sm font-semibold text-foreground">
         {t('spec.opsTitle')}
       </Text>
-      <Text className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+      <Text className="mt-1 text-xs leading-5 text-muted-foreground">
         {t('spec.opsHint')}
       </Text>
       <View className="mt-2 flex-row flex-wrap">
@@ -356,14 +356,14 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               key={item.key}
               onPress={() => setTool(item.key)}
               className={`mb-2 mr-2 h-auto rounded-md px-3 py-1.5 ${
-                active ? 'bg-neutral-900 dark:bg-neutral-100' : 'bg-neutral-100 dark:bg-neutral-800'
+                active ? 'bg-cta' : 'bg-muted'
               }`}
             >
               <Text
                 className={`text-xs ${
                   active
-                    ? 'text-white dark:text-neutral-900'
-                    : 'text-neutral-700 dark:text-neutral-300'
+                    ? 'text-cta-foreground'
+                    : 'text-foreground'
                 }`}
               >
                 {t(item.label)}
@@ -375,7 +375,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
 
       {tool === 'pipeline' ? (
         <View className="mt-1">
-          <Text className="text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+          <Text className="text-xs leading-5 text-muted-foreground">
             {t('spec.pipelineHint')}
           </Text>
           <Tappable
@@ -385,20 +385,18 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
           >
             <View
               className={`h-5 w-9 rounded-full px-0.5 ${
-                autoCommit ? 'bg-emerald-600' : 'bg-neutral-300 dark:bg-neutral-700'
+                autoCommit ? 'bg-success' : 'bg-muted'
               }`}
             >
               <View
-                className={`mt-0.5 h-4 w-4 rounded-full bg-white dark:bg-neutral-100 ${
-                  autoCommit ? 'self-end' : 'self-start'
-                }`}
+                className={`mt-0.5 h-4 w-4 rounded-full bg-cta-foreground ${autoCommit ? 'self-end' : 'self-start'}`}
               />
             </View>
-            <Text className="ml-2 text-xs text-neutral-700 dark:text-neutral-300">
+            <Text className="ml-2 text-xs text-foreground">
               {t('spec.pipelineAutoCommit')}
             </Text>
           </Tappable>
-          <Text className="mt-1 text-caption text-neutral-500 dark:text-neutral-400">
+          <Text className="mt-1 text-caption text-muted-foreground">
             {t('spec.pipelineAutoCommitHint')}
           </Text>
           <Button
@@ -406,14 +404,14 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
             disabled={pipelineBusy}
             className={`mt-2 h-auto flex-row items-center justify-center rounded-md px-4 py-2.5 ${
               pipelineBusy
-                ? 'bg-neutral-300 dark:bg-neutral-700'
+                ? 'bg-muted'
                 : pipelineConfirm
-                  ? 'bg-amber-600 dark:bg-amber-500'
-                  : 'bg-neutral-900 dark:bg-neutral-100'
+                  ? 'bg-warning'
+                  : 'bg-cta'
             }`}
           >
             {pipelineBusy ? <Loading size={20} color={tokens.text.inverse} /> : null}
-            <Text className="ml-2 text-sm font-semibold text-white dark:text-neutral-900">
+            <Text className="ml-2 text-sm font-semibold text-cta-foreground">
               {t(
                 pipelineBusy
                   ? 'spec.pipelineRunning'
@@ -424,13 +422,13 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
             </Text>
           </Button>
           {pipelineConfirm ? (
-            <Text className="mt-1 text-xs leading-5 text-amber-700 dark:text-amber-400">
+            <Text className="mt-1 text-xs leading-5 text-warning-text">
               {t('spec.pipelineConfirmHint')}
               {autoCommit ? ` ${t('spec.pipelineAutoCommitHint')}` : ''}
             </Text>
           ) : null}
           {pipelineError ? (
-            <Text className="mt-1 text-xs text-red-600 dark:text-red-400">{pipelineError}</Text>
+            <Text className="mt-1 text-xs text-danger-text">{pipelineError}</Text>
           ) : null}
           {pipelineResult ? <PipelineResultView t={t} result={pipelineResult} /> : null}
           {pipelineResult?.backupDir ? (
@@ -440,12 +438,12 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                 disabled={rollbackBusy}
                 className={`mt-2 h-auto flex-row items-center justify-center rounded-md border px-4 py-2 ${
                   rollbackConfirm
-                    ? 'border-amber-600 bg-amber-50 dark:border-amber-500 dark:bg-amber-950'
-                    : 'border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900'
+                    ? 'border-warning bg-warning/10'
+                    : 'border-stroke-default bg-card'
                 }`}
               >
                 {rollbackBusy ? <Loading size={20} color={tokens.brand.DEFAULT} /> : null}
-                <Text className="ml-1 text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                <Text className="ml-1 text-xs font-semibold text-foreground">
                   {t(
                     rollbackBusy
                       ? 'spec.pipelineRunning'
@@ -456,15 +454,15 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                 </Text>
               </Button>
               {rollbackConfirm ? (
-                <Text className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+                <Text className="mt-1 text-xs text-warning-text">
                   {t('spec.pipelineRollbackHint')}
                 </Text>
               ) : null}
               {rollbackError ? (
-                <Text className="mt-1 text-xs text-red-600 dark:text-red-400">{rollbackError}</Text>
+                <Text className="mt-1 text-xs text-danger-text">{rollbackError}</Text>
               ) : null}
               {rollbackResult ? (
-                <Text className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
+                <Text className="mt-1 text-xs text-success-text">
                   {t('spec.pipelineRollbackDone', { count: rollbackResult.rolled })}
                   {rollbackResult.errors.length ? ` · ${rollbackResult.errors.join(' · ')}` : ''}
                 </Text>
@@ -472,8 +470,8 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
             </>
           ) : null}
 
-          <View className="mt-3 border-t border-neutral-200 pt-3 dark:border-neutral-800">
-            <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+          <View className="mt-3 border-t border-stroke-default pt-3">
+            <Text className="text-xs font-semibold text-foreground">
               {t('spec.pipelineStatusQuery')}
             </Text>
             <View className="mt-1 flex-row items-center">
@@ -493,43 +491,43 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                   borderColor:
                     focusedField === 'statusId' ? tokens.stroke.focus : tokens.stroke.field,
                 }}
-                className="mr-2 flex-1 rounded-md border border-neutral-200 px-3 py-2 text-xs text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
+                className="mr-2 flex-1 rounded-md border border-stroke-default px-3 py-2 text-xs text-foreground"
               />
               <Button
                 onPress={() => void queryStatus()}
                 disabled={statusBusy}
-                className="h-auto rounded-md bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
+                className="h-auto rounded-md bg-muted px-3 py-2"
               >
                 {statusBusy ? (
                   <Loading size={20} color={tokens.brand.DEFAULT} />
                 ) : (
-                  <Text className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                  <Text className="text-xs font-semibold text-foreground">
                     {t('spec.pipelineStatusQuery')}
                   </Text>
                 )}
               </Button>
             </View>
             {statusError ? (
-              <Text className="mt-1 text-xs text-red-600 dark:text-red-400">{statusError}</Text>
+              <Text className="mt-1 text-xs text-danger-text">{statusError}</Text>
             ) : null}
             {statusResult ? <PipelineResultView t={t} result={statusResult} /> : null}
           </View>
         </View>
       ) : (
         <View className="mt-1">
-          <Text className="text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+          <Text className="text-xs leading-5 text-muted-foreground">
             {t('spec.watchHint')}
           </Text>
           <View className="mt-2 flex-row flex-wrap">
             <Button
               onPress={() => void loadWatch()}
               disabled={watchBusy}
-              className="mb-2 mr-2 h-auto rounded-md bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
+              className="mb-2 mr-2 h-auto rounded-md bg-muted px-3 py-2"
             >
               {watchBusy ? (
                 <Loading size={20} color={tokens.brand.DEFAULT} />
               ) : (
-                <Text className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                <Text className="text-xs font-semibold text-foreground">
                   {t('spec.watchRefresh')}
                 </Text>
               )}
@@ -537,49 +535,49 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
             <Tappable
               onPress={() => void startWatch()}
               disabled={watchBusy}
-              className="mb-2 rounded-lg bg-neutral-900 px-3 py-2 dark:bg-neutral-100"
+              className="mb-2 rounded-lg bg-cta px-3 py-2"
             >
-              <Text className="text-xs font-semibold text-white dark:text-neutral-900">
+              <Text className="text-xs font-semibold text-cta-foreground">
                 {t(watchBusy ? 'spec.watchStarting' : 'spec.watchStart')}
               </Text>
             </Tappable>
           </View>
           {watchError ? (
-            <Text className="mt-1 text-xs text-red-600 dark:text-red-400">{watchError}</Text>
+            <Text className="mt-1 text-xs text-danger-text">{watchError}</Text>
           ) : null}
           {watchStatus?.watchers.length ? (
             watchStatus.watchers.map((watcher) => (
               <View key={watcher.watchId} className="mt-2 rounded-lg p-2.5">
                 <View className="flex-row items-center justify-between">
-                  <Text className="flex-1 text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                  <Text className="flex-1 text-xs font-semibold text-foreground">
                     {watcher.watchId} · {t('spec.watchActive')}
                   </Text>
                   <Tappable
                     onPress={() => void stopWatch(watcher.watchId)}
                     disabled={watchStopId === watcher.watchId}
-                    className="rounded-md bg-red-50 px-2 py-1 dark:bg-red-950"
+                    className="rounded-md bg-destructive/10 px-2 py-1"
                   >
-                    <Text className="text-caption font-semibold text-red-600 dark:text-red-400">
+                    <Text className="text-caption font-semibold text-danger-text">
                       {t(watchStopId === watcher.watchId ? 'spec.watchStopping' : 'spec.watchStop')}
                     </Text>
                   </Tappable>
                 </View>
                 <Text
                   selectable
-                  className="mt-1 text-caption text-neutral-500 dark:text-neutral-400"
+                  className="mt-1 text-caption text-muted-foreground"
                 >
                   {t('spec.watchStartedAt')}: {watcher.startedAt}
                 </Text>
                 <Text
                   selectable
-                  className="mt-0.5 text-caption text-neutral-500 dark:text-neutral-400"
+                  className="mt-0.5 text-caption text-muted-foreground"
                 >
                   {t('spec.watchPath')}: {watcher.watchPath}
                 </Text>
               </View>
             ))
           ) : !watchBusy ? (
-            <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+            <Text className="mt-2 text-xs text-muted-foreground">
               {t('spec.watchEmpty')}
             </Text>
           ) : null}

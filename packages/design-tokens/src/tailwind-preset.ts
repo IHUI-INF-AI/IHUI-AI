@@ -136,17 +136,22 @@ export default {
           DEFAULT: 'var(--color-card)',
           foreground: 'var(--color-card-foreground)',
         },
+        /* *-text 子档 = Web/Tailwind v4 已经在用的可读文字档(text-success-text 等,亮/暗各自有
+         * 对比度兜底);v3 两端补同一映射,值仍指同一个 CSS 变量 ⇒ 三端同名同源。 */
         success: {
           DEFAULT: 'var(--color-success)',
           foreground: 'var(--color-success-foreground)',
+          text: 'var(--color-success-text)',
         },
         warning: {
           DEFAULT: 'var(--color-warning)',
           foreground: 'var(--color-warning-foreground)',
+          text: 'var(--color-warning-text)',
         },
         info: {
           DEFAULT: 'var(--color-info)',
           foreground: 'var(--color-info-foreground)',
+          text: 'var(--color-info-text)',
         },
         /* 以下四档此前只在 tokens.css 有、preset 没有 —— 因为 v3 端(miniapp-taro / mobile-rn)
          * 当时**一处都没用到**,所以不是 bug 而是缺口没被触发。补齐是为了让
@@ -156,6 +161,7 @@ export default {
         danger: {
           DEFAULT: 'var(--color-danger)',
           foreground: 'var(--color-danger-foreground)',
+          text: 'var(--color-danger-text)',
         },
         sidebar: {
           DEFAULT: 'var(--color-sidebar)',

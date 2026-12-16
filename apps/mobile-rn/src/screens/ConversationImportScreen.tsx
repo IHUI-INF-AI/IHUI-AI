@@ -393,20 +393,20 @@ export function ConversationImportScreen() {
       <View className="flex-row px-4 dark:">
         <Tappable
           onPress={() => setTab('cli')}
-          className={`mr-4 border-b-2 py-2.5 ${tab === 'cli' ? 'border-neutral-900 dark:border-neutral-100' : 'border-transparent'}`}
+          className={`mr-4 border-b-2 py-2.5 ${tab === 'cli' ? 'border-cta' : 'border-transparent'}`}
         >
           <Text
-            className={`text-xs ${tab === 'cli' ? 'font-medium text-neutral-900 dark:text-neutral-100' : 'text-neutral-500'}`}
+            className={`text-xs ${tab === 'cli' ? 'font-medium text-foreground' : 'text-muted-foreground'}`}
           >
             {t('cliImport.title')}
           </Text>
         </Tappable>
         <Tappable
           onPress={() => setTab('conversation')}
-          className={`border-b-2 py-2.5 ${tab === 'conversation' ? 'border-neutral-900 dark:border-neutral-100' : 'border-transparent'}`}
+          className={`border-b-2 py-2.5 ${tab === 'conversation' ? 'border-cta' : 'border-transparent'}`}
         >
           <Text
-            className={`text-xs ${tab === 'conversation' ? 'font-medium text-neutral-900 dark:text-neutral-100' : 'text-neutral-500'}`}
+            className={`text-xs ${tab === 'conversation' ? 'font-medium text-foreground' : 'text-muted-foreground'}`}
           >
             {t('conversationImport.tab')}
           </Text>

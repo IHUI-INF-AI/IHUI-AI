@@ -18,7 +18,7 @@ import { View, Text, ScrollView } from 'react-native'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import type { ModelConfigType } from '@ihui/ui-native'
-import { Sheet, Switch } from '@ihui/ui-native'
+import { Button, Sheet, Switch } from '@ihui/ui-native'
 import { ChevronLeft } from 'lucide-react-native'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 // 本组件所有会显形的几何数字(选项胶囊内衬与间距 / 参数输入框内衬 / 字段标签间距 / 字形)
@@ -704,31 +704,16 @@ function BasicModelConfigDialog({
 
       <View className="flex-row gap-2 px-4 pb-4 pt-2">
         {onPromoteToDefaults ? (
-          <Tappable
-            onPress={onPromoteToDefaults}
-            className="items-center justify-center rounded-md px-2 py-2.5 active:opacity-60"
-          >
-            <Text className="text-xs" style={{ color: tokens.text.secondary }}>
-              {t('profile.cfgPromoteDefaults')}
-            </Text>
-          </Tappable>
+          <Button variant="ghost" size="sm" onPress={onPromoteToDefaults}>
+            {t('profile.cfgPromoteDefaults')}
+          </Button>
         ) : null}
-        <Tappable
-          onPress={onClose}
-          className="flex-1 items-center rounded-md py-2.5 active:opacity-60"
-          style={{ backgroundColor: tokens.surface.muted }}
-        >
-          <Text className="text-xs" style={{ color: tokens.text.secondary }}>
-            {t('common.cancel')}
-          </Text>
-        </Tappable>
-        <Tappable
-          onPress={onClose}
-          className="flex-1 items-center rounded-md py-2.5 active:opacity-60"
-          style={{ backgroundColor: tokens.success.DEFAULT }}
-        >
-          <Text className="text-xs text-white">{t('common.save')}</Text>
-        </Tappable>
+        <Button variant="outline" size="sm" className="flex-1" onPress={onClose}>
+          {t('common.cancel')}
+        </Button>
+        <Button size="sm" className="flex-1" onPress={onClose}>
+          {t('common.save')}
+        </Button>
       </View>
     </Sheet>
   )

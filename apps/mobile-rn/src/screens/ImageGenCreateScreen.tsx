@@ -6,7 +6,7 @@ import { rnSpacingFor, rnRadiusFor } from '@ihui/design-tokens'
 
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
+import { Button, KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -126,7 +126,7 @@ export function ImageGenCreateScreen() {
             multiline
             numberOfLines={4}
             textAlignVertical="top"
-            className="min-h-[96px] rounded-md border border-gray-200 p-3 text-sm dark:border-neutral-700 dark:text-neutral-100"
+            className="min-h-[96px] rounded-md border border-stroke-default p-3 text-sm text-foreground"
           />
 
           {/* 尺寸 chips */}
@@ -137,10 +137,10 @@ export function ImageGenCreateScreen() {
                 <Tappable
                   key={item.value}
                   onPress={() => setSize(item.value)}
-                  className={`rounded-md px-3 py-1.5 ${active ? 'bg-orange-600' : 'bg-gray-100 dark:bg-neutral-800'}`}
+                  className={`rounded-md px-3 py-1.5 ${active ? 'bg-cta' : 'bg-muted'}`}
                 >
                   <Text
-                    className={`text-xs ${active ? 'text-white' : 'text-gray-600 dark:text-neutral-300'}`}
+                    className={`text-xs ${active ? 'text-cta-foreground' : 'text-muted-foreground'}`}
                   >
                     {t(item.labelKey)}
                   </Text>
@@ -149,15 +149,13 @@ export function ImageGenCreateScreen() {
             })}
           </View>
 
-          <Tappable
+          <Button
             onPress={() => void onGenerate()}
             disabled={generating}
-            className={`mt-4 items-center rounded-md py-3 ${generating ? 'bg-orange-400' : 'bg-orange-600'}`}
+            className="mt-4"
           >
-            <Text className="text-sm font-medium text-white">
-              {generating ? t('imageGen.generating') : t('imageGen.generate')}
-            </Text>
-          </Tappable>
+            {generating ? t('imageGen.generating') : t('imageGen.generate')}
+          </Button>
 
           {result?.imageUrl ? (
             <View className="mt-4">
@@ -168,15 +166,14 @@ export function ImageGenCreateScreen() {
               />
               {/* revisedPrompt 是死字段(后端零产出通路,见 @ihui/types 的 ImageGenResult 注记)
                 ⇒ 死渲染腿于 2026-10-23 撤除,与 web /image-gen 同批;接通日两端一起改回。 */}
-              <Tappable
+              <Button
+                variant="outline"
+                className="mt-3"
                 onPress={() => void onSave()}
                 disabled={saving}
-                className="mt-3 items-center rounded-md border border-gray-200 py-2.5 dark:border-neutral-600"
               >
-                <Text className="text-sm text-gray-600 dark:text-neutral-300">
-                  {saving ? t('common.loading') : t('imageGen.saveToAlbum')}
-                </Text>
-              </Tappable>
+                {saving ? t('common.loading') : t('imageGen.saveToAlbum')}
+              </Button>
             </View>
           ) : null}
         </ScrollView>

@@ -420,15 +420,15 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
 
   return (
     <>
-      <View className="mt-5 rounded-lg border border-neutral-200 bg-card p-4 dark:border-neutral-800">
-        <Text className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
+      <View className="mt-5 rounded-lg border border-stroke-default bg-card p-4">
+        <Text className="text-base font-semibold text-foreground">
           {t('spec.nativeTitle')}
         </Text>
-        <Text className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+        <Text className="mt-1 text-xs leading-5 text-muted-foreground">
           {t('spec.nativeHint')}
         </Text>
 
-        <Text className="mt-3 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+        <Text className="mt-3 text-xs font-medium text-muted-foreground">
           {t('spec.workspaceLabel')}
         </Text>
         {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
@@ -443,12 +443,12 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           onFocus={() => setFocusedField('workspace')}
           onBlur={() => setFocusedField(null)}
           style={focusedField === 'workspace' ? { borderColor: tokens.text.primary } : undefined}
-          className="mt-1 rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
+          className="mt-1 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
         />
         {preparing ? (
           <View className="mt-2 flex-row items-center">
             <Loading size={20} color={tokens.brand.DEFAULT} />
-            <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+            <Text className="ml-2 text-xs text-muted-foreground">
               {t('spec.workspacePreparing')}
             </Text>
           </View>
@@ -464,15 +464,15 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 disabled={busy}
                 className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
                   active
-                    ? 'bg-neutral-900 dark:bg-neutral-100'
-                    : 'bg-neutral-100 dark:bg-neutral-800'
+                    ? 'bg-cta'
+                    : 'bg-muted'
                 }`}
               >
                 <Text
                   className={`text-xs ${
                     active
-                      ? 'text-white dark:text-neutral-900'
-                      : 'text-neutral-700 dark:text-neutral-300'
+                      ? 'text-cta-foreground'
+                      : 'text-foreground'
                   }`}
                 >
                   {t(s.label)}
@@ -495,15 +495,15 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
             onFocus={() => setFocusedField('scopePath')}
             onBlur={() => setFocusedField(null)}
             style={focusedField === 'scopePath' ? { borderColor: tokens.text.primary } : undefined}
-            className="rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
+            className="rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
           />
         ) : null}
 
         {error ? (
-          <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{error}</Text>
+          <Text className="mt-2 text-xs text-danger-text">{error}</Text>
         ) : null}
         {notice ? (
-          <Text className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">{notice}</Text>
+          <Text className="mt-2 text-xs text-success-text">{notice}</Text>
         ) : null}
 
         <Tappable
@@ -511,44 +511,44 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           disabled={busy || preparing}
           className={`mt-3 flex-row items-center justify-center rounded-lg px-4 py-2.5 ${
             busy || preparing
-              ? 'bg-neutral-300 dark:bg-neutral-700'
-              : 'bg-neutral-900 dark:bg-neutral-100'
+              ? 'bg-muted'
+              : 'bg-cta'
           }`}
         >
           {busy ? <Loading size={20} color={tokens.text.inverse} /> : null}
-          <Text className="ml-2 text-sm font-semibold text-white dark:text-neutral-900">
+          <Text className="ml-2 text-sm font-semibold text-cta-foreground">
             {busy ? t('spec.generating') : t('spec.generate')}
           </Text>
         </Tappable>
 
         {result ? (
-          <View className="mt-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+          <View className="mt-4 border-t border-stroke-default pt-3">
             <View className="flex-row items-center justify-between">
-              <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+              <Text className="text-sm font-semibold text-foreground">
                 {t('spec.resultTitle')}
               </Text>
               <Tappable
                 onPress={() => void copySpec()}
-                className="rounded-md border border-neutral-200 px-2 py-1 dark:border-neutral-700"
+                className="rounded-md border border-stroke-default px-2 py-1"
               >
-                <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+                <Text className="text-xs text-foreground">
                   {t('spec.copySpec')}
                 </Text>
               </Tappable>
             </View>
             {copyNotice ? (
-              <Text className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
+              <Text className="mt-1 text-xs text-success-text">
                 {copyNotice}
               </Text>
             ) : null}
             {copyError ? (
-              <Text className="mt-1 text-xs text-red-600 dark:text-red-400">{copyError}</Text>
+              <Text className="mt-1 text-xs text-danger-text">{copyError}</Text>
             ) : null}
             <Text
               className={`mt-1 text-xs ${
                 loadedVersion
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-neutral-500 dark:text-neutral-400'
+                  ? 'text-success-text'
+                  : 'text-muted-foreground'
               }`}
             >
               {loadedVersion
@@ -561,7 +561,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
             </Text>
             <Text
               selectable
-              className="mt-2 text-xs leading-5 text-neutral-700 dark:text-neutral-300"
+              className="mt-2 text-xs leading-5 text-foreground"
               style={{
                 fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
               }}
@@ -571,8 +571,8 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           </View>
         ) : null}
 
-        <View className="mt-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
-          <Text className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+        <View className="mt-4 border-t border-stroke-default pt-3">
+          <Text className="text-xs font-medium text-muted-foreground">
             {t('spec.toolsTitle')}
           </Text>
           <View className="mt-2 flex-row flex-wrap">
@@ -585,15 +585,15 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   disabled={preparing || busy}
                   className={`mb-2 mr-2 rounded-md border px-3 py-1.5 ${
                     active
-                      ? 'border-neutral-900 bg-neutral-900 dark:border-neutral-100 dark:bg-neutral-100'
-                      : 'border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900'
+                      ? 'border-cta bg-cta'
+                      : 'border-stroke-default bg-card'
                   }`}
                 >
                   <Text
                     className={`text-xs ${
                       active
-                        ? 'text-white dark:text-neutral-900'
-                        : 'text-neutral-700 dark:text-neutral-300'
+                        ? 'text-cta-foreground'
+                        : 'text-foreground'
                     }`}
                   >
                     {t(item.label)}
@@ -606,28 +606,28 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           {tool === 'history' ? (
             <View className="mt-1 rounded-lg p-3">
               <View className="flex-row items-center justify-between">
-                <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                <Text className="text-xs font-semibold text-foreground">
                   {t('spec.historyTitle')}
                 </Text>
                 <Tappable onPress={() => void refreshHistory()} disabled={historyBusy}>
-                  <Text className="text-xs text-neutral-500 dark:text-neutral-400">
+                  <Text className="text-xs text-muted-foreground">
                     {t(historyBusy ? 'common.loading' : 'common.retry')}
                   </Text>
                 </Tappable>
               </View>
               {historyError ? (
-                <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{historyError}</Text>
+                <Text className="mt-2 text-xs text-danger-text">{historyError}</Text>
               ) : null}
               {historyBusy && history.length === 0 ? (
                 <View className="mt-2 flex-row items-center">
                   <Loading size={20} color={tokens.brand.DEFAULT} />
-                  <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+                  <Text className="ml-2 text-xs text-muted-foreground">
                     {t('common.loading')}
                   </Text>
                 </View>
               ) : null}
               {!historyBusy && history.length === 0 && !historyError ? (
-                <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+                <Text className="mt-2 text-xs text-muted-foreground">
                   {t('spec.historyEmpty')}
                 </Text>
               ) : null}
@@ -636,10 +636,10 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   key={entry.timestamp}
                   onPress={() => void onLoadVersion(entry.timestamp)}
                   disabled={versionBusy !== ''}
-                  className="mt-2 rounded-lg border border-neutral-200 bg-card p-2 dark:border-neutral-800"
+                  className="mt-2 rounded-lg border border-stroke-default bg-card p-2"
                 >
                   <View className="flex-row items-center justify-between">
-                    <Text className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
+                    <Text className="text-xs font-medium text-foreground">
                       {entry.timestamp}
                     </Text>
                     {versionBusy === entry.timestamp ? (
@@ -649,7 +649,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   {entry.summary ? (
                     <Text
                       numberOfLines={2}
-                      className="mt-1 text-xs text-neutral-500 dark:text-neutral-400"
+                      className="mt-1 text-xs text-muted-foreground"
                     >
                       {entry.summary}
                     </Text>
@@ -657,7 +657,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 </Tappable>
               ))}
               {loadedVersion ? (
-                <Text className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">
+                <Text className="mt-2 text-xs text-success-text">
                   {t('spec.historyLoaded', { version: loadedVersion })}
                 </Text>
               ) : null}
@@ -666,36 +666,36 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
 
           {tool === 'diff' ? (
             <View className="mt-1 rounded-lg p-3">
-              <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+              <Text className="text-xs font-semibold text-foreground">
                 {t('spec.diffTitle')}
               </Text>
               {diffBusy ? (
                 <View className="mt-2 flex-row items-center">
                   <Loading size={20} color={tokens.brand.DEFAULT} />
-                  <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+                  <Text className="ml-2 text-xs text-muted-foreground">
                     {t('spec.diffRunning')}
                   </Text>
                 </View>
               ) : null}
               {diffError ? (
-                <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{diffError}</Text>
+                <Text className="mt-2 text-xs text-danger-text">{diffError}</Text>
               ) : null}
               {diff ? (
                 <>
-                  <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                  <Text className="mt-1 text-xs text-muted-foreground">
                     {t('spec.diffSummary', {
                       added: diff.addedLines,
                       removed: diff.removedLines,
                     })}
                   </Text>
                   {diff.changedFiles.length > 0 ? (
-                    <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                    <Text className="mt-1 text-xs text-muted-foreground">
                       {diff.changedFiles.join(', ')}
                     </Text>
                   ) : null}
                   <Text
                     selectable
-                    className="mt-2 text-xs leading-5 text-neutral-700 dark:text-neutral-300"
+                    className="mt-2 text-xs leading-5 text-foreground"
                     style={{
                       fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
                     }}
@@ -710,64 +710,64 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           {tool === 'tasks' ? (
             <View className="mt-1 rounded-lg p-3">
               <View className="flex-row items-center justify-between">
-                <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                <Text className="text-xs font-semibold text-foreground">
                   {t('spec.tasksTitle')}
                 </Text>
                 {tasks?.tasks.length ? (
                   <Tappable
                     onPress={() => void copyTasks()}
-                    className="rounded-md border border-neutral-200 px-2 py-1 dark:border-neutral-700"
+                    className="rounded-md border border-stroke-default px-2 py-1"
                   >
-                    <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+                    <Text className="text-xs text-foreground">
                       {t('spec.tasksCopy')}
                     </Text>
                   </Tappable>
                 ) : null}
               </View>
               {tasksNotice ? (
-                <Text className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
+                <Text className="mt-1 text-xs text-success-text">
                   {tasksNotice}
                 </Text>
               ) : null}
               {!result && copyError ? (
-                <Text className="mt-1 text-xs text-red-600 dark:text-red-400">{copyError}</Text>
+                <Text className="mt-1 text-xs text-danger-text">{copyError}</Text>
               ) : null}
               {tasksBusy ? (
                 <View className="mt-2 flex-row items-center">
                   <Loading size={20} color={tokens.brand.DEFAULT} />
-                  <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+                  <Text className="ml-2 text-xs text-muted-foreground">
                     {t('common.loading')}
                   </Text>
                 </View>
               ) : null}
               {tasksError ? (
-                <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{tasksError}</Text>
+                <Text className="mt-2 text-xs text-danger-text">{tasksError}</Text>
               ) : null}
               {tasks && tasks.tasks.length === 0 ? (
-                <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+                <Text className="mt-2 text-xs text-muted-foreground">
                   {t('spec.tasksEmpty')}
                 </Text>
               ) : null}
               {tasks?.tasks.map((task, index) => (
                 <View
                   key={`${task.title}-${index}`}
-                  className="mt-2 rounded-lg border border-neutral-200 bg-card p-2 dark:border-neutral-800"
+                  className="mt-2 rounded-lg border border-stroke-default bg-card p-2"
                 >
-                  <Text className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
+                  <Text className="text-xs font-medium text-foreground">
                     {task.priority} · {task.estimated_complexity}
                   </Text>
-                  <Text className="mt-1 text-xs text-neutral-700 dark:text-neutral-300">
+                  <Text className="mt-1 text-xs text-foreground">
                     {task.title}
                   </Text>
                   {task.description ? (
-                    <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                    <Text className="mt-1 text-xs text-muted-foreground">
                       {task.description}
                     </Text>
                   ) : null}
                 </View>
               ))}
               {tasks?.fallback ? (
-                <Text className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+                <Text className="mt-2 text-xs text-warning-text">
                   {t('spec.tasksFallback')}
                 </Text>
               ) : null}
@@ -776,30 +776,30 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
 
           {tool === 'enhance' ? (
             <View className="mt-1 rounded-lg p-3">
-              <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+              <Text className="text-xs font-semibold text-foreground">
                 {t('spec.enhanceTitle')}
               </Text>
               {enhanceBusy ? (
                 <View className="mt-2 flex-row items-center">
                   <Loading size={20} color={tokens.brand.DEFAULT} />
-                  <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+                  <Text className="ml-2 text-xs text-muted-foreground">
                     {t('common.loading')}
                   </Text>
                 </View>
               ) : null}
               {enhanceError ? (
-                <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{enhanceError}</Text>
+                <Text className="mt-2 text-xs text-danger-text">{enhanceError}</Text>
               ) : null}
               {enhancement?.enhancement ? (
                 <Text
                   selectable
-                  className="mt-2 text-xs leading-5 text-neutral-700 dark:text-neutral-300"
+                  className="mt-2 text-xs leading-5 text-foreground"
                 >
                   {enhancement.enhancement}
                 </Text>
               ) : null}
               {enhancement?.message ? (
-                <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+                <Text className="mt-2 text-xs text-muted-foreground">
                   {enhancement.message}
                 </Text>
               ) : null}
@@ -808,10 +808,10 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
 
           {tool === 'requirement' ? (
             <View className="mt-1 rounded-lg p-3">
-              <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+              <Text className="text-xs font-semibold text-foreground">
                 {t('spec.requirementTitle')}
               </Text>
-              <Text className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+              <Text className="mt-1 text-xs leading-5 text-muted-foreground">
                 {t('spec.requirementHint')}
               </Text>
               <View className="mt-2 flex-row flex-wrap">
@@ -824,15 +824,15 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                       disabled={requirementBusy}
                       className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
                         active
-                          ? 'bg-neutral-900 dark:bg-neutral-100'
-                          : 'bg-neutral-100 dark:bg-neutral-800'
+                          ? 'bg-cta'
+                          : 'bg-muted'
                       }`}
                     >
                       <Text
                         className={`text-xs ${
                           active
-                            ? 'text-white dark:text-neutral-900'
-                            : 'text-neutral-700 dark:text-neutral-300'
+                            ? 'text-cta-foreground'
+                            : 'text-foreground'
                         }`}
                       >
                         {t(item.label)}
@@ -858,31 +858,31 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   borderColor:
                     focusedField === 'requirement' ? tokens.stroke.focus : tokens.stroke.field,
                 }}
-                className="mt-1 min-h-28 rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
+                className="mt-1 min-h-28 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
               />
               <Tappable
                 onPress={() => void runRequirement()}
                 disabled={requirementBusy}
                 className={`mt-2 flex-row items-center justify-center rounded-lg px-4 py-2.5 ${
                   requirementBusy
-                    ? 'bg-neutral-300 dark:bg-neutral-700'
-                    : 'bg-neutral-900 dark:bg-neutral-100'
+                    ? 'bg-muted'
+                    : 'bg-cta'
                 }`}
               >
                 {requirementBusy ? <Loading size={20} color={tokens.text.inverse} /> : null}
-                <Text className="ml-2 text-sm font-semibold text-white dark:text-neutral-900">
+                <Text className="ml-2 text-sm font-semibold text-cta-foreground">
                   {t(requirementBusy ? 'spec.requirementRunning' : 'spec.requirementRun')}
                 </Text>
               </Tappable>
               {requirementError ? (
-                <Text className="mt-1 text-xs text-red-600 dark:text-red-400">
+                <Text className="mt-1 text-xs text-danger-text">
                   {requirementError}
                 </Text>
               ) : null}
               {requirementResult ? (
                 <View className="mt-2">
                   {requirementResult.sections.length > 0 ? (
-                    <Text className="text-xs text-neutral-500 dark:text-neutral-400">
+                    <Text className="text-xs text-muted-foreground">
                       {t('spec.requirementSections', {
                         count: requirementResult.sections.length,
                       })}
@@ -891,20 +891,20 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   ) : null}
                   <Text
                     selectable
-                    className="mt-2 text-xs leading-5 text-neutral-700 dark:text-neutral-300"
+                    className="mt-2 text-xs leading-5 text-foreground"
                   >
                     {requirementResult.spec}
                   </Text>
                   <Tappable
                     onPress={adoptRequirement}
-                    className="mt-2 flex-row items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 dark:bg-emerald-500"
+                    className="mt-2 flex-row items-center justify-center rounded-lg bg-cta px-4 py-2.5"
                   >
-                    <Text className="text-sm font-semibold text-white">
+                    <Text className="text-sm font-semibold text-cta-foreground">
                       {t('spec.requirementAdopt')}
                     </Text>
                   </Tappable>
                   {requirementAdopted ? (
-                    <Text className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
+                    <Text className="mt-1 text-xs text-success-text">
                       {t('spec.requirementAdopted')}
                     </Text>
                   ) : null}

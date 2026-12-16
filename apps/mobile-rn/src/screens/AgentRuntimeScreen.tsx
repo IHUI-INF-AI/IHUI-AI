@@ -225,8 +225,8 @@ export function AgentRuntimeScreen() {
         contentContainerStyle={{ paddingTop: rnSpacingFor.pagePadTop }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <View className="mx-4 mb-3 rounded-lg border border-neutral-200 bg-card p-3 dark:border-neutral-800">
-          <Text className="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+        <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
+          <Text className="mb-2 text-sm font-semibold text-foreground">
             {t('agentRuntime.probeTitle')}
           </Text>
           <TextField
@@ -235,10 +235,10 @@ export function AgentRuntimeScreen() {
             onChangeText={setProbeTool}
             placeholder={t('agentRuntime.probeToolPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            className="rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
+            className="rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
           />
 
-          <Text className="mt-3 mb-1 text-xs text-neutral-600 dark:text-neutral-400">
+          <Text className="mt-3 mb-1 text-xs text-muted-foreground">
             {t('agentRuntime.probeMode')}
           </Text>
           <View className="flex-row flex-wrap">
@@ -251,15 +251,15 @@ export function AgentRuntimeScreen() {
                   onPress={() => setProbeMode(mode)}
                   className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
                     active
-                      ? 'bg-neutral-900 dark:bg-neutral-100'
-                      : 'bg-neutral-200 dark:bg-neutral-800'
+                      ? 'bg-cta'
+                      : 'bg-muted'
                   }`}
                 >
                   <Text
                     className={`text-xs ${
                       active
-                        ? 'text-neutral-50 dark:text-neutral-900'
-                        : 'text-neutral-700 dark:text-neutral-300'
+                        ? 'text-cta-foreground'
+                        : 'text-foreground'
                     }`}
                   >
                     {t(words.title)}
@@ -269,7 +269,7 @@ export function AgentRuntimeScreen() {
             })}
           </View>
 
-          <Text className="mb-1 text-xs text-neutral-600 dark:text-neutral-400">
+          <Text className="mb-1 text-xs text-muted-foreground">
             {t('agentRuntime.probeLevel')}
           </Text>
           <View className="flex-row flex-wrap">
@@ -281,15 +281,15 @@ export function AgentRuntimeScreen() {
                   onPress={() => setProbeLevel(level)}
                   className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
                     active
-                      ? 'bg-neutral-900 dark:bg-neutral-100'
-                      : 'bg-neutral-200 dark:bg-neutral-800'
+                      ? 'bg-cta'
+                      : 'bg-muted'
                   }`}
                 >
                   <Text
                     className={`text-xs ${
                       active
-                        ? 'text-neutral-50 dark:text-neutral-900'
-                        : 'text-neutral-700 dark:text-neutral-300'
+                        ? 'text-cta-foreground'
+                        : 'text-foreground'
                     }`}
                   >
                     {t(dangerLevelKey(level))}
@@ -304,15 +304,15 @@ export function AgentRuntimeScreen() {
             onPress={onProbe}
             className={`mt-1 self-start rounded-md px-4 py-2 ${
               probing || probeTool.trim().length === 0
-                ? 'bg-neutral-300 dark:bg-neutral-800'
-                : 'bg-neutral-900 dark:bg-neutral-100'
+                ? 'bg-muted'
+                : 'bg-cta'
             }`}
           >
             <Text
               className={`text-xs ${
                 probing || probeTool.trim().length === 0
-                  ? 'text-neutral-600'
-                  : 'text-neutral-50 dark:text-neutral-900'
+                  ? 'text-muted-foreground'
+                  : 'text-cta-foreground'
               }`}
             >
               {probing ? t('agentRuntime.probeChecking') : t('agentRuntime.probeCheck')}
@@ -320,23 +320,23 @@ export function AgentRuntimeScreen() {
           </Tappable>
 
           {probeResult ? (
-            <View className="mt-3 rounded-md bg-neutral-100 p-3 dark:bg-neutral-800">
-              <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+            <View className="mt-3 rounded-md bg-muted p-3">
+              <Text className="text-xs text-foreground">
                 {t('agentRuntime.probeTool')}: {probeResult.toolName}
               </Text>
-              <Text className="mt-1 text-xs text-neutral-700 dark:text-neutral-300">
+              <Text className="mt-1 text-xs text-foreground">
                 {t('agentRuntime.probeMode')}: {t(permissionTierWordKeys(probeResult.mode).title)}
               </Text>
-              <Text className="mt-1 text-xs text-neutral-700 dark:text-neutral-300">
+              <Text className="mt-1 text-xs text-foreground">
                 {t('agentRuntime.probeLevel')}: {t(dangerLevelKey(probeResult.dangerLevel))}
               </Text>
-              <Text className="mt-1 text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+              <Text className="mt-1 text-xs font-semibold text-foreground">
                 {t('agentRuntime.probeDecision')}:{' '}
                 {permissionDecisionWord(probeResult.decision, (k) => t(`stepDecision.${k}`))}
               </Text>
             </View>
           ) : (
-            <Text className="mt-2 text-xs text-neutral-500">{t('agentRuntime.probeHint')}</Text>
+            <Text className="mt-2 text-xs text-muted-foreground">{t('agentRuntime.probeHint')}</Text>
           )}
         </View>
 
@@ -348,20 +348,20 @@ export function AgentRuntimeScreen() {
             <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
           </View>
         ) : error ? (
-          <View className="mx-4 mb-3 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
-            <Text className="mb-3 text-xs text-red-700 dark:text-red-300">{error}</Text>
+          <View className="mx-4 mb-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
+            <Text className="mb-3 text-xs text-danger-text">{error}</Text>
             <Tappable
               onPress={() => void load()}
-              className="self-start rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
+              className="self-start rounded-md bg-cta px-4 py-2"
             >
-              <Text className="text-xs text-neutral-50 dark:text-neutral-900">
+              <Text className="text-xs text-cta-foreground">
                 {t('common.retry')}
               </Text>
             </Tappable>
           </View>
         ) : sessions.length === 0 ? (
           <View className="items-center py-12">
-            <Text className="text-sm text-neutral-500">{t('agentRuntime.empty')}</Text>
+            <Text className="text-sm text-muted-foreground">{t('agentRuntime.empty')}</Text>
           </View>
         ) : (
           sessions.map((session) => {
@@ -371,31 +371,31 @@ export function AgentRuntimeScreen() {
               <Tappable
                 key={session.id || session.sessionId}
                 onPress={() => onToggleExpand(session)}
-                className="mx-4 mb-3 rounded-lg border border-neutral-200 bg-card p-3 dark:border-neutral-800"
+                className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3"
               >
                 <View className="flex-row items-center justify-between">
-                  <Text className="flex-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                  <Text className="flex-1 text-sm font-semibold text-foreground">
                     #{shortId(session.sessionId)}
                   </Text>
-                  <View className="rounded-xs bg-neutral-100 px-2 py-0.5 dark:bg-neutral-800">
-                    <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+                  <View className="rounded-xs bg-muted px-2 py-0.5">
+                    <Text className="text-xs text-foreground">
                       {t(sessionStatusKey(session.status))}
                     </Text>
                   </View>
                 </View>
 
-                <Text className="mt-1 text-xs text-neutral-500">
+                <Text className="mt-1 text-xs text-muted-foreground">
                   {t('agentRuntime.messages', { count: live?.count ?? session.messages.length })}
                   {session.model ? ` · ${t('agentRuntime.model')}: ${session.model}` : ''}
                 </Text>
                 {session.error ? (
-                  <Text className="mt-1 text-xs text-red-600 dark:text-red-400">
+                  <Text className="mt-1 text-xs text-danger-text">
                     {session.error}
                   </Text>
                 ) : null}
 
                 {expanded && live ? (
-                  <Text className="mt-1 text-xs text-neutral-500">
+                  <Text className="mt-1 text-xs text-muted-foreground">
                     {t('agentRuntime.liveStatus')}: {t(sessionStatusKey(live.status))}
                   </Text>
                 ) : null}
@@ -404,18 +404,18 @@ export function AgentRuntimeScreen() {
                   <Tappable
                     disabled={busyKey === session.sessionId}
                     onPress={() => onResume(session)}
-                    className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
+                    className="mr-2 rounded-md bg-cta px-3 py-1.5"
                   >
-                    <Text className="text-xs text-neutral-50 dark:text-neutral-900">
+                    <Text className="text-xs text-cta-foreground">
                       {t('agentRuntime.resume')}
                     </Text>
                   </Tappable>
                   <Tappable
                     disabled={busyKey === session.sessionId}
                     onPress={() => onCancel(session)}
-                    className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
+                    className="rounded-md border border-stroke-default px-3 py-1.5"
                   >
-                    <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+                    <Text className="text-xs text-foreground">
                       {t('agentRuntime.cancel')}
                     </Text>
                   </Tappable>

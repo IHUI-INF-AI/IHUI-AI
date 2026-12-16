@@ -12,7 +12,7 @@ import { useAgentRuntime, toolDisplayKey, permissionDecisionWord } from '@ihui/s
 import { permissionTierWordKeys } from '@ihui/shared/chat'
 import { useI18n } from '../i18n'
 
-import { Input, Loading, Tappable } from '@ihui/ui-native'
+import { Button, Input, Loading, Tappable } from '@ihui/ui-native'
 
 /** 端内 legacy 包装只取 sessionId;共享层组件要求的 labels/t 由本端 useI18n 自行解析,不向调用方摊派。 */
 export interface LegacyAgentRuntimePanelProps {
@@ -95,7 +95,7 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
 
         {permission ? (
           <View
-            className="mb-3 rounded-md border border-amber-200 p-3"
+            className="mb-3 rounded-md border border-warning p-3"
             style={{ backgroundColor: tokens.warning.amberLight }}
           >
             <Text
@@ -163,20 +163,23 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
             }}
           />
           {status === 'running' ? (
-            <Tappable
+            <Button
+              variant="destructive"
+              size="sm"
+              className="ml-2"
               onPress={handleStop}
-              className="ml-2 h-9 items-center justify-center rounded-md bg-red-500 px-3 active:opacity-60"
             >
-              <Text className="text-xs text-white">{t('agent.runtimeStop')}</Text>
-            </Tappable>
+              {t('agent.runtimeStop')}
+            </Button>
           ) : (
-            <Tappable
+            <Button
+              size="sm"
+              className="ml-2"
               onPress={handleSend}
               disabled={!input.trim()}
-              className="ml-2 h-9 items-center justify-center rounded-md bg-orange-500 px-3 disabled:opacity-40 active:opacity-60"
             >
-              <Text className="text-xs text-white">{t('agent.runtimeSend')}</Text>
-            </Tappable>
+              {t('agent.runtimeSend')}
+            </Button>
           )}
         </View>
       </View>

@@ -447,7 +447,7 @@ function SwipeableConversationItem({
           android_ripple={{ color: tokens.surface.muted }}
         >
           {selected ? (
-            <View className="mr-2 h-4 w-4 items-center justify-center rounded-full bg-emerald-500">
+            <View className="mr-2 h-4 w-4 items-center justify-center rounded-full bg-success">
               <Check size={rnGeometry.glyphSm} color={tokens.surface.light} />
             </View>
           ) : null}
@@ -690,6 +690,7 @@ function NavGroupSection({ title, variant, defaultOpen, items }: NavGroupSection
           style={{
             color: variant === 'hot' ? tokens.danger.DEFAULT : tokens.text.secondary,
             fontSize: rnType.body.size,
+            lineHeight: rnType.body.lineHeight,
             opacity: variant === 'hot' ? 1 : 0.6,
           }}
         >
@@ -1643,6 +1644,7 @@ export function Drawer(props: DrawerProps) {
                         style={{
                           color: tokens.text.secondary,
                           fontSize: rnType.badge.size,
+                          lineHeight: rnType.badge.lineHeight,
                           fontWeight: FONT_WEIGHTS.semibold,
                           fontVariant: ['tabular-nums'],
                           opacity: 0.6,
@@ -1679,6 +1681,7 @@ export function Drawer(props: DrawerProps) {
                             style={{
                               color: tokens.text.secondary,
                               fontSize: rnType.bodySm.size,
+                              lineHeight: rnType.bodySm.lineHeight,
                               fontWeight: FONT_WEIGHTS.semibold,
                               opacity: 0.6,
                             }}
@@ -1721,6 +1724,7 @@ export function Drawer(props: DrawerProps) {
                             style={{
                               color: tokens.text.secondary,
                               fontSize: rnType.body.size,
+                              lineHeight: rnType.body.lineHeight,
                               fontWeight: FONT_WEIGHTS.medium,
                               opacity: 0.6,
                             }}
@@ -1850,6 +1854,7 @@ export function Drawer(props: DrawerProps) {
                     style={{
                       color: tokens.brand.ctaForeground,
                       fontSize: rnType.body.size,
+                      lineHeight: rnType.body.lineHeight,
                       fontWeight: FONT_WEIGHTS.medium,
                     }}
                   >
@@ -1913,6 +1918,7 @@ export function Drawer(props: DrawerProps) {
                     style={{
                       color: tokens.brand.DEFAULT,
                       fontSize: rnType.body.size,
+                      lineHeight: rnType.body.lineHeight,
                       fontWeight: FONT_WEIGHTS.semibold,
                     }}
                   >
@@ -1970,6 +1976,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.stroke.default,
     color: tokens.text.primary,
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
   },
   // 底部 UserRow 常驻在滚动区外(web 侧栏登录/用户行同构);
   // 预留同高内边距,最后一条导航不被压住。
@@ -1984,6 +1991,7 @@ const styles = StyleSheet.create({
   navRowText: {
     color: tokens.text.secondary,
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
   },
   // 左滑露出的收藏/删除滑动按钮(纯静态,提取为模块级避免每次渲染重建内联对象):
@@ -2007,6 +2015,7 @@ const styles = StyleSheet.create({
   swipeBtnText: {
     color: tokens.surface.light,
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
   },
   overlay: {
     ...StyleSheet.absoluteFill,
@@ -2033,6 +2042,7 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.sm,
     color: tokens.text.primary,
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
   },
   renameField: {
@@ -2082,6 +2092,7 @@ const styles = StyleSheet.create({
   },
   userAvatarInitials: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
   },

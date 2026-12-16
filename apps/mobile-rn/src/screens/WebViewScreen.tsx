@@ -525,7 +525,7 @@ export function WebViewScreen({
             style={{ backgroundColor: tokens.surface.bg }}
           >
             <Loading size={36} />
-            <Text className="mt-3 text-sm text-gray-500">{t('common.loading')}</Text>
+            <Text className="mt-3 text-sm text-muted-foreground">{t('common.loading')}</Text>
           </View>
         ) : null}
         {failed ? (
@@ -533,11 +533,11 @@ export function WebViewScreen({
             className="absolute inset-0 items-center justify-center"
             style={{ backgroundColor: tokens.surface.bg }}
           >
-            <Text className="mb-3 text-sm text-gray-500">{t('webView.loadFailed')}</Text>
+            <Text className="mb-3 text-sm text-muted-foreground">{t('webView.loadFailed')}</Text>
             <Button
               onPress={retry}
               accessibilityLabel={t('webView.retry')}
-              className="h-auto rounded-md bg-gray-200 px-4 py-2"
+              className="h-auto rounded-md bg-muted px-4 py-2"
             >
               <Text className="text-sm">{t('webView.retry')}</Text>
             </Button>

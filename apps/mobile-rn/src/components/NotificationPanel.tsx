@@ -40,18 +40,18 @@ export default function NotificationPanel() {
       headerAction={
         <View className="flex-row items-center gap-2">
           <Tappable
-            className="px-2.5 py-1 rounded-md border border-gray-200 dark:border-neutral-700"
+            className="px-2.5 py-1 rounded-md border border-stroke-default"
             onPress={markAllRead}
           >
-            <Text className="text-xs text-gray-700 dark:text-neutral-300">
+            <Text className="text-xs text-foreground">
               {t('notification.markAllRead')}
             </Text>
           </Tappable>
           <Tappable
-            className="px-2.5 py-1 rounded-md border border-gray-200 dark:border-neutral-700"
+            className="px-2.5 py-1 rounded-md border border-stroke-default"
             onPress={clearAll}
           >
-            <Text className="text-xs text-gray-700 dark:text-neutral-300">{t('chat.clearOk')}</Text>
+            <Text className="text-xs text-foreground">{t('chat.clearOk')}</Text>
           </Tappable>
         </View>
       }
@@ -61,21 +61,21 @@ export default function NotificationPanel() {
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <View
-            className={`px-3 py-2.5 rounded-lg mb-1 ${!item.isRead ? 'bg-gray-100 dark:bg-neutral-800' : ''}`}
+            className={`px-3 py-2.5 rounded-lg mb-1 ${!item.isRead ? 'bg-muted' : ''}`}
           >
             <Text
-              className="font-medium text-gray-900 dark:text-neutral-100 mb-0.5"
+              className="font-medium text-foreground mb-0.5"
               style={{ fontSize: rnType.bodySm.size }}
             >
               {item.title}
             </Text>
             {item.content ? (
-              <Text className="text-xs text-gray-500 dark:text-neutral-400 mb-1">
+              <Text className="text-xs text-muted-foreground mb-1">
                 {item.content}
               </Text>
             ) : null}
             <Text
-              className="text-gray-400 dark:text-neutral-500"
+              className="text-muted-foreground"
               style={{ fontSize: rnType.caption.size }}
             >
               {formatShortDateTime(item.createdAt)}
@@ -84,7 +84,7 @@ export default function NotificationPanel() {
         )}
         ListEmptyComponent={
           <Text
-            className="py-10 text-center text-gray-400 dark:text-neutral-500"
+            className="py-10 text-center text-muted-foreground"
             style={{ fontSize: rnType.bodySm.size }}
           >
             {tStatic('notificationList.empty')}
@@ -264,11 +264,12 @@ const styles = StyleSheet.create({
   info: { flex: 1, minWidth: 0 } as ViewStyle,
   title: {
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     marginBottom: rnSpacing['2xs'],
   } as TextStyle,
-  time: { fontSize: rnType.label.size, color: tokens.text.secondary } as TextStyle,
+  time: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.secondary } as TextStyle,
   close: {
     width: 24,
     height: 24,
@@ -278,7 +279,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginLeft: rnSpacing.sm,
   } as ViewStyle,
-  closeText: { fontSize: rnType.body.size, color: tokens.text.medium } as TextStyle,
+  closeText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tokens.text.medium } as TextStyle,
   body: { paddingLeft: rnSpacing['4xl'] } as ViewStyle,
   message: {
     fontSize: rnType.body.size,

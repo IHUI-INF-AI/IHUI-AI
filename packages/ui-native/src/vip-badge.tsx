@@ -24,7 +24,7 @@ import {
  *  - 无 `dark:text-amber-500`:RN 端无 `dark:` 通道;
  *  - `flex-row`:web 的同义写法是 `inline-flex`;
  *  - 不收 `className` 入参(web 端收);
- *  - 琥珀色系(`bg-amber-500/10` / `text-amber-600`)与 `font-medium` 虽两端同值,但色值/字重是
+ *  - 琥珀色系(`bg-warning/10` / `text-warning-text`)与 `font-medium` 虽两端同值,但色值/字重是
  *    token 消费不是几何档 ⇒ 按规则6 留在端内,搬进 spec 会脱离 nativewind 扫描面。
  *  ⇒ 取值档一律取自 vip-badge-spec,本文件只做"档 → 本端承载类"的映射。
  *
@@ -59,9 +59,9 @@ export function VipBadge({
 }: VipBadgeBaseProps) {
   return (
     <View
-      className={`flex-row items-center bg-amber-500/10 ${RADIUS_CLASS[VIP_BADGE_RADIUS_TIER]} ${SIZING_CLASS[size]}`}
+      className={`flex-row items-center bg-warning/10 ${RADIUS_CLASS[VIP_BADGE_RADIUS_TIER]} ${SIZING_CLASS[size]}`}
     >
-      <Text className={`font-medium text-amber-600 ${TEXT_CLASS[VIP_BADGE_TEXT_TIER]}`}>
+      <Text className={`font-medium text-warning-text ${TEXT_CLASS[VIP_BADGE_TEXT_TIER]}`}>
         {label}
       </Text>
     </View>

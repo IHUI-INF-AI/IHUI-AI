@@ -175,11 +175,10 @@ export function KnowledgeRagScreen() {
     })
   }
 
-  const dark = resolvedTheme === 'dark'
-  const cardCls = dark ? 'border-neutral-700 bg-neutral-800' : 'border-gray-200 bg-white'
-  const titleCls = dark ? 'text-gray-100' : 'text-gray-900'
-  const metaCls = dark ? 'text-gray-500' : 'text-gray-400'
-  const bodyCls = dark ? 'text-gray-200' : 'text-gray-700'
+  const cardCls = 'border-stroke-default bg-card'
+  const titleCls = 'text-foreground'
+  const metaCls = 'text-muted-foreground'
+  const bodyCls = 'text-foreground'
 
   const renderSearchBar = () => (
     <View className="flex-row items-center px-4 pb-3">
@@ -196,22 +195,23 @@ export function KnowledgeRagScreen() {
           }}
         />
       </View>
-      <Tappable
+      <Button
+        size="sm"
+        className="ml-2"
         onPress={() => {
           void onSearch()
         }}
         disabled={searching}
-        className="ml-2 rounded-md bg-orange-600 px-4 py-2"
       >
-        <Text className="text-sm text-white">{t('common.search')}</Text>
-      </Tappable>
+        {t('common.search')}
+      </Button>
     </View>
   )
 
   const renderError = (msg: string, onRetry: () => void) => (
     <View className="flex-1 items-center justify-center px-6">
-      <Text className="mb-3 text-center text-sm text-gray-500">{msg}</Text>
-      <Button onPress={onRetry} className="h-auto rounded-md bg-gray-200 px-4 py-2">
+      <Text className="mb-3 text-center text-sm text-muted-foreground">{msg}</Text>
+      <Button onPress={onRetry} className="h-auto rounded-md bg-muted px-4 py-2">
         <Text className="text-sm">{t('knowledgeBase.retry')}</Text>
       </Button>
     </View>
@@ -249,7 +249,7 @@ export function KnowledgeRagScreen() {
                   {t('knowledgeDoc.source')}: {doc.sourceType}
                 </Text>
                 <Text
-                  className={`mb-2 mt-5 text-sm font-medium ${dark ? 'text-gray-300' : 'text-gray-700'}`}
+                  className={`mb-2 mt-5 text-sm font-medium text-foreground`}
                 >
                   {t('knowledgeDoc.preview')}
                 </Text>
@@ -257,7 +257,7 @@ export function KnowledgeRagScreen() {
             }
             ListEmptyComponent={
               <View className="items-center py-10">
-                <Text className="text-sm text-gray-500">{t('knowledgeDoc.noChunks')}</Text>
+                <Text className="text-sm text-muted-foreground">{t('knowledgeDoc.noChunks')}</Text>
               </View>
             }
             contentContainerStyle={{
@@ -327,8 +327,8 @@ export function KnowledgeRagScreen() {
               }
               ListEmptyComponent={
                 <View className="items-center py-16">
-                  <Text className="text-sm text-gray-500">{t('knowledgeBase.empty')}</Text>
-                  <Text className="mt-1 text-xs text-gray-400">{t('knowledgeBase.emptyHint')}</Text>
+                  <Text className="text-sm text-muted-foreground">{t('knowledgeBase.empty')}</Text>
+                  <Text className="mt-1 text-xs text-muted-foreground">{t('knowledgeBase.emptyHint')}</Text>
                 </View>
               }
               contentContainerStyle={{
@@ -349,9 +349,9 @@ export function KnowledgeRagScreen() {
                   <Tappable
                     onPress={() => onDelete(item)}
                     disabled={deleting}
-                    className="mt-2 self-start rounded-md border border-red-200 px-2 py-1"
+                    className="mt-2 self-start rounded-md border border-destructive/40 px-2 py-1"
                   >
-                    <Text className="text-xs text-red-500">
+                    <Text className="text-xs text-danger-text">
                       {t('knowledgeRag.manage.singleDelete')}
                     </Text>
                   </Tappable>
@@ -361,7 +361,7 @@ export function KnowledgeRagScreen() {
           )
         ) : searching ? (
           <View className="flex-1 items-center justify-center">
-            <Text className="text-gray-500">{t('common.loading')}</Text>
+            <Text className="text-muted-foreground">{t('common.loading')}</Text>
           </View>
         ) : searchError ? (
           renderError(searchError, () => void onSearch())
@@ -371,7 +371,7 @@ export function KnowledgeRagScreen() {
             keyExtractor={(hit) => String(hit.id)}
             ListEmptyComponent={
               <View className="items-center py-16">
-                <Text className="text-sm text-gray-500">{t('knowledgeRag.searchEmpty')}</Text>
+                <Text className="text-sm text-muted-foreground">{t('knowledgeRag.searchEmpty')}</Text>
               </View>
             }
             contentContainerStyle={{

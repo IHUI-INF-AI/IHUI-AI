@@ -34,7 +34,6 @@ import {
   type SwarmTopologyNode,
 } from '@ihui/api-client/endpoints/subagents'
 import NavBar from '../components/NavBar'
-import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { NavChrome } from '../components/NavChrome'
@@ -90,7 +89,6 @@ function topologyNodeName(node: SwarmTopologyNode): string {
 
 export function SubagentsScreen() {
   const { t } = useI18n()
-  const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
   const [tab, setTab] = useState<TabKey>('overview')
   const [stats, setStats] = useState<SubagentGlobalStats | null>(null)
@@ -172,12 +170,11 @@ export function SubagentsScreen() {
     { key: 'queue', label: t('subagents.statQueue'), value: queue.length },
   ]
 
-  const bgClass = resolvedTheme === 'dark' ? 'bg-neutral-900' : 'bg-white'
-  const cardClass =
-    resolvedTheme === 'dark' ? 'border-neutral-700 bg-neutral-800' : 'border-gray-200 bg-white'
-  const textPrimary = resolvedTheme === 'dark' ? 'text-white' : 'text-gray-900'
-  const textSecondary = resolvedTheme === 'dark' ? 'text-neutral-400' : 'text-gray-500'
-  const textTertiary = resolvedTheme === 'dark' ? 'text-neutral-500' : 'text-gray-400'
+  const bgClass = 'bg-background'
+  const cardClass = 'border-stroke-default bg-card'
+  const textPrimary = 'text-foreground'
+  const textSecondary = 'text-muted-foreground'
+  const textTertiary = 'text-muted-foreground'
 
   if (loading) {
     return (
@@ -206,22 +203,10 @@ export function SubagentsScreen() {
             <Tappable
               key={item.key}
               onPress={() => setTab(item.key)}
-              className={`flex-1 items-center rounded-lg py-2 ${
-                active
-                  ? 'bg-black dark:bg-white'
-                  : resolvedTheme === 'dark'
-                    ? 'bg-neutral-800'
-                    : 'bg-gray-100'
-              }`}
+              className={`flex-1 items-center rounded-lg py-2 ${active ? 'bg-cta' : 'bg-muted'}`}
             >
               <Text
-                className={`text-sm ${
-                  active
-                    ? 'font-medium text-white dark:text-black'
-                    : resolvedTheme === 'dark'
-                      ? 'text-neutral-400'
-                      : 'text-gray-500'
-                }`}
+                className={`text-sm ${active ? 'font-medium text-cta-foreground' : 'text-muted-foreground'}`}
               >
                 {t(item.labelKey)}
               </Text>
@@ -235,7 +220,7 @@ export function SubagentsScreen() {
           <Text className={`mb-3 text-center text-sm ${textSecondary}`}>{error}</Text>
           <Button
             onPress={onRetry}
-            className="h-auto rounded-md bg-gray-200 px-4 py-2 dark:bg-neutral-700"
+            className="h-auto rounded-md bg-muted px-4 py-2"
           >
             <Text className={`text-sm ${textPrimary}`}>{t('common.retry')}</Text>
           </Button>
@@ -289,7 +274,7 @@ export function SubagentsScreen() {
                         <Text className={`flex-1 text-sm ${textPrimary}`} numberOfLines={1}>
                           {entry.goal}
                         </Text>
-                        <Text className="ml-2 text-xs text-orange-500">
+                        <Text className="ml-2 text-xs text-warning-text">
                           {t(priorityLabelKey(entry.priority))}
                         </Text>
                       </View>
@@ -342,7 +327,7 @@ export function SubagentsScreen() {
                       {d.orchestration ? ` · ${d.orchestration}` : ''}
                     </Text>
                     {d.errorMessage ? (
-                      <Text className="mt-1 text-xs text-red-500" numberOfLines={2}>
+                      <Text className="mt-1 text-xs text-danger-text" numberOfLines={2}>
                         {d.errorMessage}
                       </Text>
                     ) : null}
@@ -353,9 +338,9 @@ export function SubagentsScreen() {
                       <Tappable
                         onPress={() => onCancelDispatch(d)}
                         disabled={cancellingId === d.id}
-                        className="rounded-md border border-red-200 px-3 py-1"
+                        className="rounded-md border border-destructive/40 px-3 py-1"
                       >
-                        <Text className="text-xs text-red-500">
+                        <Text className="text-xs text-danger-text">
                           {cancellingId === d.id
                             ? t('subagents.cancelling')
                             : t('subagents.cancelBtn')}

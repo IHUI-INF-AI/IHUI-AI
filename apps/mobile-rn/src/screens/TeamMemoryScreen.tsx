@@ -223,7 +223,7 @@ export function TeamMemoryScreen() {
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <View className="px-4 pt-1">
-          <Text className="text-xs text-neutral-600 dark:text-neutral-400">
+          <Text className="text-xs text-muted-foreground">
             {t('teamMemory.description')}
           </Text>
           <TextField
@@ -234,7 +234,7 @@ export function TeamMemoryScreen() {
             placeholderTextColor={tokens.text.secondary}
             autoCapitalize="none"
             autoCorrect={false}
-            className="mt-2 h-9 rounded-md border border-neutral-300 px-3 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
+            className="mt-2 h-9 rounded-md border border-stroke-default px-3 text-sm text-foreground"
           />
           <View className="mt-2 flex-row items-center">
             <View className="mr-2 flex-1">
@@ -248,9 +248,9 @@ export function TeamMemoryScreen() {
             <Tappable
               disabled={loading}
               onPress={onSearch}
-              className="rounded-md bg-neutral-900 px-3 py-2 dark:bg-neutral-100"
+              className="rounded-md bg-cta px-3 py-2"
             >
-              <Text className="text-xs text-neutral-50 dark:text-neutral-900">
+              <Text className="text-xs text-cta-foreground">
                 {t('teamMemory.searchBtn')}
               </Text>
             </Tappable>
@@ -264,12 +264,12 @@ export function TeamMemoryScreen() {
                   onPress={() => onPickKind(k)}
                   className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
                     active
-                      ? 'bg-neutral-900 dark:bg-neutral-100'
-                      : 'bg-neutral-200 dark:bg-neutral-800'
+                      ? 'bg-cta'
+                      : 'bg-muted'
                   }`}
                 >
                   <Text
-                    className={`text-xs ${active ? 'text-neutral-50 dark:text-neutral-900' : 'text-neutral-700 dark:text-neutral-300'}`}
+                    className={`text-xs ${active ? 'text-cta-foreground' : 'text-foreground'}`}
                   >
                     {k ? kindLabel(t, k) : t('teamMemory.kindAll')}
                   </Text>
@@ -281,30 +281,30 @@ export function TeamMemoryScreen() {
 
         {error ? (
           <View className="mt-1 px-4">
-            <Text className="text-sm text-red-600 dark:text-red-400">{error}</Text>
+            <Text className="text-sm text-danger-text">{error}</Text>
           </View>
         ) : null}
 
         <View className="flex-row items-center justify-between px-4 pt-2">
-          <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+          <Text className="text-sm font-semibold text-foreground">
             {t('teamMemory.listTitle')}
           </Text>
           <Tappable onPress={startCreate} disabled={saving}>
-            <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+            <Text className="text-xs text-foreground">
               {t('teamMemory.newBtn')}
             </Text>
           </Tappable>
         </View>
 
         {editing ? (
-          <View className="mx-4 mt-2 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
+          <View className="mx-4 mt-2 rounded-xl border border-stroke-default bg-card p-3">
             <TextField
               colorScheme={resolvedTheme}
               value={editing.title}
               onChangeText={(v) => setEditing((prev) => (prev ? { ...prev, title: v } : prev))}
               placeholder={t('teamMemory.titlePlaceholder')}
               placeholderTextColor={tokens.text.secondary}
-              className="h-9 rounded-md border border-neutral-300 px-3 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
+              className="h-9 rounded-md border border-stroke-default px-3 text-sm text-foreground"
             />
             <TextField
               colorScheme={resolvedTheme}
@@ -313,7 +313,7 @@ export function TeamMemoryScreen() {
               placeholder={t('teamMemory.contentPlaceholder')}
               placeholderTextColor={tokens.text.secondary}
               multiline
-              className="mt-2 min-h-[72px] rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
+              className="mt-2 min-h-[72px] rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
             />
             <TextField
               colorScheme={resolvedTheme}
@@ -321,7 +321,7 @@ export function TeamMemoryScreen() {
               onChangeText={(v) => setEditing((prev) => (prev ? { ...prev, tags: v } : prev))}
               placeholder={t('teamMemory.tagsPlaceholder')}
               placeholderTextColor={tokens.text.secondary}
-              className="mt-2 h-9 rounded-md border border-neutral-300 px-3 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
+              className="mt-2 h-9 rounded-md border border-stroke-default px-3 text-sm text-foreground"
             />
             <View className="mt-2 flex-row flex-wrap">
               {KINDS.map((k) => {
@@ -332,12 +332,12 @@ export function TeamMemoryScreen() {
                     onPress={() => setEditing((prev) => (prev ? { ...prev, kind: k } : prev))}
                     className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
                       active
-                        ? 'bg-neutral-900 dark:bg-neutral-100'
-                        : 'bg-neutral-200 dark:bg-neutral-800'
+                        ? 'bg-cta'
+                        : 'bg-muted'
                     }`}
                   >
                     <Text
-                      className={`text-xs ${active ? 'text-neutral-50 dark:text-neutral-900' : 'text-neutral-700 dark:text-neutral-300'}`}
+                      className={`text-xs ${active ? 'text-cta-foreground' : 'text-foreground'}`}
                     >
                       {kindLabel(t, k)}
                     </Text>
@@ -349,17 +349,17 @@ export function TeamMemoryScreen() {
               <Tappable
                 disabled={saving}
                 onPress={onSave}
-                className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
+                className="mr-2 rounded-md bg-cta px-3 py-1.5"
               >
-                <Text className="text-xs text-neutral-50 dark:text-neutral-900">
+                <Text className="text-xs text-cta-foreground">
                   {t('teamMemory.saveBtn')}
                 </Text>
               </Tappable>
               <Tappable
                 onPress={() => setEditing(null)}
-                className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
+                className="rounded-md border border-stroke-default px-3 py-1.5"
               >
-                <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+                <Text className="text-xs text-foreground">
                   {t('teamMemory.cancelBtn')}
                 </Text>
               </Tappable>
@@ -369,54 +369,54 @@ export function TeamMemoryScreen() {
 
         {loading && rows.length === 0 ? (
           <View className="items-center py-16">
-            <Text className="text-sm text-neutral-500">{t('teamMemory.loading')}</Text>
+            <Text className="text-sm text-muted-foreground">{t('teamMemory.loading')}</Text>
           </View>
         ) : rows.length === 0 ? (
           <View className="items-center py-16">
-            <Text className="text-sm text-neutral-500">{t('teamMemory.empty')}</Text>
+            <Text className="text-sm text-muted-foreground">{t('teamMemory.empty')}</Text>
           </View>
         ) : (
           <View className="px-4 pb-6 pt-2">
             {rows.map((row) => (
               <View
                 key={row.id}
-                className="mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800"
+                className="mb-3 rounded-xl border border-stroke-default bg-card p-3"
               >
                 <View className="flex-row items-center">
-                  <Text className="flex-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                  <Text className="flex-1 text-sm font-semibold text-foreground">
                     {row.title}
                   </Text>
-                  <View className="rounded-xs bg-neutral-100 px-2 py-0.5 dark:bg-neutral-800">
-                    <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+                  <View className="rounded-xs bg-muted px-2 py-0.5">
+                    <Text className="text-xs text-foreground">
                       {kindLabel(t, row.kind)}
                     </Text>
                   </View>
                 </View>
                 <Text
-                  className="mt-1 text-xs text-neutral-600 dark:text-neutral-400"
+                  className="mt-1 text-xs text-muted-foreground"
                   numberOfLines={3}
                 >
                   {row.content}
                 </Text>
                 {row.tags.length > 0 ? (
-                  <Text className="mt-1 text-xs text-neutral-500">{row.tags.join(' · ')}</Text>
+                  <Text className="mt-1 text-xs text-muted-foreground">{row.tags.join(' · ')}</Text>
                 ) : null}
                 <View className="mt-3 flex-row items-center">
                   <Tappable
                     disabled={saving}
                     onPress={() => startEdit(row)}
-                    className="mr-2 rounded-md bg-neutral-900 px-3 py-1.5 dark:bg-neutral-100"
+                    className="mr-2 rounded-md bg-cta px-3 py-1.5"
                   >
-                    <Text className="text-xs text-neutral-50 dark:text-neutral-900">
+                    <Text className="text-xs text-cta-foreground">
                       {t('teamMemory.editBtn')}
                     </Text>
                   </Tappable>
                   <Tappable
                     disabled={busyId === row.id}
                     onPress={() => onDelete(row)}
-                    className="rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
+                    className="rounded-md border border-stroke-default px-3 py-1.5"
                   >
-                    <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+                    <Text className="text-xs text-foreground">
                       {t('teamMemory.deleteBtn')}
                     </Text>
                   </Tappable>

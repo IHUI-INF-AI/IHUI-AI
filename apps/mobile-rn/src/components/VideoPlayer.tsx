@@ -17,6 +17,7 @@
  * - 倍速:用 Video.rate 状态属性
  * - 拖拽:PanResponder 处理进度条(非全屏模式),松手后 onSeek
  *
+ * 组件配色豁免(palette-exempt-file):播放器顶部/底部控件条压在黑色视频画面上,文字用白色、底用黑/白透明遮罩属于媒体浮层配色,不是页面容器底。
  * 测试:
  * - 'react-native-video' 在测试环境被 mock 为纯 React 组件(无原生绑定)
  * - 控件点击/拖拽事件通过 fireEvent 触发
@@ -277,7 +278,7 @@ export function VideoPlayer({
 
       {error ? (
         <View style={StyleSheet.absoluteFill} className="items-center justify-center">
-          <Text className="px-4 text-center text-sm text-red-400">{error}</Text>
+          <Text className="px-4 text-center text-sm text-danger-text">{error}</Text>
         </View>
       ) : null}
 
@@ -351,7 +352,7 @@ export function VideoPlayer({
             style={{ height: VP_TRACK_HEIGHT_PX }}
           >
             <View
-              className="bg-emerald-400"
+              className="bg-success"
               style={{ height: VP_TRACK_HEIGHT_PX, width: `${Math.round(progressRatio * 100)}%` }}
             />
           </View>

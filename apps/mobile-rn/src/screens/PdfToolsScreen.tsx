@@ -6,7 +6,7 @@
 import { rnSpacingFor } from '@ihui/design-tokens'
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Tappable, shareContent } from '@ihui/ui-native'
+import { Button, Tappable, shareContent } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -114,20 +114,18 @@ export function PdfToolsScreen() {
         }}
         keyboardShouldPersistTaps="handled"
       >
-        <Text className="text-xs text-gray-500 dark:text-neutral-400">{t('pdfTools.hint')}</Text>
+        <Text className="text-xs text-muted-foreground">{t('pdfTools.hint')}</Text>
 
-        <Tappable
+        <Button
           onPress={() => void onPick()}
           disabled={converting}
-          className={`mt-3 items-center rounded-md py-3 ${converting ? 'bg-orange-400' : 'bg-orange-600'}`}
+          className="mt-3"
         >
-          <Text className="text-sm font-medium text-white">
-            {converting ? t('pdfTools.converting') : t('pdfTools.pick')}
-          </Text>
-        </Tappable>
+          {converting ? t('pdfTools.converting') : t('pdfTools.pick')}
+        </Button>
 
         {fileName ? (
-          <Text className="mt-2 text-center text-xs text-gray-400" numberOfLines={1}>
+          <Text className="mt-2 text-center text-xs text-muted-foreground" numberOfLines={1}>
             {fileName}
           </Text>
         ) : null}
@@ -136,7 +134,7 @@ export function PdfToolsScreen() {
           <View className="mt-4">
             <View className="flex-row items-center justify-between">
               <Text
-                className="text-xs font-medium text-gray-500 dark:text-neutral-400"
+                className="text-xs font-medium text-muted-foreground"
                 numberOfLines={1}
               >
                 {outName}
@@ -145,13 +143,13 @@ export function PdfToolsScreen() {
                 onPress={onShare}
                 hitSlop={{ top: 6, bottom: 6 }}
               >
-                <Text className="text-xs text-orange-600 dark:text-orange-400">
+                <Text className="text-xs font-medium text-foreground">
                   {t('pdfTools.share')}
                 </Text>
               </Tappable>
             </View>
-            <View className="mt-2 rounded-md bg-gray-50 p-3 dark:bg-neutral-800">
-              <Text selectable className="text-xs leading-4 text-gray-700 dark:text-neutral-200">
+            <View className="mt-2 rounded-md bg-muted p-3">
+              <Text selectable className="text-xs leading-4 text-foreground">
                 {markdown}
               </Text>
             </View>

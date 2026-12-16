@@ -145,13 +145,13 @@ export function AgentCreateScreen() {
           </View>
         ) : modelError ? (
           <View className="items-center py-12">
-            <Text className="text-sm text-neutral-500">{modelError}</Text>
+            <Text className="text-sm text-muted-foreground">{modelError}</Text>
             <Tappable
               accessibilityRole="button"
-              className="mt-3 rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
+              className="mt-3 rounded-md bg-cta px-4 py-2"
               onPress={() => void loadModels()}
             >
-              <Text className="text-xs text-neutral-50 dark:text-neutral-900">
+              <Text className="text-xs text-cta-foreground">
                 {t('common.retry')}
               </Text>
             </Tappable>

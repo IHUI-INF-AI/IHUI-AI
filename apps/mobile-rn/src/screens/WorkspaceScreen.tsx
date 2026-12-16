@@ -321,12 +321,12 @@ export function WorkspaceScreen() {
       >
         {tab === 'projects' ? (
           <>
-            <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
+            <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
               <Tappable
                 onPress={() => setFormOpen((v) => !v)}
-                className="self-start rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
+                className="self-start rounded-md bg-cta px-4 py-2"
               >
-                <Text className="text-xs text-neutral-50 dark:text-neutral-900">
+                <Text className="text-xs text-cta-foreground">
                   {t('workspace.newProject')}
                 </Text>
               </Tappable>
@@ -339,7 +339,7 @@ export function WorkspaceScreen() {
                     onChangeText={setName}
                     placeholder={t('workspace.namePlaceholder')}
                     placeholderTextColor={tokens.text.secondary}
-                    className="rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
+                    className="rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
                   />
                   <TextField
                     colorScheme={resolvedTheme}
@@ -349,19 +349,19 @@ export function WorkspaceScreen() {
                     numberOfLines={3}
                     placeholder={t('workspace.descriptionPlaceholder')}
                     placeholderTextColor={tokens.text.secondary}
-                    className="mt-2 rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
+                    className="mt-2 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
                   />
                   <Tappable
                     disabled={creating}
                     onPress={onSubmitProject}
                     className={`mt-2 self-start rounded-md px-4 py-2 ${
                       creating
-                        ? 'bg-neutral-300 dark:bg-neutral-800'
-                        : 'bg-neutral-900 dark:bg-neutral-100'
+                        ? 'bg-muted'
+                        : 'bg-cta'
                     }`}
                   >
                     <Text
-                      className={`text-xs ${creating ? 'text-neutral-600' : 'text-neutral-50 dark:text-neutral-900'}`}
+                      className={`text-xs ${creating ? 'text-muted-foreground' : 'text-cta-foreground'}`}
                     >
                       {creating ? t('workspace.creating') : t('workspace.create')}
                     </Text>
@@ -375,29 +375,29 @@ export function WorkspaceScreen() {
               // 版式先占住,避免加载完再跳一次版(与共享层 ScreenSkeleton 同一出口)
               <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
             ) : error ? (
-              <View className="mx-4 mb-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
-                <Text className="mb-3 text-xs text-red-700 dark:text-red-300">{error}</Text>
+              <View className="mx-4 mb-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3">
+                <Text className="mb-3 text-xs text-danger-text">{error}</Text>
                 <Tappable
                   onPress={() => void loadProjects()}
-                  className="self-start rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
+                  className="self-start rounded-md bg-cta px-4 py-2"
                 >
-                  <Text className="text-xs text-neutral-50 dark:text-neutral-900">
+                  <Text className="text-xs text-cta-foreground">
                     {t('common.retry')}
                   </Text>
                 </Tappable>
               </View>
             ) : projects.length === 0 ? (
               <View className="items-center py-12">
-                <Text className="text-sm text-neutral-500">{t('workspace.empty')}</Text>
+                <Text className="text-sm text-muted-foreground">{t('workspace.empty')}</Text>
               </View>
             ) : (
               projects.map((item) => (
                 <View
                   key={item.id}
-                  className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800"
+                  className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3"
                 >
                   <View className="flex-row items-center justify-between">
-                    <Text className="flex-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                    <Text className="flex-1 text-sm font-semibold text-foreground">
                       {item.name}
                     </Text>
                   </View>
@@ -411,11 +411,11 @@ export function WorkspaceScreen() {
                   >
                     <View className="flex-1">
                       {item.description ? (
-                        <Text className="text-xs text-neutral-600 dark:text-neutral-400">
+                        <Text className="text-xs text-muted-foreground">
                           {item.description}
                         </Text>
                       ) : null}
-                      <Text className="mt-1 text-xs text-neutral-500">
+                      <Text className="mt-1 text-xs text-muted-foreground">
                         {t('workspace.files', { count: item.fileCount })}
                       </Text>
                     </View>
@@ -423,9 +423,9 @@ export function WorkspaceScreen() {
                   </Tappable>
                   <Tappable
                     onPress={() => onDeleteProject(item)}
-                    className="mt-3 self-start rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
+                    className="mt-3 self-start rounded-md border border-stroke-default px-3 py-1.5"
                   >
-                    <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+                    <Text className="text-xs text-foreground">
                       {t('common.delete')}
                     </Text>
                   </Tappable>
@@ -435,11 +435,11 @@ export function WorkspaceScreen() {
           </>
         ) : (
           <>
-            <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
-              <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+            <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+              <Text className="text-sm font-semibold text-foreground">
                 {t('workspace.permDefault')}
               </Text>
-              <Text className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
+              <Text className="mt-1 text-xs text-muted-foreground">
                 {defaultMode
                   ? `${t(permissionTierWordKeys(defaultMode).title)} · ${t(permissionTierWordKeys(defaultMode).desc)}`
                   : t('workspace.permDefaultUnset')}
@@ -450,20 +450,20 @@ export function WorkspaceScreen() {
             {permLoading ? (
               <Loading variant="skeleton" skeleton="list" skeletonCount={3} />
             ) : permError ? (
-              <View className="mx-4 mb-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
-                <Text className="mb-3 text-xs text-red-700 dark:text-red-300">{permError}</Text>
+              <View className="mx-4 mb-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3">
+                <Text className="mb-3 text-xs text-danger-text">{permError}</Text>
                 <Tappable
                   onPress={() => void loadPermissions()}
-                  className="self-start rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
+                  className="self-start rounded-md bg-cta px-4 py-2"
                 >
-                  <Text className="text-xs text-neutral-50 dark:text-neutral-900">
+                  <Text className="text-xs text-cta-foreground">
                     {t('common.retry')}
                   </Text>
                 </Tappable>
               </View>
             ) : permissions.length === 0 ? (
               <View className="items-center py-12">
-                <Text className="text-sm text-neutral-500">{t('workspace.permEmpty')}</Text>
+                <Text className="text-sm text-muted-foreground">{t('workspace.permEmpty')}</Text>
               </View>
             ) : (
               permissions.map((perm) => {
@@ -471,36 +471,36 @@ export function WorkspaceScreen() {
                 return (
                   <View
                     key={perm.id}
-                    className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800"
+                    className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3"
                   >
                     <View className="flex-row items-center justify-between">
-                      <Text className="flex-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                      <Text className="flex-1 text-sm font-semibold text-foreground">
                         {perm.name}
                       </Text>
-                      <View className="rounded-xs bg-neutral-100 px-2 py-0.5 dark:bg-neutral-800">
-                        <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+                      <View className="rounded-xs bg-muted px-2 py-0.5">
+                        <Text className="text-xs text-foreground">
                           {t('permissionTier.label')}: {t(words.title)}
                         </Text>
                       </View>
                     </View>
-                    <Text className="mt-1 text-xs text-neutral-500" numberOfLines={1}>
+                    <Text className="mt-1 text-xs text-muted-foreground" numberOfLines={1}>
                       {t('workspace.permPath')}: {perm.workspacePath}
                     </Text>
                     {perm.techStack ? (
-                      <Text className="mt-1 text-xs text-neutral-500">
+                      <Text className="mt-1 text-xs text-muted-foreground">
                         {t('workspace.permStack')}: {perm.techStack}
                       </Text>
                     ) : null}
-                    <Text className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
+                    <Text className="mt-1 text-xs text-muted-foreground">
                       {words ? t(words.desc) : ''}
                     </Text>
                     {renderModeChips(perm.mode, (mode) => onSwitchMode(perm, mode))}
                     <Tappable
                       disabled={busyKey === perm.id}
                       onPress={() => onDeletePermission(perm)}
-                      className="self-start rounded-md border border-neutral-300 px-3 py-1.5 dark:border-neutral-700"
+                      className="self-start rounded-md border border-stroke-default px-3 py-1.5"
                     >
-                      <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+                      <Text className="text-xs text-foreground">
                         {t('workspace.permDelete')}
                       </Text>
                     </Tappable>

@@ -175,7 +175,7 @@ export function DeepResearchScreen() {
         className="flex-1"
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
+        <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
           {/* search-exempt: 研究命题输入区(multiline 3 行),不是搜索框——40 高单行搜索井会把多行输入压成一行 */}
           <TextField
             colorScheme={resolvedTheme}
@@ -185,26 +185,26 @@ export function DeepResearchScreen() {
             numberOfLines={3}
             placeholder={t('deepResearch.queryPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            className="rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
+            className="rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
           />
           <View className="mt-3 flex-row items-center">
-            <Text className="mr-2 text-xs text-neutral-600 dark:text-neutral-400">
+            <Text className="mr-2 text-xs text-muted-foreground">
               {t('deepResearch.maxIterations')}
             </Text>
             <Button
               onPress={() => clampIterations(iterations - 1)}
-              className="h-auto rounded-md bg-neutral-200 px-2.5 py-1 dark:bg-neutral-800"
+              className="h-auto rounded-md bg-muted px-2.5 py-1"
             >
-              <Text className="text-xs text-neutral-700 dark:text-neutral-300">-</Text>
+              <Text className="text-xs text-foreground">-</Text>
             </Button>
-            <Text className="mx-3 min-w-6 text-center text-sm text-neutral-900 dark:text-neutral-100">
+            <Text className="mx-3 min-w-6 text-center text-sm text-foreground">
               {iterations}
             </Text>
             <Button
               onPress={() => clampIterations(iterations + 1)}
-              className="h-auto rounded-md bg-neutral-200 px-2.5 py-1 dark:bg-neutral-800"
+              className="h-auto rounded-md bg-muted px-2.5 py-1"
             >
-              <Text className="text-xs text-neutral-700 dark:text-neutral-300">+</Text>
+              <Text className="text-xs text-foreground">+</Text>
             </Button>
             <View className="flex-1" />
             <Tappable
@@ -212,15 +212,15 @@ export function DeepResearchScreen() {
               onPress={onStart}
               className={`rounded-md px-4 py-2 ${
                 starting || query.trim().length === 0
-                  ? 'bg-neutral-300 dark:bg-neutral-800'
-                  : 'bg-neutral-900 dark:bg-neutral-100'
+                  ? 'bg-muted'
+                  : 'bg-cta'
               }`}
             >
               <Text
                 className={`text-xs ${
                   starting || query.trim().length === 0
-                    ? 'text-neutral-600'
-                    : 'text-neutral-50 dark:text-neutral-900'
+                    ? 'text-muted-foreground'
+                    : 'text-cta-foreground'
                 }`}
               >
                 {starting ? t('deepResearch.starting') : t('deepResearch.start')}
@@ -230,28 +230,28 @@ export function DeepResearchScreen() {
         </View>
 
         {error ? (
-          <View className="mx-4 mb-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
-            <Text className="text-xs text-red-700 dark:text-red-300">{error}</Text>
+          <View className="mx-4 mb-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3">
+            <Text className="text-xs text-danger-text">{error}</Text>
           </View>
         ) : null}
 
         {!report ? (
           <View className="items-center py-12">
-            <Text className="text-sm text-neutral-500">{t('deepResearch.idle')}</Text>
+            <Text className="text-sm text-muted-foreground">{t('deepResearch.idle')}</Text>
           </View>
         ) : (
           <>
-            <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
+            <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
               <View className="flex-row items-center justify-between">
-                <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                <Text className="text-sm font-semibold text-foreground">
                   {t('deepResearch.status')}
                 </Text>
-                <Text className="text-xs text-neutral-600 dark:text-neutral-400">
+                <Text className="text-xs text-muted-foreground">
                   {t(reportStatusKey(report))}
                 </Text>
               </View>
               {report.iteration !== undefined && report.max_iterations ? (
-                <Text className="mt-1 text-xs text-neutral-500">
+                <Text className="mt-1 text-xs text-muted-foreground">
                   {t('deepResearch.iteration', {
                     cur: report.iteration,
                     max: report.max_iterations,
@@ -259,23 +259,23 @@ export function DeepResearchScreen() {
                 </Text>
               ) : null}
               {report.error ? (
-                <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{report.error}</Text>
+                <Text className="mt-2 text-xs text-danger-text">{report.error}</Text>
               ) : null}
             </View>
 
             {stages.length > 0 ? (
-              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
-                <Text className="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+              <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+                <Text className="mb-2 text-sm font-semibold text-foreground">
                   {t('deepResearch.stages')}
                 </Text>
                 {stages.map((stage, index) => (
                   <View key={`${stage.phase}-${index}`} className="mb-2 flex-row items-start">
-                    <View className="mr-2 mt-1 h-1.5 w-1.5 rounded-full bg-neutral-400" />
+                    <View className="mr-2 mt-1 h-1.5 w-1.5 rounded-full bg-muted-foreground" />
                     <View className="flex-1">
-                      <Text className="text-xs font-medium text-neutral-800 dark:text-neutral-200">
+                      <Text className="text-xs font-medium text-foreground">
                         {stage.phase}
                       </Text>
-                      <Text className="mt-0.5 text-xs text-neutral-500">
+                      <Text className="mt-0.5 text-xs text-muted-foreground">
                         {t(stageStatusKey(stage.status))}
                         {stage.detail ? ` · ${stage.detail}` : ''}
                       </Text>
@@ -286,14 +286,14 @@ export function DeepResearchScreen() {
             ) : null}
 
             {subquestions.length > 0 ? (
-              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
-                <Text className="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+              <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+                <Text className="mb-2 text-sm font-semibold text-foreground">
                   {t('deepResearch.subquestions')}
                 </Text>
                 {subquestions.map((sq, index) => (
                   <Text
                     key={`sq-${index}`}
-                    className="mb-1 text-xs text-neutral-600 dark:text-neutral-400"
+                    className="mb-1 text-xs text-muted-foreground"
                   >
                     {index + 1}. {sq}
                   </Text>
@@ -302,16 +302,16 @@ export function DeepResearchScreen() {
             ) : null}
 
             {evidence.length > 0 ? (
-              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
-                <Text className="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+              <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+                <Text className="mb-2 text-sm font-semibold text-foreground">
                   {t('deepResearch.evidence', { count: evidence.length })}
                 </Text>
                 {evidence.slice(0, EVIDENCE_PREVIEW).map((item, index) => (
                   <View key={`ev-${index}`} className="mb-2">
-                    <Text className="text-xs font-medium text-neutral-800 dark:text-neutral-200">
+                    <Text className="text-xs font-medium text-foreground">
                       {item.question}
                     </Text>
-                    <Text className="mt-0.5 text-xs text-neutral-500">
+                    <Text className="mt-0.5 text-xs text-muted-foreground">
                       {t('deepResearch.evidenceDepth', { depth: item.depth })} ·{' '}
                       {item.content.slice(0, 80)}
                     </Text>
@@ -321,56 +321,56 @@ export function DeepResearchScreen() {
             ) : null}
 
             {report.markdown ? (
-              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
+              <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
                 <View className="mb-2 flex-row items-center justify-between">
-                  <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                  <Text className="text-sm font-semibold text-foreground">
                     {t('deepResearch.reportTitle')}
                   </Text>
-                  <Text className="text-xs text-neutral-500">
+                  <Text className="text-xs text-muted-foreground">
                     {t('deepResearch.sourceCount', { count: sources.length })}
                   </Text>
                 </View>
                 <Text
                   selectable
-                  className="text-xs leading-5 text-neutral-700 dark:text-neutral-300"
+                  className="text-xs leading-5 text-foreground"
                 >
                   {report.markdown}
                 </Text>
               </View>
             ) : report.running ? (
               <View className="items-center py-10">
-                <Text className="text-sm text-neutral-500">{t('deepResearch.generating')}</Text>
+                <Text className="text-sm text-muted-foreground">{t('deepResearch.generating')}</Text>
               </View>
             ) : null}
 
             {sources.length > 0 ? (
-              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
-                <Text className="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+              <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+                <Text className="mb-2 text-sm font-semibold text-foreground">
                   {t('deepResearch.sources')}
                 </Text>
                 {sources.map((src, index) => (
                   <View key={`${src.url}-${index}`} className="mb-3 pb-2">
-                    <Text className="text-xs font-medium text-neutral-800 dark:text-neutral-200">
+                    <Text className="text-xs font-medium text-foreground">
                       {src.title || src.url}
                     </Text>
-                    <Text className="mt-0.5 text-xs text-neutral-500" numberOfLines={1}>
+                    <Text className="mt-0.5 text-xs text-muted-foreground" numberOfLines={1}>
                       {src.url}
                     </Text>
                     <View className="mt-1 flex-row flex-wrap items-center">
-                      <View className="mr-2 rounded-xs bg-neutral-100 px-2 py-0.5 dark:bg-neutral-800">
-                        <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+                      <View className="mr-2 rounded-xs bg-muted px-2 py-0.5">
+                        <Text className="text-xs text-foreground">
                           {t(sourceTierKey(src.tier))}
                         </Text>
                       </View>
-                      <Text className="mr-2 text-xs text-neutral-500">
+                      <Text className="mr-2 text-xs text-muted-foreground">
                         {t('deepResearch.confidence')}: {Math.round((src.confidence ?? 0) * 100)}%
                       </Text>
-                      <Text className="text-xs text-neutral-500">
+                      <Text className="text-xs text-muted-foreground">
                         {src.verified ? t('deepResearch.verified') : t('deepResearch.unverified')}
                       </Text>
                     </View>
                     {src.snippet ? (
-                      <Text className="mt-1 text-xs text-neutral-500" numberOfLines={3}>
+                      <Text className="mt-1 text-xs text-muted-foreground" numberOfLines={3}>
                         {src.snippet}
                       </Text>
                     ) : null}

@@ -42,6 +42,9 @@
  *   R7(blocking)描边只许八角色 `stroke.*`,`tk.border.light` / `tk.border.medium` 旧族零容忍
  *      —— 2026-12-14 全仓一次性收编(543 处 / 246 文件),立判据防回潮。旧族值与角色档不同源
  *      (亮档 0.16 vs 0.18、暗档 0.20 vs 0.22),两套并存即两套观感,故不给豁免口子。
+ *   R8(blocking)className 风格的 Tailwind 屏/组件禁写调色板工具类(bg-gray-100 / border-neutral-200 /
+ *      text-red-600 / bg-white 等)作容器底/描边/状态字色,必须走语义令牌类;带 `/NN` 透明档的
+ *      遮罩浮层(bg-black/40)放行,图片上的白点浮层写 `palette-bg-exempt: <原因>` 豁免。
  *
  * 用法:
  *   node scripts/check-rn-surface-layers.mjs            # 判仓库
@@ -59,7 +62,11 @@ import { selectFace, listFaceFiles, catBatch } from './lib/face-reader.mjs'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(__dirname, '..')
 
-const TOKEN = '(?:tk|tokens|baseTokens|lightTokens|darkTokens|theme|t)'
+/**
+ * 2026-12-16:tone / _tk 是 llm-settings 等文件里 getTokens() 返回值的本地别名(与 tk 同源),
+ * 原先不在识别表里 ⇒ tone.surface.card 这类写法从守门词缝逃逸,一并纳入同一把尺。
+ */
+const TOKEN = '(?:tk|tokens|tone|_tk|baseTokens|lightTokens|darkTokens|theme|t)'
 /**
  * R1 取值面放宽(2026-12-14 实报):原判据要求冒号后**紧跟**令牌(`backgroundColor: tk.surface.light`),
  * 于是三元/条件写法 `backgroundColor: dark ? tk.gray[900] : tk.surface.light` 从词缝里逃逸 ——
@@ -102,6 +109,20 @@ const INPUT_WRONG_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface
 const INPUT_BG_OK_RE = /input-bg-exempt\s*:/
 /** R7 描边旧族:2026-12-14 已零残留,再出现即回潮(值也不同源,不容辩) */
 const LEGACY_STROKE_RE = /\b(?:tk|tokens|tone|theme|baseTokens|lightTokens|darkTokens|t)\.border\.(?:light|medium)\b/
+/**
+ * R8(2026-12-16 立):Tailwind className 风格的屏/组件禁再写调色板类(neutral/gray/red/amber/orange/emerald/white/black …)
+ * 作容器底、描边或状态字色 —— 必须走语义令牌类(bg-muted / bg-card / border-stroke-default /
+ * text-danger-text / text-success-text / text-warning-text / bg-warning/10 …)。
+ * 立因(李总 2026-12-16 实报「各个区域容器背景色跟页底色有冲突且不一致」):16 个 Tailwind 风格屏整文件
+ * 绕过四层契约与 tokens,写 bg-neutral-800 / bg-gray-100 / border-gray-200 / text-red-600 等调色板类,
+ * 与 tokens 语义档不是同源值,亮暗两态对不上,一屏内并存多套底色。
+ * 判据:源码行(剥掉行尾注释,跳过纯注释行)里出现无透明档的调色板 bg-/border-/text- 工具类即红。
+ * 压在图片/视频上的半透明遮罩(bg-black/40、bg-white/15)带 `/NN` 透明档,不是实底容器,放行。
+ * 行内或紧邻上一行写 `palette-bg-exempt: <原因>` 豁免。
+ */
+const PALETTE_UTIL_RE =
+  /(?<![\w-])(?:dark:)?(?:bg|border|text)-(?:neutral|gray|slate|zinc|stone|white|black|orange|amber|red|emerald|green|blue|sky|indigo|violet|purple|pink|rose)(?:-\d{2,3})?(?![\w-])/g
+const PALETTE_EXEMPT_RE = /palette-bg-exempt\s*:/
 
 /** 页面级根容器键 */
 const ROOT_KEY_RE =
@@ -343,6 +364,28 @@ export function judgeSource(src, relPath = '') {
         blocking.push({ line: i + 1, key: '<stroke>', rule: 'R7', detail: '描边取了 border.light/medium 旧族,必须走 stroke.* 八角色' })
       }
     }
+    // R8:className 里的 Tailwind 调色板工具类(无透明档)零容忍。
+    // 文件级豁免:前 40 行头部注释内写 palette-exempt-file: <原因>(媒体浮层整文件适用)。
+    const paletteFileExempt = /palette-exempt-file\b/.test(srcLines.slice(0, 40).join('\n'))
+    for (let i = 0; i < srcLines.length && !paletteFileExempt; i++) {
+      const raw = srcLines[i]
+      const trimmed = raw.trim()
+      if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) continue
+      const slash = raw.indexOf('//')
+      const code = slash >= 0 ? raw.slice(0, slash) : raw
+      if (!/className|\bcn\(|\bclsx\(|['"`][^'"`]*(?:bg-|border-|text-)/.test(code)) continue
+      const windowText = srcLines.slice(Math.max(0, i - 5), i + 1).join('\n')
+      if (PALETTE_EXEMPT_RE.test(windowText)) continue
+      const hits = []
+      for (const m of code.matchAll(PALETTE_UTIL_RE)) {
+        const end = m.index + m[0].length
+        if (code[end] === '/') continue // 带透明档(遮罩/浮层),不是实底容器
+        hits.push(m[0])
+      }
+      if (hits.length > 0) {
+        blocking.push({ line: i + 1, key: '<class>', rule: 'R8', detail: `className 用了调色板类 ${hits.join(',')},必须走语义令牌类` })
+      }
+    }
   }
 
   return { blocking, warn }
@@ -417,6 +460,16 @@ function selfTest() {
     ['<View style={{ borderBottomColor: tokens.border.light }} />', 1, 0],
     ['card: { borderWidth: 1, borderColor: tk.stroke.default },', 0, 0],
     ['card: { borderWidth: 1, borderColor: tk.stroke.strong },', 0, 0],
+    // R8(2026-12-16):className 调色板工具类零容忍;语义类与透明遮罩放行
+    ['<View className="bg-gray-100 px-3 py-2" />', 1, 0],
+    ['<View className="border-neutral-200 rounded-xl" />', 1, 0],
+    ['<Text className="text-red-600 text-xs">x</Text>', 1, 0],
+    ['<View className="bg-muted rounded-xl" />', 0, 0],
+    ['<View className="bg-card border-stroke-default" />', 0, 0],
+    ['<View className="bg-black/40" />', 0, 0],
+    ['<View className="bg-white/15" />', 0, 0],
+    ['// palette-bg-exempt: 轮播指示点白点\n<View className="bg-white" />', 0, 0],
+    ['// border-gray-200 注释里的类名不算用量\n<View className="bg-card" />', 0, 0],
   ]
   let failed = 0
   for (const [src, expectBlock, expectWarn] of cases) {
@@ -506,7 +559,7 @@ function main() {
   }
 
   if (blocking.length === 0) {
-    console.log(`[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色 / R7 描边旧族;${files.length} 个文件)`)
+    console.log(`[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色 / R7 描边旧族 / R8 className 调色板类;${files.length} 个文件)`)
   } else {
     console.log(`[rn-surface-layers] 红:${blocking.length} 处容器底色违反四层契约`)
     for (const item of blocking) console.log(`  ${item.file}:${item.line} [${item.key}] [${item.rule}] ${item.detail}`)
