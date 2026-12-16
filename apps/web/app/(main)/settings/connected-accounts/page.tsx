@@ -126,7 +126,7 @@ export default function ConnectedAccountsPage() {
         unbindingId={unbindMut.isPending ? confirmId : null}
         onRefresh={() => void refetch()}
         onUnbind={(binding) => setConfirmId(binding.id)}
-        onBindOnWeb={onBind}
+        onBind={onBind}
         onBack={() => router.back()}
         platformLabelOf={(platform) =>
           PLATFORMS.find((p) => p.key === platform)?.label ?? platform

@@ -18,7 +18,7 @@ export const UNIFIED_SOURCE_HINT: Record<UnifiedAgentItem['source'], string> = {
   registry: '有版本、有运行账本，能直接对话与停用；内置定义不可删',
   workspace:
     '上架在智能体市场；资料与上下架回它自己的页面，没接调度的先「接进总管调度」才有提示词可改',
-  'subagent-role': '临时顶班的自定义角色，只存在服务进程里',
+  'subagent-role': '自定义角色，长期保存；可就地编辑或删除，删掉不能恢复',
 }
 
 /**

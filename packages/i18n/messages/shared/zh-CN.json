@@ -6230,7 +6230,7 @@
     "viewBrief": "查看履历 ›",
     "openBrief": "查看{name}的履历与最近运行",
     "briefUnavailable": "这只智能体还没有可查的履历",
-    "briefUnavailableHint": "自定义子智能体角色只存在服务进程里，没有定义与运行记录",
+    "briefUnavailableHint": "自定义子智能体角色长期保存，没有定义与运行记录",
     "briefEmpty": "这只智能体还没跑过",
     "briefEmptyHint": "派一次活之后，这里会列出最近 12 次运行的状态与结果",
     "briefLoadFailed": "履历没取回来，检查网络后重试",

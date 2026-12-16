@@ -59,7 +59,7 @@ export function MasterConsoleNav<K extends string>({
               {item.label}
               {item.count ? (
                 <span
-                  className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge tabular-nums ${
+                  className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 pt-px text-size-badge leading-none tabular-nums ${
                     active
                       ? 'bg-master-soft-4 text-master-ink'
                       : 'bg-master-gold-soft text-master-gold'

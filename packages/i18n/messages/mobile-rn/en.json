@@ -2830,14 +2830,14 @@
     "platformGoogle": "Google",
     "unbound": "Not bound",
     "unbind": "Unbind",
-    "bindOnWeb": "Bind account",
+    "bindOnWeb": "How to bind",
     "unbindTitle": "Unbind account",
     "unbindConfirm": "Unbind \"{platform}\"?",
     "unbindFailed": "Failed to unbind",
     "refresh": "Refresh",
     "loadFailed": "Failed to load",
     "retry": "Retry",
-    "webBindHint": "Binding opens the platform authorization page. Come back and refresh when done.",
+    "webBindHint": "To bind a third-party account, sign out and choose that platform on the sign-in screen. Once verified with the same email, it will be linked automatically. To switch accounts, unbind the current one first.",
     "openBrowserFailed": "Unable to open the browser"
   },
   "usage": {
@@ -8833,7 +8833,7 @@
     "capabilitiesUnit": "capabilities",
     "pagesUnit": "pages",
     "allPages": "All pages {n}",
-    "departmentFootnote": "Capability cards and page lists open natively inside the app without leaving for a browser. No page is dropped just because the screen is small.",
+    "departmentFootnote": "Capability cards and page lists open natively inside the app. No page is dropped just because the screen is small.",
     "pageNotAvailable": "This page does not have a native entry in the app yet."
   },
   "resourceEdit": {

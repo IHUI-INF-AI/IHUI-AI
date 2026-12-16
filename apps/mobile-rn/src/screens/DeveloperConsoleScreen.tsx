@@ -14,7 +14,7 @@
  *   · `/api/developer/relay/keys`             中转密钥台账
  *   · `/api/developer/relay/usage?groupBy=model` 用量汇总
  * API 文档是静态端点清单，直接内置（与 Web 同源同文，不打网络）。
- * 手机端保留「查 + 增删 Webhook」两件最常用的事，其余编辑回桌面端。
+ * 手机端提供各分节的查询、Webhook 增删与密钥台账查看，常用操作均在 App 内完成。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRoute, useNavigation } from '@react-navigation/native'
@@ -687,7 +687,9 @@ export function DeveloperConsoleScreen() {
                 </View>
               ))}
             </View>
-            <Text style={caption}>密钥明文只在创建时显示一次；轮换与大额配置请在桌面端完成。</Text>
+            <Text style={caption}>
+              密钥明文只在创建时显示一次，请妥善保管；状态与限额可在此随时查看。
+            </Text>
           </>
         ) : null}
 
@@ -729,9 +731,7 @@ export function DeveloperConsoleScreen() {
                 {sandbox?.apiSubscription?.monthlyTokenLimit ?? '—'}
               </Text>
             </View>
-            <Text style={caption}>
-              沙箱只读展示后端真实状态；改密钥、改 Webhook 请回对应分节，批量配置在桌面端做。
-            </Text>
+            <Text style={caption}>沙箱展示后端真实状态；密钥与 Webhook 可在对应分节直接管理。</Text>
           </>
         ) : null}
 
@@ -776,7 +776,7 @@ export function DeveloperConsoleScreen() {
               ))}
             </View>
             <Text style={caption}>
-              下单与支付在桌面端或官网完成；手机端只做状态查询与方案对比，不在小屏上走支付。
+              订购与支付可在 App 的充值页或会员中心完成；这里提供状态查询与方案对比。
             </Text>
           </>
         ) : null}

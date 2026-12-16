@@ -5,10 +5,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  MasterArtifactsScreen,
-  type MasterArtifactsScreenProps,
-} from '../MasterArtifactsScreen'
+import { MasterArtifactsScreen, type MasterArtifactsScreenProps } from '../MasterArtifactsScreen'
 import type { MasterArtifactView } from '../use-master-artifacts'
 
 const TEXTS: Record<string, string> = {
@@ -22,7 +19,7 @@ const TEXTS: Record<string, string> = {
   'masterArtifacts.noSessionHint': '产物跟着对话产生，开始新对话后这里会自动更新',
   'masterArtifacts.loadFailed': '产物没取回来，检查网络后重试',
   'masterArtifacts.open': '打开',
-  'masterArtifacts.openFailed': '打不开这个产物，去网页版试试',
+  'masterArtifacts.openFailed': '这个产物暂时打不开，请重试或下载后查看。',
   'masterArtifacts.draft': '草稿',
   'masterArtifacts.published': '已发布',
   'masterArtifacts.byAgent': '由 {name} 产出',
@@ -112,7 +109,7 @@ describe('MasterArtifactsScreen', () => {
     renderScreen({ items: [artifact], onOpenArtifact })
 
     fireEvent.click(screen.getByRole('button', { name: '打开 12月第一周运营复盘.md' }))
-    expect(await screen.findByText('打不开这个产物，去网页版试试')).toBeTruthy()
+    expect(await screen.findAllByText('这个产物暂时打不开，请重试或下载后查看。')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

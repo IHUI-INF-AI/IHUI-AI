@@ -6,11 +6,10 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
 import { ServicesScreen as SharedServicesScreen } from '@ihui/rn-app'
-import { openWebWithSso } from '../lib/open-web-sso'
+import { openExternal } from '@ihui/ui-native/open-external'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -19,8 +18,8 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
  * RN 端「专业服务」薄壳 —— 承载 web `/services`。
  *
  * 渲染委托共享屏 `packages/app/src/features/marketing/ServicesScreen.tsx`；
- * 询价按钮跳 web `/enterprise/inquiry`（询价表单要填 8 个字段并提交工单，
- * 在 App 内重建一份只会漂移），由本文件拼站点前缀后交给系统浏览器。
+ * 询价入口在 App 内走原生企业询价表单 `VipEnterprise`（同一份
+ * `POST /api/vip/enterprise/lead`），邮件链接交给系统邮件客户端，不再跳网页。
  */
 export function ServicesScreen() {
   const navigation = useNavigation<NavigationProp>()
@@ -33,7 +32,11 @@ export function ServicesScreen() {
       colorScheme={resolvedTheme}
       onBack={() => navigation.goBack()}
       onOpenHref={(href) => {
-        void openWebWithSso(`${WEB_BASE_URL}${href}`)
+        if (href.startsWith('/enterprise/inquiry')) {
+          navigation.navigate('VipEnterprise')
+          return
+        }
+        if (href.startsWith('mailto:')) void openExternal(href)
       }}
     />
   )

@@ -5,19 +5,17 @@
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { OpenClawScreen as SharedOpenClawScreen } from '@ihui/rn-app'
-import { openWebWithSso } from '../lib/open-web-sso'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 /**
  * OpenClaw 网关原生屏端壳（对齐 web `/models/openclaw`）。
  *
- * 页面无接口依赖；两个出口：
- * - 「一键部署」→ App 内的模型/工作台入口（原生导航）；
- * - 「查看文档」→ 官网文档（系统浏览器，文档不是 App 业务页）。
+ * 页面无接口依赖；两个出口都在 App 内原生导航：
+ * - 「一键部署」→ 模型/工作台入口；
+ * - 「查看文档」→ 原生文档中心 `Docs`（对应模型矩阵文章）。
  */
 export function OpenClawScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
@@ -30,10 +28,7 @@ export function OpenClawScreen() {
       colorScheme={resolvedTheme}
       onBack={() => navigation.goBack()}
       onDeploy={() => navigation.navigate('LlmSettings')}
-      onOpenDocs={() => {
-        // 文档是 web 侧的说明页（不是 App 业务页），交系统浏览器；路由在 web 确有 `/docs/models`
-        void openWebWithSso(`${WEB_BASE_URL}/docs/models`)
-      }}
+      onOpenDocs={() => navigation.navigate('Docs', { slug: 'models' })}
     />
   )
 }

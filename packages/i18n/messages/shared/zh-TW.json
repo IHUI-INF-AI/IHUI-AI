@@ -6230,7 +6230,7 @@
     "viewBrief": "查看履歷 ›",
     "openBrief": "查看{name}的履歷與最近執行",
     "briefUnavailable": "這隻智慧體還沒有可查的履歷",
-    "briefUnavailableHint": "自訂子智慧體角色只存在服務行程裡，沒有定義與執行紀錄",
+    "briefUnavailableHint": "自訂子智慧體角色會長期保存，沒有定義與執行紀錄",
     "briefEmpty": "這隻智慧體還沒跑過",
     "briefEmptyHint": "派一次活之後，這裡會列出最近 12 次執行的狀態與結果",
     "briefLoadFailed": "履歷沒取回來，檢查網路後重試",

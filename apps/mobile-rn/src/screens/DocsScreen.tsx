@@ -206,8 +206,7 @@ export function DocsScreen() {
                 这篇正文还没发布到文档库
               </Text>
               <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-                文档正文与 Web 文档中心同一份库（/api/docs/{openKey}）；本篇在库里没有已发布内容，
-                完整正文请在桌面端文档中心阅读，App 不内嵌网页。
+                本篇在文档库中暂无已发布正文；目录与入口已就绪，待内容同步后可直接在此阅读。
               </Text>
             </View>
           ) : null}

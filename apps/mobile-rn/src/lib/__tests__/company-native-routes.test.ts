@@ -125,8 +125,8 @@ describe('公司能力库原生导航映射', () => {
     //    出路只用原生可达的「回全部页面」：管理台一旦挂 web 地址，
     //    gen-apps-native 的 not.toContain('WEB_BASE_URL') 防退化锁就失效，
     //    管理台会顺着这个口子慢慢漂回浏览器壳。
-    expect(src).toContain('该后台页在手机端没有原生读端点')
-    expect(src).toContain('回全部页面')
+    expect(src).toContain('该后台页缺少独立原生读端点')
+    expect(src).toContain('返回全部页面')
     expect(src).not.toContain('WEB_BASE_URL')
     const deepPages = Object.entries(COMPANY_NATIVE_ROUTES)
       .filter(([, target]) => target.route === 'AdminConsole' && target.params?.route)
@@ -137,22 +137,29 @@ describe('公司能力库原生导航映射', () => {
     expect(deepPages.filter(([, k]) => keys.has(k)).length).toBeGreaterThan(5)
   })
 
-  it('浏览器豁免只剩桌面配置台 6 条（定额，防止再往里塞）', () => {
-    expect(Object.keys(COMPANY_BROWSER_ONLY).sort()).toEqual([
-      // 台账判 excluded（桌面配置台）：App 明确不提供该管理入口。
-      // 2026-12-15 第三批：developer 三页、self-media 两页、enterprise 全部接上原生，
-      // 豁免从 12 条降到 6 条 —— 只剩这几张宽表/批量处置页确实没有手机形态。
+  it('浏览器豁免清零（2026-12-16 后台 29 页全量原生化后不再保留任何浏览器出口）', () => {
+    expect(Object.keys(COMPANY_BROWSER_ONLY)).toEqual([])
+    // 原 6 张「桌面配置台」已接入原生管理台，route 参数逐条指向对应后台页
+    for (const key of [
       'admin/edu/answer/card',
       'admin/edu/answer/online',
       'admin/edu/answer/programming',
       'admin/edu/class/members',
       'admin/edu/teacher/review',
       'admin/security/ip-reputation',
-    ])
+    ]) {
+      expect(companyNativeTargetOf(`/${key}`)).toEqual({
+        route: 'AdminConsole',
+        params: { route: key },
+      })
+    }
   })
 
   it('底部 tab 目标走 Main 嵌套导航；企业服务走独立原生屏', () => {
-    expect(companyNativeTargetOf('/news')).toEqual({ route: 'Main', params: { screen: 'NewsMain' } })
+    expect(companyNativeTargetOf('/news')).toEqual({
+      route: 'Main',
+      params: { screen: 'NewsMain' },
+    })
     // /enterprise 2026-12-15 起有独立原生屏：介绍 + 咨询入口，不再借道 CompanyMain
     expect(companyNativeTargetOf('/enterprise')).toEqual({ route: 'Enterprise' })
     expect(COMPANY_BROWSER_ONLY.enterprise).toBeUndefined()
@@ -163,11 +170,11 @@ describe('公司能力库原生导航映射', () => {
     })
   })
 
-  it('公司能力库每条 href 都有去向：接入本表或进 BROWSER_ONLY', () => {
+  it('公司能力库每条 href 都有原生去向：直接落在 COMPANY_NATIVE_ROUTES', () => {
     const native = new Set(Object.keys(COMPANY_NATIVE_ROUTES))
-    const browser = new Set(Object.keys(COMPANY_BROWSER_ONLY))
-    const orphans = companyHrefs().filter((href) => !native.has(href) && !browser.has(href))
+    const orphans = companyHrefs().filter((href) => !native.has(href))
     expect(orphans).toEqual([])
+    expect(Object.keys(COMPANY_BROWSER_ONLY)).toEqual([])
   })
 
   it('BROWSER_ONLY 每条都写清原因（≥12 字，验过才免）', () => {

@@ -9,11 +9,10 @@ import {
   CompanyDepartmentScreen as SharedCompanyDepartmentScreen,
   companyNativeTargetOf,
 } from '@ihui/rn-app'
-import { openWebWithSso } from '../lib/open-web-sso'
+import { appAlert } from '../components/BottomPops'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -24,9 +23,9 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
  * 渲染委托共享屏 `packages/app/src/features/company/CompanyDepartmentScreen.tsx`；
  * 部门切换用 `setParams` 原地换部门（不叠栈，返回一次即回到公司目录）。
  *
- * 2026-12-15：能力卡与页面 chip 优先进原生屏（`companyNativeTargetOf` 命中即 navigate），
- * 表外（动态详情/无对应子页/坏链）才回落系统浏览器；「在浏览器打开」这类对照入口不受影响：
- * `/company/departments/<id>` 不在映射表里，天然走 openExternal。
+ * 2026-12-15：能力卡与页面 chip 优先进原生屏（`companyNativeTargetOf` 命中即 navigate）。
+ * 2026-12-16 起不再提供「在浏览器打开」对照入口：部门详情本身就是原生屏，能力页面
+ * 218 条 href 全部接原生，表外兜底改为端内提示。
  */
 export function CompanyDepartmentScreen() {
   const navigation = useNavigation<NavigationProp>()
@@ -53,7 +52,7 @@ export function CompanyDepartmentScreen() {
           navigation.navigate({ name: target.route, params: target.params } as never)
           return
         }
-        void openWebWithSso(`${WEB_BASE_URL}${href}`)
+        appAlert(t('common.error'), t('company.pageNotAvailable'))
       }}
     />
   )

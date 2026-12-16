@@ -37,12 +37,14 @@ import {
   eduAttendanceList,
   eduAttendanceRule,
   eduAttendanceRuleRotateQrSecret,
+  eduAttendanceRuleSave,
   eduAttendanceStats,
 } from '@ihui/api-client'
 import { ConsoleTableScreen, type ConsoleColumn, type ConsoleRowView } from '@ihui/rn-app'
 import { getTokens } from '@ihui/rn-app'
+import { AppModal } from '../components/common/AppModal'
 import { createAttendanceActionStyles } from './edu-attendance-action-styles'
-import { shareContent, Tappable } from '@ihui/ui-native'
+import { Button, Input, Switch, Tappable, shareContent } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { File, Paths } from '../platform/fs'
 import { AttendanceStatsPanel } from '../components/AttendanceStatsPanel'
@@ -60,7 +62,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnType } from '@ihui/design-tokens'
 
 // 状态档三枚出口已提到端内单源(屏与统计面板共用,互相 import 会成环)——
 // 三屏(本人/孩子)仍从本文件取,实现只有一份,这里只 re-export。
@@ -86,6 +88,16 @@ interface BatchCheckInResult {
   skipped: number
   missedIds: string[]
 }
+
+interface AttendanceRuleDraft {
+  classId: string
+  lateAfter: string
+  earlyBefore: string
+  absentAfter: string
+  enabled: boolean
+}
+
+const HH_MM_RE = /^([01]\d|2[0-3]):[0-5]\d$/
 
 function EduAttendanceScreen() {
   const dialogMaxHeightStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.stats)
@@ -386,7 +398,60 @@ function EduAttendanceScreen() {
     [t],
   )
 
-  /** 查看该班考勤规则（只读投影，不含密钥原文）+ 就地轮换密钥入口；阈值修改仍回网页端 */
+  /** 查看该班考勤规则并可在端内修改保存（对齐 web AttendanceRulePanel 的 PUT 体） */
+  const [ruleDraft, setRuleDraft] = useState<AttendanceRuleDraft | null>(null)
+  const [ruleSaving, setRuleSaving] = useState(false)
+
+  const saveRule = useCallback(async () => {
+    if (!ruleDraft || ruleSaving) return
+    const fields = ['lateAfter', 'earlyBefore', 'absentAfter'] as const
+    const body: Record<string, unknown> = { classId: ruleDraft.classId, enabled: ruleDraft.enabled }
+    for (const field of fields) {
+      const raw = ruleDraft[field].trim()
+      if (!raw) continue
+      if (!HH_MM_RE.test(raw)) {
+        appAlert(t('eduAttendance.ruleSaveFailed'), t('eduAttendance.ruleFormHint'))
+        return
+      }
+      body[field] = raw
+    }
+    setRuleSaving(true)
+    try {
+      const res = await eduAttendanceRuleSave({ ...body })
+      if (!res.success) throw new Error(res.error || t('eduAttendance.ruleSaveFailed'))
+      setRuleDraft(null)
+      appAlert(t('eduAttendance.ruleTitle'), t('eduAttendance.ruleSaved'))
+    } catch (e) {
+      appAlert(
+        t('eduAttendance.ruleSaveFailed'),
+        e instanceof Error ? e.message : t('eduAttendance.ruleSaveFailed'),
+      )
+    } finally {
+      setRuleSaving(false)
+    }
+  }, [ruleDraft, ruleSaving, t])
+
+  const openRuleForm = useCallback(
+    (
+      classId: string,
+      rule: {
+        lateAfter: string | null
+        earlyBefore: string | null
+        absentAfter: string | null
+        enabled: boolean
+      } | null,
+    ) => {
+      setRuleDraft({
+        classId,
+        lateAfter: rule?.lateAfter ?? '',
+        earlyBefore: rule?.earlyBefore ?? '',
+        absentAfter: rule?.absentAfter ?? '',
+        enabled: rule?.enabled ?? true,
+      })
+    },
+    [],
+  )
+
   const loadRuleFor = useCallback(
     async (classId: string) => {
       try {
@@ -408,7 +473,7 @@ function EduAttendanceScreen() {
         }
         const rule = res.data?.rule
         if (!rule) {
-          appAlert(t('eduAttendance.ruleTitle'), t('eduAttendance.ruleMissing'))
+          openRuleForm(classId, null)
           return
         }
         const body = [
@@ -422,7 +487,7 @@ function EduAttendanceScreen() {
           t('eduAttendance.ruleEditHint'),
         ].join('\n')
         appAlert(t('eduAttendance.ruleTitle'), body, [
-          { text: t('common.confirm'), style: 'cancel' },
+          { text: t('common.cancel'), style: 'cancel' },
           {
             text: t('eduAttendance.rotateQr'),
             onPress: () =>
@@ -430,6 +495,10 @@ function EduAttendanceScreen() {
                 { text: t('common.cancel'), style: 'cancel' },
                 { text: t('common.confirm'), onPress: () => void runRotate(classId) },
               ]),
+          },
+          {
+            text: t('eduAttendance.ruleSave'),
+            onPress: () => openRuleForm(classId, rule),
           },
         ])
       } catch (e) {
@@ -439,7 +508,7 @@ function EduAttendanceScreen() {
         )
       }
     },
-    [runRotate, t],
+    [openRuleForm, runRotate, t],
   )
 
   const openRule = useCallback(() => {
@@ -499,7 +568,7 @@ function EduAttendanceScreen() {
       >
         <Text style={action.secondaryBtnText}>{t('eduAttendance.exportCsv')}</Text>
       </Tappable>
-      {/* 考勤规则:web AttendanceRulePanel 的同一条读投影 + 轮换扫码密钥(阈值修改仍回网页端) */}
+      {/* 考勤规则:web AttendanceRulePanel 的同一条读投影、端内编辑保存与轮换扫码密钥 */}
       <Tappable
         onPress={openRule}
         pressedStyle={action.pressed}
@@ -536,6 +605,73 @@ function EduAttendanceScreen() {
         onRefresh={() => void load()}
         onRowPress={onRowPress}
       />
+      <AppModal
+        sameWindow
+        visible={ruleDraft !== null}
+        variant="fade"
+        onRequestClose={() => {
+          if (!ruleSaving) setRuleDraft(null)
+        }}
+      >
+        <View style={styles.modalBackdrop}>
+          {ruleDraft ? (
+            <View
+              style={[
+                styles.modalCard,
+                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              ]}
+            >
+              <Text style={[styles.modalTitle, { color: tk.text.primary }]}>
+                {t('eduAttendance.ruleTitle')} · {ruleDraft.classId}
+              </Text>
+              {(
+                [
+                  ['lateAfter', 'eduAttendance.ruleLateAfter'],
+                  ['earlyBefore', 'eduAttendance.ruleEarlyBefore'],
+                  ['absentAfter', 'eduAttendance.ruleAbsentAfter'],
+                ] as const
+              ).map(([field, labelKey]) => (
+                <View key={field} style={styles.field}>
+                  <Text style={[styles.fieldLabel, { color: tk.text.secondary }]}>
+                    {t(labelKey)}
+                  </Text>
+                  <Input
+                    value={ruleDraft[field]}
+                    onChangeText={(v) =>
+                      setRuleDraft((cur) => (cur ? { ...cur, [field]: v } : cur))
+                    }
+                    placeholder="HH:MM"
+                    accessibilityLabel={t(labelKey)}
+                    autoCapitalize="none"
+                  />
+                </View>
+              ))}
+              <View style={styles.switchRow}>
+                <Text style={[styles.fieldLabel, { color: tk.text.primary }]}>
+                  {t('eduAttendance.ruleEnabledLabel')}
+                </Text>
+                <Switch
+                  checked={ruleDraft.enabled}
+                  onCheckedChange={(v) =>
+                    setRuleDraft((cur) => (cur ? { ...cur, enabled: v } : cur))
+                  }
+                />
+              </View>
+              <Text style={[styles.modalHint, { color: tk.text.tertiary }]}>
+                {t('eduAttendance.ruleFormHint')}
+              </Text>
+              <View style={styles.modalActions}>
+                <Button variant="outline" onPress={() => setRuleDraft(null)} disabled={ruleSaving}>
+                  {t('common.cancel')}
+                </Button>
+                <Button onPress={() => void saveRule()} disabled={ruleSaving}>
+                  {ruleSaving ? t('common.loading') : t('eduAttendance.ruleSave')}
+                </Button>
+              </View>
+            </View>
+          ) : null}
+        </View>
+      </AppModal>
     </View>
   )
 }
@@ -547,6 +683,32 @@ function EduAttendanceScreen() {
  */
 const styles = StyleSheet.create({
   statsArea: { flexGrow: 0, maxHeight: undefined },
+  modalBackdrop: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    flex: 1,
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 12,
+    maxWidth: 420,
+    padding: 20,
+    width: '100%',
+  },
+  modalTitle: { ...rnType.title },
+  field: { gap: 6 },
+  fieldLabel: { ...rnType.bodySm },
+  switchRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
+  },
+  modalHint: { ...rnType.label },
+  modalActions: { flexDirection: 'row', gap: 12, justifyContent: 'flex-end', paddingTop: 4 },
 })
 
 export default EduAttendanceScreen

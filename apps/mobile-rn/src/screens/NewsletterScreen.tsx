@@ -10,11 +10,9 @@ import {
   NewsletterScreen as SharedNewsletterScreen,
   type NewsletterSubscribeInput,
 } from '@ihui/rn-app'
-import { openWebWithSso } from '../lib/open-web-sso'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -55,9 +53,6 @@ export function NewsletterScreen() {
       colorScheme={resolvedTheme}
       onBack={() => navigation.goBack()}
       onSubmit={submit}
-      onOpenArticle={(slug) => {
-        void openWebWithSso(`${WEB_BASE_URL}/blog/${slug}`)
-      }}
       onOpenPrivacy={() => {
         // 隐私协议在 App 内已有原生承载（web /agreement/[type] ↔ RN AgreementByType），
         // 旧写法把用户甩去浏览器看同一份协议，等于白丢一条原生链。

@@ -197,7 +197,9 @@ export function ForgeScreen() {
           </View>
         ) : null}
 
-        <Text style={caption}>发起新锻造、改模板与切分支请在桌面端完成。</Text>
+        <Text style={caption}>
+          当前可在 App 内查看运行列表与阶段明细；发起新锻造或调整模板可直接交给 AI 助手执行。
+        </Text>
       </ScrollView>
     </PageShell>
   )

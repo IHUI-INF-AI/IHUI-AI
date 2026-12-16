@@ -18,13 +18,11 @@ import {
 } from '@ihui/design-tokens'
 import { PageShell } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
-import { openWebWithSso } from '../lib/open-web-sso'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { navigateTabBar } from '../navigation/tab-utils'
 import { tokens as tk } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 /**
@@ -40,8 +38,9 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
  *     时整屏不参与合成（白屏/黑屏两态都出现过）。
  *
  * 现在的形态：部门目录取自 `@ihui/shared/constants` 的 `COMPANY_DEPARTMENT_META`
- * —— 与 Web 公司大厅同一份数据源，改名不会一端漏改；详情与页面清单在系统浏览器打开，
- * 不把整站搬进 App。整个页面只用 tokens 上色，暗色下与其余四 tab 同档。
+ * —— 与 Web 公司大厅同一份数据源，改名不会一端漏改；部门详情、能力页面全部在 App
+ * 原生屏打开（2026-12-16 起不再提供网页整页兜底入口）。整个页面只用
+ * tokens 上色，暗色下与其余四 tab 同档。
  */
 export function CompanyMainScreen(): React.JSX.Element {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
@@ -57,16 +56,6 @@ export function CompanyMainScreen(): React.JSX.Element {
     },
     [navigation],
   )
-
-  /** 详情只在浏览器里看：公司页的 991 条路由目录是桌面信息架构，搬进手机没有收益。
-   *  外链走 `openExternal`（R18 唯一出口）：返回 boolean、从不抛；失败提示由
-   *  `BottomPops` 挂的全局处理器统一弹 `common.cannotOpenLink`。 */
-  const openCompanyPortal = useCallback(() => {
-    // 2026-12-13:落到 (float) 路由组的嵌入版 —— 只要公司内容,不套站点壳(MainShell 的
-    // 侧栏/顶栏/移动底栏套进系统浏览器就是桌面信息架构,和手机端看到的是两份版式)。
-    // `/company` 仍留给官网自己的公司大厅入口,两处共用同一个 CompanyOverview 组件。
-    void openWebWithSso(`${WEB_BASE_URL}/company-float`)
-  }, [])
 
   return (
     <View style={[styles.root, { backgroundColor: tk.surface.bg }]}>
@@ -152,20 +141,9 @@ export function CompanyMainScreen(): React.JSX.Element {
             <Text style={[styles.ctaText, { color: tk.text.primary }]}>全公司能力库</Text>
           </Tappable>
 
-          <Tappable
-            onPress={openCompanyPortal}
-            accessibilityRole="button"
-            accessibilityLabel="在浏览器打开完整公司页"
-            style={[styles.cta, { backgroundColor: tk.brand.cta }]}
-          >
-            <Text style={[styles.ctaText, { color: tk.brand.ctaForeground }]}>
-              在浏览器打开完整公司页
-            </Text>
-          </Tappable>
-
           <Text style={[styles.footnote, { color: tk.text.tertiary }]}>
             部门名、能力与页面清单和官网同一份数据源（@ihui/shared/data/company）。点部门进原生详情页；
-            能力下的页面在系统浏览器打开。
+            能力下的页面全部在 App 内原生打开。
           </Text>
         </ScrollView>
       </PageShell>

@@ -6,18 +6,13 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
 
-import {
-  ECOSYSTEM_HUB_HREF,
-  ECOSYSTEM_MARKETS,
-  type EcosystemMarketKey,
-} from '@ihui/shared/data/ecosystem'
+import { ECOSYSTEM_MARKETS, type EcosystemMarketKey } from '@ihui/shared/data/ecosystem'
 import { ExpertPackDetailScreen as SharedExpertPackDetailScreen } from '@ihui/rn-app'
-import { openWebWithSso } from '../lib/open-web-sso'
+import { appAlert } from '../components/BottomPops'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { useEcosystemCounts } from '../hooks/useEcosystemCounts'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -59,7 +54,7 @@ export function ExpertPackDetailScreen() {
           break
       }
     }
-    void openWebWithSso(`${WEB_BASE_URL}${market.webHref}`)
+    appAlert(t('common.error'), t('company.pageNotAvailable'))
   }
 
   return (
@@ -71,9 +66,7 @@ export function ExpertPackDetailScreen() {
       counts={counts}
       onOpenMarket={openMarket}
       onOpenPackList={() => navigation.navigate('ExpertPacks')}
-      onOpenHub={() => {
-        void openWebWithSso(`${WEB_BASE_URL}${ECOSYSTEM_HUB_HREF}`)
-      }}
+      onOpenHub={() => navigation.navigate('EcosystemHub')}
     />
   )
 }

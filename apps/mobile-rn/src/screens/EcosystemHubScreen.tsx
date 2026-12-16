@@ -27,7 +27,7 @@ interface HubEntry {
   key: string
   title: string
   desc: string
-  route: 'AiSkill' | 'McpStore' | 'Connectors' | 'AgentMarket'
+  route: 'AiSkill' | 'McpStore' | 'Connectors' | 'AgentMarket' | 'ExpertPacks'
 }
 
 const ENTRIES: readonly HubEntry[] = [
@@ -40,6 +40,7 @@ const ENTRIES: readonly HubEntry[] = [
   },
   { key: 'connectors', title: '连接器', desc: '第三方服务授权接入', route: 'Connectors' },
   { key: 'agents', title: '智能体市场', desc: '可直接使用的现成智能体', route: 'AgentMarket' },
+  { key: 'expertPacks', title: '专家包', desc: '按角色打包的专家能力合集', route: 'ExpertPacks' },
 ]
 
 export function EcosystemHubScreen() {
@@ -99,7 +100,7 @@ export function EcosystemHubScreen() {
         refreshControl={<Refreshable refreshing={loading} onRefresh={() => void load()} />}
       >
         <Text style={{ color: tk.text.secondary, fontSize: rnType.bodySm.size }}>
-          把并列的多个能力市场收成一个入口：技能、MCP、连接器、智能体，点进去就是原生列表。
+          把并列的多个能力市场收成一个入口：技能、MCP、连接器、智能体、专家包，点进去就是原生列表。
         </Text>
         {ENTRIES.map((entry) => (
           <Tappable
@@ -129,9 +130,6 @@ export function EcosystemHubScreen() {
             </Text>
           </Tappable>
         ))}
-        <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-          专家包目录与详情目前只在桌面端提供（内容件多、需要横向对照）。
-        </Text>
       </ScrollView>
     </PageShell>
   )
