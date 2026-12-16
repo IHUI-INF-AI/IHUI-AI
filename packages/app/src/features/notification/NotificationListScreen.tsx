@@ -22,6 +22,7 @@ import type {
   NotificationType,
 } from '../../types'
 import { PageShell } from '../../components/PageShell'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { cardSurfaceRaised, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /**
@@ -165,26 +166,16 @@ export function NotificationListScreen({
     >
       {/* D195 分区开关:隐藏必须可撤销,所以「返回动态 / 已归档」常驻在同一屏面上。 */}
       {onPartitionChange ? (
-        <View style={styles.segment}>
-          <Tappable
-            accessibilityRole="button"
-            style={[styles.segmentItem, !isArchivedView && styles.segmentActive]}
-            onPress={() => onPartitionChange('active')}
-          >
-            <Text style={[styles.segmentText, !isArchivedView && styles.segmentTextActive]}>
-              {t('notificationList.viewActive')}
-            </Text>
-          </Tappable>
-          <Tappable
-            accessibilityRole="button"
-            style={[styles.segmentItem, isArchivedView && styles.segmentActive]}
-            onPress={() => onPartitionChange('archived')}
-          >
-            <Text style={[styles.segmentText, isArchivedView && styles.segmentTextActive]}>
-              {t('notificationList.archived')}
-            </Text>
-          </Tappable>
-        </View>
+        <SegmentedTabs
+          items={[
+            { id: 'active', label: t('notificationList.viewActive') },
+            { id: 'archived', label: t('notificationList.archived') },
+          ]}
+          value={partition}
+          onChange={(id) => onPartitionChange(id as 'active' | 'archived')}
+          colorScheme={colorScheme}
+          style={styles.partitionTabs}
+        />
       ) : null}
 
       {tabs && tabs.length > 0 ? (
@@ -299,33 +290,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
       width: '100%',
     },
-    segment: {
-      ...cardSurfaceRaised(tk),
-      flexDirection: 'row',
-      alignSelf: 'flex-start',
-      gap: rnSpacing['2xs'],
-      marginBottom: rnSpacing.sm,
-      // 同理:分段器是胶囊,横向内边距掉了胶囊会贴字
-      paddingVertical: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing['2xs'],
-    },
-    segmentItem: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.popover,
-    },
-    segmentActive: {
-      backgroundColor: tk.surface.card,
-    },
-    segmentText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.secondary,
-    },
-    segmentTextActive: {
-      color: tk.text.primary,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
+    partitionTabs: { marginBottom: rnSpacing.sm },
     chipRow: {
       ...cardSurfaceRaised(tk),
       flexDirection: 'row',

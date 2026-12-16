@@ -17,7 +17,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { cardSurfaceRaised, Tappable } from '@ihui/ui-native'
+import { cardSurfaceRaised, ProgressBar, Tappable } from '@ihui/ui-native'
 import { MoreLink } from '../../components/MoreLink'
 /** 学习进度行(与 GET /api/study/progress/all 的字段一一对应) */
 export interface HomeDashboardProgressItem {
@@ -50,8 +50,6 @@ export interface HomeDashboardScreenProps {
   /** 模块网格(端侧注入) */
   modules?: React.ReactNode
 }
-
-const PROGRESS_BAR_HEIGHT = 6
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -126,18 +124,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    barTrack: {
-      marginTop: rnSpacing.sm,
-      height: PROGRESS_BAR_HEIGHT,
-      borderRadius: rnRadiusFor.tiny,
-      backgroundColor: tk.surface.muted,
-      overflow: 'hidden',
-    },
-    barFill: {
-      height: PROGRESS_BAR_HEIGHT,
-      borderRadius: rnRadiusFor.tiny,
-      backgroundColor: tk.brand.DEFAULT,
-    },
+    barTrack: { marginTop: rnSpacing.sm },
     rowMeta: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.caption.size,
@@ -236,9 +223,7 @@ export function HomeDashboardScreen({
                   <Text style={styles.rowTitle} numberOfLines={1}>
                     {item.courseTitle || item.courseId}
                   </Text>
-                  <View style={styles.barTrack}>
-                    <View style={[styles.barFill, { width: `${pct}%` }]} />
-                  </View>
+                  <ProgressBar value={pct} fillColor={tk.brand.DEFAULT} style={styles.barTrack} />
                   <Text style={styles.rowMeta}>
                     {t('home.progressLessons', {
                       completed: item.completedLessons,

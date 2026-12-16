@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
-import { cardSurface, buttonForeground, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, buttonForeground, Button, ProgressBar, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -332,17 +332,7 @@ export default function SecurityCenterScreen() {
                   {t(LEVEL_LABEL_KEY[score.level])}
                 </Text>
               </View>
-              <View style={styles.track}>
-                <View
-                  style={[
-                    styles.trackFill,
-                    {
-                      width: `${Math.max(0, Math.min(100, score.score))}%`,
-                      backgroundColor: toneOfScore,
-                    },
-                  ]}
-                />
-              </View>
+              <ProgressBar value={score.score} fillColor={toneOfScore} style={styles.scoreBar} />
             </>
           ) : (
             <Text style={styles.muted}>{t('securityCenter.loadFailed')}</Text>
@@ -571,14 +561,7 @@ function makeStyles() {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    track: {
-      height: 6,
-      borderRadius: rnRadiusFor.tiny,
-      backgroundColor: tokens.surface.muted,
-      overflow: 'hidden',
-      marginTop: rnSpacing['xs-loose'],
-    },
-    trackFill: { height: '100%', borderRadius: rnRadiusFor.tiny },
+    scoreBar: { marginTop: rnSpacing['xs-loose'] },
     statusOn: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

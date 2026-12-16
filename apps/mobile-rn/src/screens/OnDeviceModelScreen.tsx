@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurfaceRaised, Button, Tappable } from '@ihui/ui-native'
+import { cardSurfaceRaised, Button, ProgressBar, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { rnSpacingFor, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
@@ -169,9 +169,12 @@ export default function OnDeviceModelScreen() {
         {busy && progress > 0 ? (
           <View style={styles.card}>
             <Text style={styles.label}>下载进度</Text>
-            <View style={styles.progressTrack}>
-              <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` }]} />
-            </View>
+            <ProgressBar
+              value={Math.round(progress * 100)}
+              height={8}
+              radius={rnRadiusFor.card}
+              fillColor={tokens.brandAccent.deep}
+            />
             <Text style={styles.meta}>
               {mb(progressBytes)} / 约 1056 MB（{Math.round(progress * 100)}%）
             </Text>
@@ -255,18 +258,6 @@ const styles = StyleSheet.create({
   value: { ...rnType.body, color: tokens.text.primary, flexShrink: 1, textAlign: 'right' },
   warn: { ...rnType.caption, color: tokens.danger.deepText, marginTop: rnSpacing.xs },
   message: { ...rnType.body, color: tokens.brandAccent.deep },
-  progressTrack: {
-    height: 8,
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.surface.muted,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: 8,
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.brandAccent.deep,
-  },
-
   secondaryText: { ...rnType.body, color: tokens.text.primary },
   deleteBtn: { minHeight: rnControlHeight.medium, alignItems: 'center', justifyContent: 'center' },
   deleteText: { ...rnType.body, color: tokens.danger.deepText },

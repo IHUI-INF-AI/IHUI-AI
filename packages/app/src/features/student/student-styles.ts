@@ -212,17 +212,6 @@ export function createStudentStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     // —— 进度条 ——
-    progressTrack: {
-      height: 6,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      overflow: 'hidden',
-    },
-    progressFill: {
-      height: '100%',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brandAccent.deep,
-    },
     // —— 操作按钮 ——
     iconBtn: { padding: rnSpacing['xs-loose'], borderRadius: rnRadiusFor.control },
     dangerText: {

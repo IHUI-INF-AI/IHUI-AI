@@ -17,19 +17,12 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, Loading, ProgressBar, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BarChart3 } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { CategoryMenu } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
@@ -188,14 +181,11 @@ export default function PublishAnalyticsScreen() {
                 trend.map((item) => (
                   <View key={item.date} style={styles.barRow}>
                     <Text style={styles.barLabel}>{fmtDate(item.date)}</Text>
-                    <View style={styles.track}>
-                      <View
-                        style={[
-                          styles.fill,
-                          { width: `${Math.round((item.count / maxTrend) * 100)}%` },
-                        ]}
-                      />
-                    </View>
+                    <ProgressBar
+                      value={maxTrend > 0 ? (item.count / maxTrend) * 100 : 0}
+                      fillColor={tokens.brand.DEFAULT}
+                      style={styles.track}
+                    />
                     <Text style={styles.barValue}>{item.count}</Text>
                   </View>
                 ))
@@ -212,14 +202,11 @@ export default function PublishAnalyticsScreen() {
                     <Text style={styles.barLabel} numberOfLines={1}>
                       {item.platform}
                     </Text>
-                    <View style={styles.track}>
-                      <View
-                        style={[
-                          styles.fill,
-                          { width: `${Math.round((item.count / maxPlatform) * 100)}%` },
-                        ]}
-                      />
-                    </View>
+                    <ProgressBar
+                      value={maxPlatform > 0 ? (item.count / maxPlatform) * 100 : 0}
+                      fillColor={tokens.brand.DEFAULT}
+                      style={styles.track}
+                    />
                     <Text style={styles.barValue}>{item.count}</Text>
                   </View>
                 ))
@@ -334,19 +321,7 @@ function makeStyles() {
     },
     barRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     barLabel: { width: 64, fontSize: rnType.caption.size, color: tokens.text.secondary },
-    track: {
-      flex: 1,
-      height: 6,
-      borderRadius: rnRadiusFor.tiny,
-      backgroundColor: tokens.surface.muted,
-      overflow: 'hidden',
-    },
-    fill: {
-      height: 6,
-      borderRadius: rnRadiusFor.tiny,
-      backgroundColor: tokens.brand.DEFAULT,
-      color: tokens.brand.foreground,
-    },
+    track: { flex: 1 },
     barValue: {
       width: 32,
       textAlign: 'right',

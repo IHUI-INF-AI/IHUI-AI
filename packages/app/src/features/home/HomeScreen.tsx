@@ -37,10 +37,11 @@ import {
   badgeTextStyle,
   cardSurface,
   Button,
+  ProgressBar,
   Tappable,
   Refreshable,
   FadeSlideIn,
-  PressScale
+  PressScale,
 } from '@ihui/ui-native'
 export type { HomeRecommendItem, HomeLiveItem, HomeProgressItem, HomeMenuItem, HomeScreenProps }
 
@@ -171,7 +172,9 @@ export function HomeScreen({
       {error && nothingToShow ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <Button variant="destructive" size="mini"
+          <Button
+            variant="destructive"
+            size="mini"
             className="h-auto px-0"
             onPress={onRefresh}
             style={styles.errorRetry}
@@ -207,14 +210,12 @@ export function HomeScreen({
                   <Text style={styles.cardTitle} numberOfLines={1}>
                     {firstProgress.courseTitle || firstProgress.courseId}
                   </Text>
-                  <View style={styles.progressBar}>
-                    <View
-                      style={[
-                        styles.progressFill,
-                        { width: `${Math.round((firstProgress.progress ?? 0) * 100)}%` },
-                      ]}
-                    />
-                  </View>
+                  <ProgressBar
+                    value={Math.round((firstProgress.progress ?? 0) * 100)}
+                    height={HOME_PROGRESS_BAR_HEIGHT_PX}
+                    fillColor={tk.success.DEFAULT}
+                    style={styles.progressSpacing}
+                  />
                   <Text style={styles.metaText}>
                     {t('home.progressLessons', {
                       completed: firstProgress.completedLessons,
@@ -485,14 +486,9 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.success.deepText,
     },
-    progressBar: {
+    progressSpacing: {
       marginTop: rnSpacing['sm-loose'],
-      height: HOME_PROGRESS_BAR_HEIGHT_PX,
-      borderRadius: rnRadiusFor.tiny,
-      backgroundColor: tk.surface.muted,
-      overflow: 'hidden',
     },
-    progressFill: { height: HOME_PROGRESS_BAR_HEIGHT_PX, backgroundColor: tk.success.DEFAULT },
     menuGrid: { flexDirection: 'row', flexWrap: 'wrap' },
     menuCell: {
       width: '33.333%',

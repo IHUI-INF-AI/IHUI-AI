@@ -21,7 +21,7 @@ import {
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 
-import { AppImage, Button, Loading, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Loading, ProgressBar, Tappable } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 /** AIGC 发布作品共享屏 — 表单型 props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType }
@@ -179,12 +179,15 @@ export function AigcPublishScreen({
               )}
             </Button>
             {uploading && typeof uploadProgress === 'number' ? (
-              <View style={styles.progressTrack} testID="aigc-upload-progress">
-                <View
-                  style={[styles.progressFill, { width: `${clampProgress(uploadProgress)}%` }]}
-                  testID="aigc-upload-progress-fill"
-                />
-              </View>
+              <ProgressBar
+                testID="aigc-upload-progress"
+                fillTestID="aigc-upload-progress-fill"
+                value={clampProgress(uploadProgress)}
+                height={4}
+                radius={rnRadius.md}
+                fillColor={tk.success.DEFAULT}
+                style={styles.uploadProgress}
+              />
             ) : null}
             <View style={styles.fileGrid}>
               {files.map((f) => (
@@ -384,20 +387,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    progressTrack: {
-      height: 4,
-      marginTop: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      overflow: 'hidden',
-    },
-    progressFill: {
-      height: '100%',
-      borderRadius: rnRadius.md,
-      // 进度条按 HomeScreen/PlanList 既有写法走语义色:brand.DEFAULT 只保留墨色/文字色两义,
-      // 不作大色块底(§4),否则深色档案下是一整条纯白(实测 17.4:1 刺眼)。
-      backgroundColor: tk.success.DEFAULT,
-    },
+    uploadProgress: { marginTop: rnSpacing['sm-loose'] },
     fileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['sm-loose'] },
     fileItem: {
       width: 76,

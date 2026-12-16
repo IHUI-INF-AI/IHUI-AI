@@ -29,7 +29,7 @@ import { useState } from 'react'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, Pressable, View } from 'react-native'
 import { AppModal } from './common/AppModal'
-import { badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Button, ProgressBar, Tappable } from '@ihui/ui-native'
 import { appAlert } from './BottomPops'
 import { formatTokenValue } from '@ihui/shared/utils'
 import { getRoleLabel } from '@ihui/shared/utils'
@@ -271,9 +271,12 @@ function UserInfoCardNew({
               {growthValue}/{growthMax}
             </Text>
           </View>
-          <View style={newStyles.growthBarBg}>
-            <View style={[newStyles.growthBarFill, { width: `${growthPercent}%` }]} />
-          </View>
+          <ProgressBar
+            value={growthPercent}
+            height={USER_INFO_CARD_GROWTH_BAR_HEIGHT_PX}
+            radius={rnRadiusFor.tiny}
+            fillColor={tokens.brandAccent.deep}
+          />
         </Tappable>
       ) : null}
 
@@ -594,17 +597,6 @@ const newStyles = StyleSheet.create({
     fontSize: USER_INFO_CARD_SMALL_FONT_PX,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brandAccent.deep,
-  },
-  growthBarBg: {
-    height: USER_INFO_CARD_GROWTH_BAR_HEIGHT_PX,
-    backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadiusFor.tiny,
-    overflow: 'hidden',
-  },
-  growthBarFill: {
-    height: USER_INFO_CARD_GROWTH_BAR_HEIGHT_PX,
-    backgroundColor: tokens.brandAccent.deep,
-    borderRadius: rnRadiusFor.tiny,
   },
   // 邀请码
   inviteRow: {

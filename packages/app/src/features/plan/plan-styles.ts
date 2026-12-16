@@ -147,14 +147,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
     },
     progressRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    progressTrack: {
-      flex: 1,
-      height: 8,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      overflow: 'hidden',
-    },
-    progressFill: { height: '100%', borderRadius: rnRadius.md, backgroundColor: EMERALD.dot },
+    progressTrack: { flex: 1 },
     progressPct: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

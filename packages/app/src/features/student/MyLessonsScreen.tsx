@@ -19,8 +19,8 @@ import { createStudentStyles, STUDENT_PALETTE, type StudentTone } from './studen
 import { ListPager } from './ListPager'
 import { PageShell } from '../../components/PageShell'
 
-import { AppImage, Button, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { AppImage, Button, ProgressBar, Tappable } from '@ihui/ui-native'
+import { ICON_SIZES, rnRadius } from '@ihui/design-tokens'
 export interface MyLessonItem {
   id: string
   lessonId: string
@@ -149,9 +149,11 @@ export function MyLessonsScreen({
                     <Text style={styles.rowSub}>
                       {t('myLessonsPage.progressLabel', { value: progress })}
                     </Text>
-                    <View style={styles.progressTrack}>
-                      <View style={[styles.progressFill, { width: `${progress}%` }]} />
-                    </View>
+                    <ProgressBar
+                      value={progress}
+                      radius={rnRadius.md}
+                      fillColor={tk.brandAccent.deep}
+                    />
                     <View style={[styles.badge, { backgroundColor: tone.bg }]}>
                       <Text style={[styles.badgeText, { color: tone.fg }]}>
                         {t(lessonToneLabelKey(item.status))}

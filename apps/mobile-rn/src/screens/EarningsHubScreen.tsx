@@ -16,7 +16,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { ProgressBar, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -259,17 +259,14 @@ export function EarningsHubScreen() {
                     <Text style={[styles.rowLabel, { color: tk.text.secondary }]}>
                       {STAGE_LABELS[item.stage] ?? item.stage}
                     </Text>
-                    <View style={[styles.funnelTrack, { backgroundColor: tk.surface.muted }]}>
-                      <View
-                        style={[
-                          styles.funnelFill,
-                          {
-                            backgroundColor: tk.brand.DEFAULT,
-                            width: `${Math.max(4, Math.round((item.count / maxFunnel) * 100))}%`,
-                          },
-                        ]}
-                      />
-                    </View>
+                    <ProgressBar
+                      value={maxFunnel > 0 ? (item.count / maxFunnel) * 100 : 0}
+                      minVisible={4}
+                      height={8}
+                      radius={rnRadiusFor.tiny}
+                      fillColor={tk.brand.DEFAULT}
+                      style={styles.funnelTrack}
+                    />
                     <Text style={[styles.funnelCount, { color: tk.text.primary }]}>
                       {item.count}
                     </Text>
@@ -329,8 +326,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   funnelRow: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.sm },
-  funnelTrack: { borderRadius: rnRadiusFor.tiny, flex: 1, height: 8, overflow: 'hidden' },
-  funnelFill: { borderRadius: rnRadiusFor.tiny, height: '100%' },
+  funnelTrack: { flex: 1 },
   funnelCount: {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,

@@ -36,7 +36,7 @@ import {
 import Video, { type VideoRef, type OnProgressData, type OnLoadData } from 'react-native-video'
 import { useI18n } from '../i18n'
 import type { VideoPlayerMinimalProps } from '@ihui/types'
-import { rnRadiusFor } from '@ihui/design-tokens'
+import { rnRadius, rnRadiusFor } from '@ihui/design-tokens'
 import {
   VP_CONTROL_BUTTON_HIT_SLOP_PX,
   VP_CONTROL_GAP_PX,
@@ -48,7 +48,7 @@ import {
   VP_TRACK_HEIGHT_PX,
 } from '@ihui/shared/ui/video-player-spec'
 
-import { Loading } from '@ihui/ui-native'
+import { Loading, ProgressBar } from '@ihui/ui-native'
 const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5, 2] as const
 
 // 共享类型 VideoPlayerMinimalProps 已下沉到 @ihui/types,
@@ -347,15 +347,13 @@ export function VideoPlayer({
           style={{ marginTop: VP_CONTROL_GAP_PX, height: VP_PROGRESS_ROW_HEIGHT_PX }}
           testID="video-progress"
         >
-          <View
-            className="overflow-hidden rounded-lg bg-white/20"
-            style={{ height: VP_TRACK_HEIGHT_PX }}
-          >
-            <View
-              className="bg-success"
-              style={{ height: VP_TRACK_HEIGHT_PX, width: `${Math.round(progressRatio * 100)}%` }}
-            />
-          </View>
+          <ProgressBar
+            value={Math.round(progressRatio * 100)}
+            height={VP_TRACK_HEIGHT_PX}
+            radius={rnRadius.lg}
+            trackColor="rgba(255,255,255,0.2)"
+            fillColor={tokens.success.DEFAULT}
+          />
         </Pressable>
       </View>
     </View>

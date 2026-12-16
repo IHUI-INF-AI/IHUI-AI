@@ -5,20 +5,13 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { BarChart3, Gauge, Zap } from 'lucide-react-native'
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { cardSurface } from '@ihui/ui-native'
+import { cardSurface, ProgressBar } from '@ihui/ui-native'
 
 /**
  * UsageScreen — 跨端共享「Token 用量统计屏」(门 39 六屏共享化第一批)。
@@ -153,18 +146,14 @@ export function UsageScreen({
                   <Text style={styles.meta}>{t('usage.remaining')}</Text>
                 </View>
               </View>
-              <View style={styles.track}>
-                <View
-                  style={[
-                    styles.trackFill,
-                    {
-                      width: usageBarWidth(quota?.usage_percent ?? 0, 100),
-                      backgroundColor:
-                        (quota?.usage_percent ?? 0) > 80 ? tk.danger.DEFAULT : tk.brandAccent.deep,
-                    },
-                  ]}
-                />
-              </View>
+              <ProgressBar
+                value={quota?.usage_percent ?? 0}
+                minVisible={2}
+                fillColor={
+                  (quota?.usage_percent ?? 0) > 80 ? tk.danger.DEFAULT : tk.brandAccent.deep
+                }
+                style={styles.quotaBar}
+              />
               <Text style={styles.meta}>
                 {t('usage.usagePercent')}: {(quota?.usage_percent ?? 0).toFixed(1)}%
               </Text>
@@ -212,14 +201,12 @@ export function UsageScreen({
                     dailyEntries.map(([day, row]) => (
                       <View key={day} style={styles.barRow}>
                         <Text style={styles.barLabel}>{day.slice(5)}</Text>
-                        <View style={styles.barTrack}>
-                          <View
-                            style={[
-                              styles.barFill,
-                              { width: usageBarWidth(row.total_tokens, maxDaily) },
-                            ]}
-                          />
-                        </View>
+                        <ProgressBar
+                          value={maxDaily > 0 ? (row.total_tokens / maxDaily) * 100 : 0}
+                          minVisible={2}
+                          fillColor={tk.brandAccent.deep}
+                          style={styles.barTrack}
+                        />
                         <Text style={styles.barValue}>
                           {formatTokens(row.total_tokens)} · ${row.cost.toFixed(4)}
                         </Text>
@@ -246,14 +233,12 @@ export function UsageScreen({
                             {formatTokens(row.total_tokens)} · ${row.cost.toFixed(4)}
                           </Text>
                         </View>
-                        <View style={styles.barTrack}>
-                          <View
-                            style={[
-                              styles.barFill,
-                              { width: usageBarWidth(row.total_tokens, maxModel) },
-                            ]}
-                          />
-                        </View>
+                        <ProgressBar
+                          value={maxModel > 0 ? (row.total_tokens / maxModel) * 100 : 0}
+                          minVisible={2}
+                          fillColor={tk.brandAccent.deep}
+                          style={styles.barTrack}
+                        />
                       </View>
                     ))
                   )}
@@ -310,14 +295,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    track: {
-      height: 6,
-      borderRadius: rnRadiusFor.tiny,
-      backgroundColor: tk.surface.muted,
-      overflow: 'hidden',
-      marginTop: rnSpacing.xs,
-    },
-    trackFill: { height: '100%', borderRadius: rnRadiusFor.tiny },
+    quotaBar: { marginTop: rnSpacing.xs },
     statsGrid: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
     statCell: { flex: 1, gap: rnSpacing['2xs'] },
     barRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
@@ -327,18 +305,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
-    barTrack: {
-      flex: 1,
-      height: 6,
-      borderRadius: rnRadiusFor.tiny,
-      backgroundColor: tk.surface.muted,
-      overflow: 'hidden',
-    },
-    barFill: {
-      height: '100%',
-      borderRadius: rnRadiusFor.tiny,
-      backgroundColor: tk.brandAccent.deep,
-    },
+    barTrack: { flex: 1 },
     barValue: {
       width: 116,
       textAlign: 'right',

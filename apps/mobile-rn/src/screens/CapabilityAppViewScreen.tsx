@@ -18,7 +18,7 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { cardSurfaceRaised, Loading, AppImage, Tappable } from '@ihui/ui-native'
+import { cardSurfaceRaised, Loading, AppImage, ProgressBar, Tappable } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -190,17 +190,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
       return (
         <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
           <Text style={[styles.rowKey, { color: tk.text.secondary }]}>{str(block.label)}</Text>
-          <View style={[styles.track, { backgroundColor: tk.surface.muted }]}>
-            <View
-              style={[
-                styles.fill,
-                {
-                  backgroundColor: tk.brand.cta,
-                  width: `${Math.max(0, Math.min(100, ((block.value ?? 0) / (block.max ?? 100)) * 100))}%`,
-                },
-              ]}
-            />
-          </View>
+          <ProgressBar value={((block.value ?? 0) / (block.max || 100)) * 100} />
         </View>
       )
     case 'list':
@@ -317,9 +307,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.md },
   rowKey: { fontSize: rnType.label.size },
   rowValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, flexShrink: 1 },
-  // 装饰条:半径取轨道高一半(height 6 -> 3);细于 16px 的装饰条不参与真圆/胶囊判据
-  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  fill: { height: 6 },
   code: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight },
   image: { width: '100%', height: 170, borderRadius: rnRadiusFor.card },
   button: {

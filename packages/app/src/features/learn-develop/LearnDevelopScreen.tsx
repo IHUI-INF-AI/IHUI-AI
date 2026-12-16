@@ -13,7 +13,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Button, ProgressBar, Tappable } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LearnDevelopEntry, LearnDevelopScreenProps } from '../../types'
 
@@ -103,14 +103,12 @@ export function LearnDevelopScreen({
                   </Text>
                   {entry.meta ? <Text style={styles.entryMeta}>{entry.meta}</Text> : null}
                   {typeof entry.progress === 'number' ? (
-                    <View style={styles.entryBar}>
-                      <View
-                        style={[
-                          styles.entryBarFill,
-                          { width: `${Math.min(100, Math.max(0, entry.progress))}%` },
-                        ]}
-                      />
-                    </View>
+                    <ProgressBar
+                      value={entry.progress}
+                      radius={rnRadiusFor.popover}
+                      fillColor={tk.success.DEFAULT}
+                      style={styles.entryProgress}
+                    />
                   ) : null}
                 </View>
               )}
@@ -256,15 +254,10 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     } as TextStyle,
-    entryBar: {
+    entryProgress: {
       alignSelf: 'stretch',
-      height: 6,
-      borderRadius: rnRadiusFor.popover,
-      backgroundColor: tk.surface.muted,
-      overflow: 'hidden',
       marginTop: rnSpacing['2xs'],
     } as ViewStyle,
-    entryBarFill: { height: '100%', backgroundColor: tk.success.DEFAULT } as ViewStyle,
     courseList: { gap: rnSpacing.sm } as ViewStyle,
     courseCard: {
       ...cardSurface(tk),

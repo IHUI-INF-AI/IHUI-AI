@@ -57,7 +57,7 @@ import { ApkUpdatePromptView, isApkPromptVisible } from './ApkUpdatePrompt'
 import { UPDATE_CARD_STYLES } from './update-card-styles'
 import { UpdateCardGlow } from './update-card-glow'
 import { hideUpdateMini, showUpdateMini } from '../lib/update-mini'
-import { Button, Loading, cardSurfaceRaised } from '@ihui/ui-native'
+import { Button, Loading, ProgressBar, cardSurfaceRaised } from '@ihui/ui-native'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 /** 挂载后延迟检查的毫秒数:首屏资源/请求优先,更新检查让路。 */
@@ -402,9 +402,12 @@ export function UpdatePrompt(): React.JSX.Element | null {
             </View>
           </View>
           {downloading ? (
-            <View style={UPDATE_CARD_STYLES.track}>
-              <View style={[UPDATE_CARD_STYLES.trackBar, { width: `${progress}%` }]} />
-            </View>
+            <ProgressBar
+              value={progress}
+              height={UPDATE_PROMPT.progress.height}
+              radius={UPDATE_PROMPT.progress.radius}
+              fillColor={tokens.brandAccent.deep}
+            />
           ) : (
             <View style={UPDATE_CARD_STYLES.actionsRow}>
               <Button

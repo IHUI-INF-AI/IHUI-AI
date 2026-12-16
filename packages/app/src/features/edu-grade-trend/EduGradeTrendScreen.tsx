@@ -30,7 +30,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
-import { badgeTextStyle, badgeBox, cardSurface } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface, ProgressBar } from '@ihui/ui-native'
 
 export type { EduGradeTrendEntry, EduGradeTrendScreenProps, EduGradeWeaknessItem }
 
@@ -241,17 +241,12 @@ export function EduGradeTrendScreen({
                     <Text style={styles.barLabel} numberOfLines={1}>
                       {row.subject}
                     </Text>
-                    <View style={styles.barTrack}>
-                      <View
-                        style={[
-                          styles.barFill,
-                          {
-                            width: `${rateOf(row.score, row.totalScore)}%`,
-                            backgroundColor: colorOf(row.subject),
-                          },
-                        ]}
-                      />
-                    </View>
+                    <ProgressBar
+                      value={rateOf(row.score, row.totalScore)}
+                      radius={rnRadiusFor.panel}
+                      fillColor={colorOf(row.subject)}
+                      style={styles.barTrack}
+                    />
                     <Text style={styles.barValue}>
                       {`${formatScore(row.score)}/${formatScore(row.totalScore)}`}
                     </Text>
@@ -276,17 +271,12 @@ export function EduGradeTrendScreen({
                 <Text style={styles.barLabel} numberOfLines={1}>
                   {item.subject}
                 </Text>
-                <View style={styles.barTrack}>
-                  <View
-                    style={[
-                      styles.barFill,
-                      {
-                        width: `${clampPercent(item.percentage)}%`,
-                        backgroundColor: colorOf(item.subject),
-                      },
-                    ]}
-                  />
-                </View>
+                <ProgressBar
+                  value={clampPercent(item.percentage)}
+                  radius={rnRadiusFor.panel}
+                  fillColor={colorOf(item.subject)}
+                  style={styles.barTrack}
+                />
                 <Text
                   style={styles.barValue}
                 >{`${Math.round(clampPercent(item.percentage))}%`}</Text>
@@ -423,17 +413,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    barTrack: {
-      flex: 1,
-      height: 6,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.muted,
-      overflow: 'hidden',
-    },
-    barFill: {
-      height: 6,
-      borderRadius: rnRadiusFor.panel,
-    },
+    barTrack: { flex: 1 },
     barValue: {
       width: 56,
       fontSize: rnType.caption.size,
