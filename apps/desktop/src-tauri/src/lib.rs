@@ -48,6 +48,8 @@ mod desktop_agent_bridge;
 mod browser_pip_window;
 mod default_browser;
 mod store_browser;
+// 2026-12-17 立:税局会话保活(停靠内置浏览器里的税局标签每 8 分钟同源续期 + 会话票转持久 + 快照回写)。
+mod tax_session_keepalive;
 // 2026-10-17 立:内嵌浏览器「完整浏览器」能力——书签管理/最近历史/从 Chrome/Edge 导入书签。
 // 数据落 app_data_dir(持久化,区别于内存标签会话);纯函数(Chrome 书签解析/去重/历史)
 // 判据可单测,I/O 走薄 Tauri 命令胶水。

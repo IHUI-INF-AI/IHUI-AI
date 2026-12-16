@@ -211,7 +211,7 @@ pub(crate) fn build_seed_script(seed: &serde_json::Value) -> String {
 /// ① **内置浏览器的标签页**(默认,`browser-tab-<id>` 子 webview,一窗多标签);
 /// ② 旧形态的每账号独立窗口(`WebviewWindow`,独立 data_directory)。
 /// 两者 Cookie API 完全同形,故用 trait 抹平,免得逻辑写两份。
-trait CookieJar {
+pub(crate) trait CookieJar {
     fn jar_cookies(&self) -> tauri::Result<Vec<Cookie<'static>>>;
     fn jar_set_cookie(&self, cookie: Cookie<'_>) -> tauri::Result<()>;
 }
@@ -417,6 +417,14 @@ fn renew_store_cookies<W: CookieJar>(
         }
     }
     n
+}
+
+/// 税局会话票续期（2026-12-17 立，给 `tax_session_keepalive` 用）。
+///
+/// 只动 chinatax 域内的票：会话级 Cookie 转 30 天持久（关浏览器/重启桌面端不掉登录），
+/// 剩余不足 7 天的持久票续回 30 天。与商店账号保活同一套判据，不碰本站其他域的票。
+pub(crate) fn renew_tax_cookies(wv: &tauri::webview::Webview) -> usize {
+    renew_store_cookies(wv, true, Some("chinatax.gov.cn"))
 }
 
 /// 把各账号窗口当前 profile 里的 Cookie 回写到本机密钥库种子文件(跨机恢复用)。
