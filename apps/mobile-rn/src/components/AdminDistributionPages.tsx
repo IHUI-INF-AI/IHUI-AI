@@ -368,6 +368,7 @@ export function AdminDistributionRules({ colorScheme }: AdminPageProps) {
             const id = String(row.id ?? '')
             return (
               <View key={id || str(row.name)} style={{ gap: 6 }}>
+                {/* money-exempt: 费率百分比换算（非金额分转元） */}
                 <FieldLine
                   tk={tk}
                   label={str(row.name)}
