@@ -4267,7 +4267,9 @@
     "createdAt": "Created at",
     "empty": "No history",
     "loadFailed": "Failed to load",
-    "title": "Feedback History"
+    "title": "Feedback History",
+    "heroSubtitle": "Track the feedback you sent and how it is being handled",
+    "heroCountLabel": "feedback items"
   },
   "help": {
     "empty": "No help articles",
@@ -7890,7 +7892,9 @@
     "empty": "No notes yet",
     "titlePlaceholder": "Title",
     "contentPlaceholder": "Body",
-    "groupPlaceholder": "Group (optional)"
+    "groupPlaceholder": "Group (optional)",
+    "heroSubtitle": "Jot down ideas and insert them into chat in one tap",
+    "heroCountLabel": "notes"
   },
   "scanLogin": {
     "menuTitle": "Scan",

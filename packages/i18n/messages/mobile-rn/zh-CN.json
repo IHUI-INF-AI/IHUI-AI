@@ -4267,7 +4267,9 @@
     "createdAt": "提交时间",
     "empty": "暂无反馈记录",
     "loadFailed": "加载失败",
-    "title": "反馈记录"
+    "title": "反馈记录",
+    "heroSubtitle": "查看你提交过的反馈与处理进度",
+    "heroCountLabel": "条反馈"
   },
   "help": {
     "empty": "暂无帮助",
@@ -7890,7 +7892,9 @@
     "empty": "暂无笔记",
     "titlePlaceholder": "标题",
     "contentPlaceholder": "正文",
-    "groupPlaceholder": "分组(可选)"
+    "groupPlaceholder": "分组(可选)",
+    "heroSubtitle": "随手记下灵感，一键插入对话继续聊",
+    "heroCountLabel": "条笔记"
   },
   "scanLogin": {
     "menuTitle": "扫一扫",

@@ -1413,7 +1413,9 @@
     "createdAt": "作成日時",
     "empty": "フィードバック記録がありません",
     "loadFailed": "読み込みに失敗しました",
-    "title": "フィードバック履歴"
+    "title": "フィードバック履歴",
+    "heroSubtitle": "送信したフィードバックと対応状況を確認",
+    "heroCountLabel": "件のフィードバック"
   },
   "footer": {
     "aboutUs": "私たちについて",
@@ -7144,7 +7146,9 @@
     "retry": "再試行",
     "empty": "ダウンロードできる項目がありません",
     "noAssets": "このプラットフォームのパッケージは未公開です",
-    "openLink": "ダウンロード先を開く"
+    "openLink": "ダウンロード先を開く",
+    "heroSubtitle": "各プラットフォームのクライアントとインストーラーを選択",
+    "heroPlatformsLabel": "プラットフォーム"
   },
   "models": {
     "openclaw": {

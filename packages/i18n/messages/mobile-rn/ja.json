@@ -4267,7 +4267,9 @@
     "createdAt": "作成日時",
     "empty": "履歴がありません",
     "loadFailed": "読み込みに失敗",
-    "title": "フィードバック履歴"
+    "title": "フィードバック履歴",
+    "heroSubtitle": "送信したフィードバックと対応状況を確認",
+    "heroCountLabel": "件のフィードバック"
   },
   "help": {
     "empty": "ヘルプがありません",
@@ -7890,7 +7892,9 @@
     "empty": "ノートはまだありません",
     "titlePlaceholder": "タイトル",
     "contentPlaceholder": "本文",
-    "groupPlaceholder": "グループ(任意)"
+    "groupPlaceholder": "グループ(任意)",
+    "heroSubtitle": "思いついたことをメモして、ワンタップで会話に挿入",
+    "heroCountLabel": "件のメモ"
   },
   "scanLogin": {
     "menuTitle": "スキャン",

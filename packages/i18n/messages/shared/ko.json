@@ -1413,7 +1413,9 @@
     "createdAt": "생성 시간",
     "empty": "피드백 기록이 없습니다",
     "loadFailed": "로드 실패",
-    "title": "피드백 기록"
+    "title": "피드백 기록",
+    "heroSubtitle": "보낸 피드백과 처리 진행 상황을 확인하세요",
+    "heroCountLabel": "개 피드백"
   },
   "footer": {
     "aboutUs": "우리 소개",
@@ -7144,7 +7146,9 @@
     "retry": "다시 시도",
     "empty": "다운로드할 항목이 없습니다",
     "noAssets": "이 플랫폼은 아직 패키지가 없습니다",
-    "openLink": "다운로드 주소 열기"
+    "openLink": "다운로드 주소 열기",
+    "heroSubtitle": "플랫폼별 클라이언트와 설치 파일을 원하는 버전으로",
+    "heroPlatformsLabel": "개 플랫폼"
   },
   "models": {
     "openclaw": {

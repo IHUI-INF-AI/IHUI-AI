@@ -23,6 +23,7 @@ import {
 } from 'lucide-react-native'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
 import { QuickNoteEditor } from './QuickNoteEditor'
@@ -107,6 +108,17 @@ export function QuickNotesScreen({
         </PageShell.Header>
       }
     >
+      <View style={styles.heroWrap}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI QUICK NOTES"
+          title={t('quickNotes.title')}
+          subtitle={t('quickNotes.heroSubtitle')}
+          metric={{ value: String(notes.length), label: t('quickNotes.heroCountLabel') }}
+          icon={<StickyNote size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          testID="quick-notes-hero"
+        />
+      </View>
       <View style={styles.searchRow}>
         <View style={styles.searchGrow}>
           <SearchInput
@@ -142,7 +154,7 @@ export function QuickNotesScreen({
           />
         }
         renderItem={({ item }) => (
-          <View style={styles.card}>
+          <View style={styles.card} testID={`quick-note-card-${item.id}`}>
             <View style={styles.cardHead}>
               <Text style={styles.cardTitle} numberOfLines={1}>
                 {item.title}

@@ -1527,7 +1527,9 @@
     "createdAt": "建立時間",
     "empty": "暫無反饋記錄",
     "loadFailed": "載入失敗",
-    "title": "反饋歷史"
+    "title": "反饋歷史",
+    "heroSubtitle": "查看你提交過的意見與處理進度",
+    "heroCountLabel": "條意見"
   },
   "footer": {
     "aboutUs": "關於我們",
@@ -7129,7 +7131,9 @@
     "retry": "重試",
     "empty": "暫時沒有可下載的內容",
     "noAssets": "這一端暫未上架安裝包",
-    "openLink": "開啟下載網址"
+    "openLink": "開啟下載網址",
+    "heroSubtitle": "各平台用戶端與安裝包，選對版本一鍵取得",
+    "heroPlatformsLabel": "個平台"
   },
   "models": {
     "openclaw": {
