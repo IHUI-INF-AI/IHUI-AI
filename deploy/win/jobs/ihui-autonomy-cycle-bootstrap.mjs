@@ -1,0 +1,20 @@
+// ihui-autonomy-cycle-bootstrap.mjs — 自治周期引导（2026-12-16 最小重写，旧脚本丢失）
+// 计划任务唤起本文件 = 触发一次自动部署循环 deploy/win/jobs/auto-deploy-loop.ps1；日志落 logs/autonomy-cycle-bootstrap.log。
+import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const repo = path.resolve(here, '..', '..', '..')
+const target = path.join(repo, 'deploy', 'win', 'jobs', 'auto-deploy-loop.ps1')
+const log = path.join(repo, 'logs', 'autonomy-cycle-bootstrap.log')
+fs.mkdirSync(path.dirname(log), { recursive: true })
+const stamp = new Date().toISOString()
+if (!fs.existsSync(target)) {
+  fs.appendFileSync(log, `${stamp} skip: missing ${target}\n`)
+  process.exit(2)
+}
+const r = spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-File', target], { cwd: repo, stdio: 'inherit' })
+fs.appendFileSync(log, `${stamp} rc=${r.status}\n`)
+process.exit(r.status ?? 1)

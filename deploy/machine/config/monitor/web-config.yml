@@ -1,0 +1,11 @@
+# windows_exporter 配置（2026-12-16 补回仓库，旧机 C:\...\monitor\bin\web-config.yml 丢失后按默认采集器重建）
+# 采集器：cpu/memory/net/logical_disk/os/service/textfile；服务过滤用 IHUI-* + 核心系统服务，避免抓全量服务卡顿。
+collectors:
+  enabled: cpu,cs,logical_disk,memory,net,os,service,textfile
+collector:
+  service:
+    services-where: "Name LIKE 'IHUI-%' OR Name LIKE 'postgresql%' OR Name='MSSQLSERVER'"
+  textfile:
+    directories: ["C:\\DevEnv\\monitor\\textfile"]
+scrape:
+  timeout-margin: 0.5
