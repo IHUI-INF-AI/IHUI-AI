@@ -14,27 +14,24 @@ import {
 import { appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
-import { WEB_BASE_URL } from '../lib/config'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
-import { openWebWithSso } from '../lib/open-web-sso'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /**
  * 对齐 web `/settings/connected-accounts`(apps/web/app/(main)/settings/connected-accounts/page.tsx)。
  *
  * 〔门 39 六屏共享化第一批 2026-10-22〕UI 已下沉到共享层 `@ihui/rn-app` 的
- * ConnectedAccountsScreen —— 本文件改成 wrapper,只留平台侧四件事:API 调用、解绑二次确认
- * 弹层(`appAlert`)、打开外部浏览器(`Linking`)、i18n/时间格式化/主题注入。
+ * ConnectedAccountsScreen —— 本文件只留平台侧:API 调用、解绑二次确认弹层(`appAlert`)、
+ * 未绑定时的端内绑定说明、i18n/时间格式化/主题注入。
  *
  * 端点按 apps/api/src/routes/auth-extended.ts 现读:
  *  - GET    /api/auth/bindings      → { items: userThirdPartyAccounts[] }（id/platform/createdAt…）
  *  - DELETE /api/auth/bindings/:id  → { deleted: boolean }（where 带 userId 归属过滤）
  *
- * 绑定入口**有意不在 App 内发起**:web 的 `window.location.href = /api/auth/${platform}`
- * 在该 API 里没有对应 GET 路由(只有 `/auth/:platform/callback`),现网这一跳即 404。
- * 因此本屏按钮改为打开 web 的已连接账号页,由用户在那里走真实可用的授权流程。
+ * 绑定入口不再打开浏览器:API 暂无「当前登录用户绑定新平台」的写端点,点击只弹端内说明
+ * (在登录页用同一邮箱的第三方账号登录后会自动关联),不再把用户丢到外部网页。
  */
 interface Binding {
   id: string
@@ -132,16 +129,8 @@ export default function ConnectedAccountsScreen() {
     [doUnbind, t],
   )
 
-  const openWebBinding = useCallback(async () => {
-    const url = `${WEB_BASE_URL}/settings/connected-accounts`
-    try {
-      // canOpenURL 对 tel:/mailto: 需要 iOS Info.plist 白名单登记,本仓只登记了微信系
-      // ⇒ 前置探测会把能打开的目标判成打不开。判据只认 openURL 自己被拒(见 open-external 头注)。
-      const ok = await openWebWithSso(url)
-      if (!ok) appAlert(t('common.error'), t('connectedAccounts.openBrowserFailed'))
-    } catch {
-      appAlert(t('common.error'), t('connectedAccounts.openBrowserFailed'))
-    }
+  const explainBind = useCallback(() => {
+    appAlert(t('connectedAccounts.bindOnWeb'), t('connectedAccounts.webBindHint'))
   }, [t])
 
   return (
@@ -153,7 +142,7 @@ export default function ConnectedAccountsScreen() {
       unbindingId={unbinding}
       onRefresh={() => void load()}
       onUnbind={askUnbind}
-      onBindOnWeb={() => void openWebBinding()}
+      onBind={explainBind}
       onBack={() => navigation.goBack()}
       colorScheme={resolvedTheme}
     />

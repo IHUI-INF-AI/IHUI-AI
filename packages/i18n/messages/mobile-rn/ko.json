@@ -2830,14 +2830,14 @@
     "platformGoogle": "Google",
     "unbound": "연결되지 않음",
     "unbind": "연결 해제",
-    "bindOnWeb": "계정 연결",
+    "bindOnWeb": "연결 방법",
     "unbindTitle": "계정 연결 해제",
     "unbindConfirm": "'{platform}' 연결을 해제할까요?",
     "unbindFailed": "연결을 해제하지 못했습니다",
     "refresh": "새로고침",
     "loadFailed": "불러오지 못했습니다",
     "retry": "다시 시도",
-    "webBindHint": "연결하면 해당 플랫폼의 인증 페이지가 열립니다. 완료 후 이 화면으로 돌아와 새로고침하세요.",
+    "webBindHint": "외부 계정을 연결하려면 로그아웃 후 로그인 화면에서 해당 플랫폼을 선택하고 같은 이메일로 인증하세요. 인증되면 현재 계정에 자동으로 연결됩니다. 변경하려면 먼저 기존 연결을 해제하세요.",
     "openBrowserFailed": "브라우저를 열 수 없습니다"
   },
   "usage": {
@@ -8833,7 +8833,7 @@
     "capabilitiesUnit": "개 역량",
     "pagesUnit": "개 페이지",
     "allPages": "전체 페이지 {n}",
-    "departmentFootnote": "역량 카드와 페이지 목록은 앱 안에서 네이티브로 열립니다. 브라우저로 나가지 않으며, 휴대폰에서 볼 수 없다는 이유로 페이지가 사라지지도 않습니다.",
+    "departmentFootnote": "역량 카드와 페이지 목록은 앱 안에서 네이티브로 열립니다. 휴대폰에서 볼 수 없다는 이유로 페이지가 사라지지도 않습니다.",
     "pageNotAvailable": "이 페이지는 아직 앱 안에 네이티브 진입점이 없습니다."
   },
   "resourceEdit": {

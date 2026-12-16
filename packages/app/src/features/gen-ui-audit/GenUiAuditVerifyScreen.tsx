@@ -9,7 +9,8 @@
  *  - 文件在端侧选＋读文本（`pickJson` 注入，共享包不碰平台 API）；
  *  - 验签 POST `/api/gen-ui/spec-events/public/verify`，body `{ package: <解析后的 JSON> }`；
  *  - 响应 `{ valid, reason, computedHash, signature }` 原样呈现；
- *  - 公开公钥走 `/api/gen-ui/spec-events/public-key`（系统浏览器打开，是文件不是 App 页）。
+ *  - 公开公钥走 `/api/gen-ui/spec-events/public-key`，2026-12-16 起在端内展开查看，
+ *    不再打开系统浏览器。
  *
  * `GEN_UI_VERIFY_REASONS` 与 web 的 `REASON_TEXT` 十六个原因码逐条同值，单测直接读 web 文件比对。
  */
@@ -59,8 +60,8 @@ export interface GenUiAuditVerifyScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void
-  /** 打开公开公钥（系统浏览器） */
-  onOpenPublicKey: () => void
+  /** 读取公开公钥文本（端内展示，不打开浏览器） */
+  loadPublicKey: () => Promise<string>
   /** 端侧选 JSON 并读出文本；用户取消返回 null */
   pickJson: () => Promise<PickedAuditJson | null>
 }
@@ -76,7 +77,7 @@ export function GenUiAuditVerifyScreen({
   t,
   colorScheme = 'light',
   onBack,
-  onOpenPublicKey,
+  loadPublicKey,
   pickJson,
 }: GenUiAuditVerifyScreenProps) {
   const tk = useMemo(() => getTokens(colorScheme), [colorScheme])
@@ -86,6 +87,25 @@ export function GenUiAuditVerifyScreen({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<VerifyResult | null>(null)
+  const [publicKey, setPublicKey] = useState<string | null>(null)
+  const [publicKeyBusy, setPublicKeyBusy] = useState(false)
+  const [publicKeyError, setPublicKeyError] = useState<string | null>(null)
+
+  const onTogglePublicKey = useCallback(() => {
+    if (publicKey) {
+      setPublicKey(null)
+      return
+    }
+    if (publicKeyBusy) return
+    setPublicKeyBusy(true)
+    setPublicKeyError(null)
+    void loadPublicKey()
+      .then((text) => setPublicKey(text))
+      .catch((e: unknown) =>
+        setPublicKeyError(e instanceof Error ? e.message : t('genUiVerify.error')),
+      )
+      .finally(() => setPublicKeyBusy(false))
+  }, [loadPublicKey, publicKey, publicKeyBusy, t])
 
   const verify = useCallback(
     (picked: PickedAuditJson) => {
@@ -167,11 +187,17 @@ export function GenUiAuditVerifyScreen({
           </Tappable>
           <View style={styles.row}>
             <Tappable
-              onPress={onOpenPublicKey}
+              onPress={onTogglePublicKey}
               style={styles.smallBtn}
               accessibilityLabel={t('genUiVerify.publicKey')}
             >
-              <Text style={styles.smallBtnText}>{t('genUiVerify.publicKey')}</Text>
+              <Text style={styles.smallBtnText}>
+                {publicKeyBusy
+                  ? t('genUiVerify.busy')
+                  : publicKey
+                    ? t('genUiVerify.hidePublicKey')
+                    : t('genUiVerify.publicKey')}
+              </Text>
             </Tappable>
             {fileName ? (
               <Tappable
@@ -187,6 +213,18 @@ export function GenUiAuditVerifyScreen({
               </Tappable>
             ) : null}
           </View>
+          {publicKeyError ? (
+            <Text style={styles.error}>
+              {t('genUiVerify.error')}: {publicKeyError}
+            </Text>
+          ) : null}
+          {publicKey ? (
+            <View style={styles.codeBlock}>
+              <Text selectable style={styles.mono}>
+                {publicKey}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.card}>
@@ -296,15 +334,34 @@ const createStyles = (tk: AppThemeTokens) =>
     },
     smallBtnText: { color: tk.text.secondary, fontSize: rnType.caption.size },
     resultBox: { gap: rnSpacing['2xs'], marginTop: rnSpacing.xs },
-    verdict: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.medium },
-    fieldLabel: { color: tk.text.tertiary, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, marginTop: rnSpacing.xs },
-    mono: { color: tk.text.primary, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontFamily: 'monospace' },
+    verdict: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
+    fieldLabel: {
+      color: tk.text.tertiary,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      marginTop: rnSpacing.xs,
+    },
+    mono: {
+      color: tk.text.primary,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontFamily: 'monospace',
+    },
     codeBlock: {
       marginTop: rnSpacing.xs,
       backgroundColor: tk.surface.muted,
       borderRadius: rnRadiusFor.control,
       padding: rnSpacing.sm,
     },
-    codeText: { color: tk.text.primary, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontFamily: 'monospace' },
+    codeText: {
+      color: tk.text.primary,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontFamily: 'monospace',
+    },
   })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

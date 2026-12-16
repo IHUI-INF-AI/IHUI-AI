@@ -22,7 +22,7 @@ interface CapturedProps {
   labels?: Record<string, string>
   platformLabelOf?: (platform: string) => string
   onUnbind: (b: { id: string }) => void
-  onBindOnWeb: (platform: string) => void
+  onBind: (platform: string) => void
   error: string | null
 }
 

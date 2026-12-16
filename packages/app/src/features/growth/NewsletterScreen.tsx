@@ -15,7 +15,14 @@ import {
 } from '@ihui/design-tokens'
 import { ArrowRight, CheckCircle2, Mail, ShieldCheck } from 'lucide-react-native'
 
-import { badgeBox, cardSurface, Input, Tappable, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  Input,
+  Tappable,
+  buttonAppearance,
+  badgeTextStyle,
+} from '@ihui/ui-native'
 
 import {
   NEWSLETTER_INTERESTS,
@@ -43,8 +50,8 @@ export interface NewsletterScreenProps {
   onBack: () => void
   /** 提交订阅(平台注入:POST /api/newsletter/subscribe);失败时回错误文案 */
   onSubmit: (input: NewsletterSubscribeInput) => Promise<{ ok: boolean; error?: string }>
-  /** 推荐阅读(平台决定跳原生文章屏还是浏览器) */
-  onOpenArticle: (slug: string) => void
+  /** 推荐阅读(可选:宿主提供原生文章承载时才展示) */
+  onOpenArticle?: (slug: string) => void
   /** 隐私政策 */
   onOpenPrivacy: () => void
 }
@@ -126,18 +133,22 @@ export function NewsletterScreen({
             <Text style={styles.successTitle}>{t('newsletter.success.title')}</Text>
             <Text style={styles.cardDesc}>{t('newsletter.success.desc')}</Text>
 
-            <Text style={styles.sectionTitle}>{t('newsletter.success.recommended')}</Text>
-            {NEWSLETTER_RECOMMENDED.map((a) => (
-              <Tappable
-                key={a.slug}
-                accessibilityRole="link"
-                style={styles.articleRow}
-                onPress={() => onOpenArticle(a.slug)}
-              >
-                <Text style={styles.articleTitle}>{t(`newsletter.${a.key}.title`)}</Text>
-                <ArrowRight size={ICON_SIZES.sm} color={tk.text.medium} />
-              </Tappable>
-            ))}
+            {onOpenArticle ? (
+              <>
+                <Text style={styles.sectionTitle}>{t('newsletter.success.recommended')}</Text>
+                {NEWSLETTER_RECOMMENDED.map((a) => (
+                  <Tappable
+                    key={a.slug}
+                    accessibilityRole="link"
+                    style={styles.articleRow}
+                    onPress={() => onOpenArticle(a.slug)}
+                  >
+                    <Text style={styles.articleTitle}>{t(`newsletter.${a.key}.title`)}</Text>
+                    <ArrowRight size={ICON_SIZES.sm} color={tk.text.medium} />
+                  </Tappable>
+                ))}
+              </>
+            ) : null}
           </View>
         ) : (
           <>

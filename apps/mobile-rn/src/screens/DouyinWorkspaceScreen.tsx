@@ -3,16 +3,19 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 2026-12-14 李总：所有 Web 页面必须同批有 RN 原生屏——本屏承接 Web /publish/workspace（抖音本人作品库）
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { Tappable, openExternal } from '@ihui/ui-native'
+import { Button, Tappable, openExternal } from '@ihui/ui-native'
 
 import { formatCompactCount } from '@ihui/shared/utils/format'
 import { formatDateTime } from '../lib/format-date'
+import { API_BASE_URL } from '../lib/config'
+import { ensureFreshToken } from '../lib/token'
+import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import Loading from '../components/common/Loading'
@@ -49,6 +52,13 @@ export function DouyinWorkspaceScreen() {
   const [items, setItems] = useState<DouyinVideo[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  // 2026-12-16：抖音扫码登录原生化（begin 取图 + complete 轮询），不再让用户去网页端登录。
+  const [qrOpen, setQrOpen] = useState(false)
+  const [qrBusy, setQrBusy] = useState(false)
+  const [qrNonce, setQrNonce] = useState(0)
+  const [qrToken, setQrToken] = useState<string | null>(null)
+  const [qrMsg, setQrMsg] = useState<string | null>(null)
+  const qrPollBusyRef = useRef(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -74,6 +84,77 @@ export function DouyinWorkspaceScreen() {
   useEffect(() => {
     void load()
   }, [load])
+
+  const refreshQrToken = useCallback(async () => {
+    try {
+      const token = await ensureFreshToken()
+      setQrToken(token || null)
+    } catch {
+      setQrToken(null)
+    }
+  }, [])
+
+  const beginQr = useCallback(async () => {
+    if (qrBusy) return
+    setQrBusy(true)
+    setQrMsg(null)
+    setQrOpen(true)
+    setQrNonce((n) => n + 1)
+    try {
+      const res = await fetchApi<{ alreadyLoggedIn?: boolean }>(
+        '/api/douyin-workspace/login/begin',
+        {
+          method: 'POST',
+        },
+      )
+      if (!res.success) throw new Error(res.error || t('douyinWorkspace.loginFailed'))
+      if (res.data?.alreadyLoggedIn) {
+        setQrOpen(false)
+        setQrMsg(t('douyinWorkspace.loginSuccess'))
+        await load()
+      } else {
+        await refreshQrToken()
+      }
+    } catch (e) {
+      setQrMsg(e instanceof Error ? e.message : t('douyinWorkspace.loginFailed'))
+    } finally {
+      setQrBusy(false)
+    }
+  }, [load, qrBusy, refreshQrToken, t])
+
+  useEffect(() => {
+    if (!qrOpen) return
+    void refreshQrToken()
+  }, [qrOpen, qrNonce, refreshQrToken])
+
+  useEffect(() => {
+    if (!qrOpen) return
+    const timer = setInterval(() => {
+      if (qrPollBusyRef.current) return
+      qrPollBusyRef.current = true
+      void (async () => {
+        try {
+          const res = await fetchApi<{ done?: boolean; pending?: boolean }>(
+            '/api/douyin-workspace/login/complete',
+            { method: 'POST' },
+          )
+          if (res.success && res.data?.done) {
+            setQrOpen(false)
+            setQrMsg(t('douyinWorkspace.loginSuccess'))
+            appAlert(t('douyinWorkspace.scanLogin'), t('douyinWorkspace.loginSuccess'))
+            await load()
+          }
+        } catch {
+          // 轮询失败保持安静，下一拍重试；用户可点刷新二维码重新发起
+        } finally {
+          qrPollBusyRef.current = false
+        }
+      })()
+    }, 2500)
+    return () => clearInterval(timer)
+  }, [load, qrOpen, t])
+
+  const qrUri = `${API_BASE_URL}/api/douyin-workspace/login/qrcode?v=${qrNonce}`
 
   return (
     <PageShell
@@ -114,9 +195,71 @@ export function DouyinWorkspaceScreen() {
             <Text style={[styles.hint, { color: tk.text.primary }]}>{t('common.retry')}</Text>
           </Tappable>
         ) : !status?.loggedIn ? (
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>
-            {status?.hint || t('douyinWorkspace.loginHint')}
-          </Text>
+          <View style={styles.loginBox}>
+            <Text style={[styles.hint, { color: tk.text.secondary }]}>
+              {t('douyinWorkspace.loginHint')}
+            </Text>
+            {qrMsg ? (
+              <Text style={[styles.qrMsg, { color: tk.text.secondary }]}>{qrMsg}</Text>
+            ) : null}
+            {!qrOpen ? (
+              <Button
+                accessibilityLabel={t('douyinWorkspace.scanLogin')}
+                onPress={() => void beginQr()}
+              >
+                {qrBusy ? t('common.loading') : t('douyinWorkspace.scanLogin')}
+              </Button>
+            ) : (
+              <View
+                style={[
+                  styles.qrCard,
+                  { borderColor: tk.stroke.default, backgroundColor: tk.surface.card },
+                ]}
+              >
+                <Text style={[styles.qrTitle, { color: tk.text.primary }]}>
+                  {t('douyinWorkspace.loginQrTitle')}
+                </Text>
+                {qrToken ? (
+                  <Image
+                    accessibilityLabel={t('douyinWorkspace.loginQrTitle')}
+                    source={{ uri: qrUri, headers: { Authorization: `Bearer ${qrToken}` } }}
+                    style={styles.qrImage}
+                    resizeMode="contain"
+                    onError={() => setQrMsg(t('douyinWorkspace.loginExpired'))}
+                  />
+                ) : (
+                  <Loading />
+                )}
+                <Text style={[styles.qrHint, { color: tk.text.tertiary }]}>
+                  {t('douyinWorkspace.loginQrHint')}
+                </Text>
+                {qrMsg ? (
+                  <Text style={[styles.qrMsg, { color: tk.text.secondary }]}>{qrMsg}</Text>
+                ) : null}
+                <View style={styles.qrActions}>
+                  <Button
+                    accessibilityLabel={t('douyinWorkspace.refreshQr')}
+                    onPress={() => void beginQr()}
+                    variant="outline"
+                    size="sm"
+                  >
+                    {t('douyinWorkspace.refreshQr')}
+                  </Button>
+                  <Button
+                    accessibilityLabel={t('common.cancel')}
+                    onPress={() => {
+                      setQrOpen(false)
+                      setQrMsg(null)
+                    }}
+                    variant="ghost"
+                    size="sm"
+                  >
+                    {t('common.cancel')}
+                  </Button>
+                </View>
+              </View>
+            )}
+          </View>
         ) : items.length === 0 ? (
           <Text style={[styles.hint, { color: tk.text.secondary }]}>
             {t('douyinWorkspace.empty')}
@@ -127,7 +270,11 @@ export function DouyinWorkspaceScreen() {
               key={item.itemId}
               style={[
                 styles.card,
-                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                {
+                  borderWidth: 1,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
+                },
               ]}
             >
               <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={2}>
@@ -172,11 +319,50 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
   },
-  hint: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, paddingVertical: rnSpacing.xl, textAlign: 'center' },
+  hint: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    paddingVertical: rnSpacing.xl,
+    textAlign: 'center',
+  },
+  loginBox: { alignItems: 'center', gap: rnSpacing.md },
+  qrMsg: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    textAlign: 'center',
+  },
+  qrCard: {
+    alignItems: 'center',
+    borderRadius: rnRadiusFor.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: rnSpacing.sm,
+    padding: rnSpacing.md,
+    width: '100%',
+  },
+  qrTitle: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  qrImage: { width: 220, height: 220 },
+  qrHint: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    textAlign: 'center',
+  },
+  qrActions: { flexDirection: 'row', gap: rnSpacing.sm },
   retry: { alignItems: 'center' },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
-  title: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  title: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   meta: { fontSize: rnType.caption.size },
-  link: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, paddingTop: rnSpacing.xs },
+  link: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    paddingTop: rnSpacing.xs,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

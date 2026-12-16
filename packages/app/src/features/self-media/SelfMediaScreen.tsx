@@ -9,7 +9,14 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { TFunction } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { badgeTextStyle, badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
@@ -67,7 +74,7 @@ export interface SelfMediaResultItem {
 /**
  * 渠道历史项：公众号 / 口播共用展示子集
  * （结构对齐 /api/self-media/wechat/history 与 /api/self-media/koubo/history 的 items）。
- * 生成 / 校验 / 发布是长文本 + 凭据操作，留在桌面端；手机端只做「看进度、看状态」。
+ * 生成 / 校验 / 发布在 Web 与桌面端承载；手机端提供技能即席调用、记录浏览与进度状态。
  */
 export interface SelfMediaChannelItem {
   id: string
@@ -247,13 +254,11 @@ export function SelfMediaScreen({
         ) : tab === 'wechat' || tab === 'koubo' ? (
           <View style={styles.stackGapLg}>
             <View style={styles.card}>
-              <Text style={styles.skillName}>
-                {tab === 'wechat' ? '公众号助手' : '口播助手'}
-              </Text>
+              <Text style={styles.skillName}>{tab === 'wechat' ? '公众号助手' : '口播助手'}</Text>
               <Text style={styles.skillDesc}>
                 {tab === 'wechat'
-                  ? '生成、校验、发布在桌面端完成；这里看最近处理的稿件与发布状态。'
-                  : '口播稿生成与校验在桌面端完成；这里看最近处理的项目与结果。'}
+                  ? '这里查看最近处理的稿件与发布状态；生成与发布可在对应技能页发起。'
+                  : '这里查看最近处理的项目与结果；口播稿生成与校验可在对应技能页发起。'}
               </Text>
             </View>
             {channelLoading ? (

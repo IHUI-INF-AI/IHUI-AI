@@ -2830,14 +2830,14 @@
     "platformGoogle": "Google",
     "unbound": "未綁定",
     "unbind": "解除綁定",
-    "bindOnWeb": "綁定帳號",
+    "bindOnWeb": "如何綁定",
     "unbindTitle": "解除帳號綁定",
     "unbindConfirm": "確定要解除「{platform}」綁定嗎？",
     "unbindFailed": "解除綁定失敗",
     "refresh": "重新整理",
     "loadFailed": "載入失敗",
     "retry": "重試",
-    "webBindHint": "綁定會開啟對應平臺的授權頁，授權完成後返回本頁重新整理。",
+    "webBindHint": "如需綁定第三方帳號，可在登出後於登入頁選擇對應平台登入，使用相同郵箱驗證通過後會自動關聯到目前帳號；如需換綁，請先解除原帳號。",
     "openBrowserFailed": "無法開啟瀏覽器"
   },
   "usage": {
@@ -8833,7 +8833,7 @@
     "capabilitiesUnit": "項能力",
     "pagesUnit": "個頁面",
     "allPages": "全部頁面 {n}",
-    "departmentFootnote": "能力卡與頁面清單都在 App 內原生開啟，不跳瀏覽器；所有頁面都在，不會因為螢幕小就消失。",
+    "departmentFootnote": "能力卡與頁面清單都在 App 內原生開啟；所有頁面都在，不會因為螢幕小就消失。",
     "pageNotAvailable": "此頁面暫未在 App 內提供原生入口。"
   },
   "resourceEdit": {

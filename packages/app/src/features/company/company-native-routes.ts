@@ -5,11 +5,11 @@
 /**
  * 公司能力库 / 部门详情「页面 chip」→ App 原生屏的导航映射（2026-12-15 立）。
  *
- * 背景：门户清零后，公司能力库 223 处 href（去重 220 条）在台账里绝大多数已是 aligned
- * （App 有原生屏），但点击仍一律交给系统浏览器 —— 用户明明在 App 里，却被带出去。本表把这些
- * href 接到原生路由；表外的继续走系统浏览器，行为是「能原生就原生，不能才出去」，绝不白屏。
- * 现状（2026-12-15 覆盖扫描现读）：NATIVE 207 条 + BROWSER_ONLY 12 条，覆盖全部 218 条去重
- * href，孤儿 0、腐烂豁免 0（单测④钉住）。
+ * 背景：门户清零后，公司能力库 223 处 href（去重 220 条）在台账里已全部 aligned
+ * （App 有原生屏）。本表把这些 href 接到原生路由；2026-12-16 起 BROWSER_ONLY 清零，
+ * 点能力页面 chip 一律留在 App 原生屏，不再把人交给系统浏览器。
+ * 现状（2026-12-16 现读）：NATIVE 全部覆盖 218 条去重 href，BROWSER_ONLY 0 条、孤儿 0。
+ * （若确有表外 href，宿主会给端内提示，不再打开浏览器。）
  *
  * 单一真相源：本表不复制台账的 aligned/excluded 判定，只登记台账没有表达的
  * 「web 路径 → 路由名 + 参数」。判据由单测钉住
@@ -17,17 +17,7 @@
  *   ① 每条 web 键在台账 status='aligned'（判过有承载，不是猜的）；
  *   ② 每个 route 在 ui-routes.generated.ts 真实注册；
  *   ③ admin 深页的 route 参数要么在 ADMIN_PAGES 命中，要么由管理台的「未适配」降级卡兜底；
- *   ④ departments.ts 的每条 href 都有去向（接入本表或进 BROWSER_ONLY 带原因），不许漏。
- *
- * 剩下不接的三类（COMPANY_BROWSER_ONLY 逐条原因，共 12 条）：
- *   - SelfMedia 屏没有公众号 / 口播子页（self-media/wechat|koubo）；
- *   - DeveloperConsole 没有订阅子页 / 沙箱 / 版本三档
- *     （developer/relay/subscriptions|sandbox|versions）；
- *   - 台账判 excluded 的六张桌面配置台（宽表 / 图表 / 批量处置，App 不提供该管理入口）；
- *   - Web /enterprise 企业服务营销长页（RN 无等价屏）。
- * 注：admin 深页已于第六批全部接原生 —— 管理台对未登记路由渲染的是
- * 「该页手机端未适配 + 用浏览器打开这一页」的降级卡（见 AdminConsoleScreen），
- * 不是概览错页；news 接 MainTabs 的资讯 tab。
+ *   ④ departments.ts 的每条 href 都有去向（接入本表；BROWSER_ONLY 保持 0），不许漏。
  */
 
 export interface CompanyNativeTarget {
@@ -140,27 +130,57 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
 
   // ── 第二批（2026-12-15 覆盖扫描自动补齐：admin 深页按段/页承载，其余走深链表同名屏）──
   'account-pool': { route: 'AccountPool' },
-  'admin/agents/categories': { route: 'AdminConsole', params: { route: 'admin/agents/categories' } },
+  'admin/agents/categories': {
+    route: 'AdminConsole',
+    params: { route: 'admin/agents/categories' },
+  },
   'admin/agents/examine': { route: 'AdminConsole', params: { route: 'admin/agents/examine' } },
-  'admin/agents/settlement': { route: 'AdminConsole', params: { route: 'admin/agents/settlement' } },
+  'admin/agents/settlement': {
+    route: 'AdminConsole',
+    params: { route: 'admin/agents/settlement' },
+  },
   'admin/api-groups': { route: 'AdminConsole', params: { route: 'admin/api-groups' } },
   'admin/api-logs': { route: 'AdminConsole', params: { route: 'admin/api-logs' } },
   'admin/api-usage': { route: 'AdminConsole', params: { route: 'admin/api-usage' } },
   'admin/bi-dashboard': { route: 'AdminConsole', params: { route: 'admin/bi-dashboard' } },
-  'admin/database-optimization': { route: 'AdminConsole', params: { route: 'admin/database-optimization' } },
+  'admin/database-optimization': {
+    route: 'AdminConsole',
+    params: { route: 'admin/database-optimization' },
+  },
   'admin/demand-square': { route: 'AdminConsole', params: { route: 'admin/demand-square' } },
   'admin/edu/certificate': { route: 'AdminConsole', params: { route: 'admin/edu/certificate' } },
-  'admin/edu/certificate/issued': { route: 'AdminConsole', params: { route: 'admin/edu/certificate/issued' } },
-  'admin/edu/certificate/templates': { route: 'AdminConsole', params: { route: 'admin/edu/certificate/templates' } },
+  'admin/edu/certificate/issued': {
+    route: 'AdminConsole',
+    params: { route: 'admin/edu/certificate/issued' },
+  },
+  'admin/edu/certificate/templates': {
+    route: 'AdminConsole',
+    params: { route: 'admin/edu/certificate/templates' },
+  },
   'admin/edu/class': { route: 'AdminConsole', params: { route: 'admin/edu/class' } },
-  'admin/edu/class/schedule': { route: 'AdminConsole', params: { route: 'admin/edu/class/schedule' } },
+  'admin/edu/class/schedule': {
+    route: 'AdminConsole',
+    params: { route: 'admin/edu/class/schedule' },
+  },
   'admin/edu/course': { route: 'AdminConsole', params: { route: 'admin/edu/course' } },
   'admin/edu/course/audit': { route: 'AdminConsole', params: { route: 'admin/edu/course/audit' } },
-  'admin/edu/reports/companystudy': { route: 'AdminConsole', params: { route: 'admin/edu/reports/companystudy' } },
-  'admin/edu/reports/memberstudy': { route: 'AdminConsole', params: { route: 'admin/edu/reports/memberstudy' } },
-  'admin/edu/reports/signup': { route: 'AdminConsole', params: { route: 'admin/edu/reports/signup' } },
+  'admin/edu/reports/companystudy': {
+    route: 'AdminConsole',
+    params: { route: 'admin/edu/reports/companystudy' },
+  },
+  'admin/edu/reports/memberstudy': {
+    route: 'AdminConsole',
+    params: { route: 'admin/edu/reports/memberstudy' },
+  },
+  'admin/edu/reports/signup': {
+    route: 'AdminConsole',
+    params: { route: 'admin/edu/reports/signup' },
+  },
   'admin/error-dashboard': { route: 'AdminConsole', params: { route: 'admin/error-dashboard' } },
-  'admin/event-bus-monitor': { route: 'AdminConsole', params: { route: 'admin/event-bus-monitor' } },
+  'admin/event-bus-monitor': {
+    route: 'AdminConsole',
+    params: { route: 'admin/event-bus-monitor' },
+  },
   'admin/hr-data': { route: 'AdminConsole', params: { section: 'hr-data' } },
   'admin/hr-lifecycle': { route: 'AdminConsole', params: { route: 'admin/hr-lifecycle' } },
   'admin/meta-learner': { route: 'AdminConsole', params: { route: 'admin/meta-learner' } },
@@ -169,51 +189,60 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'admin/news/categories': { route: 'AdminConsole', params: { route: 'admin/news/categories' } },
   'admin/oauth/apps': { route: 'AdminConsole', params: { route: 'admin/oauth/apps' } },
   'admin/oauth/tokens': { route: 'AdminConsole', params: { route: 'admin/oauth/tokens' } },
-  'admin/performance-dashboard': { route: 'AdminConsole', params: { route: 'admin/performance-dashboard' } },
-  'admin/security/anomalies': { route: 'AdminConsole', params: { route: 'admin/security/anomalies' } },
+  'admin/performance-dashboard': {
+    route: 'AdminConsole',
+    params: { route: 'admin/performance-dashboard' },
+  },
+  'admin/security/anomalies': {
+    route: 'AdminConsole',
+    params: { route: 'admin/security/anomalies' },
+  },
   'admin/statistics': { route: 'AdminConsole', params: { section: 'statistics' } },
   'admin/system/monitor': { route: 'AdminConsole', params: { route: 'admin/system/monitor' } },
-  'admin/system/operation-logs': { route: 'AdminConsole', params: { route: 'admin/system/operation-logs' } },
+  'admin/system/operation-logs': {
+    route: 'AdminConsole',
+    params: { route: 'admin/system/operation-logs' },
+  },
   'developer/limits': { route: 'DeveloperLimits' },
   'developer/notifications': { route: 'DeveloperNotifications' },
   'developer/settings': { route: 'DeveloperSettings' },
-  'favorites': { route: 'Favorite' },
-  'feedback': { route: 'Feedback' },
-  'groups': { route: 'Groups' },
-  'invitations': { route: 'Invitations' },
+  favorites: { route: 'Favorite' },
+  feedback: { route: 'Feedback' },
+  groups: { route: 'Groups' },
+  invitations: { route: 'Invitations' },
   'knowledge-rag': { route: 'KnowledgeRag' },
   'mcp-store': { route: 'McpStore' },
   'member/addresses': { route: 'Addresses' },
   'member/coupons': { route: 'Coupon' },
-  'plan': { route: 'Plan' },
-  'purchase': { route: 'Purchase' },
+  plan: { route: 'Plan' },
+  purchase: { route: 'Purchase' },
   'repo-wiki': { route: 'RepoWiki' },
-  'resources': { route: 'Resources' },
-  'spec': { route: 'Spec' },
-  'subagents': { route: 'Subagents' },
-  'support': { route: 'Support' },
-  'tags': { route: 'Tags' },
+  resources: { route: 'Resources' },
+  spec: { route: 'Spec' },
+  subagents: { route: 'Subagents' },
+  support: { route: 'Support' },
+  tags: { route: 'Tags' },
   'team-knowledge': { route: 'TeamKnowledge' },
-  'tools': { route: 'Tools' },
+  tools: { route: 'Tools' },
   'tools/voice-stt': { route: 'VoiceStt' },
-  'vip': { route: 'Vip' },
+  vip: { route: 'Vip' },
 
   // ── 第三批（2026-12-15 由 RootNavigator 注册表反查屏名，只收语义逐字一致的）──
-  'a2a': { route: 'A2AConsole' },
+  a2a: { route: 'A2AConsole' },
   'agent-canvas': { route: 'AgentCanvas' },
   'agent-teams': { route: 'Subagents' },
   'agent-workbench': { route: 'MyAgents' },
   'ai-skills': { route: 'AiSkill' },
   'ai-world/favorites': { route: 'AiWorldFavorites' },
-  'announcements': { route: 'Announcement' },
+  announcements: { route: 'Announcement' },
   'app-square': { route: 'AppSquare' },
-  'apps': { route: 'MyApps' },
-  'asks': { route: 'AskList' },
+  apps: { route: 'MyApps' },
+  asks: { route: 'AskList' },
   'capability-market': { route: 'CapabilityMarket' },
   'cloud-run': { route: 'CloudRun' },
   'computer-use': { route: 'ComputerUse' },
-  'context': { route: 'Context' },
-  'dashboard': { route: 'Home' },
+  context: { route: 'Context' },
+  dashboard: { route: 'Home' },
   'edu/edu-management/history': { route: 'EduHistory' },
   'edu/edu-management/homework': { route: 'EduHomeworkManagement' },
   'edu/edu-management/procurement': { route: 'EduCanteenProcurement' },
@@ -221,16 +250,16 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'edu/progress': { route: 'StudyProgress' },
   'edu/qa': { route: 'CourseQAList' },
   'figma-import': { route: 'FigmaImport' },
-  'forge': { route: 'Forge' },
+  forge: { route: 'Forge' },
   'knowledge-graph': { route: 'KnowledgeGraph' },
   'media-tasks': { route: 'TaskCenter' },
   'member/benefits': { route: 'VipBenefit' },
   'member/history': { route: 'History' },
   'models-pricing': { route: 'ModelsPricing' },
-  'orchestration': { route: 'AiOrchestration' },
-  'plugins': { route: 'PluginMarket' },
-  'refund': { route: 'RefundHistory' },
-  'sag2': { route: 'Sag2' },
+  orchestration: { route: 'AiOrchestration' },
+  plugins: { route: 'PluginMarket' },
+  refund: { route: 'RefundHistory' },
+  sag2: { route: 'Sag2' },
   'skills/market': { route: 'SkillMarketList' },
   'tools/pdf': { route: 'PdfTools' },
 
@@ -286,9 +315,29 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'admin/refund': { route: 'AdminConsole', params: { route: 'admin/refund' } },
   'admin/announcements': { route: 'AdminConsole', params: { route: 'admin/announcements' } },
   'admin/news': { route: 'AdminConsole', params: { route: 'admin/news' } },
-  // 注意：admin/edu/answer/*、admin/edu/class/members、admin/edu/teacher/review、
-  // admin/security/ip-reputation 六条台账判「excluded（桌面配置台）」——App 明确不提供入口，
-  // 按判据①不进本表，留在 COMPANY_BROWSER_ONLY。
+  // 2026-12-16 收口：原先 6 张「桌面配置台」随管理后台 29 页全量原生化一并接入原生管理台，
+  // COMPANY_BROWSER_ONLY 清零。点能力库页面 chip 一律留在 App 内原生屏。
+  'admin/edu/answer/card': { route: 'AdminConsole', params: { route: 'admin/edu/answer/card' } },
+  'admin/edu/answer/online': {
+    route: 'AdminConsole',
+    params: { route: 'admin/edu/answer/online' },
+  },
+  'admin/edu/answer/programming': {
+    route: 'AdminConsole',
+    params: { route: 'admin/edu/answer/programming' },
+  },
+  'admin/edu/class/members': {
+    route: 'AdminConsole',
+    params: { route: 'admin/edu/class/members' },
+  },
+  'admin/edu/teacher/review': {
+    route: 'AdminConsole',
+    params: { route: 'admin/edu/teacher/review' },
+  },
+  'admin/security/ip-reputation': {
+    route: 'AdminConsole',
+    params: { route: 'admin/security/ip-reputation' },
+  },
   // 底部 tab 目标：用户点「资讯与公告 / 企业中心」本来就是要那张页，
   // 旧理由「会切走当前栈」站不住 —— 切过去才是对，留在原地看浏览器才是错。
   news: { route: 'Main', params: { screen: 'NewsMain' } },
@@ -316,27 +365,10 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
  * 归一口径与 COMPANY_NATIVE_ROUTES 相同（不带前导斜杠、query 与 hash）。
  */
 export const COMPANY_BROWSER_ONLY: Readonly<Record<string, string>> = {
-  // self-media：2026-12-15 起 SelfMedia 屏有 skills / records / 公众号 / 口播 四个页签，
-  // wechat 与 koubo 两条已进 NATIVE（手机端只读历史）；本段不再有项。
-
-  // 开发者控制台：八条基础路径与 relay/sandbox/versions 三页均已接原生
-  // （relay-subscriptions / sandbox 两个分节 2026-12-15 补，versions 投 API 文档分节），
-  // 本段不再有 BROWSER_ONLY 项。
-
-  // 桌面配置台（台账判 excluded，App 明确不提供该管理入口）：
-  // 这六页是宽表 / 图表 / 批量处置形态，手机端形态承载不了 —— 台账已登记「App 不提供」，
-  // 按判据①不进 COMPANY_NATIVE_ROUTES；用户侧数据走对应列表页，管理侧留给浏览器 / 桌面端。
-  'admin/edu/answer/card': '台账判 excluded（桌面配置台）：宽表与批量处置只在桌面端，App 不提供该管理入口',
-  'admin/edu/answer/online': '台账判 excluded（桌面配置台）：宽表与批量处置只在桌面端，App 不提供该管理入口',
-  'admin/edu/answer/programming':
-    '台账判 excluded（桌面配置台）：宽表与批量处置只在桌面端，App 不提供该管理入口',
-  'admin/edu/class/members': '台账判 excluded（桌面配置台）：宽表与批量处置只在桌面端，App 不提供该管理入口',
-  'admin/edu/teacher/review': '台账判 excluded（桌面配置台）：宽表与批量处置只在桌面端，App 不提供该管理入口',
-  'admin/security/ip-reputation':
-    '台账判 excluded（桌面配置台）：宽表与批量处置只在桌面端，App 不提供该管理入口',
-
-  // 企业服务介绍页：2026-12-15 起有独立原生屏 EnterpriseScreen（介绍 + 咨询入口），
-  // 咨询仍走 CustomerService；本段不再有项。
+  // 2026-12-16 起清零：公司能力库/部门详情涉及的全部 218 条 href 均有 App 原生去向。
+  // 六张原桌面配置台随管理后台 29 页全量原生化接入 AdminConsole；self-media、developer、
+  // enterprise 三族此前已接原生。新增 href 若暂时没有原生屏，应在 COMPANY_NATIVE_ROUTES
+  // 补屏，不再往本表堆浏览器出口。
 }
 
 /** 归一：去 query/hash 与首尾斜杠（与台账 web 键同口径） */

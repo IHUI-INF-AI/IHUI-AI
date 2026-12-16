@@ -119,6 +119,14 @@ export function VipCreditsScreen() {
             <Text style={[styles.hint, { color: tk.text.secondary }]}>
               {t('vipService.buyHint')}
             </Text>
+            <View style={styles.buyActions}>
+              <Button onPress={() => navigation.navigate('Purchase' as never)}>
+                {t('vipService.goRecharge')}
+              </Button>
+              <Button variant="outline" onPress={() => navigation.navigate('Vip' as never)}>
+                {t('vipService.goVip')}
+              </Button>
+            </View>
           </>
         )}
       </ScrollView>
@@ -296,6 +304,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xl,
     textAlign: 'center',
   },
+  buyActions: { flexDirection: 'row', gap: rnSpacing.sm, justifyContent: 'center' },
   retry: { alignItems: 'center' },
   card: {
     borderRadius: rnRadiusFor.card,

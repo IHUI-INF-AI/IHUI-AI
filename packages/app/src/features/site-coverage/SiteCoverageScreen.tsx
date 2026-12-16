@@ -6,12 +6,13 @@
  * 站点承载说明屏（App 原生）：把「哪个网页在 App 有原生屏、哪些不在 App 承载、为什么」逐条讲清。
  *
  * 数据源 `@ihui/shared/data/site-coverage`（逐条镜像台账 excluded 行，单测把两边键集与归类比对）。
- * 本屏只读不写：点任一条路径交系统浏览器打开对应网页（`onOpenWeb` 注入），让用户自己能对照。
+ * 本屏只读不写：2026-12-16 起不再提供浏览器打开按钮，列出的路径仅用于说明这些能力只在
+ * 桌面端承载，不把用户带出 App。
  */
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { cardSurfaceRaised, Tappable } from '@ihui/ui-native'
+import { cardSurfaceRaised } from '@ihui/ui-native'
 import {
   SITE_COVERAGE_EXCLUDED,
   SITE_COVERAGE_KINDS,
@@ -27,8 +28,6 @@ export interface SiteCoverageScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void
-  /** 打开某条网页路径（系统浏览器） */
-  onOpenWeb: (path: string) => void
 }
 
 /** admin 台账键不带前导斜杠，实际路径要补 `/admin/`；根页是 `(root)` */
@@ -46,12 +45,7 @@ function groupByKind(): { kind: SiteCoverageKind; webs: string[] }[] {
   })).filter((g) => g.webs.length > 0)
 }
 
-export function SiteCoverageScreen({
-  t,
-  colorScheme = 'light',
-  onBack,
-  onOpenWeb,
-}: SiteCoverageScreenProps) {
+export function SiteCoverageScreen({ t, colorScheme = 'light', onBack }: SiteCoverageScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const groups = useMemo(groupByKind, [])
@@ -85,13 +79,12 @@ export function SiteCoverageScreen({
             </View>
             <Text style={styles.cardWhy}>{t(`siteCoverage.why.${group.kind}`)}</Text>
             {group.webs.map((web) => (
-              <Tappable
+              <View
                 key={web}
                 accessibilityLabel={t('siteCoverage.openA11y', { path: webPathOf(web) })}
-                onPress={() => onOpenWeb(webPathOf(web))}
               >
                 <Text style={styles.rowPath}>{webPathOf(web)}</Text>
-              </Tappable>
+              </View>
             ))}
           </View>
         ))}

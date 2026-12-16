@@ -2830,14 +2830,14 @@
     "platformGoogle": "Google",
     "unbound": "未绑定",
     "unbind": "解绑",
-    "bindOnWeb": "绑定账号",
+    "bindOnWeb": "如何绑定",
     "unbindTitle": "解绑账号",
     "unbindConfirm": "确定解绑「{platform}」吗？",
     "unbindFailed": "解绑失败",
     "refresh": "刷新",
     "loadFailed": "加载失败",
     "retry": "重试",
-    "webBindHint": "绑定会打开对应平台的授权页，授权完成后返回本页刷新。",
+    "webBindHint": "如需绑定第三方账号，可在退出登录后于登录页选择对应平台登录，使用同一邮箱验证通过后会自动关联到当前账号；如需换绑，请先解绑原账号。",
     "openBrowserFailed": "无法打开浏览器"
   },
   "usage": {
@@ -8833,7 +8833,7 @@
     "capabilitiesUnit": "项能力",
     "pagesUnit": "个页面",
     "allPages": "全部页面 {n}",
-    "departmentFootnote": "能力卡与页面清单都在 App 内原生打开，不跳浏览器；所有页面都在，不会因为屏幕小就消失。",
+    "departmentFootnote": "能力卡与页面清单都在 App 内原生打开；所有页面都在，不会因为屏幕小就消失。",
     "pageNotAvailable": "该页面暂未在 App 内提供原生入口。"
   },
   "resourceEdit": {

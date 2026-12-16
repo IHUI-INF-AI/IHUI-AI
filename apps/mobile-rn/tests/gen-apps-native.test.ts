@@ -1005,14 +1005,26 @@ describe('我的公司原生承载（web /company/capabilities + /company/depart
       '<RootStack.Screen name="CompanyDepartment" component={CompanyDepartmentScreen} />',
     )
     expect(HOST_CAPS).toContain('onOpenDepartment')
-    expect(HOST_CAPS).toContain('openWebWithSso')
+    expect(HOST_CAPS).toContain('companyNativeTargetOf')
+    expect(HOST_CAPS).not.toContain('openWebWithSso')
     expect(HOST_DEPT).toContain('navigation.setParams({ deptId: next })')
-    expect(HOST_DEPT).toContain('openWebWithSso')
+    expect(HOST_DEPT).toContain('companyNativeTargetOf')
+    expect(HOST_DEPT).not.toContain('openWebWithSso')
   })
 
   it('公司一级入口的部门卡跳原生详情，不再整站丢给浏览器', () => {
     expect(MAIN).toContain("navigation.navigate('CompanyDepartment', { deptId: department.id })")
     expect(MAIN).toContain("navigation.navigate('CompanyCapabilities')")
+    expect(MAIN).not.toContain('在浏览器打开')
+    expect(MAIN).not.toContain('openWebWithSso')
+    expect(MAIN).not.toContain('WEB_BASE_URL')
+    // 能力库页面 chip 不再自称「在浏览器打开」
+    const zh = JSON.parse(
+      readFileSync(join(ROOT, '../../packages/i18n/messages/mobile-rn/zh-CN.json'), 'utf8'),
+    ) as { company: Record<string, string> }
+    expect(zh.company.openInBrowser).toBe('打开页面')
+    expect(zh.company.footnote).not.toContain('浏览器')
+    expect(zh.company.departmentFootnote).not.toContain('浏览器')
   })
 })
 
@@ -1139,7 +1151,8 @@ describe('官网营销四页原生承载（web /products /services /sponsor /res
       expect(NAV).toContain(`<RootStack.Screen name="${route}" component={${route}Screen} />`)
     }
     for (const [name, src] of Object.entries(HOSTS)) {
-      expect(src, name).toContain('openWebWithSso')
+      if (name !== 'services') expect(src, name).toContain('openWebWithSso')
+      else expect(src, name).not.toContain('openWebWithSso')
       expect(src, name).toContain('colorScheme={resolvedTheme}')
     }
     // 关于页把四个原生屏接入 marketingEntries（App 用户不先跳浏览器）
@@ -1202,7 +1215,8 @@ describe('增长/生态四页原生屏（第 14 批）', () => {
     // 市场入口只走原生路由，空串才回落外链
     expect(HOSTS.expertPacks).toContain("case 'AiSkill'")
     expect(HOSTS.expertPacks).toContain("case 'McpStore'")
-    expect(HOSTS.expertPacks).toContain('openWebWithSso')
+    expect(HOSTS.expertPacks).not.toContain('openWebWithSso')
+    expect(HOSTS.expertPacks).toContain('company.pageNotAvailable')
   })
 
   it('生态计数走原生接口 hook（五端点三态）', () => {
@@ -1318,8 +1332,9 @@ describe('OpenClaw 网关原生屏（第 16 批）', () => {
   it('路由已注册，端壳只用原生出口（不内嵌网页）', () => {
     expect(NAV).toContain('OpenClaw: undefined')
     expect(NAV).toContain('name="OpenClaw" component={OpenClawScreen}')
-    expect(HOST).toContain('openWebWithSso')
+    expect(HOST).not.toContain('openWebWithSso')
     expect(HOST).not.toContain('<WebView')
+    expect(HOST).toContain("navigation.navigate('Docs'")
     // 一键部署走 App 内原生导航，不把用户丢去网页
     expect(HOST).toContain("navigation.navigate('LlmSettings')")
   })
@@ -1552,12 +1567,13 @@ describe('站点承载说明原生屏（逐条说明哪些网页不在 App 承�
     expect(SHARED).toContain("if (web.startsWith('admin/')) return `/${web}`")
   })
 
-  it('共享屏零平台 API，端壳只把路径交系统浏览器', () => {
+  it('共享屏零平台 API，端壳不再把路径交系统浏览器', () => {
     expect(SHARED).not.toMatch(/from 'expo-/)
     expect(SHARED).not.toContain('openExternal')
-    expect(read('src/screens/SiteCoverageScreen.tsx')).toContain(
-      'openWebWithSso(`${WEB_BASE_URL}${path}`)',
-    )
+    expect(SHARED).not.toContain('onOpenWeb')
+    const wrapper = read('src/screens/SiteCoverageScreen.tsx')
+    expect(wrapper).not.toContain('openWebWithSso')
+    expect(wrapper).not.toContain('WEB_BASE_URL')
   })
 
   it('路由三处齐备、关于页有入口、五语言词条齐备', () => {

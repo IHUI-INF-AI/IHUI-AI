@@ -4,21 +4,21 @@
 
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { fetchApi } from '@ihui/api-client'
 import { GenUiAuditVerifyScreen as SharedGenUiAuditVerifyScreen } from '@ihui/rn-app'
-import { openExternal } from '@ihui/ui-native'
 import * as DocumentPicker from '../platform/document-picker'
 import { File } from '../platform/fs'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 /**
  * 生成式 UI 审计导出包公开验签端壳（对齐 web `/gen-ui-audit-verify`）。
  *
  * 平台差异两处：① 文件选择与读文本在端侧（expo-document-picker + expo-file-system），
- * 选完把 `{ name, text }` 交给共享屏；② 公开公钥是 JSON 文件不是页面，交系统浏览器打开。
+ * 选完把 `{ name, text }` 交给共享屏；② 公开公钥从同一 API 端点取回后在端内展开，
+ * 不打开系统浏览器。
  */
 export function GenUiAuditVerifyScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
@@ -30,9 +30,10 @@ export function GenUiAuditVerifyScreen() {
       t={t}
       colorScheme={resolvedTheme}
       onBack={() => navigation.goBack()}
-      onOpenPublicKey={() => {
-        // 公开公钥是 web 站上的 JSON 文件（不是 App 业务页），交系统浏览器
-        void openExternal(`${WEB_BASE_URL}/api/gen-ui/spec-events/public-key`)
+      loadPublicKey={async () => {
+        const res = await fetchApi<unknown>('/api/gen-ui/spec-events/public-key')
+        if (!res.success) throw new Error(res.error || 'load failed')
+        return JSON.stringify(res.data, null, 2)
       }}
       pickJson={async () => {
         const picked = await DocumentPicker.getDocumentAsync({

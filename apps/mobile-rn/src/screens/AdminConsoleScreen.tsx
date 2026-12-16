@@ -146,7 +146,7 @@ const NETWORK_SEGMENT_DENIED = 'External network access not allowed for this rou
 
 function friendlyErrorOf(message: string): string {
   if (message.includes(NETWORK_SEGMENT_DENIED)) {
-    return '后端拒绝在公网取管理数据（安全策略：管理接口只允许内网或桌面端访问）。当前手机端连着公网，因此只能浏览目录与页面结构；要读真实数据请用桌面端，或让手机连内网后重试。'
+    return '后端出于安全策略拒绝在公网读取管理数据（管理接口只允许内网访问）。请切换到内网后下拉刷新；当前仍可浏览目录与页面结构。'
   }
   return message
 }
@@ -552,8 +552,7 @@ export function AdminConsoleScreen() {
               <>
                 <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
                   另有 {ADMIN_DESKTOP_ONLY.length}{' '}
-                  个桌面专属工作台（详情页、画布编辑器、图表工作台、批量写操作）读侧没有 GET
-                  端点，App 在父级列表里看数据，处置仍在桌面端。
+                  个后台页缺少独立读端点，可在对应父级原生列表里查看数据。
                 </Text>
                 {ADMIN_DESKTOP_ONLY.map((key) => (
                   <View key={key} style={styles.dirRow}>
@@ -572,7 +571,7 @@ export function AdminConsoleScreen() {
                       numberOfLines={1}
                       style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}
                     >
-                      桌面专属
+                      暂无独立读端点
                     </Text>
                   </View>
                 ))}
@@ -625,7 +624,7 @@ export function AdminConsoleScreen() {
             </Text>
             <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
               {!pageDef
-                ? '该后台页在手机端没有原生读端点：管理数据只对桌面端 / 内网开放，公网一律 403。请到桌面端处理这一页。'
+                ? '该后台页缺少独立原生读端点，请返回全部页面，在对应的父级原生列表中查看。'
                 : pageDef.static
                   ? '该页是导航壳，没有自己的数据；请在下面目录里选具体模块看数。'
                   : `数据源 ${actionListEndpointOf(pageKey) ?? pageDef.endpoint}`}
@@ -979,8 +978,8 @@ export function AdminConsoleScreen() {
         )}
 
         <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-          全部后台页面均已提供原生界面：审批 /
-          处置与配置写操作在原生面板完成，其余页面提供原生读侧与搜索，不再跳转桌面端。
+          全部后台页面均在 App 内原生完成：审批、
+          处置与配置写操作在原生面板操作，其余页面提供原生读侧与搜索，不再跳转浏览器或桌面端。
         </Text>
       </ScrollView>
     </PageShell>

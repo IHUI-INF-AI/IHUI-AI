@@ -147,13 +147,6 @@ export function CompanyDepartmentScreen({
                 {t('company.allPages').replace('{n}', String(pageCount))}
               </Text>
             </Tappable>
-            <Tappable
-              onPress={() => onOpenHref(`/company/departments/${dept.id}`)}
-              accessibilityRole="link"
-              style={styles.pageChip}
-            >
-              <Text style={styles.pageChipText}>{t('company.openInBrowser')}</Text>
-            </Tappable>
           </View>
         </View>
 

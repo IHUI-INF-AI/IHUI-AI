@@ -80,6 +80,9 @@ const api = vi.hoisted(() => {
     eduClassList: vi.fn(impl),
     eduAttendanceQrcode: vi.fn(impl),
     eduAttendanceQrcodeCheckIn: vi.fn(impl),
+    eduAttendanceRule: vi.fn(impl),
+    eduAttendanceRuleRotateQrSecret: vi.fn(impl),
+    eduAttendanceRuleSave: vi.fn(impl),
   }
 })
 
@@ -132,6 +135,8 @@ vi.mock('react-native', () => {
     TouchableOpacity: mk('button'),
     ActivityIndicator: () => createElement('div', null, 'loading'),
     ScrollView: mk('div'),
+    Modal: (props: { visible?: boolean; children?: unknown }) =>
+      props.visible === false ? null : createElement('div', null, props.children as never),
     Linking: { openSettings: vi.fn(async () => undefined) },
     StyleSheet: {
       create: <T extends object>(s: T) => s,
@@ -228,6 +233,17 @@ vi.mock('@ihui/ui-native', () => ({
       { onClick: props.disabled ? undefined : props.onPress },
       props.children as never,
     ),
+  Input: (props: Record<string, unknown>) => {
+    const { onChangeText, ...rest } = props
+    void onChangeText
+    return createElement('input', rest)
+  },
+  Switch: (props: { checked?: boolean; onCheckedChange?: (v: boolean) => void }) =>
+    createElement('button', {
+      role: 'switch',
+      'aria-checked': props.checked,
+      onClick: () => props.onCheckedChange?.(!props.checked),
+    }),
   SameWindowModalHost: () => null,
   // R18 外链单源:openExternal 是纯函数(真实现可留),setOpenExternalFailureHandler
   // 由 AppConfirmHost 挂载期调用 —— 整包 mock 后必须给符号,否则提示栈一挂就崩。

@@ -9,11 +9,10 @@ import {
   CompanyCapabilitiesScreen as SharedCompanyCapabilitiesScreen,
   companyNativeTargetOf,
 } from '@ihui/rn-app'
-import { openWebWithSso } from '../lib/open-web-sso'
+import { appAlert } from '../components/BottomPops'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -26,8 +25,8 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
  * 主题、文案、以及「页面 chip 去哪儿」的端能力。
  *
  * 2026-12-15：页面 chip 优先进原生屏 —— 台账 aligned 的路径经
- * `companyNativeTargetOf` 命中后直接 navigate，表外（动态详情/无对应子页/坏链）才回落
- * 系统浏览器。此前一律 openExternal，等于把用户从 App 里带出去浏览明明已经原生做好的屏。
+ * `companyNativeTargetOf` 命中后直接 navigate。2026-12-16 起 218 条 href 已全部接原生
+ * （COMPANY_BROWSER_ONLY 清零），表外兜底改为端内提示，不再把人带出 App 去浏览器。
  */
 export function CompanyCapabilitiesScreen() {
   const navigation = useNavigation<NavigationProp>()
@@ -50,7 +49,7 @@ export function CompanyCapabilitiesScreen() {
           navigation.navigate({ name: target.route, params: target.params } as never)
           return
         }
-        void openWebWithSso(`${WEB_BASE_URL}${href}`)
+        appAlert(t('common.error'), t('company.pageNotAvailable'))
       }}
     />
   )

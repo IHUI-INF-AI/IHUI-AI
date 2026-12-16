@@ -7,12 +7,11 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
 import { ECOSYSTEM_MARKETS, type EcosystemMarketKey } from '@ihui/shared/data/ecosystem'
 import { ExpertPacksScreen as SharedExpertPacksScreen } from '@ihui/rn-app'
-import { openWebWithSso } from '../lib/open-web-sso'
+import { appAlert } from '../components/BottomPops'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { useEcosystemCounts } from '../hooks/useEcosystemCounts'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -23,9 +22,9 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
  * 包与市场结构读 `@ihui/shared/data/ecosystem`（与 web 同一份）；计数由
  * `useEcosystemCounts` 经 `@ihui/api-client` 现取（三态）。
  *
- * 市场跳转:共享数据里每个市场都登记了 `rnRoute`,端内**有原生屏就走原生**
- * （技能/MCP/能力/Skill 市场/连接器在 App 里都是原生屏）;登记为空串才回落系统浏览器 ——
- * 这样「从专家包点进某个市场」在 App 里不会把人甩去网页。
+ * 市场跳转:共享数据里每个市场都登记了 `rnRoute`,端内**全部走原生屏**
+ * （技能/MCP/能力/Skill 市场/连接器在 App 里都是原生屏）;未登记时端内提示，
+ * 不再回落系统浏览器。
  */
 export function ExpertPacksScreen() {
   const navigation = useNavigation<NavigationProp>()
@@ -58,7 +57,7 @@ export function ExpertPacksScreen() {
           break
       }
     }
-    void openWebWithSso(`${WEB_BASE_URL}${market.webHref}`)
+    appAlert(t('common.error'), t('company.pageNotAvailable'))
   }
 
   return (

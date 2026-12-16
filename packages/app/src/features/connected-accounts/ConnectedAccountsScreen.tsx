@@ -32,7 +32,7 @@ import { cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/
  *  - 导航:只收 `onBack`;
  *  - 数据:`bindings` 由平台按 `GET /api/auth/bindings` 取回并**先做好时间格式化**
  *    (`createdAtText`)后注入,共享层不依赖 `@ihui/api-client`;
- *  - 未绑定时的「去网页绑定」是平台能力(打开外部浏览器),共享层只发 `onBindOnWeb`;
+ *  - 未绑定时的绑定说明属平台能力(端内提示),共享层只发 `onBind`;
  *  - 解绑二次确认属平台能力(`appAlert`),共享层只发 `onUnbind(binding)`。
  */
 /** 平台标识 → i18n 文案键(未知平台回落原值) */
@@ -72,10 +72,10 @@ export interface ConnectedAccountsScreenProps {
   /** 解绑回调(平台注入:先弹二次确认,确认后调 DELETE /api/auth/bindings/:id) */
   onUnbind: (binding: ConnectedAccountBinding) => void
   /**
-   * 「去绑定」回调(平台注入)。2026-12-06 起带 platform 参数:Web 三平台各自跳
-   * `/api/auth/<platform>?redirect=...`,一处回调要能区分平台;RN 端无参函数仍可赋值。
+   * 「去绑定」回调(平台注入)。2026-12-06 起带 platform 参数:一处回调要能区分平台;
+   * 2026-12-16 起 RN 端改为端内说明,不再跳外部浏览器。
    */
-  onBindOnWeb: (platform: string) => void
+  onBind: (platform: string) => void
   onBack: () => void
   colorScheme?: 'light' | 'dark'
   /**
@@ -109,7 +109,7 @@ export function ConnectedAccountsScreen({
   unbindingId,
   onRefresh,
   onUnbind,
-  onBindOnWeb,
+  onBind,
   onBack,
   colorScheme = 'light',
   labels,
@@ -203,7 +203,7 @@ export function ConnectedAccountsScreen({
                         variant="default"
                         size="sm"
                         style={styles.button}
-                        onPress={() => onBindOnWeb(platform)}
+                        onPress={() => onBind(platform)}
                         accessibilityLabel={L.bind}
                       >
                         <Link2 size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
