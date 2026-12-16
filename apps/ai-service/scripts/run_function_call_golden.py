@@ -1096,6 +1096,11 @@ def _judge(
     ans_any = list(case.get("must_answer_any") or [])
     ans_all = list(case.get("must_answer_all") or [])
     _answer = final_text or content_head
+    # 2026-12-16:agent 接口 HTTP 200 但 result 正文是网关报错占位(`[error] ...`)——
+    # 协议层不报 error,判据层却可能因错误文案里撞中关键字(实测 045 的「没有」)
+    # 被判成假 PASS。网关错误一律按供给失败记,不参加能力判据。
+    if not error and _answer.lstrip().startswith("[error]"):
+        error = _answer.strip()[:200]
     hit_answer_any = (not ans_any) or any(s in _answer for s in ans_any)
     missing_answer = [s for s in ans_all if s not in _answer]
     # 「工具 OR 文字」二选一(2026-12-15 立,036 暴露):有些用例的合法出路有两条 ——
@@ -1429,6 +1434,10 @@ _SUPPLY_FAILURE_MARKERS = (
     "URLError",
     "WinError 10061",
     "积极拒绝",
+    # 2026-12-16:号池账号全冷却/额度用尽时网关回传的 502 占位正文(045 假 PASS 来源)
+    "未配置上游渠道",
+    "并发已达上限",
+    "额度已用尽",
 )
 
 

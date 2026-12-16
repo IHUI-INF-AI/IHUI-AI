@@ -606,8 +606,12 @@ describe('forwardToAccountPool', () => {
     }
     // 第 3 败触发 60s 冷却,写入 shared-state(内存兜底档)
     expect((await getAccountsInCooldown([row.id])).has(row.id)).toBe(true)
-    // 唯一候选在冷却 ⇒ 无候选 ⇒ null(调用方回退 ai-service),不再打该号
-    expect(await forwardToAccountPool(req, 'cool-model-1')).toBeNull()
+    // 唯一候选在冷却 ⇒ 不再打该号,且如实带出全冷却原因(不再静默 null 被上层说成「未配置上游渠道」)
+    const cooled = await forwardToAccountPool(req, 'cool-model-1')
+    expect(cooled && cooled.ok).toBe(false)
+    const cooledReason = cooled && 'reason' in cooled ? cooled.reason : ''
+    expect(cooledReason).toContain('都在冷却/额度用尽中')
+    expect(cooledReason).toContain('最近恢复时间')
     // 解除冷却后恢复可选
     await clearAccountCooldown(row.id)
     const r5 = await forwardToAccountPool(req, 'cool-model-1')
@@ -633,8 +637,11 @@ describe('forwardToAccountPool', () => {
     expect(res && res.ok).toBe(false)
     expect(fetchMock).toHaveBeenCalledTimes(1) // 风控不重放
     expect((await getAccountsInCooldown([row.id])).has(row.id)).toBe(true)
-    // 冷却期内的请求不再打上游(无候选 → null 回退 ai-service)
-    expect(await forwardToAccountPool(req, 'risk-model-1')).toBeNull()
+    // 冷却期内的请求不再打上游,并如实带出全冷却原因(不再静默 null)
+    const cooled = await forwardToAccountPool(req, 'risk-model-1')
+    expect(cooled && cooled.ok).toBe(false)
+    const cooledReason = cooled && 'reason' in cooled ? cooled.reason : ''
+    expect(cooledReason).toContain('都在冷却/额度用尽中')
     expect(fetchMock).toHaveBeenCalledTimes(1)
     // 健康度降级写库,admin 面板可见
     expect(updateCalls.some((s) => s.healthStatus === 'degraded')).toBe(true)

@@ -84,7 +84,7 @@ import {
 import { isRelayProviderCode, type RelayProviderCode } from './relay-account-format.js'
 import {
   clearAccountCooldown,
-  getAccountsInCooldown,
+  getAccountsCooldownUntil,
   getSessionAffinity,
   setAccountCooldown,
   setSessionAffinity,
@@ -512,7 +512,7 @@ async function selectAccountCandidates(
   rawModel: string,
   providerCodes: RelayProviderCode[],
   opts: { policy?: RelayPoolPolicy; rng?: () => number } = {},
-): Promise<{ rows: AiRelayAccountPool[]; fallbacks: string[] }> {
+): Promise<{ rows: AiRelayAccountPool[]; fallbacks: string[]; exhaustedReason?: string }> {
   // 双池 + 共享(2026-11-07 立,全局开放标记模型):
   // - 带用户身份 = 本人个人池 ∪ 运营池 ∪ 他人"共享到运营池"的号(shared_to_ops=true);
   // - 匿名/渠道 key = 运营池 ∪ 任何"共享到运营池"的号。
@@ -553,8 +553,22 @@ async function selectAccountCandidates(
     )
 
   // 冷却跨实例共享(shared-state:Redis 优先、内存兜底);读失败已在内部降级,不会抛
-  const cooling = await getAccountsInCooldown(rows.map((r) => r.id))
-  const usable = rows.filter((r) => !cooling.has(r.id))
+  const coolingUntil = await getAccountsCooldownUntil(rows.map((r) => r.id))
+  const usable = rows.filter((r) => !coolingUntil.has(r.id))
+  if (rows.length > 0 && usable.length === 0) {
+    // 2026-12-16:有账号但全在冷却(典型:额度用尽)→ 带真实原因上抛,
+    // 不再返回空候选让上层误报「未配置上游渠道」。
+    const nextUntil = Math.min(...coolingUntil.values())
+    const untilText = new Date(nextUntil).toLocaleString('zh-CN', {
+      hour12: false,
+      timeZone: 'Asia/Shanghai',
+    })
+    return {
+      rows: [],
+      fallbacks: [],
+      exhaustedReason: `号池 ${rows.length} 个可用账号都在冷却/额度用尽中,最近恢复时间 ${untilText}`,
+    }
+  }
 
   // 2026-12-08:degraded(连续失败≥3/风控/额度命中)降为第二档 ——
   // 只要还有 healthy/unknown 候选就不选它;整池全 degraded 才兜底(否则容量假性归零)。
@@ -2160,7 +2174,13 @@ export async function forwardToAccountPool(
       { policy },
     )
     const candidates = selection.rows
-    if (candidates.length === 0) return null
+    if (candidates.length === 0) {
+      // 有可用账号行却全在冷却 ⇒ 如实报原因;其余情况(无该模型账号行)仍回退 null
+      if (selection.exhaustedReason) {
+        return { ok: false, reason: selection.exhaustedReason }
+      }
+      return null
+    }
 
     const configIdByProvider = new Map<string, number>(
       providers.map((p) => [p.providerCode, p.configId]),

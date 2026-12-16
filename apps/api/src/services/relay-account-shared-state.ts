@@ -143,9 +143,15 @@ export async function clearAccountCooldown(accountId: string): Promise<void> {
   }
 }
 
-/** 批量判冷却:返回给定账号中「当前仍在冷却」的 id 集合。一次 MGET,不逐号往返。 */
-export async function getAccountsInCooldown(accountIds: string[]): Promise<Set<string>> {
-  const cooling = new Set<string>()
+/**
+ * 批量读冷却到期时刻(ms):只返回当前仍在冷却的账号 → until 映射。
+ * 2026-12-16:从 getAccountsInCooldown 抽出,供选号把「全员冷却/额度用尽」的
+ * 真实原因与最近恢复时间带回上层(不再静默回落成「未配置上游渠道」)。
+ */
+export async function getAccountsCooldownUntil(
+  accountIds: string[],
+): Promise<Map<string, number>> {
+  const cooling = new Map<string, number>()
   if (accountIds.length === 0) return cooling
   const now = Date.now()
   const redis = getRedis()
@@ -161,21 +167,26 @@ export async function getAccountsInCooldown(accountIds: string[]): Promise<Set<s
           continue
         }
         const until = Number(raw)
-        if (until > now) cooling.add(id)
+        if (until > now) cooling.set(id, until)
         else cooldownFallback.delete(id)
       }
       return cooling
     } catch (e) {
-      logRedisError('getAccountsInCooldown', e)
+      logRedisError('getAccountsCooldownUntil', e)
     }
   }
   for (const id of accountIds) {
     const until = cooldownFallback.get(id)
     if (until === undefined) continue
-    if (until > now) cooling.add(id)
+    if (until > now) cooling.set(id, until)
     else cooldownFallback.delete(id)
   }
   return cooling
+}
+
+/** 批量判冷却:返回给定账号中「当前仍在冷却」的 id 集合。一次 MGET,不逐号往返。 */
+export async function getAccountsInCooldown(accountIds: string[]): Promise<Set<string>> {
+  return new Set((await getAccountsCooldownUntil(accountIds)).keys())
 }
 
 // =============================================================================

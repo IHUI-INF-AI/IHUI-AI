@@ -389,4 +389,37 @@ def test_upstream_llm_errors_count_as_supply_failures():
     # 模型真做错(漏调工具/答非所问)仍判产品失败,不许被供给标记吞掉
     assert runner._is_supply_failure({"ok": False, "reasons": ["未调用任何工具"]}) is False
     assert runner._is_supply_failure({"ok": False, "reasons": ["any 未命中:search_web"]}) is False
+
+
+def test_gateway_error_placeholder_is_supply_failure_not_false_pass():
+    """2026-12-16 实测 045 假 PASS:网关 502 正文 `[error] ...没有可用账号...` 里含「没有」,
+    撞中 must_answer_any 被当能力通过。网关错误占位必须一律归供给失败。"""
+    res = runner._judge(
+        {"id": "x", "must_answer_any": ["没有"], "allow_no_call": True},
+        called_all=[],
+        called_by_round=[],
+        succeeded_all=[],
+        call_detail=[],
+        final_text="[error] WorkBuddy 未配置上游渠道(该模型没有可用账号/渠道)",
+        content_head="[error] WorkBuddy 未配置上游渠道(该模型没有可用账号/渠道)",
+        error="",
+        started=0.0,
+    )
+    assert res["ok"] is False
+    assert any("未配置上游渠道" in r for r in res["reasons"])
+    assert runner._is_supply_failure(res) is True
+
+    # 真正的文字作答仍能过,门禁不能误伤正常回答
+    good = runner._judge(
+        {"id": "y", "must_answer_any": ["没有"], "allow_no_call": True},
+        called_all=[],
+        called_by_round=[],
+        succeeded_all=[],
+        call_detail=[],
+        final_text="目录里没有这个文件。",
+        content_head="目录里没有这个文件。",
+        error="",
+        started=0.0,
+    )
+    assert good["ok"] is True
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
