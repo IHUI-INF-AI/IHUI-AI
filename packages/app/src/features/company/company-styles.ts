@@ -48,21 +48,6 @@ export function createCompanyStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
 
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
-    chip: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.muted,
-    },
-    chipActive: { backgroundColor: tk.brand.cta },
-    chipText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
-    chipTextActive: { color: tk.brand.ctaForeground },
-
     sectionTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,

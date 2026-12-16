@@ -9,6 +9,11 @@
   },
   "entries": [
     {
+      "file": "apps/mobile-rn/src/components/admin-extra-ui.tsx",
+      "placements": ["local"],
+      "note": "管理后台各区扩展页共用状态/时长筛选封装 SegChips 已委托 CategoryMenu;位于宿主分区内容内"
+    },
+    {
       "file": "apps/mobile-rn/src/components/CapabilityDocList.tsx",
       "placements": ["local"]
     },
@@ -31,6 +36,10 @@
     {
       "file": "apps/mobile-rn/src/components/WorkbuddyTaskSection.tsx",
       "placements": ["field"]
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/AdminConsoleScreen.tsx",
+      "placements": ["header"]
     },
     {
       "file": "apps/mobile-rn/src/screens/AgentKanbanScreen.tsx",
@@ -73,11 +82,23 @@
       "placements": ["local", "local"]
     },
     {
+      "file": "apps/mobile-rn/src/screens/DeveloperConsoleScreen.tsx",
+      "placements": ["header", "local"]
+    },
+    {
       "file": "apps/mobile-rn/src/screens/EduAttendanceQrScreen.tsx",
       "placements": ["field"]
     },
     {
       "file": "apps/mobile-rn/src/screens/EduCanteenProcurementScreen.tsx",
+      "placements": ["header"]
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/EduHomeworkManagementScreen.tsx",
+      "placements": ["multiFilter", "multiFilter", "multiFilter"]
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/GroupsScreen.tsx",
       "placements": ["header"]
     },
     {
@@ -193,6 +214,14 @@
       "placements": ["field"]
     },
     {
+      "file": "packages/app/src/features/company/CompanyCapabilitiesScreen.tsx",
+      "placements": ["header"]
+    },
+    {
+      "file": "packages/app/src/features/company/CompanyDepartmentScreen.tsx",
+      "placements": ["header"]
+    },
+    {
       "file": "packages/app/src/features/conversation-import/ImportAnalysisSheet.tsx",
       "placements": ["local"]
     },
@@ -213,6 +242,11 @@
       "placements": ["header"]
     },
     {
+      "file": "packages/app/src/features/groups/GroupsScreen.tsx",
+      "placements": ["local"],
+      "note": "共享屏内兜底筛选:RN宿主 GroupsScreen 已把 all/mine 放 NavBar 右侧并传 hideFilter=true;未接页头的宿主回退渲染"
+    },
+    {
       "file": "packages/app/src/features/image-gen-templates/ImageGenTemplatesScreen.tsx",
       "placements": ["header"]
     },
@@ -221,7 +255,15 @@
       "placements": ["header"]
     },
     {
+      "file": "packages/app/src/features/llm-settings/LlmSettingsScreen.tsx",
+      "placements": ["header"]
+    },
+    {
       "file": "packages/app/src/features/master/MasterHealthScreen.tsx",
+      "placements": ["header"]
+    },
+    {
+      "file": "packages/app/src/features/master/MasterScheduleScreen.tsx",
       "placements": ["header"]
     },
     {
@@ -232,6 +274,10 @@
       "file": "packages/app/src/features/memory/MemoryScreen.tsx",
       "placements": ["multiFilter", "multiFilter", "field", "field"],
       "placementKeys": ["multiFilter", "multiFilter", "field", "field"]
+    },
+    {
+      "file": "packages/app/src/features/notification/NotificationListScreen.tsx",
+      "placements": ["multiFilter", "multiFilter"]
     },
     {
       "file": "packages/app/src/features/order/OrderScreen.tsx",
@@ -256,6 +302,10 @@
     {
       "file": "packages/app/src/features/set-need/SetNeedScreen.tsx",
       "placements": ["field", "field", "field", "field"]
+    },
+    {
+      "file": "packages/app/src/features/skills-market/SkillMarketListScreen.tsx",
+      "placements": ["header"]
     },
     {
       "file": "packages/app/src/features/study-index/StudyIndexScreen.tsx",

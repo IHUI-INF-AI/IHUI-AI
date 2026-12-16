@@ -1642,6 +1642,7 @@ export type {
 export { GroupsScreen } from './features/groups/GroupsScreen'
 export type {
   GroupsScreenProps,
+  GroupFilter,
   GroupView,
   GroupFormValues,
   GroupConfirmOptions,

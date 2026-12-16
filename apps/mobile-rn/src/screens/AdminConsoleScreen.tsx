@@ -15,7 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell, getTokens } from '@ihui/rn-app'
+import { CategoryMenu, PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -466,45 +466,24 @@ export function AdminConsoleScreen() {
       onBack={() => navigation.goBack()}
       backLabel="返回"
       colorScheme={resolvedTheme}
+      actions={
+        <CategoryMenu
+          items={SECTIONS.map((item) => ({ id: item.key, label: item.label }))}
+          selectedId={active}
+          onSelect={(id) => {
+            setDetail(null)
+            setActive(id as AdminSection)
+          }}
+          colorScheme={resolvedTheme}
+          testID="admin-console-sections"
+        />
+      }
     >
       <ScrollView
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
         refreshControl={<Refreshable refreshing={loading} onRefresh={() => void load()} />}
       >
-        <View style={styles.chips}>
-          {SECTIONS.map((item) => {
-            const on = item.key === active
-            return (
-              <Tappable
-                key={item.key}
-                onPress={() => {
-                  setDetail(null)
-                  setActive(item.key)
-                }}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: on ? tk.brand.cta : tk.surface.card,
-                    borderColor: on ? tk.brand.cta : tk.stroke.default,
-                    borderWidth: 1,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    color: on ? tk.brand.ctaForeground : tk.text.secondary,
-                    fontSize: rnType.caption.size,
-                    lineHeight: rnType.caption.lineHeight,
-                  }}
-                >
-                  {item.label}
-                </Text>
-              </Tappable>
-            )
-          })}
-        </View>
-
         {active === 'directory' ? (
           <View style={[styles.card, card]}>
             <Text style={{ color: tk.text.primary, fontSize: rnType.body.size }}>
@@ -980,12 +959,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
-  chip: {
-    borderRadius: rnRadiusFor.chip,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xs'],
   },
   searchRow: { flexDirection: 'row', gap: rnSpacing['2xs'] },
   flex1: { flex: 1 },

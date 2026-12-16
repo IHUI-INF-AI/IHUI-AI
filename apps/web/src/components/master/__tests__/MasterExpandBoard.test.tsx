@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -172,4 +173,109 @@ describe('MasterExpandBoard', () => {
     expect(enqueue.mock.calls[0]?.[0]).toContain('扩编数字员工团队')
     expect(onClose).toHaveBeenCalledTimes(1)
   })
+
+  it('按目标拆岗位：先摆候选给人过目，点头才把缺的岗建成带安全边界的定义', async () => {
+    ledgerState.staff = [staffOf('选品调研')]
+    masterApi.mockImplementation(async (path: string) => {
+      if (path === '/api/subagents/auto-plan') {
+        return {
+          agents: [
+            {
+              displayName: '选品调研',
+              role: 'researcher',
+              goal: '按预算找能卖的商品',
+              systemPrompt: '你是选品调研，负责找货。',
+            },
+            {
+              displayName: '直播口播',
+              role: '主播',
+              goal: '写能直接念的口播稿',
+              systemPrompt: '你是直播口播，负责写口播稿。',
+            },
+          ],
+        }
+      }
+      return { id: 'def-team-1', name: 'agent-team' }
+    })
+
+    render(<MasterExpandBoard onClose={() => {}} />)
+    const input = screen.getByLabelText('说说你要做成的事')
+    fireEvent.change(input, { target: { value: '把一个小众茶叶品牌的短视频账号做起来' } })
+
+    const proposeBtn = screen.getByRole('button', { name: '按目标自动拆岗位' }) as HTMLButtonElement
+    expect(proposeBtn.disabled).toBe(false)
+    fireEvent.click(proposeBtn)
+
+    await waitFor(() => expect(screen.getByText(/新岗位/)).toBeTruthy())
+    expect(masterApi).toHaveBeenCalledTimes(1)
+    const [proposePath, proposeInit] = masterApi.mock.calls[0] as [
+      string,
+      { method: string; body: string },
+    ]
+    expect(proposePath).toBe('/api/subagents/auto-plan')
+    expect(proposeInit.method).toBe('POST')
+    const proposeBody = JSON.parse(proposeInit.body) as Record<string, unknown>
+    expect(proposeBody.purpose).toBe('team')
+    expect(proposeBody.task).toContain('茶叶品牌')
+    expect(proposeBody.constraints).toEqual({ maxAgents: 6 })
+
+    // 上一个用例/在编里已有的「选品调研」标在位，不重复建；只建缺的那个
+    const hireBtn = screen.getByRole('button', { name: '全部录用拆出的 1 个岗位' })
+    fireEvent.click(hireBtn)
+
+    await waitFor(() => expect(masterApi).toHaveBeenCalledTimes(2))
+    const [createPath, createInit] = masterApi.mock.calls[1] as [
+      string,
+      { method: string; body: string },
+    ]
+    expect(createPath).toBe('/api/agent-registry/definitions')
+    const createBody = JSON.parse(createInit.body) as Record<string, unknown>
+    expect(createBody.scope).toBe('personal')
+    expect(createBody.displayName).toBe('直播口播')
+    // 模型写了注册表不认的「主播」角色 → 落到 custom，不拿非法 role 撞接口
+    expect(createBody.role).toBe('custom')
+    expect(createBody.description).toBe('写能直接念的口播稿')
+    expect(String(createBody.systemPrompt)).toContain('对外发送')
+    expect(String(createBody.systemPrompt)).toContain('直播口播')
+
+    await waitFor(() => {
+      expect(screen.getByText(/已建 1 个岗位：直播口播。/)).toBeTruthy()
+    })
+    expect(refresh).toHaveBeenCalled()
+    // 建过的不再重复招：按钮收成「这些岗位都已在位」并不可点
+    const doneBtn = screen.getByRole('button', { name: '拆出的岗位都已在位' }) as HTMLButtonElement
+    expect(doneBtn.disabled).toBe(true)
+    // 同一批新岗位也能直接让总管派第一单
+    fireEvent.click(screen.getByRole('button', { name: '让总管给刚扩编的新岗位派第一单活' }))
+    expect(enqueue.mock.calls[0]?.[0]).toContain('直播口播')
+  })
+
+  it('模型没拆出可用岗位时明说没拆出，不建空岗也不砸错误框', async () => {
+    masterApi.mockResolvedValue({ agents: [] })
+
+    render(<MasterExpandBoard onClose={() => {}} />)
+    fireEvent.change(screen.getByLabelText('说说你要做成的事'), {
+      target: { value: '开一家只卖手作咖啡的网店' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '按目标自动拆岗位' }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/这次没拆出可用岗位/)).toBeTruthy()
+    })
+    expect(masterApi).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: /全部录用/ })).toBeNull()
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('目标没写时「自动拆岗位」不可点', () => {
+    render(<MasterExpandBoard onClose={() => {}} />)
+    const btn = screen.getByRole('button', { name: '按目标自动拆岗位' }) as HTMLButtonElement
+    expect(btn.disabled).toBe(true)
+
+    fireEvent.change(screen.getByLabelText('说说你要做成的事'), {
+      target: { value: '做一门线上课程' },
+    })
+    expect(btn.disabled).toBe(false)
+  })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

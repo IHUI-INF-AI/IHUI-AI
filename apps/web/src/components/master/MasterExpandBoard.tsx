@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -7,7 +8,8 @@
  * 扩编面板（2026-12-17 立，一人公司路线第二部）。
  *
  * 经营账本回答「花了多少」；这一屏回答「怎么把班子铺起来」：
- * 几套按业务线写好的现成班组，逐套列出岗位与一句话职责；
+ * 两条扩编路径 —— ① 顶部写一句经营目标，模型先拆出候选岗位给人过目、点头才建；
+ * ② 下面是几套按业务线写好的现成班组，逐套列出岗位与一句话职责；
  * 已在编的同名岗位（三套体系全认）标「在位」，只把缺的岗位一键建成可派活的智能体。
  *
  * 三条硬规矩：
@@ -21,13 +23,13 @@
 import * as React from 'react'
 import { ChevronRight, CircleCheck, RefreshCw, Sparkles, UserPlus, X } from 'lucide-react'
 
-import { masterAgentSlug } from '@ihui/shared'
+import { isAgentRole, masterAgentSlug, type AgentRegistryRole } from '@ihui/shared'
 import { toast } from '@/components/common/Toaster'
 import { useMasterLedger } from '@/hooks/use-master-ledger'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget, Textarea } from '@ihui/ui-react'
 import { masterApi } from './master-api'
 import { describeMasterError } from './master-error-text'
 import {
@@ -35,6 +37,7 @@ import {
   MASTER_EXPAND_KITS,
   kitExistingNames,
   kitMissingRoles,
+  withSafetyBoundary,
   type ExpandKit,
 } from './master-expand-kits'
 
@@ -42,6 +45,44 @@ import {
 interface ExpandHireResult {
   created: string[]
   failed: Array<{ name: string; reason: string }>
+}
+
+/** 按目标拆出来的一个候选岗位（形状与注册表定义对齐，录用时直接拼请求体）。 */
+interface TeamProposal {
+  displayName: string
+  role: AgentRegistryRole
+  goal: string
+  systemPrompt: string
+}
+
+/** 「自动拆岗位」一次最多要几个岗（与服务端默认上限一致）。 */
+const TEAM_MAX_AGENTS = 6
+
+/**
+ * 把 `/api/subagents/auto-plan`（purpose='team'）返回的 agents 收成候选岗位：
+ * 缺展示名、缺提示词或重名的整条丢掉；role 不在注册表封闭集里的按 custom 落。
+ */
+function teamProposalsOf(raw: unknown): TeamProposal[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  const list: TeamProposal[] = []
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue
+    const row = entry as Record<string, unknown>
+    const displayName = typeof row.displayName === 'string' ? row.displayName.trim() : ''
+    const systemPrompt = typeof row.systemPrompt === 'string' ? row.systemPrompt.trim() : ''
+    if (!displayName || !systemPrompt || seen.has(displayName)) continue
+    seen.add(displayName)
+    const roleText = typeof row.role === 'string' ? row.role : ''
+    list.push({
+      displayName,
+      role: isAgentRole(roleText) ? roleText : 'custom',
+      goal: typeof row.goal === 'string' ? row.goal.trim() : '',
+      systemPrompt,
+    })
+    if (list.length >= TEAM_MAX_AGENTS) break
+  }
+  return list
 }
 
 /** 建完岗位后递给总管的派活话术：先试单，再问排班。 */
@@ -127,6 +168,107 @@ export function MasterExpandBoard({
     [busyKit, existing, ledger],
   )
 
+  /**
+   * 按目标自动拆岗位（2026-12-17 立）：先让模型拆成候选岗位给人过目，
+   * 老板点头才建岗 —— 不先建再问，也绝不会点一次建两遍（teamCreated 兜住花名册刷新前的重名）。
+   */
+  const [goal, setGoal] = React.useState('')
+  const [proposing, setProposing] = React.useState(false)
+  const [proposeError, setProposeError] = React.useState('')
+  const [proposals, setProposals] = React.useState<TeamProposal[] | null>(null)
+  const [teamCreated, setTeamCreated] = React.useState<string[]>([])
+  const [hiringTeam, setHiringTeam] = React.useState(false)
+  const [teamResult, setTeamResult] = React.useState<ExpandHireResult | null>(null)
+
+  const proposeTeam = React.useCallback(async () => {
+    const text = goal.trim()
+    if (!text || proposing) return
+    setProposing(true)
+    setProposeError('')
+    setProposals(null)
+    setTeamResult(null)
+    setTeamCreated([])
+    try {
+      const res = await masterApi<{ agents?: unknown }>('/api/subagents/auto-plan', {
+        method: 'POST',
+        body: JSON.stringify({
+          task: text,
+          constraints: { maxAgents: TEAM_MAX_AGENTS },
+          purpose: 'team',
+        }),
+      })
+      const list = teamProposalsOf(res?.agents)
+      if (list.length === 0) {
+        setProposeError(
+          '这次没拆出可用岗位（模型可能正忙或超时）。可以再点一次，或直接挑下面的现成班组。',
+        )
+        return
+      }
+      setProposals(list)
+    } catch (err) {
+      setProposeError(describeMasterError(err, '拆岗位没成功，可以再试一次'))
+    } finally {
+      setProposing(false)
+    }
+  }, [goal, proposing])
+
+  const teamOnDuty = React.useCallback(
+    (displayName: string) => existing.has(displayName) || teamCreated.includes(displayName),
+    [existing, teamCreated],
+  )
+  const teamMissing = React.useMemo(
+    () => (proposals ?? []).filter((item) => !teamOnDuty(item.displayName)),
+    [proposals, teamOnDuty],
+  )
+
+  const hireTeam = React.useCallback(async () => {
+    if (hiringTeam || teamMissing.length === 0) return
+    setHiringTeam(true)
+    const made: string[] = []
+    const failed: Array<{ name: string; reason: string }> = []
+    for (const item of teamMissing) {
+      try {
+        await masterApi('/api/agent-registry/definitions', {
+          method: 'POST',
+          body: JSON.stringify({
+            scope: 'personal',
+            name: masterAgentSlug(item.displayName),
+            displayName: item.displayName,
+            description: item.goal || `按经营目标自动拆出的岗位：${item.displayName}`,
+            role: item.role,
+            systemPrompt: withSafetyBoundary(item.systemPrompt),
+            tools: [],
+            skills: [],
+          }),
+        })
+        made.push(item.displayName)
+      } catch (err) {
+        failed.push({ name: item.displayName, reason: describeMasterError(err, '没建成') })
+      }
+    }
+    setTeamResult({ created: made, failed })
+    if (made.length > 0) {
+      setTeamCreated((prev) => [...prev, ...made])
+      setCreatedAll((prev) => [...prev, ...made])
+      window.dispatchEvent(
+        new CustomEvent('master:registry-changed', {
+          detail: { requestId: `expand-team-${Date.now()}` },
+        }),
+      )
+      ledger.refresh()
+      toast.success(`按目标补进 ${made.length} 个岗位`, {
+        description: '已在你的智能体库里，可派活、可排班',
+      })
+    }
+    if (failed.length > 0) {
+      toast.error(`有 ${failed.length} 个岗位没建成`, {
+        description: failed[0] ? `${failed[0].name}：${failed[0].reason}` : undefined,
+      })
+    }
+    setHiringTeam(false)
+  }, [hiringTeam, teamMissing, ledger])
+
+  const teamBusy = proposing || hiringTeam
   const enabledKits = MASTER_EXPAND_KITS.length
 
   return (
@@ -136,7 +278,7 @@ export function MasterExpandBoard({
           <UserPlus className="h-4 w-4 text-master-ink-muted" aria-hidden />
           扩编
           <span className="text-caption font-normal text-master-ink-subtle">
-            {enabledKits} 套现成班组 · 缺岗一键补齐
+            {enabledKits} 套现成班组 · 也可按目标自动拆岗位
           </span>
         </span>
         <div className="flex items-center gap-1">
@@ -176,6 +318,131 @@ export function MasterExpandBoard({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+        <section className="mb-2 rounded-lg border border-master-soft-4 bg-master-soft px-3 py-2.5">
+          <h3 className="inline-flex items-center gap-1.5 text-size-label font-medium text-master-ink">
+            <Sparkles className="h-3.5 w-3.5 text-master-gold" aria-hidden />
+            一句话说目标：自动拆出一支新班子
+          </h3>
+          <p className="mt-0.5 text-size-badge leading-4 text-master-ink-subtle">
+            写下你要做成的事，总管先替你拆成几个岗位给你过目；你点头才招进来，不会先建再问。
+          </p>
+          <Textarea
+            value={goal}
+            onChange={(e) => setGoal(e.target.value)}
+            rows={2}
+            maxLength={300}
+            placeholder="例如：把一个小众茶叶品牌的短视频账号做起来，每周更 3 条，能带货"
+            aria-label="说说你要做成的事"
+            className="mt-2 resize-none text-size-label"
+            disabled={teamBusy}
+          />
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <span className="text-size-badge text-master-ink-faint">
+              最多拆 {TEAM_MAX_AGENTS} 个岗位 · 约 15 秒
+            </span>
+            <Button
+              variant="default"
+              size="xs"
+              disabled={!goal.trim() || teamBusy}
+              onClick={() => void proposeTeam()}
+              aria-label="按目标自动拆岗位"
+              className="gap-1 px-2 text-size-caption"
+            >
+              {proposing ? (
+                <RefreshCw className="h-3 w-3 animate-spin" aria-hidden />
+              ) : (
+                <Sparkles className="h-3 w-3" aria-hidden />
+              )}
+              {proposing ? '正在拆岗位…' : '自动拆岗位'}
+            </Button>
+          </div>
+          {proposeError ? (
+            <p className="mt-1.5 text-size-badge leading-4 text-master-gold" role="status">
+              {proposeError}
+            </p>
+          ) : null}
+          {proposals && proposals.length > 0 ? (
+            <div className="mt-2 rounded-md bg-master-surface px-2 py-1.5">
+              <ul className="space-y-1">
+                {proposals.map((item) => {
+                  const onDuty = teamOnDuty(item.displayName)
+                  return (
+                    <li key={item.displayName} className="flex items-start gap-2">
+                      <span
+                        className={cn(
+                          'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full',
+                          onDuty ? 'bg-master-green' : 'bg-master-gold',
+                        )}
+                        aria-hidden
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span className="text-size-label text-master-ink">{item.displayName}</span>
+                        <span
+                          className={cn(
+                            'ml-1.5 text-size-badge',
+                            onDuty ? 'text-master-green' : 'text-master-gold',
+                          )}
+                        >
+                          {onDuty ? '在位' : '新岗位'}
+                        </span>
+                        <p className="text-size-badge leading-4 text-master-ink-faint">
+                          {item.goal || '模型没写职责说明，录用后可按岗位名补一句。'}
+                        </p>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+              {teamResult ? (
+                <p className="mt-1.5 text-size-badge leading-4 text-master-ink-subtle">
+                  {teamResult.created.length > 0
+                    ? `已建 ${teamResult.created.length} 个岗位：${teamResult.created.join('、')}。`
+                    : ''}
+                  {teamResult.failed.length > 0
+                    ? `没建成 ${teamResult.failed.length} 个：${teamResult.failed
+                        .map((f) => `${f.name}（${f.reason}）`)
+                        .join('；')}。`
+                    : ''}
+                </p>
+              ) : null}
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <span className="text-size-badge tabular-nums text-master-ink-subtle">
+                  共 {proposals.length} 个 · 缺 {teamMissing.length} 个
+                </span>
+                <Button
+                  variant={teamMissing.length > 0 ? 'default' : 'ghost'}
+                  size="xs"
+                  disabled={teamMissing.length === 0 || teamBusy || staffUnread || loading}
+                  onClick={() => void hireTeam()}
+                  aria-label={
+                    teamMissing.length === 0
+                      ? '拆出的岗位都已在位'
+                      : `全部录用拆出的 ${teamMissing.length} 个岗位`
+                  }
+                  className={cn(
+                    'gap-1 px-2 text-size-caption',
+                    teamMissing.length === 0 &&
+                      'text-master-ink-subtle hover:bg-master-soft hover:text-master-ink',
+                  )}
+                >
+                  {hiringTeam ? (
+                    <RefreshCw className="h-3 w-3 animate-spin" aria-hidden />
+                  ) : teamMissing.length === 0 ? (
+                    <CircleCheck className="h-3 w-3" aria-hidden />
+                  ) : (
+                    <UserPlus className="h-3 w-3" aria-hidden />
+                  )}
+                  {hiringTeam
+                    ? '正在招人…'
+                    : teamMissing.length === 0
+                      ? '这些岗位都已在位'
+                      : `全部录用（建 ${teamMissing.length} 个岗）`}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </section>
+
         {staffUnread ? (
           <div className="mt-2 rounded-lg bg-master-soft px-3 py-2.5">
             <p className="text-size-label leading-5 text-master-ink-muted">
@@ -329,3 +596,4 @@ export function MasterExpandBoard({
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

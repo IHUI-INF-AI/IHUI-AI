@@ -22,7 +22,7 @@ import type { RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell, getTokens } from '@ihui/rn-app'
+import { CategoryMenu, PageShell, getTokens } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -507,40 +507,34 @@ export function DeveloperConsoleScreen() {
       onBack={() => navigation.goBack()}
       backLabel="返回"
       colorScheme={resolvedTheme}
+      actions={
+        active === 'logs' ? (
+          <CategoryMenu
+            items={STATUS_FILTERS.map((item) => ({
+              id: item,
+              label: item === 'all' ? '全部' : item,
+            }))}
+            selectedId={statusFilter}
+            onSelect={(v) => setStatusFilter(v as (typeof STATUS_FILTERS)[number])}
+            colorScheme={resolvedTheme}
+            testID="developer-console-status-filter"
+          />
+        ) : undefined
+      }
     >
       <ScrollView
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
         refreshControl={<Refreshable refreshing={loading} onRefresh={() => void load()} />}
       >
-        <View style={styles.chips}>
-          {SECTIONS.map((item) => {
-            const on = item.key === active
-            return (
-              <Tappable
-                key={item.key}
-                onPress={() => setActive(item.key)}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: on ? tk.brand.cta : tk.surface.card,
-                    borderColor: on ? tk.brand.cta : tk.stroke.default,
-                    borderWidth: 1,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    color: on ? tk.brand.ctaForeground : tk.text.secondary,
-                    fontSize: rnType.caption.size,
-                    lineHeight: rnType.caption.lineHeight,
-                  }}
-                >
-                  {item.label}
-                </Text>
-              </Tappable>
-            )
-          })}
+        <View style={styles.sectionFilter}>
+          <CategoryMenu
+            items={SECTIONS.map((item) => ({ id: item.key, label: item.label }))}
+            selectedId={active}
+            onSelect={(v) => setActive(v as DeveloperSection)}
+            colorScheme={resolvedTheme}
+            testID="developer-console-sections"
+          />
         </View>
 
         {error ? (
@@ -613,35 +607,6 @@ export function DeveloperConsoleScreen() {
 
         {active === 'logs' ? (
           <>
-            <View style={styles.chips}>
-              {STATUS_FILTERS.map((item) => {
-                const on = item === statusFilter
-                return (
-                  <Tappable
-                    key={item}
-                    onPress={() => setStatusFilter(item)}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor: on ? tk.brand.cta : tk.surface.card,
-                        borderColor: on ? tk.brand.cta : tk.stroke.default,
-                        borderWidth: 1,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        color: on ? tk.brand.ctaForeground : tk.text.secondary,
-                        fontSize: rnType.caption.size,
-                        lineHeight: rnType.caption.lineHeight,
-                      }}
-                    >
-                      {item === 'all' ? '全部' : item}
-                    </Text>
-                  </Tappable>
-                )
-              })}
-            </View>
             <View style={styles.row}>
               <Input
                 plain
@@ -936,12 +901,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
-  chip: {
-    borderRadius: rnRadiusFor.chip,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xs'],
-  },
+  sectionFilter: { flexDirection: 'row' },
   row: { flexDirection: 'row', gap: rnSpacing['2xs'] },
   flex1: { flex: 1 },
   input: {

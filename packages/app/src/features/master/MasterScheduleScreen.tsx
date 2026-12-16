@@ -18,6 +18,7 @@ import { Plus, RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { Button, Refreshable, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens } from '../../theme/tokens'
@@ -285,13 +286,13 @@ export function MasterScheduleScreen({
           return (
             <Tappable
               key={kind.key}
-              style={[styles.filterChip, active ? styles.filterChipActive : null]}
+              style={[styles.formChip, active ? styles.formChipActive : null]}
               onPress={() => patchDraft({ kind: kind.key })}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               accessibilityLabel={kind.label}
             >
-              <Text style={active ? styles.filterTextActive : styles.filterText}>{kind.label}</Text>
+              <Text style={active ? styles.formChipTextActive : styles.formChipText}>{kind.label}</Text>
             </Tappable>
           )
         })}
@@ -370,12 +371,12 @@ export function MasterScheduleScreen({
             return (
               <Tappable
                 key={name}
-                style={[styles.filterChip, active ? styles.filterChipActive : null]}
+                style={[styles.formChip, active ? styles.formChipActive : null]}
                 onPress={() => patchDraft({ agent: active ? '' : name })}
                 accessibilityRole="button"
                 accessibilityLabel={`指派给 ${name}`}
               >
-                <Text style={active ? styles.filterTextActive : styles.filterText}>{name}</Text>
+                <Text style={active ? styles.formChipTextActive : styles.formChipText}>{name}</Text>
               </Tappable>
             )
           })}
@@ -424,17 +425,29 @@ export function MasterScheduleScreen({
       title="定时任务"
       onBack={onBack}
       actions={
-        onRefresh ? (
-          <Tappable
-            onPress={() => void onRefresh()}
-            style={styles.refresh}
-            accessibilityRole="button"
-            accessibilityLabel="刷新定时任务"
-            hitSlop={8}
-          >
-            <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
-        ) : undefined
+        <View style={styles.headerActions}>
+          <CategoryMenu
+            items={FILTERS.map((option) => ({
+              id: option.key,
+              label: `${option.label} ${counts[option.key]}`,
+            }))}
+            selectedId={filter}
+            onSelect={(id) => setFilter(id as FilterKind)}
+            colorScheme={colorScheme ?? 'light'}
+            testID="master-schedule-filter"
+          />
+          {onRefresh ? (
+            <Tappable
+              onPress={() => void onRefresh()}
+              style={styles.refresh}
+              accessibilityRole="button"
+              accessibilityLabel="刷新定时任务"
+              hitSlop={8}
+            >
+              <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
+            </Tappable>
+          ) : null}
+        </View>
       }
     >
       <View style={styles.body} testID={testID}>
@@ -508,25 +521,6 @@ export function MasterScheduleScreen({
                 </View>
                 {notice ? <Text style={styles.noticeText}>{notice}</Text> : null}
                 {error && items.length > 0 ? <Text style={styles.errorText}>{error}</Text> : null}
-                <View style={styles.filterRow}>
-                  {FILTERS.map((option) => {
-                    const active = filter === option.key
-                    return (
-                      <Tappable
-                        key={option.key}
-                        style={[styles.filterChip, active ? styles.filterChipActive : null]}
-                        onPress={() => setFilter(option.key)}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: active }}
-                        accessibilityLabel={`${option.label} ${counts[option.key]}`}
-                      >
-                        <Text style={active ? styles.filterTextActive : styles.filterText}>
-                          {option.label} {counts[option.key]}
-                        </Text>
-                      </Tappable>
-                    )
-                  })}
-                </View>
                 {visible.length === 0 ? (
                   <Text style={styles.meta}>这个筛选下暂时没有任务。</Text>
                 ) : (

@@ -20,6 +20,7 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { EmptyState } from '../../components/ScreenStates'
 import { iconOfCompany } from './company-icons'
 import { createCompanyStyles } from './company-styles'
@@ -103,6 +104,18 @@ export function CompanyCapabilitiesScreen({
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
+      actions={
+        <CategoryMenu
+          items={[
+            { id: '__all__', label: t('company.allDepartments') },
+            ...COMPANY_PLAN_DEPARTMENTS.map((dept) => ({ id: dept.id, label: dept.name })),
+          ]}
+          selectedId={activeDeptId ?? '__all__'}
+          onSelect={(id) => setActiveDeptId(id === '__all__' ? null : id)}
+          colorScheme={colorScheme ?? 'light'}
+          testID="company-capabilities-dept-filter"
+        />
+      }
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.hero}>
@@ -122,33 +135,6 @@ export function CompanyCapabilitiesScreen({
           autoCorrect={false}
           returnKeyType="search"
         />
-
-        <View style={styles.chips}>
-          <Tappable
-            onPress={() => setActiveDeptId(null)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: activeDeptId === null }}
-            style={[styles.chip, activeDeptId === null && styles.chipActive]}
-          >
-            <Text style={[styles.chipText, activeDeptId === null && styles.chipTextActive]}>
-              {t('company.allDepartments')}
-            </Text>
-          </Tappable>
-          {COMPANY_PLAN_DEPARTMENTS.map((dept) => {
-            const active = dept.id === activeDeptId
-            return (
-              <Tappable
-                key={dept.id}
-                onPress={() => setActiveDeptId(active ? null : dept.id)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={[styles.chip, active && styles.chipActive]}
-              >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{dept.name}</Text>
-              </Tappable>
-            )
-          })}
-        </View>
 
         {totalHits === 0 ? (
           <View style={styles.empty}>

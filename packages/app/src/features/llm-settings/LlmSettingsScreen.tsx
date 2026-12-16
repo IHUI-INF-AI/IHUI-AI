@@ -64,6 +64,7 @@ import {
   Tappable,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 /** BYOK 向导入口:与 web 基准端 settings/llm 同为 aiMagic 语义 */
@@ -290,72 +291,44 @@ export function LlmSettingsScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('llmSettings.title')}</Text>
-          {/* BYOK 向导入口按厂商清单存在与否决定:Web 端不用四步向导(用表单弹窗),
-              传空清单 ⇒ 此处不渲染,避免出现点了没反应的入口 */}
-          {wizardProviders.length > 0 ? (
-            <Button
-              variant="default"
-              size="sm"
-              onPress={onWizardOpen}
-              style={styles.fab}
-              pressedStyle={styles.btnPressed}
-            >
-              <MagicIcon size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
-              <Text style={styles.fabText}>{t('byok.fab')}</Text>
-            </Button>
-          ) : null}
+          <View style={styles.headerActions}>
+            {groups && groups.length > 0 && onSelectGroup ? (
+              <CategoryMenu
+                items={[
+                  { id: '__all__', label: groupAllLabel ?? t('llmSettings.v2.groupSidebar.all') },
+                  {
+                    id: '__ungrouped__',
+                    label: groupUngroupedLabel ?? t('llmSettings.v2.groupSidebar.ungrouped'),
+                  },
+                  ...groups.map((g) => ({
+                    id: g.group,
+                    label: g.groupLabel + (typeof g.count === 'number' ? ` ${g.count}` : ''),
+                  })),
+                ]}
+                selectedId={activeGroup ?? '__all__'}
+                onSelect={(id) => onSelectGroup(id)}
+                colorScheme={colorScheme}
+                testID="llm-settings-group-filter"
+              />
+            ) : null}
+            {wizardProviders.length > 0 ? (
+              <Button
+                variant="default"
+                size="sm"
+                onPress={onWizardOpen}
+                style={styles.fab}
+                pressedStyle={styles.btnPressed}
+              >
+                <MagicIcon size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
+                <Text style={styles.fabText}>{t('byok.fab')}</Text>
+              </Button>
+            ) : null}
+          </View>
         </PageShell.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.body}>
         {renderHeaderActions ? <View style={styles.toolbar}>{renderHeaderActions()}</View> : null}
-
-        {groups && groups.length > 0 && onSelectGroup ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipRow}
-          >
-            <Tappable
-              onPress={() => onSelectGroup('__all__')}
-              style={[styles.chip, (activeGroup ?? '__all__') === '__all__' && styles.chipOn]}
-              pressedStyle={styles.btnPressed}
-              accessibilityRole="button"
-            >
-              <Text
-                style={
-                  (activeGroup ?? '__all__') === '__all__' ? styles.chipOnText : styles.chipText
-                }
-              >
-                {groupAllLabel ?? t('llmSettings.v2.groupSidebar.all')}
-              </Text>
-            </Tappable>
-            <Tappable
-              onPress={() => onSelectGroup('__ungrouped__')}
-              style={[styles.chip, activeGroup === '__ungrouped__' && styles.chipOn]}
-              pressedStyle={styles.btnPressed}
-              accessibilityRole="button"
-            >
-              <Text style={activeGroup === '__ungrouped__' ? styles.chipOnText : styles.chipText}>
-                {groupUngroupedLabel ?? t('llmSettings.v2.groupSidebar.ungrouped')}
-              </Text>
-            </Tappable>
-            {groups.map((g) => (
-              <Tappable
-                key={g.group}
-                onPress={() => onSelectGroup(g.group)}
-                style={[styles.chip, activeGroup === g.group && styles.chipOn]}
-                pressedStyle={styles.btnPressed}
-                accessibilityRole="button"
-              >
-                <Text style={activeGroup === g.group ? styles.chipOnText : styles.chipText}>
-                  {g.groupLabel}
-                  {typeof g.count === 'number' ? ` ${g.count}` : ''}
-                </Text>
-              </Tappable>
-            ))}
-          </ScrollView>
-        ) : null}
 
         {loading ? (
           <View style={styles.center}>
@@ -919,14 +892,7 @@ function createStyles(tk: AppThemeTokens) {
     emptyWrap: { gap: rnSpacing.md },
     emptyExtra: { gap: rnSpacing.sm },
 
-    chipRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingVertical: rnSpacing.xs },
-    chip: {
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-    },
+    headerActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     chipText: {
       fontSize: rnType.label.size,

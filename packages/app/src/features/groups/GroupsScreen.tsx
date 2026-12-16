@@ -40,8 +40,9 @@ import type { TFunction } from '@ihui/types'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { badgeBox, cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
 export type GroupFilter = 'all' | 'mine'
 
 export interface GroupView {
@@ -74,6 +75,11 @@ export interface GroupsScreenProps {
   error?: string | null
   /** 登录用户 id;提供时才出现 all/mine 过滤(RN/web 均可注入) */
   currentUserId?: string | null
+  /** 受控筛选值;不传时由共享屏内部状态托管 */
+  filter?: GroupFilter
+  onFilterChange?: (filter: GroupFilter) => void
+  /** 宿主已把筛选放到页头时隐藏屏内筛选条 */
+  hideFilter?: boolean
   /** 宿主注入的日期格式化(web formatDate / RN Intl),保证两端同格式 */
   formatDate: (iso: string) => string
   /** 重试入口;提供时错误态出现"重试" */
@@ -93,6 +99,9 @@ export function GroupsScreen({
   loading,
   error,
   currentUserId,
+  filter: controlledFilter,
+  onFilterChange,
+  hideFilter,
   formatDate,
   onRefresh,
   onCreate,
@@ -106,7 +115,9 @@ export function GroupsScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
-  const [filter, setFilter] = useState<GroupFilter>('all')
+  const [internalFilter, setInternalFilter] = useState<GroupFilter>('all')
+  const filter = controlledFilter ?? internalFilter
+  const setFilter = onFilterChange ?? setInternalFilter
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [creating, setCreating] = useState(false)
@@ -288,20 +299,18 @@ export function GroupsScreen({
         </View>
       ) : null}
 
-      {currentUserId ? (
+      {currentUserId && !hideFilter ? (
         <View style={styles.filterRow}>
-          {(['all', 'mine'] as const).map((item) => (
-            <Tappable
-              accessibilityRole="button"
-              key={item}
-              style={[styles.chip, filter === item && styles.chipOn]}
-              onPress={() => setFilter(item)}
-            >
-              <Text style={[styles.chipText, filter === item && styles.chipOnText]}>
-                {item === 'all' ? t('eduAi.groups.allGroups') : t('eduAi.groups.title')}
-              </Text>
-            </Tappable>
-          ))}
+          <CategoryMenu
+            items={[
+              { id: 'all', label: t('eduAi.groups.allGroups') },
+              { id: 'mine', label: t('eduAi.groups.title') },
+            ]}
+            selectedId={filter}
+            onSelect={(v) => setFilter(v as GroupFilter)}
+            colorScheme={colorScheme}
+            testID="groups-filter-bar"
+          />
         </View>
       ) : null}
 
@@ -526,22 +535,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
-    chip: {
-      paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.compact,
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
-    },
-    chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
-    chipOnText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     cell: { width: '100%' },
     cellTwo: { flexGrow: 1, flexBasis: '46%', width: undefined },
