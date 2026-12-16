@@ -156,11 +156,8 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     pagerBtn: {
+      ...buttonAppearance(tk, 'outline', 'mini'),
       paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.strong,
     },
     pagerBtnText: {
       fontSize: rnType.label.size,
@@ -284,15 +281,10 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     outlineBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'outline', 'mini'),
       alignSelf: 'flex-start',
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.strong,
     },
     outlineBtnText: {
       fontSize: rnType.label.size,

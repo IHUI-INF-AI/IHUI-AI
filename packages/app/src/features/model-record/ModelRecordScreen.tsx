@@ -630,15 +630,9 @@ function createStyles(tk: AppThemeTokens) {
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     searchGrow: { flex: 1 },
     cta: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'regular'),
       gap: rnSpacing.xs,
-      height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.md,
-      // CTA 成对取档:品牌实底 + 其上文字
-      backgroundColor: tk.brand.cta,
     },
     ctaPressed: { opacity: 0.6 },
     ctaText: {

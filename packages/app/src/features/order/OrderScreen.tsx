@@ -11,7 +11,7 @@ import type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab } from '../.
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
-import { badgeBox, cardSurface, AppImage, Button, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Button, Refreshable, badgeTextStyle } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 
 /** 订单/Tab/Props 类型 re-export(单一来源 @ihui/types) */
@@ -273,7 +273,9 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       overflow: 'hidden',
     },
-    badgeText: { fontSize: rnType.caption.size },
+    badgeText: {
+      ...badgeTextStyle,
+    },
     metaRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',

@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurface } from '@ihui/ui-native'
+import { badgeBox, cardSurface, buttonAppearance } from '@ihui/ui-native'
 
 /** 号池共享屏的样式表(按主题取色;圆角一律走 rnRadiusFor 档,§4 守门 77) */
 export function createAccountPoolStyles(tk: AppThemeTokens) {
@@ -91,11 +91,8 @@ export function createAccountPoolStyles(tk: AppThemeTokens) {
     label: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary, marginTop: rnSpacing.xs },
     tokenInput: { textAlignVertical: 'top', minHeight: 64 },
     submit: {
+      ...buttonAppearance(tk, 'primary', 'medium'),
       marginTop: rnSpacing.sm,
-      alignItems: 'center',
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     /* 禁用态换底色+换字色,不用整体 opacity:半透明会让底与字同时变灰,
        亮档实测落成「灰底白字」(对比约 2.3:1,WCAG 不合格)。 */

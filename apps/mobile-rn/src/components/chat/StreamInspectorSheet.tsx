@@ -27,7 +27,7 @@ import {
   type RawStreamFrame,
 } from '@ihui/api-client'
 import { Copy, Download, Play, Square, Trash2, X } from 'lucide-react-native'
-import { Tappable, shareContent } from '@ihui/ui-native'
+import { Tappable, shareContent, buttonAppearance } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu, EmptyState } from '@ihui/rn-app'
@@ -336,13 +336,9 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
   },
   action: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    ...buttonAppearance(tokens, 'tertiary', 'mini'),
     gap: rnSpacing.xs,
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
   },
   actionStop: {
     backgroundColor: tokens.danger.light,

@@ -10,6 +10,7 @@ import {
   buttonForeground,
   Loading as Spinner,
   Tappable,
+  buttonAppearance,
 } from '@ihui/ui-native'
 import Loading from '../components/common/Loading'
 import { useNavigation, useRoute } from '@react-navigation/native'
@@ -359,12 +360,9 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   retryBtn: {
+    ...buttonAppearance(tokens, 'outline', 'compact'),
     alignSelf: 'flex-start',
     paddingHorizontal: rnSpacing['md-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
   },
   retryText: {
     fontSize: rnType.label.size,

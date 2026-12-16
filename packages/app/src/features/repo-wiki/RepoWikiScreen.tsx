@@ -40,6 +40,7 @@ import {
   Loading,
   Tappable,
   Refreshable,
+  badgeTextStyle,
 } from '@ihui/ui-native'
 export type RepoWikiKind = 'overview' | 'module'
 
@@ -441,8 +442,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     badgeText: {
-      fontSize: rnType.badge.size,
-      lineHeight: rnType.badge.lineHeight,
+      ...badgeTextStyle,
       color: tk.text.secondary,
     },
     meta: {

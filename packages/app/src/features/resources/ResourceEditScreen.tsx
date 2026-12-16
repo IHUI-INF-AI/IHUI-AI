@@ -452,6 +452,7 @@ const createStyles = (tk: AppThemeTokens) =>
       paddingHorizontal: rnSpacing.sm,
     },
     smallBtnText: { color: tk.text.secondary, fontSize: rnType.caption.size },
+    // button-exempt: 虚线文件占位上传框，非按钮外观
     dashBtn: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -474,13 +475,8 @@ const createStyles = (tk: AppThemeTokens) =>
       fontWeight: FONT_WEIGHTS.medium,
     },
     ghostBtn: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      borderRadius: rnRadiusFor.control,
+      ...buttonAppearance(tk, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
     },
     ghostBtnText: { color: tk.text.secondary, fontSize: rnType.body.size },
   })

@@ -586,9 +586,7 @@ function createStyles(tk: AppThemeTokens) {
       marginLeft: rnSpacing.sm,
     },
     typeBadgeText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
     },
     priceRow: {
       flexDirection: 'row',

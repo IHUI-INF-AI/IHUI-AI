@@ -323,6 +323,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
+    // button-exempt: 危险语义描边小按钮，outline 档仅中性描边
     outlineButtonSmall: {
       height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing['sm-loose'],

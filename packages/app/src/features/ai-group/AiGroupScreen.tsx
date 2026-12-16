@@ -24,7 +24,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 
-import { badgeBox, cardSurface, Button, buttonAppearance, buttonForeground, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonAppearance, buttonForeground, Refreshable, badgeTextStyle } from '@ihui/ui-native'
 /** AI 群组共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AiGroupItem, AiGroupScreenProps, AiGroupTab }
 
@@ -383,7 +383,10 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
-    roleBadgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary },
+    roleBadgeText: {
+      ...badgeTextStyle,
+      color: tk.text.primary,
+    },
     previewBubble: {
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.bubble,

@@ -34,6 +34,7 @@ import {
   Button,
   AppImage,
   Tappable,
+  badgeTextStyle,
 } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 /**
@@ -387,6 +388,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       lineHeight: rnType.body.lineHeight,
       color: tk.error.onBg,
     },
+    // button-exempt: 错误提示条内嵌重试胶囊，error 语义色
     errorRetry: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
@@ -471,9 +473,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       ...badgeBox,
     },
     realnameBadgeText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
     },
     subTextRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     subText: {

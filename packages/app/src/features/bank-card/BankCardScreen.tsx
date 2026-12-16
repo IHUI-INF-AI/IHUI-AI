@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { buttonAppearance } from '@ihui/ui-native'
+import { buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
 import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View, FlatList } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -440,7 +440,10 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: rnCssLight.white45,
     },
-    badgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.brand.ctaForeground },
+    badgeText: {
+      ...badgeTextStyle,
+      color: tk.brand.ctaForeground,
+    },
     cardNumber: {
       marginTop: rnSpacing['sm-loose'],
       fontSize: rnType.heading.size,
@@ -478,6 +481,7 @@ function createStyles(tk: AppThemeTokens) {
     confirmText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },
     confirmActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.md },
     confirmCancel: { paddingVertical: rnSpacing['2xs'], paddingHorizontal: rnSpacing.sm },
+    // button-exempt: 银行卡面半透明叠层删除确认钮，特殊叠加场景
     confirmDelete: {
       paddingVertical: rnSpacing['2xs'],
       paddingHorizontal: rnSpacing.sm,

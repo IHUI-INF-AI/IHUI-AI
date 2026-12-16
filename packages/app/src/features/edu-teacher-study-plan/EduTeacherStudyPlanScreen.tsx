@@ -41,6 +41,7 @@ import {
   Loading,
   Sheet,
   Tappable,
+  badgeTextStyle,
 } from '@ihui/ui-native'
 import { useDialogMaxHeightStyle } from '@ihui/ui-native/use-dialog-height'
 export type {
@@ -908,12 +909,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.error.onBg,
     },
     errorRetry: {
+      ...buttonAppearance(tk, 'outline', 'mini'),
       flexShrink: 0,
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
     },
     errorRetryText: {
       fontSize: rnType.caption.size,
@@ -1017,9 +1015,7 @@ function createStyles(tk: AppThemeTokens) {
       flexShrink: 0,
     },
     badgeText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
     },
     metaRow: {
       marginTop: rnSpacing.sm,

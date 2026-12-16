@@ -11,7 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
 /**
  * 收藏列表共享屏 — props 注入式跨端组件
  *
@@ -187,11 +187,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     removeText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     loadMoreBtn: {
-      alignItems: 'center',
-      paddingVertical: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
+      ...buttonAppearance(tk, 'outline', 'touch'),
     },
     loadMoreText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, textAlign: 'center' },
   })

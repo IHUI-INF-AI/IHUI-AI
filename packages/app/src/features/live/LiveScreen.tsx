@@ -18,7 +18,7 @@ import type { LiveScreenItem, LiveScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, Loading, Refreshable } from '@ihui/ui-native'
+import { badgeBox, Loading, Refreshable, badgeTextStyle } from '@ihui/ui-native'
 /** 直播屏/Props 类型 re-export(单一来源 @ihui/types) */
 export type { LiveScreenItem, LiveScreenProps }
 
@@ -176,8 +176,7 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
     },
     badgeText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
+      ...badgeTextStyle,
       color: tk.surface.light,
     },
     lecturer: {

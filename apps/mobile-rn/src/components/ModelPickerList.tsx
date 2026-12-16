@@ -40,7 +40,7 @@ import type { ModelTier, ModelUsageCategory } from '@ihui/types'
 import { tokens, currentRnTheme } from '../theme/active-tokens'
 import { ChevronDown, ChevronUp, History } from 'lucide-react-native'
 import { StyleSheet, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, buttonAppearance } from '@ihui/ui-native'
 import ModelList, { type ModelListItem, type ModelListGroup } from './ModelList'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
@@ -48,8 +48,6 @@ import { useUiTextField } from '../lib/use-ui-text-field'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadiusFor,
   rnSpacing,
   rnType,
 } from '@ihui/design-tokens'
@@ -294,16 +292,10 @@ const styles = StyleSheet.create({
     flex: 2,
   },
   toggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: rnControlHeight.touch,
+    ...buttonAppearance(tokens, 'secondary', 'touch'),
     marginHorizontal: rnSpacing.md,
     paddingHorizontal: rnSpacing.md,
-    // 角色档 control(整行切换按钮)→ sm(4),与 web @ihui/ui-react Button 基座同档
-    borderRadius: rnRadiusFor.control,
     gap: rnSpacing.sm,
-    backgroundColor: tokens.surface.card,
   },
   toggleText: {
     fontSize: rnType.bodySm.size,

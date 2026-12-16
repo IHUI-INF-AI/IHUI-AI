@@ -41,6 +41,7 @@ import {
   Loading,
   Button,
   Tappable,
+  badgeTextStyle,
 } from '@ihui/ui-native'
 /** ApiKeys 共享屏:RN / 小程序 / web 三端同源渲染;平台件全部由宿主注入 */
 export type { ApiKeyUsage }
@@ -601,9 +602,7 @@ function createStyles(tk: AppThemeTokens) {
     badgeOn: { borderColor: tk.success.DEFAULT },
     badgeOff: { borderColor: tk.stroke.strong },
     badgeText: {
-      fontSize: rnType.badge.size,
-      lineHeight: rnType.badge.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
     },
     mono: {
       fontFamily: RN_FONT_FAMILIES.mono,

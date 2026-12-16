@@ -36,7 +36,7 @@ import type { WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { cardSurface, Button, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface, Button, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 export interface WorkflowInfoInput {
   name: string
@@ -627,12 +627,8 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    badge: { paddingHorizontal: rnSpacing.sm, paddingVertical: 3, borderRadius: rnRadius.md },
-    badgeText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
+    badge: { ...badgeBox },
+    badgeText: { ...badgeTextStyle },
     badgeActive: { backgroundColor: tk.success.light },
     badgeTextActive: { color: tk.success.deepText },
     badgeInactive: { backgroundColor: tk.surface.muted },

@@ -392,6 +392,7 @@ export function CategoryMenu({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
+    // button-exempt: 分类菜单触发器：字段描边 + maxWidth 自适应
     trigger: {
       height: 32,
       alignSelf: 'flex-start',

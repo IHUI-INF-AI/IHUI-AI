@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeTextStyle, cardSurface, Loading, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, cardSurface, Loading, Tappable, buttonAppearance } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BookOpen, ChevronDown, ChevronUp, Map as MapIcon } from 'lucide-react-native'
@@ -237,12 +237,9 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
   retryBtn: {
+    ...buttonAppearance(tokens, 'outline', 'compact'),
     alignSelf: 'flex-start',
     paddingHorizontal: rnSpacing['md-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
   },
   retryText: {
     fontSize: rnType.bodySm.size,

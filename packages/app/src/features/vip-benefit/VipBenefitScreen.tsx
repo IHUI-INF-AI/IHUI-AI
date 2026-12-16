@@ -367,6 +367,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
+    // button-exempt: VIP 金色弹层操作钮，VIP_GOLD 专属色
     popupAction: {
       marginTop: rnSpacing.md,
       height: 48,

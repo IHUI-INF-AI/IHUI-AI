@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, Tappable, buttonAppearance } from '@ihui/ui-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -275,12 +275,8 @@ function makeStyles() {
       color: tokens.brand.ctaForeground,
     },
     submit: {
-      height: rnControlHeight.touch,
+      ...buttonAppearance(tokens, 'primary', 'touch'),
       marginTop: rnSpacing.xl,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tokens.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     submitDisabled: { opacity: 0.5 },
     submitText: {

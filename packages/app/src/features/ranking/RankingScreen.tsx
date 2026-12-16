@@ -13,7 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, cardSurface, AppImage, Refreshable, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Refreshable, Tappable, badgeTextStyle } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 /** 排行榜/Props 类型 re-export(单一来源 @ihui/types) */
 export type { RankingItem, RankingRange, RankingScreenProps }
@@ -230,7 +230,10 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       marginTop: rnSpacing.sm,
     },
-    rankBadgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.surface.light },
+    rankBadgeText: {
+      ...badgeTextStyle,
+      color: tk.surface.light,
+    },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,

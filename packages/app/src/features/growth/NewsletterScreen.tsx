@@ -15,7 +15,7 @@ import {
 } from '@ihui/design-tokens'
 import { ArrowRight, CheckCircle2, Mail, ShieldCheck } from 'lucide-react-native'
 
-import { badgeBox, cardSurface, Input, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Input, Tappable, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
 
 import {
   NEWSLETTER_INTERESTS,
@@ -260,8 +260,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     badgeText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
+      ...badgeTextStyle,
       color: tk.text.secondary,
     },
     h1: {
@@ -373,13 +372,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.DEFAULT,
     },
     cta: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'touch'),
       gap: rnSpacing['2xs'],
-      minHeight: rnControlHeight.touch,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     ctaDisabled: { opacity: 0.5 },
     ctaText: {

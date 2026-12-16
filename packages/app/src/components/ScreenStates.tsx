@@ -635,6 +635,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     // 「问 AI」次按钮:中性描边、不取墨档(AGENTS §4 描边规则)
+    // button-exempt: 屏态占位键受门 128 三端几何契约约束（SCREEN_STATES_STATE_BTN_PAD_X_PX）
     stateGhostBtn: {
       marginTop: rnSpacing['xs-loose'],
       paddingHorizontal: SCREEN_STATES_STATE_BTN_PAD_X_PX,

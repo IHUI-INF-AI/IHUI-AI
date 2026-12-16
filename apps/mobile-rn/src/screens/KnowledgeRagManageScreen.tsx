@@ -15,7 +15,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Loading, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, FileText, Trash2 } from 'lucide-react-native'
@@ -406,6 +406,7 @@ const styles = StyleSheet.create({
   },
   selectAll: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   selectAllText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
+  // button-exempt: 危险描边操作，danger.DEFAULT 语义描边
   dangerButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -434,12 +435,9 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
   retryBtn: {
+    ...buttonAppearance(tokens, 'outline', 'compact'),
     alignSelf: 'flex-start',
     paddingHorizontal: rnSpacing['md-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
   },
   retryText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
   card: {

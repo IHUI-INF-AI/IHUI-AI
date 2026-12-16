@@ -24,7 +24,7 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { badgeBox, cardSurface, Button, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface, Button, Tappable, buttonAppearance } from '@ihui/ui-native'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
 export type { Sag2ScreenProps }
@@ -411,7 +411,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     badgeReady: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta } as ViewStyle,
     badgeMuted: { backgroundColor: tk.surface.muted, borderColor: tk.stroke.strong } as ViewStyle,
-    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold } as TextStyle,
+    badgeText: { ...badgeTextStyle } as TextStyle,
     badgeReadyText: { color: tk.brand.ctaForeground } as TextStyle,
     badgeMutedText: { color: tk.text.secondary } as TextStyle,
     meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
@@ -427,6 +427,7 @@ function createStyles(tk: AppThemeTokens) {
 
     panel: { gap: rnSpacing.sm } as ViewStyle,
     modeRow: { flexDirection: 'row', gap: rnSpacing.sm } as ViewStyle,
+    // button-exempt: 模式二选一分段控件，非按钮外观
     modeBtn: {
       flex: 1,
       paddingVertical: rnSpacing.sm,
@@ -487,6 +488,7 @@ function createStyles(tk: AppThemeTokens) {
     hop: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
 
     fuseBlock: { gap: rnSpacing.xs } as ViewStyle,
+    // button-exempt: 品牌强调描边操作，outline 档仅中性描边
     fuseBtn: {
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing.md,

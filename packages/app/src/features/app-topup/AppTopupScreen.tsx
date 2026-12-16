@@ -410,11 +410,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.strong.lineHeight,
     },
     modalClose: {
-      height: 44,
-      borderRadius: rnRadius.xl,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     modalCloseText: {
       fontSize: rnType.title.size,

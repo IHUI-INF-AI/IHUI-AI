@@ -121,6 +121,7 @@ export function UpdateReadyMiniGlobal(): React.JSX.Element | null {
 }
 
 const styles = StyleSheet.create({
+  // button-exempt: 更新提示迷你浮钮：尺寸/蓝底/落影由 UPDATE_PROMPT 常量与原生更新提示对齐
   button: {
     width: UPDATE_PROMPT.mini.width,
     height: UPDATE_PROMPT.mini.height,

@@ -5,10 +5,10 @@
 /**
  * 「我的任务」共享屏的样式表（2026-12-10 O76 第三十一刀），从屏内原样抽出。
  */
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurfaceRaised } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
 
 export const createTaskStyles = (tk: AppThemeTokens) =>
   StyleSheet.create({
@@ -28,14 +28,9 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       color: tk.text.primary,
     },
     headerAction: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'outline', 'mini'),
       gap: rnSpacing.xs,
-      minHeight: rnControlHeight.mini,
       paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     headerActionText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     searchGrow: {
@@ -138,7 +133,9 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       gap: rnSpacing['2xs'],
     },
     dot: { width: 6, height: 6, borderRadius: rnRadiusFor.full },
-    badgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, fontWeight: FONT_WEIGHTS.medium },
+    badgeText: {
+      ...badgeTextStyle,
+    },
     pulse: { marginLeft: rnSpacing['2xs'] },
     time: { marginLeft: 'auto', fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
     goal: {

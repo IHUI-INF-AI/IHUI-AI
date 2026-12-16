@@ -309,12 +309,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     retryBtn: {
+      ...buttonAppearance(tk, 'outline', 'compact'),
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
     },
     retryText: {
       fontSize: rnType.bodySm.size,

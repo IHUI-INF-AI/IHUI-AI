@@ -712,11 +712,8 @@ const styles = StyleSheet.create({
     color: tokens.brand.ctaForeground,
   },
   outlineBtn: {
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
-    borderRadius: rnRadiusFor.control, // control 档 sm(4)
+    ...buttonAppearance(tokens, 'outline', 'compact'),
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
   },
   outlineBtnText: {
     fontSize: rnType.label.size,

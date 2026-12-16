@@ -37,7 +37,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
-import { badgeBox, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, Button, Tappable, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
@@ -490,9 +490,7 @@ const s = StyleSheet.create({
     flexShrink: 0,
   },
   badgeText: {
-    fontSize: rnType.caption.size,
-    lineHeight: rnType.caption.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
+    ...badgeTextStyle,
   },
   // 底座 scroll=false 分支给的是裸 View(无内距、无标题行),内容内距与满高由本件给;
   // 圆角/底色/封顶/遮罩/滑入统一由 BottomPops 提供。
@@ -614,15 +612,9 @@ const s = StyleSheet.create({
   },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rpx(6), paddingTop: rnSpacing.xs },
   action: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    ...buttonAppearance(tokens, 'secondary', 'mini'),
     gap: rpx(4),
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rpx(6),
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
-    backgroundColor: tokens.surface.card,
   },
   primaryAction: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
   actionText: {

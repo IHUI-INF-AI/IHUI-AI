@@ -23,7 +23,7 @@ import { FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
 
 /** 状态语义色板(固定语义色,不随主题换档;与 STATUS_PALETTE 同档同源,
  *  色相族底/前景唯一真相源 = packages/design-tokens/src/hue-tints.js 的 rnHue 表,2026-10-31 收编)。 */
@@ -148,14 +148,9 @@ export function createStudentStyles(tk: AppThemeTokens) {
     // —— 导出按钮行 ——
     exportRow: { flexDirection: 'row', gap: rnSpacing.sm, flexWrap: 'wrap' },
     exportBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'outline', 'regular'),
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.strong,
     },
     exportBtnText: {
       fontSize: rnType.label.size,
@@ -169,9 +164,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       alignSelf: 'flex-start',
     },
     badgeText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
     },
     // —— 列表行 ——
     row: {
@@ -254,13 +247,8 @@ export function createStudentStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     ghostBtn: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: 9,
+      ...buttonAppearance(tk, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.strong,
     },
     ghostBtnText: {
       fontSize: rnType.bodySm.size,
@@ -275,14 +263,9 @@ export function createStudentStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     pagerBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'outline', 'regular'),
       gap: rnSpacing.xs,
-      paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.control,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.strong,
     },
     pagerBtnText: {
       fontSize: rnType.bodySm.size,

@@ -45,13 +45,9 @@ const styles = StyleSheet.create({
     gap: rpx(8),
   },
   trigger: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    ...buttonAppearance(tokens, 'tertiary', 'mini'),
     gap: rpx(6),
     paddingHorizontal: rnSpacing['xs-loose'],
-    paddingVertical: rpx(6),
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
   },
   badge: {
     minWidth: rpx(28),

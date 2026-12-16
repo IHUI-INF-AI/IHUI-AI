@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurface, cardSurfaceRaised } from '@ihui/ui-native'
+import { badgeBox, cardSurface, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
 
 /** 产品对比共享屏样式（对齐 web /compare 与 /compare/ihui-vs-*；颜色全走既有 token）。 */
 export function createCompareStyles(tk: AppThemeTokens) {
@@ -41,7 +41,10 @@ export function createCompareStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       backgroundColor: tk.surface.muted,
     },
-    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    badgeText: {
+      ...badgeTextStyle,
+      color: tk.text.secondary,
+    },
     title: {
       fontSize: rnType.headingSm.size,
       fontWeight: FONT_WEIGHTS.bold,

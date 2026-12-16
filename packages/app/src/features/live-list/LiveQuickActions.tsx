@@ -7,9 +7,9 @@ import { StyleSheet, Text, View } from 'react-native'
 import type { LiveQuickActionsProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 
-import { Button } from '@ihui/ui-native'
+import { Button, buttonAppearance } from '@ihui/ui-native'
 /** 直播列表快捷动作条 — 平台无关;开播 / 直播日历 / 我的订阅 */
 export type { LiveQuickActionsProps, LiveQuickActionsLabels } from '@ihui/types'
 
@@ -80,13 +80,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     hostBtn: { flex: 1 },
     action: {
+      ...buttonAppearance(tk, 'outline', 'compact'),
       flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     actionPrimary: {
       backgroundColor: tk.brand.cta,

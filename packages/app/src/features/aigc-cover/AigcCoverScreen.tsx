@@ -21,7 +21,7 @@ import {
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, AppImage, Button, Tappable, badgeTextStyle } from '@ihui/ui-native'
 /** AIGC 封面选择共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AigcCoverFilter, AigcCoverOption, AigcCoverScreenProps }
 
@@ -176,8 +176,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: 'rgba(0,0,0,0.55)',
     },
     previewBadgeText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
+      ...badgeTextStyle,
       color: tk.surface.light,
     },
     /* 页签:外观由 SegmentedTabs 自带,这里只留与网格之间的间距 */

@@ -8,7 +8,6 @@ import {
   ICON_SIZES,
   rnType,
   FONT_WEIGHTS,
-  rnControlHeight,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -22,7 +21,7 @@ import {
   type EcosystemIconName,
   type EcosystemMarketKey,
 } from '@ihui/shared/data/ecosystem'
-import { cardSurface, Tappable } from '@ihui/ui-native'
+import { cardSurface, Tappable, buttonAppearance } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -238,12 +237,7 @@ function createStyles(tk: AppThemeTokens) {
 
     links: { gap: rnSpacing.xs, marginTop: rnSpacing.sm },
     ghostBtn: {
-      minHeight: rnControlHeight.touch,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.subtle,
+      ...buttonAppearance(tk, 'outline', 'touch'),
     },
     ghostBtnText: {
       fontSize: rnType.label.size,

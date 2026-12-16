@@ -8,7 +8,7 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { FollowScreenProps, FollowTab, FollowUserItem } from '@ihui/types'
 
-import { rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+import { rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS, rnRadius } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
@@ -230,12 +230,9 @@ function createStyles(tk: AppThemeTokens) {
     unfollowBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     emptyWrap: { alignItems: 'center', paddingVertical: rnSpacing['3xl'] },
     emptyAction: {
+      ...buttonAppearance(tk, 'primary', 'regular'),
       marginTop: rnSpacing.md,
       paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
-      // 2026-11-28:brand.DEFAULT/foreground 自立档 → 强制 cta 成对档(同文件 tabActive 已用 cta)
-      backgroundColor: tk.brand.cta,
     },
     emptyActionText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },
   })
