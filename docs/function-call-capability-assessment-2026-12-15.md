@@ -609,3 +609,33 @@ JSON 组装的，同一份数据，不再另立第二张表），条目缺 caps 
 不再被误杀」「caps=false 的图像/视频档必须被拦」「缺元数据回退关键词」「带 tools 时首选保留」
 「不带 tools 不变」），连同 `test_auto_route_silent_failure.py`、`test_model_router_wiring.py`
 共 23 passed。修后探针：`has_tools=True → agnes/agnes-3.0-flash`（与 `has_tools=False` 一致）。
+
+### 13.4 38 条 via-agent 全量产品分：修完三项缺陷后的读数（截至 2026-12-16 11:50，后台仍在跑）
+
+跑批口径：`--via-agent`（真实 `POST /api/agents/execute`，默认模型不传 `--model`），
+单进程串行 38 条，`--agent-timeout 3000 --abort-on-supply 0`，日志
+`logs/fc-via-agent-default-full38-r2.log`，结果 JSON 在跑完后写
+`fc-bench/bfcl-data/fc-golden-via-agent-default-full38-r2.json`。
+
+先修的三个会把读数做假的产品缺陷（都已提交并双远端同源）：
+
+- `12a45968a`：`agent_loop_v2.py` 的 `content=None` 归一 —— 修前 shard A/B/C 几乎
+  全部用例在同一处 `TypeError: sequence item 0: expected str instance, NoneType found`
+  死掉（一条 21 次工具调用后炸、一条 39 次后炸），读数全废；回归测
+  `test_content_none_does_not_crash_segment_join` 通过。
+- `a076ed8ec`：runner 的 `_SUPPLY_FAILURE_MARKERS` 补 `[LLM_ERROR]` / `litellm.`
+  —— 上游 LLM 404/429 归供给失败，不再被记成能力失败。
+
+已出读数（未出结果的不进分母；供给失败不计产品失败）：
+
+| 用例 | 结果 | 耗时 | 判词 |
+| --- | --- | --- | --- |
+| fc-golden-001 | PASS | 约 2.2 min | called=`['read_file']` |
+| fc-golden-002 | FAIL（供给） | 约 20 min | `[LLM_ERROR] litellm.NotFoundError … 404`（nvidia_nim 通道间歇失效） |
+| fc-golden-003 | FAIL（供给） | 约 26 min | 40+ 次工具调用后被同一 404 中断 |
+| fc-golden-004 | PASS | 约 10 min | called=`run_tool_plan`/`write_file`/`orchestrate_agents`/`read_file` |
+| fc-golden-006 | PASS | 约 5 min | called=`list_files` → `read_tool_output` |
+
+**有效产品判读：3/3 通过（001、004、006）；另有 2 条供给失败（002、003）不计入
+产品分分母。** 后台跑批继续（下一用例 007 进行中），全量 38 条的最终读数与失败
+归类待跑完后补入本节；在此之前不引用任何"全量通过率"。
