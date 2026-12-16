@@ -1973,7 +1973,9 @@
     "title": "マイクーポン",
     "validUntil": "有効期限",
     "use": "今すぐ使う",
-    "couponCenter": "クーポン受付"
+    "couponCenter": "クーポン受付",
+    "heroSubtitle": "注文前にクーポンを取得して、毎回お得に",
+    "heroCountLabel": "枚のクーポン"
   },
   "courseAnnex": {
     "title": "コース添付資料",
@@ -2302,7 +2304,9 @@
     "statusCompleted": "完了",
     "statusPending": "待機中",
     "loadFailed": "招待の読み込みに失敗",
-    "shareText": "生慧 AI 一緒に学びましょう!"
+    "shareText": "生慧 AI 一緒に学びましょう!",
+    "heroSubtitle": "友だちを招待すると、双方に特典がもらえます",
+    "heroCountLabel": "人招待済み"
   },
   "learnDevelop": {
     "title": "学習開発",

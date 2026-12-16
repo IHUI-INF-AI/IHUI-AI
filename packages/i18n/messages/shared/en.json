@@ -2513,7 +2513,9 @@
     "expired": "Expired",
     "amount": "Amount",
     "minSpend": "Min spend",
-    "validUntil": "Valid until"
+    "validUntil": "Valid until",
+    "heroSubtitle": "Grab a coupon before checkout and save on every order",
+    "heroCountLabel": "coupons"
   },
   "ranking": {
     "anonymous": "Anonymous",

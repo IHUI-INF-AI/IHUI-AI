@@ -2399,7 +2399,9 @@
     "expired": "만료",
     "amount": "금액",
     "minSpend": "최소 주문",
-    "validUntil": "유효 기한"
+    "validUntil": "유효 기한",
+    "heroSubtitle": "결제 전에 쿠폰을 챙겨 매번 더 알뜰하게",
+    "heroCountLabel": "장 쿠폰"
   },
   "ranking": {
     "anonymous": "익명 사용자",
