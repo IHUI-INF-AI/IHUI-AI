@@ -13,7 +13,7 @@ import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const repo = path.resolve(here, '..')
+const repo = path.resolve(here, '..', '..')
 const lockPath = path.join(repo, 'deploy', 'machine', 'vendor.lock.json')
 const devenv = process.env.IHUI_DEVENV_ROOT || path.resolve(path.dirname(repo), 'DevEnv')
 const verifyOnly = process.argv.includes('--verify')
