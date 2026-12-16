@@ -686,10 +686,23 @@ function main(argv) {
   try {
     out = analyze(root, face)
   } catch (e) {
-    const msg = e instanceof Undetermined ? e.message : (e?.message ?? String(e))
-    console.error(`❌ 无法判定(exit 2): ${msg}`)
-    if (!(e instanceof Undetermined)) console.error(e?.stack ?? '')
-    return 2
+    // 并发会话在「清单取材」与「内容取材」两次 git 调用之间推进 HEAD 时,清单面与内容面会短暂错代,
+    // 表现为个别路径读空并被折成未判定。只在 HEAD 档整面重取一次;真缺文件重试后仍报 exit 2。
+    if (e instanceof Undetermined && face === 'head') {
+      try {
+        out = analyze(root, face)
+      } catch (e2) {
+        const msg2 = e2 instanceof Undetermined ? e2.message : (e2?.message ?? String(e2))
+        console.error(`❌ 无法判定(exit 2): ${msg2}`)
+        if (!(e2 instanceof Undetermined)) console.error(e2?.stack ?? '')
+        return 2
+      }
+    } else {
+      const msg = e instanceof Undetermined ? e.message : (e?.message ?? String(e))
+      console.error(`❌ 无法判定(exit 2): ${msg}`)
+      if (!(e instanceof Undetermined)) console.error(e?.stack ?? '')
+      return 2
+    }
   }
   if (argv.includes('--json')) {
     console.log(JSON.stringify(out, null, 2))
