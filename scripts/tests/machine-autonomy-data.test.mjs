@@ -14,13 +14,16 @@
  *     bucket 必须与分类表一致，dest 必须带 <repo>/<devenv> 前缀（不许写死盘符）；
  *  ④ vendor.lock.json：每条 https 官方源 + 64 位 sha256 + size>0 + target 不写死盘符，
  *     name 不重复——空壳锁文件 = 换机时下载不回来或校验不了；
- *  ⑤ drop 桶的旧机路径不得再被 deploy/win/autonomy-manifest.json 引用（清单已收敛，防回潮）。
+ *  ⑤ drop 桶的旧机路径不得再被 deploy/win/autonomy-manifest.json 引用（清单已收敛，防回潮）；
+ *  ⑥ 清单审计脚本在任意平台都必须把仓库内存在的引用判成 ok-repo（相对路径按 \ 切段后平台化 join，
+ *     否则 Linux 上的脚本测试/CI 会把 75 条存在的引用全误报成 missing-repo）。
  *
  * 不钉任何计数（§0.1 凡数字现读）：只断言结构关系与闭合，增删条目不需要改测试。
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -100,3 +103,14 @@ test('drop 桶的旧机路径不得再被 autonomy-manifest 引用（清单已�
   }
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+test('清单审计脚本：跨平台可跑，仓库内存在的引用必须判 ok-repo（路径分隔符已平台化）', () => {
+  const r = spawnSync(process.execPath, [join(ROOT, 'scripts/ops/audit-machine-manifest.mjs'), '--json'], {
+    encoding: 'utf8',
+    timeout: 60_000,
+  })
+  assert.equal(r.status, 0, r.stderr || 'audit exited non-zero')
+  const out = JSON.parse(r.stdout)
+  assert.ok(out.summary?.byStatus, '缺 byStatus 汇总')
+  assert.ok((out.summary.byStatus['ok-repo'] || 0) > 0, '仓库内存在的引用必须被识别为 ok-repo')
+})
