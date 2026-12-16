@@ -25,7 +25,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Sparkles } from 'lucide-react'
 
 import { TapTarget } from '@ihui/ui-react'
-import { agentAvatarStatus } from '@ihui/shared'
+import { agentAvatarStatus, MASTER_STARTER_PROMPTS } from '@ihui/shared'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import type { CreatedAgentsCtx } from './created-agents-data'
@@ -35,16 +35,9 @@ import { MasterDispatchTextTrigger } from './master-dispatch-composer'
 
 const SHOW_LIMIT = 4
 /**
- * 三句「开口就能跑」的话。
- *
- * 为什么要有：空屏卡住人的常常不是「不会点」，是「不知道怎么开口」。
- * 这三句都写成一件具体、当轮就能交结果的活，点了只预填，你还能改。
+ * 三句「开口就能跑」的话（2026-12-17 上收 @ihui/shared 的 MASTER_STARTER_PROMPTS，
+ * 与移动端总管空态共用一份；点一下只预填，你还能改）。
  */
-const SUGGESTIONS = [
-  '帮我建一个每天盯竞品更新的智能体',
-  '让代码助手把这周失败的任务归一下类，说说共同的卡点',
-  '每周一早上帮我出一份上周的运行复盘',
-]
 
 export function CreatedAgentsEmptyStart({
   ctx,
@@ -218,7 +211,7 @@ export function CreatedAgentsEmptyStart({
         <span className="text-size-caption text-master-ink-faint">
           不知道派给谁？直接跟总管说目标，它会自己挑人。也可以照这三句说（点一下填进对话，不直接发）：
         </span>
-        {SUGGESTIONS.map((text) => (
+        {MASTER_STARTER_PROMPTS.map((text) => (
           <TapTarget
             key={text}
             type="button"

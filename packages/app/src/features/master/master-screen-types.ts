@@ -115,6 +115,11 @@ export interface SharedMasterScreenProps {
   prefillToken?: number | null
   /** 空态引导:宿主可按本端取词覆盖,缺省为与 web 同源的三句中文 */
   welcomeLines?: string[]
+  /**
+   * 空态「开口示例」（2026-12-17 对齐 Web 空态）：点一下把这句话填进输入框、不自动发送；
+   * 不传或空数组就不显示（子智能体单聊不传，避免误导成可以派活）。
+   */
+  starterPrompts?: readonly string[]
   placeholder?: string
   sendLabel?: string
   newSessionLabel?: string

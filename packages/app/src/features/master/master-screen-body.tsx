@@ -39,6 +39,8 @@ export function MasterEmptyState({
   styles,
   restoring,
   welcomeLines,
+  starterPrompts,
+  onPickStarter,
   originLabel,
   tk,
   pulse,
@@ -50,6 +52,8 @@ export function MasterEmptyState({
   styles: ScreenStyles
   restoring: boolean
   welcomeLines: string[]
+  starterPrompts?: readonly string[]
+  onPickStarter?: (text: string) => void
   originLabel: string | null
   tk: ReturnType<typeof getTokens>
   pulse?: MasterPulseCounts
@@ -80,6 +84,24 @@ export function MasterEmptyState({
           <Text style={styles.welcomeHint}>
             我看见你在「{originLabel}」页,点下方「接着这页聊」我就能直接看这一页。
           </Text>
+        </FadeSlideIn>
+      ) : null}
+      {!restoring && starterPrompts && starterPrompts.length > 0 && onPickStarter ? (
+        <FadeSlideIn delay={80 + welcomeLines.length * 70}>
+          <View style={styles.starterBox}>
+            <Text style={styles.starterHint}>不知道怎么说？点一句填进输入框，改完再发：</Text>
+            {starterPrompts.map((text) => (
+              <Tappable
+                key={text}
+                style={styles.starterItem}
+                onPress={() => onPickStarter(text)}
+                accessibilityRole="button"
+                accessibilityLabel={`填入示例：${text}`}
+              >
+                <Text style={styles.starterText}>{text}</Text>
+              </Tappable>
+            ))}
+          </View>
         </FadeSlideIn>
       ) : null}
       {!restoring && hasTodayBoard ? (

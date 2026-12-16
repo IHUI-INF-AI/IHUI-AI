@@ -134,6 +134,25 @@ export function createMasterStyles(tk: AppThemeTokens) {
         color: tk.text.primary,
         marginTop: rnSpacing.sm,
       },
+      // 开口示例：点一下只填进输入框（不直发），虚线感用实线细描边更稳，不另铺底色。
+      starterBox: { gap: rnSpacing.xs },
+      starterHint: {
+        fontSize: rnType.caption.size,
+        lineHeight: rnType.caption.lineHeight,
+        color: tk.text.secondary,
+      },
+      starterItem: {
+        paddingHorizontal: rnSpacing.sm,
+        paddingVertical: rnSpacing.xs,
+        borderRadius: rnRadiusFor.control,
+        borderWidth: 1,
+        borderColor: tk.stroke.default,
+      },
+      starterText: {
+        fontSize: rnType.caption.size,
+        lineHeight: rnType.caption.lineHeight,
+        color: tk.text.primary,
+      },
       composer: {
         flexDirection: 'row',
         alignItems: 'flex-end',

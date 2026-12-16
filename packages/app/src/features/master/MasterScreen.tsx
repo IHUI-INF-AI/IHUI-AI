@@ -50,6 +50,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     onNewSession,
     onBack,
     welcomeLines = DEFAULT_WELCOME,
+    starterPrompts,
     placeholder = '跟总管说点什么…',
     sendLabel = '发送',
     newSessionLabel = '新对话',
@@ -131,6 +132,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
               styles={styles}
               restoring={restoring}
               welcomeLines={welcomeLines}
+              starterPrompts={starterPrompts}
+              onPickStarter={ui.setDraft}
               originLabel={ui.originLabel}
               tk={tk}
               pulse={pulse}

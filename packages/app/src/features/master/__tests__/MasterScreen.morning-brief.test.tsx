@@ -132,3 +132,27 @@ describe('MasterScreen 今日总账按宿主接线显示', () => {
     expect(screen.getByText('今日总账')).toBeTruthy()
   })
 })
+
+describe('MasterScreen 空态开口示例', () => {
+  it('点一句只填进输入框、不自动发送', () => {
+    const onSend = vi.fn()
+    render(
+      <MasterScreen
+        {...baseProps}
+        onSend={onSend}
+        starterPrompts={['帮我建一个每天盯竞品更新的智能体', '每周一早上出一份复盘']}
+      />,
+    )
+    expect(screen.getByText(/点一句填进输入框/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '填入示例：每周一早上出一份复盘' }))
+    const input = screen.getByLabelText('跟总管说点什么…') as HTMLInputElement
+    expect(input.value).toBe('每周一早上出一份复盘')
+    expect(onSend).not.toHaveBeenCalled()
+  })
+
+  it('不传示例（如子智能体单聊）时不出这一块', () => {
+    render(<MasterScreen {...baseProps} />)
+    expect(screen.queryByRole('button', { name: /填入示例/ })).toBeNull()
+    expect(screen.queryByText(/点一句填进输入框/)).toBeNull()
+  })
+})
