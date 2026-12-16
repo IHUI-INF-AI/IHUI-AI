@@ -143,9 +143,10 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/workspace',
 ]
 
-/** 收敛前(同一刻现读 personalGroup flatten)href 多重集逐字快照,21 条。
+/** 收敛前(同一刻现读 personalGroup flatten)href 多重集逐字快照,22 条。
  *  /favorites 与 /user/profile 各以"父项+子菜单首子项"出现 2 次。
- *  2026-12-11:学习记录/我的考试/账号安全改指学员中心、会员考试记录与设置中心真页。 */
+ *  2026-12-11:学习记录/我的考试/账号安全改指学员中心、会员考试记录与设置中心真页。
+ *  2026-12-17:同步 12-14 归位(设置入口由交易域移入个人域),快照补 `/settings` 1 条,21→22。 */
 const PERSONAL_PRE_CONVERGENCE_SNAPSHOT = [
   '/comments',
   '/favorites',
@@ -156,6 +157,7 @@ const PERSONAL_PRE_CONVERGENCE_SNAPSHOT = [
   '/help',
   '/member/exam/record',
   '/notifications',
+  '/settings',
   '/settings/login-security',
   '/student',
   '/student/my-asks',
@@ -333,7 +335,8 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 〔2026-11-16〕财务部 `/finance-ai` 移出到独立 financeGroup —— 它本不在本快照
     // (2026-11-16 收敛时误挂进 AI 清单且未计入快照),移出后 AI_HUB_ITEMS 顶层仍 15 项。
     expect(AI_HUB_ITEMS).toHaveLength(15)
-    expect(PERSONAL_HUB_ITEMS).toHaveLength(5)
+    // 〔2026-12-17〕同步 12-14 归位:设置入口移入个人域,顶层 5→6。
+    expect(PERSONAL_HUB_ITEMS).toHaveLength(6)
   })
 
   it('② href 多重集逐字守恒(AI 56 条 / 个人 21 条,不丢项不造新)', () => {
@@ -465,7 +468,8 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
       'advancedAi',
       'experimental',
     ])
-    expect(domainHubHrefs(PERSONAL_HUB_ITEMS)).toHaveLength(19)
+    // 〔2026-12-17〕同步 12-14 归位:设置入口移入个人域,去重后 19→20。
+    expect(domainHubHrefs(PERSONAL_HUB_ITEMS)).toHaveLength(20)
   })
 
   it('⑥ 文案独立:两域入口页各取本域命名空间的 title+subtitle,五语言齐备且不与分组头同名', () => {

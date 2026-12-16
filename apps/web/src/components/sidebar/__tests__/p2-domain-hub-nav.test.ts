@@ -34,16 +34,24 @@ describe('P2 域入口:TDZ 与清单完整性', () => {
     //           (2026-12-11 会员订阅页 308 归一后退役重复入口,12→11)
     //           (2026-12-14 设置属账户能力,移入个人域,11→10)
     //           (2026-12-14 资产收口:钱包/积分/学习积分三点位并入 /assets,14→12)
+    //           (2026-12-17 入口去重:收藏/反馈/帮助三点位只保留个人域单点,交易域去重 22→19)
     // 注:三处数字均为本测试实跑读数;变更域清单时须同步更新本注释。
     //      (2026-12-15 教育去重:/edu/dashboard、/edu/exam 两个门删除,37→35)
     expect(EDU_HUB_ITEMS.length).toBe(35)
     expect(CONTENT_HUB_ITEMS.length).toBe(22)
-    expect(TRADE_HUB_ITEMS.length).toBe(22)
+    expect(TRADE_HUB_ITEMS.length).toBe(19)
   })
 
   it('设置入口归个人域,不得回到交易域', () => {
     expect(PERSONAL_HUB_ITEMS.some((i) => i.href === '/settings')).toBe(true)
     expect(TRADE_HUB_ITEMS.some((i) => i.href === '/settings')).toBe(false)
+  })
+
+  it('收藏/反馈/帮助只在个人域单点挂载,不得回到交易域(2026-12-17 入口去重)', () => {
+    for (const h of ['/favorites', '/feedback', '/help']) {
+      expect(PERSONAL_HUB_ITEMS.some((i) => i.href === h)).toBe(true)
+      expect(TRADE_HUB_ITEMS.some((i) => i.href === h)).toBe(false)
+    }
   })
 
   it('侧边栏三组各只留 1 个域入口', () => {
