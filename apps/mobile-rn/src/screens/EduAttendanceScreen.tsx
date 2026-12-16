@@ -44,7 +44,7 @@ import { ConsoleTableScreen, type ConsoleColumn, type ConsoleRowView } from '@ih
 import { getTokens } from '@ihui/rn-app'
 import { AppModal } from '../components/common/AppModal'
 import { createAttendanceActionStyles } from './edu-attendance-action-styles'
-import { Button, Input, Switch, Tappable, shareContent } from '@ihui/ui-native'
+import { Button, Input, Switch, shareContent } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { File, Paths } from '../platform/fs'
 import { AttendanceStatsPanel } from '../components/AttendanceStatsPanel'
@@ -532,51 +532,36 @@ function EduAttendanceScreen() {
 
   return (
     <View style={action.shell}>
-      <Tappable
-        onPress={openBatch}
-        pressedStyle={action.pressed}
-        accessibilityRole="button"
-        style={action.primaryBtn}
-      >
+      <Button variant="default" size="regular" onPress={openBatch} style={action.primaryBtn}>
         <Text style={action.primaryBtnText}>{t('eduAttendance.batchTitle')}</Text>
-      </Tappable>
+      </Button>
       {/* 扫码签到「出码」入口:教师选班 → 展示 60s TTL 载荷二维码(屏实现见 EduAttendanceQrScreen) */}
-      <Tappable
+      <Button
+        variant="secondary"
+        size="regular"
         onPress={() => navigation.navigate('EduAttendanceQr')}
-        pressedStyle={action.pressed}
-        accessibilityRole="button"
         style={action.secondaryBtn}
       >
         <QrCode size={ICON_SIZES.md} color={tk.text.primary} />
         <Text style={action.secondaryBtnText}>{t('eduAttendance.qrEntry')}</Text>
-      </Tappable>
+      </Button>
       {/* 请假审批入口:与 web 考勤页「请假」Tab 同一端点族(列表/通过/驳回/删除) */}
-      <Tappable
+      <Button
+        variant="secondary"
+        size="regular"
         onPress={() => navigation.navigate('EduLeave')}
-        pressedStyle={action.pressed}
-        accessibilityRole="button"
         style={action.secondaryBtn}
       >
         <Text style={action.secondaryBtnText}>{t('eduAttendance.leaveTitle')}</Text>
-      </Tappable>
+      </Button>
       {/* 导出 CSV:web ExportButton 同端点(classId+startDate+endDate+format=csv),落盘后交系统分享 */}
-      <Tappable
-        onPress={openExport}
-        pressedStyle={action.pressed}
-        accessibilityRole="button"
-        style={action.secondaryBtn}
-      >
+      <Button variant="secondary" size="regular" onPress={openExport} style={action.secondaryBtn}>
         <Text style={action.secondaryBtnText}>{t('eduAttendance.exportCsv')}</Text>
-      </Tappable>
+      </Button>
       {/* 考勤规则:web AttendanceRulePanel 的同一条读投影、端内编辑保存与轮换扫码密钥 */}
-      <Tappable
-        onPress={openRule}
-        pressedStyle={action.pressed}
-        accessibilityRole="button"
-        style={action.secondaryBtn}
-      >
+      <Button variant="secondary" size="regular" onPress={openRule} style={action.secondaryBtn}>
         <Text style={action.secondaryBtnText}>{t('eduAttendance.ruleTitle')}</Text>
-      </Tappable>
+      </Button>
       {/* 统计区 + 趋势区:与 web 统计 Tab / 小程序面板同一份数据源、同一档形态。
           RN 侧 ConsoleTableScreen 自带滚动且无可插槽位 ⇒ 本端用限高滚动区承载同一份内容
           (平台独占形态差异,内容/取数/档位三样都对齐)。 */}

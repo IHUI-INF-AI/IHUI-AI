@@ -15,13 +15,27 @@
  */
 
 import * as React from 'react'
-import { Animated, AppState, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import {
+  Animated,
+  AppState,
+  Easing,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native'
 import { RefreshCw, Sparkles, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TAB_BAR_GAP_TOP_PX, TAB_BAR_MARGIN_H_PX } from '@ihui/shared/ui/tab-bar-spec'
 import { NAVBAR_SIDE_PADDING_PX } from '@ihui/shared/ui/navbar-spec'
 import { HEADER_HEIGHT_PX } from '@ihui/rn-app'
-import { FONT_WEIGHTS, ELEVATION_STEPS, UPDATE_PROMPT, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  ELEVATION_STEPS,
+  UPDATE_PROMPT,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { appAlert } from './BottomPops'
@@ -43,7 +57,7 @@ import { ApkUpdatePromptView, isApkPromptVisible } from './ApkUpdatePrompt'
 import { UPDATE_CARD_STYLES } from './update-card-styles'
 import { UpdateCardGlow } from './update-card-glow'
 import { hideUpdateMini, showUpdateMini } from '../lib/update-mini'
-import { Loading, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
+import { Button, Loading, cardSurfaceRaised } from '@ihui/ui-native'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 /** 挂载后延迟检查的毫秒数:首屏资源/请求优先,更新检查让路。 */
@@ -290,15 +304,14 @@ export function UpdatePrompt(): React.JSX.Element | null {
           </View>
           <Text style={styles.mandatoryTitle}>{t('appUpdate.title')}</Text>
           <Text style={styles.mandatoryBody}>{t('appUpdate.readyBody')}</Text>
-          <Tappable
+          <Button
+            variant="default"
+            size="regular"
             onPress={() => void handleUpdate()}
-            style={UPDATE_CARD_STYLES.actionBtn}
-            pressedStyle={UPDATE_CARD_STYLES.btnPressed}
-            accessibilityRole="button"
             accessibilityLabel={t('appUpdate.restartNow')}
           >
             <Text style={UPDATE_CARD_STYLES.actionText}>{t('appUpdate.restartNow')}</Text>
-          </Tappable>
+          </Button>
         </View>
       </View>
     )
@@ -367,15 +380,17 @@ export function UpdatePrompt(): React.JSX.Element | null {
                 <Text style={UPDATE_CARD_STYLES.title} numberOfLines={1}>
                   {t('appUpdate.title')}
                 </Text>
-                <Tappable
+                <Button
+                  variant="ghost"
+                  size="mini"
+                  className="px-0"
                   onPress={dismissOtaPrompt}
                   hitSlop={4}
                   style={UPDATE_CARD_STYLES.closeBtn}
-                  accessibilityRole="button"
                   accessibilityLabel={t('appUpdate.close')}
                 >
                   <X size={16} color={tokens.text.secondary} />
-                </Tappable>
+                </Button>
               </View>
               <View style={UPDATE_CARD_STYLES.infoRow}>
                 <Text style={UPDATE_CARD_STYLES.body} numberOfLines={2}>
@@ -392,26 +407,24 @@ export function UpdatePrompt(): React.JSX.Element | null {
             </View>
           ) : (
             <View style={UPDATE_CARD_STYLES.actionsRow}>
-              <Tappable
+              <Button
+                variant="outline"
+                size="regular"
                 onPress={handleLater}
                 hitSlop={4}
-                style={UPDATE_CARD_STYLES.laterBtn}
-                pressedStyle={UPDATE_CARD_STYLES.btnPressed}
-                accessibilityRole="button"
                 accessibilityLabel={t('appUpdate.later')}
               >
                 <Text style={UPDATE_CARD_STYLES.laterText}>{t('appUpdate.later')}</Text>
-              </Tappable>
-              <Tappable
+              </Button>
+              <Button
+                variant="default"
+                size="regular"
                 onPress={() => void handleUpdate()}
                 hitSlop={4}
-                style={UPDATE_CARD_STYLES.actionBtn}
-                pressedStyle={UPDATE_CARD_STYLES.btnPressed}
-                accessibilityRole="button"
                 accessibilityLabel={t('appUpdate.restartNow')}
               >
                 <Text style={UPDATE_CARD_STYLES.actionText}>{t('appUpdate.restartNow')}</Text>
-              </Tappable>
+              </Button>
             </View>
           )}
         </Animated.View>

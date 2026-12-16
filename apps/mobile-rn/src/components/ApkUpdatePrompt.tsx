@@ -25,7 +25,7 @@ import {
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 import {
   applyApkUpdate,
   cancelApkDownload,
@@ -163,15 +163,17 @@ export function ApkUpdatePromptView({
                 </Text>
                 {/* 下载读条期间不给关闭;installing 必须给 —— 安装器无结果时必须留出口。 */}
                 {downloading ? null : (
-                  <Tappable
+                  <Button
+                    variant="ghost"
+                    size="mini"
+                    className="px-0"
                     onPress={dismissApkPrompt}
                     hitSlop={10}
                     style={UPDATE_CARD_STYLES.closeBtn}
-                    accessibilityRole="button"
                     accessibilityLabel={t('appUpdate.close')}
                   >
                     <X size={16} color={tokens.text.secondary} />
-                  </Tappable>
+                  </Button>
                 )}
               </View>
               <View style={UPDATE_CARD_STYLES.infoRow}>
@@ -186,27 +188,27 @@ export function ApkUpdatePromptView({
                   ) : null}
                 </View>
                 {downloading ? (
-                  <Tappable
+                  <Button
+                    variant="tertiary"
+                    size="regular"
                     onPress={() => void cancelApkDownload()}
-                    style={UPDATE_CARD_STYLES.ghostBtn}
-                    pressedStyle={UPDATE_CARD_STYLES.btnPressed}
-                    accessibilityRole="button"
                     accessibilityLabel={t('appUpdate.apkCancel')}
                   >
                     <Text style={UPDATE_CARD_STYLES.ghostText}>{t('appUpdate.apkCancel')}</Text>
-                  </Tappable>
+                  </Button>
                 ) : installing ? (
-                  <Tappable
+                  <Button
+                    variant="tertiary"
+                    size="regular"
                     onPress={cancelApkInstall}
-                    style={UPDATE_CARD_STYLES.ghostBtn}
-                    pressedStyle={UPDATE_CARD_STYLES.btnPressed}
-                    accessibilityRole="button"
                     accessibilityLabel={t('appUpdate.apkCancel')}
                   >
                     <Text style={UPDATE_CARD_STYLES.ghostText}>{t('appUpdate.apkCancel')}</Text>
-                  </Tappable>
+                  </Button>
                 ) : (
-                  <Tappable
+                  <Button
+                    variant="default"
+                    size="regular"
                     onPress={() =>
                       // 二次确认(2026-12-10 真机验收 P1-3):点一下即下载约 147MB 安装包,
                       // 误触后弹系统安装器、甚至覆盖审核包。先确认再下,文案全用现有 i18n key。
@@ -229,9 +231,6 @@ export function ApkUpdatePromptView({
                         ],
                       )
                     }
-                    style={UPDATE_CARD_STYLES.actionBtn}
-                    pressedStyle={UPDATE_CARD_STYLES.btnPressed}
-                    accessibilityRole="button"
                     accessibilityLabel={
                       inApp ? t('appUpdate.apkAction') : t('appUpdate.apkActionBrowser')
                     }
@@ -239,7 +238,7 @@ export function ApkUpdatePromptView({
                     <Text style={UPDATE_CARD_STYLES.actionText}>
                       {inApp ? t('appUpdate.apkAction') : t('appUpdate.apkActionBrowser')}
                     </Text>
-                  </Tappable>
+                  </Button>
                 )}
               </View>
             </View>

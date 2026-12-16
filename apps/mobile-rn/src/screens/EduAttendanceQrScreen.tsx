@@ -28,7 +28,7 @@ import { QrCode, RefreshCw, ScanLine } from 'lucide-react-native'
 import QRCodeSvg from 'react-native-qrcode-svg'
 import { eduAttendanceQrcode, eduAttendanceQrcodeCheckIn, eduClassList } from '@ihui/api-client'
 import { getTokens, BackChevron, CategoryMenu, EmptyState, PageShell } from '@ihui/rn-app'
-import { Button, Loading, Tappable, openAppSettings, buttonAppearance } from '@ihui/ui-native'
+import { Button, Loading, Tappable, openAppSettings } from '@ihui/ui-native'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -256,7 +256,9 @@ export function EduAttendanceQrScreen() {
             <Text style={styles.readout}>{t('eduAttendanceQr.expiresIn', { s: remaining })}</Text>
             {selectedName ? <Text style={styles.subtitle}>{selectedName}</Text> : null}
             <Text style={styles.hint}>{t('eduAttendanceQr.qrTip')}</Text>
-            <Button variant="default" size="regular"
+            <Button
+              variant="default"
+              size="regular"
               onPress={() => classId && void fetchQr(classId)}
               style={styles.refreshBtn}
             >
@@ -530,7 +532,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       textAlign: 'center',
-    },,
+    },
     ctaBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,
