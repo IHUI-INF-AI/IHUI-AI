@@ -43,7 +43,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { Loading, Tappable, shareContent, buttonAppearance } from '@ihui/ui-native'
+import { Button, Loading, Tappable, shareContent } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'ArticleDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -279,20 +279,17 @@ export function ArticleDetailScreen() {
             style={styles.commentInput}
             multiline
           />
-          <Tappable
-            style={[
-              styles.commentSendBtn,
-              (!commentText.trim() || commentSubmitting) && styles.commentSendBtnDisabled,
-            ]}
+          <Button
+            variant="default"
+            size="regular"
             onPress={() => void handleCommentSubmit()}
             disabled={!commentText.trim() || commentSubmitting}
-            accessibilityRole="button"
             accessibilityLabel={t('comment.send')}
           >
             <Text style={styles.commentSendText}>
               {commentSubmitting ? '…' : t('article.send')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
       </BottomPops>
     </View>
@@ -412,14 +409,6 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
   } as TextStyle,
-  commentSendBtn: {
-    // 外观收编 R26:发送钮走 primary / regular(36)档,仅保留横向内边距。
-    ...buttonAppearance(tokens, 'primary', 'regular'),
-    paddingHorizontal: rnSpacing.lg,
-  } as ViewStyle,
-  commentSendBtnDisabled: {
-    opacity: 0.5,
-  } as ViewStyle,
   commentSendText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,

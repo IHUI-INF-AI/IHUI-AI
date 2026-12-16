@@ -6,8 +6,15 @@
  * 「组织视图与单只履历」共享屏的样式表（2026-12-16）。
  */
 import { StyleSheet } from 'react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { badgeBox, badgeTextStyle, buttonAppearance, cardSurfaceRaised } from '@ihui/ui-native'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
+import { badgeBox, badgeTextStyle, cardSurfaceRaised } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { RunTone } from './master-org-meta'
 
@@ -113,7 +120,11 @@ export function createOrgStyles(tk: AppThemeTokens) {
         lineHeight: rnType.badge.lineHeight,
         color: tk.text.secondary,
       },
-      rowChevron: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+      rowChevron: {
+        fontSize: rnType.badge.size,
+        lineHeight: rnType.badge.lineHeight,
+        color: tk.text.secondary,
+      },
       briefHeader: {
         ...cardSurfaceRaised(tk),
         padding: rnSpacing['sm-loose'],
@@ -159,12 +170,11 @@ export function createOrgStyles(tk: AppThemeTokens) {
         lineHeight: rnType.caption.lineHeight,
         color: tk.text.secondary,
       },
-      retryButton: {
-        ...buttonAppearance(tk, 'outline', 'mini'),
-        alignSelf: 'flex-start',
-        paddingHorizontal: rnSpacing.sm,
+      retryText: {
+        fontSize: rnType.badge.size,
+        lineHeight: rnType.badge.lineHeight,
+        color: tk.text.secondary,
       },
-      retryText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
     }),
   }
 }

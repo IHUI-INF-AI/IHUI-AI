@@ -195,13 +195,14 @@ export function ScanLoginScreen() {
           <Text style={styles.hintWhite}>
             {submitting ? t('scanLogin.submitting') : t('scanLogin.hint')}
           </Text>
-          <Tappable
+          <Button
+            variant="ghost"
+            size="regular"
             style={styles.cancelButton}
             onPress={() => navigation.goBack()}
-            accessibilityRole="button"
           >
             <Text style={styles.cancelButtonText}>{t('common.cancel')}</Text>
-          </Tappable>
+          </Button>
         </View>
       </SafeAreaView>
     </View>

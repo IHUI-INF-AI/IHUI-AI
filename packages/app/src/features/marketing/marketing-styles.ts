@@ -6,7 +6,7 @@ import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihu
 import { StyleSheet } from 'react-native'
 
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurface, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 
 /** 营销四页共享样式（对齐 web `/products` `/services` `/sponsor` `/resources/affiliates`）。 */
 export function createMarketingStyles(tk: AppThemeTokens) {
@@ -83,7 +83,11 @@ export function createMarketingStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    cardUnit: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    cardUnit: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     cardDesc: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.size * 1.6,
@@ -95,7 +99,11 @@ export function createMarketingStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
-    popularText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    popularText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
 
     featureRow: {
       flexDirection: 'row',
@@ -109,10 +117,7 @@ export function createMarketingStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
 
-    cta: {
-      ...buttonAppearance(tk, 'primary', 'medium'),
-      paddingHorizontal: rnSpacing.md,
-    },
+    cta: {},
     ctaText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -120,10 +125,7 @@ export function createMarketingStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
       textAlign: 'center',
     },
-    ctaGhost: {
-      ...buttonAppearance(tk, 'secondary', 'medium'),
-      paddingHorizontal: rnSpacing.md,
-    },
+    ctaGhost: {},
     ctaGhostText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.medium,
@@ -151,7 +153,12 @@ export function createMarketingStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    statLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium, textAlign: 'center' },
+    statLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+      textAlign: 'center',
+    },
 
     faqCard: {
       ...cardSurface(tk),

@@ -9,7 +9,7 @@
  * 平台只注入两个动作:onCopy(剪贴板) / onOpenSession(深链导航),其余三端同源。
  * 小程序经 rn-compat 直渲本组件(Modal 已在 Taro 侧有 Portal 实现)。
  */
-import { buttonAppearance } from '@ihui/ui-native'
+
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useMemo, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -124,7 +124,11 @@ export function NoticeDetailSheet({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     // ── 容器/遮罩/标题栏已交 ui-native Sheet,这里只留内容段样式 ──
-    closeText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    closeText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     metaRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -137,8 +141,16 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
-    typeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
-    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    typeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    metaText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     subject: {
       marginTop: rnSpacing.md,
       fontSize: rnType.subtitle.size,
@@ -165,10 +177,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.md,
     },
-    secondaryBtn: {
-      ...buttonAppearance(tk, 'outline', 'regular'),
-      paddingHorizontal: rnSpacing.md,
-    },
     // button-exempt: 危险描边操作，danger.DEFAULT 语义描边
     dangerBtn: {
       paddingHorizontal: rnSpacing.md,
@@ -178,11 +186,15 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.danger.DEFAULT,
       marginRight: 'auto',
     },
-    dangerBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
-    secondaryBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
-    primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
-      paddingHorizontal: rnSpacing.md,
+    dangerBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
+    secondaryBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
     },
     primaryBtnText: {
       fontSize: rnType.body.size,

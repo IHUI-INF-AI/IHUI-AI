@@ -29,7 +29,7 @@ import { useState } from 'react'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, Pressable, View } from 'react-native'
 import { AppModal } from './common/AppModal'
-import { badgeBox, cardSurface, AppImage, Button, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
 import { appAlert } from './BottomPops'
 import { formatTokenValue } from '@ihui/shared/utils'
 import { getRoleLabel } from '@ihui/shared/utils'
@@ -282,9 +282,9 @@ function UserInfoCardNew({
         <View style={newStyles.inviteRow}>
           <Text style={newStyles.inviteLabel}>{tStatic('uiText.inviteCode')}</Text>
           <Text style={newStyles.inviteCode}>{inviteCode}</Text>
-          <Tappable style={newStyles.copyBtn} onPress={handleCopyInviteCode}>
+          <Button variant="default" size="mini" onPress={handleCopyInviteCode}>
             <Text style={newStyles.copyBtnText}>{tStatic('chat.msg.copy')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
 
@@ -305,17 +305,22 @@ function UserInfoCardNew({
           <Text style={newStyles.tokenValue}>{tokenStr}</Text>
         </View>
         {showRechargeBtn ? (
-          <Tappable style={newStyles.rechargeBtn} onPress={onRecharge}>
+          <Button variant="outline" size="mini" style={newStyles.rechargeBtn} onPress={onRecharge}>
             <Text style={newStyles.rechargeBtnText}>{tStatic('wallet.recharge')}</Text>
-          </Tappable>
+          </Button>
         ) : null}
       </View>
 
       {/* 退订按钮(对齐 Uniapp unsubscribe,仅 VIP 时显示) */}
       {isVip && onUnsubscribe ? (
-        <Tappable style={newStyles.unsubscribeBtn} onPress={onUnsubscribe}>
+        <Button
+          variant="outline"
+          size="mini"
+          style={newStyles.unsubscribeBtn}
+          onPress={onUnsubscribe}
+        >
           <Text style={newStyles.unsubscribeText}>{tStatic('uiText.unsubscribe')}</Text>
-        </Tappable>
+        </Button>
       ) : null}
 
       {/* 等级弹窗(对齐 Uniapp levelPopup,点击角色徽章触发) */}
@@ -347,9 +352,9 @@ function UserInfoCardNew({
                 {tStatic('uiText.benefitKnowledgeBase')}
               </Text>
             </View>
-            <Tappable style={newStyles.modalCloseBtn} onPress={() => setLevelModalVisible(false)}>
+            <Button variant="default" size="regular" onPress={() => setLevelModalVisible(false)}>
               <Text style={newStyles.modalCloseBtnText}>{tStatic('a11y.close')}</Text>
-            </Tappable>
+            </Button>
           </View>
         </Pressable>
       </AppModal>
@@ -626,11 +631,6 @@ const newStyles = StyleSheet.create({
   },
   // 复制钮的 8/2 与徽章档同值,但它是单侧结构(小程序端没有邀请码行)⇒ 保持本端数字,
   // 见 spec 文件末差异登记第 3 条
-  copyBtn: {
-    ...buttonAppearance(tokens, 'primary', 'mini'),
-    paddingHorizontal: rnSpacing.sm,
-  },
-  // 此前写着 11(低于 spec 的可读下限 12),属"该端没改成引用",不是另有属性
   copyBtnText: {
     fontSize: USER_INFO_CARD_SMALL_FONT_PX,
     color: tokens.brand.ctaForeground,
@@ -679,10 +679,6 @@ const newStyles = StyleSheet.create({
   modalBenefitItem: {
     fontSize: USER_INFO_CARD_SMALL_FONT_PX,
     color: tokens.text.primary,
-  },
-  modalCloseBtn: {
-    ...buttonAppearance(tokens, 'primary', 'regular'),
-    paddingHorizontal: rnSpacing['2xl'],
   },
   modalCloseBtnText: {
     fontSize: rnType.body.size,

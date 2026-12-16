@@ -73,7 +73,7 @@ import {
   rnCssLight,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Tappable } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -539,14 +539,16 @@ export function PlazaScreen() {
                 {t('plaza.index.n5b')}
               </Text>
             </View>
-            <Tappable
-              style={[styles.identityBtn, styles.identityBtnOutline, styles.identityBtnPrimary]}
+            <Button
+              variant="default"
+              size="touch"
+              style={styles.identityBtn}
               onPress={() => setNoticeVisible(false)}
               accessibilityRole="button"
               accessibilityLabel={t('common.gotIt')}
             >
               <Text style={styles.identityBtnTextPrimary}>{t('common.gotIt')}</Text>
-            </Tappable>
+            </Button>
           </Pressable>
         </Tappable>
       </AppModal>
@@ -632,13 +634,7 @@ const styles = StyleSheet.create({
   },
   identityButtons: { flexDirection: 'row', gap: rpx(24), width: '100%' },
   identityBtn: {
-    ...buttonAppearance(tokens, 'outline', 'touch'),
     flex: 1,
-  },
-  identityBtnOutline: { borderColor: tokens.stroke.default, backgroundColor: tokens.surface.card },
-  identityBtnPrimary: {
-    borderColor: tokens.brandAccent.deep,
-    backgroundColor: tokens.brand.cta,
   },
   identityBtnTextOutline: {
     fontSize: rnType.strong.size,

@@ -8,7 +8,6 @@
 import { rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { buttonAppearance } from '@ihui/ui-native'
 
 export function createMasterBarStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -50,15 +49,7 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.primary,
     },
-    // ── 语音输入(2026-12-09)──
-    // 点按切换,不做长按:小程序的 Touchable 没有稳定的 onPressIn/Out 语义,
-    // 用一次 onPress 开始/结束的契约全端一致,手指也不用一直按着。
-    voiceButton: {
-      ...buttonAppearance(tk, 'outline', 'medium'),
-      // 2026-12-10 档位收口：原 38 是自造档（档位表只有 24/32/36/40/44），
-      // 往上取 medium(40) 保住点按面积，不从 38 缩到 36。
-      width: rnControlHeight.medium,
-    },
+    voiceButton: { width: rnControlHeight.medium },
     voiceButtonActive: {
       backgroundColor: tk.danger.deepText,
       borderColor: tk.danger.deepText,

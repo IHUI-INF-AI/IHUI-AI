@@ -5,8 +5,15 @@
  * 「全员体检」共享屏的样式表（2026-12-16）。
  */
 import { StyleSheet } from 'react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { badgeBox, badgeTextStyle, buttonAppearance, cardSurfaceRaised } from '@ihui/ui-native'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
+import { badgeBox, badgeTextStyle, cardSurfaceRaised } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { MasterHealthVerdict } from './master-health-meta'
 
@@ -94,14 +101,21 @@ export function createHealthStyles(tk: AppThemeTokens) {
         lineHeight: rnType.caption.lineHeight,
         color: tk.text.primary,
       },
-      meta: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
-      errorText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.danger.deepText },
-      retryButton: {
-        ...buttonAppearance(tk, 'outline', 'mini'),
-        alignSelf: 'flex-start',
-        paddingHorizontal: rnSpacing.sm,
+      meta: {
+        fontSize: rnType.badge.size,
+        lineHeight: rnType.badge.lineHeight,
+        color: tk.text.secondary,
       },
-      retryText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+      errorText: {
+        fontSize: rnType.badge.size,
+        lineHeight: rnType.badge.lineHeight,
+        color: tk.danger.deepText,
+      },
+      retryText: {
+        fontSize: rnType.badge.size,
+        lineHeight: rnType.badge.lineHeight,
+        color: tk.text.secondary,
+      },
     }),
   }
 }

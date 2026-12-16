@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { buttonAppearance } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 // 对话流交代区(RN 端共享组件):引用来源 + 本轮上下文注入。
@@ -241,24 +241,23 @@ export function ToolApprovalRow({
   }
   return (
     <View style={disclosureStyles.approvalRow}>
-      <Tappable
-        style={disclosureStyles.approvalBtn}
+      <Button
+        variant="tertiary"
+        size="mini"
         onPress={() => respond(APPROVAL_ACTION_WIRE.allowOnce)}
       >
         <Text style={disclosureStyles.approvalText}>{t('toolApproval.scopeOnce')}</Text>
-      </Tappable>
-      <Tappable
-        style={disclosureStyles.approvalBtn}
+      </Button>
+      <Button
+        variant="tertiary"
+        size="mini"
         onPress={() => respond(APPROVAL_ACTION_WIRE.alwaysAllow)}
       >
         <Text style={disclosureStyles.approvalText}>{t('toolApproval.scopeAlways')}</Text>
-      </Tappable>
-      <Tappable
-        style={disclosureStyles.approvalBtn}
-        onPress={() => respond(APPROVAL_ACTION_WIRE.reject)}
-      >
+      </Button>
+      <Button variant="tertiary" size="mini" onPress={() => respond(APPROVAL_ACTION_WIRE.reject)}>
         <Text style={disclosureStyles.approvalText}>{t('common.cancel')}</Text>
-      </Tappable>
+      </Button>
     </View>
   )
 }
@@ -329,10 +328,6 @@ const disclosureStyles = StyleSheet.create({
     gap: rpx(8),
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rpx(6),
-  },
-  approvalBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'mini'),
-    paddingHorizontal: rnSpacing['xs-loose'],
   },
   approvalText: {
     fontSize: rnType.caption.size,

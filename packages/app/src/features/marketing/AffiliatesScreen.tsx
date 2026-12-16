@@ -7,7 +7,7 @@ import { ExternalLink, Wrench } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 
 import { MARKETING_AFFILIATES } from '@ihui/shared/data/marketing'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -66,7 +66,9 @@ export function AffiliatesScreen({ t, colorScheme, onBack, onOpenUrl }: Affiliat
               <Text
                 style={styles.note}
               >{`${t('affiliates.reasonLabel')}:${t(`affiliates.cards.${id}.reason`)}`}</Text>
-              <Tappable
+              <Button
+                variant="secondary"
+                size="md"
                 accessibilityRole="button"
                 style={styles.ctaGhost}
                 onPress={() => onOpenUrl(url)}
@@ -75,7 +77,7 @@ export function AffiliatesScreen({ t, colorScheme, onBack, onOpenUrl }: Affiliat
                   <ExternalLink size={ICON_SIZES.sm} color={tk.text.primary} />
                   <Text style={styles.ctaGhostText}>{t('affiliates.signup')}</Text>
                 </View>
-              </Tappable>
+              </Button>
             </View>
           )
         })}

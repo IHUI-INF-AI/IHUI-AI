@@ -49,7 +49,7 @@ import { rpx } from '../utils/rpx'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
-import { AppImage, Button, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
+import { AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -210,12 +210,13 @@ export default function DevEnterScreen() {
                 ) : (
                   <>
                     {item.status === 'draft' ? (
-                      <Tappable
+                      <Button
+                        variant="default"
+                        size="mini"
                         onPress={() => navigation.navigate('ModelEdit', { agentId: item.agentId })}
-                        style={styles.setBtn}
                       >
                         <Text style={styles.setBtnText}>{t('devEnter.setBtn')}</Text>
-                      </Tappable>
+                      </Button>
                     ) : (
                       <Text style={styles.statusText}>{t(STATUS_TEXT[item.status])}</Text>
                     )}
@@ -276,9 +277,9 @@ export default function DevEnterScreen() {
             voiceEnabled={false}
           />
         </View>
-        <Tappable style={styles.searchBtn} onPress={handleSearch}>
+        <Button variant="default" size="regular" onPress={handleSearch}>
           <Text style={styles.searchBtnText}>{t('devEnter.searchBtn')}</Text>
-        </Tappable>
+        </Button>
       </View>
 
       {/* 二级 Tab(仅草稿组显示,对齐 Uniapp models_bar2 tabbarList;同一套分段页签,层级靠间距区分) */}
@@ -377,11 +378,6 @@ const styles = StyleSheet.create({
   searchField: {
     flex: 1,
   } as ViewStyle,
-  searchBtn: {
-    // 外观收编 R26:搜索钮走 primary / regular(36)档,仅保留横向内边距。
-    ...buttonAppearance(tokens, 'primary', 'regular'),
-    paddingHorizontal: rnSpacing['sm-loose'],
-  } as ViewStyle,
   searchBtnText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
@@ -445,10 +441,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     alignItems: 'center',
-  } as ViewStyle,
-  setBtn: {
-    ...buttonAppearance(tokens, 'primary', 'mini'),
-    paddingHorizontal: rnSpacing.sm,
   } as ViewStyle,
   setBtnText: {
     fontSize: rnType.label.size,

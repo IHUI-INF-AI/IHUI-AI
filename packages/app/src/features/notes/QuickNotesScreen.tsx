@@ -30,7 +30,7 @@ import { createQuickNotesStyles, formatQuickNoteStamp } from './quick-notes-styl
 import type { QuickNote } from '@ihui/shared/stores'
 import { PageShell } from '../../components/PageShell'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 export interface QuickNoteDraft {
   title: string
@@ -92,7 +92,9 @@ export function QuickNotesScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('quickNotes.title')}</Text>
-          <Tappable
+          <Button
+            variant="default"
+            size="regular"
             style={styles.addBtn}
             onPress={onStartCreate}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -101,7 +103,7 @@ export function QuickNotesScreen({
           >
             <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             <Text style={styles.addBtnText}>{t('quickNotes.new')}</Text>
-          </Tappable>
+          </Button>
         </PageShell.Header>
       }
     >
@@ -160,7 +162,9 @@ export function QuickNotesScreen({
               {[item.group, formatQuickNoteStamp(item.updatedAt)].filter(Boolean).join(' · ')}
             </Text>
             <View style={styles.cardActions}>
-              <Tappable
+              <Button
+                variant="default"
+                size="sm"
                 style={styles.insertBtn}
                 onPress={() => onInsert(item)}
                 accessibilityRole="button"
@@ -168,16 +172,20 @@ export function QuickNotesScreen({
               >
                 <CornerDownLeft size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
                 <Text style={styles.insertBtnText}>{t('quickNotes.insert')}</Text>
-              </Tappable>
-              <Tappable
+              </Button>
+              <Button
+                variant="tertiary"
+                size="sm"
                 style={styles.iconBtn}
                 onPress={() => onStartEdit(item)}
                 accessibilityRole="button"
                 accessibilityLabel={t('quickNotes.edit')}
               >
                 <Pencil size={ICON_SIZES.md} color={tk.text.secondary} />
-              </Tappable>
-              <Tappable
+              </Button>
+              <Button
+                variant="tertiary"
+                size="sm"
                 style={styles.iconBtn}
                 onPress={() => onToggleArchive(item)}
                 accessibilityRole="button"
@@ -190,15 +198,17 @@ export function QuickNotesScreen({
                 ) : (
                   <Archive size={ICON_SIZES.md} color={tk.text.secondary} />
                 )}
-              </Tappable>
-              <Tappable
+              </Button>
+              <Button
+                variant="tertiary"
+                size="sm"
                 style={styles.iconBtn}
                 onPress={() => onDelete(item)}
                 accessibilityRole="button"
                 accessibilityLabel={t('common.delete')}
               >
                 <Trash2 size={ICON_SIZES.md} color={tk.danger.DEFAULT} />
-              </Tappable>
+              </Button>
             </View>
           </View>
         )}

@@ -12,7 +12,7 @@ import {
   MARKETING_SPONSOR_REASONS,
   MARKETING_SPONSOR_TIERS,
 } from '@ihui/shared/data/marketing'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -56,13 +56,15 @@ export function SponsorScreen({ t, colorScheme, onBack, onOpenUrl }: SponsorScre
           </View>
           <Text style={styles.h1}>{t('sponsor.heroTitle')}</Text>
           <Text style={styles.subtitle}>{t('sponsor.heroSubtitle')}</Text>
-          <Tappable
+          <Button
+            variant="default"
+            size="md"
             accessibilityRole="button"
             style={styles.cta}
             onPress={() => onOpenUrl(MARKETING_KOFI_URL)}
           >
             <Text style={styles.ctaText}>{t('sponsor.heroButton')}</Text>
-          </Tappable>
+          </Button>
         </View>
 
         <View style={styles.section}>
@@ -102,13 +104,15 @@ export function SponsorScreen({ t, colorScheme, onBack, onOpenUrl }: SponsorScre
                     <Text style={styles.featureText}>{t(`sponsor.tiers.${id}.feature${n}`)}</Text>
                   </View>
                 ))}
-                <Tappable
+                <Button
+                  variant="secondary"
+                  size="md"
                   accessibilityRole="button"
                   style={styles.ctaGhost}
                   onPress={() => onOpenUrl(MARKETING_KOFI_URL)}
                 >
                   <Text style={styles.ctaGhostText}>{t('sponsor.becomeSponsor')}</Text>
-                </Tappable>
+                </Button>
               </View>
             )
           })}
@@ -123,20 +127,24 @@ export function SponsorScreen({ t, colorScheme, onBack, onOpenUrl }: SponsorScre
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('sponsor.onlineTitle')}</Text>
           <Text style={styles.cardDesc}>{t('sponsor.onlineDesc')}</Text>
-          <Tappable
+          <Button
+            variant="default"
+            size="md"
             accessibilityRole="button"
             style={styles.cta}
             onPress={() => onOpenUrl(MARKETING_KOFI_URL)}
           >
             <Text style={styles.ctaText}>Ko-fi</Text>
-          </Tappable>
-          <Tappable
+          </Button>
+          <Button
+            variant="secondary"
+            size="md"
             accessibilityRole="button"
             style={styles.ctaGhost}
             onPress={() => onOpenUrl(MARKETING_PAYPAL_URL)}
           >
             <Text style={styles.ctaGhostText}>PayPal</Text>
-          </Tappable>
+          </Button>
         </View>
       </ScrollView>
     </PageShell>

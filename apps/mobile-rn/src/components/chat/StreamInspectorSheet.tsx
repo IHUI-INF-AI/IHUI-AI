@@ -27,7 +27,7 @@ import {
   type RawStreamFrame,
 } from '@ihui/api-client'
 import { Copy, Download, Play, Square, Trash2, X } from 'lucide-react-native'
-import { Tappable, shareContent, buttonAppearance } from '@ihui/ui-native'
+import { Button, Tappable, shareContent } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu, EmptyState } from '@ihui/rn-app'
@@ -164,8 +164,10 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
           ListHeaderComponent={
             <View style={styles.controls}>
               <View style={styles.actionRow}>
-                <Tappable
-                  style={[styles.action, on && styles.actionStop]}
+                <Button
+                  variant={on ? 'destructive-soft' : 'tertiary'}
+                  size="mini"
+                  style={styles.action}
                   onPress={toggle}
                   accessibilityRole="button"
                 >
@@ -177,15 +179,27 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
                   <Text style={[styles.actionText, on && styles.actionStopText]}>
                     {t(on ? 'chat.streamInspectorStop' : 'chat.streamInspectorStart')}
                   </Text>
-                </Tappable>
-                <Tappable style={styles.action} onPress={handleExport} accessibilityRole="button">
+                </Button>
+                <Button
+                  variant="tertiary"
+                  size="mini"
+                  style={styles.action}
+                  onPress={handleExport}
+                  accessibilityRole="button"
+                >
                   <Download size={ICON_SIZES.sm} color={tokens.text.primary} />
                   <Text style={styles.actionText}>{t('chat.streamInspectorExport')}</Text>
-                </Tappable>
-                <Tappable style={styles.action} onPress={handleClear} accessibilityRole="button">
+                </Button>
+                <Button
+                  variant="tertiary"
+                  size="mini"
+                  style={styles.action}
+                  onPress={handleClear}
+                  accessibilityRole="button"
+                >
                   <Trash2 size={ICON_SIZES.sm} color={tokens.text.primary} />
                   <Text style={styles.actionText}>{t('chat.streamInspectorClear')}</Text>
-                </Tappable>
+                </Button>
               </View>
 
               <Text style={styles.count}>
@@ -336,12 +350,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
   },
   action: {
-    ...buttonAppearance(tokens, 'tertiary', 'mini'),
     gap: rnSpacing.xs,
-    paddingHorizontal: rnSpacing.sm,
-  },
-  actionStop: {
-    backgroundColor: tokens.danger.light,
   },
   actionText: {
     fontSize: rnType.caption.size,

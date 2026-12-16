@@ -28,10 +28,7 @@ import {
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { formatShortDuration } from '@ihui/shared/utils'
-import {
-  VOICE_INPUT_BTN_MIN_HEIGHT_PX,
-  VOICE_INPUT_RECORD_ROW_GAP_PX,
-} from '@ihui/shared/ui/voice-input-spec'
+import { VOICE_INPUT_RECORD_ROW_GAP_PX } from '@ihui/shared/ui/voice-input-spec'
 import { VOICE_STT_BASE_URL, voiceSttFromFileUri } from '../lib/voice-stt'
 import { getToken } from '../lib/token'
 import type { VoiceInputMinimalProps } from '@ihui/types'
@@ -45,7 +42,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { Tappable, buttonAppearance } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 
 export interface VoiceInputProps extends VoiceInputMinimalProps {
@@ -245,19 +242,14 @@ export function VoiceInput({
   return (
     <View style={styles.container}>
       {/* 语音按钮:长按录音,松开转写 */}
-      <Tappable
+      <Button
+        variant={recording ? 'destructive-soft' : 'tertiary'}
+        size="md"
         onLongPress={handleLongPress}
         onPressOut={handlePressOut}
         delayLongPress={300}
         disabled={disabled || transcribing}
-        style={[
-          styles.voiceBtn,
-          recording ? styles.voiceBtnRecording : null,
-          transcribing ? styles.voiceBtnTranscribing : null,
-          disabled || transcribing ? styles.voiceBtnDisabled : null,
-        ]}
         accessibilityLabel={t('chat.voice')}
-        accessibilityRole="button"
       >
         {recording ? (
           <View style={styles.waveRow}>
@@ -274,7 +266,7 @@ export function VoiceInput({
         ) : (
           <Text style={styles.idleText}>{placeholder ?? t('voice.holdToTalk')}</Text>
         )}
-      </Tappable>
+      </Button>
 
       {/* 清除按钮(有结果时显示,对齐原版 clearIcon) */}
       {lastResult !== '' ? (
@@ -319,26 +311,6 @@ const styles = StyleSheet.create({
     lineHeight: rnType.strong.lineHeight,
     color: tokens.text.secondary,
   } as TextStyle,
-  voiceBtn: {
-    // 外观收编 R26:按住说话钮(灰底)走 tertiary / medium(40)档。
-    // 最小高唯一源在 @ihui/shared/ui/voice-input-spec(与小程序端同档,两端同挂 40,与 medium 同值)。
-    // 横向 `rnSpacing.md`=12 与纵向 `rnSpacing.sm`=8 **保留本端写法**:它们是"同元素两端不同值"
-    // (小程序 16 / 12),本轮不硬统一 —— 值集合口径下取同值会拆掉另一端某值的唯一来源,
-    // 当场多出一条"仅一端档"假分叉。待判据升级到"元素×键→值"后收口。
-    ...buttonAppearance(tokens, 'tertiary', 'medium'),
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
-    minHeight: VOICE_INPUT_BTN_MIN_HEIGHT_PX,
-  } as ViewStyle,
-  voiceBtnRecording: {
-    backgroundColor: tokens.danger.light,
-  } as ViewStyle,
-  voiceBtnTranscribing: {
-    backgroundColor: tokens.surface.muted,
-  } as ViewStyle,
-  voiceBtnDisabled: {
-    opacity: 0.4,
-  } as ViewStyle,
   waveRow: {
     flexDirection: 'row',
     alignItems: 'center',

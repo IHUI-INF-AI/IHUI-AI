@@ -11,7 +11,7 @@
  */
 import { StyleSheet } from 'react-native'
 import { FONT_WEIGHTS, UPDATE_PROMPT, rnSpacing, rnType } from '@ihui/design-tokens'
-import { buttonAppearance } from '@ihui/ui-native'
+
 import { tokens } from '../theme/active-tokens'
 
 export const UPDATE_CARD_STYLES = StyleSheet.create({
@@ -85,17 +85,6 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
   closeBtn: {
     width: UPDATE_PROMPT.close.size,
     height: UPDATE_PROMPT.close.size,
-    borderRadius: UPDATE_PROMPT.close.radius,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.surface.muted,
-  },
-  /** 次级动作:36 高描边按钮,和主按钮同一行右对齐;透明底保证文字对比度。 */
-  laterBtn: {
-    // 外观收编 R26:36 高正好是 regular(tapBox)档,描边走 outline 变体。
-    ...buttonAppearance(tokens, 'outline', 'regular'),
-    flexShrink: 0,
-    paddingHorizontal: UPDATE_PROMPT.later.paddingX,
   },
   laterText: {
     color: tokens.text.medium,
@@ -129,24 +118,11 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
     fontSize: rnType.caption.size,
     lineHeight: rnType.bodySm.lineHeight,
   },
-  actionBtn: {
-    // 外观收编 R26:主操作 = primary(黑底白字),36 高 = regular 档。
-    ...buttonAppearance(tokens, 'primary', 'regular'),
-    flexShrink: 0,
-    minWidth: 76,
-    paddingHorizontal: UPDATE_PROMPT.action.paddingX,
-  },
   actionText: {
     color: tokens.brand.ctaForeground,
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
-  },
-  ghostBtn: {
-    // 外观收编 R26:轻操作 = tertiary(灰底),36 高 = regular 档;不再自带发丝边。
-    ...buttonAppearance(tokens, 'tertiary', 'regular'),
-    flexShrink: 0,
-    paddingHorizontal: UPDATE_PROMPT.action.paddingX,
   },
   ghostText: {
     color: tokens.text.secondary,
@@ -154,6 +130,5 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
     lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
   },
-  btnPressed: { opacity: 0.6 },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

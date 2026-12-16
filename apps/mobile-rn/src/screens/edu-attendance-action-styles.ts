@@ -13,7 +13,6 @@
  * —— 提示行只有学生端有、`statsArea` 只有教师端有,强行并进来只会多两个恒空键。
  */
 import { StyleSheet } from 'react-native'
-import { buttonAppearance } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { getTokens } from '@ihui/rn-app'
 
@@ -25,10 +24,8 @@ export function createAttendanceActionStyles(tk: Tk) {
     shell: { flex: 1, backgroundColor: tk.surface.bg },
     /** 主 CTA:品牌实底,一屏只留一枚(教师端「整班点名」/ 学生端「我要签到」)。 */
     primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
       marginHorizontal: rnSpacing.lg,
       marginTop: rnSpacing.md,
-      paddingHorizontal: rnSpacing.lg,
     },
     primaryBtnText: {
       color: tk.brand.ctaForeground,
@@ -42,19 +39,15 @@ export function createAttendanceActionStyles(tk: Tk) {
      * (教师端「出码」「请假审批」无图标,学生端「扫码签到」带 ScanLine)。
      */
     secondaryBtn: {
-      ...buttonAppearance(tk, 'secondary', 'regular'),
       gap: rnSpacing.xs,
       marginHorizontal: rnSpacing.lg,
       marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.lg,
     },
     secondaryBtnText: {
       color: tk.text.primary,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
     },
-    /** 统一按压档(全项目 0.6),两屏不得各写一个深浅。 */
-    pressed: { opacity: 0.6 },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

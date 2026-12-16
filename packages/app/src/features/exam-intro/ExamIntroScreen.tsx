@@ -9,7 +9,7 @@ import { PageShell } from '../../components/PageShell'
 
 import { createExamIntroStyles } from './exam-intro-styles'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 export interface ExamIntroStat {
   label: string
@@ -150,14 +150,16 @@ export function ExamIntroScreen({
               </View>
             ) : null}
 
-            <Tappable
+            <Button
+              variant="default"
+              size="touch"
               style={[styles.startBtn, starting ? styles.startBtnDisabled : null]}
               onPress={onStart}
               disabled={starting}
               accessibilityRole="button"
             >
               <Text style={styles.startText}>{starting ? startingText : startText}</Text>
-            </Tappable>
+            </Button>
             {errorText ? <Text style={styles.errorText}>{errorText}</Text> : null}
           </>
         )}

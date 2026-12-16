@@ -11,7 +11,7 @@ import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-toke
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, buttonAppearance, buttonForeground } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
 export type { IdentityVerifyStatus, IdentityVerifyScreenProps }
 
 const STATUS_KEY: Record<IdentityVerifyStatus, string> = {
@@ -64,7 +64,13 @@ export function IdentityVerifyScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <ScrollView style={styles.body} contentContainerStyle={{ paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom }}>
+      <ScrollView
+        style={styles.body}
+        contentContainerStyle={{
+          paddingTop: rnSpacingFor.pagePadTop,
+          paddingBottom: rnSpacingFor.pageBottom,
+        }}
+      >
         <View style={styles.card}>
           <Text style={styles.subtitle}>{t('identityVerify.subtitle')}</Text>
           <Text style={[styles.status, status === 'verified' && styles.statusOk]}>
@@ -77,9 +83,14 @@ export function IdentityVerifyScreen({
             {items.map((item) => (
               <View key={item.key} style={styles.uploadItem}>
                 <Text style={styles.label}>{item.desc}</Text>
-                <View style={styles.uploadBtn}>
+                <Button
+                  variant="tertiary"
+                  size="touch"
+                  style={styles.uploadBtn}
+                  accessibilityLabel={item.desc}
+                >
                   <Text style={styles.uploadBtnText}>+</Text>
-                </View>
+                </Button>
               </View>
             ))}
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -103,14 +114,23 @@ export function IdentityVerifyScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     body: { flex: 1 },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
       marginBottom: rnSpacing.md,
     },
-    subtitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    subtitle: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     status: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.title.size,
@@ -124,13 +144,25 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginTop: rnSpacing['sm-loose'],
     },
-    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    label: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
     uploadBtn: {
-      ...buttonAppearance(tk, 'tertiary', 'touch'),
       width: 48,
     },
-    uploadBtnText: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, color: tk.text.medium },
-    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, marginTop: rnSpacing.sm },
+    uploadBtnText: {
+      fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
+      color: tk.text.medium,
+    },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      marginTop: rnSpacing.sm,
+    },
     submitBtn: {
       marginTop: rnSpacing.md,
     },

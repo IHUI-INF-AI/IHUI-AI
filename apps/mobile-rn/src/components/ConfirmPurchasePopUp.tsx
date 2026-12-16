@@ -39,7 +39,7 @@ import {
 } from '@ihui/design-tokens'
 import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
-import { Button, Loading, Tappable} from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { formatYuanAmount, formatYuanCny } from '@ihui/shared/utils/format'
 export interface ConfirmPurchaseProduct {
   name: string
@@ -104,7 +104,6 @@ const PRODUCT_ROW_PADDING = 12
 const PRODUCT_THUMB_SIZE = 48
 const PRODUCT_THUMB_EMOJI_SIZE = 24
 
-const BUTTON_HEIGHT = 40
 const BUTTON_FONT_SIZE = rnType.body.size
 
 const RADIO_SIZE = 18
@@ -286,7 +285,9 @@ export function ConfirmPurchasePopUp({
                 interop 对非数组声明执行「展开函数」得到空对象 ⇒ 整份内联 style 静默消失
                 (守门 131 那一型)。外框拿盒与布局,面层只拿 pressed。
                 这一处的按压态是背景色,所以圆角必须与外框同档,否则按压底色会露出方角。 */}
-            <Button variant="secondary" size="md"
+            <Button
+              variant="secondary"
+              size="md"
               style={styles.cancelButton}
               onPress={onCancel}
               disabled={loading}
@@ -294,28 +295,17 @@ export function ConfirmPurchasePopUp({
             >
               <Text style={styles.cancelButtonText}>{cancelLabel}</Text>
             </Button>
-            <Tappable
-              style={[styles.confirmButton, payDisabled ? styles.confirmButtonDisabled : null]}
+            <Button
+              variant="success"
+              size="md"
+              style={styles.confirmButton}
               onPress={handlePay}
               disabled={payDisabled}
-              accessibilityRole="button"
+              loading={loading}
               accessibilityLabel={payButtonLabel}
             >
-              {({ pressed }) => (
-                <View
-                  style={[
-                    styles.buttonFace,
-                    pressed && !payDisabled ? styles.confirmButtonPressed : null,
-                  ]}
-                >
-                  {loading ? (
-                    <Loading size={ICON_SIZES.xl} color={tokens.surface.light} />
-                  ) : (
-                    <Text style={styles.confirmButtonText}>{payButtonLabel}</Text>
-                  )}
-                </View>
-              )}
-            </Tappable>
+              {payButtonLabel}
+            </Button>
           </View>
 
           {/* 协议区(对齐 Uniapp agreement "点击立即支付，表示同意《用户协议》",勾选后启用支付) */}
@@ -556,14 +546,6 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.xl,
     gap: rnSpacing.md,
   } as ViewStyle,
-  // 面层:撑满外框内容盒 + 与两枚按钮同档的圆角(按压态是背景色,必须画在被圆角裁出的盒上)。
-  buttonFace: {
-    width: '100%',
-    height: '100%',
-    borderRadius: rnRadiusFor.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
   cancelButton: {
     // 外观收编 R26:取消钮走 secondary / medium(40)档,仅保留布局伸展。
     flex: 1,
@@ -577,27 +559,9 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     fontWeight: FONT_WEIGHTS.medium,
   } as TextStyle,
-  // button-exempt: 支付确认钮用成功绿(success.DEFAULT)作支付/成功语义,六变体无成功色档;按压态叠 success.deep 一并保留
   confirmButton: {
     flex: 1,
-    height: BUTTON_HEIGHT,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.success.DEFAULT,
-    alignItems: 'center',
-    justifyContent: 'center',
   } as ViewStyle,
-  confirmButtonPressed: {
-    backgroundColor: tokens.success.deep,
-  } as ViewStyle,
-  confirmButtonDisabled: {
-    opacity: 0.6,
-  } as ViewStyle,
-  confirmButtonText: {
-    fontSize: BUTTON_FONT_SIZE,
-    lineHeight: BUTTON_FONT_SIZE + 2,
-    color: tokens.surface.light,
-    fontWeight: FONT_WEIGHTS.semibold,
-  } as TextStyle,
 })
 
 export default ConfirmPurchasePopUp

@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { buttonAppearance } from '@ihui/ui-native'
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type ImageStyle, type ViewStyle } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -46,7 +45,7 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { AppImage, Button } from '@ihui/ui-native'
 /**
  * 动态详情共享屏 — props 注入式跨端组件
  *
@@ -193,17 +192,19 @@ export function PostDetailScreen({
             )
             // 可点性由契约唯一判定:interactive=false 一律渲染只读 View
             return action.interactive ? (
-              <Tappable
+              <Button
                 key={action.id}
+                variant="secondary"
+                size="sm"
                 style={styles.statBtn}
                 onPress={action.onPress}
                 accessibilityRole="button"
                 accessibilityLabel={t(`postDetail.action.${action.id}`)}
               >
                 {content}
-              </Tappable>
+              </Button>
             ) : (
-              <View key={action.id} style={styles.statBtn}>
+              <View key={action.id} style={styles.statStatic}>
                 {content}
               </View>
             )
@@ -268,9 +269,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     statRow: { flexDirection: 'row', gap: rnSpacing.md, marginTop: rnSpacing.lg },
     statBtn: {
-      ...buttonAppearance(tk, 'secondary', 'compact'),
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
+    },
+    statStatic: {
+      gap: rnSpacing.xs,
     },
     statText: {
       fontSize: rnType.label.size,

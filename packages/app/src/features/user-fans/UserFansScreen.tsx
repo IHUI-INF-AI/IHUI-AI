@@ -8,7 +8,7 @@ import { UserCheck, UserPlus } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createUserFansStyles } from './user-fans-styles'
-import { AppImage, Button, Tappable } from '@ihui/ui-native'
+import { AppImage, Button } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { ICON_SIZES } from '@ihui/design-tokens'
 
@@ -139,7 +139,9 @@ export function UserFansScreen({
               </View>
             ))}
             {rows.length < total ? (
-              <Tappable
+              <Button
+                variant="outline"
+                size="md"
                 style={styles.moreBtn}
                 onPress={onLoadMore}
                 disabled={loadingMore}
@@ -151,7 +153,7 @@ export function UserFansScreen({
                     ? t('common.loading')
                     : t('userFans.loadMore', { loaded: rows.length, total })}
                 </Text>
-              </Tappable>
+              </Button>
             ) : null}
           </>
         )}

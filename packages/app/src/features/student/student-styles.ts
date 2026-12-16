@@ -12,7 +12,8 @@
  * - rejected rose   → 资源已驳回(status=3)
  * 品牌色(进度条/进行中数值/快捷入口图标底)一律走 tk.brand token,不硬编码。
  */
-import { FONT_WEIGHTS,
+import {
+  FONT_WEIGHTS,
   rnDarkTokens,
   rnHue,
   rnRadius,
@@ -23,7 +24,7 @@ import { FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurfaceRaised, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
 
 /** 状态语义色板(固定语义色,不随主题换档;与 STATUS_PALETTE 同档同源,
  *  色相族底/前景唯一真相源 = packages/design-tokens/src/hue-tints.js 的 rnHue 表,2026-10-31 收编)。 */
@@ -147,11 +148,6 @@ export function createStudentStyles(tk: AppThemeTokens) {
     },
     // —— 导出按钮行 ——
     exportRow: { flexDirection: 'row', gap: rnSpacing.sm, flexWrap: 'wrap' },
-    exportBtn: {
-      ...buttonAppearance(tk, 'outline', 'regular'),
-      gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing.md,
-    },
     exportBtnText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -236,7 +232,6 @@ export function createStudentStyles(tk: AppThemeTokens) {
       color: STUDENT_PALETTE.rejected.fg,
     },
     ctaBtn: {
-      ...buttonAppearance(tk, 'primary', 'medium'),
       alignSelf: 'stretch',
       gap: rnSpacing['xs-loose'],
     },
@@ -246,10 +241,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    ghostBtn: {
-      ...buttonAppearance(tk, 'outline', 'regular'),
-      paddingHorizontal: rnSpacing.lg,
-    },
+    ghostBtn: {},
     ghostBtnText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -263,9 +255,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     pagerBtn: {
-      ...buttonAppearance(tk, 'outline', 'regular'),
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing['md-loose'],
     },
     pagerBtnText: {
       fontSize: rnType.bodySm.size,
@@ -296,9 +286,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     refreshBtn: {
-      ...buttonAppearance(tk, 'primary', 'medium'),
       alignSelf: 'center',
-      paddingHorizontal: rnSpacing.xl,
     },
     refreshText: {
       fontSize: rnType.body.size,

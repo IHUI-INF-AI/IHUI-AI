@@ -43,15 +43,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { useClipboard } from '../hooks/use-clipboard'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import {
-  badgeBox,
-  cardSurface,
-  buttonAppearance,
-  buttonForeground,
-  Loading,
-  Tappable,
-  Refreshable,
-} from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -265,7 +257,9 @@ export default function ChatTemplatesScreen() {
             ) : error ? (
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{error}</Text>
-                <Tappable
+                <Button
+                  variant="outline"
+                  size="sm"
                   style={styles.retryBtn}
                   onPress={() => {
                     setLoading(true)
@@ -273,7 +267,7 @@ export default function ChatTemplatesScreen() {
                   }}
                 >
                   <Text style={styles.retryText}>{t('chatTemplates.retry')}</Text>
-                </Tappable>
+                </Button>
               </View>
             ) : isEmpty ? (
               <Empty
@@ -299,22 +293,24 @@ export default function ChatTemplatesScreen() {
         heightRatio={DIALOG_HEIGHT_RATIOS.tall}
         footer={
           <View style={styles.previewFooter}>
-            <Tappable
-              style={styles.button}
+            <Button
+              variant="default"
+              size="touch"
               onPress={() => {
                 if (preview) void onCopy(preview.content)
               }}
             >
               <Text style={styles.buttonText}>{t('chatTemplates.copy')}</Text>
-            </Tappable>
-            <Tappable
-              style={[styles.button, styles.secondaryButton]}
+            </Button>
+            <Button
+              variant="outline"
+              size="touch"
               onPress={() => {
                 if (preview) void copyAndChat(preview)
               }}
             >
               <Text style={styles.secondaryButtonText}>{t('chatTemplates.goChat')}</Text>
-            </Tappable>
+            </Button>
           </View>
         }
       >
@@ -354,9 +350,7 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
   retryBtn: {
-    ...buttonAppearance(tokens, 'outline', 'compact'),
     alignSelf: 'flex-start',
-    paddingHorizontal: rnSpacing['md-loose'],
   },
   retryText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
   card: {
@@ -420,16 +414,10 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   notice: { fontSize: rnType.label.size, color: tokens.text.secondary },
-  button: {
-    ...buttonAppearance(tokens, 'primary', 'touch'),
-  },
   buttonText: {
     fontSize: rnType.strong.size,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: buttonForeground(tokens, 'primary'),
-  },
-  secondaryButton: {
-    ...buttonAppearance(tokens, 'outline', 'touch'),
+    color: tokens.brand.ctaForeground,
   },
   secondaryButtonText: {
     fontSize: rnType.strong.size,

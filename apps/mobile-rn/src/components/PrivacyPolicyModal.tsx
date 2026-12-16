@@ -34,7 +34,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { useI18n, t as tStatic } from '../i18n'
-import { Tappable, buttonAppearance, buttonForeground } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../lib/use-dialog-height'
 
@@ -132,8 +132,9 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
 
           {/* 双按钮(对齐 web 端:不同意灰 / 同意并继续黑) */}
           <View style={styles.buttonRow}>
-            <Tappable
-              style={styles.disagreeButton}
+            <Button
+              variant="ghost"
+              size="touch"
               onPress={handleDisagree}
               // 触控热区外扩 10:真机「同意并继续」连点无反应的排查中,先排除"手指落在
               // 按钮描边外 1-2px"这一类坐标问题;两个按钮同档,不改变视觉。
@@ -142,8 +143,10 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
               accessibilityLabel={t('privacy.disagreeA11y')}
             >
               <Text style={styles.disagreeText}>{tStatic('auth.agreementNoticeDisagree')}</Text>
-            </Tappable>
-            <Tappable
+            </Button>
+            <Button
+              variant="default"
+              size="touch"
               style={styles.agreeButton}
               onPress={handleAgree}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -152,7 +155,7 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
             >
               <Check size={ICON_SIZES.sm} color={tokens.surface.light} strokeWidth={2.25} />
               <Text style={styles.agreeText}>{tStatic('auth.agreementNoticeAgree')}</Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
       </View>
@@ -260,13 +263,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
     paddingTop: rnSpacing.sm,
   } as ViewStyle,
-  disagreeButton: {
-    // 外观收编 R26:不同意钮无底无边(与卡片同色),走 ghost / touch 档。
-    ...buttonAppearance(tokens, 'ghost', 'touch'),
-  } as ViewStyle,
   agreeButton: {
-    // 外观收编 R26:同意并继续走 primary / touch 档,仅补图标与文字间距。
-    ...buttonAppearance(tokens, 'primary', 'touch'),
     gap: rnSpacing['xs-loose'],
   } as ViewStyle,
   disagreeText: {
@@ -278,7 +275,7 @@ const styles = StyleSheet.create({
   agreeText: {
     fontSize: BUTTON_FONT_SIZE,
     fontWeight: FONT_WEIGHTS.medium,
-    color: buttonForeground(tokens, 'primary'),
+    color: tokens.brand.ctaForeground,
     textAlign: 'center',
   },
 })

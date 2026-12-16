@@ -165,7 +165,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { KeyboardAware, Loading, log, Refreshable, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { Button, KeyboardAware, Loading, log, Refreshable, Tappable } from '@ihui/ui-native'
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>
@@ -2064,13 +2064,13 @@ export function HomeScreen() {
           ) : materialDetailError ? (
             <View style={shellStyles.detailDialogErrorWrap}>
               <Text style={shellStyles.detailDialogErrorText}>{materialDetailError}</Text>
-              <Tappable
+              <Button
+                variant="default"
+                size="sm"
                 onPress={() => materialDetailItem && handleMaterialDetail(materialDetailItem)}
-                style={shellStyles.detailDialogRetryBtn}
-                accessibilityRole="button"
               >
                 <Text style={shellStyles.detailDialogRetryText}>{t('home.retryText')}</Text>
-              </Tappable>
+              </Button>
             </View>
           ) : materialDetailData ? (
             <ScrollView style={shellStyles.detailDialogScroll}>
@@ -2379,10 +2379,6 @@ const shellStyles = {
   detailDialogErrorText: {
     fontSize: rnType.bodySm.size,
     color: tokens.text.secondary,
-  } as const,
-  detailDialogRetryBtn: {
-    ...buttonAppearance(tokens, 'primary', 'compact'),
-    paddingHorizontal: rnSpacing.lg,
   } as const,
   detailDialogRetryText: {
     fontSize: rnType.bodySm.size,

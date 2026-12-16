@@ -35,7 +35,7 @@ import { useI18n, t as tStatic } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { Tappable, shareContent, buttonAppearance } from '@ihui/ui-native'
+import { Button, shareContent } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
@@ -429,21 +429,16 @@ export function DistributionScreen() {
   return (
     <View style={shellStyles.root}>
       <ScrollView style={shellStyles.scroll}>
-        {/* 分享二维码邀请按钮(对齐 Uniapp 分销页分享二维码入口)
-            守门 131 改型:shareBtn 无边距定高自含 ⇒ 外层不设 style(父 wrap 默认拉伸,
-            命中盒 = 原 Pressable 盒),可视盒 + pressed 淡出落内层数组形态。 */}
+        {/* 分享二维码邀请按钮(对齐 Uniapp 分销页分享二维码入口) */}
         <View style={shellStyles.shareBtnWrap}>
-          <Tappable
+          <Button
+            variant="default"
+            size="touch"
             onPress={() => setShareQrVisible(true)}
-            accessibilityRole="button"
             accessibilityLabel={t('dist.shareQrA11y')}
           >
-            {({ pressed }) => (
-              <View style={[shellStyles.shareBtn, pressed ? shellStyles.pressed : null]}>
-                <Text style={shellStyles.shareBtnText}>{tStatic('uiText.shareQrInvite')}</Text>
-              </View>
-            )}
-          </Tappable>
+            <Text style={shellStyles.shareBtnText}>{tStatic('uiText.shareQrInvite')}</Text>
+          </Button>
         </View>
         <SharedDistributionScreen
           t={t}
@@ -509,10 +504,6 @@ const shellStyles = {
     color: tokens.text.medium,
   } as const,
   shareBtnWrap: { paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rpx(8) } as const,
-  shareBtn: {
-    // 外观收编 R26:分享邀请主钮走 primary / touch(44)档。
-    ...buttonAppearance(tokens, 'primary', 'touch'),
-  } as const,
   shareBtnText: {
     fontSize: rnType.body.size,
     fontWeight: FONT_WEIGHTS.semibold,
@@ -529,6 +520,5 @@ const shellStyles = {
     alignItems: 'center',
     justifyContent: 'center',
   } as const,
-  pressed: { opacity: 0.6 } as const,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

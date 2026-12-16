@@ -40,6 +40,8 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       'brand-outline': 'border border-brand-accent-deep bg-card text-foreground',
       success: 'bg-success text-success-foreground',
       'success-soft': 'bg-success/10 text-success',
+      // 反向对比档:落在品牌实底容器(如用户消息气泡)上的按钮,底取 ctaForeground、墨取 cta。
+      inverse: 'bg-cta-foreground text-cta',
       outline: SHARED_BUTTON_VARIANT_CLASSES.outline,
       ghost: SHARED_BUTTON_VARIANT_CLASSES.ghost,
     },
@@ -135,6 +137,7 @@ const BUTTON_LABEL_TONE: Record<string, string> = {
   'brand-outline': 'text-foreground',
   success: 'text-success-foreground',
   'success-soft': 'text-success',
+  inverse: 'text-cta',
 }
 
 /** 尺寸档到控件高度真相源 rnControlHeight 的映射；minHeight 兜底 h-auto/自定义高度覆盖时仍守住统一档位。 */

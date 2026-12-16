@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { buttonAppearance } from '@ihui/ui-native'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -44,7 +43,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Loading, Dialog, openExternal } from '@ihui/ui-native'
+import { cardSurface, Button, Loading, Dialog, openExternal } from '@ihui/ui-native'
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ModelRecordScreenProps }
 
@@ -254,18 +253,16 @@ export function ModelRecordScreen({
                 placeholder={t('modelRecord.searchPlaceholder')}
               />
             </View>
-            <Pressable
+            <Button
+              variant="default"
+              size="regular"
+              style={styles.cta}
               onPress={onSearch}
-              accessibilityRole="button"
               accessibilityLabel={t('modelRecord.search')}
             >
-              {({ pressed }) => (
-                <View style={[styles.cta, pressed ? styles.ctaPressed : null]}>
-                  <Search size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
-                  <Text style={styles.ctaText}>{t('modelRecord.search')}</Text>
-                </View>
-              )}
-            </Pressable>
+              <Search size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+              <Text style={styles.ctaText}>{t('modelRecord.search')}</Text>
+            </Button>
           </View>
           <View style={styles.filterRow}>
             <SelectField
@@ -389,55 +386,39 @@ export function ModelRecordScreen({
         {/* 分页:上一页 / 页码 / 下一页(加载中与错误态不渲染) */}
         {!loading && !error && result.total > 0 ? (
           <View style={styles.pager}>
-            <Pressable
+            <Button
+              variant="secondary"
+              size="regular"
+              style={styles.pagerBtn}
               disabled={prevDisabled}
               onPress={() => onPageChange(Math.max(1, page - 1))}
-              accessibilityRole="button"
               accessibilityLabel={t('modelRecord.prev')}
             >
-              {({ pressed }) => (
-                <View
-                  style={[
-                    styles.pagerBtn,
-                    prevDisabled ? styles.pagerBtnDisabled : null,
-                    pressed && !prevDisabled ? styles.pressedSoft : null,
-                  ]}
-                >
-                  <ChevronLeft
-                    size={ICON_SIZES.sm}
-                    color={prevDisabled ? tk.text.secondary : tk.text.medium}
-                  />
-                  <Text style={[styles.pagerText, prevDisabled ? styles.pagerTextDisabled : null]}>
-                    {t('modelRecord.prev')}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
+              <ChevronLeft
+                size={ICON_SIZES.sm}
+                color={prevDisabled ? tk.text.secondary : tk.text.medium}
+              />
+              <Text style={[styles.pagerText, prevDisabled ? styles.pagerTextDisabled : null]}>
+                {t('modelRecord.prev')}
+              </Text>
+            </Button>
             <Text style={styles.pagerInfo}>{t('modelRecord.pageInfo', { page, totalPages })}</Text>
-            <Pressable
+            <Button
+              variant="secondary"
+              size="regular"
+              style={styles.pagerBtn}
               disabled={nextDisabled}
               onPress={() => onPageChange(Math.min(totalPages, page + 1))}
-              accessibilityRole="button"
               accessibilityLabel={t('modelRecord.next')}
             >
-              {({ pressed }) => (
-                <View
-                  style={[
-                    styles.pagerBtn,
-                    nextDisabled ? styles.pagerBtnDisabled : null,
-                    pressed && !nextDisabled ? styles.pressedSoft : null,
-                  ]}
-                >
-                  <Text style={[styles.pagerText, nextDisabled ? styles.pagerTextDisabled : null]}>
-                    {t('modelRecord.next')}
-                  </Text>
-                  <ChevronRight
-                    size={ICON_SIZES.sm}
-                    color={nextDisabled ? tk.text.secondary : tk.text.medium}
-                  />
-                </View>
-              )}
-            </Pressable>
+              <Text style={[styles.pagerText, nextDisabled ? styles.pagerTextDisabled : null]}>
+                {t('modelRecord.next')}
+              </Text>
+              <ChevronRight
+                size={ICON_SIZES.sm}
+                color={nextDisabled ? tk.text.secondary : tk.text.medium}
+              />
+            </Button>
           </View>
         ) : null}
 
@@ -630,11 +611,8 @@ function createStyles(tk: AppThemeTokens) {
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     searchGrow: { flex: 1 },
     cta: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.lg,
     },
-    ctaPressed: { opacity: 0.6 },
     ctaText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -774,11 +752,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     pagerBtn: {
-      ...buttonAppearance(tk, 'secondary', 'regular'),
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
     },
-    pagerBtnDisabled: { borderColor: tk.stroke.default, backgroundColor: tk.surface.muted },
     pagerText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

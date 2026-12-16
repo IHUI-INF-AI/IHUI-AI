@@ -2,7 +2,15 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_STYLES, FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_STYLES,
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -18,7 +26,7 @@ import { createMasterBarStyles } from './master-styles-bar'
 import { createMasterDrawerStyles } from './master-styles-drawer'
 import { createMasterEditorStyles } from './master-styles-editor'
 import { createMasterMenuStyles } from './master-styles-menu'
-import { cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
+import { cardSurfaceRaised } from '@ihui/ui-native'
 
 /**
  * 主体块（对话区 / 页头）：2026-12-10 O76 第二十九刀把后五块样式搬去
@@ -51,7 +59,11 @@ export function createMasterStyles(tk: AppThemeTokens) {
         paddingVertical: rnSpacing['xs-loose'],
         borderRadius: rnRadiusFor.control,
       },
-      headerActionText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+      headerActionText: {
+        fontSize: rnType.caption.size,
+        lineHeight: rnType.caption.lineHeight,
+        color: tk.text.secondary,
+      },
       // 水平留白只由 PageFrame 的 gutter 一条线给(2026-12-15 真机定谳):
       // 本屏在 PageFrame 里走「无滚动体」分支,外层已铺 rnSpacingFor.pagePadX=16dp;
       // 这里再写一份 paddingHorizontal 就是第二次缩进 ⇒ 正文比页头多 12dp、对不齐。
@@ -59,7 +71,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       // 空态占满正文剩余高度,输入条才会落到底部(原来空态只有卡片高,
       // 剩余空间留在最下面,输入框浮在屏幕中段)。
       /* 空态壳 2026-12-15 改名 emptyHost:它只负责 flex:1 撑满,空态本体由 MasterEmptyState 专用组件承载(欢迎语+恢复中状态) */
-    emptyHost: { flex: 1 },
+      emptyHost: { flex: 1 },
       listContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
       bubbleRowUser: { flexDirection: 'row', justifyContent: 'flex-end' },
       bubbleRowAssistant: { flexDirection: 'row', justifyContent: 'flex-start' },
@@ -149,14 +161,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       inputFocused: {
         borderColor: tk.brand.cta,
       },
-      // 2026-12-10 抖化:发送键从"内边距撑出来的矮块"改成 40×40 方形锚点,
-      // 输入条 minHeight 44,按钮 40 在同一条基线上略缩 2dp,视觉更利落;
-      // 圆角取 xl 档(方形),避免纯圆判红。
-      sendButton: {
-        ...buttonAppearance(tk, 'primary', 'medium'),
-        width: rnControlHeight.medium,
-        opacity: 1,
-      },
+      sendButton: { width: rnControlHeight.medium },
       sendButtonDisabled: { opacity: 0.4 },
       sendButtonText: {
         fontSize: rnType.bodySm.size,
@@ -172,7 +177,11 @@ export function createMasterStyles(tk: AppThemeTokens) {
         borderWidth: 1,
         borderColor: tk.stroke.default,
       },
-      errorBarText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+      errorBarText: {
+        fontSize: rnType.caption.size,
+        lineHeight: rnType.caption.lineHeight,
+        color: tk.text.secondary,
+      },
     }),
     ...createMasterBarStyles(tk),
     ...createMasterMenuStyles(tk),

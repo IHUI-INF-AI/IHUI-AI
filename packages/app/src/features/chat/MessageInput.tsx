@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { buttonAppearance } from '@ihui/ui-native'
 import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -34,7 +33,7 @@ import {
 } from '@ihui/design-tokens'
 import { wrapFocusInk } from '../../hooks/use-wrap-focus'
 
-import { AppImage, Input, Loading, PressScale, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Input, Tappable } from '@ihui/ui-native'
 export type { MessageInputAgentVariable, MessageInputFile, MessageInputProps }
 
 const VOICE_BAR_COUNT = 30
@@ -301,28 +300,37 @@ export function MessageInput({
             </Tappable>
           ) : null}
           {isStreaming ? (
-            <PressScale
-              accessibilityRole="button"
-              style={[styles.sendBtn, styles.sendBtnStop]}
+            <Button
+              variant="secondary"
+              size="regular"
+              style={styles.sendBtn}
               onPress={onStop}
-              haptic="medium"
-            >
-              <Text style={styles.sendBtnText}>{t('messageInput.stop')}</Text>
-            </PressScale>
-          ) : isSending ? (
-            <View style={[styles.sendBtn, styles.sendBtnDisabled]}>
-              <Loading size={ICON_SIZES.xl} color={tk.surface.light} />
-            </View>
-          ) : (
-            <PressScale
               accessibilityRole="button"
-              style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
+            >
+              {t('messageInput.stop')}
+            </Button>
+          ) : isSending ? (
+            <Button
+              variant="default"
+              size="regular"
+              style={styles.sendBtn}
+              onPress={onSend}
+              disabled
+              loading
+              accessibilityRole="button"
+              accessibilityLabel={t('messageInput.send')}
+            />
+          ) : (
+            <Button
+              variant="default"
+              size="regular"
+              style={styles.sendBtn}
               onPress={onSend}
               disabled={!canSend}
-              haptic={canSend ? 'light' : null}
+              accessibilityRole="button"
             >
               <Text style={styles.sendBtnText}>{t('messageInput.send')}</Text>
-            </PressScale>
+            </Button>
           )}
         </View>
       </View>
@@ -509,16 +517,8 @@ function createStyles(tk: AppThemeTokens) {
     voiceBarLine: { width: 1, borderRadius: rnRadiusFor.tiny },
     rightActions: { flexDirection: 'row', alignItems: 'flex-end', gap: rnSpacing.xs },
     sendBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
-      paddingHorizontal: rnSpacing['md-loose'],
       minWidth: 50,
     },
-    sendBtnStop: {
-      backgroundColor: tk.surface.muted,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-    },
-    sendBtnDisabled: { backgroundColor: tk.text.secondary },
     sendBtnText: {
       color: tk.surface.light,
       fontSize: rnType.body.size,

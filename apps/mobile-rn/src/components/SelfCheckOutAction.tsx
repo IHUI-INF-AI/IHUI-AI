@@ -9,12 +9,12 @@
  * 不传 studentId/classId;重复签退由后端幂等口径裁决,失败 message 原样上屏、不静默、不做本地乐观改状态。
  * 状态词表复用 teacher 屏同一出口(attendance-status),本组件不另立判据。
  */
-import { buttonAppearance } from '@ihui/ui-native'
+
 import { useCallback, useState } from 'react'
 import { StyleSheet, Text } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { rnSpacing, rnType } from '@ihui/design-tokens'
 import { appAlert } from './BottomPops'
 import { attendanceStatusLabel } from './attendance-status'
@@ -70,28 +70,25 @@ export function SelfCheckOutAction({
   const st = styles(tk)
 
   return (
-    <Tappable
+    <Button
+      variant="secondary"
+      size="regular"
       onPress={() => void run()}
-      pressedStyle={st.pressed}
-      accessibilityRole="button"
       disabled={busy}
       style={st.btn}
     >
       <Text style={st.btnText}>{t('eduAttendance.checkOut')}</Text>
-    </Tappable>
+    </Button>
   )
 }
 
 function styles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
     btn: {
-      ...buttonAppearance(tk, 'secondary', 'regular'),
       marginHorizontal: rnSpacing.lg,
       marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.lg,
     },
     btnText: { color: tk.text.primary, fontSize: rnType.body.size },
-    pressed: { opacity: 0.6 },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

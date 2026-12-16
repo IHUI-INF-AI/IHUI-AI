@@ -32,7 +32,6 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import {
-  buttonAppearance,
   AppModal,
   DIALOG_HEIGHT_RATIOS,
   Button,
@@ -133,8 +132,10 @@ export function ChatVoiceTurn({
         </Text>
       ) : null}
 
-      {/* pressable-exempt: 按住说话:onPressIn 里自持 setPressed 画自己的按压态 */}
-      <Pressable
+      <Button
+        variant={pressedOn ? 'default' : 'tertiary'}
+        size="touch"
+        style={styles.talkButton}
         onPressIn={() => {
           setPressed(true)
           onPressIn()
@@ -147,19 +148,11 @@ export function ChatVoiceTurn({
         accessibilityRole="button"
         accessibilityState={{ disabled: disabled || busy }}
       >
-        <View
-          style={[
-            styles.talkButton,
-            pressedOn ? styles.talkButtonPressed : null,
-            disabled || busy ? styles.talkButtonDisabled : null,
-          ]}
-        >
-          <Text style={[styles.talkGlyph, pressedOn ? styles.talkTextPressed : null]}>{'◉'}</Text>
-          <Text style={[styles.talkText, pressedOn ? styles.talkTextPressed : null]}>
-            {phase === 'processing' ? t('chat.thinking') : t('voice.holdToTalk')}
-          </Text>
-        </View>
-      </Pressable>
+        <Text style={[styles.talkGlyph, pressedOn ? styles.talkTextPressed : null]}>{'◉'}</Text>
+        <Text style={[styles.talkText, pressedOn ? styles.talkTextPressed : null]}>
+          {phase === 'processing' ? t('chat.thinking') : t('voice.holdToTalk')}
+        </Text>
+      </Button>
 
       <View style={styles.actions}>
         {onCancel && phase === 'listening' ? (
@@ -244,9 +237,10 @@ export function ChatVoicePanel({
             {tones.map((tone) => {
               const active = tone.key === activeTone
               return (
-                <Tappable
+                <Button
                   key={tone.key}
-                  style={[styles.toneButton, active ? styles.toneButtonActive : null]}
+                  variant={active ? 'default' : 'tertiary'}
+                  size="touch"
                   onPress={onToneChange ? () => onToneChange(tone.key) : undefined}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
@@ -254,7 +248,7 @@ export function ChatVoicePanel({
                   <Text style={[styles.toneText, active ? styles.toneButtonActiveText : null]}>
                     {tone.label}
                   </Text>
-                </Tappable>
+                </Button>
               )
             })}
           </View>
@@ -308,25 +302,11 @@ function createStyles(tokens: AppThemeTokens) {
       color: tokens.text.primary,
     },
     talkButton: {
-      ...buttonAppearance(tokens, 'tertiary', 'touch'),
       gap: rnSpacing.sm,
     },
-    /**
-     * 按下态底取品牌实底(亮 #000 / 暗 #FFF),不再用 `surface.dark`:
-     * 后者在亮色主题下是 #262626,与常态 muted 底的差别用户看不出来,却把压在上面的
-     * `text.primary` 从 18.16 打到 1.31(近黑压近黑)。换品牌实底后配套 `talkTextPressed` 翻字。
-     */
-    talkButtonPressed: {
-      backgroundColor: tokens.brand.cta,
-      // 按下态的配套前景色(兄弟键 talkTextPressed 逐字同值):写进同一块是为了让 R3 能看见配对
-      color: tokens.brand.ctaForeground,
-    },
-    /** 与 talkButtonPressed 配套的字色:两处文字共用一档,避免只翻一处留下半黑半白。 */
+    /** 与按下态配套的字色:两处文字共用一档,避免只翻一处留下半黑半白。 */
     talkTextPressed: {
       color: tokens.brand.ctaForeground,
-    },
-    talkButtonDisabled: {
-      opacity: 0.6,
     },
     talkGlyph: {
       fontSize: rnType.body.size,
@@ -382,12 +362,6 @@ function createStyles(tokens: AppThemeTokens) {
     },
     tones: {
       gap: rnSpacing.sm,
-    },
-    toneButton: {
-      ...buttonAppearance(tokens, 'tertiary', 'touch'),
-    },
-    toneButtonActive: {
-      backgroundColor: tokens.brand.cta,
     },
     toneText: {
       fontSize: rnType.body.size,

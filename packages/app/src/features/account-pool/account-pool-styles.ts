@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurface, buttonAppearance } from '@ihui/ui-native'
+import { badgeBox, cardSurface } from '@ihui/ui-native'
 
 /** 号池共享屏的样式表(按主题取色;圆角一律走 rnRadiusFor 档,§4 守门 77) */
 export function createAccountPoolStyles(tk: AppThemeTokens) {
@@ -21,7 +21,12 @@ export function createAccountPoolStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.sm,
       gap: rnSpacing.sm,
     },
-    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     subtitle: {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
@@ -78,7 +83,11 @@ export function createAccountPoolStyles(tk: AppThemeTokens) {
       flexShrink: 1,
     },
     linkBtn: { marginTop: rnSpacing.sm, alignItems: 'center', paddingVertical: rnSpacing.sm },
-    linkText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.brand.DEFAULT ?? tk.text.primary },
+    linkText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.brand.DEFAULT ?? tk.text.primary,
+    },
     actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
     action: {
       width: 40,
@@ -88,10 +97,14 @@ export function createAccountPoolStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.muted,
     },
-    label: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary, marginTop: rnSpacing.xs },
+    label: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+      marginTop: rnSpacing.xs,
+    },
     tokenInput: { textAlignVertical: 'top', minHeight: 64 },
     submit: {
-      ...buttonAppearance(tk, 'primary', 'medium'),
       marginTop: rnSpacing.sm,
     },
     /* 禁用态换底色+换字色,不用整体 opacity:半透明会让底与字同时变灰,

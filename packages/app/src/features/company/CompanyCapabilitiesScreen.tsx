@@ -14,7 +14,7 @@ import {
   type CompanyCapability,
   type CompanyPlanDepartment,
 } from '@ihui/shared/data/company'
-import { Input, Tappable } from '@ihui/ui-native'
+import { Button, Input, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 import type { TFunction } from '../../types'
@@ -160,7 +160,9 @@ export function CompanyCapabilitiesScreen({
               colorScheme={colorScheme ?? 'light'}
               title={t('company.emptyHint')}
             />
-            <Tappable
+            <Button
+              variant="default"
+              size="touch"
               onPress={() => {
                 setKeyword('')
                 setActiveDeptId(null)
@@ -169,7 +171,7 @@ export function CompanyCapabilitiesScreen({
               style={styles.cta}
             >
               <Text style={styles.ctaText}>{t('company.resetFilters')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : (
           groups.map(({ dept, sections, count }) => {

@@ -34,15 +34,7 @@ import {
 } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
-import {
-  badgeTextStyle,
-  badgeBox,
-  cardSurface,
-  AppImage,
-  Button,
-  Tappable,
-  buttonAppearance,
-} from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
 import type { AiModelData, AiModelUserType } from '@ihui/types'
 import { useI18n, t as tStatic } from '../i18n'
 
@@ -451,11 +443,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     color: tokens.brand.DEFAULT,
     marginLeft: rnSpacing['2xs'],
-  },
-  buyBtn: {
-    ...buttonAppearance(tokens, 'primary', 'mini'),
-    marginLeft: rnSpacing.md,
-    paddingHorizontal: rnSpacing.md,
   },
   buyBtnText: {
     fontSize: rnType.label.size,

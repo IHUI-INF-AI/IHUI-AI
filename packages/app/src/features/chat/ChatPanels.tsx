@@ -1,13 +1,12 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-import { buttonAppearance } from '@ihui/ui-native'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { AppModal, Button, Tappable } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 export type ChatPanelMode = 'none' | 'functions' | 'source'
 
@@ -91,13 +90,11 @@ export function ChatPanels({
           <ScrollView style={styles.body} contentContainerStyle={styles.grid}>
             {items.map((item: ChatPanelItem) => (
               <View key={item.key} style={styles.cell}>
-                <Tappable
+                <Button
+                  variant={item.active ? 'tertiary' : 'secondary'}
+                  size="touch"
                   accessibilityRole="tab"
-                  style={[
-                    styles.cellBtn,
-                    item.active && styles.cellBtnActive,
-                    item.disabled && styles.cellBtnDisabled,
-                  ]}
+                  style={styles.cellBtn}
                   onPress={item.onPress}
                   disabled={item.disabled === true}
                   accessibilityState={{
@@ -110,7 +107,7 @@ export function ChatPanels({
                   <Text style={styles.cellLabel} numberOfLines={1}>
                     {item.label}
                   </Text>
-                </Tappable>
+                </Button>
               </View>
             ))}
           </ScrollView>
@@ -172,15 +169,8 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.xs,
     },
     cellBtn: {
-      ...buttonAppearance(tk, 'secondary', 'touch'),
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.sm,
     },
-    cellBtnActive: {
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.muted,
-    },
-    cellBtnDisabled: { opacity: 0.4 },
     cellGlyph: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,

@@ -2,7 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { CHART_AMBER,
+import {
+  CHART_AMBER,
   CHART_BLUE,
   CHART_CYAN,
   CHART_GREEN,
@@ -12,10 +13,13 @@ import { CHART_AMBER,
   rnType,
   rnSpacing,
   FONT_WEIGHTS,
-  RN_FONT_FAMILIES, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+  RN_FONT_FAMILIES,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
+import { cardSurfaceRaised } from '@ihui/ui-native'
 
 /** 标签云轮转色(与 web tags/page.tsx TAG_COLORS 同源:primary/emerald/amber/rose/violet/cyan,统一收编到 chart token)。 */
 export const TAG_CLOUD_COLORS = [
@@ -92,7 +96,11 @@ export function createTagsStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    heroSubtitle: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    heroSubtitle: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     card: {
       ...cardSurfaceRaised(tk, 'subtle'),
       padding: rnSpacing.md,
@@ -125,12 +133,32 @@ export function createTagsStyles(tk: AppThemeTokens) {
       paddingVertical: 5,
       borderRadius: rnRadiusFor.chip,
     },
-    popularChipText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
-    popularChipCount: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, opacity: 0.75 },
+    popularChipText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    popularChipCount: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      opacity: 0.75,
+    },
     /* 空态 2026-12-15 迁 EmptyState(图标砖 + 标题,标签页两屏统一) */
-    refreshHint: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
-    metaLine: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
-    descText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    refreshHint: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    metaLine: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    descText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     groupHead: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -142,7 +170,11 @@ export function createTagsStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },
-    groupCount: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    groupCount: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     resourceList: { gap: rnSpacing['2xs'] },
     resourceRow: {
       flexDirection: 'row',
@@ -159,7 +191,11 @@ export function createTagsStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       fontFamily: RN_FONT_FAMILIES.mono,
     },
-    resourceDate: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    resourceDate: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     errorBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing['2xl'] },
     errorText: {
       fontSize: rnType.body.size,
@@ -167,9 +203,7 @@ export function createTagsStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     refreshBtn: {
-      ...buttonAppearance(tk, 'primary', 'medium'),
       alignSelf: 'center',
-      paddingHorizontal: rnSpacing.xl,
     },
     refreshText: {
       fontSize: rnType.body.size,

@@ -13,7 +13,7 @@ import {
   MARKETING_SERVICE_PROOF,
   marketingMailto,
 } from '@ihui/shared/data/marketing'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -69,13 +69,15 @@ export function ServicesScreen({ t, colorScheme, onBack, onOpenHref }: ServicesS
           </View>
           <Text style={styles.h1}>{t('services.hero.title')}</Text>
           <Text style={styles.subtitle}>{t('services.hero.subtitle')}</Text>
-          <Tappable
+          <Button
+            variant="default"
+            size="md"
             accessibilityRole="button"
             style={styles.cta}
             onPress={() => onOpenHref('/enterprise/inquiry')}
           >
             <Text style={styles.ctaText}>{t('services.hero.cta')}</Text>
-          </Tappable>
+          </Button>
         </View>
 
         {MARKETING_SERVICE_CARDS.map(({ key, iconName }) => {
@@ -100,13 +102,15 @@ export function ServicesScreen({ t, colorScheme, onBack, onOpenHref }: ServicesS
                   <Text style={styles.featureText}>{feature}</Text>
                 </View>
               ))}
-              <Tappable
+              <Button
+                variant="secondary"
+                size="md"
                 accessibilityRole="button"
                 style={styles.ctaGhost}
                 onPress={() => onOpenHref(`/enterprise/inquiry?service=${key}`)}
               >
                 <Text style={styles.ctaGhostText}>{t('services.hero.cta')}</Text>
-              </Tappable>
+              </Button>
             </View>
           )
         })}
@@ -138,20 +142,24 @@ export function ServicesScreen({ t, colorScheme, onBack, onOpenHref }: ServicesS
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('services.inquiry.title')}</Text>
           <Text style={styles.cardDesc}>{t('services.inquiry.subtitle')}</Text>
-          <Tappable
+          <Button
+            variant="default"
+            size="md"
             accessibilityRole="button"
             style={styles.cta}
             onPress={() => onOpenHref('/enterprise/inquiry')}
           >
             <Text style={styles.ctaText}>{t('services.inquiry.fields.submit')}</Text>
-          </Tappable>
-          <Tappable
+          </Button>
+          <Button
+            variant="secondary"
+            size="md"
             accessibilityRole="button"
             style={styles.ctaGhost}
             onPress={() => onOpenHref(marketingMailto(t('services.hero.title')))}
           >
             <Text style={styles.ctaGhostText}>{MARKETING_SALES_EMAIL}</Text>
-          </Tappable>
+          </Button>
         </View>
       </ScrollView>
     </PageShell>

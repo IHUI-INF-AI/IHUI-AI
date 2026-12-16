@@ -16,15 +16,16 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { AiGroupItem, AiGroupScreenProps, AiGroupTab } from '../../types'
 import { PageShell } from '../../components/PageShell'
 
-import {
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
-import { badgeBox, cardSurface, Button, buttonAppearance, buttonForeground, Refreshable, badgeTextStyle } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  Button,
+  buttonForeground,
+  Refreshable,
+  badgeTextStyle,
+} from '@ihui/ui-native'
 /** AI 群组共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AiGroupItem, AiGroupScreenProps, AiGroupTab }
 
@@ -181,9 +182,14 @@ export function AiGroupScreen({
         <Text style={styles.footMeta}>
           {t('aiGroup.cardMembers', { count: item.members.length, messages: item.messages })}
         </Text>
-        <View style={styles.enterMiniBtn}>
+        <Button
+          variant="default"
+          size="sm"
+          style={styles.enterMiniBtn}
+          onPress={() => onPressItem(item)}
+        >
           <Text style={styles.enterMiniText}>{enterLabel}</Text>
-        </View>
+        </Button>
       </View>
     </PressableCard>
   )
@@ -245,7 +251,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    headerSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    headerSub: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     searchRow: { marginTop: rnSpacing['sm-loose'] },
     card: {
       ...cardSurface(tk),
@@ -279,7 +290,11 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
-    tagText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary },
+    tagText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.primary,
+    },
     desc: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -309,12 +324,19 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
-    moreText: { marginLeft: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
-    footMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    moreText: {
+      marginLeft: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    footMeta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     enterMiniBtn: {
-      ...buttonAppearance(tk, 'primary', 'compact'),
       marginLeft: 'auto',
-      paddingHorizontal: rnSpacing.md,
     },
     enterMiniText: {
       fontSize: rnType.body.size,
@@ -341,7 +363,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
     },
     metaRow: { flexDirection: 'row', gap: rnSpacing.lg, marginTop: rnSpacing.sm },
-    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    metaText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     sectionTitle: {
       marginTop: rnSpacing.xl,
       marginBottom: rnSpacing['sm-loose'],
@@ -378,7 +404,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    memberRole: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    memberRole: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     roleBadge: {
       ...badgeBox,
       backgroundColor: tk.surface.muted,

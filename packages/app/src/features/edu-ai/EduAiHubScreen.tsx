@@ -32,7 +32,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { Input, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
+import { Button, Input, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 import { ICON_SIZES } from '@ihui/design-tokens'
 /** 与 web /edu-ai 四目录页同构的四个入口(aigc-tools / certification / courses / policy)。 */
@@ -428,7 +428,9 @@ function Pager({
     <View style={styles.pager}>
       <Text style={styles.pagerText}>{t('eduAiPage.page', { page, total: totalPages })}</Text>
       <View style={styles.row}>
-        <Tappable
+        <Button
+          variant="outline"
+          size="mini"
           style={[styles.pagerBtn, page <= 1 ? styles.pagerBtnDisabled : null]}
           accessibilityRole="button"
           disabled={page <= 1}
@@ -436,8 +438,10 @@ function Pager({
         >
           <ChevronLeft size={ICON_SIZES.sm} strokeWidth={2} color={EDU_AI_PALETTE.slate.fg} />
           <Text style={styles.pagerBtnText}>{t('eduAiPage.prev')}</Text>
-        </Tappable>
-        <Tappable
+        </Button>
+        <Button
+          variant="outline"
+          size="mini"
           style={[styles.pagerBtn, page >= totalPages ? styles.pagerBtnDisabled : null]}
           accessibilityRole="button"
           disabled={page >= totalPages}
@@ -445,7 +449,7 @@ function Pager({
         >
           <Text style={styles.pagerBtnText}>{t('eduAiPage.next')}</Text>
           <ChevronRight size={ICON_SIZES.sm} strokeWidth={2} color={EDU_AI_PALETTE.slate.fg} />
-        </Tappable>
+        </Button>
       </View>
     </View>
   )

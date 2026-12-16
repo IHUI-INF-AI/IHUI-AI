@@ -24,7 +24,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { Tappable, cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
+import { Button, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { ChevronDown, ListChecks } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
@@ -341,29 +341,32 @@ export function WorkbuddyTaskSection({
           />
 
           <View style={styles.actions}>
-            <Tappable
-              style={[styles.action, blocked && styles.actionOff]}
+            <Button
+              variant="tertiary"
+              size="mini"
               disabled={blocked}
               onPress={() => void loadTasks()}
             >
               <Text style={styles.actionText}>{t('checkinAssistant.taskList')}</Text>
-            </Tappable>
-            <Tappable
-              style={[styles.action, blocked && styles.actionOff]}
+            </Button>
+            <Button
+              variant="tertiary"
+              size="mini"
               disabled={blocked}
               onPress={() => void runAll('dry')}
             >
               <Text style={styles.actionText}>{t('checkinAssistant.taskDryRun')}</Text>
-            </Tappable>
-            <Tappable
-              style={[styles.action, styles.actionPrimary, blocked && styles.actionOff]}
+            </Button>
+            <Button
+              variant="default"
+              size="mini"
               disabled={blocked}
               onPress={() => void runAll('run')}
             >
               <Text style={styles.actionPrimaryText}>
                 {busy === 'run' ? t('checkinAssistant.taskRunning') : t('checkinAssistant.taskRun')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -485,17 +488,11 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-  action: {
-    ...buttonAppearance(tokens, 'tertiary', 'mini'),
-    paddingHorizontal: rnSpacing['sm-loose'],
-  },
-  actionOff: { opacity: 0.5 },
   actionText: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,
   },
-  actionPrimary: { backgroundColor: tokens.brand.cta },
   actionPrimaryText: {
     fontSize: rnType.label.size,
     fontWeight: FONT_WEIGHTS.semibold,

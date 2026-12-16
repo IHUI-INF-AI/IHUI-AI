@@ -13,7 +13,7 @@ import { AiWorldBrandImage } from './AiWorldBrandImage'
 import { createAiWorldDetailStyles } from './ai-world-detail-styles'
 import { PageShell } from '../../components/PageShell'
 
-import { Tappable, openExternal } from '@ihui/ui-native'
+import { Button, Tappable, openExternal } from '@ihui/ui-native'
 import { formatDateTimeYmdHm } from '@ihui/shared/utils/date-utils'
 import { ICON_SIZES } from '@ihui/design-tokens'
 /** 条目详情展示数据 — 由 wrapper 从 GET /api/ai-world/:id 的 world DTO 映射 */
@@ -142,7 +142,9 @@ export function AiWorldDetailScreen({
           <View style={styles.titleRow}>
             <Text style={styles.title}>{world.title}</Text>
             {showFavorite ? (
-              <Tappable
+              <Button
+                variant="tertiary"
+                size="mini"
                 style={[styles.favBtn, favorited && styles.favBtnActive]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: favorited }}
@@ -163,7 +165,7 @@ export function AiWorldDetailScreen({
                 >
                   {favorited ? t('aiWorldDetailPage.favorited') : t('aiWorld.favorites')}
                 </Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
 

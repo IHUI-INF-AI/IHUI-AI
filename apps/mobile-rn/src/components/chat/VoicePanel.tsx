@@ -13,7 +13,7 @@ import { Loader2, Mic } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
 import { ICON_SIZES, FONT_WEIGHTS, rnType, rnSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
-import { buttonAppearance, Tappable, Button } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 /** TTS 语音类型选项(P1.1 转语音 Modal,真实 TTS 已接入) */
 const TTS_VOICE_OPTIONS: readonly string[] = ['男声', '女声', '儿童'] as const
@@ -58,10 +58,6 @@ const styles = StyleSheet.create({
   ttsOptionBtnSlot: {
     marginHorizontal: rnSpacing.lg,
   },
-  ttsOptionBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'touch'),
-    paddingHorizontal: rnSpacing.lg,
-  },
   ttsOptionText: {
     fontSize: rnType.strong.size,
     lineHeight: rnType.strong.lineHeight,
@@ -84,13 +80,8 @@ const styles = StyleSheet.create({
     color: tokens.error.onBg,
   },
   realtimeBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'touch'),
     marginTop: rpx(10),
-    paddingHorizontal: rnSpacing.lg,
     gap: rpx(8),
-  },
-  realtimeBtnDisabled: {
-    opacity: 0.6,
   },
   realtimeBtnText: {
     fontSize: rnType.strong.size,
@@ -99,9 +90,7 @@ const styles = StyleSheet.create({
   },
   // ── D126 语音回合「按住说话」──
   talkBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'touch'),
     marginTop: rpx(16),
-    paddingHorizontal: rnSpacing.lg,
     gap: rpx(8),
   },
   turnNoteText: {
@@ -197,61 +186,45 @@ export function VoicePanel({
       <View style={styles.realtimeSection}>
         <Text style={styles.realtimeTitle}>{tStatic('uiText.realtimeVoiceChat')}</Text>
         {realtimeState === 'error' ? <Text style={styles.realtimeErrorText}>{errText}</Text> : null}
-        <Tappable
+        <Button
+          variant="tertiary"
+          size="touch"
+          style={styles.realtimeBtn}
           onPress={() => {
             void onStartRealtimeVoice?.()
           }}
           disabled={realtimeBusy}
-          accessibilityRole="button"
           accessibilityLabel={realtimeLabel}
         >
-          {({ pressed }) => (
-            <View
-              style={[
-                styles.realtimeBtn,
-                pressed && styles.panelItemPressed,
-                realtimeBusy ? styles.realtimeBtnDisabled : undefined,
-              ]}
-            >
-              {realtimeState === 'connecting' ? (
-                <Loader2 size={ICON_SIZES.lg} color={tokens.text.secondary} />
-              ) : (
-                <Mic size={ICON_SIZES.lg} color={tokens.text.primary} />
-              )}
-              <Text style={styles.realtimeBtnText}>{realtimeLabel}</Text>
-            </View>
+          {realtimeState === 'connecting' ? (
+            <Loader2 size={ICON_SIZES.lg} color={tokens.text.secondary} />
+          ) : (
+            <Mic size={ICON_SIZES.lg} color={tokens.text.primary} />
           )}
-        </Tappable>
+          <Text style={styles.realtimeBtnText}>{realtimeLabel}</Text>
+        </Button>
         {/* D126 语音回合:live 态下在三态区下渲染「按住说话」按压入口。
                 只发按压事件(onPressIn/onPressOut),录音/回合调用都由上层接线。 */}
         {realtimeState === 'live' ? (
           <>
-            <Tappable
+            <Button
+              variant="tertiary"
+              size="touch"
+              style={styles.talkBtn}
               onPressIn={() => onTalkPress?.(true)}
               onPressOut={() => onTalkPress?.(false)}
               disabled={turnBusy}
-              accessibilityRole="button"
               accessibilityLabel={turnBusy ? t('chat.thinkingShort') : t('voice.holdToTalk')}
             >
-              {({ pressed }) => (
-                <View
-                  style={[
-                    styles.talkBtn,
-                    pressed && !turnBusy ? styles.panelItemPressed : undefined,
-                    turnBusy ? styles.realtimeBtnDisabled : undefined,
-                  ]}
-                >
-                  {turnBusy ? (
-                    <Loader2 size={ICON_SIZES.lg} color={tokens.text.secondary} />
-                  ) : (
-                    <Mic size={ICON_SIZES.lg} color={tokens.text.primary} />
-                  )}
-                  <Text style={styles.realtimeBtnText}>
-                    {turnBusy ? t('chat.thinking') : t('voice.holdToTalk')}
-                  </Text>
-                </View>
+              {turnBusy ? (
+                <Loader2 size={ICON_SIZES.lg} color={tokens.text.secondary} />
+              ) : (
+                <Mic size={ICON_SIZES.lg} color={tokens.text.primary} />
               )}
-            </Tappable>
+              <Text style={styles.realtimeBtnText}>
+                {turnBusy ? t('chat.thinking') : t('voice.holdToTalk')}
+              </Text>
+            </Button>
             {typeof turnNote === 'string' && turnNote.trim() !== '' ? (
               <Text style={styles.turnNoteText}>{turnNote}</Text>
             ) : null}
@@ -267,19 +240,16 @@ export function VoicePanel({
           {TTS_VOICE_OPTIONS.map((opt) => (
             // 守门 131 改型:marginHorizontal 槽位留外层,可视盒(ttsOptionBtn)+pressed
             // 淡出落内层数组形态(ttsOptionBtn 的边距已搬到 slot 档,数值原样)。
-            <Tappable
+            <Button
               key={opt}
+              variant="tertiary"
+              size="touch"
               onPress={() => onSelect(opt)}
               style={styles.ttsOptionBtnSlot}
-              accessibilityRole="button"
               accessibilityLabel={opt}
             >
-              {({ pressed }) => (
-                <View style={[styles.ttsOptionBtn, pressed && styles.panelItemPressed]}>
-                  <Text style={styles.ttsOptionText}>{opt}</Text>
-                </View>
-              )}
-            </Tappable>
+              <Text style={styles.ttsOptionText}>{opt}</Text>
+            </Button>
           ))}
         </View>
       )}

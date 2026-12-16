@@ -6,8 +6,15 @@
  * 产物屏的样式表（2026-12-10 O76 第二十五刀），从屏内原样抽出。
  */
 import { StyleSheet } from 'react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { badgeBox, cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
+import { badgeBox, cardSurfaceRaised } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export function createArtifactStyles(tk: AppThemeTokens) {
@@ -52,28 +59,34 @@ export function createArtifactStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       backgroundColor: tk.surface.muted,
     },
-    kindText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    kindText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
     status: { marginLeft: 'auto', fontSize: rnType.badge.size },
     name: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    meta: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    meta: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
     cardFoot: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
       marginTop: rnSpacing['2xs'],
     },
-    version: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
-    openBtn: {
-      ...buttonAppearance(tk, 'outline', 'mini'),
-      marginLeft: 'auto',
-      gap: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing.sm,
+    version: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
     },
-    openPressed: { opacity: 0.6 },
+    openBtn: { marginLeft: 'auto', gap: rnSpacing['2xs'] },
     openText: {
       fontSize: rnType.badge.size,
       fontWeight: FONT_WEIGHTS.medium,

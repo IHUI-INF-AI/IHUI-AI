@@ -15,7 +15,7 @@ import { SearchInput } from '../../components/SearchInput'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { cardSurface, buttonAppearance, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, Refreshable } from '@ihui/ui-native'
 /** AI 助手共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AiAssistantScreenProps }
 
@@ -122,9 +122,14 @@ export function AiAssistantScreen({
               <Text style={styles.metaText}>
                 {t('aiAssistant.favoriteCount', { count: formatNum(item.favoriteCount) })}
               </Text>
-              <View style={styles.ctaBtn}>
+              <Button
+                variant="default"
+                size="sm"
+                style={styles.ctaBtn}
+                onPress={() => onPressItem(item)}
+              >
                 <Text style={styles.ctaText}>{t('aiAssistant.startChat')}</Text>
-              </View>
+              </Button>
             </View>
           </PressableCard>
         )}
@@ -144,7 +149,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       backgroundColor: tk.danger.light,
     },
-    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
@@ -189,18 +198,24 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
-    tagText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    tagText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     cardFoot: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.lg,
       marginTop: rnSpacing.md,
     },
-    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    metaText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     ctaBtn: {
-      ...buttonAppearance(tk, 'primary', 'compact'),
       marginLeft: 'auto',
-      paddingHorizontal: rnSpacing['md-loose'],
     },
     ctaText: {
       fontSize: rnType.body.size,

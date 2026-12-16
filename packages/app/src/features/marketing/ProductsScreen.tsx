@@ -7,7 +7,7 @@ import { Check, ShoppingBag, Sparkles } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 
 import { MARKETING_PRODUCTS, marketingMailto } from '@ihui/shared/data/marketing'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -80,13 +80,15 @@ export function ProductsScreen({ t, colorScheme, onBack, onOpenUrl }: ProductsSc
                 </View>
               ))}
 
-              <Tappable
+              <Button
+                variant="default"
+                size="md"
                 accessibilityRole="button"
                 style={styles.cta}
                 onPress={() => onOpenUrl(marketingMailto(`${t('products.buySubject')} ${title}`))}
               >
                 <Text style={styles.ctaText}>{t('products.buyNow')}</Text>
-              </Tappable>
+              </Button>
             </View>
           )
         })}
@@ -99,13 +101,15 @@ export function ProductsScreen({ t, colorScheme, onBack, onOpenUrl }: ProductsSc
             <Text style={styles.cardTitle}>{t('products.ctaTitle')}</Text>
           </View>
           <Text style={styles.cardDesc}>{t('products.ctaDesc')}</Text>
-          <Tappable
+          <Button
+            variant="secondary"
+            size="md"
             accessibilityRole="button"
             style={styles.ctaGhost}
             onPress={() => onOpenUrl(marketingMailto(t('products.ctaButton')))}
           >
             <Text style={styles.ctaGhostText}>{t('products.ctaButton')}</Text>
-          </Tappable>
+          </Button>
         </View>
       </ScrollView>
     </PageShell>

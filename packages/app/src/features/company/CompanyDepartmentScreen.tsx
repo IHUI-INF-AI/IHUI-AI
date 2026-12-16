@@ -12,7 +12,7 @@ import {
   companyPlanDepartment,
   companyPlanPageCount,
 } from '@ihui/shared/data/company'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 import type { TFunction } from '../../types'
@@ -76,9 +76,15 @@ export function CompanyDepartmentScreen({
             colorScheme={colorScheme ?? 'light'}
             title={t('company.notFoundHint')}
           />
-          <Tappable onPress={onBack} accessibilityRole="button" style={styles.cta}>
+          <Button
+            variant="default"
+            size="touch"
+            onPress={onBack}
+            accessibilityRole="button"
+            style={styles.cta}
+          >
             <Text style={styles.ctaText}>{t('company.backToHub')}</Text>
-          </Tappable>
+          </Button>
         </View>
       </PageShell>
     )

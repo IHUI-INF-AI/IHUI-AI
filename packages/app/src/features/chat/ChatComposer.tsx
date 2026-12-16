@@ -32,15 +32,7 @@ import type {
   TFunction,
 } from '@ihui/types'
 
-import {
-  AppImage,
-  AppModal,
-  Button,
-  Input,
-  PressScale,
-  Tappable,
-  buttonAppearance,
-} from '@ihui/ui-native'
+import { AppImage, AppModal, Button, Input, Tappable } from '@ihui/ui-native'
 export type ChatComposerToggleKey =
   'webSearch' | 'deepThink' | 'imageGen' | 'fileContext' | 'agentMode'
 
@@ -452,15 +444,17 @@ export function ChatComposer({
 
           {/* 发送/停止二态互斥:loading 时只显示停止。2026-12-12:两个主操作换弹簧按压 + 触感 */}
           {loading ? (
-            <PressScale
-              accessibilityRole="button"
-              style={[styles.sendBtn, styles.stopBtn]}
+            <Button
+              variant="secondary"
+              size="regular"
+              className="h-auto px-0"
+              style={styles.sendBtnButton}
               onPress={onStop}
-              haptic="medium"
+              accessibilityRole="button"
               accessibilityLabel={stopLabel || t('chat.stop')}
             >
               <Text style={styles.stopBtnText}>{stopLabel || t('chat.stop')}</Text>
-            </PressScale>
+            </Button>
           ) : (
             <Button
               variant="default"
@@ -723,17 +717,9 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-end',
       gap: rnSpacing['2xs'],
     },
-    sendBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
-      paddingHorizontal: rnSpacing['md-loose'],
-      minWidth: 50,
-    },
     sendBtnButton: {
       paddingHorizontal: rnSpacing['md-loose'],
       minWidth: 50,
-    },
-    stopBtn: {
-      ...buttonAppearance(tk, 'secondary', 'regular'),
     },
     stopBtnText: {
       fontSize: rnType.body.size,

@@ -314,7 +314,7 @@ import {
 import { ELEVATION_STEPS } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
 import {
-  buttonAppearance,
+  Button,
   AppImage,
   KeyboardAware,
   Loading,
@@ -634,17 +634,18 @@ function QuestionDock(props: {
         })}
       </ScrollView>
       <View style={styles.questionActions}>
-        <Tappable
+        <Button
+          variant="default"
+          size="mini"
           onPress={() => onSubmit(question, 'answer')}
           disabled={disabled || !canAnswer}
-          style={[styles.questionSubmit, (disabled || !canAnswer) && styles.questionBtnOff]}
           accessibilityState={{ disabled: disabled || !canAnswer }}
           accessibilityRole="button"
         >
           <Text style={styles.questionSubmitText}>
             {submitting ? t('chat.question.submitting') : t('chat.questionSubmit')}
           </Text>
-        </Tappable>
+        </Button>
         <Tappable
           onPress={() => onSubmit(question, 'withdraw')}
           disabled={submitting}
@@ -3375,10 +3376,12 @@ export function ChatScreen() {
           const active = currentModelType === key
           const labelTxt = t(label)
           return (
-            <Tappable
+            <Button
               key={key}
+              variant={active ? 'brand-outline' : 'secondary'}
+              size="sm"
+              style={styles.modelTypeBtn}
               onPress={() => handleModelTypeClick(key)}
-              style={[styles.modelTypeBtn, active ? styles.modelTypeBtnActive : null]}
               accessibilityLabel={labelTxt}
             >
               <Icon
@@ -3388,7 +3391,7 @@ export function ChatScreen() {
               <Text style={[styles.modelTypeLabel, active ? styles.modelTypeLabelActive : null]}>
                 {labelTxt}
               </Text>
-            </Tappable>
+            </Button>
           )
         })}
       </ScrollView>
@@ -4383,14 +4386,15 @@ export function ChatScreen() {
           ) : materialDetailError ? (
             <View style={styles.detailDialogErrorWrap}>
               <Text style={styles.detailDialogErrorText}>{materialDetailError}</Text>
-              <Tappable
+              <Button
+                variant="default"
+                size="sm"
                 onPress={() => materialDetailItem && handleMaterialDetail(materialDetailItem)}
-                style={styles.detailDialogRetryBtn}
               >
                 <Text style={styles.detailDialogRetryText}>
                   {tStatic('chat.voiceNote.action.retry')}
                 </Text>
-              </Tappable>
+              </Button>
             </View>
           ) : materialDetailData ? (
             <ScrollView style={styles.detailDialogScroll}>
@@ -4511,16 +4515,17 @@ export function ChatScreen() {
             keyboardType="url"
             autoFocus
           />
-          <Tappable
+          <Button
+            variant="default"
+            size="touch"
             onPress={() => {
               void handleUrlConfirm()
             }}
-            style={styles.urlInputConfirmBtn}
             accessibilityRole="button"
             accessibilityLabel={t('chat.sendLink')}
           >
             <Text style={styles.urlInputConfirmText}>{tStatic('chat.send')}</Text>
-          </Tappable>
+          </Button>
         </View>
       </ListDialog>
 
@@ -4541,16 +4546,18 @@ export function ChatScreen() {
             ))}
           </View>
           <Text style={styles.fileUploadHint}>{tStatic('uiText.fileUploadHint')}</Text>
-          <Tappable
-            onPress={() => void handleFileUpload()}
+          <Button
+            variant="default"
+            size="touch"
             style={styles.fileUploadConfirmBtn}
+            onPress={() => void handleFileUpload()}
             accessibilityRole="button"
             accessibilityLabel={t('chat.selectFile')}
           >
             <Text style={styles.fileUploadConfirmText}>
               {fileUploading ? t('chat.uploadingShort') : t('chat.selectFile')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
       </ListDialog>
 
@@ -4779,15 +4786,16 @@ export function ChatScreen() {
             textAlignVertical="top"
           />
           <View style={styles.fangdaFooter}>
-            <Tappable
-              style={styles.fangdaSendBtn}
+            <Button
+              variant="default"
+              size="touch"
               onPress={() => {
                 setFangdaVisible(false)
                 void send()
               }}
             >
               <Text style={styles.fangdaSendBtnText}>{tStatic('chat.send')}</Text>
-            </Tappable>
+            </Button>
           </View>
         </KeyboardAware>
       </AppModal>
@@ -4926,12 +4934,6 @@ const styles = StyleSheet.create({
   tishiBlock: {
     marginBottom: rpx(16),
   },
-  tishiBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'mini'),
-    alignSelf: 'flex-start',
-    paddingHorizontal: rnSpacing.sm,
-    marginBottom: rpx(8),
-  },
   tishiBtnText: {
     fontSize: rnType.badge.size,
     lineHeight: rnType.badge.lineHeight,
@@ -4984,10 +4986,6 @@ const styles = StyleSheet.create({
   },
   questionOptionOn: { borderColor: tokens.brandAccent.deep, backgroundColor: tokens.surface.muted },
   questionActions: { flexDirection: 'row', gap: rpx(8), marginTop: rpx(4) },
-  questionSubmit: {
-    ...buttonAppearance(tokens, 'primary', 'mini'),
-    paddingHorizontal: rnSpacing['xs-loose'],
-  },
   questionSubmitText: {
     color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
@@ -5085,7 +5083,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
   },
-  questionBtnOff: { opacity: 0.45 },
   questionCountdown: {
     fontSize: rnType.badge.size,
     lineHeight: rnType.badge.lineHeight,
@@ -5417,16 +5414,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modelTypeBtn: {
-    ...buttonAppearance(tokens, 'secondary', 'compact'),
     gap: rpx(8),
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rpx(12),
     minWidth: 100,
-  },
-  modelTypeBtnActive: {
-    backgroundColor: tokens.surface.muted,
-    borderWidth: 1,
-    borderColor: tokens.brandAccent.deep,
   },
   modelTypeLabel: {
     fontSize: rnType.label.size,
@@ -5558,10 +5547,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     color: tokens.text.secondary,
   },
-  detailDialogRetryBtn: {
-    ...buttonAppearance(tokens, 'primary', 'compact'),
-    paddingHorizontal: rnSpacing.lg,
-  },
   detailDialogRetryText: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
@@ -5595,13 +5580,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
   },
-  panelCancelBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'touch'),
-    marginHorizontal: rnSpacing.lg,
-    marginTop: rpx(16),
-  },
-  // 守门 131 改型专用:功能面板取消钮拆「外槽位 + 内可视盒」。panelCancelBtn 另有静态消费点
-  // (TTS 弹窗取消钮 [panelCancelBtn, ttsCancelBtn]),原档一字不动;这两档取同值常量。
+  // 功能面板取消钮:外槽位 + 内可视盒两档几何同一组常量。
   panelCancelBtnSlot: {
     marginHorizontal: rnSpacing.lg,
     marginTop: rpx(16),
@@ -5657,9 +5636,6 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(24),
     backgroundColor: tokens.surface.card,
   },
-  fangdaSendBtn: {
-    ...buttonAppearance(tokens, 'primary', 'touch'),
-  },
   fangdaSendBtnText: {
     fontSize: rnType.title.size,
     lineHeight: rnType.title.lineHeight,
@@ -5685,10 +5661,6 @@ const styles = StyleSheet.create({
   ttsOptionBtnSlot: {
     marginHorizontal: rnSpacing.lg,
   },
-  ttsOptionBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'touch'),
-    paddingHorizontal: rnSpacing.lg,
-  },
   ttsOptionText: {
     fontSize: rnType.strong.size,
     lineHeight: rnType.strong.lineHeight,
@@ -5711,9 +5683,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
-  },
-  urlInputConfirmBtn: {
-    ...buttonAppearance(tokens, 'primary', 'touch'),
   },
   urlInputConfirmText: {
     fontSize: rnType.strong.size,
@@ -5743,7 +5712,6 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
   },
   fileUploadConfirmBtn: {
-    ...buttonAppearance(tokens, 'primary', 'touch'),
     marginTop: rpx(8),
   },
   fileUploadConfirmText: {

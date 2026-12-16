@@ -76,7 +76,7 @@ import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
 import { PasswordField, TextField } from '@ihui/rn-app'
-import { AppImage, Button, buttonAppearance, Loading as Spinner, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Loading as Spinner, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 export type LoginPopUpRole = 'normal' | 'vip' | 'trader'
@@ -293,7 +293,12 @@ export function LoginPopUp({
             >
               {primaryLabel}
             </Button>
-            <Button variant="secondary" size="touch" style={styles.secondaryButton} onPress={onSecondary}>
+            <Button
+              variant="secondary"
+              size="touch"
+              style={styles.secondaryButton}
+              onPress={onSecondary}
+            >
               <Text style={styles.secondaryButtonLabel}>{secondaryLabel}</Text>
             </Button>
             {/* 登录方式(与小程序端同槽;传入才渲染):一键登录 / 网页授权 / 账号密码兜底 */}
@@ -550,22 +555,21 @@ function ProfileForm({
           keyboardType="phone-pad"
         />
         {onBindPhone ? (
-          <Tappable
-            style={styles.bindButton}
+          <Button
+            variant="default"
+            size="mini"
             onPress={() => void handleBindPhone()}
             disabled={bindPhoneLoading}
             accessibilityLabel={t('lp.bindA11y')}
           >
-            {({ pressed }) => (
-              <View style={[styles.face, pressed ? styles.bindButtonPressed : null]}>
-                {bindPhoneLoading ? (
-                  <Spinner size="sm" color={tokens.brand.ctaForeground} />
-                ) : (
-                  <Text style={styles.bindLabel}>{phone ? t('lp.rebind') : t('lp.bind')}</Text>
-                )}
-              </View>
-            )}
-          </Tappable>
+            <View style={styles.face}>
+              {bindPhoneLoading ? (
+                <Spinner size="sm" color={tokens.brand.ctaForeground} />
+              ) : (
+                <Text style={styles.bindLabel}>{phone ? t('lp.rebind') : t('lp.bind')}</Text>
+              )}
+            </View>
+          </Button>
         ) : null}
       </View>
       {phoneError ? <Text style={styles.errorText}>{phoneError}</Text> : null}
@@ -573,7 +577,9 @@ function ProfileForm({
       {/* 保存 / 登出 */}
       <View style={styles.footer}>
         {onSave ? (
-          <Button variant="outline" size="touch"
+          <Button
+            variant="outline"
+            size="touch"
             style={styles.footerButtonLayout}
             onPress={handleSave}
             accessibilityLabel={t('lp.saveA11y')}
@@ -582,19 +588,19 @@ function ProfileForm({
           </Button>
         ) : null}
         {onLogout ? (
-          <Tappable
-            style={[styles.footerButton, styles.footerButtonLogout]}
+          <Button
+            variant="destructive-outline"
+            size="touch"
+            style={styles.footerButtonLayout}
             onPress={onLogout}
             accessibilityLabel={t('lp.logoutA11y')}
           >
-            {({ pressed }) => (
-              <View style={[styles.face, pressed ? styles.footerButtonPressed : null]}>
-                <Text style={[styles.footerLabel, styles.footerLabelLogout]}>
-                  {tStatic('lp.logoutA11y')}
-                </Text>
-              </View>
-            )}
-          </Tappable>
+            <View style={styles.face}>
+              <Text style={[styles.footerLabel, styles.footerLabelLogout]}>
+                {tStatic('lp.logoutA11y')}
+              </Text>
+            </View>
+          </Button>
         ) : null}
       </View>
     </View>
@@ -819,15 +825,6 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.danger.deepText,
   },
-  bindButton: {
-    // 2026-12-14 收编:原手写 brand.cta 底 + 药丸高度 → 统一走 primary/mini(24),
-    // 只额外保留水平内边距(输入框右侧的窄按钮,不是全宽操作)。
-    ...buttonAppearance(tokens, 'primary', 'mini'),
-    paddingHorizontal: LOGIN_POPUP_PILL_PADDING_X_PX,
-  },
-  bindButtonPressed: {
-    opacity: 0.6,
-  },
   bindLabel: {
     fontSize: LOGIN_POPUP_PILL_FONT_PX,
     fontWeight: FONT_WEIGHTS.semibold,
@@ -850,19 +847,7 @@ const styles = StyleSheet.create({
     gap: LOGIN_POPUP_FOOTER_GAP_PX,
     marginTop: LOGIN_POPUP_FOOTER_MARGIN_TOP_PX,
   },
-  footerButton: {
-    // 2026-12-14 收编:footer 双钮的形状统一取 outline/touch,只留等宽布局。
-    ...buttonAppearance(tokens, 'outline', 'touch'),
-    flex: 1,
-  },
   footerButtonLayout: { flex: 1 },
-  footerButtonPressed: {
-    opacity: 0.6,
-  },
-  footerButtonLogout: {
-    backgroundColor: tokens.danger.light,
-    borderColor: tokens.danger.DEFAULT,
-  },
   footerLabel: {
     fontSize: LOGIN_POPUP_BUTTON_FONT_PX,
     fontWeight: FONT_WEIGHTS.semibold,

@@ -15,7 +15,7 @@
 
 import { useMemo, useState } from 'react'
 import { ScrollView, Text, View, type ViewStyle } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { RefreshCw } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -117,7 +117,9 @@ export function MasterApprovalsScreen({
         {onBack ? <BackChevron colorScheme={colorScheme} onPress={onBack} /> : null}
         <Text style={styles.headerTitle}>{title ?? t('masterApprovals.title')}</Text>
         {onRefresh ? (
-          <Tappable
+          <Button
+            variant="outline"
+            size="mini"
             onPress={onRefresh}
             style={styles.headerAction as ViewStyle}
             accessibilityRole="button"
@@ -125,7 +127,7 @@ export function MasterApprovalsScreen({
           >
             <RefreshCw size={ICON_SIZES.sm} color={tk.text.secondary} />
             <Text style={styles.headerActionText}>{t('masterApprovals.refresh')}</Text>
-          </Tappable>
+          </Button>
         ) : null}
       </View>
       {pending.length === 0 ? (

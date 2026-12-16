@@ -13,7 +13,7 @@ import { ChevronRight, FileText, LoaderCircle, Mic, Repeat, Send } from 'lucide-
 import { getTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 
-import { FadeSlideIn, Input, PressScale, Tappable } from '@ihui/ui-native'
+import { Button, FadeSlideIn, Input, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
@@ -170,11 +170,13 @@ export function MasterComposer({
   return (
     <View style={styles.composer}>
       {onVoiceToggle ? (
-        <PressScale
+        <Button
+          variant="outline"
+          size="md"
+          className="px-0"
           style={[styles.voiceButton, voiceRecording ? styles.voiceButtonActive : null]}
           onPress={onVoiceToggle}
           disabled={sending || voiceBusy}
-          accessibilityRole="button"
           accessibilityLabel={
             voiceRecording ? '停止录音并转写' : voiceBusy ? '正在转写' : voiceLabel
           }
@@ -187,14 +189,16 @@ export function MasterComposer({
               color={voiceRecording ? tk.brand.ctaForeground : tk.text.secondary}
             />
           )}
-        </PressScale>
+        </Button>
       ) : null}
       {onVoiceHandsFreeToggle ? (
-        <PressScale
+        <Button
+          variant="outline"
+          size="md"
+          className="px-0"
           style={[styles.voiceButton, voiceHandsFree ? styles.voiceButtonHandsFree : null]}
           onPress={onVoiceHandsFreeToggle}
           disabled={voiceBusy}
-          accessibilityRole="button"
           accessibilityState={{ selected: voiceHandsFree }}
           accessibilityLabel={voiceHandsFree ? `退出${voiceHandsFreeLabel}` : voiceHandsFreeLabel}
         >
@@ -202,7 +206,7 @@ export function MasterComposer({
             size={ICON_SIZES.md}
             color={voiceHandsFree ? tk.brand.ctaForeground : tk.text.secondary}
           />
-        </PressScale>
+        </Button>
       ) : null}
       <Input
         plain
@@ -217,16 +221,17 @@ export function MasterComposer({
         editable={!sending}
         accessibilityLabel={placeholder}
       />
-      <PressScale
+      <Button
+        variant="default"
+        size="md"
+        className="px-0"
         style={[styles.sendButton, canSend ? null : styles.sendButtonDisabled]}
         onPress={onSubmit}
         disabled={!canSend}
-        haptic={canSend ? 'light' : null}
-        accessibilityRole="button"
         accessibilityLabel={sendLabel}
       >
         <Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
-      </PressScale>
+      </Button>
     </View>
   )
 }

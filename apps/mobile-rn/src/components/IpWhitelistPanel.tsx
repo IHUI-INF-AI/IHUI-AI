@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { cardSurfaceRaised, Loading, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { Button, cardSurfaceRaised, Loading, Tappable } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import { ShieldCheck } from 'lucide-react-native'
@@ -158,15 +158,16 @@ export function IpWhitelistPanel() {
           autoCapitalize="none"
           autoCorrect={false}
         />
-        <Tappable
-          style={busy ? [styles.addBtn, styles.addBtnBusy] : styles.addBtn}
+        <Button
+          variant="default"
+          size="regular"
           onPress={onAdd}
           disabled={busy || draft.trim() === ''}
           accessibilityRole="button"
           accessibilityLabel={t('securityCenter.ipAdd')}
         >
           <Text style={styles.addText}>{t('securityCenter.ipAdd')}</Text>
-        </Tappable>
+        </Button>
       </View>
       {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
     </View>
@@ -214,11 +215,6 @@ const styles = StyleSheet.create({
   },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: rpx(12) },
   input: { flex: 1 },
-  addBtn: {
-    ...buttonAppearance(tokens, 'primary', 'regular'),
-    paddingHorizontal: rnSpacing.md,
-  },
-  addBtnBusy: { opacity: 0.6 },
   addText: {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,

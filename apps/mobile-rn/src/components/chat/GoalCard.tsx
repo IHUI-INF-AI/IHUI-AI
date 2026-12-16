@@ -37,7 +37,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
-import { badgeBox, Button, Tappable, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, Button, Tappable, badgeTextStyle } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
@@ -252,7 +252,7 @@ export function GoalCard(props: GoalCardProps) {
             />
             <Button
               variant="default"
-              style={[s.action, s.primaryAction, !blockerDraft.trim() && s.disabled]}
+              style={[s.action, !blockerDraft.trim() && s.disabled]}
               disabled={!blockerDraft.trim()}
               onPress={() => {
                 const text = blockerDraft.trim()
@@ -413,43 +413,53 @@ export function GoalCard(props: GoalCardProps) {
                 </View>
 
                 <View style={s.actionRow}>
-                  <Button
-                    variant="default"
-                    style={[s.action, s.primaryAction]}
-                    onPress={handleContinue}
-                  >
+                  <Button variant="default" style={[s.action]} onPress={handleContinue}>
                     <Zap size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
                     <Text style={[s.actionText, s.primaryActionText]}>
                       {t('goalCard.continue')}
                     </Text>
                   </Button>
                   {goal.status === 'paused' ? (
-                    <Tappable
-                      style={[s.action, busy === 'resume' && s.disabled]}
+                    <Button
+                      variant="secondary"
+                      size="mini"
+                      style={s.action}
                       disabled={busy !== null}
                       onPress={() => void handleResume()}
                     >
                       <Play size={ICON_SIZES.sm} color={tokens.text.primary} />
                       <Text style={s.actionText}>{t('goalCard.resume')}</Text>
-                    </Tappable>
+                    </Button>
                   ) : (
-                    <Tappable
-                      style={[s.action, busy === 'pause' && s.disabled]}
+                    <Button
+                      variant="secondary"
+                      size="mini"
+                      style={s.action}
                       disabled={busy !== null}
                       onPress={() => void handlePause()}
                     >
                       <Pause size={ICON_SIZES.sm} color={tokens.text.primary} />
                       <Text style={s.actionText}>{t('goalCard.pause')}</Text>
-                    </Tappable>
+                    </Button>
                   )}
-                  <Tappable style={s.action} onPress={() => props.onSetStatus('done')}>
+                  <Button
+                    variant="secondary"
+                    size="mini"
+                    style={s.action}
+                    onPress={() => props.onSetStatus('done')}
+                  >
                     <CheckCircle2 size={ICON_SIZES.sm} color={tokens.text.primary} />
                     <Text style={s.actionText}>{t('goalCard.done')}</Text>
-                  </Tappable>
-                  <Tappable style={[s.action, s.clearAction]} onPress={props.onClear}>
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="mini"
+                    style={[s.action, s.clearAction]}
+                    onPress={props.onClear}
+                  >
                     <Trash2 size={ICON_SIZES.sm} color={tokens.error.onBg} />
                     <Text style={[s.actionText, s.clearText]}>{t('goalCard.clear')}</Text>
-                  </Tappable>
+                  </Button>
                 </View>
               </>
             ) : null}
@@ -612,20 +622,17 @@ const s = StyleSheet.create({
   },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rpx(6), paddingTop: rnSpacing.xs },
   action: {
-    ...buttonAppearance(tokens, 'secondary', 'mini'),
     gap: rpx(4),
-    paddingHorizontal: rnSpacing.sm,
   },
-  primaryAction: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
   actionText: {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tokens.text.primary,
   },
   primaryActionText: { color: tokens.brand.ctaForeground, fontWeight: FONT_WEIGHTS.medium },
-  clearAction: { marginLeft: 'auto', backgroundColor: tokens.error.bg },
-  clearText: { color: tokens.error.onBg },
   disabled: { opacity: 0.5 },
+  clearAction: { marginLeft: 'auto' },
+  clearText: { color: tokens.error.onBg },
   /* empty-exempt: 卡片内嵌表单空态(Target 28 + 标题 + 提示 + TextField + 新建按钮),不是整屏/列表空态排版族,共享 EmptyState 无此形态 */
   empty: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.xl },
   /* empty-exempt: 同上,表单空态标题(body/primary,共享档无 body 标题档) */

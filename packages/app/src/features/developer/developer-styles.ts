@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurface, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
 /**
  * 「开发者空间」共享屏样式表。
@@ -35,11 +35,13 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       marginBottom: rnSpacing.sm,
     },
-    ctaBtn: {
-      ...buttonAppearance(tk, 'primary', 'mini'),
-      paddingHorizontal: rnSpacing.xl,
+    ctaBtn: {},
+    ctaBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
     },
-    ctaBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     statusText: {
       fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
@@ -58,8 +60,18 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing['xs-loose'],
     },
     infoRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: rnSpacing.xs },
-    infoLabel: { width: 76, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
-    infoValue: { flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
+    infoLabel: {
+      width: 76,
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
+    infoValue: {
+      flex: 1,
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.primary,
+    },
     infoAction: {
       fontSize: rnType.label.size,
       color: tk.brand.DEFAULT,
@@ -83,7 +95,11 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     entryIcon: { width: 28, height: 28 },
-    entryText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
+    entryText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.primary,
+    },
     faqSection: { gap: rnSpacing.sm },
     faqHeading: {
       fontSize: rnType.strong.size,
@@ -108,9 +124,7 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     problemBtn: {
-      ...buttonAppearance(tk, 'primary', 'mini'),
       alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing.md,
     },
     problemBtnText: {
       fontSize: rnType.bodySm.size,
@@ -124,10 +138,19 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       alignItems: 'center',
     },
-    contactTitle: { fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
-    contactDesc: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary, marginTop: 3 },
+    contactTitle: {
+      fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    contactDesc: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+      marginTop: 3,
+    },
     footerBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing['sm-loose'],
     },
     footerBtnText: {

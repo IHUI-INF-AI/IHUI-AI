@@ -322,17 +322,16 @@ export default function KnowledgeRagManageScreen() {
                     {t('knowledgeRagManage.selectAll')} {selected.size}/{docs.length}
                   </Text>
                 </Tappable>
-                <Tappable
-                  style={[
-                    styles.dangerButton,
-                    (selected.size === 0 || busy) && styles.buttonDisabled,
-                  ]}
+                <Button
+                  variant="destructive-outline"
+                  size="sm"
+                  style={styles.dangerButton}
                   onPress={onBatchDelete}
                   disabled={selected.size === 0 || busy}
                 >
                   <Trash2 size={ICON_SIZES.sm} color={tokens.danger.DEFAULT} />
                   <Text style={styles.dangerButtonText}>{t('knowledgeRagManage.batchDelete')}</Text>
-                </Tappable>
+                </Button>
               </View>
             ) : null}
             {loading ? (
@@ -408,16 +407,8 @@ const styles = StyleSheet.create({
   },
   selectAll: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   selectAllText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
-  // button-exempt: 危险描边操作，danger.DEFAULT 语义描边
   dangerButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: rnSpacing.xs,
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.danger.DEFAULT,
   },
   dangerButtonText: {
     fontSize: rnType.label.size,

@@ -45,7 +45,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { badgeTextStyle, badgeBox, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, Button } from '@ihui/ui-native'
 
 export type IntroducePopupVariant = 'index' | 'indexs' | 'levelIndex' | 'privateAdvisory'
 
@@ -195,29 +195,24 @@ export function IntroducePopup({
               // 按压态不得写成「函数形态 style」挂在 Pressable 上:Pressable 注册过 cssInterop,
               // interop 对非数组声明执行「展开函数」得到空对象 ⇒ 整份内联 style 静默消失
               // (守门 131 那一型)。外框拿盒与布局,面层只拿 pressed。
-              <Tappable
+              <Button
                 key={btn.key}
+                variant={btn.primary ? 'default' : 'tertiary'}
+                size="md"
                 style={btn.primary ? styles.primaryButton : styles.secondaryButton}
                 onPress={() => handleButton(btn.action)}
-                accessibilityRole="button"
                 accessibilityLabel={btnText}
               >
-                {({ pressed }) => (
-                  <View style={[styles.buttonFace, pressed ? styles.buttonPressed : null]}>
-                    <Text
-                      style={[
-                        btn.primary ? styles.primaryButtonText : styles.secondaryButtonText,
-                        scaleText(
-                          btn.primary ? styles.primaryButtonText : styles.secondaryButtonText,
-                        ),
-                      ]}
-                      allowFontScaling={false}
-                    >
-                      {btnText}
-                    </Text>
-                  </View>
-                )}
-              </Tappable>
+                <Text
+                  style={[
+                    btn.primary ? styles.primaryButtonText : styles.secondaryButtonText,
+                    scaleText(btn.primary ? styles.primaryButtonText : styles.secondaryButtonText),
+                  ]}
+                  allowFontScaling={false}
+                >
+                  {btnText}
+                </Text>
+              </Button>
             )
           })}
         </View>
@@ -240,15 +235,17 @@ export function IntroducePopup({
           <Text style={styles.title} numberOfLines={2}>
             {title ?? tStatic(`introducePopup.${config.seg}.title`)}
           </Text>
-          <Tappable
+          <Button
+            variant="ghost"
+            size="mini"
+            className="px-0"
             style={styles.closeButton}
             hitSlop={8}
             onPress={requestClose}
-            accessibilityRole="button"
             accessibilityLabel={tStatic('common.close')}
           >
             <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
-          </Tappable>
+          </Button>
         </View>
 
         {content ? <Text style={styles.subtitle}>{content}</Text> : null}
@@ -383,13 +380,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: rnSpacing.md,
   } as ViewStyle,
-  // 面层:撑满外框内容盒,承载按压态(见 renderButtons 上方守门 131 说明)。
-  buttonFace: {
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
+
   // button-exempt: 推广弹窗主钮沿用 panel 圆角(xl,守门 150 旧锚点)+ 1px 描边 + 投影 md,六变体无此外观
   primaryButton: {
     flex: 1,
@@ -411,9 +402,6 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.gray[800],
     alignItems: 'center',
     justifyContent: 'center',
-  } as ViewStyle,
-  buttonPressed: {
-    opacity: 0.6,
   } as ViewStyle,
   primaryButtonText: {
     fontSize: BUTTON_FONT_SIZE,

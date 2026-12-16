@@ -6,7 +6,7 @@ import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihu
 import { StyleSheet } from 'react-native'
 
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurface, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 
 /**
  * 「我的公司」共享样式（能力库 / 部门详情两屏共用，2026-12-14）。
@@ -42,7 +42,11 @@ export function createCompanyStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       fontVariant: ['tabular-nums'],
     },
-    statLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    statLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
 
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     chip: {
@@ -52,7 +56,11 @@ export function createCompanyStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     chipActive: { backgroundColor: tk.brand.cta },
-    chipText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    chipText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     chipTextActive: { color: tk.brand.ctaForeground },
 
     sectionTitle: {
@@ -88,7 +96,11 @@ export function createCompanyStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardCount: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    cardCount: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     cardDesc: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -107,7 +119,11 @@ export function createCompanyStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
-    pageChipText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    pageChipText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
 
     deptRow: {
       flexDirection: 'row',
@@ -131,7 +147,6 @@ export function createCompanyStyles(tk: AppThemeTokens) {
     /* 空态 2026-12-15 迁 EmptyState bare(bodySm/medium/居中,留白由 barePadding 承担) */
 
     cta: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.xs,
     },
     ctaText: {

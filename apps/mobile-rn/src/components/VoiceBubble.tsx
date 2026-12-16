@@ -28,7 +28,7 @@ import {
 import { formatShortDuration } from '@ihui/shared/utils'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 /** 波形指示条数(静态装饰条,点亮数 = 播放进度) */
 const VOICE_BUBBLE_BAR_COUNT = 16
@@ -66,18 +66,19 @@ export function VoiceBubble({
   const played = status.currentTime > 0 ? Math.min(status.currentTime, total) : 0
   const litCount = total > 0 ? Math.round((played / total) * VOICE_BUBBLE_BAR_COUNT) : 0
 
-  // 黑白双态:用户消息在黑底上(cta 底),AI 消息在白卡上
+  // 黑白双态:用户消息在黑底上,按钮反白;AI 消息在白卡上,按钮反黑
   const fg = isUser ? tokens.brand.ctaForeground : tokens.brand.cta
-  const btnBg = isUser ? tokens.brand.ctaForeground : tokens.brand.cta
   const btnFg = isUser ? tokens.brand.cta : tokens.brand.ctaForeground
 
   return (
     <View style={styles.row}>
-      <Tappable
-        style={[styles.playBtn, { backgroundColor: btnBg }]}
+      <Button
+        variant={isUser ? 'inverse' : 'default'}
+        size="sm"
+        className="px-0"
+        style={styles.playBtn}
         onPress={onToggle}
         hitSlop={6}
-        accessibilityRole="button"
         accessibilityLabel={status.playing ? t('chat.voicePause') : t('chat.voicePlay')}
       >
         {status.playing ? (
@@ -85,7 +86,7 @@ export function VoiceBubble({
         ) : (
           <Play size={ICON_SIZES.sm} color={btnFg} fill={btnFg} />
         )}
-      </Tappable>
+      </Button>
       <View style={styles.bars}>
         {Array.from({ length: VOICE_BUBBLE_BAR_COUNT }, (_, i) => (
           <View
@@ -112,7 +113,6 @@ const styles = StyleSheet.create({
     minWidth: 148,
   },
   playBtn: {
-    ...buttonAppearance(tokens, 'ghost', 'compact'),
     width: rnControlHeight.compact,
   },
   bars: {

@@ -32,7 +32,7 @@ import type { ChatWorkbenchConversationItem } from './chat-workbench-types'
 import { WorkbenchSessionRail } from './WorkbenchSessionRail'
 import { PageShell } from '../../components/PageShell'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 export interface ChatWorkbenchScreenProps {
   t: TFunction
@@ -110,27 +110,33 @@ export function ChatWorkbenchScreen({
           <Text numberOfLines={1}>{t('chatWorkbenchPage.title')}</Text>
           <View style={styles.headerActions}>
             {onOpenWebWorkbench ? (
-              <Tappable
+              <Button
+                variant="secondary"
+                size="mini"
                 style={styles.headBtn}
                 accessibilityRole="button"
                 accessibilityLabel={t('chatWorkbenchPage.openWebWorkbench')}
                 onPress={onOpenWebWorkbench}
               >
                 <Monitor size={ICON_SIZES.md} color={tk.text.primary} strokeWidth={2} />
-              </Tappable>
+              </Button>
             ) : null}
             {onOpenHistory ? (
-              <Tappable
+              <Button
+                variant="secondary"
+                size="mini"
                 style={styles.headBtn}
                 accessibilityRole="button"
                 accessibilityLabel={t('chatWorkbenchPage.history')}
                 onPress={onOpenHistory}
               >
                 <History size={ICON_SIZES.md} color={tk.text.primary} strokeWidth={2} />
-              </Tappable>
+              </Button>
             ) : null}
             {onNewConversation ? (
-              <Tappable
+              <Button
+                variant="secondary"
+                size="mini"
                 style={styles.headBtn}
                 accessibilityRole="button"
                 accessibilityLabel={t('chatWorkbenchPage.newConversation')}
@@ -138,7 +144,7 @@ export function ChatWorkbenchScreen({
               >
                 <Plus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
                 <Text style={styles.headBtnText}>{t('chatWorkbenchPage.newConversation')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         </PageShell.Header>

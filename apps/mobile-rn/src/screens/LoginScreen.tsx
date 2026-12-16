@@ -97,7 +97,7 @@ import { rnAuthStore } from '../stores/auth-store'
 // 顶层类型导入(用于 navigation 类型推断)
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
-import { buttonAppearance, Button, KeyboardAware, Tappable } from '@ihui/ui-native'
+import { Button, KeyboardAware, Tappable } from '@ihui/ui-native'
 
 /**
  * mobile-rn 登录页(2026-07-30 重构:3-tab + 协议同意 + 第三方登录区 + 忘记密码 + 注册链接)
@@ -1544,12 +1544,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,
-  },
-  // ===== 运营商一键登录按钮(布局;颜色在组件内按主题取 AppThemeTokens) =====
-  // 规格对齐主登录按钮 loginBtn(高 40),作为 phone tab 置顶首选 CTA;圆角按角色表 control→sm(4)
-  carrierOneKeyBtn: {
-    ...buttonAppearance(tokens, 'ghost', 'medium'),
-    gap: rnSpacing.sm,
   },
   carrierOneKeyText: {
     fontSize: rnType.strong.size,

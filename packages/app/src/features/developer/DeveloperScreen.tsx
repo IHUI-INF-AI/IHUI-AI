@@ -193,9 +193,14 @@ export function DeveloperScreen({
           >
             <Text style={styles.problemTitle}>{t(problem.titleKey)}</Text>
             <Text style={styles.problemDesc}>{t(problem.descKey)}</Text>
-            <View style={styles.problemBtn}>
+            <Button
+              variant="default"
+              size="mini"
+              style={styles.problemBtn}
+              onPress={() => onProblemPress(problem.url)}
+            >
               <Text style={styles.problemBtnText}>{t(problem.btnKey)}</Text>
-            </View>
+            </Button>
           </PressableCard>
         ))}
         <PressableCard

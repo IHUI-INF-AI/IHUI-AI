@@ -50,7 +50,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { useHostPorts } from '../host/use-host-ports'
-import { cardSurface, Button, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { formatPrice, formatPriceCny } from '@ihui/shared/utils/format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -722,18 +722,15 @@ export function VipScreen() {
                 </View>
                 {/* 立即开通按钮(对齐 Uniapp introduce-popup/index.vue 订阅 CTA,显式点击支付)
                     守门 131 改型:外层承槽位(marginTop+高度),可视盒与 pressed 淡出在内层。 */}
-                <Tappable
+                <Button
+                  variant="default"
+                  size="regular"
                   style={styles.subscribeButtonSlot}
                   onPress={() => pay(plan)}
-                  accessibilityRole="button"
                   accessibilityLabel={t('vipScreen.subscribe')}
                 >
-                  {({ pressed }) => (
-                    <View style={[styles.subscribeButton, pressed ? styles.planItemPressed : null]}>
-                      <Text style={styles.subscribeButtonText}>{t('vipScreen.subscribe')}</Text>
-                    </View>
-                  )}
-                </Tappable>
+                  <Text style={styles.subscribeButtonText}>{t('vipScreen.subscribe')}</Text>
+                </Button>
               </View>
             )
           })}
@@ -767,7 +764,6 @@ export function VipScreen() {
           </View>
         )}
       </Tappable>
-
     </>
   )
 
@@ -871,18 +867,15 @@ export function VipScreen() {
         <Text style={styles.qrCodeTitle}>{t('vipScreen.qr.title')}</Text>
         <Text style={styles.qrCodeHint}>{t('vipScreen.qr.hint')}</Text>
         {/* 二维码弹层关闭按钮(守门 131 改型:槽位在外,可视盒 + pressed 淡出在内层) */}
-        <Tappable
+        <Button
+          variant="default"
+          size="md"
           style={styles.qrCloseButtonSlot}
           onPress={() => setServicePopupVisible(false)}
-          accessibilityRole="button"
           accessibilityLabel={t('vipScreen.qr.close')}
         >
-          {({ pressed }) => (
-            <View style={[styles.qrCloseButton, pressed ? styles.qrCloseButtonPressed : null]}>
-              <Text style={styles.qrCloseText}>{t('vipScreen.qr.close')}</Text>
-            </View>
-          )}
-        </Tappable>
+          <Text style={styles.qrCloseText}>{t('vipScreen.qr.close')}</Text>
+        </Button>
       </BottomPops>
     </>
   )
@@ -914,13 +907,11 @@ const LEVEL_BANNER_HINT_FONT_SIZE = rnType.caption.size
 const SERVICE_TITLE_FONT_SIZE = rnType.strong.size
 const SERVICE_HINT_FONT_SIZE = rnType.label.size
 
-const SUBSCRIBE_BUTTON_HEIGHT = 36
 const SUBSCRIBE_BUTTON_FONT_SIZE = rnType.bodySm.size
 
 const TRADER_TITLE_FONT_SIZE = rnType.strong.size
 const TRADER_SUBTITLE_FONT_SIZE = rnType.label.size
 
-const QR_CLOSE_BUTTON_HEIGHT = 40
 const QR_CLOSE_FONT_SIZE = rnType.bodySm.size
 
 // 底色统一走 CTA 档(原 Uniapp #5088fa 主题色已退役);文字成对取 ctaForeground
@@ -978,10 +969,6 @@ const styles = StyleSheet.create({
   entryButtonSlot: {
     flex: 1,
   } as ViewStyle,
-  entryButton: {
-    ...buttonAppearance(tokens, 'tertiary', 'medium'),
-    flex: 1,
-  }as ViewStyle,
   entryButtonPressed: {
     opacity: 0.6,
   } as ViewStyle,
@@ -1089,13 +1076,6 @@ const styles = StyleSheet.create({
   // 挪内层承载 pressed 淡出 —— 数值全数保留,只换载体。
   subscribeButtonSlot: {
     marginTop: rpx(16),
-    height: SUBSCRIBE_BUTTON_HEIGHT,
-  } as ViewStyle,
-  subscribeButton: {
-    // 外观收编 R26:订阅主钮走 primary / regular(36,与槽高同档),撑满外层槽位。
-    ...buttonAppearance(tokens, 'primary', 'regular'),
-    width: '100%',
-    height: '100%',
   } as ViewStyle,
   subscribeButtonText: {
     fontSize: SUBSCRIBE_BUTTON_FONT_SIZE,
@@ -1223,16 +1203,6 @@ const styles = StyleSheet.create({
   // 守门 131 改型:margin/高度槽位在外,底色/圆角/居中的可视盒在 qrCloseButton(值原样)。
   qrCloseButtonSlot: {
     marginTop: rpx(24),
-    height: QR_CLOSE_BUTTON_HEIGHT,
-  } as ViewStyle,
-  qrCloseButton: {
-    // 外观收编 R26:关闭弹层主钮走 primary / medium(40,与槽高同档),撑满外层槽位。
-    ...buttonAppearance(tokens, 'primary', 'medium'),
-    width: '100%',
-    height: '100%',
-  } as ViewStyle,
-  qrCloseButtonPressed: {
-    opacity: 0.6,
   } as ViewStyle,
   qrCloseText: {
     fontSize: QR_CLOSE_FONT_SIZE,

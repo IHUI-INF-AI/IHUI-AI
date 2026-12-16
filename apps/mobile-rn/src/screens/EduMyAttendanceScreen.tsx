@@ -23,7 +23,7 @@ import {
   type ConsoleColumn,
   type ConsoleRowView,
 } from '@ihui/rn-app'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { createAttendanceActionStyles } from './edu-attendance-action-styles'
 import { ICON_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
@@ -174,26 +174,26 @@ function EduMyAttendanceScreen() {
 
   return (
     <View style={action.shell}>
-      <Tappable
+      <Button
+        variant="default"
+        size="regular"
         onPress={() => void selfCheckIn()}
-        pressedStyle={action.pressed}
-        accessibilityRole="button"
         style={action.primaryBtn}
       >
         <Text style={action.primaryBtnText}>{t('eduMyAttendance.selfCheckIn')}</Text>
-      </Tappable>
+      </Button>
       <Text style={hintStyle}>{t('eduMyAttendance.classByBackendHint')}</Text>
       <SelfCheckOutAction date={attendanceBizDay()} enabled={canCheckOut} onDone={load} />
       {/* 扫码签到:出码方是教师屏(RN/Web),本屏只负责扫载荷 → POST qrcode-check-in {token} */}
-      <Tappable
+      <Button
+        variant="secondary"
+        size="regular"
         onPress={() => navigation.navigate('EduAttendanceScan')}
-        pressedStyle={action.pressed}
-        accessibilityRole="button"
         style={action.secondaryBtn}
       >
         <ScanLine size={ICON_SIZES.md} color={tk.text.primary} />
         <Text style={action.secondaryBtnText}>{t('eduMyAttendance.scanCheckIn')}</Text>
-      </Tappable>
+      </Button>
       <ConsoleTableScreen
         t={t}
         colorScheme={resolvedTheme}

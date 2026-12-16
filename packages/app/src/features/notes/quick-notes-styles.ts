@@ -10,7 +10,7 @@
 import { StyleSheet, type TextStyle } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurface, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 
 export function formatQuickNoteStamp(ts: number): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }).format(
@@ -37,9 +37,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     addBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
     },
     addBtnText: {
       color: tk.brand.ctaForeground,
@@ -72,7 +70,11 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     archivedDotOn: { backgroundColor: tk.brandAccent.deep, borderColor: tk.brandAccent.deep },
-    archivedToggleText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
+    archivedToggleText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
     list: { flex: 1, paddingHorizontal: rnSpacing.md },
     card: {
       ...cardSurface(tk),
@@ -94,8 +96,18 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       ...badgeTextStyle,
       color: tk.text.medium,
     },
-    cardContent: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
-    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    cardContent: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
+    cardMeta: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     cardActions: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -103,9 +115,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['sm-loose'],
     },
     insertBtn: {
-      ...buttonAppearance(tk, 'primary', 'compact'),
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
     },
     insertBtnText: {
       color: tk.brand.ctaForeground,
@@ -114,7 +124,6 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
     },
     iconBtn: {
-      ...buttonAppearance(tk, 'tertiary', 'compact'),
       width: 32,
     },
   })
@@ -141,15 +150,8 @@ export function createQuickNoteEditorStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
       marginTop: rnSpacing.xs,
     },
-    cancelBtn: {
-      ...buttonAppearance(tk, 'tertiary', 'regular'),
-      paddingHorizontal: rnSpacing.lg,
-    },
+    cancelBtn: {},
     cancelBtnText: { color: tk.text.secondary, fontSize: rnType.body.size },
-    saveBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
-      paddingHorizontal: rnSpacing.lg,
-    },
     saveBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,

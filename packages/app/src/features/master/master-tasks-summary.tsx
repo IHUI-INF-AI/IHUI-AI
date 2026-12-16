@@ -10,7 +10,7 @@
  * 屏里留着它们会把主逻辑挤到 250 行之外。
  */
 import { Text, View, type ViewStyle } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { RefreshCw } from 'lucide-react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -43,15 +43,16 @@ export function MasterTasksHeader({
       {onBack ? <BackChevron colorScheme={colorScheme} onPress={onBack} /> : null}
       <Text style={styles.headerTitle}>{title ?? t('masterTasks.title')}</Text>
       {onRefresh ? (
-        <Tappable
+        <Button
+          variant="outline"
+          size="mini"
           onPress={onRefresh}
           style={styles.headerAction as ViewStyle}
-          accessibilityRole="button"
           accessibilityLabel={t('masterTasks.refresh')}
         >
           <RefreshCw size={ICON_SIZES.sm} color={tk.text.secondary} />
           <Text style={styles.headerActionText}>{t('masterTasks.refresh')}</Text>
-        </Tappable>
+        </Button>
       ) : null}
     </View>
   )

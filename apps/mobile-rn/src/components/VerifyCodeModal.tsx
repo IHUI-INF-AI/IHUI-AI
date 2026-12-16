@@ -42,7 +42,7 @@ import { tokens } from '../theme/active-tokens'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native'
 import { ListDialog } from './common/ListDialog'
-import { Button, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 
 export interface VerifyCodeModalProps {
   visible: boolean
@@ -257,10 +257,6 @@ const styles = StyleSheet.create({
   },
   countdownResend: {
     color: tokens.brand.DEFAULT,
-  },
-  confirm: {
-    ...buttonAppearance(tokens, 'primary', 'touch'),
-    marginTop: rnSpacing.lg,
   },
   confirmDisabled: {
     opacity: 0.6,

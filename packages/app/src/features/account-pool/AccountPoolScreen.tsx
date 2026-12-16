@@ -14,7 +14,7 @@ import { AccountPoolRowCard } from './account-pool-row'
 import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Refreshable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 /** 号池可选平台:与 apps/api 的 RELAY_PROVIDERS 同集(codearts 无每日签到引擎,如实列出) */
 export const ACCOUNT_POOL_PROVIDERS = ['trae', 'workbuddy', 'qoder', 'codearts'] as const
@@ -181,7 +181,9 @@ export function AccountPoolScreen({
             numberOfLines={2}
             style={styles.tokenInput}
           />
-          <Tappable
+          <Button
+            variant="default"
+            size="md"
             accessibilityRole="button"
             style={[styles.submit, !canSave && styles.submitOff]}
             disabled={!canSave}
@@ -190,7 +192,7 @@ export function AccountPoolScreen({
             <Text style={[styles.submitText, !canSave ? styles.submitTextOff : null]}>
               {submitting ? t('accountPool.adding') : t('accountPool.save')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
       </ScrollView>
     </PageShell>

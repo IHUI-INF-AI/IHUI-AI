@@ -8,7 +8,7 @@
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeTextStyle, badgeBox, cardSurfaceRaised, buttonAppearance, buttonForeground } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurfaceRaised, buttonForeground } from '@ihui/ui-native'
 
 export function createMasterAgentStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -31,7 +31,11 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
       flexWrap: 'wrap',
       gap: rnSpacing.xs,
     },
-    agentMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    agentMeta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     agentBadge: {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
@@ -47,12 +51,12 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       marginTop: rnSpacing['2xs'],
     },
-    agentActionButton: {
-      ...buttonAppearance(tk, 'secondary', 'mini'),
-      gap: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing.sm,
+    agentActionButton: { gap: rnSpacing['2xs'] },
+    agentActionText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
     },
-    agentActionText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     // ── 删除二次确认弹层(2026-12-08 补)──
     confirmMask: {
       position: 'absolute',
@@ -95,13 +99,12 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.xs,
     },
-    confirmButton: {
-      ...buttonAppearance(tk, 'secondary', 'regular'),
-      // 2026-12-10 档位收口：36 = rnControlHeight.regular，原先裸写 36（门 331 存量红点）
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.xs,
+    confirmButton: { gap: rnSpacing.xs },
+    confirmButtonText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: buttonForeground(tk, 'secondary'),
     },
-    confirmButtonText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: buttonForeground(tk, 'secondary')},
     confirmButtonDanger: {
       borderColor: tk.danger.DEFAULT,
       backgroundColor: tk.danger.DEFAULT,

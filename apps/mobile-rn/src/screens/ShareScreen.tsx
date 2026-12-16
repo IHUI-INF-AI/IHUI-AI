@@ -59,7 +59,7 @@ import { rpx } from '../utils/rpx'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { NavChrome } from '../components/NavChrome'
 import { buildSharePayload } from './share-payload'
-import { AppImage, Loading, Tappable, shareContent, buttonAppearance } from '@ihui/ui-native'
+import { AppImage, Button, Loading, Tappable, shareContent } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
 import { X as CloseIcon } from 'lucide-react-native'
@@ -362,22 +362,20 @@ export function ShareScreen() {
           <View style={styles.bottomBar}>
             {/* 守门 131 改型:shareBtn 定高无边距 ⇒ 外层不设 style(父 bottomBar 默认拉伸,
                 命中盒与原 Pressable 全等),品牌底 + pressed 淡出落内层。 */}
-            <Tappable
+            <Button
+              variant="default"
+              size="touch"
+              style={styles.shareBtn}
               onPress={handleShare}
               disabled={sharing}
-              accessibilityRole="button"
               accessibilityLabel={t('share.submit')}
             >
-              {({ pressed }) => (
-                <View style={[styles.shareBtn, pressed ? styles.shareBtnPressed : null]}>
-                  {sharing ? (
-                    <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
-                  ) : (
-                    <Text style={styles.shareBtnText}>{t('share.submit')}</Text>
-                  )}
-                </View>
+              {sharing ? (
+                <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+              ) : (
+                <Text style={styles.shareBtnText}>{t('share.submit')}</Text>
               )}
-            </Tappable>
+            </Button>
           </View>
         )}
       />
@@ -508,11 +506,7 @@ function createStyles(tk: RnThemeTokens) {
       backgroundColor: tk.surface.bg,
     } as ViewStyle,
     shareBtn: {
-      // 外观收编 R26:提交分享主钮走 primary / touch(44)档。
-      ...buttonAppearance(tk, 'primary', 'touch'),
-    } as ViewStyle,
-    shareBtnPressed: {
-      opacity: 0.6,
+      alignSelf: 'stretch',
     } as ViewStyle,
     shareBtnText: {
       fontSize: rnType.strong.size,

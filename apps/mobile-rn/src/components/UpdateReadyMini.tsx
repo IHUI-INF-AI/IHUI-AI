@@ -15,7 +15,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { RotateCw } from 'lucide-react-native'
 import { rnSpacing, UPDATE_PROMPT } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { useUpdateMini } from '../lib/update-mini'
 import { rnAuthStore } from '../stores/auth-store'
@@ -47,12 +47,14 @@ function MiniButton({ onRestart }: { onRestart: () => void }): React.JSX.Element
   }, [shineX])
 
   return (
-    <Tappable
+    <Button
+      variant="ghost"
+      size="regular"
+      className="px-0"
       onPress={onRestart}
       hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
       style={styles.button}
       pressedStyle={styles.pressed}
-      accessibilityRole="button"
       accessibilityLabel={t('appUpdate.restartNow')}
       testID="update-ready-mini"
     >
@@ -89,7 +91,7 @@ function MiniButton({ onRestart }: { onRestart: () => void }): React.JSX.Element
         color={UPDATE_PROMPT.mini.iconColor}
         strokeWidth={UPDATE_PROMPT.mini.iconStroke}
       />
-    </Tappable>
+    </Button>
   )
 }
 

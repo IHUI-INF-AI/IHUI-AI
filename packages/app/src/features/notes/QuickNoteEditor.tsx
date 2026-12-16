@@ -15,7 +15,7 @@ import { TextField } from '../../components/TextField'
 import { createQuickNoteEditorStyles } from './quick-notes-styles'
 import type { QuickNoteDraft } from './QuickNotesScreen'
 
-import { Button, Dialog, Tappable } from '@ihui/ui-native'
+import { Button, Dialog } from '@ihui/ui-native'
 export interface QuickNoteEditorProps {
   t: (key: string) => string
   colorScheme: AppThemeMode
@@ -78,9 +78,15 @@ export function QuickNoteEditor({
         placeholderTextColor={tk.text.secondary}
       />
       <View style={styles.modalActions}>
-        <Tappable accessibilityRole="button" style={styles.cancelBtn} onPress={onClose}>
+        <Button
+          variant="tertiary"
+          size="regular"
+          accessibilityRole="button"
+          style={styles.cancelBtn}
+          onPress={onClose}
+        >
           <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
-        </Tappable>
+        </Button>
         <Button variant="default" onPress={onSave}>
           <Text style={styles.saveBtnText}>{t('common.save')}</Text>
         </Button>

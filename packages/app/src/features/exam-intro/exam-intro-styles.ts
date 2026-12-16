@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
+import { cardSurfaceRaised } from '@ihui/ui-native'
 
 /** 「试卷介绍」共享屏样式表(web + 小程序;RN 无此屏)。数值/圆角/CTA 均走 design-tokens 角色档。 */
 export function createExamIntroStyles(tk: AppThemeTokens) {
@@ -19,7 +19,12 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     backBtn: { paddingVertical: rnSpacing.xs, paddingRight: rnSpacing.xs },
-    headerTitle: { flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
+    headerTitle: {
+      flex: 1,
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
     card: {
       ...cardSurfaceRaised(tk),
       padding: rnSpacingFor.cardPad,
@@ -72,7 +77,11 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       paddingVertical: rnSpacing.xs,
     },
-    partLabel: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
+    partLabel: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
     partValue: {
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,
@@ -97,16 +106,18 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    historyMeta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    historyMeta: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     historyScore: {
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     historyScoreFailed: { color: tk.danger.deepText },
-    startBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-    },
+    startBtn: {},
     startBtnDisabled: { opacity: 0.6 },
     startText: {
       fontSize: rnType.title.size,

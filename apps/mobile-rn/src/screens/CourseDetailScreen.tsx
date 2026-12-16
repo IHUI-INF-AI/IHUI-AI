@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { buttonAppearance } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
@@ -30,7 +30,6 @@ import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { NavChrome } from '../components/NavChrome'
 import { useHostPorts } from '../host/use-host-ports'
-import { Tappable } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'CourseDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'CourseDetail'>
@@ -165,55 +164,59 @@ export function CourseDetailScreen() {
         {/* 动态按压态不得写成函数形态的 style:Pressable 被 cssInterop 注册过,函数声明会被展开成
             空对象而整份内联样式静默消失(守门 131 立项那一型)。外层只留纯布局档 flex 承接三个按钮
             的等分宽度,盒子的底色/圆角/内距下移到子 View 的数组形态上 —— 可见位置与尺寸一字不变。 */}
-        <Tappable
+        <Button
+          variant="default"
+
+          size="touch"
+
           style={styles.entryBtnHit}
+
           onPress={() => onNavigate('CourseCatalog', { courseId: id })}
-          accessibilityRole="button"
+
           accessibilityLabel={t('courseDetail.lessons')}
         >
-          {({ pressed }) => (
-            <View style={[styles.entryBtn, pressed ? styles.entryBtnPressed : null]}>
-              <Text style={styles.entryBtnText}>{t('courseDetail.lessons')}</Text>
-            </View>
-          )}
-        </Tappable>
-        <Tappable
+          <Text style={styles.entryBtnText}>{t('courseDetail.lessons')}</Text>
+        </Button>
+        <Button
+          variant="default"
+
+          size="touch"
+
           style={styles.entryBtnHit}
+
           onPress={() => onNavigate('CourseComment', { courseId: id })}
-          accessibilityRole="button"
+
           accessibilityLabel={t('courseComment.title')}
         >
-          {({ pressed }) => (
-            <View style={[styles.entryBtn, pressed ? styles.entryBtnPressed : null]}>
-              <Text style={styles.entryBtnText}>{t('courseComment.title')}</Text>
-            </View>
-          )}
-        </Tappable>
-        <Tappable
+          <Text style={styles.entryBtnText}>{t('courseComment.title')}</Text>
+        </Button>
+        <Button
+          variant="default"
+
+          size="touch"
+
           style={styles.entryBtnHit}
+
           onPress={() => onNavigate('TeacherDetail', { id })}
-          accessibilityRole="button"
+
           accessibilityLabel={t('teacher.list.title')}
         >
-          {({ pressed }) => (
-            <View style={[styles.entryBtn, pressed ? styles.entryBtnPressed : null]}>
-              <Text style={styles.entryBtnText}>{t('live.lecturer')}</Text>
-            </View>
-          )}
-        </Tappable>
+          <Text style={styles.entryBtnText}>{t('live.lecturer')}</Text>
+        </Button>
         {/* 课程作业入口(web /learn/[id]/homework;2026-10-28 起有原生屏,此前 RN 零承载) */}
-        <Tappable
+        <Button
+          variant="default"
+
+          size="touch"
+
           style={styles.entryBtnHit}
+
           onPress={() => onNavigate('CourseHomework', { id })}
-          accessibilityRole="button"
+
           accessibilityLabel={t('learnHomework.title')}
         >
-          {({ pressed }) => (
-            <View style={[styles.entryBtn, pressed ? styles.entryBtnPressed : null]}>
-              <Text style={styles.entryBtnText}>{t('learnHomework.title')}</Text>
-            </View>
-          )}
-        </Tappable>
+          <Text style={styles.entryBtnText}>{t('learnHomework.title')}</Text>
+        </Button>
       </View>
     </View>
   )
@@ -229,15 +232,6 @@ const styles = StyleSheet.create({
   // 外层裸 Pressable 的命中层:只承接行内等分这一条纯布局档,不画任何底色/描边。
   entryBtnHit: {
     flex: 1,
-  },
-  entryBtn: {
-    // 不得在这里写 flex: —— 等分宽度由外层 entryBtnHit 承担。
-    // 整份样式原先挂在横向行里的 Pressable 上(flex 指宽度),搬到子 View 后同一份 flex 落在
-    // 列方向上会把内容高度压成 0 ⇒ 按钮盒在、文字被裁掉(真机 VC53 实拍)。
-    ...buttonAppearance(tokens, 'primary', 'touch'),
-  },
-  entryBtnPressed: {
-    opacity: 0.6,
   },
   entryBtnText: {
     fontSize: rnType.body.size,

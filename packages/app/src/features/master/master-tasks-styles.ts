@@ -8,7 +8,7 @@
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurfaceRaised, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
 
 export const createTaskStyles = (tk: AppThemeTokens) =>
   StyleSheet.create({
@@ -27,12 +27,12 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    headerAction: {
-      ...buttonAppearance(tk, 'outline', 'mini'),
-      gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.sm,
+    headerAction: { gap: rnSpacing.xs },
+    headerActionText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
     },
-    headerActionText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     searchGrow: {
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.sm,
@@ -45,8 +45,17 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.sm,
     },
-    statItem: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
-    statTotal: { marginLeft: 'auto', fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    statItem: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
+    statTotal: {
+      marginLeft: 'auto',
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
     list: { flex: 1 },
     listContent: {
       paddingHorizontal: rnSpacing.md,
@@ -66,7 +75,11 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    groupCount: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    groupCount: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
     noMatch: {
       paddingVertical: rnSpacing.lg,
       textAlign: 'center',
@@ -85,7 +98,11 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    hierarchyMeta: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    hierarchyMeta: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
     hierarchyClear: {
       marginLeft: 'auto',
       paddingHorizontal: rnSpacing.xs,
@@ -94,7 +111,11 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       borderWidth: 1,
       borderColor: tk.stroke.default,
     },
-    hierarchyClearText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    hierarchyClearText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
     hierarchyParent: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     hierarchyParentGoal: {
       flex: 1,
@@ -137,15 +158,28 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       ...badgeTextStyle,
     },
     pulse: { marginLeft: rnSpacing['2xs'] },
-    time: { marginLeft: 'auto', fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    time: {
+      marginLeft: 'auto',
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
     goal: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.xs },
-    metaItem: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
-    errorLine: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.danger.deepText },
+    metaItem: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    errorLine: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.danger.deepText,
+    },
     steps: {
       marginTop: rnSpacing.xs,
       paddingTop: rnSpacing.xs,
@@ -166,9 +200,21 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    stepStatus: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
-    stepDuration: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
-    stepEmpty: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    stepStatus: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
+    stepDuration: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
+    stepEmpty: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     cardFoot: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -182,8 +228,20 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       gap: rnSpacing['2xs'],
       paddingVertical: rnSpacing['2xs'],
     },
-    footActionText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
-    openHint: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
-    expandText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    footActionText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
+    openHint: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
+    expandText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
     rotated: { transform: [{ rotate: '180deg' }] },
   })

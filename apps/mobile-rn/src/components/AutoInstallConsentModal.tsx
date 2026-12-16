@@ -15,17 +15,10 @@
 import * as React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { AppModal } from './common/AppModal'
-import {
-  FONT_WEIGHTS,
-  ELEVATION_STEPS,
-  rnSpacing,
-  rnType,
-  rnCssLight,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 // 2026-12-12 玻璃回退:确认弹窗回实底 surface.card(见 modal-surface 说明)
-import { Tappable, cardSurfaceRaised } from '@ihui/ui-native'
+import { Button, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 import { t as tStatic } from '../i18n'
 
 export interface AutoInstallConsentModalProps {
@@ -84,23 +77,18 @@ export function AutoInstallConsentModal({
             </View>
           ) : null}
           <View style={styles.modalActions}>
-            <Tappable
-              onPress={onCancel}
-              style={styles.ghostBtn}
-              accessibilityRole="button"
-              accessibilityLabel="暂不开启"
-            >
-              <Text style={styles.ghostText}>暂不开启</Text>
-            </Tappable>
-            <Tappable
+            <Button variant="ghost" size="regular" onPress={onCancel} accessibilityLabel="暂不开启">
+              暂不开启
+            </Button>
+            <Button
+              variant="default"
+              size="regular"
               onPress={onAgree}
               style={styles.actionBtn}
-              pressedStyle={styles.actionBtnPressed}
-              accessibilityRole="button"
               accessibilityLabel="同意并去开启"
             >
-              <Text style={styles.actionText}>同意并去开启</Text>
-            </Tappable>
+              同意并去开启
+            </Button>
           </View>
         </View>
       </View>
@@ -136,33 +124,9 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
     marginTop: rnSpacing.sm,
   },
-  ghostBtn: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadiusFor.control,
-  },
-  ghostText: { color: tokens.text.secondary, fontSize: rnType.bodySm.size },
-  // button-exempt: 弹窗主按钮叠加描边+柔和投影装饰,底色仍走品牌 CTA,描边投影不属六档基础外观
+  // 弹窗主按钮仅保留最小宽与柔和投影装饰，底色/圆角/文字由统一 Button 提供。
   actionBtn: {
     minWidth: 88,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.stroke.strong,
-    // 投影:主行动按钮(小控件)→ 档位 sm
     ...ELEVATION_STEPS.sm,
-  },
-  actionBtnPressed: { opacity: 0.6 },
-  actionText: {
-    color: tokens.brand.ctaForeground,
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
   },
 })

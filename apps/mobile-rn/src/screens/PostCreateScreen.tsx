@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { buttonAppearance } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useCallback, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -17,7 +17,6 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 import { ICON_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'PostCreate'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -71,14 +70,10 @@ export function PostCreateScreen() {
       {/* 守门 131 改型:pickBtn 的「父槽位」属性(alignSelf:flex-start + margin,决定它不占满
           整行、且命中区止于 margin 外沿)留在外层 pickBtnSlot;胶囊可视盒(边框/底色/圆角/
           padding)原样进内层,pressed 淡出覆盖整颗胶囊 —— 与旧函数形态同形同感。 */}
-      <Tappable style={styles.pickBtnSlot} onPress={pickTopic} accessibilityRole="button">
-        {({ pressed }) => (
-          <View style={[styles.pickBtn, pressed ? styles.pickBtnPressed : null]}>
-            <Hash size={ICON_SIZES.sm} color={tokens.brand.DEFAULT} />
-            <Text style={styles.pickBtnText}>{t('postCreate.pickTopic')}</Text>
-          </View>
-        )}
-      </Tappable>
+      <Button variant="secondary" size="sm" style={styles.pickBtnSlot} onPress={pickTopic}>
+        <Hash size={ICON_SIZES.sm} color={tokens.brand.DEFAULT} />
+        <Text style={styles.pickBtnText}>{t('postCreate.pickTopic')}</Text>
+      </Button>
       <SharedPostCreateScreen
         t={t}
         title={title}
@@ -107,14 +102,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginTop: rnSpacing.sm,
     marginHorizontal: rnSpacing.md,
-  },
-  pickBtn: {
-    ...buttonAppearance(tokens, 'secondary', 'compact'),
     gap: rnSpacing['xs-loose'],
-    paddingHorizontal: rnSpacing.md,
-  },
-  pickBtnPressed: {
-    opacity: 0.6,
   },
   pickBtnText: {
     fontSize: rnType.label.size,

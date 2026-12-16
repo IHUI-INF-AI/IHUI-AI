@@ -46,7 +46,7 @@ import {
 type FormRequestFramePayload = Parameters<typeof projectFormRequestFrame>[0]
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
-import { Button, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 
 const REJECT_REASON_MAX = 200
 const NS = 'ai.pane.businessForms'
@@ -343,10 +343,16 @@ function FormPanel({
           </ScrollView>
 
           <View style={s.chrome}>
-            <Tappable style={[s.action, s.reject]} onPress={onReject} disabled={busy || decided}>
+            <Button
+              variant="secondary"
+              size="md"
+              style={[s.action, s.reject]}
+              onPress={onReject}
+              disabled={busy || decided}
+            >
               <X size={ICON_SIZES.md} color={tokens.text.primary} />
               <Text style={s.actionText}>{t(`${NS}.action.reject`)}</Text>
-            </Tappable>
+            </Button>
             <Button
               variant="default"
               style={[s.action, s.approve, (busy || decided) && s.actionDisabled]}
@@ -448,10 +454,8 @@ function createStyles() {
       color: tokens.text.secondary,
     },
     action: {
-      ...buttonAppearance(tokens, 'secondary', 'medium'),
       flex: 1,
       gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing['md-loose'],
     },
     reject: {},
     approve: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },

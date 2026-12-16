@@ -4,7 +4,7 @@
 
 import { useCallback, useState } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, Button, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FileText, Plus } from 'lucide-react-native'
@@ -281,10 +281,6 @@ function makeStyles() {
       color: tokens.text.primary,
       fontSize: rnType.strong.size,
       backgroundColor: tokens.surface.inputBg,
-    },
-    submit: {
-      ...buttonAppearance(tokens, 'primary', 'touch'),
-      marginTop: rnSpacing['sm-loose'],
     },
     submitDisabled: { opacity: 0.5 },
     submitText: {

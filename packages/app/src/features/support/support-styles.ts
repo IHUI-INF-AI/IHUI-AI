@@ -15,7 +15,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, buttonAppearance, buttonForeground, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, buttonForeground, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
 
 /**
  * 工单状态语义色板(与 web helpers.ts STATUS_BADGE 同源:
@@ -169,10 +169,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
     },
     secondaryBtn: {
-      // 外观收编 R26:「返回列表」类次操作取 outline + compact,与基座 Button 同源。
-      ...buttonAppearance(tk, 'outline', 'compact'),
       alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing.md,
     },
     secondaryBtnText: {
       fontSize: rnType.label.size,

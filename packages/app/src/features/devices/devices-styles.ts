@@ -20,13 +20,7 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
-import {
-  badgeTextStyle,
-  badgeBox,
-  cardSurface,
-  buttonAppearance,
-  buttonForeground,
-} from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface, buttonForeground } from '@ihui/ui-native'
 
 export function createStyles(tokens: AppThemeTokens) {
   return StyleSheet.create({
@@ -84,7 +78,6 @@ export function createStyles(tokens: AppThemeTokens) {
       color: tokens.text.primary,
     },
     button: {
-      ...buttonAppearance(tokens, 'primary', 'touch'),
       color: tokens.brand.ctaForeground,
       marginTop: rnSpacing.xs,
     },
@@ -95,10 +88,7 @@ export function createStyles(tokens: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tokens, 'primary'),
     },
-    outlineButton: {
-      ...buttonAppearance(tokens, 'outline', 'regular'),
-      paddingHorizontal: rnSpacing.lg,
-    },
+    outlineButton: {},
     outlineText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

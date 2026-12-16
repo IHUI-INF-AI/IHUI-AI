@@ -33,15 +33,7 @@ import {
   rnRadius,
 } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
-import {
-  cardSurface,
-  buttonAppearance,
-  buttonForeground,
-  Button,
-  KeyboardAware,
-  AppImage,
-  Tappable,
-} from '@ihui/ui-native'
+import { cardSurface, Button, KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
 
 /** 画布内相邻采样点的最小位移(px):小于此位移不记点,抑制手抖产生密集垃圾点 */
 const MIN_POINT_GAP = 2
@@ -198,15 +190,7 @@ const styles = StyleSheet.create({
     gap: rpx(16),
   },
   toolBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'compact'),
     gap: rpx(6),
-    paddingHorizontal: rnSpacing['sm-loose'],
-  },
-  toolBtnActive: {
-    backgroundColor: tokens.brand.cta,
-  },
-  toolBtnDisabled: {
-    opacity: 0.4,
   },
   toolBtnText: {
     fontSize: rnType.bodySm.size,
@@ -244,7 +228,6 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   textInputBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'regular'),
     width: rpx(72),
   },
   // ── 底部取消 / 保存 ──
@@ -258,23 +241,13 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   footerBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'touch'),
     flex: 1,
-  },
-  footerBtnPrimary: {
-    backgroundColor: tokens.brand.cta,
-  },
-  footerBtnDisabled: {
-    opacity: 0.4,
   },
   footerBtnText: {
     fontSize: rnType.title.size,
     lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
-    color: buttonForeground(tokens, 'tertiary'),
-  },
-  footerBtnPrimaryText: {
-    color: tokens.brand.ctaForeground,
+    color: tokens.text.primary,
   },
   panelItemPressed: {
     opacity: 0.6,
@@ -567,9 +540,11 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
 
         <View style={styles.toolbar}>
           <View style={styles.toolRow}>
-            <Tappable
+            <Button
+              variant={mode === 'pen' ? 'default' : 'tertiary'}
+              size="sm"
+              style={styles.toolBtn}
               onPress={() => setMode('pen')}
-              style={[styles.toolBtn, mode === 'pen' && styles.toolBtnActive]}
               accessibilityRole="button"
               accessibilityLabel={t('annot.penToolA11y')}
             >
@@ -580,10 +555,12 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
               <Text style={[styles.toolBtnText, mode === 'pen' && styles.toolBtnActiveText]}>
                 {tStatic('uiText.brush')}
               </Text>
-            </Tappable>
-            <Tappable
+            </Button>
+            <Button
+              variant={mode === 'text' ? 'default' : 'tertiary'}
+              size="sm"
+              style={styles.toolBtn}
               onPress={() => setMode('text')}
-              style={[styles.toolBtn, mode === 'text' && styles.toolBtnActive]}
               accessibilityRole="button"
               accessibilityLabel={t('annot.textToolA11y')}
             >
@@ -594,27 +571,31 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
               <Text style={[styles.toolBtnText, mode === 'text' && styles.toolBtnActiveText]}>
                 {tStatic('uiText.textTool')}
               </Text>
-            </Tappable>
-            <Tappable
+            </Button>
+            <Button
+              variant="tertiary"
+              size="sm"
+              style={styles.toolBtn}
               onPress={undo}
               disabled={opLog.length === 0}
-              style={[styles.toolBtn, opLog.length === 0 && styles.toolBtnDisabled]}
               accessibilityRole="button"
               accessibilityLabel={t('annot.undoA11y')}
             >
               <Undo2 size={ICON_SIZES.md} color={tokens.text.primary} />
               <Text style={styles.toolBtnText}>{tStatic('devices.revoke')}</Text>
-            </Tappable>
-            <Tappable
+            </Button>
+            <Button
+              variant="tertiary"
+              size="sm"
+              style={styles.toolBtn}
               onPress={clearAll}
               disabled={!hasContent}
-              style={[styles.toolBtn, !hasContent && styles.toolBtnDisabled]}
               accessibilityRole="button"
               accessibilityLabel={t('annot.clearA11y')}
             >
               <Trash2 size={ICON_SIZES.md} color={tokens.text.primary} />
               <Text style={styles.toolBtnText}>{tStatic('chat.clearGoBtn')}</Text>
-            </Tappable>
+            </Button>
           </View>
 
           <View style={styles.toolRow}>
@@ -644,10 +625,12 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
             {PEN_WIDTHS.map((penWidth, i) => {
               const widthLabelKey = PEN_WIDTH_LABELS[i] ?? ''
               return (
-                <Tappable
+                <Button
                   key={`width-${i}`}
+                  variant={widthIndex === i ? 'default' : 'tertiary'}
+                  size="sm"
+                  style={styles.toolBtn}
                   onPress={() => setWidthIndex(i)}
-                  style={[styles.toolBtn, widthIndex === i && styles.toolBtnActive]}
                   accessibilityRole="button"
                   accessibilityLabel={t('annot.penLabel', { v: t(widthLabelKey) })}
                 >
@@ -662,7 +645,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
                       backgroundColor: widthIndex === i ? tokens.brand.ctaForeground : color,
                     }}
                   />
-                </Tappable>
+                </Button>
               )
             })}
           </View>
@@ -681,36 +664,42 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
                 onSubmitEditing={confirmPendingText}
                 accessibilityLabel={t('annot.markInputA11y')}
               />
-              <Tappable
-                onPress={confirmPendingText}
+              <Button
+                variant="tertiary"
+                size="regular"
                 style={styles.textInputBtn}
+                onPress={confirmPendingText}
                 accessibilityRole="button"
                 accessibilityLabel={t('annot.markAddA11y')}
               >
                 <Check size={ICON_SIZES.lg} color={tokens.text.primary} />
-              </Tappable>
-              <Tappable
-                onPress={cancelPendingText}
+              </Button>
+              <Button
+                variant="tertiary"
+                size="regular"
                 style={styles.textInputBtn}
+                onPress={cancelPendingText}
                 accessibilityRole="button"
                 accessibilityLabel={t('annot.markDropA11y')}
               >
                 <X size={ICON_SIZES.lg} color={tokens.text.primary} />
-              </Tappable>
+              </Button>
             </View>
           ) : null}
         </View>
 
         <View style={styles.footer}>
-          <Tappable
-            onPress={onCancel}
+          <Button
+            variant="tertiary"
+            size="touch"
             style={styles.footerBtn}
+            onPress={onCancel}
             pressedStyle={styles.panelItemPressed}
             accessibilityRole="button"
             accessibilityLabel={t('common.cancel')}
           >
             <Text style={styles.footerBtnText}>{tStatic('auth.twoFactorCancel')}</Text>
-          </Tappable>
+          </Button>
           <Button
             onPress={handleSave}
             disabled={!hasContent}

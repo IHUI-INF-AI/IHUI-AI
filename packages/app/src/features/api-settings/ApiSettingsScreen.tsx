@@ -22,7 +22,7 @@ import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, Button } from '@ihui/ui-native'
 /** API 设置共享屏 — props 注入式跨端组件 */
 export type { ApiSettingsConfig, ApiSettingsScreenProps, ApiSettingsTestState }
 
@@ -222,10 +222,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     inputRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     inputFlex: { flex: 1 },
-    eyeBtn: {
-      ...buttonAppearance(tk, 'tertiary', 'touch'),
-      paddingHorizontal: rnSpacing.md,
-    },
     eyeText: { fontSize: rnType.title.size },
     hint: {
       fontSize: rnType.caption.size,

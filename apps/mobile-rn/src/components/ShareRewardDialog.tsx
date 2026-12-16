@@ -47,7 +47,7 @@ import {
 import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
-import { Tappable, buttonAppearance } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 
 // ── 尺寸常量(对齐 IntroducePopup 命名常量惯例) ──
 /** 卡片水平内边距 */
@@ -255,43 +255,37 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
 
           {/* 主 CTA:brand.cta 实底(IntroducePopup primaryButton 房规;
            *  按压态走「外框拿盒,面层拿 pressed」形态,守门 131) */}
-          <Tappable
+          <Button
+            variant="default"
+            size="md"
             style={styles.primaryButton}
             onPress={onClaim}
-            accessibilityRole="button"
             accessibilityLabel={t('sr.claimBtn', { n: reward })}
           >
-            {({ pressed }) => (
-              <View style={[styles.buttonFace, pressed ? styles.buttonPressed : null]}>
-                <Text
-                  style={[styles.primaryButtonText, scaleText(styles.primaryButtonText)]}
-                  allowFontScaling={false}
-                >
-                  {t('sr.claimBtn', { n: reward })}
-                </Text>
-              </View>
-            )}
-          </Tappable>
+            <Text
+              style={[styles.primaryButtonText, scaleText(styles.primaryButtonText)]}
+              allowFontScaling={false}
+            >
+              {t('sr.claimBtn', { n: reward })}
+            </Text>
+          </Button>
 
           {/* 次操作:降级为文字钮(text.secondary 常亮可见;少一个盒子,卡片更轻) */}
           {secondaryLabel ? (
-            <Tappable
+            <Button
+              variant="ghost"
+              size="touch"
               style={styles.secondaryButton}
               onPress={handleSecondary}
-              accessibilityRole="button"
               accessibilityLabel={secondaryLabel}
             >
-              {({ pressed }) => (
-                <View style={[styles.secondaryFace, pressed ? styles.buttonPressed : null]}>
-                  <Text
-                    style={[styles.secondaryButtonText, scaleText(styles.secondaryButtonText)]}
-                    allowFontScaling={false}
-                  >
-                    {secondaryLabel}
-                  </Text>
-                </View>
-              )}
-            </Tappable>
+              <Text
+                style={[styles.secondaryButtonText, scaleText(styles.secondaryButtonText)]}
+                allowFontScaling={false}
+              >
+                {secondaryLabel}
+              </Text>
+            </Button>
           ) : null}
         </Animated.View>
       </View>
@@ -401,36 +395,14 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.lg,
   } as TextStyle,
   primaryButton: {
-    // 外观收编 R26:主钮走 primary / medium(40)档;仅保留弹窗发丝描边与投影装饰。
-    ...buttonAppearance(tokens, 'primary', 'medium'),
+    // 外观收编 R35:主钮走 Button default / md 档;仅保留撑满、描边由 Button 基座统一与投影装饰。
     alignSelf: 'stretch',
-    borderWidth: 1,
-    borderColor: tokens.stroke.default,
     // 投影:弹窗主按钮 → 档位 md(原 2/.1/6 + elevation 3)
     ...ELEVATION_STEPS.md,
   } as ViewStyle,
   secondaryButton: {
     alignSelf: 'stretch',
     marginTop: rnSpacing['2xs'],
-    paddingVertical: 9,
-    paddingHorizontal: rnSpacing.xl,
-    alignItems: 'center',
-  } as ViewStyle,
-  /** 文字钮面层(守门 131:外框拿盒,面层拿 pressed) */
-  secondaryFace: {
-    width: '100%',
-    alignItems: 'center',
-  } as ViewStyle,
-  /** 面层:撑满外框内容盒,承载按压态(守门 131 形态) */
-  buttonFace: {
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: rnRadiusFor.control, // 与外盒同档(面层超出盒圆角会穿帮)
-  } as ViewStyle,
-  buttonPressed: {
-    opacity: 0.6,
   } as ViewStyle,
   primaryButtonText: {
     fontSize: BUTTON_FONT_SIZE,

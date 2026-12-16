@@ -15,7 +15,7 @@ import { tokens } from '../../theme/active-tokens'
 import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { formatShortDateTime } from '../../utils/date-utils'
-import { buttonAppearance, Tappable, Button } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import Empty from '../common/Empty'
 
@@ -33,11 +33,6 @@ const styles = StyleSheet.create({
   newRecordSlot: {
     marginHorizontal: rnSpacing.lg,
     marginTop: rpx(8),
-  },
-  newRecordBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'touch'),
-    gap: rpx(12),
-    paddingHorizontal: rnSpacing.lg,
   },
   newRecordText: {
     fontSize: rnType.strong.size,
@@ -172,19 +167,16 @@ export function NotesPanel({
       title={tStatic('chat.menuVoiceNote')}
       closeLabel={t('common.close')}
     >
-      <Tappable
+      <Button
+        variant="tertiary"
+        size="touch"
         style={styles.newRecordSlot}
         onPress={onRecordNew}
-        accessibilityRole="button"
         accessibilityLabel={t('chat.notes.recordNew')}
       >
-        {({ pressed }) => (
-          <View style={[styles.newRecordBtn, pressed && styles.panelItemPressed]}>
-            <Mic size={ICON_SIZES.md} color={tokens.text.primary} />
-            <Text style={styles.newRecordText}>{tStatic('chat.notes.recordNew')}</Text>
-          </View>
-        )}
-      </Tappable>
+        <Mic size={ICON_SIZES.md} color={tokens.text.primary} />
+        <Text style={styles.newRecordText}>{tStatic('chat.notes.recordNew')}</Text>
+      </Button>
 
       {loading ? (
         <Text style={styles.loadingText}>{tStatic('about.loading')}</Text>

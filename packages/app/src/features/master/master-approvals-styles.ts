@@ -8,7 +8,7 @@
 import { StyleSheet } from 'react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
+import { cardSurfaceRaised } from '@ihui/ui-native'
 
 export function createApprovalStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -28,11 +28,13 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     headerAction: {
-      ...buttonAppearance(tk, 'outline', 'mini'),
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.sm,
     },
-    headerActionText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    headerActionText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     list: { flex: 1 },
     listContent: {
       paddingHorizontal: rnSpacing.md,
@@ -52,8 +54,16 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
-    error: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.danger.deepText },
+    meta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    error: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.danger.deepText,
+    },
     confirmBox: {
       marginTop: rnSpacing.xs,
       paddingTop: rnSpacing.sm,
@@ -61,7 +71,11 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       borderTopColor: tk.stroke.default,
       gap: rnSpacing.xs,
     },
-    confirmHint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    confirmHint: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     input: {
       borderWidth: 1,
       borderColor: tk.stroke.default,
@@ -73,7 +87,11 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     inputFocused: { borderColor: tk.brand.cta },
-    mismatch: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.warning.amberText },
+    mismatch: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.warning.amberText,
+    },
     confirmFoot: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -82,18 +100,13 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['2xs'],
     },
     cardFoot: { flexDirection: 'row', justifyContent: 'flex-end' },
-    ghostButton: {
-      ...buttonAppearance(tk, 'outline', 'mini'),
-      gap: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing.sm,
+    ghostButton: { gap: rnSpacing['2xs'] },
+    ghostText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
     },
-    ghostText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
-    dangerButton: {
-      // 外观收编 R26:危险操作取唯一档案的 danger 变体(mini 档与相邻 ghostButton 同高)。
-      ...buttonAppearance(tk, 'danger', 'mini'),
-      gap: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing.md,
-    },
+    dangerButton: { gap: rnSpacing['2xs'] },
     dangerText: {
       fontSize: rnType.badge.size,
       fontWeight: FONT_WEIGHTS.medium,

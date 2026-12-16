@@ -26,15 +26,7 @@ import {
 import { ImportAnalysisSheet } from './ImportAnalysisSheet'
 import type { ImportSource } from '@ihui/shared/import-analysis'
 
-import {
-  badgeBox,
-  buttonAppearance,
-  cardSurface,
-  Button,
-  buttonForeground,
-  Loading,
-  Tappable,
-} from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /**
  * 外部会话导入共享屏(D28 多端同步,2026-09-21 立)
  *
@@ -711,10 +703,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
-    },
-    resultBtnOutline: {
-      ...buttonAppearance(tk, 'outline', 'compact'),
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     resultBtnOutlineText: {
       fontSize: rnType.label.size,

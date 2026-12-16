@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { buttonForeground } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -155,7 +154,6 @@ import {
   badgeTextStyle,
   cardSurfaceRaised,
   Button,
-  buttonAppearance,
   cardSurface,
   AppImage,
   FadeSlideIn,
@@ -782,15 +780,16 @@ export function ProfileScreen() {
                 userExtra={
                   user ? (
                     <View style={styles.accountActions}>
-                      <Tappable
-                        style={[styles.accountAction, styles.accountActionGhost]}
+                      <Button
+                        variant="outline"
+                        size="md"
+                        style={styles.accountAction}
                         onPress={() => setEditProfileVisible(true)}
-                        accessibilityRole="button"
                         accessibilityLabel={t('profile.editProfile')}
                       >
                         <Pencil size={ICON_SIZES.md} color={tokens.text.secondary} />
                         <Text style={styles.accountActionText}>{t('profile.editProfile')}</Text>
-                      </Tappable>
+                      </Button>
                       {user.isVip === 1 ? (
                         <>
                           <Button
@@ -804,28 +803,30 @@ export function ProfileScreen() {
                               {t('wallet.recharge')}
                             </Text>
                           </Button>
-                          <Tappable
-                            style={[styles.accountAction, styles.accountActionGhost]}
+                          <Button
+                            variant="outline"
+                            size="md"
+                            style={styles.accountAction}
                             onPress={() => setUnsubscribeVisible(true)}
-                            accessibilityRole="button"
                             accessibilityLabel={t('uiText.unsubscribe')}
                           >
                             <Text style={styles.accountActionText}>{t('uiText.unsubscribe')}</Text>
-                          </Tappable>
+                          </Button>
                         </>
                       ) : (
                         <>
-                          <Tappable
-                            style={[styles.accountAction, styles.accountActionOutline]}
+                          <Button
+                            variant="secondary"
+                            size="md"
+                            style={styles.accountAction}
                             onPress={() => rootNav?.navigate('Wallet')}
-                            accessibilityRole="button"
                             accessibilityLabel={t('wallet.recharge')}
                           >
                             <Wallet size={ICON_SIZES.md} color={tokens.text.primary} />
                             <Text style={styles.accountActionTextStrong}>
                               {t('wallet.recharge')}
                             </Text>
-                          </Tappable>
+                          </Button>
                           <Button
                             variant="default"
                             style={styles.accountAction}
@@ -1251,18 +1252,26 @@ function EditProfileModal({
         {saveError ? <Text style={styles.editProfileError}>{saveError}</Text> : null}
       </ScrollView>
       <View style={styles.editProfileBtnRow}>
-        <Tappable style={styles.editProfileCancelBtn} onPress={onClose} disabled={saving}>
+        <Button
+          variant="outline"
+          size="touch"
+          style={styles.editProfileCancelBtn}
+          onPress={onClose}
+          disabled={saving}
+        >
           <Text style={styles.editProfileCancelBtnText}>{t('common.cancel')}</Text>
-        </Tappable>
-        <Tappable
-          style={[styles.editProfileSaveBtn, saving ? styles.editProfileSaveBtnDisabled : null]}
+        </Button>
+        <Button
+          variant="default"
+          size="touch"
+          style={styles.editProfileSaveBtn}
           onPress={handleSave}
           disabled={saving}
         >
           <Text style={styles.editProfileSaveBtnText}>
             {saving ? t('profile.savingDots') : t('profile.saveBtn')}
           </Text>
-        </Tappable>
+        </Button>
       </View>
     </BottomPops>
   )
@@ -1346,9 +1355,9 @@ function LevelIntroModal({ visible, onClose }: LevelIntroModalProps): React.JSX.
           </View>
         ))}
       </ScrollView>
-      <Tappable style={styles.levelIntroCloseBtn} onPress={onClose}>
+      <Button variant="default" size="touch" style={styles.levelIntroCloseBtn} onPress={onClose}>
         <Text style={styles.levelIntroCloseBtnText}>{t('home.closeBtn')}</Text>
-      </Tappable>
+      </Button>
     </BottomPops>
   )
 }
@@ -1383,12 +1392,22 @@ function UnsubscribeModal({
       heightMode="auto"
       footer={
         <View style={styles.unsubscribeBtnRow}>
-          <Tappable style={styles.unsubscribeCancelBtn} onPress={onClose}>
+          <Button
+            variant="outline"
+            size="touch"
+            style={styles.unsubscribeCancelBtn}
+            onPress={onClose}
+          >
             <Text style={styles.unsubscribeCancelBtnText}>{t('common.cancel')}</Text>
-          </Tappable>
-          <Tappable style={styles.unsubscribeConfirmBtn} onPress={onConfirm}>
+          </Button>
+          <Button
+            variant="destructive"
+            size="touch"
+            style={styles.unsubscribeConfirmBtn}
+            onPress={onConfirm}
+          >
             <Text style={styles.unsubscribeConfirmBtnText}>{t('profile.unsubTitle')}</Text>
-          </Tappable>
+          </Button>
         </View>
       }
     >
@@ -1931,7 +1950,10 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
           <Text style={styles.tabErrorText}>{t('profile.audioInvalidPlay')}</Text>
         ) : (
           <View style={styles.audioPlayer}>
-            <Tappable
+            <Button
+              variant="default"
+              size="regular"
+              className="px-0"
               onPress={togglePlay}
               style={styles.audioPlayBtn}
               accessibilityLabel={status.playing ? t('player.pause') : t('player.play')}
@@ -1949,7 +1971,7 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
                   style={{ marginLeft: rnSpacing['2xs'] }}
                 />
               )}
-            </Tappable>
+            </Button>
             {/* 进度条(对齐 Uniapp 行 166-175 原生 <slider> 可拖动)。
               当前用 Pressable 仅支持点击跳转;待安装 @react-native-community/slider
               后改为可拖动 Slider 组件 + onSlidingComplete 回调(不引入新依赖,保持现状) */}
@@ -1964,7 +1986,10 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
               />
             </Tappable>
             <Text style={styles.audioTime}>{formatAudioTime(status.currentTime)}</Text>
-            <Tappable
+            <Button
+              variant="tertiary"
+              size="sm"
+              className="px-0"
               hitSlop={2}
               onPress={onDownload}
               style={styles.audioDownloadBtn}
@@ -1976,7 +2001,7 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
               ) : (
                 <Download size={ICON_SIZES.md} color={tokens.text.secondary} />
               )}
-            </Tappable>
+            </Button>
           </View>
         )}
       </View>
@@ -2026,21 +2051,25 @@ function ImagePreviewModal({
       onRequestClose={onClose}
     >
       <View style={styles.previewOverlay}>
-        <Tappable
+        <Button
+          variant="ghost"
+          size="md"
           onPress={onShare}
           style={styles.previewShareBtn}
           accessibilityLabel={t('profile.shareImage')}
         >
           <Text style={styles.previewShareText}>{t('profile.shareBtn')}</Text>
-        </Tappable>
-        <Tappable
+        </Button>
+        <Button
+          variant="ghost"
+          size="md"
+          className="px-0"
           onPress={onClose}
           style={styles.previewCloseBtn}
-          accessibilityRole="button"
           accessibilityLabel={t('common.close')}
         >
           <X size={ICON_SIZES.xl} color={tokens.surface.light} />
-        </Tappable>
+        </Button>
         {images.length > 0 ? (
           <FlatList
             data={images}
@@ -2153,7 +2182,9 @@ function ImageSharePopup({ visible, imageUrl, onClose }: ImageSharePopupProps): 
             <Image source={source} style={styles.sharePopupImage} resizeMode="contain" />
           </View>
           <View style={styles.sharePopupBtnRow}>
-            <Tappable
+            <Button
+              variant="outline"
+              size="touch"
               style={styles.sharePopupSaveBtn}
               onPress={onSaveToAlbum}
               disabled={saving}
@@ -2162,14 +2193,16 @@ function ImageSharePopup({ visible, imageUrl, onClose }: ImageSharePopupProps): 
               <Text style={styles.sharePopupSaveBtnText}>
                 {saving ? t('profile.savingDots') : t('imageGen.saveToAlbum')}
               </Text>
-            </Tappable>
-            <Tappable
+            </Button>
+            <Button
+              variant="default"
+              size="touch"
               style={styles.sharePopupShareBtn}
               onPress={onShare}
               accessibilityLabel={t('profile.shareBtn')}
             >
               <Text style={styles.sharePopupShareBtnText}>{t('profile.shareBtn')}</Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
       </ListDialog>
@@ -2228,14 +2261,16 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
                   </View>
                 )}
               </View>
-              <Tappable
+              <Button
+                variant="ghost"
+                size="md"
+                className="px-0"
                 onPress={onClose}
                 style={styles.videoModalClose}
-                accessibilityRole="button"
                 accessibilityLabel={t('common.close')}
               >
                 <X size={ICON_SIZES.xl} color={tokens.surface.light} />
-              </Tappable>
+              </Button>
             </View>
           </TouchableWithoutFeedback>
         </View>
@@ -2291,16 +2326,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: rpx(8),
     paddingHorizontal: rnSpacing['xs-loose'],
-  },
-  accountActionGhost: {
-    borderWidth: 1,
-    borderColor: tokens.stroke.default,
-    backgroundColor: 'transparent',
-  },
-  accountActionOutline: {
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
-    backgroundColor: tokens.surface.card,
   },
   accountActionGuest: {
     flex: 0,
@@ -2662,9 +2687,7 @@ const styles = StyleSheet.create({
     gap: rpx(20),
   },
   audioPlayBtn: {
-    ...buttonAppearance(tokens, 'primary', 'regular'),
     width: 36,
-    color: tokens.brand.foreground,
   },
   audioPlayIcon: {
     fontSize: rnType.title.size,
@@ -2694,7 +2717,6 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   audioDownloadBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'compact'),
     width: 32,
   },
   audioDownloadIcon: {
@@ -2728,6 +2750,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     color: tokens.surface.light,
   },
+  // button-exempt: 头像大图预览浮层上的白色半透明关闭钮,压纯黑画布用,六变体实底/描边会破坏浮层观感
   previewCloseBtn: {
     position: 'absolute',
     top: 48,
@@ -2762,6 +2785,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rpx(32),
   },
+  // button-exempt: 视频弹层关闭钮为浮层白色半透明圆钮,六变体实底/描边会破坏浮层观感
   videoModalClose: {
     width: 40,
     height: 40,
@@ -2804,7 +2828,6 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   sharePopupSaveBtn: {
-    ...buttonAppearance(tokens, 'outline', 'touch'),
     flex: 1,
   },
   sharePopupSaveBtnText: {
@@ -2814,14 +2837,13 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   sharePopupShareBtn: {
-    ...buttonAppearance(tokens, 'primary', 'touch'),
     flex: 1,
   },
   sharePopupShareBtnText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: buttonForeground(tokens, 'primary'),
+    color: tokens.brand.ctaForeground,
   },
   // ── 4 Tab 加载/错误状态(对齐 Uniapp loadContentByTab 加载体验) ──
   tabLoaderWrap: {
@@ -2919,7 +2941,6 @@ const styles = StyleSheet.create({
     marginTop: rpx(16),
   },
   editProfileCancelBtn: {
-    ...buttonAppearance(tokens, 'outline', 'touch'),
     flex: 1,
   },
   editProfileCancelBtnText: {
@@ -2929,17 +2950,13 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   editProfileSaveBtn: {
-    ...buttonAppearance(tokens, 'primary', 'touch'),
     flex: 1,
   },
   editProfileSaveBtnText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: buttonForeground(tokens, 'primary'),
-  },
-  editProfileSaveBtnDisabled: {
-    opacity: 0.6,
+    color: tokens.brand.ctaForeground,
   },
   editProfileError: {
     fontSize: rnType.label.size,
@@ -2983,14 +3000,13 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
   },
   levelIntroCloseBtn: {
-    ...buttonAppearance(tokens, 'primary', 'touch'),
     flexShrink: 0,
   },
   levelIntroCloseBtnText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: buttonForeground(tokens, 'primary'),
+    color: tokens.brand.ctaForeground,
   },
   // ── 退订确认 Modal:容器/遮罩/标题栏已交 ListDialog,这里只留内容段 ──
   unsubscribeBody: {
@@ -3019,7 +3035,6 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   unsubscribeCancelBtn: {
-    ...buttonAppearance(tokens, 'outline', 'touch'),
     flex: 1,
   },
   unsubscribeCancelBtnText: {
@@ -3029,7 +3044,6 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   unsubscribeConfirmBtn: {
-    ...buttonAppearance(tokens, 'danger', 'touch'),
     flex: 1,
   },
   unsubscribeConfirmBtnText: {
