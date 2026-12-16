@@ -284,15 +284,15 @@ export function UnifiedAgentRow({
                                           未接调度的条目没有定义可编，不给这个入口。
                                         */}
               {item.definitionId ? (
-                <button
+                <TapTarget
                   type="button"
                   onClick={() => ctx.setWorkspaceEditingId(item.definitionId ?? '')}
                   className="underline underline-offset-2 transition hover:text-master-ink"
                 >
                   编辑提示词与模型
-                </button>
+                </TapTarget>
               ) : null}
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => {
                   ctx.setWorkspaceDeleteTarget(item)
@@ -302,7 +302,7 @@ export function UnifiedAgentRow({
               >
                 <Trash2 className="h-3 w-3" />
                 删除
-              </button>
+              </TapTarget>
             </span>
           ) : item.source === 'subagent-role' ? (
             <span className="inline-flex flex-wrap items-center gap-2">
@@ -330,13 +330,13 @@ export function UnifiedAgentRow({
                                    给一个真能重试的入口，取到后本行自动换成操作按钮。 */
             <span className="inline-flex flex-wrap items-center gap-1.5">
               详情没取到，先
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => void ctx.loadUnified(false)}
                 className="underline underline-offset-2 transition hover:text-master-ink"
               >
                 重试
-              </button>
+              </TapTarget>
             </span>
           )}
         </div>

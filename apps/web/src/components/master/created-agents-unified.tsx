@@ -97,13 +97,13 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
           <p>三套体系这次没汇到一起：{unifiedError}</p>
           <p className="mt-1">
             可以先切到「日常」逐个看，修好后这里自动恢复；也可以
-            <button
+            <TapTarget
               type="button"
               onClick={() => void ctx.loadUnified(false)}
               className="ml-1 underline underline-offset-2"
             >
               重试
-            </button>
+            </TapTarget>
             。
           </p>
         </div>
