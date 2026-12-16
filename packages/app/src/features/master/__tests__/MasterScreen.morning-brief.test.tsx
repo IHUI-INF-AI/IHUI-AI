@@ -92,3 +92,43 @@ describe('MasterScreen 本会话任务坞', () => {
     expect(screen.queryByRole('button', { name: /查看本会话/ })).toBeNull()
   })
 })
+
+describe('MasterScreen 交给总管派活（子智能体单聊）', () => {
+  it('宿主传入后在输入框上方显示可点提示，点一下回调', () => {
+    const onDelegateToMaster = vi.fn()
+    render(
+      <MasterScreen
+        {...baseProps}
+        onDelegateToMaster={onDelegateToMaster}
+        delegateLabel="交给总管派活给「小红书专家」"
+      />,
+    )
+    const bar = screen.getByRole('button', { name: '交给总管派活给「小红书专家」' })
+    expect(bar.textContent).toContain('交给总管派活给「小红书专家」')
+    fireEvent.click(bar)
+    expect(onDelegateToMaster).toHaveBeenCalledTimes(1)
+  })
+
+  it('不传时不出这条，也不占位', () => {
+    render(<MasterScreen {...baseProps} />)
+    expect(screen.queryByRole('button', { name: /交给总管派活/ })).toBeNull()
+  })
+})
+
+describe('MasterScreen 今日总账按宿主接线显示', () => {
+  it('没接总管三态和定时数据（如子智能体单聊）时不画四个全「—」的假面板', () => {
+    render(<MasterScreen {...baseProps} />)
+    expect(screen.queryByText('今日总账')).toBeNull()
+  })
+
+  it('接了总账数据时照常显示', () => {
+    render(
+      <MasterScreen
+        {...baseProps}
+        pulse={{ active: 2, pending: 1, failed: 0 }}
+        todaySchedule={3}
+      />,
+    )
+    expect(screen.getByText('今日总账')).toBeTruthy()
+  })
+})
