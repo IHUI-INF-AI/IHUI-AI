@@ -19,6 +19,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
@@ -68,6 +69,13 @@ export function AgentCreateScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('agent.createTitle')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="agent-create-hero"
+      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Text style={styles.label}>{t('agent.fieldName')}</Text>

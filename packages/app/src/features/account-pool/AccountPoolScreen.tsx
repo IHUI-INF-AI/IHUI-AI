@@ -12,10 +12,11 @@ import { TextField } from '../../components/TextField'
 import { createAccountPoolStyles } from './account-pool-styles'
 import { AccountPoolRowCard } from './account-pool-row'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { Button, Refreshable } from '@ihui/ui-native'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 /** 号池可选平台:与 apps/api 的 RELAY_PROVIDERS 同集(codearts 无每日签到引擎,如实列出) */
 export const ACCOUNT_POOL_PROVIDERS = ['trae', 'workbuddy', 'qoder', 'codearts'] as const
 
@@ -98,6 +99,13 @@ export function AccountPoolScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('accountPool.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="account-pool-hero"
+      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.body}

@@ -32,6 +32,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 export interface FunctionCatalogScreenProps {
   t: TFunction
@@ -136,6 +137,13 @@ export function FunctionCatalogScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('functionCatalog.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="function-catalog-hero"
+      />
       <View style={styles.searchBox}>
         <Search size={ICON_SIZES.md} color={tk.text.tertiary} />
         <Input

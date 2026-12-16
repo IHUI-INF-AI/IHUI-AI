@@ -22,6 +22,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, AppModal, Button, Refreshable, badgeTextStyle } from '@ihui/ui-native'
 /** 直播回放共享屏 — props 注入式跨端组件(纯 UI,API/Modal 状态由 wrapper 注入) */
@@ -71,6 +72,13 @@ export function LivePlaybackScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('livePlayback.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="live-playback-screen-hero"
+      />
       <FlatList<LivePlaybackScreenItem>
         style={styles.list}
         data={items}

@@ -10,6 +10,7 @@ import type { LivePreviewItem, LivePreviewScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
 /** 直播预告共享屏 — props 注入式跨端组件(纯 UI,API 调用由 wrapper 注入) */
@@ -67,6 +68,13 @@ export function LivePreviewScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('livePreview.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="live-preview-hero"
+      />
       <ScrollView style={styles.container}>
         <View style={styles.body}>
           <Text style={styles.liveTitle}>{item.title}</Text>
@@ -114,7 +122,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    meta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    meta: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     intro: {
       marginTop: rnSpacing.md,
       fontSize: rnType.title.size,

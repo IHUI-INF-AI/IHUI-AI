@@ -27,6 +27,7 @@ import { cardSurface, Tappable } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 /** 市场计数的三态(取不到 ≠ 0 项:前者写"统计中/暂不可用",不许渲染成 0) */
 export type MarketCountState = 'pending' | 'ready' | 'failed'
@@ -90,6 +91,13 @@ export function ExpertPacksScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('ecosystem.bundlesSection')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="ecosystem-hero"
+      />
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.hint}>{t('ecosystem.bundlesHint')}</Text>
 

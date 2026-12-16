@@ -16,6 +16,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-token
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 export type { PromoteStatus, PromoteInfo, PromoteInviteRecord, PromoteScreenProps }
@@ -85,6 +86,13 @@ export function PromoteScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('promote.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="promote-hero"
+      />
       <ScrollView
         style={styles.container}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
@@ -114,11 +122,7 @@ export function PromoteScreen({
                 {info.referralLink}
               </Text>
               <View style={styles.linkActions}>
-                <Button
-                  variant="default"
-                  style={styles.linkBtn}
-                  onPress={onCopy}
-                >
+                <Button variant="default" style={styles.linkBtn} onPress={onCopy}>
                   <Text style={styles.copyBtnText}>
                     {copied ? t('promote.copySuccess') : t('promote.copyLink')}
                   </Text>

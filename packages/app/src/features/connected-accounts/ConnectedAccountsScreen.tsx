@@ -17,6 +17,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /**
@@ -144,6 +145,13 @@ export function ConnectedAccountsScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={L.title}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="connected-accounts-hero"
+      />
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.card}>
           <View style={styles.cardTitleRow}>

@@ -29,6 +29,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Input, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
 type Translator = (key: string, values?: Record<string, string | number>) => string
@@ -130,6 +131,13 @@ export function PersonalHubScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('hub.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="personal-hub-hero"
+      />
       <ScrollView
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         keyboardShouldPersistTaps="handled"

@@ -22,6 +22,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 
 import {
@@ -191,6 +192,13 @@ export function TeamWorkspaceScreen({
   if (loading && !team) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('teamsPage.loading')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="teams-hero"
+        />
         <View style={styles.center}>
           <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
           <Text style={styles.emptyText}>{t('teamsPage.loading')}</Text>
@@ -202,6 +210,13 @@ export function TeamWorkspaceScreen({
   if (error && !team) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('teamsPage.loading')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="teams-hero"
+        />
         <View style={styles.center}>
           <Text style={styles.errorText}>{error}</Text>
           <Button variant="default" style={styles.retryBtn} onPress={onRefresh}>
@@ -216,6 +231,13 @@ export function TeamWorkspaceScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('teamsPage.loading')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="teams-hero"
+      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
@@ -277,7 +299,9 @@ export function TeamWorkspaceScreen({
                   </View>
                   {m.role !== 'owner' ? (
                     <View style={styles.rowActions}>
-                      <Button variant="secondary" size="regular"
+                      <Button
+                        variant="secondary"
+                        size="regular"
                         style={styles.textBtn}
                         onPress={() =>
                           onRoleChange(m.userId, m.role === 'admin' ? 'member' : 'admin')
@@ -289,7 +313,9 @@ export function TeamWorkspaceScreen({
                             : t('teamsPage.makeAdmin')}
                         </Text>
                       </Button>
-                      <Button variant="secondary" size="regular"
+                      <Button
+                        variant="secondary"
+                        size="regular"
                         style={styles.textBtn}
                         accessibilityLabel={t('teamsPage.removeMember')}
                         onPress={() => onRemoveMember(m.userId)}
@@ -371,7 +397,9 @@ export function TeamWorkspaceScreen({
                     </Text>
                   </View>
                   {inv.status === 'pending' ? (
-                    <Button variant="secondary" size="regular"
+                    <Button
+                      variant="secondary"
+                      size="regular"
                       style={styles.textBtn}
                       onPress={() => onCancelInvitation(inv.id)}
                     >

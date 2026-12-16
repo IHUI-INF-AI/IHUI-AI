@@ -33,6 +33,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { ListPager } from '../student/ListPager'
 import type { ListPagerStyles } from '../student/ListPager'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Tappable, badgeBox, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
 /**
@@ -315,7 +316,9 @@ export function ArtifactsScreen({
           ) : null}
         </View>
         <View style={styles.actionRow}>
-          <Button variant="outline" size="mini"
+          <Button
+            variant="outline"
+            size="mini"
             testID={`download-artifact-${item.id}`}
             style={[styles.actionBtn, (!canDownload || downloading) && styles.actionBtnDisabled]}
             accessibilityLabel={t('artifacts.download')}
@@ -326,7 +329,9 @@ export function ArtifactsScreen({
             <Text style={styles.actionText}>{t('artifacts.download')}</Text>
           </Button>
           {item.kind === 'html_report' && onPreview ? (
-            <Button variant="outline" size="mini"
+            <Button
+              variant="outline"
+              size="mini"
               testID={`preview-artifact-${item.id}`}
               style={styles.actionBtn}
               accessibilityLabel={t('artifacts.preview')}
@@ -343,6 +348,13 @@ export function ArtifactsScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('artifacts.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="artifacts-hero"
+      />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll}>
         <Text style={styles.desc}>{t('artifacts.desc')}</Text>
         <View style={styles.card}>
@@ -378,7 +390,9 @@ export function ArtifactsScreen({
             <Text style={styles.countText}>
               {t('artifacts.countSummary', { loaded: items.length, total })}
             </Text>
-            <Button variant="outline" size="mini"
+            <Button
+              variant="outline"
+              size="mini"
               style={styles.refreshBtn}
               accessibilityLabel={t('artifacts.refresh')}
               disabled={loadingMore}

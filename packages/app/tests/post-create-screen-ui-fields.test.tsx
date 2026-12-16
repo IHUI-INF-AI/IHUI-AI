@@ -54,6 +54,16 @@ vi.mock('react-native', () => {
     View: passThrough('div'),
     Text: passThrough('span'),
     ScrollView: passThrough('div'),
+    FlatList: (p: Record<string, unknown>) =>
+      createElement(
+        'div',
+        null,
+        (p.renderItem as ((i: { item: unknown; index: number }) => unknown) | undefined)
+          ? ((p.data as unknown[]) ?? []).map((item, index) =>
+              (p.renderItem as (i: { item: unknown; index: number }) => unknown)({ item, index }),
+            )
+          : (p.children as never),
+      ),
     TextInput: (props: Record<string, unknown>) =>
       createElement('input', {
         'data-testid': 'rn-textinput',

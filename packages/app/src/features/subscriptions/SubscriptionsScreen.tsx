@@ -28,6 +28,7 @@ import type { SubscriptionsItem, SubscriptionsScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 /** 订阅列表共享屏 — props 注入式跨端组件 */
 export type { SubscriptionsItem, SubscriptionsScreenProps }
@@ -160,6 +161,13 @@ export function SubscriptionsScreen({
         ) : null
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('subscriptions.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="subscriptions-hero"
+      />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}

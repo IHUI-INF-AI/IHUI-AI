@@ -32,6 +32,7 @@ import { badgeTextStyle, cardSurface, AppImage, Button, Tappable } from '@ihui/u
 import { assertRequiredPort } from '../../host/ports'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 /** 消息中心 Tab/Item/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageCenterItem, MessageConversationItem, MessageCenterScreenProps, MessageTab }
@@ -135,6 +136,13 @@ export function MessageCenterScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('messageCenter.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="message-center-hero"
+      />
       {/* 通知横幅(小程序 NavBar notification 插槽同形):有文案才渲染,可点则整条可点 */}
       {notification ? (
         notification.onPress ? (

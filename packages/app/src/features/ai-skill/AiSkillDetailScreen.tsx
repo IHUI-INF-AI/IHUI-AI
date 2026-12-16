@@ -29,6 +29,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 /** AI 技能详情数据(平台无关,由 wrapper 从 AiSkillMeta 映射) */
 export interface AiSkillDetailData {
@@ -176,6 +177,13 @@ export function AiSkillDetailScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('aiSkillDetail.prompt')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="ai-skill-hero"
+      />
       {/* 顶部导航行:返回 / 标题(路由参数 name)/ 占位 */}
 
       <ScrollView
@@ -213,7 +221,9 @@ export function AiSkillDetailScreen({
             {/* 导出(不传 onExport 时整块不渲染) */}
             {onExport ? (
               <View style={styles.actionRow}>
-                <Button variant="secondary" size="regular"
+                <Button
+                  variant="secondary"
+                  size="regular"
                   style={[styles.secondaryBtn, exporting ? styles.btnDisabled : null]}
                   disabled={exporting}
                   onPress={onExport}

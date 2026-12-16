@@ -9,6 +9,7 @@ import type { AgentEditScreenProps } from '../../types'
 
 import { ICON_SIZES, FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -64,6 +65,13 @@ export function AgentEditScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('agentEdit.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="agent-edit-hero"
+      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.muted}>{t('agentEdit.subtitle')}</Text>
 

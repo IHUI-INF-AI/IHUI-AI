@@ -17,6 +17,7 @@ import { SearchInput } from '../../components/SearchInput'
 import { EmptyState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
@@ -174,7 +175,11 @@ export function ChatRoomScreen({
       return (
         <View style={[styles.messageRow, isUser ? styles.rowUser : styles.rowSeller]}>
           {!isUser && (
-            <Avatar name={activeRoom?.name ?? '友'} source={item.avatar ? { uri: item.avatar } : undefined} size="md" />
+            <Avatar
+              name={activeRoom?.name ?? '友'}
+              source={item.avatar ? { uri: item.avatar } : undefined}
+              size="md"
+            />
           )}
           <View
             style={[
@@ -225,7 +230,13 @@ export function ChatRoomScreen({
             {!isUser && <Text style={styles.aiLabel}>内容由 AI 生成</Text>}
             {isUser && item.read && !media ? <Text style={styles.readStatus}>已读</Text> : null}
           </View>
-          {isUser && <Avatar name={userNickname} source={userAvatar ? { uri: userAvatar } : undefined} size="md" />}
+          {isUser && (
+            <Avatar
+              name={userNickname}
+              source={userAvatar ? { uri: userAvatar } : undefined}
+              size="md"
+            />
+          )}
         </View>
       )
     },
@@ -298,6 +309,13 @@ export function ChatRoomScreen({
         />
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title="消息"
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="chat-room-hero"
+      />
       <View style={styles.searchBar}>
         <SearchInput
           value={searchKeyword}
@@ -316,7 +334,11 @@ export function ChatRoomScreen({
             style={styles.roomItem}
             onPress={() => onOpenRoom(item)}
           >
-            <Avatar name={item.name} source={item.avatar ? { uri: item.avatar } : undefined} size="md" />
+            <Avatar
+              name={item.name}
+              source={item.avatar ? { uri: item.avatar } : undefined}
+              size="md"
+            />
             <View style={styles.roomContent}>
               <View style={styles.roomHeader}>
                 <Text style={styles.roomName} numberOfLines={1}>

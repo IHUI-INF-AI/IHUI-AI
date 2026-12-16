@@ -20,6 +20,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, AppImage, Button, Tappable, badgeTextStyle } from '@ihui/ui-native'
 /** AIGC 封面选择共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
@@ -78,6 +79,13 @@ export function AigcCoverScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('aigcCover.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="aigc-cover-hero"
+      />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         {selected ? (
           <View style={styles.previewWrap}>

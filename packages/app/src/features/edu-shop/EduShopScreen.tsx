@@ -9,15 +9,9 @@ import { Package, ShoppingCart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import {
-  cardSurface,
-  Button,
-  buttonForeground,
-  AppImage,
-  Dialog,
-  Loading
-} from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, AppImage, Dialog, Loading } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /**
@@ -129,6 +123,13 @@ export function EduShopScreen({
       colorScheme={colorScheme}
       hideHeader={hideHeader}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('eduShop.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="edu-shop-hero"
+      />
       {/* 课程/订单两格走全仓唯一分段页签 */}
       <SegmentedTabs
         testID="edu-shop-switch"
@@ -207,9 +208,7 @@ export function EduShopScreen({
                 ))}
                 {coursesLoading ? <Loading size={ICON_SIZES.xl} color={tk.brand.cta} /> : null}
                 {hasMoreCourses && !coursesLoading ? (
-                  <Button variant="tertiary" size="regular"
-                    onPress={onLoadMoreCourses}
-                  >
+                  <Button variant="tertiary" size="regular" onPress={onLoadMoreCourses}>
                     <Text style={styles.moreBtnText}>{t('eduShop.loadMore')}</Text>
                   </Button>
                 ) : null}
@@ -246,7 +245,9 @@ export function EduShopScreen({
                     <Text style={styles.price}>{o.payAmount ?? '—'}</Text>
                     {renderOrderExtra?.(o)}
                     {o.status === 'pending' ? (
-                      <Button variant="tertiary" size="regular"
+                      <Button
+                        variant="tertiary"
+                        size="regular"
                         onPress={() => setCancelTarget(o)}
                         style={styles.minorBtn}
                       >
@@ -258,9 +259,7 @@ export function EduShopScreen({
               ))}
               {ordersLoading ? <Loading size={ICON_SIZES.xl} color={tk.brand.cta} /> : null}
               {hasMoreOrders && !ordersLoading ? (
-                <Button variant="tertiary" size="regular"
-                  onPress={onLoadMoreOrders}
-                >
+                <Button variant="tertiary" size="regular" onPress={onLoadMoreOrders}>
                   <Text style={styles.moreBtnText}>{t('eduShop.loadMore')}</Text>
                 </Button>
               ) : null}
@@ -280,7 +279,9 @@ export function EduShopScreen({
           {t('eduShop.cancelConfirmDesc')} {cancelTarget?.targetTitle ?? ''}
         </Text>
         <View style={styles.modalActions}>
-          <Button variant="tertiary" size="regular"
+          <Button
+            variant="tertiary"
+            size="regular"
             onPress={() => setCancelTarget(null)}
             style={styles.minorBtn}
           >

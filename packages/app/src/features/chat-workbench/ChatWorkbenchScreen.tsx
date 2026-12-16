@@ -31,9 +31,10 @@ import { createChatWorkbenchStyles } from './chat-workbench-styles'
 import type { ChatWorkbenchConversationItem } from './chat-workbench-types'
 import { WorkbenchSessionRail } from './WorkbenchSessionRail'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 export interface ChatWorkbenchScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
@@ -150,6 +151,13 @@ export function ChatWorkbenchScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('chatWorkbenchPage.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="chat-workbench-hero"
+      />
       {onKeywordChange ? (
         <View style={styles.searchBox}>
           <SearchInput

@@ -17,9 +17,10 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 
-import { cardSurface, AppImage, Button, Loading, Tappable, Refreshable} from '@ihui/ui-native'
+import { cardSurface, AppImage, Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /**
  * ImageGenGalleryScreen — 跨端共享「公开图库屏」(门 39 六屏共享化第一批)。
  *
@@ -115,7 +116,9 @@ export function ImageGenGalleryScreen({
       ) : error ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{error}</Text>
-          <Button variant="outline" size="sm"
+          <Button
+            variant="outline"
+            size="sm"
             style={styles.retryBtn}
             onPress={onRetry}
             accessibilityLabel={t('imageGenGallery.retry')}
@@ -145,6 +148,13 @@ export function ImageGenGalleryScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('imageGenGallery.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="image-gen-gallery-hero"
+      />
       <FlatList
         data={error ? [] : items}
         keyExtractor={(item) => item.id}

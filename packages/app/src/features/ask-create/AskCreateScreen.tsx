@@ -17,6 +17,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -140,6 +141,13 @@ export function AskCreateScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('askCreate.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="ask-create-hero"
+      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Text style={styles.label}>{t('askCreate.titleLabel')}</Text>

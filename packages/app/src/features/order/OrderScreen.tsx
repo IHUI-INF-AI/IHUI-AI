@@ -11,8 +11,16 @@ import type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab } from '../.
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
-import { badgeBox, cardSurface, AppImage, Button, Refreshable, badgeTextStyle } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  AppImage,
+  Button,
+  Refreshable,
+  badgeTextStyle,
+} from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 /** 订单/Tab/Props 类型 re-export(单一来源 @ihui/types) */
 export type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab }
@@ -120,6 +128,13 @@ export function OrderScreen({
         />
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('order.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="order-hero"
+      />
       <SearchInput
         colorScheme={colorScheme}
         containerStyle={styles.searchInput}
@@ -237,7 +252,12 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.danger.deepText,
     },
-    muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, marginTop: rnSpacing.sm },
+    muted: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+      marginTop: rnSpacing.sm,
+    },
     // 上拉分页 footer:对齐 Uniapp loadMore 底部加载提示
     footer: { alignItems: 'center', paddingVertical: rnSpacing.lg },
     listBody: {
@@ -290,7 +310,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
-    metaTime: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    metaTime: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     amountRow: {
       flexDirection: 'row',
       alignItems: 'flex-end',
@@ -298,7 +322,11 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     payRow: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: rnSpacing.sm },
-    amountLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    amountLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     amountValue: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.bold,

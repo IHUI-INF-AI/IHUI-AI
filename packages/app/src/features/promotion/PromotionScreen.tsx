@@ -10,6 +10,7 @@ import type { PromotionCouponStatus, PromotionCoupon, PromotionScreenProps } fro
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, Button, Refreshable, badgeTextStyle } from '@ihui/ui-native'
 export type { PromotionCouponStatus, PromotionCoupon, PromotionScreenProps }
@@ -54,6 +55,13 @@ export function PromotionScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('promotion.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="promotion-hero"
+      />
       {error ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>

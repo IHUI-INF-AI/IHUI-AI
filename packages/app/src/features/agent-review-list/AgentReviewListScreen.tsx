@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentReviewListItem, AgentReviewListScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
 /** Agent 评价列表共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
@@ -70,6 +71,13 @@ export function AgentReviewListScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('agentReviewList.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="agent-review-list-hero"
+      />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />

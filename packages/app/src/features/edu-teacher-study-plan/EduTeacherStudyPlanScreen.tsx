@@ -27,6 +27,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import {
   badgeBox,
@@ -195,6 +196,13 @@ export function EduTeacherStudyPlanScreen({
   if (loading && terms.length === 0) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('eduTeacherStudyPlan.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="edu-teacher-study-plan-hero"
+        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -203,6 +211,13 @@ export function EduTeacherStudyPlanScreen({
   if (error && terms.length === 0) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('eduTeacherStudyPlan.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="edu-teacher-study-plan-hero"
+        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -217,6 +232,13 @@ export function EduTeacherStudyPlanScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('eduTeacherStudyPlan.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="edu-teacher-study-plan-hero"
+      />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.subtitle}>{t('eduTeacherStudyPlan.subtitle')}</Text>
 

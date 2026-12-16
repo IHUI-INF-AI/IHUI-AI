@@ -49,6 +49,7 @@ import {
   Refreshable,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 export type {
   TeamMemberStatus,
@@ -173,6 +174,13 @@ export function TeamScreen({
         ) : null
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('distribution.teamTitle')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="team-hero"
+      />
       {stats ? (
         <View style={styles.statsCard}>
           {statsLayout === 'compact' ? (

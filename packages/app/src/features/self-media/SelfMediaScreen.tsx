@@ -20,6 +20,7 @@ import {
 import { TextField } from '../../components/TextField'
 import { badgeTextStyle, badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 /**
  * SelfMediaScreen 自媒体助手(共享层)
@@ -152,6 +153,13 @@ export function SelfMediaScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('selfMedia.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="self-media-hero"
+      />
       {/* 页签:技能 / 记录 / 公众号 / 口播 —— 走唯一分段页签组件,外观由组件自带 */}
       <SegmentedTabs
         items={[

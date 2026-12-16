@@ -28,6 +28,7 @@ import { ScrollJumpButton } from '../../components/ScrollJumpButton'
 import { SearchInput } from '../../components/SearchInput'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { badgeTextStyle, badgeBox, cardSurfaceRaised, Loading, Refreshable } from '@ihui/ui-native'
 /** 文章列表/Props 类型 re-export(单一来源 @ihui/types) */
@@ -173,6 +174,13 @@ export function ArticleListScreen({
         ) : null
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('articleList.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="article-list-hero"
+      />
       {/* header 始终渲染 — 保持页面框架可见(修复 P1 全灰屏连导航消失);宿主已有导航栏时隐藏 */}
 
       {/**

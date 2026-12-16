@@ -17,6 +17,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { TextField } from '../../components/TextField'
 
@@ -57,6 +58,13 @@ export function CircleCreateScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('circleCreate.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="circle-create-hero"
+      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Text style={styles.label}>{t('circleCreate.name')}</Text>

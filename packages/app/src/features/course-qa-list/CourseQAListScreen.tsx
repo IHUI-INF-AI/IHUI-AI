@@ -11,6 +11,7 @@ import type { CourseQAListItem, CourseQAListScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
 /** 课程问答列表/Props 类型 re-export(单一来源 @ihui/types) */
@@ -57,6 +58,13 @@ export function CourseQAListScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('courseQAList.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="course-qa-list-hero"
+      />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (

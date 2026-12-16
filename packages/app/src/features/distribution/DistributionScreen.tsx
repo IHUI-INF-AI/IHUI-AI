@@ -42,6 +42,7 @@ import {
   Refreshable,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 export type {
   DistributionProduct,
@@ -122,6 +123,13 @@ export function DistributionScreen({
         )
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('distribution.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="distribution-hero"
+      />
       {functionBlocks?.length ? (
         <View style={styles.functionGrid}>
           {functionBlocks.map((block) => (

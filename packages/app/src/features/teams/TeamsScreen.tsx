@@ -20,6 +20,7 @@ import {
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { ErrorToast } from '../../components/ErrorToast'
 import { EmptyState } from '../../components/ScreenStates'
 
@@ -113,6 +114,13 @@ export function TeamsScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('teamsPage.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="teams-hero"
+      />
       {hideActionRow ? null : (
         <View style={styles.actionRow}>
           <Button size="lg" style={styles.newBtn} onPress={() => onCreateOpenChange(!createOpen)}>

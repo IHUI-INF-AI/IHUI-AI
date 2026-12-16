@@ -8,13 +8,28 @@ import { StyleSheet, Text, View, FlatList } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BankCardInput, BankCardItem, BankCardScreenProps } from '../../types'
 
-import { rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS, rnCssLight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  FONT_WEIGHTS,
+  rnCssLight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
-import { badgeBox, cardSurfaceRaised, Button, Checkbox, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurfaceRaised,
+  Button,
+  Checkbox,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 /** 银行卡列表共享屏 — props 注入式跨端组件 */
 export type { BankCardInput, BankCardItem, BankCardScreenProps }
 
@@ -131,7 +146,9 @@ export function BankCardScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('bankCard.title')}</Text>
           {onAddCard ? (
-            <Button variant="secondary" size="sm"
+            <Button
+              variant="secondary"
+              size="sm"
               style={styles.addBtn}
               onPress={() => (adding ? resetForm() : setAdding(true))}
               disabled={formBusy}
@@ -145,6 +162,13 @@ export function BankCardScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('bankCard.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="bank-card-hero"
+      />
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {actionError ? <Text style={styles.error}>{actionError}</Text> : null}
 
@@ -347,7 +371,11 @@ function createStyles(tk: AppThemeTokens) {
     addBtn: {
       paddingHorizontal: rnSpacing.md,
     },
-    addBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    addBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     error: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
@@ -367,7 +395,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     field: { gap: rnSpacing['2xs'] },
-    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    label: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     input: { color: tk.text.primary, backgroundColor: tk.surface.inputBg },
     toggleRow: {
       flexDirection: 'row',
@@ -375,21 +407,33 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
     },
-    toggleLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
-    formError: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    toggleLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
+    formError: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     formActions: {
       flexDirection: 'row',
       justifyContent: 'flex-end',
       gap: rnSpacing.sm,
       marginTop: rnSpacing['2xs'],
     },
-    ghostBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    ghostBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     disabled: { opacity: 0.55 },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    separator: { height: rnSpacingFor.cardGap},
+    separator: { height: rnSpacingFor.cardGap },
     card: {
       padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.card,
@@ -445,8 +489,16 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
     },
     actionBtn: { paddingVertical: rnSpacing['2xs'] },
-    actionText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },
-    actionDeleteText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.light },
+    actionText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.ctaForeground,
+    },
+    actionDeleteText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.light,
+    },
     confirmBox: {
       marginTop: rnSpacing.md,
       padding: rnSpacing.sm,
@@ -454,7 +506,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: rnCssLight.white12,
       gap: rnSpacing.sm,
     },
-    confirmText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },
+    confirmText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.ctaForeground,
+    },
     confirmActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.md },
     confirmCancel: { paddingVertical: rnSpacing['2xs'], paddingHorizontal: rnSpacing.sm },
     // button-exempt: 银行卡面半透明叠层删除确认钮，特殊叠加场景

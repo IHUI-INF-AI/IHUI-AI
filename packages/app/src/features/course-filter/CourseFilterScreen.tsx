@@ -11,6 +11,7 @@ import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
@@ -84,6 +85,13 @@ export function CourseFilterScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('courseFilter.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="course-filter-hero"
+      />
       <View style={styles.filterSection}>
         {/* 分类轴:选项一律来自服务端真实分类(中文 name + UUID id),端内不得硬编码。 */}
         <Text style={styles.filterLabel}>{t('courseFilter.categoryRange')}</Text>

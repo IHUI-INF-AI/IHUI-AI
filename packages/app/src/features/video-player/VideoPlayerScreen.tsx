@@ -22,6 +22,7 @@ import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -207,6 +208,13 @@ export function VideoPlayerScreen({
         ) : null
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('player.noUrl')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="video-player-hero"
+      />
       {showPlayerSlot ? (
         (playerContent ?? (
           <View style={styles.noUrlBox}>

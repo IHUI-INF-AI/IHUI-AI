@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { cardSurface } from '@ihui/ui-native'
 
 /**
@@ -100,6 +101,13 @@ export function KnowledgeDocScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('knowledgeDoc.preview')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="knowledge-base-hero"
+      />
       {/* 顶部导航行:返回 / 标题(路由参数)/ 右侧占位 */}
 
       <ScrollView style={styles.scroll}>

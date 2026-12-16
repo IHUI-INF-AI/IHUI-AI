@@ -12,6 +12,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/d
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Dialog, Refreshable } from '@ihui/ui-native'
 /** 笔记管理共享屏(含编辑 Modal)— props 注入式跨端组件 */
@@ -78,6 +79,13 @@ export function NoteScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('note.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="note-hero"
+      />
       <View style={styles.actionRow}>
         <Button onPress={onOpenCreate} hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}>
           {t('note.add')}
@@ -107,7 +115,9 @@ export function NoteScreen({
               {t('note.updatedAt')}: {item.updatedAt}
             </Text>
             <View style={styles.cardActions}>
-              <Button variant="secondary" size="sm"
+              <Button
+                variant="secondary"
+                size="sm"
                 style={styles.editBtn}
                 onPress={() => onOpenEdit(item)}
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -154,7 +164,9 @@ export function NoteScreen({
           textAlignVertical="top"
         />
         <View style={styles.modalActions}>
-          <Button variant="secondary" size="md"
+          <Button
+            variant="secondary"
+            size="md"
             style={styles.cancelBtn}
             onPress={onCloseModal}
             disabled={saving}
@@ -187,8 +199,18 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
-    userText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    subtitle: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    userText: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     actionRow: { paddingVertical: rnSpacing.sm },
     toastText: {
       paddingVertical: rnSpacing.xs,
@@ -202,7 +224,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.danger.deepText,
     },
- list: { flex: 1 },
+    list: { flex: 1 },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
@@ -213,8 +235,18 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardContent: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
-    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    cardContent: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
+    cardMeta: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     cardActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['sm-loose'] },
     editBtn: {
       paddingHorizontal: rnSpacing.md,

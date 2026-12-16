@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LegalDocSection, LegalDocScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { cardSurface } from '@ihui/ui-native'
 
 /** 法律文档/Props 类型 re-export(单一来源 @ihui/types) */
@@ -128,6 +129,13 @@ export function LegalDocScreen({
         ) : null
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('legalDoc.updatedAt')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="legal-doc-hero"
+      />
       {scrollable ? (
         <ScrollView contentContainerStyle={styles.body}>{body}</ScrollView>
       ) : (

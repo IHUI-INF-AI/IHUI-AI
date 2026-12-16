@@ -10,7 +10,8 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { createCartStyles } from './cart-styles'
 import { AppImage, Button, Checkbox, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { BrandHero } from '../../components/BrandHero'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * 购物车跨端共享屏 —— RN 端与小程序端的唯一渲染真相源。
@@ -162,6 +163,13 @@ export function CartScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('cart.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="cart-hero"
+      />
       <FlatList
         data={items}
         keyExtractor={(it) => it.id}

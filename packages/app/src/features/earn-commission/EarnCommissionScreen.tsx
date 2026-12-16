@@ -19,6 +19,7 @@ import {
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 /** 分佣计划/Props 类型 re-export(单一来源 @ihui/types) */
@@ -75,6 +76,13 @@ export function EarnCommissionScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('earnCommission.title') || '分佣计划'}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="earn-commission-hero"
+      />
       {loading && !overview ? (
         <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />
       ) : error && !overview ? (

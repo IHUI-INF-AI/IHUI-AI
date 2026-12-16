@@ -25,6 +25,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, AppImage, Refreshable } from '@ihui/ui-native'
 export type { LiveLecturerListItem, LiveLecturerListScreenProps }
@@ -97,6 +98,13 @@ export function LiveLecturerListScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('lecturer.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="lecturer-hero"
+      />
       {/* header 常驻:加载/错误也不连导航一起消失 */}
 
       {showSkeleton ? (

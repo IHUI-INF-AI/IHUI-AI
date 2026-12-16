@@ -7,10 +7,18 @@ import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ChangePwdScreenProps, TFunction } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { PasswordField } from '../../components/PasswordField'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Tappable } from '@ihui/ui-native'
 /** 修改密码/Props 类型 re-export(单一来源 @ihui/types) */
@@ -69,6 +77,13 @@ export function ChangePwdScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('settings.changePassword') || '修改密码'}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="change-pwd-hero"
+      />
       <View style={styles.body}>
         <PwdInput
           label={t('settings.oldPassword') || '旧密码'}
@@ -187,14 +202,23 @@ function PwdInput({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
     field: { gap: rnSpacing['xs-loose'] },
-    label: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.secondary },
+    label: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.secondary,
+    },
     inputBox: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -210,9 +234,17 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     },
-    fieldError: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.danger.deepText },
+    fieldError: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.danger.deepText,
+    },
     forgotRow: { alignItems: 'flex-end', paddingVertical: rnSpacing.xs },
-    forgotText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brandAccent.deep },
+    forgotText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brandAccent.deep,
+    },
     submitBtn: {
       marginTop: rnSpacing.sm,
     },

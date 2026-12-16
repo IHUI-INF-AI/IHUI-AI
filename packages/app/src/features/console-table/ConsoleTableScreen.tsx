@@ -13,9 +13,10 @@ import {
   buttonForeground,
   Loading,
   Tappable,
-  Refreshable
+  Refreshable,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 /**
  * 通用控制台列表屏 —— 61 条控制台类页面(models/developer 网关族)的规模化杠杆:
@@ -92,6 +93,13 @@ export function ConsoleTableScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={title}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="console-table-hero"
+      />
       <ScrollView
         contentContainerStyle={styles.body}
         refreshControl={
@@ -145,9 +153,7 @@ export function ConsoleTableScreen({
               </Tappable>
             ))}
             {hasMore && onLoadMore ? (
-              <Button variant="tertiary" size="regular"
-                onPress={onLoadMore}
-              >
+              <Button variant="tertiary" size="regular" onPress={onLoadMore}>
                 <Text style={styles.moreBtnText}>{t('common.loadMore')}</Text>
               </Button>
             ) : null}

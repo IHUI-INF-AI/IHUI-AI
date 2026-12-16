@@ -10,6 +10,7 @@ import type { AnnouncementDetailItem, AnnouncementDetailScreenProps } from '../.
 
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -62,6 +63,13 @@ export function AnnouncementDetailScreen({
         ) : null
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('announcementDetail.empty')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="announcement-detail-hero"
+      />
       <ScrollView style={styles.container} contentContainerStyle={styles.contentWrap}>
         {headerExtra || actions ? (
           <View style={styles.badgeRow}>
@@ -130,7 +138,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    meta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     metaAlone: { marginLeft: 'auto' },
     content: {
       fontSize: rnType.title.size,

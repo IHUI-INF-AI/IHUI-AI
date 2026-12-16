@@ -11,6 +11,7 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
 /**
@@ -79,6 +80,13 @@ export function KnowledgeCreateScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('knowledgeCreate.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="knowledge-base-hero"
+      />
       {/* 顶部导航行:返回 / 标题 / 提交(校验与请求由 wrapper 的 onSubmit 处理) */}
 
       <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">

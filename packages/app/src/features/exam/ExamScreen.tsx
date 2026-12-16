@@ -7,9 +7,10 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ExamItem, ExamScreenProps, ExamStatus } from '../../types'
 
-import { rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS } from '@ihui/design-tokens';
+import { rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
 /** 考试/Props 类型 re-export(单一来源 @ihui/types) */
@@ -168,6 +169,13 @@ export function ExamScreen({
       colorScheme={colorScheme}
       hideHeader={hideHeader}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={titleText ?? t('examList.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="exam-hero"
+      />
       {toast ? <Text style={styles.toastText}>{toast}</Text> : null}
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
@@ -198,7 +206,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    subtitle: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     toastText: {
       paddingVertical: rnSpacing.xs,
       fontSize: rnType.body.size,
@@ -242,14 +255,23 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     statusText: { fontSize: rnType.caption.size },
-    cardDesc: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    cardDesc: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     metaWrap: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: rnSpacing.md,
       marginTop: rnSpacing.sm,
     },
-    metaText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    metaText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     actionRow: {
       flexDirection: 'row',
       justifyContent: 'flex-end',

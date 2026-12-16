@@ -24,6 +24,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 
 /** 条目 / props 类型 re-export(单一来源 @ihui/types,同 KnowledgeEntryReadingScreen 口径) */
@@ -125,6 +126,13 @@ export function NewsCategoryScreen({
   if (showSkeleton) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('news.prev')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="news-hero"
+        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -133,6 +141,13 @@ export function NewsCategoryScreen({
   if (showError) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('news.prev')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="news-hero"
+        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -146,6 +161,13 @@ export function NewsCategoryScreen({
   if (showNotFound) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('news.prev')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="news-hero"
+        />
         <EmptyState
           glyph="◍"
           title={t('news.categoryNotFound')}
@@ -159,6 +181,13 @@ export function NewsCategoryScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('news.prev')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="news-hero"
+      />
       <FlatList<NewsCategoryArticle>
         data={items}
         keyExtractor={(item) => item.id}

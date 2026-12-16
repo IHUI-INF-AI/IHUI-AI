@@ -21,6 +21,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { SearchInput } from '../../components/SearchInput'
 import { AiWorldBrandImage } from './AiWorldBrandImage'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
@@ -258,6 +259,13 @@ export function AiWorldScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('aiWorld.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="ai-world-hero"
+      />
       {renderHeaderExtra ? <View>{renderHeaderExtra()}</View> : null}
 
       {error ? (

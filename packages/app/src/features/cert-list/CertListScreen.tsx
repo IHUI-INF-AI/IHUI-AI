@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CertListScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Refreshable } from '@ihui/ui-native'
 /** 证书列表共享屏 — props 注入式跨端组件 */
@@ -37,6 +38,13 @@ export function CertListScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('student.myCertsTitle')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="cert-list-hero"
+      />
       {error ? <Text style={styles.errorBar}>{error}</Text> : null}
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />

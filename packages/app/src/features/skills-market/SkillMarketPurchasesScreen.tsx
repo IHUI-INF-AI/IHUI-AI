@@ -23,6 +23,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, Button, buttonForeground, badgeTextStyle } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -100,6 +101,13 @@ export function SkillMarketPurchasesScreen({
   if (loading && items.length === 0) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('skillsMarket.myPurchasesTitle')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="skills-market-hero"
+        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -108,6 +116,13 @@ export function SkillMarketPurchasesScreen({
   if (error && items.length === 0) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('skillsMarket.myPurchasesTitle')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="skills-market-hero"
+        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -120,6 +135,13 @@ export function SkillMarketPurchasesScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('skillsMarket.myPurchasesTitle')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="skills-market-hero"
+      />
       {notice ? (
         <View
           style={[
@@ -258,7 +280,9 @@ export function SkillMarketPurchasesScreen({
                       <Text style={styles.reasonCount}>{reason.trim().length}/500</Text>
                     </View>
                     <View style={styles.formActions}>
-                      <Button variant="outline" size="md"
+                      <Button
+                        variant="outline"
+                        size="md"
                         style={styles.secondaryBtn}
                         onPress={() => {
                           setOpenId(null)
@@ -287,7 +311,9 @@ export function SkillMarketPurchasesScreen({
                     </View>
                   </View>
                 ) : (
-                  <Button variant="secondary" size="md"
+                  <Button
+                    variant="secondary"
+                    size="md"
                     style={styles.requestBtn}
                     onPress={() => {
                       setOpenId(item.id)

@@ -30,6 +30,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 export type { LearnDevelopEntry, LearnDevelopScreenProps }
 
@@ -72,6 +73,13 @@ export function LearnDevelopScreen({
         ) : null
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('learnDevelop.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="learn-develop-hero"
+      />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {entriesTitle ? <Text style={styles.sectionTitle}>{entriesTitle}</Text> : null}
         <View style={styles.grid}>

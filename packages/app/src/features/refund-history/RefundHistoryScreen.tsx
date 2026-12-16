@@ -10,6 +10,7 @@ import type { RefundHistoryItem, RefundHistoryScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
 /** 退款历史/Props 类型 re-export(单一来源 @ihui/types) */
@@ -45,6 +46,13 @@ export function RefundHistoryScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('refundHistory.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="refund-history-hero"
+      />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (

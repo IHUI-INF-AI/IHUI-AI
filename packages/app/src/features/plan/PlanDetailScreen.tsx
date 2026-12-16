@@ -34,6 +34,7 @@ import {
   type PlanVersionSnapshot,
 } from './plan-version-core'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Tappable } from '@ihui/ui-native'
 export interface PlanDetailScreenProps {
@@ -171,6 +172,13 @@ export function PlanDetailScreen({
   if (loading && !plan) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('planPage.edit')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="plan-hero"
+        />
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.skeletonTitle} />
           <View style={styles.card}>
@@ -184,6 +192,13 @@ export function PlanDetailScreen({
   if (!plan) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('planPage.edit')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="plan-hero"
+        />
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
             <EmptyState
@@ -253,6 +268,13 @@ export function PlanDetailScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('planPage.edit')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="plan-hero"
+      />
       <ScrollView contentContainerStyle={styles.scroll}>
         {confirmOpen ? (
           <View style={styles.confirmBox}>

@@ -26,6 +26,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Button, Input, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 export type { ExamQuestionItem, ExamQuestionPaper, ExamQuestionScreenProps }
 
@@ -130,6 +131,13 @@ export function ExamQuestionScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('examQuestion.prev')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="exam-question-hero"
+      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.progress}>
           {current + 1}/{exam.questions.length}

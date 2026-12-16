@@ -20,15 +20,9 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
-import {
-  badgeTextStyle,
-  badgeBox,
-  cardSurface,
-  Button,
-  Loading,
-  Tappable
-} from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface, Button, Loading, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { CourseHomeworkItem, CourseHomeworkScreenProps }
 
@@ -100,6 +94,13 @@ export function CourseHomeworkScreen({
   if (loading && items.length === 0) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('learnHomework.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="learn-homework-hero"
+        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -108,6 +109,13 @@ export function CourseHomeworkScreen({
   if (error && items.length === 0) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('learnHomework.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="learn-homework-hero"
+        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -120,6 +128,13 @@ export function CourseHomeworkScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('learnHomework.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="learn-homework-hero"
+      />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {items.length === 0 ? (
           <View style={styles.emptyCard}>
@@ -212,7 +227,9 @@ export function CourseHomeworkScreen({
                       </Text>
                     ) : null}
                     <View style={styles.answerActions}>
-                      <Button variant="ghost" size="regular"
+                      <Button
+                        variant="ghost"
+                        size="regular"
                         style={styles.cancelBtn}
                         onPress={() => onSelect(item.id)}
                       >

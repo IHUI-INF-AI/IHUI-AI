@@ -21,6 +21,7 @@ import {
 import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import {
   cardSurface,
@@ -91,6 +92,13 @@ export function AppTopupScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={tx.title ?? '充值'}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="app-topup-hero"
+      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         style={styles.scroll}

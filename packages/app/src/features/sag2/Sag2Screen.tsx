@@ -22,6 +22,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { badgeBox, badgeTextStyle, cardSurface, Button, Tappable } from '@ihui/ui-native'
@@ -183,12 +184,7 @@ function SearchPanel({
         placeholderTextColor={styles.meta.color}
         multiline
       />
-      <Button
-        variant="default"
-        size="regular"
-        onPress={onSearch}
-        disabled={loading}
-      >
+      <Button variant="default" size="regular" onPress={onSearch} disabled={loading}>
         <Text style={styles.primaryBtnText}>
           {loading ? t('sag2Lexical.loading') : t(mode === 'quick' ? 'quick' : 'deep')}
         </Text>
@@ -225,11 +221,7 @@ function SearchPanel({
       {/* 融合:只在深度结果非空时可触发 */}
       {mode === 'deep' && deepRows.length > 0 ? (
         <View style={styles.fuseBlock}>
-          <Button
-            variant="brand-outline"
-            style={styles.fuseBtn}
-            onPress={onFuse}
-          >
+          <Button variant="brand-outline" style={styles.fuseBtn} onPress={onFuse}>
             <Text style={styles.fuseBtnText}>{t('sag2Lexical.fuse')}</Text>
           </Button>
           {fused ? (
@@ -331,6 +323,13 @@ export function Sag2Screen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('sag2Lexical.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="sag2-hero"
+      />
       {/* 2026-11-19:错误面补真 onRetry(守门 296 报的「该屏 ErrorState 无 onRetry」)——
           本屏唯一的失败来源是检索本身,重试 = 重跑一次检索。 */}
       {error ? <ErrorState message={error} onRetry={onSearch} colorScheme={colorScheme} /> : null}

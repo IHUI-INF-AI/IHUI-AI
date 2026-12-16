@@ -7,10 +7,18 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TeamDetailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+  rnRadius,
+} from '@ihui/design-tokens'
 import { cardSurface, Button } from '@ihui/ui-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { avatarInitial } from '@ihui/shared'
 
@@ -70,6 +78,13 @@ export function TeamDetailScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('teamDetail.title') || '团队成员详情'}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="team-detail-hero"
+        />
         {loading ? (
           <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
         ) : error ? (
@@ -99,6 +114,13 @@ export function TeamDetailScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('teamDetail.title') || '团队成员详情'}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="team-detail-hero"
+      />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={styles.memberCard}>
           <View style={styles.avatar}>
@@ -191,7 +213,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    metaText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    metaText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     statsRow: {
       flexDirection: 'row',
       backgroundColor: tk.surface.card,
@@ -205,7 +231,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
     },
-    statLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    statLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     actionRow: { flexDirection: 'row', gap: rnSpacing.md },
     actionSlot: { flex: 1 },
   })
