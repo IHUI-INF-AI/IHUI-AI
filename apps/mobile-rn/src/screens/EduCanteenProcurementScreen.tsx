@@ -752,45 +752,27 @@ function Field({
 function Action({
   label,
   onPress,
-  tk,
   primary,
   danger,
   disabled,
 }: {
   label: string
   onPress: () => void
-  tk: Tokens
+  tk?: Tokens
   primary?: boolean
   danger?: boolean
   disabled?: boolean
 }) {
-  if (primary && /提交|确定|保存|购买|登录|开通|确认|支付/.test(label)) {
-    return (
-      <Button accessibilityLabel={label} disabled={disabled} onPress={onPress}>
-        {label}
-      </Button>
-    )
-  }
-  const bg = primary ? tk.brand.cta : tk.surface.muted
-  const fg = primary ? tk.brand.ctaForeground : danger ? tk.danger.DEFAULT : tk.text.primary
   return (
-    <Tappable
-      accessibilityRole="button"
-      accessibilityState={{ disabled: Boolean(disabled) }}
+    <Button
+      variant={primary ? 'default' : danger ? 'destructive-soft' : 'secondary'}
+      size="sm"
+      accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      style={[
-        styles.action,
-        {
-          borderWidth: 1,
-          backgroundColor: bg,
-          borderColor: primary ? tk.brand.cta : tk.stroke.default,
-          opacity: disabled ? 0.5 : 1,
-        },
-      ]}
     >
-      <Text style={[styles.actionText, { color: fg }]}>{label}</Text>
-    </Tappable>
+      {label}
+    </Button>
   )
 }
 
@@ -822,17 +804,6 @@ const styles = StyleSheet.create({
   badge: { fontSize: rnType.caption.size },
   rowBetween: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
-  action: {
-    alignItems: 'center',
-    borderRadius: rnRadiusFor.control,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.xs,
-  },
-  actionText: {
-    fontSize: rnType.caption.size,
-    lineHeight: rnType.caption.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
   receipt: {
     borderRadius: rnRadiusFor.popover,
     height: 180,

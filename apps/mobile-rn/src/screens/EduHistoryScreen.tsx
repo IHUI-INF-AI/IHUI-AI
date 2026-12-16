@@ -733,45 +733,25 @@ function IssuesTab({
 function Action({
   label,
   onPress,
-  tk,
   primary,
   disabled,
 }: {
   label: string
   onPress: () => void
-  tk: Tokens
+  tk?: Tokens
   primary?: boolean
   disabled?: boolean
 }) {
-  if (primary && /提交|确定|保存|购买|登录|开通|确认|支付/.test(label)) {
-    return (
-      <Button accessibilityLabel={label} disabled={disabled} onPress={onPress}>
-        {label}
-      </Button>
-    )
-  }
   return (
-    <Tappable
-      accessibilityRole="button"
-      accessibilityState={{ disabled: Boolean(disabled) }}
+    <Button
+      variant={primary ? 'default' : 'secondary'}
+      size="sm"
+      accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      style={[
-        styles.action,
-        {
-          borderWidth: 1,
-          backgroundColor: primary ? tk.brand.cta : tk.surface.muted,
-          borderColor: primary ? tk.brand.cta : tk.stroke.default,
-          opacity: disabled ? 0.5 : 1,
-        },
-      ]}
     >
-      <Text
-        style={[styles.actionText, { color: primary ? tk.brand.ctaForeground : tk.text.primary }]}
-      >
-        {label}
-      </Text>
-    </Tappable>
+      {label}
+    </Button>
   )
 }
 
@@ -819,17 +799,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: rnSpacing.xs,
     justifyContent: 'space-between',
-  },
-  action: {
-    alignItems: 'center',
-    borderRadius: rnRadiusFor.control,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.xs,
-  },
-  actionText: {
-    fontSize: rnType.caption.size,
-    lineHeight: rnType.caption.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
