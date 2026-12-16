@@ -27,6 +27,8 @@ import { useAppColorScheme } from '../theme/color-scheme'
 import {
   HEADER_SIDE_INSET_PX,
   resolveHeaderSideInsets,
+  type HeaderActionBox,
+  type HeaderSideGeometry,
   type HeaderSideInsets,
 } from './page-header-side-inset'
 
@@ -144,8 +146,8 @@ function normalizeHeaderChildren(
   colors: { title: string; subtitle: string },
   side: {
     inset: HeaderSideInsets
-    onLeadingLayout: (width: number) => void
-    onTrailingLayout: (width: number) => void
+    onLeadingLayout: (box: HeaderActionBox) => void
+    onTrailingLayout: (box: HeaderActionBox) => void
   },
 ): ReactNode {
   const nodes = Children.toArray(children)
@@ -194,7 +196,10 @@ function normalizeHeaderChildren(
       <View
         key="page-header-leading"
         style={styles.leading}
-        onLayout={(e) => side.onLeadingLayout(e.nativeEvent.layout.width)}
+        onLayout={(e) => {
+          const { x, width } = e.nativeEvent.layout
+          side.onLeadingLayout({ x, width })
+        }}
       >
         {normalizedLeading}
       </View>
@@ -217,7 +222,10 @@ function normalizeHeaderChildren(
       <View
         key="page-header-trailing"
         style={styles.trailing}
-        onLayout={(e) => side.onTrailingLayout(e.nativeEvent.layout.width)}
+        onLayout={(e) => {
+          const { x, width } = e.nativeEvent.layout
+          side.onTrailingLayout({ x, width })
+        }}
       >
         {trailing}
       </View>
@@ -318,26 +326,34 @@ export function PageHeader({
   const scheme =
     colorScheme ?? schemeFromChildren(children) ?? (systemScheme === 'dark' ? 'dark' : 'light')
   const tk = getTokens(scheme)
-  // 标题列的左右避让 = 各自一侧动作的实测宽度 + 一档间距,且不低于最小值。
+  // 标题列的左右避让 = 各自一侧动作在标题行内容区里的**实际占位** + 一档间距,且不低于最小值。
   // 按侧分别算:动作特别宽时标题在剩余宽度里居中,宁可靠一侧也不与按钮叠字或被截断。
   // 量到之前先用最小值,避免首帧跳位。
+  // 为什么记 x 而不是只记 width:2026-12-16 真机实测,右侧胶囊自身 100dp、但离内容区
+  // 右缘还有 17dp 外层间距,只按 width 避让会压字 4dp;取左缘坐标反推才把外层间距算进去。
   const [sideInsets, setSideInsets] = useState<HeaderSideInsets>(DEFAULT_SIDE_INSETS)
-  const leadingWidth = useRef(0)
-  const trailingWidth = useRef(0)
+  const geometry = useRef<HeaderSideGeometry>({ rowWidth: 0, leading: null, trailing: null })
   const syncSideInsets = useCallback(() => {
-    const next = resolveHeaderSideInsets(leadingWidth.current, trailingWidth.current)
+    const next = resolveHeaderSideInsets(geometry.current)
     setSideInsets((prev) => (prev.left === next.left && prev.right === next.right ? prev : next))
   }, [])
-  const handleLeadingLayout = useCallback(
+  const handleRowLayout = useCallback(
     (width: number) => {
-      leadingWidth.current = width
+      geometry.current = { ...geometry.current, rowWidth: width }
+      syncSideInsets()
+    },
+    [syncSideInsets],
+  )
+  const handleLeadingLayout = useCallback(
+    (box: HeaderActionBox) => {
+      geometry.current = { ...geometry.current, leading: box }
       syncSideInsets()
     },
     [syncSideInsets],
   )
   const handleTrailingLayout = useCallback(
-    (width: number) => {
-      trailingWidth.current = width
+    (box: HeaderActionBox) => {
+      geometry.current = { ...geometry.current, trailing: box }
       syncSideInsets()
     },
     [syncSideInsets],
@@ -357,16 +373,17 @@ export function PageHeader({
       colorScheme={scheme}
       borderRadius={borderRadius}
       inset={inset}
-      style={footer ? styles.hostStack : styles.host}
+      style={styles.hostStack}
     >
-      {footer ? (
-        <>
-          <View style={styles.host}>{row}</View>
-          {footer}
-        </>
-      ) : (
-        row
-      )}
+      <View
+        style={styles.host}
+        onLayout={(e) => {
+          handleRowLayout(e.nativeEvent.layout.width)
+        }}
+      >
+        {row}
+      </View>
+      {footer ?? null}
     </HeaderSurface>
   )
 }

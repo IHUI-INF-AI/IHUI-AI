@@ -297,7 +297,9 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       flexWrap: 'wrap',
       gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.lg,
+      // 不再自带左右内边距:PageFrame 已给正文统一留白(roles.pagePadX),
+      // 这里再写 16 就是**第二层留白**——真机实测「选择」落在 33dp、卡片落在 16dp,
+      // 差的那 17dp 正是这层重复。去掉后文字与卡片左缘同一条竖线。
       paddingBottom: rnSpacing.sm,
     },
     toolbarActions: {
