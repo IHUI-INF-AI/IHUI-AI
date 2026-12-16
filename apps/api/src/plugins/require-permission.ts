@@ -288,13 +288,15 @@ async function checkAdminTotpGate(request: FastifyRequest, reply: FastifyReply):
     return false
   }
 
-  // enforce:文案面向终端用户,直接给出可执行的下一步
+  // enforce:文案面向终端用户,直接给出可执行的下一步。
+  // 2026-12-16 对齐端内真名:此前写「安全设置」,但 App 里那屏叫「安全中心」、网页版那屏叫
+  // 「设置 → 两步验证」,按旧文案在两端都搜不到对应入口 —— 用户被 403 挡住后无路可走。
   reply
     .status(403)
     .send(
       errorResponse(
         403,
-        '管理员账号必须开启 TOTP 二次验证:请先在「安全设置」中绑定 TOTP,完成后再访问管理后台。',
+        '管理员账号必须开启 TOTP 两步验证:手机 App 进「安全中心」点「启用两步验证」,网页版进「设置 → 两步验证」点「开启」,绑定后即可访问管理后台。',
       ),
     )
   return true

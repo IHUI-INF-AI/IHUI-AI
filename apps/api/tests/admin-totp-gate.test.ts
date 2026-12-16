@@ -200,7 +200,10 @@ describe('管理员 TOTP 闸(ADMIN_TOTP_MODE)', () => {
       const body = res.json() as { code: number; message: string }
       expect(body.code).toBe(403)
       expect(body.message).toContain('TOTP')
-      expect(body.message).toContain('安全设置')
+      // 2026-12-16:文案改成端内真名 —— App 是「安全中心」、网页是「设置 → 两步验证」。
+      // 旧断言钉的是「安全设置」这个两端都不存在的叫法,改成两处真入口都要出现在文案里。
+      expect(body.message).toContain('安全中心')
+      expect(body.message).toContain('两步验证')
       expect(mockLoggerWarn).not.toHaveBeenCalled()
     })
 
