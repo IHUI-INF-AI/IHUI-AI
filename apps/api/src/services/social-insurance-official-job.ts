@@ -25,7 +25,12 @@ import { CdpSession, findOfficialTarget } from './official-channel/cdp-client.js
 import { inspectOfficialEvidence } from './official-channel/evidence-guard.js'
 import { isOfficialTaxUrl } from './official-channel/official-domains.js'
 import { defaultScriptFor, JOB_TYPE_LABELS } from './official-channel/social-insurance-scripts.js'
-import { decodeDataUrl, runSteps, validateSteps, type OfficialStep } from './official-channel/step-runner.js'
+import {
+  decodeDataUrl,
+  runSteps,
+  validateSteps,
+  type OfficialStep,
+} from './official-channel/step-runner.js'
 import {
   socialInsuranceOfficialJob,
   socialInsuranceOfficialScript,
@@ -177,7 +182,10 @@ export async function saveOfficialScript(input: {
   const steps = input.steps as OfficialStep[]
   const note = input.note?.trim() || defaultScriptFor(input.jobType).note
   const existing = await db
-    .select({ id: socialInsuranceOfficialScript.id, version: socialInsuranceOfficialScript.version })
+    .select({
+      id: socialInsuranceOfficialScript.id,
+      version: socialInsuranceOfficialScript.version,
+    })
     .from(socialInsuranceOfficialScript)
     .where(eq(socialInsuranceOfficialScript.jobType, input.jobType))
     .limit(1)
@@ -224,9 +232,32 @@ export async function probeOfficialSession() {
 }
 
 async function writeJobLog(jobId: string, patch: Record<string, unknown>) {
+  const rows = await db
+    .select()
+    .from(socialInsuranceOfficialJob)
+    .where(eq(socialInsuranceOfficialJob.id, jobId))
+    .limit(1)
+  const existing = rows[0]
+  if (!existing) return
+  // 先取现值按键比较，无变化不发空写、不推进 updatedAt。
+  const record = existing as unknown as Record<string, unknown>
+  const changed: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) continue
+    const prev = record[key]
+    const same =
+      Object.is(prev, value) ||
+      (typeof prev === 'object' &&
+        prev !== null &&
+        typeof value === 'object' &&
+        value !== null &&
+        JSON.stringify(prev) === JSON.stringify(value))
+    if (!same) changed[key] = value
+  }
+  if (Object.keys(changed).length === 0) return
   await db
     .update(socialInsuranceOfficialJob)
-    .set({ ...patch, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(socialInsuranceOfficialJob.id, jobId))
 }
 
@@ -369,7 +400,7 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
     await writeJobLog(jobId, {
       status: 'succeeded',
       officialRef,
-      amount: amount == null ? null : amount.toFixed(2),
+      amount: amount === null || amount === undefined ? null : amount.toFixed(2),
       evidencePath: evidence?.path ?? null,
       evidenceSha256: evidence?.sha256 ?? null,
       evidenceSourceUrl: evidence?.sourceUrl ?? null,

@@ -213,10 +213,13 @@ export async function syncRelayPoolModelDiscovery(): Promise<ModelDiscoverySyncR
         if (row.contextLength && row.contextLength > 0) continue
         const d = detailByNorm.get(row.modelId.trim().toLowerCase().split('/').pop() ?? '')
         if (!d || typeof d.contextLength !== 'number' || d.contextLength <= 0) continue
+        if (row.contextLength === d.contextLength) continue
         try {
+          // 已有值与上游给值不同才补写，避免空写推进 updatedAt。
+          const changed = { contextLength: d.contextLength }
           await db
             .update(aiRelayDiscovery)
-            .set({ contextLength: d.contextLength, updatedAt: new Date() })
+            .set({ ...changed, updatedAt: new Date() })
             .where(eq(aiRelayDiscovery.id, row.id))
           enriched += 1
         } catch {

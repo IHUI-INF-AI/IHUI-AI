@@ -11,6 +11,8 @@ import {
   type RnThemeTokens,
   type RnThemeMode,
   FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
 } from '@ihui/design-tokens'
 import {
   SECTION_HEADER_ARROW_MARGIN_LEFT_PX,
@@ -45,6 +47,8 @@ export interface SectionHeaderProps {
   extra?: ReactNode
   /** 标题前导节点(图标等);间距由调用方节点自身样式负责 */
   leading?: ReactNode
+  /** 标题前的品牌竖条;默认关闭,与 RN 端同名 prop 同义 */
+  accent?: boolean
   className?: string
   /** 容器样式(上下留白/内边距等由调用方传入,避免收成几何档) */
   style?: CSSProperties
@@ -106,6 +110,7 @@ export function SectionHeader({
   showMore = true,
   onMore,
   leading,
+  accent = false,
   extra,
   className,
   style,
@@ -147,8 +152,24 @@ export function SectionHeader({
   }
 
   return (
-    <View className={className} style={{ ...containerStyle(), ...style }} ariaLabel={accessibilityLabel}>
+    <View
+      className={className}
+      style={{ ...containerStyle(), ...style }}
+      ariaLabel={accessibilityLabel}
+    >
       <View style={{ display: 'flex', alignItems: 'center', minWidth: 0, flex: 1 }}>
+        {accent ? (
+          <View
+            style={{
+              width: toRpx(3),
+              height: toRpx(rnSpacing.lg),
+              marginRight: toRpx(rnSpacing.sm),
+              borderRadius: toRpx(rnRadiusFor.tiny),
+              backgroundColor: tk.brandAccent.deep,
+              flexShrink: 0,
+            }}
+          />
+        ) : null}
         {leading}
         <Text style={titleStyle}>{title}</Text>
         {subtitle ? <Text style={subtitleStyle}>{subtitle}</Text> : null}

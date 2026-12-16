@@ -45,11 +45,13 @@ export * from './social-insurance-workbench-shared.js'
 
 /* ── 职工参保档案 ───────────────────────────────────────────── */
 
-export async function listEmployees(query: {
-  q?: string
-  status?: string
-  group?: string
-} = {}) {
+export async function listEmployees(
+  query: {
+    q?: string
+    status?: string
+    group?: string
+  } = {},
+) {
   const where = [eq(socialInsuranceEmployee.enabled, true)]
   if (query.status === 'active' || query.status === 'stopped') {
     where.push(eq(socialInsuranceEmployee.status, query.status))
@@ -160,7 +162,7 @@ export async function importEmployees(rows: EmployeeInput[], operatorId: string 
       continue
     }
     const existing = await db
-      .select({ id: socialInsuranceEmployee.id })
+      .select()
       .from(socialInsuranceEmployee)
       .where(
         and(
@@ -170,10 +172,28 @@ export async function importEmployees(rows: EmployeeInput[], operatorId: string 
       )
       .limit(1)
     if (existing[0]) {
-      await db
-        .update(socialInsuranceEmployee)
-        .set({ ...values, enabled: true, updatedAt: new Date() })
-        .where(eq(socialInsuranceEmployee.id, existing[0].id))
+      const current = existing[0]
+      // 先取现值按键比较，只有真变化的字段（或尚未启用）才写库并推进 updatedAt。
+      const record = current as unknown as Record<string, unknown>
+      const changed: Partial<typeof socialInsuranceEmployee.$inferInsert> = {}
+      for (const [key, value] of Object.entries(values)) {
+        const prev = record[key]
+        const same =
+          Object.is(prev, value) ||
+          (typeof prev === 'object' &&
+            prev !== null &&
+            typeof value === 'object' &&
+            value !== null &&
+            JSON.stringify(prev) === JSON.stringify(value))
+        if (!same) (changed as Record<string, unknown>)[key] = value
+      }
+      if (current.enabled !== true) changed.enabled = true
+      if (Object.keys(changed).length > 0) {
+        await db
+          .update(socialInsuranceEmployee)
+          .set({ ...changed, updatedAt: new Date() })
+          .where(eq(socialInsuranceEmployee.id, current.id))
+      }
       updated += 1
     } else {
       await db.insert(socialInsuranceEmployee).values({ ...values, createdBy: operatorId })
@@ -266,10 +286,7 @@ export async function createWageDeclaration(input: {
     .select()
     .from(socialInsuranceEmployee)
     .where(
-      and(
-        eq(socialInsuranceEmployee.enabled, true),
-        eq(socialInsuranceEmployee.status, 'active'),
-      ),
+      and(eq(socialInsuranceEmployee.enabled, true), eq(socialInsuranceEmployee.status, 'active')),
     )
     .orderBy(asc(socialInsuranceEmployee.employeeNo))
     .limit(MAX_EMPLOYEES)
@@ -344,12 +361,30 @@ export async function deleteWageItem(itemId: string) {
 export async function submitWageDeclaration(id: string, officialRef: string) {
   const ref = clean(officialRef)
   if (!ref) throw new Error('请填写官方受理编号')
-  const [declaration] = await db
-    .update(socialInsuranceWageDeclaration)
-    .set({ status: 'submitted', officialRef: ref, submittedAt: new Date(), updatedAt: new Date() })
+  const existingRows = await db
+    .select()
+    .from(socialInsuranceWageDeclaration)
     .where(eq(socialInsuranceWageDeclaration.id, id))
-    .returning()
-  if (!declaration) throw new Error('工资申报单不存在')
+    .limit(1)
+  const existing = existingRows[0]
+  if (!existing) throw new Error('工资申报单不存在')
+  // 已提交且受理编号相同时原样返回，不重复写、不推进 updatedAt。
+  const changed: Partial<typeof socialInsuranceWageDeclaration.$inferInsert> = {}
+  if (existing.status !== 'submitted') changed.status = 'submitted'
+  if (existing.officialRef !== ref) changed.officialRef = ref
+  if (changed.status === 'submitted' || changed.officialRef !== undefined) {
+    changed.submittedAt = new Date()
+  }
+  let declaration = existing
+  if (Object.keys(changed).length > 0) {
+    const [row] = await db
+      .update(socialInsuranceWageDeclaration)
+      .set({ ...changed, updatedAt: new Date() })
+      .where(eq(socialInsuranceWageDeclaration.id, id))
+      .returning()
+    if (!row) throw new Error('工资申报单不存在')
+    declaration = row
+  }
   const items = await db
     .select()
     .from(socialInsuranceWageItem)
@@ -391,10 +426,7 @@ async function computeDeclarationTotals(period: string): Promise<DeclarationTota
     .select()
     .from(hrInsuranceRateConfig)
     .where(
-      and(
-        eq(hrInsuranceRateConfig.enabled, true),
-        eq(hrInsuranceRateConfig.effectiveYear, year),
-      ),
+      and(eq(hrInsuranceRateConfig.enabled, true), eq(hrInsuranceRateConfig.effectiveYear, year)),
     )
     .orderBy(desc(hrInsuranceRateConfig.updatedAt))
     .limit(1)
@@ -403,10 +435,7 @@ async function computeDeclarationTotals(period: string): Promise<DeclarationTota
     .select()
     .from(socialInsuranceEmployee)
     .where(
-      and(
-        eq(socialInsuranceEmployee.enabled, true),
-        eq(socialInsuranceEmployee.status, 'active'),
-      ),
+      and(eq(socialInsuranceEmployee.enabled, true), eq(socialInsuranceEmployee.status, 'active')),
     )
     .limit(MAX_EMPLOYEES)
 

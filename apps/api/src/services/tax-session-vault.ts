@@ -103,7 +103,10 @@ function readCreds(cipher: string): TaxCredentials | null {
   }
 }
 
-export function toView(row: typeof taxSessionVault.$inferSelect, creds: TaxCredentials | null): TaxSessionView {
+export function toView(
+  row: typeof taxSessionVault.$inferSelect,
+  creds: TaxCredentials | null,
+): TaxSessionView {
   return {
     accountKey: row.accountKey,
     platform: row.platform,
@@ -136,7 +139,11 @@ export async function putTaxSession(creds: TaxCredentials, opts: PutOptions = {}
   const now = new Date()
   const next = new Date(now.getTime() + interval * 60_000)
 
-  const existing = await db.select().from(taxSessionVault).where(eq(taxSessionVault.accountKey, accountKey)).limit(1)
+  const existing = await db
+    .select()
+    .from(taxSessionVault)
+    .where(eq(taxSessionVault.accountKey, accountKey))
+    .limit(1)
   if (existing.length) {
     const updated = await db
       .update(taxSessionVault)
@@ -186,14 +193,33 @@ export async function markTaxSessionState(
   state: string,
   note: string,
 ): Promise<void> {
+  const rows = await db
+    .select({
+      sessionState: taxSessionVault.sessionState,
+      lastError: taxSessionVault.lastError,
+    })
+    .from(taxSessionVault)
+    .where(eq(taxSessionVault.accountKey, accountKey))
+    .limit(1)
+  const existing = rows[0]
+  if (!existing) return
+  // 状态与备注都没变时不发空写、不推进 updatedAt。
+  const changed: Partial<typeof taxSessionVault.$inferInsert> = {}
+  if (existing.sessionState !== state) changed.sessionState = state
+  if (existing.lastError !== note) changed.lastError = note
+  if (Object.keys(changed).length === 0) return
   await db
     .update(taxSessionVault)
-    .set({ sessionState: state, lastError: note, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(taxSessionVault.accountKey, accountKey))
 }
 
 export async function readTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY) {
-  const rows = await db.select().from(taxSessionVault).where(eq(taxSessionVault.accountKey, accountKey)).limit(1)
+  const rows = await db
+    .select()
+    .from(taxSessionVault)
+    .where(eq(taxSessionVault.accountKey, accountKey))
+    .limit(1)
   if (!rows.length) return { row: null, creds: null as TaxCredentials | null }
   const row = rows[0]
   if (!row) return { row: null, creds: null as TaxCredentials | null }
@@ -209,7 +235,13 @@ export async function readTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY) {
 export async function exportTaxSessionForDesktop(accountKey: string = DEFAULT_ACCOUNT_KEY) {
   const { creds } = await readTaxSession(accountKey)
   const emptyLs: Record<string, string> = {}
-  if (!creds) return { ok: false, cookies: [] as TaxCookie[], localStorage: emptyLs, savedAt: null as string | null }
+  if (!creds)
+    return {
+      ok: false,
+      cookies: [] as TaxCookie[],
+      localStorage: emptyLs,
+      savedAt: null as string | null,
+    }
   const cookies = (creds.cookies ?? []).map((c) => ({ ...c }))
   const lsIn = creds.localStorage
   const localStorage: Record<string, string> = {}
@@ -222,7 +254,10 @@ export async function exportTaxSessionForDesktop(accountKey: string = DEFAULT_AC
   return { ok: cookies.length > 0, cookies, localStorage, savedAt: creds.savedAt ?? null }
 }
 
-function httpsGet(url: string, headers: Record<string, string>): Promise<{ status: number; body: string; location?: string }> {
+function httpsGet(
+  url: string,
+  headers: Record<string, string>,
+): Promise<{ status: number; body: string; location?: string }> {
   return new Promise((resolve, reject) => {
     const req = https.request(
       url,
@@ -234,8 +269,20 @@ function httpsGet(url: string, headers: Record<string, string>): Promise<{ statu
           data += chunk
           if (data.length > 400_000) res.destroy()
         })
-        res.on('end', () => resolve({ status: res.statusCode ?? 0, body: data, location: res.headers.location as string | undefined }))
-        res.on('close', () => resolve({ status: res.statusCode ?? 0, body: data, location: res.headers.location as string | undefined }))
+        res.on('end', () =>
+          resolve({
+            status: res.statusCode ?? 0,
+            body: data,
+            location: res.headers.location as string | undefined,
+          }),
+        )
+        res.on('close', () =>
+          resolve({
+            status: res.statusCode ?? 0,
+            body: data,
+            location: res.headers.location as string | undefined,
+          }),
+        )
       },
     )
     req.on('timeout', () => req.destroy(new Error('探针超时')))
@@ -251,7 +298,9 @@ export interface ProbeResult {
   status?: number
 }
 
-export async function probeTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY): Promise<ProbeResult> {
+export async function probeTaxSession(
+  accountKey: string = DEFAULT_ACCOUNT_KEY,
+): Promise<ProbeResult> {
   // 时间基准在函数入口取一次：下面的 WAF 分支（412/403）要算「距上次成功多少小时」，
   // 原先 now 声明在函数末尾，走到那条分支就是 TDZ 崩溃（TS2448/TS2454 早点点出，
   // 只是此前没人跑到这条路径）。提到开头后，同一次探针内 lastProbeAt 与 ageHours
@@ -270,7 +319,8 @@ export async function probeTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY):
   try {
     const res = await httpsGet(TAX_HOME_URL, {
       Cookie: cookieHeader,
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0',
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0',
       Accept: 'text/html,application/xhtml+xml',
       'Accept-Language': 'zh-CN,zh;q=0.9',
     })
@@ -282,14 +332,29 @@ export async function probeTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY):
       body.includes(creds.companyName || '___never___')
     const looksLoginPage = /登录/.test(body) && !looksLoggedIn
     if (res.status >= 300 && res.status < 400) {
-      result = { ok: false, state: 'reauth_required', reason: `被重定向(${res.status})到登录`, status: res.status }
+      result = {
+        ok: false,
+        state: 'reauth_required',
+        reason: `被重定向(${res.status})到登录`,
+        status: res.status,
+      }
     } else if (res.status === 200 && looksLoggedIn) {
       gatewayConfirmedOk = true
       result = { ok: true, state: 'healthy', reason: '税局会话有效', status: res.status }
     } else if (res.status === 200 && looksLoginPage) {
-      result = { ok: false, state: 'reauth_required', reason: '返回登录页，需重新认证', status: res.status }
+      result = {
+        ok: false,
+        state: 'reauth_required',
+        reason: '返回登录页，需重新认证',
+        status: res.status,
+      }
     } else {
-      result = { ok: false, state: 'degraded', reason: `响应异常(HTTP ${res.status})`, status: res.status }
+      result = {
+        ok: false,
+        state: 'degraded',
+        reason: `响应异常(HTTP ${res.status})`,
+        status: res.status,
+      }
     }
   } catch (error) {
     result = { ok: false, state: 'degraded', reason: `探针失败：${(error as Error).message}` }

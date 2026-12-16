@@ -77,18 +77,40 @@ export async function completePaymentOrder(
     .returning()
   if (!row) throw new Error('缴款单不存在')
   if (row.declarationId) {
-    await db
-      .update(socialInsuranceDeclaration)
-      .set({ status: 'paid', updatedAt: new Date() })
+    const declRows = await db
+      .select({ status: socialInsuranceDeclaration.status })
+      .from(socialInsuranceDeclaration)
       .where(eq(socialInsuranceDeclaration.id, row.declarationId))
+      .limit(1)
+    const declaration = declRows[0]
+    if (declaration && declaration.status !== 'paid') {
+      const changed = { status: 'paid' as const }
+      await db
+        .update(socialInsuranceDeclaration)
+        .set({ ...changed, updatedAt: new Date() })
+        .where(eq(socialInsuranceDeclaration.id, row.declarationId))
+    }
   }
   return row
 }
 
 export async function failPaymentOrder(id: string, message: string) {
+  const messageText = clean(message) || '缴款失败'
+  const rows = await db
+    .select()
+    .from(socialInsurancePaymentOrder)
+    .where(eq(socialInsurancePaymentOrder.id, id))
+    .limit(1)
+  const existing = rows[0]
+  if (!existing) throw new Error('缴款单不存在')
+  // 已是同一失败态与同一条原因时不重复写、不推进 updatedAt。
+  const changed: Partial<typeof socialInsurancePaymentOrder.$inferInsert> = {}
+  if (existing.status !== 'failed') changed.status = 'failed'
+  if (existing.message !== messageText) changed.message = messageText
+  if (Object.keys(changed).length === 0) return existing
   const [row] = await db
     .update(socialInsurancePaymentOrder)
-    .set({ status: 'failed', message: clean(message) || '缴款失败', updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(socialInsurancePaymentOrder.id, id))
     .returning()
   if (!row) throw new Error('缴款单不存在')
@@ -147,8 +169,7 @@ export async function listBankVouchers() {
     .limit(100)
   return rows.map((row) => ({
     ...row,
-    statusLabel:
-      row.status === 'paid' ? '已缴费' : row.status === 'void' ? '已作废' : '未缴费',
+    statusLabel: row.status === 'paid' ? '已缴费' : row.status === 'void' ? '已作废' : '未缴费',
   }))
 }
 
@@ -252,9 +273,18 @@ export async function createAgreement(
 
 export async function setAgreementStatus(id: string, status: string) {
   const next = ['pending', 'active', 'invalid'].includes(status) ? status : 'pending'
+  const rows = await db
+    .select()
+    .from(socialInsuranceAgreement)
+    .where(eq(socialInsuranceAgreement.id, id))
+    .limit(1)
+  const existing = rows[0]
+  if (!existing) throw new Error('三方协议不存在')
+  if (existing.status === next) return existing
+  const changed = { status: next }
   const [row] = await db
     .update(socialInsuranceAgreement)
-    .set({ status: next, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(socialInsuranceAgreement.id, id))
     .returning()
   if (!row) throw new Error('三方协议不存在')

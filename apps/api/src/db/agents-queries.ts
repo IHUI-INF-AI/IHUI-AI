@@ -710,9 +710,28 @@ export async function updateAgentDetails(
   agentId: string,
   details: AgentAgentPatch,
 ): Promise<Agent | undefined> {
+  const current = await dbRead.select().from(agents).where(eq(agents.agentId, agentId)).limit(1)
+  const existing = current[0]
+  if (!existing) return undefined
+  // 先取现值按键比较，只有真变化的字段才进 set；无变化不发 UPDATE、不盖 updatedAt。
+  const changed: AgentAgentPatch = {}
+  const currentRecord = existing as unknown as Record<string, unknown>
+  for (const [key, value] of Object.entries(details)) {
+    if (value === undefined) continue
+    const prev = currentRecord[key]
+    const same =
+      Object.is(prev, value) ||
+      (typeof prev === 'object' &&
+        prev !== null &&
+        typeof value === 'object' &&
+        value !== null &&
+        JSON.stringify(prev) === JSON.stringify(value))
+    if (!same) (changed as Record<string, unknown>)[key] = value
+  }
+  if (Object.keys(changed).length === 0) return existing
   const rows = await db
     .update(agents)
-    .set({ ...details, updatedAt: new Date() })
+    .set({ ...changed, updatedAt: new Date() })
     .where(eq(agents.agentId, agentId))
     .returning()
   return rows[0]
