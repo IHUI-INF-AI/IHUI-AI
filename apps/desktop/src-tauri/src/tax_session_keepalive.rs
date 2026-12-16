@@ -97,24 +97,31 @@ fn tick(app: &AppHandle) {
     }
 }
 
-/// 从管理员号池拉取已托管的税局会话快照，写入本地 `etax-session.json`（本地尚无快照时才拉）。
+/// 从管理员号池拉取已托管的税局会话快照，写入本地 `etax-session.json`。
 ///
 /// 链路：任意合法载体（桌面端内置浏览器 / 豆包内置浏览器）登录一次 → 税局票存进
-/// admin 号池 → 桌面端内置浏览器首次打开税局域时自动补种 ⇒ 免账号/验证码/短信直接进门户。
+/// admin 号池 → 桌面端内置浏览器打开税局域时自动补种 ⇒ 免账号/验证码/短信直接进门户。
+/// 比较两边新鲜度：本地快照不存在/损坏/比号池旧才覆盖；本地刚保活回写的不被旧号池顶掉。
 pub(crate) async fn pull_from_vault(app: &AppHandle) -> bool {
     let Ok(base_dir) = app.path().app_local_data_dir() else {
         return false;
     };
     let path = base_dir.join("etax-session.json");
-    if path.exists() {
-        return false;
-    }
+    let local_saved_at: i64 = if path.exists() {
+        std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+            .and_then(|v| v.get("savedAt").and_then(|x| x.as_i64()))
+            .unwrap_or(0)
+    } else {
+        0
+    };
     let Some(token) = crate::desktop_agent_bridge::agent_token(app) else {
         log::info!("[tax-session] 未取到本站登录票，跳过从号池拉取税局会话");
         return false;
     };
     let api = crate::desktop_agent_bridge::api_base(app);
-    let url = format!("{}/api/tax-session/pull", api.trim_end_matches('/'));
+    let url = format!("{}/api/admin/tax-session/pull", api.trim_end_matches('/'));
     let Ok(client) = reqwest::Client::builder()
         .no_proxy()
         .timeout(Duration::from_secs(15))
@@ -155,6 +162,14 @@ pub(crate) async fn pull_from_vault(app: &AppHandle) -> bool {
         .unwrap_or_default();
     if cookies.is_empty() {
         log::info!("[tax-session] 号池里还没有税局登录票，等待首次登录");
+        return false;
+    }
+    let vault_saved_at = data
+        .get("savedAtEpoch")
+        .and_then(|x| x.as_i64())
+        .unwrap_or(0);
+    if vault_saved_at > 0 && vault_saved_at <= local_saved_at {
+        log::info!("[tax-session] 本地税局会话快照不比号池旧，跳过拉取");
         return false;
     }
     let ls = data

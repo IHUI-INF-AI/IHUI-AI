@@ -1561,7 +1561,7 @@ fn is_pick_navigation(url: &Url, token: &str) -> Option<String> {
 /// 的 Cookie（含 HttpOnly）走原生 CookieManager 补种，再补 localStorage 后刷一次页。
 /// 只补缺不覆盖：profile 里已有更新的登录票时，绝不用旧快照顶掉。
 fn seed_tax_session(app: &AppHandle, wv: &Webview) -> bool {
-    if ETAX_SEEDED.swap(true, Ordering::AcqRel) {
+    if ETAX_SEEDED.load(Ordering::Acquire) {
         return false;
     }
     let Ok(base) = app.path().app_local_data_dir() else {
@@ -1576,6 +1576,11 @@ fn seed_tax_session(app: &AppHandle, wv: &Webview) -> bool {
         log::warn!("[embedded-browser-dock] 税局会话快照解析失败: {}", path.display());
         return false;
     };
+    // 读到有效快照才占位：本地还没有快照（首次打开、号池尚未登录）时不锁死，
+    // 后续页面再加载仍可补种；一旦拿到快照，同一进程只种一次，避免反复刷新。
+    if ETAX_SEEDED.swap(true, Ordering::AcqRel) {
+        return false;
+    }
     let cookies = v
         .get("cookies")
         .and_then(|v| v.as_array())

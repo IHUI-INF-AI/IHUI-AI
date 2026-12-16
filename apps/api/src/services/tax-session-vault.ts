@@ -233,7 +233,7 @@ export async function readTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY) {
  * `etax-session.json` 完成免登录补种；**不返回账号密码**。路由层须挂 no-store。
  */
 export async function exportTaxSessionForDesktop(accountKey: string = DEFAULT_ACCOUNT_KEY) {
-  const { creds } = await readTaxSession(accountKey)
+  const { row, creds } = await readTaxSession(accountKey)
   const emptyLs: Record<string, string> = {}
   if (!creds)
     return {
@@ -241,6 +241,7 @@ export async function exportTaxSessionForDesktop(accountKey: string = DEFAULT_AC
       cookies: [] as TaxCookie[],
       localStorage: emptyLs,
       savedAt: null as string | null,
+      savedAtEpoch: 0,
     }
   const cookies = (creds.cookies ?? []).map((c) => ({ ...c }))
   const lsIn = creds.localStorage
@@ -251,7 +252,19 @@ export async function exportTaxSessionForDesktop(accountKey: string = DEFAULT_AC
       if (typeof v === 'string') localStorage[k] = v
     }
   }
-  return { ok: cookies.length > 0, cookies, localStorage, savedAt: creds.savedAt ?? null }
+  const newestMs = Math.max(
+    creds.savedAt ? Date.parse(creds.savedAt) || 0 : 0,
+    creds.localStorageSavedAt ? Date.parse(creds.localStorageSavedAt) || 0 : 0,
+    row?.updatedAt ? new Date(row.updatedAt).getTime() : 0,
+    0,
+  )
+  return {
+    ok: cookies.length > 0,
+    cookies,
+    localStorage,
+    savedAt: creds.savedAt ?? null,
+    savedAtEpoch: newestMs > 0 ? Math.floor(newestMs / 1000) : 0,
+  }
 }
 
 function httpsGet(
