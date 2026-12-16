@@ -37,6 +37,7 @@ import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, relative, resolve } from 'node:path'
+import { selectFace } from './lib/face-reader.mjs'
 
 const args = process.argv.slice(2)
 const argOf = (flag, fallback) => {
@@ -45,8 +46,18 @@ const argOf = (flag, fallback) => {
 }
 const repoRoot = resolve(argOf('--root', process.cwd()))
 const asJson = args.includes('--json')
-// 判面：--staged ⇒ 索引 blob；--worktree ⇒ 工作树（人工复核）；否则（含 --head）⇒ HEAD blob。
-const face = args.includes('--staged') ? 'staged' : args.includes('--worktree') ? 'worktree' : 'head'
+// 判面统一走判面层 selectFace（门 312 直跑守卫）：--staged ⇒ 索引 blob；--worktree ⇒ 工作树（人工复核）；
+// 否则（含 --head）⇒ HEAD blob。
+const picked = selectFace({
+  staged: args.includes('--staged'),
+  worktree: args.includes('--worktree'),
+  def: 'head',
+})
+if (picked.error) {
+  console.error(`[lucide-exports] 用法错:${picked.error}`)
+  process.exit(2)
+}
+const face = picked.face
 
 const SCAN_ROOTS = [
   'apps/web/app',
