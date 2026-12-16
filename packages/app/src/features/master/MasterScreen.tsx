@@ -78,6 +78,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     pulse,
     todaySchedule,
     todayScheduleLoading,
+    onRefreshTodayBoard,
+    todayBoardRefreshing,
     morningBrief,
     onDismissMorningBrief,
   } = props
@@ -128,6 +130,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
               pulse={pulse}
               todaySchedule={todaySchedule}
               todayScheduleLoading={todayScheduleLoading}
+              onRefreshTodayBoard={onRefreshTodayBoard}
+              todayBoardRefreshing={todayBoardRefreshing}
             />
           </View>
         ) : (

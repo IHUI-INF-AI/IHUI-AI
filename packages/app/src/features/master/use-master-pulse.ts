@@ -11,7 +11,7 @@
  *
  * 纪律：任一维取不到就落 null，绝不沿用上一轮数字冒充当前状态。
  */
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MasterPulseCounts } from '@ihui/shared'
 
 export interface MasterPulseSource {
@@ -21,10 +21,15 @@ export interface MasterPulseSource {
   loadPending: () => Promise<number>
 }
 
+export interface MasterPulseState extends MasterPulseCounts {
+  /** 立刻重读一轮（今日总账右上角刷新钮用；不等 30 秒轮询） */
+  refresh: () => void
+}
+
 const ACTIVE = new Set(['queued', 'running', 'paused', 'blocked'])
 const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
 
-export function useMasterPulse(source: MasterPulseSource, pollMs = 30_000): MasterPulseCounts {
+export function useMasterPulse(source: MasterPulseSource, pollMs = 30_000): MasterPulseState {
   const [counts, setCounts] = useState<MasterPulseCounts>({
     active: null,
     failed: null,
@@ -32,6 +37,7 @@ export function useMasterPulse(source: MasterPulseSource, pollMs = 30_000): Mast
   })
   const sourceRef = useRef(source)
   sourceRef.current = source
+  const tickRef = useRef<() => void>(() => {})
 
   useEffect(() => {
     let cancelled = false
@@ -57,6 +63,7 @@ export function useMasterPulse(source: MasterPulseSource, pollMs = 30_000): Mast
       if (!cancelled) setCounts(next)
     }
 
+    tickRef.current = () => void tick()
     void tick()
     const timer = setInterval(() => void tick(), pollMs)
     return () => {
@@ -65,7 +72,9 @@ export function useMasterPulse(source: MasterPulseSource, pollMs = 30_000): Mast
     }
   }, [pollMs])
 
-  return counts
+  const refresh = useCallback(() => tickRef.current(), [])
+
+  return useMemo(() => ({ ...counts, refresh }), [counts, refresh])
 }
 
 export default useMasterPulse

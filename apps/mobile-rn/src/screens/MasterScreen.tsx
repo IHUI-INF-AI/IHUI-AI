@@ -111,35 +111,49 @@ export function MasterScreen() {
   // 体检红灯数（2026-12-17）：与 Web「总管动态」同一个 critical 口径，给更多菜单画角标；
   // 取不到就置 null，绝不画 0 冒充健康。
   const [healthCriticalCount, setHealthCriticalCount] = useState<number | null>(null)
+  const fetchTodayBoard = useCallback(async () => {
+    const [scheduleResult, healthResult] = await Promise.allSettled([
+      fetchApi<{ items?: TodayScheduleLite[] }>(`${WEB_BASE_URL}/api/master/schedule`),
+      fetchApi<unknown>(`${WEB_BASE_URL}/api/agent-registry/runs/health?days=7`),
+    ])
+    let schedule: number | null = null
+    const items =
+      scheduleResult.status === 'fulfilled' && scheduleResult.value.success
+        ? scheduleResult.value.data?.items
+        : undefined
+    if (Array.isArray(items)) schedule = countTodaySchedules(items)
+    let critical: number | null = null
+    if (healthResult.status === 'fulfilled' && healthResult.value.success) {
+      const payload = parseMasterHealthPayload(healthResult.value.data)
+      critical = payload ? payload.counts.critical : null
+    }
+    return { schedule, critical }
+  }, [])
   useFocusEffect(
     useCallback(() => {
       let cancelled = false
       setTodayScheduleLoading(true)
-      void (async () => {
-        const [scheduleResult, healthResult] = await Promise.allSettled([
-          fetchApi<{ items?: TodayScheduleLite[] }>(`${WEB_BASE_URL}/api/master/schedule`),
-          fetchApi<unknown>(`${WEB_BASE_URL}/api/agent-registry/runs/health?days=7`),
-        ])
+      void fetchTodayBoard().then(({ schedule, critical }) => {
         if (cancelled) return
-        if (scheduleResult.status === 'fulfilled' && scheduleResult.value.success) {
-          const items = scheduleResult.value.data?.items
-          setTodaySchedule(Array.isArray(items) ? countTodaySchedules(items) : null)
-        } else {
-          setTodaySchedule(null)
-        }
-        if (healthResult.status === 'fulfilled' && healthResult.value.success) {
-          const payload = parseMasterHealthPayload(healthResult.value.data)
-          setHealthCriticalCount(payload ? payload.counts.critical : null)
-        } else {
-          setHealthCriticalCount(null)
-        }
+        setTodaySchedule(schedule)
+        setHealthCriticalCount(critical)
         setTodayScheduleLoading(false)
-      })()
+      })
       return () => {
         cancelled = true
       }
-    }, []),
+    }, [fetchTodayBoard]),
   )
+  // 今日总账右上角刷新（2026-12-17 对齐 Web）：不等 30 秒轮询，三态与今日定时一起重读。
+  const refreshTodayBoard = useCallback(() => {
+    setTodayScheduleLoading(true)
+    pulse.refresh()
+    void fetchTodayBoard().then(({ schedule, critical }) => {
+      setTodaySchedule(schedule)
+      setHealthCriticalCount(critical)
+      setTodayScheduleLoading(false)
+    })
+  }, [fetchTodayBoard, pulse.refresh])
 
   /**
    * 会话产物（2026-12-09）：输入框上方那条「产物 N」的计数来源。
@@ -253,6 +267,8 @@ export function MasterScreen() {
       artifactsCount={artifacts.items.length}
       todaySchedule={todaySchedule}
       todayScheduleLoading={todayScheduleLoading}
+      onRefreshTodayBoard={refreshTodayBoard}
+      todayBoardRefreshing={todayScheduleLoading}
       morningBrief={morningBrief.brief}
       onDismissMorningBrief={morningBrief.dismiss}
       onVoiceToggle={() => {

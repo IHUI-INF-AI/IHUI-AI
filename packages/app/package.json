@@ -57,6 +57,11 @@
       "import": "./src/features/master/use-master-pulse.ts",
       "default": "./src/features/master/use-master-pulse.ts"
     },
+    "./features/master/use-master-morning-brief": {
+      "types": "./src/features/master/use-master-morning-brief.ts",
+      "import": "./src/features/master/use-master-morning-brief.ts",
+      "default": "./src/features/master/use-master-morning-brief.ts"
+    },
     "./features/distribution-order-list/distribution-order-status": {
       "types": "./src/features/distribution-order-list/distribution-order-status.ts",
       "import": "./src/features/distribution-order-list/distribution-order-status.ts",

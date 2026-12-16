@@ -470,9 +470,9 @@ export default function SecurityCenterScreen() {
                     {t('settings.sessionExpiresAt')} {formatLocalDateTime(s.expiresAt, locale)}
                   </Text>
                 </View>
-                <Tappable onPress={() => onRevoke(s)}>
+                <Button variant="ghost" size="mini" onPress={() => onRevoke(s)}>
                   <Text style={styles.revoke}>{t('securityCenter.sessions.revoke')}</Text>
-                </Tappable>
+                </Button>
               </View>
             ))
           )}

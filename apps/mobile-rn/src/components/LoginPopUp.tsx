@@ -313,9 +313,9 @@ export function LoginPopUp({
               </Button>
             ) : null}
             {onWebAuthLogin ? (
-              <Tappable style={styles.methodLink} onPress={onWebAuthLogin}>
+              <Button variant="ghost" size="sm" style={styles.methodLink} onPress={onWebAuthLogin}>
                 <Text style={styles.methodLinkText}>{t('login.webAuthLogin')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
             {onPasswordLogin ? (
               <View style={styles.pwdBlock}>
@@ -351,9 +351,14 @@ export function LoginPopUp({
                     </Button>
                   </>
                 ) : (
-                  <Tappable style={styles.methodLink} onPress={() => setPwdOpen(true)}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    style={styles.methodLink}
+                    onPress={() => setPwdOpen(true)}
+                  >
                     <Text style={styles.methodLinkText}>{t('login.passwordLogin')}</Text>
-                  </Tappable>
+                  </Button>
                 )}
               </View>
             ) : null}

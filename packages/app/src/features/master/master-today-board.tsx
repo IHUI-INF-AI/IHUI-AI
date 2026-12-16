@@ -10,9 +10,10 @@
  * 判据与 Web 共用 `countTodaySchedules` 与 `MasterPulseCounts`。
  */
 import { StyleSheet, Text, View } from 'react-native'
-import { Activity, AlertTriangle, Clock, ShieldCheck } from 'lucide-react-native'
+import { Activity, AlertTriangle, Clock, RefreshCw, ShieldCheck } from 'lucide-react-native'
 import type { MasterPulseCounts } from '@ihui/shared'
 import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Tappable } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export interface MasterTodayBoardProps {
@@ -20,6 +21,9 @@ export interface MasterTodayBoardProps {
   pulse?: MasterPulseCounts
   todaySchedule?: number | null
   todayScheduleLoading?: boolean
+  /** 刷新今日总账（对齐 Web 右上角刷新钮）；不传就不显示刷新钮 */
+  onRefresh?: () => void
+  refreshing?: boolean
 }
 
 export function MasterTodayBoard({
@@ -27,6 +31,8 @@ export function MasterTodayBoard({
   pulse,
   todaySchedule = null,
   todayScheduleLoading = false,
+  onRefresh,
+  refreshing = false,
 }: MasterTodayBoardProps) {
   const tiles = [
     {
@@ -65,9 +71,24 @@ export function MasterTodayBoard({
   const styles = createStyles(tk)
   return (
     <View style={styles.board} accessibilityLabel="今日总账">
-      <View style={styles.head}>
-        <Text style={styles.title}>今日总账</Text>
-        <Text style={styles.hint}>现读运行账本、待确认与定时任务，取不到显示「—」</Text>
+      <View style={styles.headRow}>
+        <View style={styles.head}>
+          <Text style={styles.title}>今日总账</Text>
+          <Text style={styles.hint}>现读运行账本、待确认与定时任务，取不到显示「—」</Text>
+        </View>
+        {onRefresh ? (
+          <Tappable
+            style={styles.refreshBtn}
+            onPress={() => {
+              if (!refreshing) onRefresh()
+            }}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="刷新今日总账"
+          >
+            <RefreshCw size={ICON_SIZES.sm} color={tk.text.secondary} />
+          </Tappable>
+        ) : null}
       </View>
       <View style={styles.row}>
         {tiles.slice(0, 2).map((tile) => (
@@ -106,7 +127,17 @@ export function MasterTodayBoard({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     board: { gap: rnSpacing['2xs'] },
-    head: { gap: rnSpacing['2xs'] },
+    headRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: rnSpacing.xs,
+    },
+    head: { flex: 1, gap: rnSpacing['2xs'] },
+    refreshBtn: {
+      padding: rnSpacing['2xs'],
+      borderRadius: rnRadiusFor.control,
+    },
     title: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
