@@ -349,7 +349,7 @@ interface LlmCompleteResponse {
  * @param timeoutMs    超时毫秒(默认 15s,ai-service 可能慢)
  * @returns LLM 响应文本(trim 后)或 null
  */
-async function callAiService(
+export async function callAiService(
   systemPrompt: string,
   userMessage: string,
   timeoutMs = 15_000,
@@ -397,7 +397,7 @@ async function callAiService(
  *
  * @returns 解析后的对象或 null
  */
-function safeParseLlmJson<T>(text: string): T | null {
+export function safeParseLlmJson<T>(text: string): T | null {
   // 1. 提取 ```json ... ``` 或 ``` ... ``` 围栏内容
   const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/i)
   const candidate = fenceMatch ? fenceMatch[1]! : text
