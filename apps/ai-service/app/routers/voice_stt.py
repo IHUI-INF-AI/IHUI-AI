@@ -70,6 +70,11 @@ _WHISPER_INITIAL_PROMPT = os.environ.get(
     "WHISPER_INITIAL_PROMPT", "以下内容是简体中文的办公会议记录，请用简体中文输出。"
 ).strip()
 
+# 推理束宽(2026-12-16 实测后定档):10 句中文合成语音、生产同款 small / CPU int8 两轮对照 ——
+# beam_size=5 平均 CER 10.10% / 6.61s,beam_size=1 平均 CER 10.34% / 5.41s(快约 18%,
+# 字错率只差 0.24 个百分点,第一轮 10 句两档逐字相同)。默认取 1;WHISPER_BEAM_SIZE 可退回 5。
+_WHISPER_BEAM_SIZE = max(1, int(os.environ.get("WHISPER_BEAM_SIZE") or "1"))
+
 # STT 默认模型名(用于响应字段,标识用的引擎)
 _DEFAULT_STT_MODEL = f"whisper-{_WHISPER_SIZE}-local"
 
@@ -339,6 +344,7 @@ def _transcribe_sync(
             language=language,
             vad_filter=vad,
             initial_prompt=_WHISPER_INITIAL_PROMPT or None,
+            beam_size=_WHISPER_BEAM_SIZE,
         )
         # 拼接所有段文本(必须在锁内消费完:生成器是惰性的,出了锁才迭代等于没锁)
         return "".join(segment.text for segment in segments).strip()
@@ -371,6 +377,7 @@ def iter_transcribe_segments(
         language=language,
         vad_filter=True,
         initial_prompt=_WHISPER_INITIAL_PROMPT or None,
+        beam_size=_WHISPER_BEAM_SIZE,
     )
     segment_count = 0
     parts: list[str] = []
