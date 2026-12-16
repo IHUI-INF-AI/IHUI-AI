@@ -165,8 +165,8 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     header: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingTop: rnSpacing.md,
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacing.lg,
     },
     tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
@@ -177,7 +177,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     tagText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
-    body: { paddingTop: rnSpacingFor.pagePadTop, paddingHorizontal: rnSpacingFor.pagePadX },
+    body: { paddingHorizontal: rnSpacingFor.pagePadX },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
@@ -206,9 +206,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     enrolledText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.success.deepText },
     lessons: {
-      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
       marginTop: rnSpacing.lg,
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     sectionTitle: {
       marginBottom: rnSpacing.sm,

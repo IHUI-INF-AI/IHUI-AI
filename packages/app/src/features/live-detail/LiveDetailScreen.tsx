@@ -22,6 +22,7 @@ import {
   rnSpacing,
   rnType,
   rnRadiusFor,
+  rnSpacingFor,
 } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -269,7 +270,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     hidden: { display: 'none' },
-    titleSection: { paddingHorizontal: rnSpacing['sm-loose'], paddingTop: rnSpacing.xl },
+    titleSection: { paddingHorizontal: rnSpacingFor.pagePadX, paddingTop: rnSpacingFor.pagePadTop },
     pageTitle: {
       fontSize: rnType.display.size,
       lineHeight: rnType.display.lineHeight,
@@ -283,7 +284,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     btnDisabled: { opacity: 0.5 },
     header: {
-      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.sm,
     },
@@ -318,15 +319,15 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.surface.onBrand,
       paddingHorizontal: rnSpacing['sm-loose'],
     },
-    subscribeSection: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.md },
+    subscribeSection: { paddingHorizontal: rnSpacingFor.pagePadX, paddingVertical: rnSpacing.md },
     subscribedBox: {
       padding: rnSpacing.md,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.success.lighter,
     },
     subscribedText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
-    introSection: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
-    actionRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
+    introSection: { paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rnSpacing.sm },
+    actionRow: { paddingHorizontal: rnSpacingFor.pagePadX, paddingVertical: rnSpacing.sm },
     sectionTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -338,7 +339,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       lineHeight: rnType.body.lineHeight,
     },
-    chatSection: { flex: 1, paddingHorizontal: rnSpacing['sm-loose'], marginTop: rnSpacing.sm },
+    chatSection: { flex: 1, paddingHorizontal: rnSpacingFor.pagePadX, marginTop: rnSpacing.sm },
     chatStatusRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -385,7 +386,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.sm,
     },
     input: {

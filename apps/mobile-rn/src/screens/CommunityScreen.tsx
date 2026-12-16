@@ -32,7 +32,7 @@ import {
   type CommunityHomeLabels,
 } from '@ihui/rn-app'
 import { apiFailureToText } from '@ihui/shared/utils'
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { WEB_BASE_URL } from '../lib/config'
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
   shell: { flex: 1 },
   navBar: {
     height: 40,
-    paddingHorizontal: rnSpacing.md,
+    paddingHorizontal: rnSpacingFor.pagePadX,
     justifyContent: 'center',
     alignItems: 'flex-start',
   },
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: rnSpacing.md,
+    paddingHorizontal: rnSpacingFor.pagePadX,
     paddingBottom: rnSpacing.sm,
   },
   errorText: { flex: 1, fontSize: rnType.body.size, marginRight: rnSpacing.sm },

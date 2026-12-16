@@ -370,14 +370,14 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.bg,
   } as ViewStyle,
   headSwitch: {
-    marginHorizontal: rnSpacing['sm-loose'],
-    marginTop: rpx(16),
+    marginHorizontal: rnSpacingFor.pagePadX,
+    marginTop: rnSpacingFor.pagePadTop,
   } as ViewStyle,
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rpx(12),
-    paddingHorizontal: rnSpacing['sm-loose'],
+    paddingHorizontal: rnSpacingFor.pagePadX,
     paddingBottom: rpx(8),
   } as ViewStyle,
   searchField: {
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   listContent: {
     paddingHorizontal: rnSpacingFor.pagePadX,
-    paddingBottom: rpx(32),
+    paddingBottom: rnSpacingFor.pageBottom,
     flexGrow: 1,
   } as ViewStyle,
   card: {

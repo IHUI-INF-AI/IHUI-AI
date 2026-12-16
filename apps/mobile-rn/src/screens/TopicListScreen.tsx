@@ -32,6 +32,7 @@ import {
   type RnThemeTokens,
   rnType,
   rnSpacing,
+  rnSpacingFor,
   FONT_WEIGHTS,
   rnRadiusFor,
 } from '@ihui/design-tokens'
@@ -252,22 +253,21 @@ const createStyles = (tk: RnThemeTokens) =>
       backgroundColor: tk.surface.bg,
     },
     listContent: {
-      paddingBottom: rpx(40),
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     searchWrap: {
-      margin: rpx(24),
-      marginBottom: rpx(20),
+      marginBottom: rnSpacing['sm-loose'],
     },
     tabRow: {
       flexDirection: 'row',
       gap: rpx(16),
-      marginHorizontal: rnSpacing.md,
-      marginBottom: rpx(20),
+      marginBottom: rnSpacing['sm-loose'],
     },
     // 守门 131 改型:行槽位档(margin 数值逐字从 card 搬来,未改动任何数字),card 余档进内层。
     cardSlot: {
-      marginHorizontal: rnSpacing.md,
-      marginBottom: rpx(16),
+      marginBottom: rnSpacing.sm,
     },
     card: {
       ...cardSurface(tk),

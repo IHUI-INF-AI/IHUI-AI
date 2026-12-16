@@ -575,7 +575,7 @@ export function StudyPublishScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: tk.surface.bg },
-    tabSwitch: { marginHorizontal: rnSpacing['sm-loose'], marginVertical: rnSpacing.md },
+    tabSwitch: { marginHorizontal: rnSpacingFor.pagePadX, marginVertical: rnSpacing.md },
   })
 }
 

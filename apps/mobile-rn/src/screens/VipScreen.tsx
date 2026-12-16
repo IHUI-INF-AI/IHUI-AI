@@ -46,6 +46,7 @@ import {
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
+  rnSpacingFor,
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { useHostPorts } from '../host/use-host-ports'
@@ -933,7 +934,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   // 新客体验横幅(与 Web 端顶部 ¥19.9 横幅同口径)
   experienceBanner: {
-    marginHorizontal: rnSpacing.lg,
+    marginHorizontal: rnSpacingFor.pagePadX,
     marginTop: rpx(20),
   } as ViewStyle,
   experienceBannerFace: {
@@ -999,7 +1000,7 @@ const styles = StyleSheet.create({
   planCard: {
     ...cardSurface(tokens),
     marginTop: rpx(20),
-    marginHorizontal: rnSpacing.lg,
+    marginHorizontal: rnSpacingFor.pagePadX,
     padding: rpx(28),
   } as ViewStyle,
   // ── 价格卡片列表 ──
@@ -1119,7 +1120,7 @@ const styles = StyleSheet.create({
   // ── 等级升级机制装饰区 ──
   // 守门 131 改型:margin 留外层槽位,行盒/底色/圆角/padding 移入 face 档(数值原样搬迁)。
   levelBanner: {
-    marginHorizontal: rnSpacing.lg,
+    marginHorizontal: rnSpacingFor.pagePadX,
     marginTop: rpx(20),
   } as ViewStyle,
   levelBannerFace: {
@@ -1154,7 +1155,7 @@ const styles = StyleSheet.create({
   // ── 操盘手专属权益横幅 ──
   // 守门 131 改型:同上,margin 槽位在外,可视盒在 face。
   traderBanner: {
-    marginHorizontal: rnSpacing.lg,
+    marginHorizontal: rnSpacingFor.pagePadX,
     marginTop: rpx(20),
   } as ViewStyle,
   traderBannerFace: {

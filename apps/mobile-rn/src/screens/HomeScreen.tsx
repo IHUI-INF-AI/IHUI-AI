@@ -160,6 +160,7 @@ import {
   rnRadius,
   rnRadiusFor,
   rnSpacing,
+  rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
@@ -2278,7 +2279,7 @@ const shellStyles = {
   } as const,
   // 顶栏行取白档,与 App.tsx 给 Home 的状态栏带同色;主体底色由外层导航容器提供
   scroll: { flex: 1 } as const,
-  scrollContent: { paddingBottom: rpx(120) } as const,
+  scrollContent: { paddingBottom: rnSpacingFor.pageBottom } as const,
   aiModelWrap: {
     paddingHorizontal: HOME_PAGE_GUTTER_X_PX,
     paddingTop: rpx(8),

@@ -453,7 +453,7 @@ function createStyles(tk: AppThemeTokens) {
       ...ELEVATION_STEPS.md,
     } as ViewStyle,
     searchBar: {
-      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.sm,
       backgroundColor: tk.surface.card,
     } as ViewStyle,

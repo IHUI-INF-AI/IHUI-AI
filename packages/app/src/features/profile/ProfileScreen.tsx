@@ -362,7 +362,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       alignItems: 'center',
       gap: rnSpacing.sm,
       marginTop: rnSpacing.xs,
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.error.bg,

@@ -183,6 +183,11 @@ const DRIFT_PROP =
  *  以角色为基,放行;`paddingBottom: 0` 设计归零,放行。 */
 const NUM_PROP =
   /(?:^|[^\w$])(paddingTop|paddingBottom|paddingVertical|padding|paddingHorizontal|paddingLeft|paddingRight|paddingStart|paddingEnd)\s*:\s*(\d+(?:\.\d+)?|'[^']*'|"[^"]*"|\$\{[^}]*\})/
+/** R8(2026-12-16 第八轮):页面级容器的上下/左右留白仍用 rpx(…) 写死(如 ShareScreen rpx(32)、
+ *  RankingScreen rpx(32)、TopicListScreen rpx(40))同样脱离 pagePadTop/pageBottom/pagePadX 角色,
+ *  屏屏数值各写一套;局部控件(卡片内距/输入框)不在此列。 */
+const RPX_PROP =
+  /(?:^|[^\w$])(paddingTop|paddingBottom|paddingVertical|padding|paddingHorizontal|paddingLeft|paddingRight|paddingStart|paddingEnd)\s*:\s*rpx\(/
 /** R6(2026-12-16 第七轮):页面级容器/内联 contentContainerStyle 禁再写 `rnSpacingFor.pagePadX`
  *  水平内边距 —— PageFrame 骨架已统一给 gut 留白,再写一份就是 16+16=32dp 双重留白。 */
 const HORIZ_ROLE_PAD =
@@ -216,6 +221,11 @@ export function pageLevelNumericPaddingViolations(source) {
     const v = m[2]
     return v === '0' || v === "'0'" || v === '"0"' || v.startsWith('${')
   }).map((h) => h.line)
+}
+/** R8(2026-12-16 第八轮):页面级容器/内联 contentContainerStyle 的留白仍用 rpx(…) 写死的违规行号;
+ *  行内 `spacing-role-exempt:` 豁免。 */
+export function pageLevelRpxPaddingViolations(source) {
+  return scanPageLevelPadding(source, RPX_PROP).map((h) => h.line)
 }
 /** R6(2026-12-16 第七轮):页面级容器/内联 contentContainerStyle 写 `paddingHorizontal: rnSpacingFor.pagePadX`
  *  (与 PageFrame gut 叠成 32dp)的违规行号;行内 `spacing-role-exempt:` 豁免;`screenPad` 等局部名不在页面级名单内。 */
@@ -322,6 +332,10 @@ function runSelfTest() {
   const badMarghInline = '  <View style={{ marginHorizontal: rnSpacing.sm }} />\n'
   const exemptMargh = '  marginHorizontal: rnSpacing.sm, // spacing-role-exempt: 气泡局部对齐\n'
   const zeroMargh = '  card: { marginHorizontal: 0 },\n'
+  const badRpx = '  scrollContent: { paddingBottom: rpx(40) },\n'
+  const badRpxInline = '        contentContainerStyle={{ paddingHorizontal: rpx(32) }}\n'
+  const localRpx = '  card: { padding: rpx(24) },\n'
+  const exemptRpx = '  scrollContent: { paddingBottom: rpx(40) }, // spacing-role-exempt: 历史遗留\n'
   const cases = [
     ['body paddingTop 引档', pageLevelSpacingViolations(badTop).length === 1],
     ['跨行 paddingBottom 引档', pageLevelSpacingViolations(badBottom).length === 1],
@@ -354,6 +368,10 @@ function runSelfTest() {
     ['内联 marginHorizontal 引档判红', pageLevelHorizontalMarginViolations(badMarghInline).length === 1],
     ['行内豁免 marginHorizontal 放行', pageLevelHorizontalMarginViolations(exemptMargh).length === 0],
     ['marginHorizontal 0 放行', pageLevelHorizontalMarginViolations(zeroMargh).length === 0],
+    ['页面级容器 padding 写 rpx() 判红', pageLevelRpxPaddingViolations(badRpx).length === 1],
+    ['内联 contentContainerStyle 写 rpx() 判红', pageLevelRpxPaddingViolations(badRpxInline).length === 1],
+    ['局部容器 card 写 rpx() 不判', pageLevelRpxPaddingViolations(localRpx).length === 0],
+    ['行内豁免 rpx() 放行', pageLevelRpxPaddingViolations(exemptRpx).length === 0],
   ]
   const failed = cases.filter(([, ok]) => !ok).map(([name]) => name)
   console.log(`[self-test] ${failed.length === 0 ? 'PASS' : 'FAIL'} 页面级垂直+水平留白判据(${cases.length} 例)${failed.length ? ' 失败: ' + failed.join('、') : ''}`)
@@ -452,6 +470,7 @@ let r5Count = 0
 let r3Unread = 0
 let r6Count = 0
 let r7Count = 0
+let r8Count = 0
 const screenFiles = listScreenFiles()
 if (STAGED) ensureStaged(screenFiles)
 for (const rel of screenFiles) {
@@ -477,6 +496,16 @@ for (const rel of screenFiles) {
       errors.push(
         `R5 ${rel}:${line} 页面级留白写死数字(脱离唯一 token 角色):改 spacing.ts 一处时本屏不会跟着变 —— ` +
           '改为 rnSpacingFor.pagePadTop / pageBottom / pagePadX,或以其为基的派生表达式(设计归零写 0,遮挡预留行内加 `// spacing-role-exempt: <原因>`)',
+      )
+    }
+  }
+const rpxHits = pageLevelRpxPaddingViolations(src)
+  for (const line of rpxHits) {
+    r8Count++
+    if (r8Count <= R3_LIMIT) {
+      errors.push(
+        `R8 ${rel}:${line} 页面级容器留白仍用 rpx() 写死(屏屏各写一套,脱离唯一 token 角色):` +
+          '改为 rnSpacingFor.pagePadTop / pageBottom / pagePadX(局部控件不受此判)',
       )
     }
   }
@@ -509,6 +538,7 @@ if (r3Count > R3_LIMIT) errors.push(`R3 共 ${r3Count} 处违规(仅列前 ${R3_
 if (r5Count > R3_LIMIT) errors.push(`R5 共 ${r5Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r6Count > R3_LIMIT) errors.push(`R6 共 ${r6Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r7Count > R3_LIMIT) errors.push(`R7 共 ${r7Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+if (r8Count > R3_LIMIT) errors.push(`R8 共 ${r8Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r3Unread > 0) {
   // 铁律 3「没判≠判过」:读不到正文绝不能按 0 违规记绿(2026-12-16 实测 ENAMETOOLONG 盲绿就出在这)
   console.error(

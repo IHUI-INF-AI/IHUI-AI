@@ -15,7 +15,7 @@
  * 低于成本与运行时风险 —— route name 是字符串,漏改一处即崩。
  * 改用本头注 + 台账 note 消除误读,行为零变化。
  */
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   entryRow: {
     flexDirection: 'row',
     gap: rnSpacing.md,
-    paddingHorizontal: rnSpacing.xl,
+    paddingHorizontal: rnSpacingFor.pagePadX,
     paddingVertical: rnSpacing['sm-loose'],
   },
   // 外层裸 Pressable 的命中层:只承接行内等分这一条纯布局档,不画任何底色/描边。

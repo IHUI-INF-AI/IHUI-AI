@@ -9,7 +9,7 @@ import {
   rnType,
   rnControlHeight,
   rnRadiusFor,
-  rnSpacing,
+  rnSpacingFor,
 } from '@ihui/design-tokens'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -434,7 +434,7 @@ export function DistributionScreen() {
 
   return (
     <View style={shellStyles.root}>
-      <ScrollView style={shellStyles.scroll} contentContainerStyle={shellStyles.scrollContent}>
+      <ScrollView style={shellStyles.scroll}>
         {/* 分享二维码邀请按钮(对齐 Uniapp 分销页分享二维码入口)
             守门 131 改型:shareBtn 无边距定高自含 ⇒ 外层不设 style(父 wrap 默认拉伸,
             命中盒 = 原 Pressable 盒),可视盒 + pressed 淡出落内层数组形态。 */}
@@ -508,10 +508,9 @@ export function DistributionScreen() {
 const shellStyles = {
   root: { flex: 1 } as const,
   scroll: { flex: 1 } as const,
-  scrollContent: { paddingBottom: rpx(32) } as const,
   withdrawDetailContent: { gap: rpx(20), paddingVertical: rpx(16) } as const,
   withdrawDetailText: { fontSize: rnType.body.size, color: tokens.text.medium } as const,
-  shareBtnWrap: { paddingHorizontal: rnSpacing.lg, paddingBottom: rpx(8) } as const,
+  shareBtnWrap: { paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rpx(8) } as const,
   shareBtn: {
     height: rnControlHeight.touch,
     borderRadius: rnRadiusFor.control,

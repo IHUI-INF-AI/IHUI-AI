@@ -25,6 +25,7 @@ import {
   rnType,
   rnControlHeight,
   rnRadiusFor,
+  rnSpacingFor,
 } from '@ihui/design-tokens'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
 import { ChevronRight, Clock, Image as ImageIcon, Mic, Plus, Sparkle } from 'lucide-react-native'
@@ -193,7 +194,7 @@ function createStyles(tk: AppThemeTokens) {
     // 底部留白必须覆盖悬浮 TabBar(约 62)+ 呼吸区(32):只留 20 时最后一行卡片在
     // 滚到底后仍有半张压在 TabBar 下面,三端横向对比时会被读成"卡片被截断"。
     container: { paddingBottom: rnSpacing['6xl'] + rnSpacing['3xl'] }, // spacing-role-exempt: TabBar 遮挡预留 64+32=96,不是留白语义
-    header: { paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.lg },
+    header: { paddingHorizontal: rnSpacingFor.pagePadX, paddingTop: rnSpacingFor.pagePadTop },
     headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
     title: { fontSize: rnType.display.size, lineHeight: 32, fontWeight: FONT_WEIGHTS.bold },
     subtitle: {
@@ -230,7 +231,7 @@ function createStyles(tk: AppThemeTokens) {
     glyphBtn: {
       ...buttonAppearance(tk, 'ghost', 'compact'),
     },
-    section: { marginTop: rnSpacing['2xl'], paddingHorizontal: rnSpacing.lg },
+    section: { marginTop: rnSpacing['2xl'], paddingHorizontal: rnSpacingFor.pagePadX },
     sectionHead: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -253,7 +253,6 @@ function makeStyles() {
     container: { flex: 1, backgroundColor: tokens.surface.bg },
     form: {
       ...cardSurface(tokens),
-      margin: rnSpacing.md,
       // ScrollView 默认会抢走剩余空间;这里保持「按内容高度」占位,只在键盘挤压时收缩内部滚动
       flexGrow: 0,
       flexShrink: 1,

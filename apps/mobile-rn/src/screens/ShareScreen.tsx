@@ -45,7 +45,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useNavigation } from '@react-navigation/native'
 import * as ImagePicker from '@/platform/image-picker'
 import { deleteConversation, listConversations } from '@ihui/api-client'
-import { getRnTokens, type RnThemeTokens, rnSpacing } from '@ihui/design-tokens'
+import { getRnTokens, type RnThemeTokens, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { ShareScreen as SharedShareScreen } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
 import { AgentRuntimePanel } from '../components/AgentRuntimePanel'
@@ -432,14 +432,14 @@ function createStyles(tk: RnThemeTokens) {
       flex: 1,
     } as ViewStyle,
     scrollContent: {
-      padding: rpx(32),
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rpx(32),
-      paddingBottom: rpx(48),
     } as ViewStyle,
     section: {
       // 区域容器不铺底(L1 契约):section 里装的是 AgentRuntimePanel / VoiceInput 等有底面板,
       // 外框再刷 card 会变成「卡里套卡」;分区靠间距与标题,不靠色块。
-      padding: rpx(24),
       gap: rpx(16),
     } as ViewStyle,
     sectionTitle: {
@@ -507,7 +507,7 @@ function createStyles(tk: RnThemeTokens) {
       opacity: 0.6,
     } as ViewStyle,
     bottomBar: {
-      paddingHorizontal: rnSpacing.lg,
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rpx(24),
       backgroundColor: tk.surface.bg,
     } as ViewStyle,

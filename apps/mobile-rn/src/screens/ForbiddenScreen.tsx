@@ -10,7 +10,7 @@
  */
 
 import { ShieldAlert } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { StyleSheet, Text, View } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: rnSpacing.md,
-    paddingHorizontal: rnSpacing['3xl'],
+    paddingHorizontal: rnSpacingFor.pagePadX,
   },
   title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold },
   hint: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, textAlign: 'center' },
