@@ -357,13 +357,13 @@ export function ConversationImportScreen({
           <View style={styles.card}>
             <View style={styles.cardHead}>
               <Text style={styles.sectionTitle}>{t('conversationImport.previewTitle')}</Text>
-              <Tappable accessibilityRole="button" onPress={toggleAll}>
+              <Button variant="ghost" size="mini" onPress={toggleAll}>
                 <Text style={styles.linkText}>
                   {allSelected
                     ? t('conversationImport.deselectAll')
                     : t('conversationImport.selectAll')}
                 </Text>
-              </Tappable>
+              </Button>
             </View>
             <Text style={styles.hint}>
               {t('conversationImport.selected', { count: selected.size, total: rows.length })}

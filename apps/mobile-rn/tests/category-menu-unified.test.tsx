@@ -8,7 +8,12 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, fireEvent, waitFor } from '@testing-library/react'
 
-import { CategoryMenu, computePanelStyle } from '../../../packages/app/src/components/category/CategoryMenu'
+import {
+  CategoryMenu,
+  choosePanelWidth,
+  computePanelContentWidth,
+  computePanelStyle,
+} from '../../../packages/app/src/components/category/CategoryMenu'
 import { getTokens } from '../../../packages/app/src/theme/tokens'
 import type { CategoryItem } from '../../../packages/app/src/components/category/types'
 
@@ -127,17 +132,17 @@ describe('CategoryMenu 唯一呈现:收起触发 + 锚定面板', () => {
 describe('computePanelStyle 锚定落位', () => {
   const base = { screenWidth: 1640, screenHeight: 720, panelWidth: 240, panelMaxHeight: 320 }
 
-  it('上方空间充足:贴在触发器下沿', () => {
+  it('上方空间充足:贴在触发器下沿,间距取 rnSpacing.md', () => {
     const style = computePanelStyle({ ...base, anchor: { x: 16, y: 120, width: 120, height: 32 } })
-    expect(style.top).toBe(156)
+    expect(style.top).toBe(164)
     expect(style.bottom).toBeUndefined()
   })
 
-  it('下方不足则上翻:bottom 贴触发器上沿,面板底边距触发器 4px', () => {
+  it('下方不足则上翻:bottom 贴触发器上沿,面板底边距触发器 12px', () => {
     const style = computePanelStyle({ ...base, anchor: { x: 16, y: 634, width: 120, height: 32 } })
     // 旧算法 top = 634 - 320 - 4 = 310(且实测更离谱),新算法由 bottom 兜底
     expect(style.top).toBeUndefined()
-    expect(style.bottom).toBe(720 - 634 + 4)
+    expect(style.bottom).toBe(720 - 634 + 12)
   })
 
   it('矮屏上翻时高度按上方可用空间收缩,不越过状态栏', () => {
@@ -149,7 +154,7 @@ describe('computePanelStyle 锚定落位', () => {
       panelWidth: 240,
       panelMaxHeight: 320,
     })
-    expect(style.bottom).toBe(400 - 260 + 4)
+    expect(style.bottom).toBe(400 - 260 + 12)
     expect(style.maxHeight).toBe(Math.min(320, Math.max(120, 260 - 12)))
   })
 
@@ -157,6 +162,79 @@ describe('computePanelStyle 锚定落位', () => {
     const style = computePanelStyle({ ...base, anchor: null })
     expect(style.top).toBe(96)
     expect(style.left).toBe(16)
+  })
+
+  it('触发器在屏幕右半区:面板右缘对齐触发器右缘,不越出屏边内边距', () => {
+    const style = computePanelStyle({
+      anchor: { x: 254, y: 108, width: 72, height: 32 },
+      screenWidth: 360,
+      screenHeight: 720,
+      panelWidth: 186,
+      panelMaxHeight: 320,
+    })
+    expect(style.left).toBe(140)
+    expect((style.left as number) + 186).toBe(326)
+  })
+
+  it('触发器在屏幕左半区:面板左缘仍对齐触发器左缘', () => {
+    const style = computePanelStyle({
+      anchor: { x: 16, y: 120, width: 72, height: 32 },
+      screenWidth: 360,
+      screenHeight: 720,
+      panelWidth: 186,
+      panelMaxHeight: 320,
+    })
+    expect(style.left).toBe(16)
+  })
+})
+
+// 2026-12-17 真机取证(排行榜页头周榜下拉):固定 240dp 面板 + 横向 padding 被 0 覆盖,
+// 三个 chip 只占 168dp,面板右侧空 66dp 且选中 chip 贴左边框。判据锁在纯函数上:
+// 面板宽度按 chip 实测宽 + 间距 + 两侧 8dp 内边距 + 2px 描边贴合内容。
+describe('面板容器贴合内容与内边距', () => {
+  it('三个短分类单行排开宽度 = chip 总和 + 间距 + 两侧内边距 + 两侧描边', () => {
+    expect(computePanelContentWidth([52, 50, 50])).toBe(52 + 50 + 50 + 8 * 2 + 8 * 2 + 2)
+  })
+
+  it('少分类按实测内容贴合,不再固定 240 留右侧大片空白', () => {
+    expect(
+      choosePanelWidth({
+        itemCount: 3,
+        anchorWidth: 72,
+        measuredWidths: [52, 50, 50],
+        maxPanelWidth: 328,
+      }),
+    ).toBe(186)
+  })
+
+  it('单个极短分类不窄于触发器宽度', () => {
+    expect(
+      choosePanelWidth({
+        itemCount: 1,
+        anchorWidth: 88,
+        measuredWidths: [50],
+        maxPanelWidth: 328,
+      }),
+    ).toBe(88)
+  })
+
+  it('测量前回落 240 兜底;多分类(>8)直接放宽到屏宽内边距档', () => {
+    expect(
+      choosePanelWidth({
+        itemCount: 3,
+        anchorWidth: 72,
+        measuredWidths: null,
+        maxPanelWidth: 328,
+      }),
+    ).toBe(240)
+    expect(
+      choosePanelWidth({
+        itemCount: 12,
+        anchorWidth: 72,
+        measuredWidths: null,
+        maxPanelWidth: 328,
+      }),
+    ).toBe(328)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

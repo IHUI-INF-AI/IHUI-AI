@@ -288,14 +288,15 @@ export function DouyinWorkspaceScreen() {
                 {t('douyinWorkspace.comments')} {formatCompactCount(item.comment)}
               </Text>
               {item.shareUrl ? (
-                <Tappable
-                  accessibilityRole="link"
+                <Button
+                  variant="ghost"
+                  size="mini"
                   onPress={() => item.shareUrl && void openExternal(item.shareUrl)}
                 >
                   <Text style={[styles.link, { color: tk.brand.cta }]}>
                     {t('douyinWorkspace.openOriginal')}
                   </Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           ))

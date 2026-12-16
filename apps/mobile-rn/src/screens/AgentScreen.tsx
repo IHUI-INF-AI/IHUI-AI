@@ -883,7 +883,6 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
               selectedId={activeCategory}
               onSelect={handleCategorySelect}
               colorScheme={resolvedTheme}
-              contentPaddingHorizontal={0}
               testID="agent-track-bar"
             />
             <CategoryMenu
@@ -891,7 +890,6 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
               selectedId={activeMain}
               onSelect={handleMainSelect}
               colorScheme={resolvedTheme}
-              contentPaddingHorizontal={0}
               testID="agent-main-category-bar"
             />
           </View>

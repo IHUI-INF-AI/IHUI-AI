@@ -188,8 +188,9 @@ export function PluginMarketScreen() {
                 ) : null}
               </View>
               {p.url ? (
-                <Tappable
-                  accessibilityRole="link"
+                <Button
+                  variant="ghost"
+                  size="mini"
                   onPress={() => {
                     if (p.url) void openExternal(p.url)
                   }}
@@ -197,7 +198,7 @@ export function PluginMarketScreen() {
                   <Text style={[styles.link, { color: tk.brand.cta }]}>
                     {t('pluginMarket.openExternal')}
                   </Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           ))

@@ -3946,7 +3946,10 @@
     "paid": "付费",
     "searchPlaceholder": "搜索智能体",
     "title": "智能体市场",
-    "uses": "使用次数"
+    "uses": "使用次数",
+    "heroSubtitle": "发现并调用可复用的智能体能力",
+    "heroCountLabel": "个智能体",
+    "listTitle": "全部智能体"
   },
   "agentReviewList": {
     "author": "作者",
@@ -7531,7 +7534,8 @@
     "categoryEfficiency": "效率工具",
     "fetchFailed": "工具列表加载失败，请稍后重试",
     "refresh": "刷新",
-    "openFailed": "无法打开该链接"
+    "openFailed": "无法打开该链接",
+    "heroCountLabel": "个工具"
   },
   "pdfToolsPage": {
     "title": "PDF 工具",

@@ -1923,17 +1923,28 @@ export function AISidePanel() {
       setResizing(true)
       const startX = e.clientX
       const startWidth = store.width
-      // 2026-12-17 对标 Chrome（拖拽跟手）：高刷鼠标 pointermove 每秒可发上百次，
-      // 原来每次直接 setWidth → 整棵 AI 面板逐事件重渲染。改为只记最新坐标 + rAF 合帧，
-      // 每帧最多一次 setWidth；松手时补最后一次坐标，终点精确落位。
+      // 2026-12-17 对标 Chrome（拖拽期零 React 重渲染）：拖分隔条时 store.width 每帧变化
+      // 会让整块 4000 行 AI 面板(会话列表/消息流)与 GlobalShell 一起重渲染，高刷鼠标下
+      // 直接掉帧。拖拽期间只改根节点 style.width（浏览器原生 flex 重排，一次 setState 都没有），
+      // rAF 合帧保证每帧最多写一次；松手时一次 setWidth 落库（含持久化与主题变量）。
+      const root = panelRootRef.current
+      const clampWidth = (w: number) =>
+        Math.min(AI_PANEL_MAX_WIDTH, Math.max(AI_PANEL_MIN_WIDTH, Math.round(w)))
+      const applyDomWidth = (w: number) => {
+        if (!root) return
+        root.style.transition = 'none'
+        root.style.width = `${w}px`
+      }
       let lastX = startX
+      let lastW = clampWidth(startWidth)
       let frame: number | null = null
       const onMove = (ev: PointerEvent) => {
         lastX = ev.clientX
         if (frame === null) {
           frame = requestAnimationFrame(() => {
             frame = null
-            setWidth(startWidth + (lastX - startX))
+            lastW = clampWidth(startWidth + (lastX - startX))
+            applyDomWidth(lastW)
           })
         }
       }
@@ -1945,7 +1956,11 @@ export function AISidePanel() {
         if (ev.type === 'pointerup' && Number.isFinite(ev.clientX)) {
           lastX = ev.clientX
         }
-        setWidth(startWidth + (lastX - startX))
+        lastW = clampWidth(startWidth + (lastX - startX))
+        // 松手坐标可能与上一帧不同；先把最终宽度落到 DOM，再交回 store/React 收口
+        applyDomWidth(lastW)
+        if (root) root.style.transition = ''
+        setWidth(lastW)
         setResizing(false)
         window.removeEventListener('pointermove', onMove)
         window.removeEventListener('pointerup', onUp)

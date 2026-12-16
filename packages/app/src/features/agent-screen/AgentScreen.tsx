@@ -306,7 +306,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: 0,
       paddingBottom: rnSpacing['3xl'],
     },
-    /** 分类 chip 条:左右留白由组件 contentPaddingHorizontal 注入(与卡片同一档),这里只管纵向 */
+    /** 分类 chip 条:左右留白由 CategoryMenu 统一内边距 token 承担,这里只管纵向 */
     categoryBar: { paddingTop: rnSpacing.sm, paddingBottom: rnSpacing.xs },
     backBtn: { paddingHorizontal: rnSpacingFor.pagePadX, paddingTop: rnSpacing.md },
     title: {

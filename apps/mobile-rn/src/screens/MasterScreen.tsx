@@ -89,7 +89,7 @@ export function MasterScreen() {
   const persona = useMasterPersona(request)
   // 总管晨报(2026-12-17)：与 Web 的 MasterMorningBrief 同一条 `/api/agent-registry/runs`、
   // 同一份 shared 判据；当天播过水位写进 AsyncStorage，取不到不播也不记。
-  const morningBrief = useMasterMorningBrief({ request, storage })
+  const morningBrief = useMasterMorningBrief({ request, storage, enabled: isFocused })
   // 总管三态(2026-12-09):在跑/待确认/失败常驻，判据与 Web 同源。
   const pulse = useMasterPulse(
     {

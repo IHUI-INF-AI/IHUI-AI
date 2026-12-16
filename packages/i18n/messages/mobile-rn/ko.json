@@ -3946,7 +3946,10 @@
     "paid": "유료",
     "searchPlaceholder": "에이전트 검색",
     "title": "에이전트 마켓",
-    "uses": "사용 횟수"
+    "uses": "사용 횟수",
+    "heroSubtitle": "재사용 가능한 에이전트를 찾아 활용하세요",
+    "heroCountLabel": "개 에이전트",
+    "listTitle": "전체 에이전트"
   },
   "agentReviewList": {
     "author": "작성자",
@@ -7531,7 +7534,8 @@
     "categoryEfficiency": "효율 도구",
     "fetchFailed": "도구 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요",
     "refresh": "새로고침",
-    "openFailed": "이 링크를 열 수 없습니다"
+    "openFailed": "이 링크를 열 수 없습니다",
+    "heroCountLabel": "개 도구"
   },
   "pdfToolsPage": {
     "title": "PDF 도구",

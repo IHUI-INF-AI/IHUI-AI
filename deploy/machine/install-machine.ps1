@@ -246,6 +246,11 @@ function Convert-ManifestText {
         $t = [regex]::Replace($t, '(?i)c:\\users\\administrator\\', ($up + '\'))
         $t = [regex]::Replace($t, '(?i)c:\\users\\administrator(?![\\a-z0-9])', $up)
     }
+    # 触发器里的旧账户名（例如 <LogonTrigger><UserId>服务器\Administrator</UserId>）→ 当前账户
+    if ($env:USERDOMAIN -and $env:USERNAME) {
+        $acct = $env:USERDOMAIN + '\' + $env:USERNAME
+        $t = [regex]::Replace($t, '(?i)<UserId>\s*(?:[^<>\\]+\\)?Administrator\s*</UserId>', ('<UserId>' + $acct + '</UserId>'))
+    }
     return $t
 }
 if ($Register) {
