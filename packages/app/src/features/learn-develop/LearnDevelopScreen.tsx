@@ -235,6 +235,7 @@ function createStyles(tk: AppThemeTokens) {
     detailsButton: {
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.warning.amber,
+      // 豁免类别:身份色效果光(琥珀底 + 同色柔光,六变体无此档;非层级投影)
       elevation: 3,
       shadowColor: tk.warning.amberLight,
       shadowOffset: { width: 0, height: 0 },

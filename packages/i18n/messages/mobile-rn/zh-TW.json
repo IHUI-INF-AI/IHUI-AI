@@ -5130,7 +5130,6 @@
     "knowledgeBase": "知識庫",
     "settingsBilling": "賬單管理",
     "title": "Web 功能入口",
-    "hint": "目前能力已由 App 原生承載",
     "masterChat": "AI 總管",
     "sections": {
       "master": "AI 總管",
