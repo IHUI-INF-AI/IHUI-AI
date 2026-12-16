@@ -24,10 +24,11 @@ import { getTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styles'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 
 import { Button, Tappable, openExternal } from '@ihui/ui-native'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 /** 步骤名/状态与 packages/api-client/src/endpoints/edu-ai.ts VideoComposeStep* 逐字段同形(结构兼容,薄壳直传)。 */
 export type EduAiVideoStepName = 'script' | 'material' | 'compose' | 'subtitle'
 export type EduAiVideoStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -316,9 +317,14 @@ export function EduAiVideoComposeScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={styles.hero}>
-          <Text style={styles.heroSubtitle}>{t('eduAiPage.videoSubtitle')}</Text>
-        </View>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('eduAiPage.videoTitle')}
+          subtitle={t('eduAiPage.videoSubtitle')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="edu-ai-video-compose-hero"
+        />
 
         {/* 创建区 */}
         <View style={styles.card}>

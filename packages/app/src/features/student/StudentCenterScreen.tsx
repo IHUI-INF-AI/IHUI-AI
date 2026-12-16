@@ -30,6 +30,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Loading, Tappable } from '@ihui/ui-native'
 export type StudentReportFormat = 'pdf' | 'excel' | 'json'
@@ -164,10 +165,14 @@ export function StudentCenterScreen({
   return (
     <PageShell style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.hero}>
-          <Text style={styles.heroTitle}>{t('studentPage.title')}</Text>
-          <Text style={styles.heroSubtitle}>{t('studentPage.subtitle')}</Text>
-        </View>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('studentPage.title')}
+          subtitle={t('studentPage.subtitle')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="student-center-hero"
+        />
 
         <View style={styles.card}>
           <View style={styles.cardHead}>

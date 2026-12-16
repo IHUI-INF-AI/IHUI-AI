@@ -20,6 +20,7 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { EmptyState } from '../../components/ScreenStates'
 import { iconOfCompany } from './company-icons'
@@ -118,15 +119,17 @@ export function CompanyCapabilitiesScreen({
       }
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={styles.hero}>
-          <Text style={styles.heroTitle}>{t('company.title')}</Text>
-          <Text style={styles.heroMeta}>
-            {t('company.heroMeta')
-              .replace('{d}', String(COMPANY_PLAN_DEPARTMENTS.length))
-              .replace('{c}', String(COMPANY_PLAN_TOTAL_CAPABILITIES))
-              .replace('{p}', String(COMPANY_PLAN_REGISTERED_PAGES))}
-          </Text>
-        </View>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('company.title')}
+          subtitle={t('company.heroMeta')
+            .replace('{d}', String(COMPANY_PLAN_DEPARTMENTS.length))
+            .replace('{c}', String(COMPANY_PLAN_TOTAL_CAPABILITIES))
+            .replace('{p}', String(COMPANY_PLAN_REGISTERED_PAGES))}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="company-capabilities-hero"
+        />
 
         <Input
           placeholder={t('company.searchPlaceholder')}

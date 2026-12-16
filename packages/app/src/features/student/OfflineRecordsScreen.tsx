@@ -20,6 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -140,10 +141,14 @@ export function OfflineRecordsScreen({
   return (
     <PageShell style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={styles.hero}>
-          <Text style={styles.heroTitle}>{t('offlineRecordsPage.title')}</Text>
-          <Text style={styles.heroSubtitle}>{t('offlineRecordsPage.subtitle')}</Text>
-        </View>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('offlineRecordsPage.title')}
+          subtitle={t('offlineRecordsPage.subtitle')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="offline-records-hero"
+        />
 
         {formOpen && form ? (
           <View style={styles.card}>

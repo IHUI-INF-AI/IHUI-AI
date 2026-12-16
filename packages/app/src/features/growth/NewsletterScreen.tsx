@@ -15,7 +15,15 @@ import {
 } from '@ihui/design-tokens'
 import { ArrowRight, CheckCircle2, Mail, ShieldCheck } from 'lucide-react-native'
 
-import { badgeBox, cardSurface, Checkbox, Input, Tappable, badgeTextStyle, Button } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  Checkbox,
+  Input,
+  Tappable,
+  badgeTextStyle,
+  Button,
+} from '@ihui/ui-native'
 
 import {
   NEWSLETTER_INTERESTS,
@@ -26,6 +34,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { readList } from './read-list'
 
 export { NEWSLETTER_INTERESTS, NEWSLETTER_RECOMMENDED } from '@ihui/shared/data/growth'
@@ -111,14 +120,15 @@ export function NewsletterScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={styles.hero}>
-          <View style={styles.badge}>
-            <Mail size={ICON_SIZES.xs} color={tk.text.secondary} />
-            <Text style={styles.badgeText}>{t('newsletter.hero.badge')}</Text>
-          </View>
-          <Text style={styles.h1}>{t('newsletter.hero.title')}</Text>
-          <Text style={styles.subtitle}>{t('newsletter.hero.subtitle')}</Text>
-        </View>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('newsletter.hero.title')}
+          subtitle={t('newsletter.hero.subtitle')}
+          icon={<Mail size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="newsletter-hero"
+        />
 
         {status === 'success' ? (
           <View style={styles.successCard}>

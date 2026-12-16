@@ -17,6 +17,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { Tappable } from '@ihui/ui-native'
 import { createCompareStyles } from './compare-styles'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
@@ -77,6 +78,7 @@ export function CompareScreen({ t, colorScheme, onBack, competitor }: CompareScr
             styles={styles}
             tk={tk}
             t={t}
+            colorScheme={colorScheme}
             onPickOther={() => setActiveId(null)}
           />
         ) : (
@@ -92,12 +94,14 @@ function CompareDetail({
   styles,
   tk,
   t,
+  colorScheme,
   onPickOther,
 }: {
   config: CompetitorConfig
   styles: ReturnType<typeof createCompareStyles>
   tk: AppThemeTokens
   t: TFunction
+  colorScheme?: 'light' | 'dark'
   onPickOther: () => void
 }) {
   const yesCount = countIhuiCovered(config.rows)
@@ -113,32 +117,33 @@ function CompareDetail({
 
   return (
     <>
-      <View style={styles.hero}>
-        <View style={styles.badge}>
-          <Sparkles size={ICON_SIZES.xs} color={tk.brandAccent.deep} />
-          <Text style={styles.badgeText}>{t('comparePage.deepCompare')}</Text>
-        </View>
-        <Text style={styles.title}>IHUI AI vs {config.name}</Text>
-        <Text style={styles.tagline}>{config.tagline}</Text>
-        <View style={styles.statRow}>
-          <Text style={styles.statText}>
-            <Text style={styles.statStrong}>IHUI AI：</Text>
-            {t('comparePage.covered', { count: yesCount, total: config.rows.length })}
-          </Text>
-          <Text style={styles.statText}>
-            <Text style={styles.statStrong}>{config.name}：</Text>
-            {competitorLimitedCount > 0
-              ? t('comparePage.competitorStatLimited', {
-                  count: competitorYesCount,
-                  total: config.rows.length,
-                  limited: competitorLimitedCount,
-                })
-              : t('comparePage.competitorStat', {
-                  count: competitorYesCount,
-                  total: config.rows.length,
-                })}
-          </Text>
-        </View>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow={t('comparePage.deepCompare')}
+        title={`IHUI AI vs ${config.name}`}
+        subtitle={config.tagline}
+        icon={<Sparkles size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="compare-hero"
+      />
+      <View style={styles.statRow}>
+        <Text style={styles.statText}>
+          <Text style={styles.statStrong}>IHUI AI：</Text>
+          {t('comparePage.covered', { count: yesCount, total: config.rows.length })}
+        </Text>
+        <Text style={styles.statText}>
+          <Text style={styles.statStrong}>{config.name}：</Text>
+          {competitorLimitedCount > 0
+            ? t('comparePage.competitorStatLimited', {
+                count: competitorYesCount,
+                total: config.rows.length,
+                limited: competitorLimitedCount,
+              })
+            : t('comparePage.competitorStat', {
+                count: competitorYesCount,
+                total: config.rows.length,
+              })}
+        </Text>
       </View>
 
       {config.rows.map((row) => (

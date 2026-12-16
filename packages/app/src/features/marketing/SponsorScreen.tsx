@@ -17,9 +17,10 @@ import { Button } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { iconOfMarketing } from './marketing-icons'
 import { createMarketingStyles } from './marketing-styles'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 export interface SponsorScreenProps {
   t: TFunction
@@ -49,23 +50,24 @@ export function SponsorScreen({ t, colorScheme, onBack, onOpenUrl }: SponsorScre
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.hero}>
-          <View style={styles.badge}>
-            <Heart size={ICON_SIZES.xs} color={tk.text.secondary} />
-            <Text style={styles.badgeText}>{t('sponsor.heroBadge')}</Text>
-          </View>
-          <Text style={styles.h1}>{t('sponsor.heroTitle')}</Text>
-          <Text style={styles.subtitle}>{t('sponsor.heroSubtitle')}</Text>
-          <Button
-            variant="default"
-            size="md"
-            accessibilityRole="button"
-            style={styles.cta}
-            onPress={() => onOpenUrl(MARKETING_KOFI_URL)}
-          >
-            <Text style={styles.ctaText}>{t('sponsor.heroButton')}</Text>
-          </Button>
-        </View>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('sponsor.heroTitle')}
+          subtitle={t('sponsor.heroSubtitle')}
+          icon={<Heart size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="sponsor-hero"
+        />
+        <Button
+          variant="default"
+          size="md"
+          accessibilityRole="button"
+          style={styles.cta}
+          onPress={() => onOpenUrl(MARKETING_KOFI_URL)}
+        >
+          <Text style={styles.ctaText}>{t('sponsor.heroButton')}</Text>
+        </Button>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('sponsor.whyTitle')}</Text>
