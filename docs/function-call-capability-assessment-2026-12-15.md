@@ -279,10 +279,25 @@ thinkingmachines/ / poolside/ / openai-fast）全被判成"不是池模型"，�
 `if (req.tools !== undefined) body.tools = req.tools` → `openrouterSerialized`
 用 `...body` 展开）。
 
-所以两种可能，**当前没有条件区分**：① openrouter 侧对该模型族的 `tools` 静默忽略；
-② 我们这条渠道把 tools 发出去但响应解析丢了。区分它需要拿到 openrouter 原始响应
-（同一个 key 直连 `openrouter.ai/api/v1` 对拍），而 key 在号池里加密存着。
-**这条按"现象已确证、归因待定"记录，不作为已确认缺陷结案。**
+所以两种可能：① openrouter 侧对该模型族的 `tools` 静默忽略；
+② 我们这条渠道把 tools 发出去但响应解析丢了。
+
+**2026-12-16 归因已坐实：是 ①（上游忽略），不是我们网关丢包。** 证据是本机 8802 网关
+对同样的 `tools + tool_choice=required` 请求返回的响应体 `model` 字段（上游原样回显）：
+
+| 请求模型 | 响应 `model`（上游回显） | 结果 |
+| --- | --- | --- |
+| `openrouter/mistralai/mistral-large-2512` | `@cf/mistralai/mistral-small-3.1-24b-instruct` | 200，无 `tool_calls` |
+| `openrouter/gpt-oss-20b` | `@cf/openai/gpt-oss-20b` | 200，无 `tool_calls`（12s） |
+| `openrouter/nemotron-3-ultra-550b-a55b` | `nvidia/nemotron-3-ultra-550b-a55b` | 200，无 `tool_calls`（7s） |
+| `openrouter/moonshotai/kimi-k3` | — | 400 Bad Request |
+
+即 OpenRouter 免费层把请求转给了 **Cloudflare Workers AI（`@cf/*`）与 NVIDIA NIM 免费
+端点**，这些上游不接受 OpenAI 形态的 `tools`（`tool_choice=required` 被静默忽略）。
+10.4 上半节已逐层核对我们的 `tools` 透传是完整的。**结论：openrouter 渠道仅对"要工具
+调用"的请求不可用，属上游免费端点能力限制，记为「已定位的上游限制」，不是我方缺陷。**
+（配置面旁证：`ai_model_config` 中 `provider_code=openrouter`、`base_url=https://openrouter.ai/api/v1`；
+`ai_relay_key_pool` 有一行 `provider_code=openrouter`、`health_status=degraded`、`last_error_message='fetch failed'`。）
 
 ### 10.5 真实读数什么时候能出来
 
@@ -514,3 +529,83 @@ JSON 里 `aborted_due_to_supply=True`，003 的 `reasons` 带完整因果说明�
 不分开，任何一份供给不稳的读数都会被误读成产品质量问题。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
+
+## 十三、产品分第一次真的跑起来了：默认模型可用工具 + 两个把读数做假的产品缺陷（2026-12-16 上午）
+
+第十二节结束时（02:3x）「产品分不可测」的前提是：运营池里没有既通又支持工具调用的模型。
+到 08:1x 这个前提变了 —— 并行会话把默认模型切到了 `nvidia/nemotron-3-ultra-550b-a55b`，
+而它经本机 8802 网关实测**能真的调工具**。这一轮因此第一次拿到了 `--via-agent`（产品分）
+的批量读数，并在批量里立刻踩出两个会把读数做成假数的产品缺陷。
+
+### 13.1 转折：默认模型实测可用工具（产品分前提成立）
+
+`apps/ai-service/.env`（2026-12-16 01:27 由并行会话更新）：
+
+- `DEFAULT_CHAT_MODEL_POOL=nvidia/nemotron-3-ultra-550b-a55b=3,nvidia/nemotron-3-nano-omni-30b-a3b-reasoning=1`
+- `AGENT_MODEL_ROUTES`：`tool_heavy` / `deep_reasoning` / `general` → `nvidia/nemotron-3-ultra-550b-a55b`，`fast` → `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`
+- `MASTER_CHAT_MODEL=nvidia/nemotron-3-ultra-550b-a55b`
+
+真机探针（不传 model，走服务端默认）：
+
+```
+POST http://127.0.0.1:8803/api/agents/execute
+{"goal":"列出当前工作区根目录下的前 5 个文件名","tools":["list_files"],"max_iterations":3}
+→ 200，114s，2 轮，iter1 list_files completed，返回 C:\IHUI-AI 真实前 5 条目
+```
+
+（回执存 `.tmp/agent_default_model_probe.json`。）结论：**「产品分不可测」的前提不成立了。**
+
+### 13.2 批量第 2 条就撞出产品缺陷：token 预算硬停被当成能力失败
+
+`--via-agent` 3 条试跑（默认模型，无 `--model`）结果 **1/3**：
+
+| 用例 | 结果 | 耗时 | 判词 |
+| --- | --- | --- | --- |
+| fc-golden-001 | PASS | 63.1s | called=`['read_file']` |
+| fc-golden-002 | FAIL | 392.2s | `已达硬停止阈值(105.6% ≥ 100%)` |
+| fc-golden-003 | FAIL | 0.8s | `已达硬停止阈值(105.6% ≥ 100%);未调用任何工具` |
+
+根因（读 Redis 对出来的）：`hub:budget:hourly:2026-12-16-00` 的 tokens = 211,148，而
+`llm_budget_governor.BudgetConfig` 的默认小时上限是 200,000 → 211148/200000 = 105.6% 正好。
+**预算硬停不是在限制消费，而是把余下每条用例在 0.8 秒内拒掉、并被记成「未调用任何工具」的能力失败**
+—— 不修它，38 条批量会整批变成假读数。
+
+为什么 `.env` 里配了也管不住：`BudgetConfig` 在模块 import 期用 `os.environ` 直读
+`LLM_BUDGET_DAILY_TOKEN_LIMIT` / `LLM_BUDGET_HOURLY_TOKEN_LIMIT` / `LLM_BUDGET_DAILY_COST_LIMIT_USD`，
+而 `app/core/config.py` 的 `_sync_env_file_to_os()` 有一份**键白名单**（`*_API_KEY`、`DB_SYNC_`、
+`COOKIE_REFRESH_`、`KEEPALIVE_` 等），**不含 `LLM_BUDGET_`** ⇒ `.env` 里写了也静默不生效
+（本文件反复记录过的同一型「静默失效」第 8 例；前 7 例：DB_SYNC / COOKIE_REFRESH / CHECKIN / KEEPALIVE…）。
+
+修复（提交 `50b0558dd`，双远端已同步）：
+
+- `apps/ai-service/app/core/config.py`：白名单前缀元组加 `"LLM_BUDGET_"`
+- `apps/ai-service/.env`（被 gitignore，已备份 `.tmp/ai-service.env.bak-20261216`）：
+  `LLM_BUDGET_DAILY_TOKEN_LIMIT=20000000`、`LLM_BUDGET_HOURLY_TOKEN_LIMIT=5000000`
+  （评测服口径，与既有交付记录一致；生产默认 200 万/日、20 万/时不动）
+- `apps/ai-service/tests/test_config.py`：新增 `test_sync_env_llm_budget_limits_to_os`
+  （显式把 `ENV_FILE` 指到临时文件，不依赖真 `.env` 里恰好有没有这两行）
+- 重启 8803 后本地实测 `BudgetConfig(daily_token_limit=20000000, hourly_token_limit=5000000)` 已生效
+
+诚实注：`tests/test_config.py` 全文件 50 条里 **49 passed / 1 failed**，唯一失败是存量
+`test_default_litellm_model`（期望 `gemini/gemini-3.8-flash`，实际已是并行会话改的
+`workbuddy/deepseek-v4-flash`），与本轮无关，未动。
+
+### 13.3 顺手修掉：auto 路由带 tools 时误杀 38/61 个现代模型
+
+`llm_gateway._resolve_auto_model()` 在 `has_tools=True` 时用 `_supports_tool_calling()` 的关键词表
+（glm-4 / claude-3 / llama-3.1 …）筛候选。2026-12-16 对当前网关 61 个模型实测：
+**kept=23 / dropped_by_keyword=38 / dropped_by_cap=0**。被误杀的包括 `claude-opus-5-5`、
+`glm-5.4`、`spark-x2.6`、`grok-4.7`、`doubao-seed-*`、`minimax-m4`、`step-5`、`nemotron` 等
+（只因为名字里不含旧代关键词）。
+
+后果（真跑探针）：`_resolve_auto_model(has_tools=True)` 修前落到 `@cf/zai-org/glm-4.7-flash`
+—— Cloudflare Workers AI 免费端点，正是 10.4 已实证**静默忽略 tools**的那一类；并且复杂任务
+升级到 `premium_top` 后又被这张表丢掉，只能落进「放宽 function calling」退路。
+
+修复（提交 `acd1212a1`，双远端已同步）：新增 `_model_declares_tools(model_id, meta)` 作为唯一判据
+—— 优先读 `default_models.json` 条目自带的 `caps.supports_tools`（auto 候选池本来就是从这份
+JSON 组装的，同一份数据，不再另立第二张表），条目缺 caps 字段才回退旧关键词；`provider_caps`
+二次确认保留。回归锁 `tests/test_auto_route_tool_capability.py` 5 条（含「caps=true 的 grok-4.7
+不再被误杀」「caps=false 的图像/视频档必须被拦」「缺元数据回退关键词」「带 tools 时首选保留」
+「不带 tools 不变」），连同 `test_auto_route_silent_failure.py`、`test_model_router_wiring.py`
+共 23 passed。修后探针：`has_tools=True → agnes/agnes-3.0-flash`（与 `has_tools=False` 一致）。
