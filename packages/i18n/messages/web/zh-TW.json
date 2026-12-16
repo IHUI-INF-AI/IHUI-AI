@@ -13585,6 +13585,11 @@
         "label": "經營帳本",
         "description": "看近 7 天的產出與成本：派了多少活、成功率、消耗的積分與 Token、每個員工誰在產出",
         "keywords": ["帳本", "成本", "積分", "產出", "花費", "ledger", "token", "master"]
+      },
+      "masterExpand": {
+        "label": "擴編團隊",
+        "description": "按現成業務班組補齊缺的崗位：內容創作、電商帶貨、市場調研、軟體交付、老闆辦公室，一鍵建成可派活的數位員工",
+        "keywords": ["擴編", "招聘", "崗位", "班組", "套件", "團隊", "員工", "expand", "hire", "master"]
       }
     },
     "keyboardHint": "↑↓ 選擇 · Enter 執行",
