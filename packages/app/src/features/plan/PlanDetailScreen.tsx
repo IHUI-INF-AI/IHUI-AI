@@ -141,26 +141,28 @@ export function PlanDetailScreen({
       <Text numberOfLines={1}>{headerTitle}</Text>
       {plan ? (
         <>
-          <Tappable
+          <Button
+            variant="ghost"
+            size="mini"
             style={styles.headerBtn}
-            accessibilityRole="button"
             accessibilityLabel={t('planPage.edit')}
             onPress={() => setEditing(true)}
           >
             <Text style={[styles.headerBtnText, { color: tk.text.secondary }]}>
               {t('planPage.edit')}
             </Text>
-          </Tappable>
-          <Tappable
+          </Button>
+          <Button
+            variant="ghost"
+            size="mini"
             style={styles.headerBtn}
-            accessibilityRole="button"
             accessibilityLabel={t('planPage.delete')}
             onPress={() => setConfirmOpen(true)}
           >
             <Text style={[styles.headerBtnText, { color: tk.error.onBg }]}>
               {t('planPage.delete')}
             </Text>
-          </Tappable>
+          </Button>
         </>
       ) : null}
     </PageShell.Header>
@@ -397,15 +399,16 @@ export function PlanDetailScreen({
               <Text style={styles.noticeText}>
                 {t('planPage.viewingHistory', { version: selectedVersion ?? 0 })}
               </Text>
-              <Tappable
+              <Button
+                variant="ghost"
+                size="mini"
                 style={styles.headerBtn}
-                accessibilityRole="button"
                 onPress={() => onSelectVersion(null)}
               >
                 <Text style={[styles.headerBtnText, { color: AMBER_TEXT }]}>
                   {t('planPage.backToLatest')}
                 </Text>
-              </Tappable>
+              </Button>
             </View>
           ) : null}
 

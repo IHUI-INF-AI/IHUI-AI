@@ -24,7 +24,7 @@ import { stripInlineMarkdown } from '@ihui/shared/utils/strip-inline-markdown'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ChatScreenMessage, TFunction } from '../../types'
 
-import { AppImage, AppModal, Tappable } from '@ihui/ui-native'
+import { AppImage, AppModal, Button, Tappable } from '@ihui/ui-native'
 /**
  * 块 2:AI 聊天消息列表 —— 跨端共享(纯展示,零平台 API)
  *
@@ -186,17 +186,18 @@ export function ChatMessageBubble({
         style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAi]}
       >
         {reasoning ? (
-          <Tappable
+          <Button
+            variant="ghost"
+            size="mini"
             onPress={() => setReasoningOpen((v) => !v)}
             style={styles.reasoningToggle}
-            accessibilityRole="button"
           >
             <Text style={styles.reasoningToggleText}>
               {reasoningOpen
                 ? t('ai.chatMessageItem.collapse')
                 : t('ai.chatMessageItem.thinkingProcess')}
             </Text>
-          </Tappable>
+          </Button>
         ) : null}
         {reasoning && reasoningOpen ? <Text style={styles.reasoningBody}>{reasoning}</Text> : null}
 
@@ -208,18 +209,19 @@ export function ChatMessageBubble({
                 <View style={styles.codeHead}>
                   <Text style={styles.codeLang}>{seg.lang || 'code'}</Text>
                   {onCopyText ? (
-                    <Tappable onPress={() => onCopyText(seg.value)} accessibilityRole="button">
+                    <Button variant="ghost" size="mini" onPress={() => onCopyText(seg.value)}>
                       <Text style={styles.codeAction}>{t('ai.chatMessageItem.copy')}</Text>
-                    </Tappable>
+                    </Button>
                   ) : null}
-                  <Tappable
-                    accessibilityRole="button"
+                  <Button
+                    variant="ghost"
+                    size="mini"
                     onPress={() => setOpenCode((prev) => ({ ...prev, [i]: !expanded }))}
                   >
                     <Text style={styles.codeAction}>
                       {expanded ? t('ai.chatMessageItem.collapse') : t('ai.tishi.view')}
                     </Text>
-                  </Tappable>
+                  </Button>
                 </View>
                 {expanded ? <Text style={styles.codeBody}>{seg.value}</Text> : null}
               </View>
