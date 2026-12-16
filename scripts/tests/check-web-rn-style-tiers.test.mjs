@@ -82,7 +82,7 @@ test('④ 取材面纪律:面旗走统一层,且本门不得自派 git 取 blob 
   const body = readFileSync(resolve(ROOT, 'scripts/check-web-rn-style-tiers.mjs'), 'utf8')
   assert.match(body, /from '\.\/lib\/face-reader\.mjs'/, '必须经统一取材层')
   assert.match(body, /selectFace\(/, '面旗解析不得自己拼(两面旗互斥由 face-reader 判)')
-  assert.match(body, /catBatch\(/, '正文必须批量取,清单与内容同面同轮')
+  assert.match(body, /(?:catBatch|fetchTextsFace)\(/, '正文必须经统一取材层批量取,清单与内容同面同轮')
   // 反向锁:本门脚本体里一旦出现 execFileSync('git', ['show' / 'cat-file' …,就是又长出第二份取材实现
   assert.ok(
     !/execFileSync\(\s*'git'/.test(body),

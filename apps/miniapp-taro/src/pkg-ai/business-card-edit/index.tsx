@@ -138,7 +138,7 @@ export default function BusinessCardEditPage() {
   return (
     <ThemeRoot>
       <View className="min-h-screen bg-background">
-        <View className="flex items-center gap-3 px-lg py-md">
+        <View className="flex items-center gap-md px-lg py-md">
           <BackChevron onTap={() => Taro.navigateBack()} label={t('common.back')} />
           <Text className="text-title font-semibold text-foreground">
             {editId ? t('businessCard.editTitle') : t('businessCard.createTitle')}

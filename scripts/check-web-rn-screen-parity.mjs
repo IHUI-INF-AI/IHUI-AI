@@ -299,12 +299,11 @@ function evaluatePrefixContradictions({
   const items = []
   const overlaps = []
   const undetermined = []
-  if (prefixRows.length === 0)
-    undetermined.push(
-      mapUnreadable
-        ? '登记表取不到 ⇒ 段级互斥维零候选(未判定,不记绿)'
-        : '登记表没有段级豁免行 ⇒ 本维零候选(不是"验过",是没东西可验)',
-    )
+  // 零段级行本身不是“取不到输入”：登记表可读时，全量段级豁免已清零就是可核实的空集
+  // （每一页都靠逐条行认领），没有段级行可互斥 ⇒ 本维确定 0，不再拖成整门未判定。
+  // 只有登记表取不到（mapUnreadable）才保留未判定。
+  if (prefixRows.length === 0 && mapUnreadable)
+    undetermined.push('登记表取不到 ⇒ 段级互斥维零候选(未判定,不记绿)')
   if (portalCarried === null)
     undetermined.push(`门户表取不到 ⇒ 本维一枚也判不出(未判定,不记绿,§0.3)`)
   for (const p of prefixRows) {
@@ -389,10 +388,10 @@ function expiryOf(row) {
 function evaluateMissingExpiry(prefixRows, today = new Date().toISOString().slice(0, 10)) {
   const items = []
   const undetermined = []
+  // 段级豁免已全部清零（逐条行接管）：没有段级行可扫即确定为 0，而不是“枚举不到”的未判定；
+  // 日期量具坏仍按未判定处理，不把量具失效折成绿。
   if (!ISO_DATE_RE.test(String(today)))
     undetermined.push(`today 形态不是 YYYY-MM-DD(${String(today)}) ⇒ 到期维判不了,不记绿`)
-  if (prefixRows.length === 0)
-    undetermined.push('没有段级豁免行可扫 ⇒ 本维零候选(枚举到 0 不记绿,§0.3)')
   if (undetermined.length > 0) return { items, undetermined }
   for (const p of prefixRows) {
     const e = expiryOf(p)

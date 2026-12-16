@@ -180,7 +180,7 @@ test('X4b 维一出口锁:把那条逐条 portal 行摘掉 ⇒ 同输入立刻�
   assert.equal(withoutRow.items[0].route, 'admin/ticket')
 })
 
-test('X5 维一:零候选不记绿(表取不到 / 表里没有段级行,两型分别点名)', () => {
+test('X5 维一:表取不到仍不记绿；表可读且零段级行则是已核实的空集(确定 0)', () => {
   const base = {
     webRoutes: ADMIN_SCOPE,
     prefixRows: [],
@@ -191,10 +191,9 @@ test('X5 维一:零候选不记绿(表取不到 / 表里没有段级行,两型�
     RULER.evaluatePrefixContradictions({ ...base, mapUnreadable: true }).undetermined.join('|'),
     /登记表取不到/,
   )
-  assert.match(
-    RULER.evaluatePrefixContradictions({ ...base, mapUnreadable: false }).undetermined.join('|'),
-    /没有段级豁免行/,
-  )
+  const empty = RULER.evaluatePrefixContradictions({ ...base, mapUnreadable: false })
+  assert.deepEqual(empty.items, [])
+  assert.deepEqual(empty.undetermined, [])
 })
 
 test('X6 维一接线锁:门户腿必须用 evaluateMap 手里那枚承载集(伪 portal 喂进去要能点名 ⇒ 没有偷偷再读一次表)', () => {
@@ -424,8 +423,10 @@ test('E4 维三射程锁:evaluateMap 只把段级行喂进到期维,逐条 exclu
   assert.equal(ev2.missingExpiryPerRowStock, 2)
 })
 
-test('E5 维三:零候选与量具坏都不记绿', () => {
-  assert.match(RULER.evaluateMissingExpiry([], '2026-10-30').undetermined.join('|'), /零候选/)
+test('E5 维三:零段级行是已核实的空集(确定 0)，量具坏仍不记绿', () => {
+  const empty = RULER.evaluateMissingExpiry([], '2026-10-30')
+  assert.deepEqual(empty.items, [])
+  assert.deepEqual(empty.undetermined, [])
   assert.match(
     RULER.evaluateMissingExpiry([ADMIN_PREFIX], '2026-10-30T00:00:00Z').undetermined.join('|'),
     /today 形态/,
@@ -497,14 +498,17 @@ test('R3 真 HEAD 面:被点名的每条计数都必须"自述 ≠ 现读"且现
   }
 })
 
-test('R4 真 HEAD 面:到期维射程严格锁在段级行(逐条那一档永远只报数,别造恒红面)', () => {
+test('R4 真 HEAD 面:到期维射程严格锁在段级行(段级已清零时确定 0;逐条那一档永远只报数)', () => {
   const { ev } = headSnapshot()
-  assert.ok(ev.prefixRows.length > 0, '段级行一枚没有 ⇒ 等式锁失去意义,本例应翻红提醒')
   for (const it of ev.missingExpiry.items) assert.match(it.web, /\/\*\*$/)
   assert.ok(
     ev.missingExpiry.items.length <= ev.prefixRows.length,
     '点名数不可能超过段级行枚数(超了就是把逐条也算进来了)',
   )
+  if (ev.prefixRows.length === 0) {
+    assert.equal(ev.missingExpiry.items.length, 0)
+    assert.deepEqual(ev.missingExpiry.undetermined, [])
+  }
   assert.equal(
     ev.missingExpiryPerRowStock,
     ev.excluded.filter((r) => RULER.expiryOf(r) === null).length,
