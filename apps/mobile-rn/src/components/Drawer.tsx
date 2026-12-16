@@ -500,14 +500,9 @@ function SwipeableConversationItem({
 // ── 批量动作按钮(抽屉批量条与 web ConversationBatchBar 同语义) ──
 function BatchAction({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      className="rounded-md px-2 py-1 active:opacity-60"
-      style={{ backgroundColor: tokens.surface.card }}
-    >
-      <Text style={{ color: tokens.text.primary, fontSize: rnType.caption.size }}>{label}</Text>
-    </Pressable>
+    <Button variant="secondary" size="mini" accessibilityLabel={label} onPress={onPress}>
+      {label}
+    </Button>
   )
 }
 
@@ -1925,23 +1920,12 @@ export function Drawer(props: DrawerProps) {
                 placeholderTextColor={tokens.text.medium}
               />
               <View className="mt-3 flex-row justify-end gap-3">
-                <Tappable onPress={() => setRenameTarget(null)} className="px-3 py-2">
-                  <Text style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}>
-                    {t('drawer.cancel')}
-                  </Text>
-                </Tappable>
-                <Tappable onPress={confirmRename} className="px-3 py-2">
-                  <Text
-                    style={{
-                      color: tokens.brand.DEFAULT,
-                      fontSize: rnType.body.size,
-                      lineHeight: rnType.body.lineHeight,
-                      fontWeight: FONT_WEIGHTS.semibold,
-                    }}
-                  >
-                    {t('common.confirm')}
-                  </Text>
-                </Tappable>
+                <Button variant="ghost" size="sm" onPress={() => setRenameTarget(null)}>
+                  {t('drawer.cancel')}
+                </Button>
+                <Button variant="default" size="sm" onPress={confirmRename}>
+                  {t('common.confirm')}
+                </Button>
               </View>
             </View>
           </View>

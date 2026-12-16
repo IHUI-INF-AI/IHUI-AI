@@ -232,14 +232,15 @@ function RatioSelector({
   return (
     <View>
       <View className="mb-1.5 flex-row items-center">
-        <Tappable
+        <Button
+          variant="tertiary"
+          size="sm"
+          className="mr-1.5"
           onPress={() => setSizeIndex(null)}
-          className="mr-1.5 flex-row items-center rounded-md px-2.5 py-1.5 active:opacity-60"
-          style={{ backgroundColor: tokens.surface.muted }}
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={MODEL_CONFIG_INLINE_GLYPH_PX} color={tokens.text.secondary} />
-        </Tappable>
+        </Button>
         <Text className="text-xs font-medium" style={{ color: tokens.text.medium }}>
           {sizeKey}
         </Text>
@@ -593,15 +594,9 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
 
       {isAudio ? (
         <Row label={t('profile.cfgTimbre')}>
-          <Tappable
-            onPress={() => setTimbreOpen((v) => !v)}
-            className="rounded-md px-2.5 py-2 active:opacity-60"
-            style={{ backgroundColor: tokens.surface.muted }}
-          >
-            <Text className="text-xs" style={{ color: tokens.text.primary }}>
-              {voiceList.find((x) => x.id === config.timbre)?.name ?? t('profile.cfgTimbrePick')}
-            </Text>
-          </Tappable>
+          <Button variant="tertiary" size="sm" onPress={() => setTimbreOpen((v) => !v)}>
+            {voiceList.find((x) => x.id === config.timbre)?.name ?? t('profile.cfgTimbrePick')}
+          </Button>
           {timbreOpen ? (
             <View
               className="mt-1.5 rounded-md border p-1"
