@@ -86,6 +86,11 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       flexWrap: 'wrap',
       gap: rnSpacing.xs,
     },
+    agentChips: {
+      flexDirection: 'row',
+      gap: rnSpacing.xs,
+      paddingVertical: rnSpacing['2xs'],
+    },
     filterChip: {
       ...badgeBox,
       minHeight: rnControlHeight.mini,

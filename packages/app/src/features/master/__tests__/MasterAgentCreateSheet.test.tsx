@@ -83,4 +83,22 @@ describe('MasterAgentCreateSheet 角色', () => {
     )
     expect(onSubmit.mock.calls[0]?.[0]?.displayName.endsWith('助手')).toBe(true)
   })
+
+  it('关闭抽屉再打开会清空上次填写与草案，不把旧内容带进新建', () => {
+    const onSubmit = vi.fn(async (_input: MasterAgentCreateInput) => undefined)
+    const base = {
+      colorScheme: LIGHT_SCHEME,
+      onClose: vi.fn(),
+      onSubmit,
+    }
+    const { rerender } = render(<MasterAgentCreateSheet visible {...base} />)
+    fireEvent.click(screen.getByRole('button', { name: '模板 周报整理' }))
+    expect(screen.getByText(/按「周报整理」模板起草/)).toBeTruthy()
+    rerender(<MasterAgentCreateSheet visible={false} {...base} />)
+    rerender(<MasterAgentCreateSheet visible {...base} />)
+    expect(screen.queryByText(/按「周报整理」模板起草/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '创建' }))
+    expect(screen.getByText('先给智能体起个名字。')).toBeTruthy()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
 })

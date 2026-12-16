@@ -51,6 +51,8 @@ type FilterKind = 'all' | 'remind' | 'dispatch'
 export interface MasterScheduleScreenProps {
   colorScheme: 'light' | 'dark'
   items: MasterScheduleItem[]
+  /** 可指派的智能体名建议（宿主从注册表现读；拉不到就是空数组，仍可自由输入）。 */
+  agentNames?: string[]
   loading?: boolean
   error?: string | null
   onBack?: () => void
@@ -77,6 +79,7 @@ const FILTERS: Array<{ key: FilterKind; label: string }> = [
 export function MasterScheduleScreen({
   colorScheme,
   items,
+  agentNames = [],
   loading = false,
   error = null,
   onBack,
@@ -355,6 +358,29 @@ export function MasterScheduleScreen({
         editable={!draft.isWorkflow}
         accessibilityLabel="指派给谁"
       />
+      {!draft.isWorkflow && agentNames.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.agentChips}
+        >
+          {agentNames.map((name) => {
+            const active = draft.agent.trim() === name
+            return (
+              <Tappable
+                key={name}
+                style={[styles.filterChip, active ? styles.filterChipActive : null]}
+                onPress={() => patchDraft({ agent: active ? '' : name })}
+                accessibilityRole="button"
+                accessibilityLabel={`指派给 ${name}`}
+              >
+                <Text style={active ? styles.filterTextActive : styles.filterText}>{name}</Text>
+              </Tappable>
+            )
+          })}
+        </ScrollView>
+      ) : null}
       {draft.isWorkflow ? (
         <Text style={styles.formHint}>
           这条是多智能体工作流：这里只改文案与时间，执行编排保持原样。
