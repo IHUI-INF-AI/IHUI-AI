@@ -86,7 +86,7 @@ import {
   isAIQuestionAnswered,
   isChatMessage,
 } from '@/hooks/use-websocket'
-import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
+import { ChatStreamPanel, type ChatStreamPanelProps } from '@/components/chat/chat-stream-panel'
 import { MessageInput } from '@/components/chat/message-input'
 import { SessionUsageBadge } from '@/components/chat/session-usage-badge'
 // D28 补齐层(2026-10-03):导入会话的来源标识 + 「用场景分析」入口。
@@ -180,7 +180,7 @@ import { ChatPaneBody } from '@/components/ai/chat-pane-body'
 import { InlineQuestionCard } from '@/components/ai/inline-question-card'
 // 2026-12-04 修(报告 P1-28):空态给「最近对话」,不再只有 5 个固定提示
 import { RecentConversations } from '@/components/ai/recent-conversations'
-import { ChatPaneProvider } from '@/stores/chat-pane-context'
+import { ChatPaneProvider, usePaneChatStore } from '@/stores/chat-pane-context'
 import { usePaneSplitStore, rehydratePaneSplitLayout } from '@/stores/pane-split'
 import {
   ROOT_PANE_ID,
@@ -386,6 +386,35 @@ const FLOAT_RESIZE_HANDLES: ReadonlyArray<{
 
 /** 层栈 id(见 @/lib/overlay-stack):Esc 关闭 AI 面板时只在栈顶消费,避免抢走内层弹窗的 Esc */
 const AI_PANEL_CLOSE_OVERLAY_ID = 'ai-side-panel-close'
+
+/**
+ * 根面板头部「会话模型」派生选择器(稳定模块引用):
+ * 从最新消息往前找第一条显式选过的模型;值不变时 zustand 不会因 messages 换引用而重渲染根。
+ */
+function selectRootConversationModel(state: { messages: ChatMessage[] }): string {
+  const messages = state.messages
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const msg = messages[i]
+    if (!msg) continue
+    const declared = msg.model
+    if (declared && declared !== 'auto') return declared
+  }
+  return ''
+}
+
+/**
+ * 对话流宿主(性能 2026-12-17 对标 Chrome):
+ * 单独订阅 messages / isStreaming,流式每来一个 token 只重渲染这一层及其下方,
+ * 不再把 4200+ 行的 AISidePanel 根整树拖下水(历史 122 状态/几十个 effect 全部重跑)。
+ */
+type RootConversationStreamProps = Omit<ChatStreamPanelProps, 'messages' | 'isStreaming'>
+
+function RootConversationStream(props: RootConversationStreamProps) {
+  const chatStore = usePaneChatStore()
+  const messages = chatStore((s) => s.messages)
+  const isStreaming = chatStore((s) => s.isStreaming)
+  return <ChatStreamPanel {...props} messages={messages} isStreaming={isStreaming} />
+}
 
 export function AISidePanel() {
   const t = useTranslations('chat')
@@ -1030,7 +1059,6 @@ export function AISidePanel() {
   const openMaster = useAiPanelStore((s) => s.openMaster)
   const setMasterSessionId = useAiPanelStore((s) => s.setMasterSessionId)
   const {
-    messages,
     currentModel,
     isStreaming,
     pendingQuestion,
@@ -1046,7 +1074,7 @@ export function AISidePanel() {
     applyAllDiffs,
     rejectAllDiffs,
     applyDiffSelection,
-  } = useChat()
+  } = useChat({ subscribeMessages: false })
 
   // 2026-12-13:提问是阻塞式的,模型已停在工具调用处等答复。面板被用户收起时
   // 卡片在消息流尾部根本不可见,必须把面板叫回来;只按 questionId 触发,
@@ -1090,15 +1118,14 @@ export function AISidePanel() {
   // 2026-11-26 口径变更(auto 换腿无感):计量帧里的真实模型(MessageUsage.model)只用于后台计费,
   // 不再回填到这里 —— 否则头部模型 chip / 厂商图标会随换腿跳变,用户就"看见"换过模型了。
   // 因此这里只认用户显式选过的模型;auto 轮返回空串,chip 回落「自动」+ 自家 logo。
-  const conversationModel = React.useMemo(() => {
-    for (let i = messages.length - 1; i >= 0; i -= 1) {
-      const msg = messages[i]
-      if (!msg) continue
-      const declared = msg.model
-      if (declared && declared !== 'auto') return declared
-    }
-    return ''
-  }, [messages])
+  // 性能(2026-12-17 对标 Chrome):根组件不再订阅 messages 数组(每 token 换引用)。
+  // 头部模型 chip 只关心一个派生字符串,用选择器算好 —— 值不变时 zustand 不触发根重渲染。
+  const conversationModel = useChatStore(selectRootConversationModel)
+  // 性能(2026-12-17 对标 Chrome):引用回调必须稳定,否则 FlowNodeCard 的 memo 每次根渲染都被击穿。
+  const handleFlowQuote = React.useCallback((text: string) => {
+    useChatStore.setState({ draftInput: text })
+  }, [])
+
   // 登录弹窗打开状态(2026-07-31 立,双重保险):
   // AgentTaskProgressPane 内部已订阅 isLoginOpen 并 return null,但用户反馈"修了好几遍"
   // 仍未生效(可能 HMR 边界 / 父组件未订阅导致 zustand 通知链断裂)。
@@ -1751,13 +1778,17 @@ export function AISidePanel() {
   // #11 LRU 缓存同步(2026-07-25 立):
   // messages 变化时(用户发送新消息、收到 AI 回复、流式增量、WebSocket 多端同步等)
   // 同步更新当前会话缓存的 messages + 分页状态,确保下次切回时数据是最新的。
-  // hasMoreHistory 变化时也同步(分页加载在 handleLoadMoreHistory 已单独处理,此处兜底)。
-  // messages 从 useChatStore.getState() 获取最新值(避免闭包陈旧值),但依赖数组
-  // 仍需包含 messages 以触发 effect(组件重渲染时 messages 引用变化触发依赖)。
+  // 性能(2026-12-17 对标 Chrome):根组件不再订阅 messages(每 token 换引用会整树重渲染),
+  // 这里改为 store 级订阅 —— 只有消息引用真的换了才同步,根面板本身不参与重渲染。
   React.useEffect(() => {
     if (!storeConversationId) return
     patchConversationCache(storeConversationId, useChatStore.getState().messages)
-  }, [storeConversationId, messages, hasMoreHistory, patchConversationCache])
+    return useChatStore.subscribe((state, prev) => {
+      if (state.messages !== prev.messages) {
+        patchConversationCache(storeConversationId, state.messages)
+      }
+    })
+  }, [storeConversationId, hasMoreHistory, patchConversationCache])
 
   // #8 滚动到顶部加载更多历史消息(keyset 复合游标分页,P1 #24)
   // - 由 MessageList 在 scrollTop 接近 0 时触发
@@ -3288,14 +3319,12 @@ export function AISidePanel() {
    * 的标记(= 同一会话的双视图);要不要把拆分语义改成真分叉(岔开出一个新会话)属产品定档,不是缺接口。
    */
   const d73ConversationBody = (_paneConversationId: string | null, inPane: boolean) => (
-    <ChatStreamPanel
+    <RootConversationStream
       className={cn('overflow-hidden', inPane ? 'h-full' : 'flex-1')}
       contentClassName="relative"
       flowCanvas
       flowConversationKey={_paneConversationId ?? storeConversationId ?? 'new'}
-      flowQuote={(text) => useChatStore.setState({ draftInput: text })}
-      messages={messages}
-      isStreaming={isStreaming}
+      flowQuote={handleFlowQuote}
       onSend={sendMessageWithAttachments}
       onStop={stop}
       placeholder={t('placeholder')}

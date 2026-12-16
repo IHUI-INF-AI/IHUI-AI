@@ -80,12 +80,15 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }
 
+let clockFormatter: Intl.DateTimeFormat | null = null
+
 function formatClock(createdAt: number | undefined): string {
   if (!createdAt || !Number.isFinite(createdAt)) return ''
   try {
-    return new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' }).format(
-      createdAt,
-    )
+    // 性能:此前每条消息每次流式增量都新建一个 Intl.DateTimeFormat(慢且分配对象),
+    // 全画布共用一个即可 —— 时分格式与入参无关。
+    clockFormatter ??= new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' })
+    return clockFormatter.format(createdAt)
   } catch {
     return ''
   }
@@ -175,20 +178,70 @@ function toolStatusLabel(tc: ToolCall): string {
   return tc.retryCount && tc.retryCount > 0 ? `已完成 · 重试 ${tc.retryCount} 次` : '已完成'
 }
 
-export function buildFlowNodes(messages: ChatMessage[], isStreaming: boolean): FlowNode[] {
+export interface FlowBuildCache {
+  byMessageId: Map<string, { message: ChatMessage; streaming: boolean; nodes: FlowNode[] }>
+  tail?: FlowNode
+}
+
+function sameFlowNode(a: FlowNode, b: FlowNode): boolean {
+  return (
+    a.id === b.id &&
+    a.kind === b.kind &&
+    a.title === b.title &&
+    a.text === b.text &&
+    a.time === b.time &&
+    a.streaming === b.streaming &&
+    a.messageId === b.messageId &&
+    a.toolCall === b.toolCall
+  )
+}
+
+function reuseFlowNodes(next: FlowNode[], previous: FlowNode[] | undefined): FlowNode[] {
+  if (!previous || previous.length === 0) return next
+  const byId = new Map(previous.map((node) => [node.id, node]))
+  return next.map((node) => {
+    const old = byId.get(node.id)
+    return old && sameFlowNode(old, node) ? old : node
+  })
+}
+
+/**
+ * 消息 → 节点框。
+ *
+ * 性能(2026-12-17 对标 Chrome · 流式增量只重渲染最后一块):
+ * - 传入 `cache` 时,未变化的消息/输出块直接复用上一帧的 FlowNode 对象引用 ——
+ *   `FlowNodeCard` 是 React.memo,node 引用不变就整棵 Markdown 子树跳过重渲染;
+ * - 同一条正在流式的消息也会按 id 复用未变化的输出块,每帧只让正在增长的最后一块重解析;
+ * - 不传 cache 时行为与原纯函数完全一致(测试与外部调用不受影响)。
+ */
+export function buildFlowNodes(
+  messages: ChatMessage[],
+  isStreaming: boolean,
+  cache?: FlowBuildCache,
+): FlowNode[] {
   const nodes: FlowNode[] = []
   const lastIndex = messages.length - 1
+  const activeIds = cache ? new Set<string>() : null
 
   messages.forEach((message, messageIndex) => {
     const baseId = message.id || `${message.role}-${messageIndex}`
-    const time = formatClock(message.createdAt)
     const isStreamingThis =
       isStreaming && messageIndex === lastIndex && message.role === 'assistant'
+    activeIds?.add(baseId)
+
+    const cached = cache?.byMessageId.get(baseId)
+    if (cached && cached.message === message && cached.streaming === isStreamingThis) {
+      nodes.push(...cached.nodes)
+      return
+    }
+
+    const time = formatClock(message.createdAt)
+    const messageNodes: FlowNode[] = []
 
     if (message.role === 'user') {
       const inputBlocks = splitFlowContentBlocks(String(message.content ?? ''))
       if (inputBlocks.length === 0) {
-        nodes.push({
+        messageNodes.push({
           id: `${baseId}-u-0`,
           kind: 'user',
           title: '你输入',
@@ -198,7 +251,7 @@ export function buildFlowNodes(messages: ChatMessage[], isStreaming: boolean): F
         })
       } else {
         inputBlocks.forEach((block, blockIndex) => {
-          nodes.push({
+          messageNodes.push({
             id: `${baseId}-u-${blockIndex}`,
             kind: 'user',
             title: blockIndex === 0 ? '你输入' : `你输入 · 续 ${blockIndex + 1}`,
@@ -208,101 +261,116 @@ export function buildFlowNodes(messages: ChatMessage[], isStreaming: boolean): F
           })
         })
       }
-      return
-    }
-
-    if (message.role === 'system') return
-
-    const reasoning = typeof message.reasoning === 'string' ? message.reasoning.trim() : ''
-    if (reasoning) {
-      nodes.push({
-        id: `${baseId}-r`,
-        kind: 'reasoning',
-        title: '思考过程',
-        text: reasoning,
-        time,
-        streaming:
-          isStreamingThis &&
-          !String(message.content ?? '').trim() &&
-          !(message.toolCalls && message.toolCalls.length > 0),
-        messageId: message.id,
-      })
-    }
-
-    for (let toolIndex = 0; toolIndex < (message.toolCalls?.length ?? 0); toolIndex += 1) {
-      const toolCall = message.toolCalls?.[toolIndex]
-      if (!toolCall) continue
-      const argsText = safePreview(toolCall.partialArgs ?? toolCall.args)
-      const resultText = safePreview(toolCall.result)
-      const detailParts: string[] = []
-      if (argsText) detailParts.push(`入参\n${argsText}`)
-      if (resultText) detailParts.push(`结果\n${resultText}`)
-      if (toolCall.partialDiff) detailParts.push(`改动预览\n${toolCall.partialDiff}`)
-      nodes.push({
-        id: `${baseId}-t-${toolCall.id || toolIndex}`,
-        kind: 'tool',
-        title: toolCall.toolName || '工具调用',
-        text: detailParts.join('\n\n'),
-        time,
-        streaming: toolCall.status === 'running',
-        messageId: message.id,
-        toolCall,
-      })
-    }
-
-    const content = typeof message.content === 'string' ? message.content : ''
-    const contentBlocks = splitFlowContentBlocks(content)
-    if (contentBlocks.length > 0) {
-      contentBlocks.forEach((block, blockIndex) => {
-        const isLastBlock = blockIndex === contentBlocks.length - 1
-        nodes.push({
-          id: `${baseId}-c-${blockIndex}`,
-          kind: 'output',
-          title: blockIndex === 0 ? 'AI 输出' : `AI 输出 · 续 ${blockIndex + 1}`,
-          text: block,
+    } else if (message.role !== 'system') {
+      const reasoning = typeof message.reasoning === 'string' ? message.reasoning.trim() : ''
+      if (reasoning) {
+        messageNodes.push({
+          id: `${baseId}-r`,
+          kind: 'reasoning',
+          title: '思考过程',
+          text: reasoning,
           time,
-          streaming: isStreamingThis && isLastBlock && message.streamCompleted !== true,
-          messageId: message.id,
-        })
-      })
-    }
-
-    if (message.error) {
-      nodes.push({
-        id: `${baseId}-e`,
-        kind: 'error',
-        title: '出错了',
-        text: String(message.error),
-        time,
-        messageId: message.id,
-      })
-    }
-
-    if (isStreamingThis && contentBlocks.length === 0 && !reasoning) {
-      const hasRunningTool = Boolean(message.toolCalls?.some((tc) => tc.status === 'running'))
-      if (!hasRunningTool) {
-        nodes.push({
-          id: `${baseId}-pending`,
-          kind: 'pending',
-          title: 'AI 正在思考',
-          text: '',
-          time,
-          streaming: true,
+          streaming:
+            isStreamingThis &&
+            !String(message.content ?? '').trim() &&
+            !(message.toolCalls && message.toolCalls.length > 0),
           messageId: message.id,
         })
       }
+
+      for (let toolIndex = 0; toolIndex < (message.toolCalls?.length ?? 0); toolIndex += 1) {
+        const toolCall = message.toolCalls?.[toolIndex]
+        if (!toolCall) continue
+        const argsText = safePreview(toolCall.partialArgs ?? toolCall.args)
+        const resultText = safePreview(toolCall.result)
+        const detailParts: string[] = []
+        if (argsText) detailParts.push(`入参\n${argsText}`)
+        if (resultText) detailParts.push(`结果\n${resultText}`)
+        if (toolCall.partialDiff) detailParts.push(`改动预览\n${toolCall.partialDiff}`)
+        messageNodes.push({
+          id: `${baseId}-t-${toolCall.id || toolIndex}`,
+          kind: 'tool',
+          title: toolCall.toolName || '工具调用',
+          text: detailParts.join('\n\n'),
+          time,
+          streaming: toolCall.status === 'running',
+          messageId: message.id,
+          toolCall,
+        })
+      }
+
+      const content = typeof message.content === 'string' ? message.content : ''
+      const contentBlocks = splitFlowContentBlocks(content)
+      if (contentBlocks.length > 0) {
+        contentBlocks.forEach((block, blockIndex) => {
+          const isLastBlock = blockIndex === contentBlocks.length - 1
+          messageNodes.push({
+            id: `${baseId}-c-${blockIndex}`,
+            kind: 'output',
+            title: blockIndex === 0 ? 'AI 输出' : `AI 输出 · 续 ${blockIndex + 1}`,
+            text: block,
+            time,
+            streaming: isStreamingThis && isLastBlock && message.streamCompleted !== true,
+            messageId: message.id,
+          })
+        })
+      }
+
+      if (message.error) {
+        messageNodes.push({
+          id: `${baseId}-e`,
+          kind: 'error',
+          title: '出错了',
+          text: String(message.error),
+          time,
+          messageId: message.id,
+        })
+      }
+
+      if (isStreamingThis && contentBlocks.length === 0 && !reasoning) {
+        const hasRunningTool = Boolean(message.toolCalls?.some((tc) => tc.status === 'running'))
+        if (!hasRunningTool) {
+          messageNodes.push({
+            id: `${baseId}-pending`,
+            kind: 'pending',
+            title: 'AI 正在思考',
+            text: '',
+            time,
+            streaming: true,
+            messageId: message.id,
+          })
+        }
+      }
     }
+
+    const stableNodes = reuseFlowNodes(messageNodes, cached?.nodes)
+    if (cache) {
+      cache.byMessageId.set(baseId, { message, streaming: isStreamingThis, nodes: stableNodes })
+    }
+    nodes.push(...stableNodes)
   })
 
+  if (cache && activeIds) {
+    for (const key of cache.byMessageId.keys()) {
+      if (!activeIds.has(key)) cache.byMessageId.delete(key)
+    }
+  }
+
   if (isStreaming && !nodes.some((node) => node.streaming)) {
-    nodes.push({
+    const nextTail: FlowNode = {
       id: `pending-tail-${messages.length}`,
       kind: 'pending',
       title: 'AI 正在思考',
       text: '',
       time: '',
       streaming: true,
-    })
+    }
+    const prevTail = cache?.tail
+    const tail = prevTail && sameFlowNode(prevTail, nextTail) ? prevTail : nextTail
+    if (cache) cache.tail = tail
+    nodes.push(tail)
+  } else if (cache) {
+    cache.tail = undefined
   }
 
   return nodes
@@ -569,11 +637,19 @@ export function ChatFlowCanvas({
   const t = useTranslations('chat')
   const tCommon = useTranslations('common')
 
-  const nodes = React.useMemo(() => buildFlowNodes(messages, isStreaming), [messages, isStreaming])
+  const flowCacheRef = React.useRef<FlowBuildCache>({ byMessageId: new Map() })
+  const nodes = React.useMemo(
+    () => buildFlowNodes(messages, isStreaming, flowCacheRef.current),
+    [messages, isStreaming],
+  )
 
   const viewportRef = React.useRef<HTMLDivElement | null>(null)
   const worldRef = React.useRef<HTMLDivElement | null>(null)
   const [viewportSize, setViewportSize] = React.useState({ w: 0, h: 0 })
+  const viewportSizeRef = React.useRef(viewportSize)
+  viewportSizeRef.current = viewportSize
+  const worldHeightRef = React.useRef(0)
+  const followRafRef = React.useRef<number | null>(null)
   const [transform, setTransform] = React.useState<FlowTransform>({ x: 0, y: 16, scale: 1 })
   const transformRef = React.useRef(transform)
   transformRef.current = transform
@@ -584,8 +660,19 @@ export function ChatFlowCanvas({
   const [outlineOpen, setOutlineOpen] = React.useState(false)
   const [highlightedId, setHighlightedId] = React.useState<string | null>(null)
   const highlightTimerRef = React.useRef<number | null>(null)
-  /** 超长会话只铺开最近的窗口,往上可一键展开更早的节点(避免几百个框同时挂载卡顿) */
-  const [visibleFloor, setVisibleFloor] = React.useState(0)
+
+  const resetKey = conversationKey ?? messages[0]?.id ?? ''
+  /** 超长会话只铺开最近的窗口,往上可一键展开更早的节点(避免几百个框同时挂载卡顿)。
+   * 初始值直接按当前节点数收口 —— 旧写法先挂满全量节点再由 effect 裁到 80,首帧白白大卡一次。 */
+  const [visibleFloor, setVisibleFloor] = React.useState(() =>
+    Math.max(0, nodes.length - FLOW_VISIBLE_STEP),
+  )
+  const [floorResetKey, setFloorResetKey] = React.useState(resetKey)
+  if (floorResetKey !== resetKey) {
+    // 切换会话/首条消息落地:窗口从最新 80 个框重新起算(render 期收敛,避免多渲染一帧全量)
+    setFloorResetKey(resetKey)
+    setVisibleFloor(Math.max(0, nodes.length - FLOW_VISIBLE_STEP))
+  }
   const effectiveFloor = Math.max(0, Math.min(visibleFloor, nodes.length - 1))
   const visibleNodes = effectiveFloor > 0 ? nodes.slice(effectiveFloor) : nodes
   const hiddenNodeCount = effectiveFloor
@@ -598,19 +685,19 @@ export function ChatFlowCanvas({
   worldWidthRef.current = worldWidth
   const hasNodes = nodes.length > 0
 
-  /** 把视口滚到最新节点底部(跟随流式输出) */
-  const followLatest = React.useCallback(() => {
+  /**
+   * 把视口滚到最新节点底部(跟随流式输出)。
+   * 性能(2026-12-17 对标 Chrome):高度取 ResizeObserver 缓存的 worldHeightRef,
+   * 不再每帧读 world.offsetHeight 强制同步布局;视口尺寸取 ref 缓存值。
+   */
+  const applyFollow = React.useCallback((contentHeight?: number) => {
     if (!followRef.current) return
-    const world = worldRef.current
-    const viewport = viewportRef.current
-    if (!world || !viewport) return
-    const vh = viewport.clientHeight
-    const vw = viewport.clientWidth
+    const { w: vw, h: vh } = viewportSizeRef.current
     if (vh <= 0 || vw <= 0) return
     const worldW = worldWidthRef.current
-    const contentHeight = world.offsetHeight
+    const measured = contentHeight ?? worldHeightRef.current
     setTransform((prev) => {
-      const scaledHeight = contentHeight * prev.scale
+      const scaledHeight = measured * prev.scale
       const nextY = scaledHeight + 24 > vh ? vh - 24 - scaledHeight : 16
       const nextX = (vw - worldW * prev.scale) / 2
       if (Math.abs(prev.y - nextY) < 0.5 && Math.abs(prev.x - nextX) < 0.5) return prev
@@ -618,29 +705,52 @@ export function ChatFlowCanvas({
     })
   }, [])
 
-  // 视口尺寸观测
+  /** 同一个 rAF 内只跟随一次:流式每帧多次内容变更(ResizeObserver / 尺寸 effect)合并成一次写入 */
+  const scheduleFollow = React.useCallback(() => {
+    if (!followRef.current) return
+    if (followRafRef.current !== null) return
+    let ran = false
+    const id = requestAnimationFrame(() => {
+      ran = true
+      followRafRef.current = null
+      applyFollow()
+    })
+    if (!ran) followRafRef.current = id
+  }, [applyFollow])
+
+  React.useEffect(
+    () => () => {
+      if (followRafRef.current !== null) cancelAnimationFrame(followRafRef.current)
+      followRafRef.current = null
+    },
+    [],
+  )
+
+  // 视口尺寸观测(同值不 setState,避免每次观察回调都触发重渲染)
   React.useEffect(() => {
     const el = viewportRef.current
     if (!el) return
-    const apply = () => setViewportSize({ w: el.clientWidth, h: el.clientHeight })
+    const apply = () => {
+      const next = { w: el.clientWidth, h: el.clientHeight }
+      viewportSizeRef.current = next
+      setViewportSize((prev) => (prev.w === next.w && prev.h === next.h ? prev : next))
+    }
     apply()
     const ro = new ResizeObserver(apply)
     ro.observe(el)
     return () => ro.disconnect()
   }, [hasNodes])
 
-  // 切换会话或首次出现消息:回到画布顶部并重新开启跟随;超长会话只铺开最近一段节点框
-  const resetKey = conversationKey ?? messages[0]?.id ?? ''
+  // 切换会话或首次出现消息:回到画布顶部并重新开启跟随(窗口已在 render 期按 resetKey 重置)
   const prevResetKeyRef = React.useRef('')
   React.useEffect(() => {
     if (prevResetKeyRef.current === resetKey) return
     prevResetKeyRef.current = resetKey
-    setVisibleFloor(Math.max(0, nodes.length - FLOW_VISIBLE_STEP))
     followRef.current = true
     setFollow(true)
     setTransform({ x: 0, y: 16, scale: 1 })
-    requestAnimationFrame(() => followLatest())
-  }, [resetKey, nodes.length, followLatest])
+    scheduleFollow()
+  }, [resetKey, scheduleFollow])
 
   // 流式开始 → 自动恢复跟随最新
   const prevStreamingRef = React.useRef(isStreaming)
@@ -652,32 +762,29 @@ export function ChatFlowCanvas({
     prevStreamingRef.current = isStreaming
   }, [isStreaming])
 
-  // 新节点/文本增长时自动跟随(内容高度变化由 ResizeObserver 兜底)
-  const contentSignature = React.useMemo(
-    () =>
-      nodes.map((node) => `${node.id}:${node.text.length}:${node.streaming ? '1' : '0'}`).join('|'),
-    [nodes],
-  )
-  React.useLayoutEffect(() => {
-    if (followRef.current) followLatest()
-  }, [contentSignature, viewportSize.w, viewportSize.h, worldWidth, followLatest])
-
+  // 内容高度变化由 ResizeObserver 驱动跟随:不再每条增量都跑 useLayoutEffect + 读 offsetHeight
+  // (那只会在每个 token 上强制一次同步布局,并多排一轮 setState)。
   React.useEffect(() => {
     const world = worldRef.current
     if (!world) return
-    const ro = new ResizeObserver(() => {
-      if (followRef.current) followLatest()
+    worldHeightRef.current = world.offsetHeight
+    const ro = new ResizeObserver((entries) => {
+      const entry = entries?.[0]
+      const borderBox = entry?.borderBoxSize?.[0]
+      const height = borderBox ? borderBox.blockSize : entry?.contentRect.height
+      if (typeof height === 'number' && height > 0) worldHeightRef.current = height
+      scheduleFollow()
     })
     ro.observe(world)
     return () => ro.disconnect()
-  }, [hasNodes, followLatest])
+  }, [hasNodes, scheduleFollow])
 
   // 视口宽度变化时保持画布水平居中(用户未缩放/拖拽时)
   React.useEffect(() => {
     if (!viewportSize.w) return
     if (!followRef.current) return
-    followLatest()
-  }, [viewportSize.w, viewportSize.h, worldWidth, followLatest])
+    scheduleFollow()
+  }, [viewportSize.w, viewportSize.h, worldWidth, scheduleFollow])
 
   const zoomBy = React.useCallback((factor: number, clientX?: number, clientY?: number) => {
     const viewport = viewportRef.current
@@ -708,15 +815,15 @@ export function ChatFlowCanvas({
     const vw = viewport.clientWidth
     const worldW = worldWidthRef.current
     setTransform({ scale: 1, x: (vw - worldW) / 2, y: 16 })
-    requestAnimationFrame(() => followLatest())
-  }, [followLatest])
+    scheduleFollow()
+  }, [scheduleFollow])
 
   /** 恢复自动跟随并滚到最新输出(工具栏、底部悬浮按钮共用) */
   const resumeFollow = React.useCallback(() => {
     followRef.current = true
     setFollow(true)
-    requestAnimationFrame(() => followLatest())
-  }, [followLatest])
+    scheduleFollow()
+  }, [scheduleFollow])
 
   /** 一键恢复 100% 并保持水平居中(工具栏百分比按钮与快捷键 0 共用) */
   const resetZoom = React.useCallback(() => {

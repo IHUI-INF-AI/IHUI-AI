@@ -144,4 +144,26 @@ describe('首屏性能修复不得回潮', () => {
     expect(read('app/layout.tsx')).toMatch(/import '\.\/font-slices\.css'/)
   })
 })
+
+describe('运行时流畅度(对标 Chrome)不得回潮', () => {
+  it('AI 面板根不订阅 messages,流式 token 不再把整棵面板拖着重渲染', () => {
+    const panel = read('src/components/ai/ai-side-panel.tsx')
+    expect(panel).toMatch(/useChat\(\{\s*subscribeMessages:\s*false\s*\}\)/)
+    expect(panel).toMatch(/function RootConversationStream\b/)
+    expect(panel).toMatch(/flowQuote=\{handleFlowQuote\}/)
+  })
+
+  it('流式画布按消息/输出块复用节点,且不再每个 token 同步读布局', () => {
+    const canvas = read('src/components/chat/chat-flow-canvas.tsx')
+    expect(canvas).toMatch(/buildFlowNodes\(messages,\s*isStreaming,\s*flowCacheRef\.current\)/)
+    expect(canvas).not.toMatch(/contentSignature/)
+    expect(canvas).toMatch(/clockFormatter \?\?= new Intl\.DateTimeFormat/)
+  })
+
+  it('输入框 memo 化,流式重渲染外层宿主不再连带重渲染整个输入区', () => {
+    const src = read('src/components/chat/message-input.tsx')
+    expect(src).toMatch(/import \{ memo \} from 'react'/)
+    expect(src).toMatch(/export const MessageInput = memo\(MessageInputImpl\)/)
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
