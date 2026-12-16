@@ -68,6 +68,43 @@ test('真违规:存在死链 → exit 1', () => {
   }
 })
 
+test('查询串/哈希不参与路由匹配:/ok?tab=x 命中 ok/page.tsx → exit 0', () => {
+  const fx = makeFixture(['/ok', '/ok?tab=x', '/ok#top'], ['ok/page.tsx'])
+  try {
+    const r = run(['--nav-data', fx.nav, '--app-dir', fx.app])
+    assert.equal(r.status, 0, `应 exit 0,实际 ${r.status}\n${r.stdout}\n${r.stderr}`)
+    assert.match(r.stdout, /无死链/)
+  } finally {
+    rmScratch(fx.root)
+  }
+})
+
+test('真违规:同族条 FamilyNavBar 里的死链也判红 → exit 1', () => {
+  const fx = makeFixture(['/ok'], ['ok/page.tsx'])
+  const family = join(fx.root, 'FamilyNavBar.tsx')
+  writeFileSync(family, "const FAMILIES = [{ items: [{ href: '/gone' }] }]\n", 'utf8')
+  try {
+    const r = run(['--nav-data', fx.nav, '--app-dir', fx.app, '--family-nav', family])
+    assert.equal(r.status, 1, `应 exit 1,实际 ${r.status}\n${r.stdout}\n${r.stderr}`)
+    assert.match(r.stdout, /\/gone/)
+  } finally {
+    rmScratch(fx.root)
+  }
+})
+
+test('真违规:后台侧栏 admin-nav-groups 里的死链也判红 → exit 1', () => {
+  const fx = makeFixture(['/ok'], ['ok/page.tsx'])
+  const admin = join(fx.root, 'admin-nav-groups.ts')
+  writeFileSync(admin, "export const A = [{ href: '/admin/gone' }]\n", 'utf8')
+  try {
+    const r = run(['--nav-data', fx.nav, '--app-dir', fx.app, '--admin-nav-groups', admin])
+    assert.equal(r.status, 1, `应 exit 1,实际 ${r.status}\n${r.stdout}\n${r.stderr}`)
+    assert.match(r.stdout, /\/admin\/gone/)
+  } finally {
+    rmScratch(fx.root)
+  }
+})
+
 test('未判定:nav-data 读不到 → exit 2', () => {
   const fx = makeFixture(['/ok'], ['ok/page.tsx'])
   try {

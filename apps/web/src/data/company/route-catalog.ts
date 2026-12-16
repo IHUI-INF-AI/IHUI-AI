@@ -36,12 +36,8 @@ const EXCLUDED_EXACT = new Set([
   '/forbidden',
   '/apple/callback',
   '/google/callback',
-  '/agent-step-recorder',
   '/channel-status',
-  '/e2e-harness/markdown-stream',
   '/gen-ui-audit-verify',
-  '/qoder-reset',
-  '/workbuddy-reset',
   '/m/master',
 ])
 
@@ -177,7 +173,6 @@ const TOP_DEPT: Record<string, CompanyDeptId> = {
   playground: 'tech',
   sag2: 'tech',
   orchestration: 'tech',
-  'task-receiver': 'tech',
   'self-healing': 'tech',
   'security-audit': 'tech',
   'rea-capabilities': 'tech',
