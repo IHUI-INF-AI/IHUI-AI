@@ -37,9 +37,10 @@ describe('P2 域入口:TDZ 与清单完整性', () => {
     //           (2026-12-17 入口去重:收藏/反馈/帮助三点位只保留个人域单点,交易域去重 22→19)
     // 注:三处数字均为本测试实跑读数;变更域清单时须同步更新本注释。
     //      (2026-12-15 教育去重:/edu/dashboard、/edu/exam 两个门删除,37→35)
-    expect(EDU_HUB_ITEMS.length).toBe(35)
+    //      (2026-12-17 零入口孤儿页补登记:教育域 +2(家长绑定/学习专题) 35→37,交易域 +1(佣金计划) 19→20)
+    expect(EDU_HUB_ITEMS.length).toBe(37)
     expect(CONTENT_HUB_ITEMS.length).toBe(22)
-    expect(TRADE_HUB_ITEMS.length).toBe(19)
+    expect(TRADE_HUB_ITEMS.length).toBe(20)
   })
 
   it('设置入口归个人域,不得回到交易域', () => {
