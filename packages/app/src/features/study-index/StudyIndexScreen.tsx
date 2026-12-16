@@ -496,7 +496,6 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     // 赛道分类 chip 切换
     scrollTitleWrap: {
-      backgroundColor: tk.surface.card,
       paddingVertical: rnSpacing.sm,
     } as ViewStyle,
     // index 预览态容器
