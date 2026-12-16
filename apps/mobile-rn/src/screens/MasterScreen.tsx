@@ -42,6 +42,8 @@ import { useMasterMemory } from '@ihui/rn-app/features/master/use-master-memory'
 import { useMasterPersona } from '@ihui/rn-app/features/master/use-master-persona'
 // 晨报(2026-12-17)：与 Web 同一份判据与话术，当天只在第一次进总管时播一次。
 import { useMasterMorningBrief } from '@ihui/rn-app/features/master/use-master-morning-brief'
+// 总管留言条(2026-12-17)：刚有结果 / 审批压着 / 最近失败，与 Web 的 MasterNudge 对齐。
+import { useMasterNudge } from '@ihui/rn-app/features/master/use-master-nudge'
 
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -102,6 +104,13 @@ export function MasterScreen() {
       if (!res.success) throw new Error()
       return res.data?.total ?? res.data?.items?.length ?? 0
     },
+  })
+  // 总管留言条(2026-12-17)：本会话刚有结果 / 待确认压着 / 最近失败，优先级与 Web 同源。
+  const masterNudge = useMasterNudge({
+    request,
+    storage,
+    sessionId: chat.sessionId,
+    pending: pulse.pending,
   })
 
   // 今日总账（2026-12-16）：空态四数字里的「今日定时」由宿主现读，和 Web 同一接口、
@@ -271,6 +280,8 @@ export function MasterScreen() {
       todayBoardRefreshing={todayScheduleLoading}
       morningBrief={morningBrief.brief}
       onDismissMorningBrief={morningBrief.dismiss}
+      nudge={masterNudge.nudge}
+      onDismissNudge={masterNudge.dismiss}
       onVoiceToggle={() => {
         if (voice.recording) void voice.stop()
         else voice.start()

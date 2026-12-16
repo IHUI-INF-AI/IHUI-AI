@@ -243,6 +243,12 @@ export interface SharedMasterScreenProps {
   morningBrief?: { title: string; detail: string } | null
   onDismissMorningBrief?: () => void
   /**
+   * 总管留言条（2026-12-17 对齐 Web 的 MasterNudge）：刚有结果 / 审批压着 / 最近失败。
+   * 宿主用 useMasterNudge 判优先级；不传或 null 就不占位置。
+   */
+  nudge?: { tone: 'green' | 'red' | 'gold'; title: string; detail: string } | null
+  onDismissNudge?: () => void
+  /**
    * 本次对话的产物速览（2026-12-09）：>0 时在输入框上方出一条「产物 N · 打开」。
    * 产物是总管派活最实在的交付物，移动端此前完全不可见；不注入或 0 就不画，
    * 不占对话空间，也不往已经很挤的页头再加第六个按钮。
