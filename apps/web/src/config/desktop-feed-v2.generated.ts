@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   schema: 2,
-  version: '0.1.98',
+  version: '1.33.4',
   channel: 'stable',
   rollout: {
     percent: 100,
@@ -35,14 +35,13 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   minSupported: null,
   revoked: [],
   rollbackTo: null,
-  notes:
-    '桌面端更新链修复：后台下载走本站分发、minisign 双格式验签、下载细进度条与重启胶囊首启可见。',
+  notes: '桌面端 1.33.4：统一版本号口径，恢复桌面端与移动端更新弹窗链路',
   payload: {
-    url: 'https://www.aizhs.top/dl/update?file=ihui-0.1.98-windows-x86_64.zip',
-    size: 6363750,
-    sha256: 'a7eeecf911003daabc92c98c1e9d78d587283af572b31e6477bc6c633755ba23',
+    url: 'https://www.aizhs.top/dl/update?file=ihui-1.33.4-windows-x86_64.zip',
+    size: 11257036,
+    sha256: '41feeeea3cb3a8ef94359b9d1fa374d9d9c8b1eecc5dc0441c58b247b6bfe997',
     signature:
-      'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRSTI3R2lmdWJYdGVubXVRYXE4RDNCUlpqVk1hUEtGWE9obXpGQm1WbGsvSTMxekRwK2VTSng4Tmd5bjZoSkE1TlJhTmhsVEcya09OY2ZMUkFMK1hYaUFGZmJLZXhQNlFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDEzNTA4CWZpbGU6aWh1aS0wLjEuOTgtd2luZG93cy14ODZfNjQuemlwCmdnWjFaem9KVVNYMHowYVRnQWM1WHI0VExHV1lPMllBQzdwVTlWeFBCWEVaQm5iUHBIWEJaWm5YTGw1R1BhVzR4amYxM3BqM1JZd0NSdVlXU1A3MUNRPT0K',
+      'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcE1vSmw5cXFoQ3pQU2RFQkdxSjVvQWJMckxsUTN0L1EvcmxUT2hTUi9NengyRnBodzg4dncyMy9tYXpFWndwNVRRN1p1dUUzdDdYTW5VaW5wZDZVK1E0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzgwOTQxCWZpbGU6aWh1aS0xLjMzLjQtd2luZG93cy14ODZfNjQuemlwClI1YXc3djEycFpxRXBydUQ5YmFZQzRkTFVPZG9id0hPeVEzSnVvQUpsVzg4UGtDR0ZRUGk3REc4MlMxakFNc2FlL0RidTZEb2tjYnhjNS93UWdBN0J3PT0K',
     format: 'zip',
     platform: 'windows-x86_64',
     minLauncher: '0.1.0',
