@@ -12,7 +12,7 @@ import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, buttonForeground, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
 /** 名片管理列表行(与 web business-card 页同一数据面:mine/favorites 都是 DB 行) */
 export interface BusinessCardManageItem {
   id: string
@@ -88,7 +88,10 @@ export function BusinessCardManageScreen({
             <View style={styles.emptyBlock}>
               <Text style={styles.empty}>{t('businessCardManage.emptyMine')}</Text>
               <View style={styles.emptyAction}>
-                <InlineAiAsk prompt={t('businessCardManage.aiAskCreate')} colorScheme={colorScheme} />
+                <InlineAiAsk
+                  prompt={t('businessCardManage.aiAskCreate')}
+                  colorScheme={colorScheme}
+                />
               </View>
             </View>
           ) : (
@@ -113,17 +116,17 @@ export function BusinessCardManageScreen({
                   ) : null}
                 </View>
                 <View style={styles.cardActions}>
-                  <Tappable onPress={() => onShare(card.id)} accessibilityRole="button">
+                  <Button variant="ghost" size="mini" onPress={() => onShare(card.id)}>
                     <Text style={styles.actionText}>{t('businessCardManage.share')}</Text>
-                  </Tappable>
-                  <Tappable onPress={() => onEdit(card.id)} accessibilityRole="button">
+                  </Button>
+                  <Button variant="ghost" size="mini" onPress={() => onEdit(card.id)}>
                     <Text style={styles.actionText}>{t('businessCardManage.edit')}</Text>
-                  </Tappable>
-                  <Tappable onPress={() => onDelete(card.id)} accessibilityRole="button">
+                  </Button>
+                  <Button variant="ghost" size="mini" onPress={() => onDelete(card.id)}>
                     <Text style={[styles.actionText, styles.dangerText]}>
                       {t('businessCardManage.delete')}
                     </Text>
-                  </Tappable>
+                  </Button>
                 </View>
               </View>
             ))
@@ -155,9 +158,9 @@ export function BusinessCardManageScreen({
                     </Text>
                   ) : null}
                 </View>
-                <Tappable onPress={() => onUnfavorite(card.id)} accessibilityRole="button">
+                <Button variant="ghost" size="mini" onPress={() => onUnfavorite(card.id)}>
                   <Text style={styles.actionText}>{t('businessCardManage.unfavorite')}</Text>
-                </Tappable>
+                </Button>
               </View>
             ))
           )}
@@ -223,10 +226,22 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardMeta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
-    cardDate: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    cardMeta: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    cardDate: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     cardActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    actionText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.brand.DEFAULT },
+    actionText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.brand.DEFAULT,
+    },
     dangerText: { color: tk.danger.deepText },
     favTitle: { marginTop: rnSpacing.lg },
   })
