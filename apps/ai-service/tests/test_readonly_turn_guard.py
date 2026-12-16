@@ -112,6 +112,7 @@ def test_publish_and_workbook_read_family_allowed() -> None:
         "get_publish_stats",
         "workbook_read_range",
         "workbook_open",
+        "web_search",
         "file_search",
         "investigate_codebase",
         "publish_preflight",
@@ -129,5 +130,57 @@ def test_business_write_family_still_blocked() -> None:
     assert loop._turn_is_read_only is True
     for name in ("send_to_session", "create_ticket", "write_file", "update_document"):
         assert loop._readonly_turn_block(_tc(name)) is not None, name
+
+
+def test_web_search_is_non_mutating_in_readonly_turn() -> None:
+    """2026-12-16:web_search 是规范名,旧表只登记了 search_web 导致联网查询被拦。"""
+    from app.services.tool_approval_descriptor import is_mutating_tool
+
+    assert is_mutating_tool("web_search") is False
+    loop = _loop("帮我查一下今天长春的天气。")
+    assert loop._turn_is_read_only is True
+    assert loop._readonly_turn_block(_tc("web_search")) is None
+
+
+def test_readonly_tool_plan_is_allowed_in_readonly_turn() -> None:
+    """计划器整单只读步骤应放行(PTC 强切也只锁 run_tool_plan)。"""
+    loop = _loop("帮我查一下今天长春的天气。")
+    tc = ToolCall(
+        id="c1",
+        name="run_tool_plan",
+        args={"steps": [{"id": "w1", "tool": "web_search", "arguments": {"query": "长春天气"}}]},
+    )
+    assert loop._readonly_turn_block(tc) is None
+
+
+def test_write_step_inside_tool_plan_is_still_blocked() -> None:
+    loop = _loop("帮我查一下今天长春的天气。")
+    tc = ToolCall(
+        id="c1",
+        name="run_tool_plan",
+        args={
+            "steps": [
+                {"id": "w1", "tool": "web_search", "arguments": {"query": "长春天气"}},
+                {"id": "w2", "tool": "write_file", "arguments": {"path": "a.txt"}},
+            ]
+        },
+    )
+    reason = loop._readonly_turn_block(tc)
+    assert reason is not None
+    assert "run_tool_plan" in reason
+
+
+def test_empty_or_unknown_tool_plan_is_blocked() -> None:
+    loop = _loop("帮我查一下今天长春的天气。")
+    assert loop._readonly_turn_block(
+        ToolCall(id="c1", name="run_tool_plan", args={"steps": []})
+    ) is not None
+    assert loop._readonly_turn_block(
+        ToolCall(
+            id="c2",
+            name="run_tool_plan",
+            args={"steps": [{"tool": "mystery_action", "arguments": {}}]},
+        )
+    ) is not None
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

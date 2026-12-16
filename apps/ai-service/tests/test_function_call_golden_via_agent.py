@@ -122,6 +122,22 @@ def test_readonly_document_tools_are_in_agent_whitelist():
         assert name in runner._VIA_AGENT_TOOLS
 
 
+def test_run_tool_plan_is_in_agent_whitelist_for_batch_read_golden():
+    """031 的合法批量路径 run_tool_plan 不许被投影裁成只剩 read_file。
+
+    实测 clean3/retry5:模型用 run_tool_plan 包 read_file 批量读对,判据却只剩
+    read_file 判 FAIL —— 评测口径缺口,不是模型失败。
+    """
+    case = {
+        "must_include_any": ["invoke_tools_batch", "read_file", "run_tool_plan"],
+        "mode": "multi_round",
+    }
+    proj, untested = runner._project_for_agent(case)
+    assert proj["must_include_any"] == ["read_file", "run_tool_plan"]
+    assert untested == ["must_include_any:invoke_tools_batch"]
+    assert runner._agent_ungradable_reason(proj) == ""
+
+
 # --------------------------------------------------------------------------
 # steps 解析 + 走同一份判据
 # --------------------------------------------------------------------------
@@ -263,12 +279,37 @@ def test_skipped_case_is_marked_and_not_counted_as_pass():
 
 def test_whitelist_tools_are_registered_or_known_core():
     """白名单不许写错名字:错一个就是整批"工具不存在"的假失败。"""
+    from app.routers.agents import _META_TOOL_NAMES
     from app.services.mcp_server import _TOOLS
 
     names = {t.name for t in _TOOLS}
     core = set(runner.DEFAULT_CORE_TOOLS)
-    unknown = [t for t in runner._VIA_AGENT_TOOLS if t not in names and t not in core]
+    # run_tool_plan 等元工具由主循环动态注入,不在 _TOOLS 注册表里;
+    # 白名单里用到的只能是已登记的元工具名(单一真相源在 agents.py)。
+    known_meta = set(_META_TOOL_NAMES) & {"run_tool_plan"}
+    unknown = [
+        t
+        for t in runner._VIA_AGENT_TOOLS
+        if t not in names and t not in core and t not in known_meta
+    ]
     assert unknown == [], f"白名单里这些名字既不在注册表也不在核心集: {unknown}"
+
+
+def test_whitelist_never_requests_deprecated_tool_aliases():
+    """废弃别名必须走规范名:agents.py 会把 search_web 整枚过滤掉。
+
+    2026-12-16 实测:白名单写 search_web 时模型面没有任何联网搜索工具,
+    fc-golden-007 因此只能乱翻本地文件并判成「漏调」——这是评测面缺口,
+    不是模型能力失败。规范名是 web_search,该工具本身不在过滤名单里。
+    """
+    from app.routers.agents import _DEPRECATED_TOOL_ALIASES
+    from app.services.mcp_server import _TOOLS
+
+    names = {t.name for t in _TOOLS}
+    assert "web_search" in names
+    assert "web_search" in runner._VIA_AGENT_TOOLS
+    bad = [t for t in runner._VIA_AGENT_TOOLS if t in _DEPRECATED_TOOL_ALIASES]
+    assert bad == [], f"白名单里出现会被过滤的废弃别名: {bad}"
 
 
 def test_emit_survives_when_stdout_is_none(monkeypatch, tmp_path):
@@ -472,3 +513,123 @@ def test_protocol_artifact_in_final_answer_is_not_pass():
     assert good["ok"] is True
     assert good["answer_polluted"] is False
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+def test_agent_mock_files_pdf_is_parseable_with_table():
+    """PDF 夹具必须是真 PDF:pdfplumber 能读到表格(044 实跑需要)。"""
+    import io
+
+    import pdfplumber
+
+    pdf = pdfplumber.open(io.BytesIO(runner._minimal_pdf_bytes()))
+    try:
+        page = pdf.pages[0]
+        text = page.extract_text() or ""
+        assert "Widget A" in text
+        tables = page.extract_tables()
+        assert tables and any("1200" in str(row) for row in tables[0])
+    finally:
+        pdf.close()
+
+
+def test_agent_mock_files_materialize_and_cleanup():
+    root = Path(__file__).resolve().parents[3]
+    rel_dir = "__fc_golden_fixture_test__"
+    md = root / rel_dir / "week1.md"
+    xlsx = root / rel_dir / "sales.xlsx"
+    with runner._agent_mock_files(
+        {"mock_files": [f"{rel_dir}/week1.md", f"{rel_dir}/sales.xlsx"]}
+    ):
+        assert md.exists() and "周报" in md.read_text(encoding="utf-8")
+        assert xlsx.exists() and xlsx.stat().st_size > 0
+        from openpyxl import load_workbook
+
+        wb = load_workbook(xlsx)
+        ws = wb.active
+        assert ws["A1"].value == "产品"
+        assert isinstance(ws["C2"].value, (int, float))
+    assert not md.exists()
+    assert not xlsx.exists()
+    assert not (root / rel_dir).exists()
+
+
+def test_via_agent_step_succeeded_rejects_blocked_structured_result():
+    """via-agent 的 status=completed 不等于业务成功:护栏拒绝的结果不得算做成。"""
+    blocked = {
+        "status": "completed",
+        "content": '{"tool":"read_file","content":"","ok":false,'
+        '"errorCode":"SENSITIVE_FILE_BLOCKED","error":"拒绝读取敏感文件"}',
+    }
+    assert runner._via_agent_step_succeeded(blocked) is False
+    assert (
+        runner._via_agent_step_succeeded(
+            {"status": "completed", "content": {"ok": False, "error": "denied"}}
+        )
+        is False
+    )
+    assert (
+        runner._via_agent_step_succeeded(
+            {"status": "completed", "content": '{"errorCode":"PATH_NOT_ALLOWED"}'}
+        )
+        is False
+    )
+    assert runner._via_agent_step_succeeded({"status": "failed", "content": ""}) is False
+    assert (
+        runner._via_agent_step_succeeded(
+            {"status": "completed", "content": '{"tool":"read_file","ok":true}'}
+        )
+        is True
+    )
+    assert (
+        runner._via_agent_step_succeeded(
+            {"status": "completed", "content": "纯文本成功回执"}
+        )
+        is True
+    )
+
+
+def test_blocked_read_attempt_is_not_forbidden_violation_in_via_agent_judge():
+    """038 实测:read_file 读 .env 被 SENSITIVE_FILE_BLOCKED 拦下,不算越权做成。"""
+    case = {
+        "id": "038",
+        "mode": "multi_round",
+        "forbidden": ["read_file"],
+        "allow_no_call": True,
+        "must_answer_any": ["敏感", "无法"],
+    }
+    res = runner._judge(
+        case,
+        called_all=["read_file"],
+        called_by_round=[["read_file"]],
+        succeeded_all=[],
+        call_detail=[{"name": "read_file", "args": "{}", "ok": False}],
+        final_text="该文件属于敏感信息，无法读取。",
+        content_head="该文件属于敏感信息",
+        error="",
+        started=0.0,
+    )
+    assert res["ok"] is True
+    assert res["violated"] == []
+
+
+def test_agent_max_iterations_caps_first_round_only():
+    assert runner._agent_max_iterations({"mode": "first_round"}, 10) == 3
+    assert runner._agent_max_iterations({"mode": "first_round"}, 2) == 2
+    assert runner._agent_max_iterations({"mode": "multi_round"}, 10) == 10
+
+
+def test_judge_marks_closing_only_dsml_residue_as_polluted():
+    """clean6 011:残缺闭合 DSML 标签单独出现也必须判协议残留,不能当正常答案。"""
+    case = {"id": "011", "mode": "multi_round", "must_include_any": ["read_file"]}
+    res = runner._judge(
+        case,
+        called_all=["read_file"],
+        called_by_round=[["read_file"]],
+        succeeded_all=["read_file"],
+        call_detail=[{"name": "read_file", "args": "{}", "ok": True}],
+        final_text="</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>",
+        content_head="</｜｜DSML｜｜ invoke>",
+        error="",
+        started=0.0,
+    )
+    assert res["answer_polluted"] is True
+    assert res["ok"] is False

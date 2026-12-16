@@ -320,6 +320,7 @@ _READ_ONLY_EXACT: frozenset[str] = frozenset(
         "extract_web",
         "image_search",
         "search_web",
+        "web_search",
         "search_knowledge",
         "workbook_read_range",
         "workbook_open",

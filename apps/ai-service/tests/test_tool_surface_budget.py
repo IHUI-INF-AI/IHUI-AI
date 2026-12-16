@@ -83,9 +83,9 @@ def test_deferred_tools_are_absent_from_list_but_registry_untouched() -> None:
     )
     assert 0 < len(visible) < baseline, "tight 表在 build 档必须真的收口"
     assert len(_TOOLS) == baseline, "列表面不得删改 _TOOLS 条目"
-    assert len(_TOOLS) == len(mcp_mod._TOOL_HANDLERS), (
-        "既有双射判据 len(_TOOLS)==len(_TOOL_HANDLERS) 不许被本票破坏"
-    )
+    assert set(mcp_mod._TOOL_HANDLERS) == {t.name for t in _TOOLS} | set(
+        mcp_mod._INTERNAL_TOOL_HANDLER_NAMES
+    ), "既有双射判据(仅允许登记过的内部回调多出处理器)不许被本票破坏"
 
     deferred = sorted({t.name for t in _TOOLS} - {t.name for t in visible})
     assert deferred, "夹具前提:必须有工具被推迟"

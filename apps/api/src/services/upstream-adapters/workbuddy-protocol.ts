@@ -881,6 +881,10 @@ const CREDIT_MARKERS = [
   'insufficient credit',
   'no credit',
   'credit exhausted',
+  // 2026-12-16 实测:上游额度用尽 429 的英文文案是 Credits exhausted(复数),
+  // 旧标记漏了复数形态,整条当 rate 短冷却,耗尽号很快又被选中反复打回 429。
+  'credits exhausted',
+  'purchase add-on packs',
   'out of credit',
   'quota exceeded',
   'quota exhaust',
@@ -892,6 +896,10 @@ const CREDIT_MARKERS = [
   '余额不足',
   '积分用完',
   '额度用尽',
+  // 中文实测文案是「额度已用尽」,中间多一个「已」,裸「额度用尽」匹配不到;
+  // 这两条必须保留,否则耗尽号被误判 rate(短冷却)后持续抢占选号位。
+  '额度已用尽',
+  '购买加量包',
   '没有积分',
 ]
 
@@ -988,6 +996,9 @@ export function classifyUpstreamFailure(statusCode: number, bodyText: string): U
   const lower = bodyText.toLowerCase()
   const env = parseEnvelope(bodyText)
 
+  // 14018 = WorkBuddy 额度已用尽(可能嵌在 error.data.code 里,parseEnvelope 只读顶层);
+  // 未命中时会被后面的 429 分支误判成 rate,耗尽号只冷却几十秒又反复当选。
+  if (/"code"\s*:\s*14018\b/.test(bodyText)) return 'credit'
   if (statusCode === 402 || CREDIT_MARKERS.some((m) => lower.includes(m))) return 'credit'
   // 同上:裸子串匹配会随机误杀,会话死只认结构化信封 code 与 SESSION_DEAD_RE
   if (env?.code === 12153) return 'session_dead'

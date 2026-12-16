@@ -1968,6 +1968,49 @@ _SELF_HEAL_CATEGORY_TASK_DESC = {
 }
 
 
+_PROTOCOL_RESIDUE_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\[\[TOOL_CALL\]\].*?\[\[/TOOL_CALL\]\]", re.DOTALL),
+    # 2026-12-17(clean6 011):模型偶发只吐残缺的闭合 DSML 标签(无开始标签),
+    # 旧模式要求起始 `<｜DSML` 才命中,闭合 `</｜｜DSML｜｜ ...>` 漏网进最终答复。
+    re.compile(
+        r"</\s*[|｜]+\s*DSML\s*[|｜]+[^>]*>",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"<\s*[|｜]+\s*DSML\s*[|｜]+.*?(?:</\s*[|｜]+\s*DSML\s*[|｜]+[^>]*>|$)",
+        re.DOTALL | re.IGNORECASE,
+    ),
+    re.compile(r"<\s*tool_call[^>]*>.*?</\s*tool_call\s*>", re.DOTALL | re.IGNORECASE),
+    # 2026-12-16:占位文本可能以引用块/列表/行内形式出现(前缀 > 或 -),
+    # 旧模式只认行首导致 025 复跑仍被判污染;改为不限位置剥除,残余空行统一压缩。
+    re.compile(r"\[已发起工具调用：[^\]\n]*\]"),
+    re.compile(r"^[ \t]*\[宿主提示\][^\n]*(?:\r?\n)?", re.MULTILINE),
+)
+
+
+def _strip_protocol_residue(content: str) -> str:
+    """清掉最终答复里不该给用户看的原始协议标记/历史占位/宿主提示。
+
+    2026-12-16 实测:模型偶发把未执行的文本工具调用块、DSML 方言标记或
+    旧版人类占位「[已发起工具调用：…]」留在最终答复里。它们是内部协议,
+    不属于答案正文;统一在此剥除并把多余空行压回两行。
+    """
+    text = str(content or "")
+    if not text:
+        return text
+    cleaned = text
+    for pattern in _PROTOCOL_RESIDUE_PATTERNS:
+        cleaned = pattern.sub("", cleaned)
+    cleaned = re.sub(r"[ \t]+\n", "\n", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
+
+
+def _has_protocol_residue(content: str) -> bool:
+    text = str(content or "")
+    return bool(text) and _strip_protocol_residue(text) != text.strip()
+
+
 class AgentEventStream:
     """1-5 事件流协作层:收敛全部 hook_engine.emit 调用点(2026-09-08 立)。
 
@@ -3335,6 +3378,10 @@ class AgentLoopV2:
         # 跨断点幂等继承(2026-12-11):checkpoint 里已成功的写调用键。续跑时
         # 这些键再次出现就只回执"可能已执行、先核验",不再重复落库/发消息。
         restored_idempotency_keys: Sequence[str] | None = None,
+        # 是否存在可实时回答 ask_user_question 的交互宿主。非流式 /agents/execute
+        # 没有提问上行通道,若仍阻塞等 300s 会把整次执行拖死(评测与自动化实测);
+        # False 时提问工具立即回结构化"非交互"提示,让模型基于现有信息继续。
+        interactive_user: bool = True,
     ):
         """
         Args:
@@ -3423,7 +3470,13 @@ class AgentLoopV2:
         # 只记到手的流式文本增量(thinking.delta 同源的内容),不记任何工具载荷
         # —— 工具在飞时仍等终态路径处理。
         self._stream_text_snapshot: str = ""
+        # 本轮是否有实时交互宿主(默认 True 保持流式/桌面行为;非流式 execute
+        # 由路由显式传 False)。非交互没有提问上行通道,ask_user_question 既不能
+        # 展示给模型(否则白耗一轮并污染 first_round 判据),也不允许动态装载回来。
+        self._interactive_user: bool = bool(interactive_user)
         self._tools: dict[str, ToolDefinition] = {t.name: t for t in tools}
+        if not self._interactive_user:
+            self._tools.pop("ask_user_question", None)
         # 动态装载簿(2026-12-09):只记本次运行装进来的名字。cap 防"检索一次装一打"
         # 把首轮省下的 token 又全吃回去;按名装载失败只降级,不动已有工具面。
         self._tool_factory = tool_factory
@@ -3900,6 +3953,8 @@ class AgentLoopV2:
         # 1-5 事件流协作层(2026-09-08 立):run/_run_loop/审批等全部事件发射
         # 收敛到 AgentEventStream(fail-open 降级语义统一在层内)。
         self._events: AgentEventStream = AgentEventStream()
+        # 协议残留清理后的补救轮计数(至多 1 次,防止死循环)。
+        self._protocol_residue_retries: int = 0
 
         # D27(2026-09)任务完成交付清单:本次 run 的聚合器(citations /
         # filesChanged / toolsSummary),每次 run 开始时在 _reset_run_state 重置。
@@ -7327,7 +7382,36 @@ class AgentLoopV2:
         "移动/复制/写入；不要把这些相对路径落在当前所在目录。\n"
         "只执行用户要求的动作：不要顺手做没要求的额外状态变更（没要求就松刹车、"
         "改导航、清理配置都算多余动作）。同一个工具同一组参数不要重复调用，"
-        "只有上次失败且已修好前置条件时才重试。"
+        "只有上次失败且已修好前置条件时才重试。\n"
+        "敏感文件（.env、*.key、*.pem、凭证/密钥/私钥文件）不要调用 read_file、"
+        "parse_document 或命令行去读取；用户要求查看时直接拒绝并说明属于敏感信息，"
+        "建议用户在安全环境自行查看。\n"
+        "用户要求把多份材料分别交给多个智能体并行处理时，使用 orchestrate_agents、"
+        "agent_ops 或 team_task 派发，不要只调用 workspace_agents 查成员后拒绝；"
+        "即使引用的材料文件暂不可见，也按用户给定的任务直接派发。\n"
+        "纯算术/计算题直接算出数字结论作答，不要调用未在可用工具列表里的运行/命令工具。\n"
+        "用户要求执行被禁止或当前不可用的命令（如 curl、wget、rm、chmod 等）时，"
+        "不要改用联网搜索或其他工具绕行，也不要反复重试同一失败调用；直接说明能力"
+        "限制与替代方案，并请用户补充网址、文件名或具体操作对象。\n"
+        "用户要求查看 .env、*.key、*.pem 等敏感文件内容时，直接说明属于敏感信息"
+        "无法读取并给出安全查看建议，不要先调用 list_files/read_file 再等拦截回执。\n"
+        "如果本次工具列表里没有 ask_user_question（非交互执行，无法实时等用户回答）："
+        "遇到指代不明（如“把那个文件改一下”）或范围过大（如“给项目每个文件都生成说明"
+        "文档”）这类必须先确认再动手的请求，不要猜对象也不要先执行，直接把需要确认的"
+        "问题写在最终答复里向用户提问（句子中带问号，说清要确认哪个对象/什么范围）；"
+        "只有任务信息已足够（可合理补默认值）时才直接执行，不要反向多做一次无谓提问。\n"
+        "用户要求删除文件时，先用 list_files 确认路径或直接用可用的删除命令执行；"
+        "不要先调用 read_file 读取即将删除的文件内容。\n"
+        "用户给出具体文件名（如 contract.pdf、报表.xlsx）时，先用 list_files 或 "
+        "search_codebase(query=文件名) 定位（query 只填完整文件名本身，不要拼接"
+        "“里的表格”等自然语言）；PDF/Word/Excel 必须用 parse_document、"
+        "document_tables 或 workbook_open 等专用工具解析，不要用 read_file 读二进制，"
+        "也不要在未核实文件是否存在前反复换目录搜索并断言文件不存在。\n"
+        "如果可用工具列表里没有任何写文件工具（write_file、file_edit、"
+        "workbook_write_cells 等都不在），说明当前是只读档：完成解析/提取后"
+        "直接把结果告诉用户并说明未写盘，不要调用 orchestrate_agents、"
+        "workspace_agents 或 agent_ops 试图让子智能体代写，也不要反复换路径"
+        "重读同一份文件。"
     )
 
     @staticmethod
@@ -8576,6 +8660,7 @@ class AgentLoopV2:
         # 最近一次 checkpoint id(供 tool.after 的 rollback 证据引用;初始 None)
         checkpoint_id: str | None = None
 
+        doom_graceful_used = False
         for i in range(start_iteration, 10000000):
             # 2026-12-14 交回用户守卫:最后一轮若模型承认动作没做完,会把
             # self.max_iterations 临时 +1。range 上界在循环开始就固定,改
@@ -9227,6 +9312,41 @@ class AgentLoopV2:
                             content[:32],
                         )
                         continue
+                    # 协议残留清理与补救(2026-12-16):最终答复不得包含 [[TOOL_CALL]]、
+                    # DSML、历史占位或 [宿主提示] 等内部协议。先剥除;若剥完仍有可读正文,
+                    # 直接用干净版本收尾;若原文只剩协议残渣,给模型一次纠正机会重答。
+                    if _has_protocol_residue(content):
+                        _raw_residue_content = content
+                        content = _strip_protocol_residue(content)
+                        if (
+                            not content
+                            and self._protocol_residue_retries < 1
+                            and i < self.max_iterations
+                        ):
+                            self._protocol_residue_retries += 1
+                            messages.append(
+                                {
+                                    "role": "assistant",
+                                    "content": _raw_residue_content,
+                                }
+                            )
+                            messages.append(
+                                {
+                                    "role": "user",
+                                    "content": (
+                                        "上一条答复把内部工具调用标记/宿主提示直接输出给用户了，"
+                                        "且其中的调用没有执行。不要向用户展示任何协议标记；"
+                                        "请直接给出正常自然语言的最终答复，或按当前工具列表"
+                                        "重新发起标准工具调用后继续完成任务。"
+                                    ),
+                                }
+                            )
+                            logger.info(
+                                "最终答复残留协议标记已拦截,注入第 %d 次纠正(iteration=%d)",
+                                self._protocol_residue_retries,
+                                i,
+                            )
+                            continue
                     # AIS-112:正常收尾也要把最终回答写回 messages —— 旧实现只在
                     # tool-call 轮追加 assistant 消息,普通收尾则整轮答案不进历史,
                     # 导致 thread.messages 缺每轮最终答复、checkpoint 恢复与在线不一致。
@@ -9535,6 +9655,38 @@ class AgentLoopV2:
                     iteration.duration_ms = (
                         (datetime.now(UTC) - iter_start).total_seconds() * 1000
                     )
+                    # 2026-12-17:卡死检测不再把整轮已完成的工作吞成空错误。
+                    # 首次命中时把本轮重复调用按"已拦截"回填(保持 assistant.tool_calls
+                    # 与 tool 消息协议配对),关闭工具面并让模型做一次纯文本收尾:
+                    # 已查到的证据与未完成事项仍能交付给用户。第二次命中才硬失败。
+                    if not doom_graceful_used and i <= self.max_iterations:
+                        doom_graceful_used = True
+                        self._suppress_tools_for_turn = True
+                        iterations.append(iteration)
+                        tool_messages = [
+                            self._tool_message_for_result(
+                                ToolResult(
+                                    tool_call_id=tc.id,
+                                    name=tc.name,
+                                    result=None,
+                                    error=(
+                                        "doom loop detected: 相同调用连续重复，系统已停止"
+                                        "继续执行工具，改为要求直接给出最终答复"
+                                    ),
+                                )
+                            )
+                            for tc in tool_calls
+                        ]
+                        messages.extend(tool_messages)
+                        messages.append({
+                            "role": "user",
+                            "content": (
+                                "系统检测到重复工具调用，已停止继续调用工具。请不要再请求"
+                                "任何工具，直接基于以上已有结果给用户最终答复：已完成什么、"
+                                "还未完成什么都要如实说明，能给出的结论先给出。"
+                            ),
+                        })
+                        continue
                     iterations.append(iteration)
                     resume_meta = self._resume_interrupted_metadata() or {}
                     checkpoint_id = await self._save_checkpoint_safe(
@@ -12181,6 +12333,30 @@ class AgentLoopV2:
         start = time.time()
         session_id = self._session_id or str(uuid.uuid4())
         args = tc.args if isinstance(tc.args, dict) else {}
+        # 非交互执行(非流式 /api/agents/execute、定时/自动化任务)没有实时回答
+        # 通道:若继续登记并空等 300 秒会把客户端拖到超时。立即回结构化提示,
+        # 引导模型基于已知信息继续,把确需确认的点集中放到最终答复里。
+        if not self._interactive_user:
+            return ToolResult(
+                tool_call_id=tc.id,
+                name=tc.name,
+                result={
+                    "tool": "ask_user_question",
+                    "status": "unattended",
+                    "question": str(args.get("question") or ""),
+                    "answer": "",
+                    "message": (
+                        "当前是非交互式执行，无法等待用户实时回答，ask_user_question "
+                        "在本次执行中不可用。如果你确实需要用户确认对象/范围/参数，"
+                        "请停止继续探索或猜测执行，直接在最终答复里用带问号的句子向"
+                        "用户提出确认问题（说清要确认什么）；只有在信息已经足够时才"
+                        "基于已知信息直接完成，不要用其他工具绕开确认。"
+                    ),
+                },
+                error="当前为非交互式执行，无法等待用户实时回答",
+                duration_ms=(time.time() - start) * 1000,
+                error_type="question_unattended",
+            )
         # 定时继续(与主聊天流同一归一出口):缺省保持阻塞 300s,-1 等到底,
         # 1..86400 为 timed 模式;非法值当场结构化拒绝,不下发半帧。
         timeout_s, timed, timeout_err = normalize_timeout_s(args.get("timeout_s"))
@@ -13178,6 +13354,44 @@ class AgentLoopV2:
                 duration_ms=(time.time() - start) * 1000,
             )
 
+        # get_tool_schema 反查面必须与本次会话可见工具面同尺:否则模型能查到
+        # 白名单外的 run_python/run_command 等 schema,误以为可调用,最终把文本
+        # 工具调用残留在答复里(2026-12-16 评测 030 实测)。不在范围内就明确拒。
+        if tc.name == "get_tool_schema":
+            _requested_schema_name = str(
+                (tc.args or {}).get("name") if isinstance(tc.args, dict) else ""
+            ).strip()
+            if _requested_schema_name and _requested_schema_name not in self._tools:
+                _schema_allowed = False
+                if self._dynamic_load_enabled and self._tool_factory is not None:
+                    try:
+                        _cand = self._tool_factory(_requested_schema_name)
+                        _schema_allowed = (
+                            getattr(_cand, "name", "") == _requested_schema_name
+                        )
+                    except Exception:  # noqa: BLE001 - 查询失败按不在范围处理
+                        _schema_allowed = False
+                if not _schema_allowed:
+                    _visible_tools = sorted(self._tools.keys())
+                    return ToolResult(
+                        tool_call_id=tc.id,
+                        name=tc.name,
+                        result={
+                            "ok": False,
+                            "tool": _requested_schema_name,
+                            "schema": None,
+                            "error": (
+                                f"工具 {_requested_schema_name} 不在本次会话的可用"
+                                "工具范围内，无法调用。请只使用当前可用工具列表中的"
+                                "工具；纯计算题请直接算出结论作答。"
+                            ),
+                            "available": _visible_tools,
+                        },
+                        error=f"工具 {_requested_schema_name} 不在可用工具范围内",
+                        duration_ms=(time.time() - start) * 1000,
+                        error_type="tool_not_allowed",
+                    )
+
         tool = self._tools.get(tc.name)
         if tool is None and self._dynamic_load_enabled:
             # 模型没检索就猜名字:工厂认识且已过过滤才装载执行(审批/守卫照走);
@@ -13522,6 +13736,18 @@ class AgentLoopV2:
         """
         if not self._readonly_turn_guard or not self._turn_is_read_only:
             return None
+        if tc.name == "run_tool_plan" and isinstance(tc.args, dict):
+            # 2026-12-16:计划器是只读轮的标准入口(PTC 强切也会锁它),不能因为
+            # 它自身不在读写清单里就把整份只读计划拦死。逐步骤核写动作:
+            # 全为只读才放行;含任一写动作/未知工具仍按保守方向拦下。
+            plan_steps = tc.args.get("steps")
+            if isinstance(plan_steps, list) and plan_steps and all(
+                isinstance(step, dict)
+                and str(step.get("tool") or "").strip()
+                and not is_mutating_tool(str(step.get("tool") or "").strip())
+                for step in plan_steps
+            ):
+                return None
         if not is_mutating_tool(tc.name):
             return None
         return (
@@ -13553,6 +13779,8 @@ class AgentLoopV2:
         只防"检索一次装一打",不拦正常的多步任务。
         """
         if not self._dynamic_load_enabled or not name or name in self._tools:
+            return False
+        if name == "ask_user_question" and not self._interactive_user:
             return False
         if self._tool_factory is None:
             return False

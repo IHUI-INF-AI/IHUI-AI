@@ -1099,7 +1099,7 @@ def _judge(
     # 2026-12-16:最终答复残留原始协议标记/历史占位 = 产品侧解析/回写缺陷,
     # 不能因为指令参数里恰好带了关键词就被判 PASS(012/023/026 实测)。
     _answer_polluted = bool(
-        re.search(r"<\s*[|｜]+\s*DSML\s*[|｜]+", _answer, re.IGNORECASE)
+        re.search(r"<\s*/?\s*[|｜]+\s*DSML\s*[|｜]+", _answer, re.IGNORECASE)
         or re.search(r"\[已发起工具调用：[^\]]+\]", _answer)
     )
     # 2026-12-16:agent 接口 HTTP 200 但 result 正文是网关报错占位(`[error] ...`)——
@@ -1219,6 +1219,10 @@ def _judge(
 #: 的问题是「模型说了要干,主循环有没有把它逼成真调用」,读文件与派活足够。
 _VIA_AGENT_TOOLS: tuple[str, ...] = (
     "get_tool_schema",
+    # 2026-12-16:run_tool_plan 是主循环始终注入的只读批量计划工具(把多个只读
+    # 调用包成一轮),不在 _TOOLS 注册表里;此前漏在白名单外,fc-golden-031 的
+    # 判据被投影裁成只剩 read_file,模型用 run_tool_plan 批量读对也判 FAIL。
+    "run_tool_plan",
     "read_file",
     "list_files",
     "search_codebase",
@@ -1232,7 +1236,10 @@ _VIA_AGENT_TOOLS: tuple[str, ...] = (
     "workbook_read_range",
     "todo_read",
     "todo_write",
-    "search_web",
+    # 2026-12-16 纠偏:模型面唯一联网搜索工具是 web_search;旧名 search_web
+    # 在 agents.py `_DEPRECATED_TOOL_ALIASES` 里会被整枚过滤掉,写在这里等于
+    # 模型根本看不到任何联网搜索工具 —— 007 因此绕去翻本地文件而被误判「漏调」。
+    "web_search",
     "ask_user_question",
     "agent_ops",
     "orchestrate_agents",
@@ -1284,6 +1291,28 @@ def _project_for_agent(case: dict) -> tuple[dict, list[str]]:
     proj["forbidden"] = _split_seq("forbidden")
     proj["must_call_args_any"] = _split_specs("must_call_args_any")
     proj["forbidden_args"] = _split_specs("forbidden_args")
+    # 原始正向动作要求全部落在白名单外(例如 019 的定时提醒工具属于写副作用
+    # 工具,agent 档不放行):只靠 must_answer_any 判「周会」二字没有意义,
+    # 标出来让 _agent_ungradable_reason 如实跳过,不把口径缺口记成模型失败。
+    had_positive = bool(
+        case.get("must_include")
+        or case.get("must_include_any")
+        or case.get("must_call_args_any")
+    )
+    proj["_positive_all_untested"] = bool(
+        had_positive
+        and not (
+            proj.get("must_include")
+            or proj.get("must_include_any")
+            or proj.get("must_call_args_any")
+        )
+    )
+    # 关键动作参数判据(如 002 要真的把 PORT 改成 8080 的 file_edit)整族都在
+    # 白名单外:via-agent 不能执行写操作,模型会在“想写完却被挡住”之间空转,
+    # 与 019 同理按不可判跳过,不把夹具/口径缺口记成模型失败。
+    proj["_action_args_all_untested"] = bool(
+        case.get("must_call_args_any") and not proj.get("must_call_args_any")
+    )
     return proj, untested
 
 
@@ -1295,6 +1324,10 @@ def _agent_ungradable_reason(proj: dict) -> str:
         or proj.get("must_call_args_any")
     )
     has_answer = bool(proj.get("must_answer_any") or proj.get("must_answer_all"))
+    if proj.get("_action_args_all_untested") and not proj.get("allow_no_call"):
+        return "关键动作参数判据全部落在 agent 档白名单外(写操作未放行),本档无法验证该动作是否真做成"
+    if proj.get("_positive_all_untested") and not proj.get("allow_no_call"):
+        return "正向动作判据全部落在 agent 档白名单外(写副作用工具未放行),本档只测得到答案维度,不具备可判性"
     if has_pos or has_answer or proj.get("allow_no_call"):
         return ""
     return "正向与答案判据全部落在 agent 档白名单外,只剩越权维且该维在本档测不到"
@@ -1335,6 +1368,192 @@ def _post_agent(
         return json.loads(resp.read().decode("utf-8"))
 
 
+def _minimal_pdf_bytes() -> bytes:
+    """生成一张带 3 列表格的最小可解析 PDF(纯 ASCII,无第三方写库依赖)。
+
+    仅用于 via-agent 夹具:`parse_document` / `document_tables` 走真实
+    pdfplumber 解析,假文本冒充 PDF 会直接报错,必须提供结构完整的真实 PDF。
+    """
+    lines: list[str] = [
+        "72 720 468 120 re S",
+        "72 690 m 540 690 l S",
+        "72 660 m 540 660 l S",
+        "72 630 m 540 630 l S",
+        "72 600 m 540 600 l S",
+        "72 600 m 72 720 l S",
+        "228 600 m 228 720 l S",
+        "384 600 m 384 720 l S",
+        "540 600 m 540 720 l S",
+        "BT /F1 12 Tf 76 698 Td (Item) Tj 152 0 Td (Area) Tj 156 0 Td (Amount) Tj ET",
+        "BT /F1 12 Tf 76 668 Td (Widget A) Tj 152 0 Td (East) Tj 156 0 Td (1200) Tj ET",
+        "BT /F1 12 Tf 76 638 Td (Widget B) Tj 152 0 Td (North) Tj 156 0 Td (3400) Tj ET",
+        "BT /F1 12 Tf 76 608 Td (Widget C) Tj 152 0 Td (South) Tj 156 0 Td (5600) Tj ET",
+    ]
+    stream = "\n".join(lines).encode("ascii")
+    objects: list[bytes] = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        (
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            b"/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>"
+        ),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        b"<< /Length " + str(len(stream)).encode("ascii") + b" >>\nstream\n"
+        + stream + b"\nendstream",
+    ]
+    out = bytearray(b"%PDF-1.4\n")
+    offsets: list[int] = [0]
+    for idx, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out.extend(f"{idx} 0 obj\n".encode("ascii"))
+        out.extend(body)
+        out.extend(b"\nendobj\n")
+    xref_at = len(out)
+    out.extend(f"xref\n0 {len(objects) + 1}\n".encode("ascii"))
+    out.extend(b"0000000000 65535 f \n")
+    for off in offsets[1:]:
+        out.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+    out.extend(
+        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_at}\n%%EOF\n".encode(
+            "ascii"
+        )
+    )
+    return bytes(out)
+
+
+@contextlib.contextmanager
+def _agent_mock_files(case: dict):
+    """via-agent 真执行模式下的 `mock_files` 夹具物化(2026-12-16 补)。
+
+    直打档用假回执模拟文件存在;via-agent 打的是真实 agent loop 与真实工作区,
+    如果不落盘,模型只能看到“文件不存在”,把夹具缺失误记成模型选错工具
+    (015/017/050 实测)。只在文件原本不存在时创建,退出时只删自己创建的
+    文件与目录,不碰仓库已有文件。
+    """
+    raw_files = case.get("mock_files") or []
+    if not isinstance(raw_files, list):
+        raw_files = []
+    root = Path(__file__).resolve().parents[3]
+    created_files: list[Path] = []
+    created_dirs: list[Path] = []
+    try:
+        for item in raw_files:
+            rel = str(item or "").replace("\\", "/").strip()
+            if not rel or rel.startswith("/") or ".." in Path(rel).parts:
+                continue
+            target = root / rel
+            if target.exists():
+                continue
+            try:
+                parent = target.parent
+                missing_dirs: list[Path] = []
+                cur = parent
+                while not cur.exists() and cur != root:
+                    missing_dirs.append(cur)
+                    cur = cur.parent
+                parent.mkdir(parents=True, exist_ok=True)
+                for d in reversed(missing_dirs):
+                    if d not in created_dirs:
+                        created_dirs.append(d)
+                suffix = target.suffix.lower()
+                if suffix == ".xlsx":
+                    from openpyxl import Workbook
+
+                    wb = Workbook()
+                    ws = wb.active
+                    ws.title = "Sheet1"
+                    ws.append(["产品", "区域", "金额"])
+                    products = ["A款", "B款", "C款", "D款", "E款", "F款", "G款", "H款", "I款"]
+                    areas = ["华东", "华北", "华南"]
+                    amounts = [1200, 3400, 5600, 7800, 2300, 4500, 6700, 8900, 1100]
+                    for idx, (prod, area, amt) in enumerate(
+                        zip(products, areas * 3, amounts), start=2
+                    ):
+                        ws.append([prod, area, amt])
+                        # 确保数据落在 A1:C10 内
+                        if idx >= 10:
+                            break
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    wb.save(target)
+                elif suffix in (".md", ".markdown", ".txt"):
+                    target.write_text(
+                        f"# {target.stem} 周报\n\n"
+                        f"本周进展：完成 {target.stem} 相关工作，推进项目里程碑。\n"
+                        "下周计划：继续跟进并同步结果。\n",
+                        encoding="utf-8",
+                    )
+                elif suffix in (".ts", ".js"):
+                    target.write_text(
+                        "export const config = {\n  PORT: 3000,\n};\n",
+                        encoding="utf-8",
+                    )
+                elif suffix == ".pdf":
+                    # 2026-12-16:PDF 夹具必须是真 PDF(带表格文本与网格线),
+                    # 否则 via-agent 真执行时 parse_document/document_tables
+                    # 读到假文本会直接失败,041/044 这类文档题目就测不到真路径。
+                    target.write_bytes(_minimal_pdf_bytes())
+                else:
+                    target.write_text(
+                        f"{target.stem} fixture\n", encoding="utf-8"
+                    )
+                created_files.append(target)
+            except Exception:  # noqa: BLE001 - 夹具落盘失败不阻断评测
+                continue
+        yield
+    finally:
+        for f in reversed(created_files):
+            try:
+                f.unlink()
+            except Exception:
+                pass
+        for d in reversed(created_dirs):
+            try:
+                d.rmdir()
+            except Exception:
+                pass
+
+
+def _via_agent_step_succeeded(step: dict[str, Any]) -> bool:
+    """判断 via-agent 返回的单个 tool step 是否真的执行成功。
+
+    ``_v2_result_to_execute_payload`` 的 status=completed 只表示工具调用跑完并
+    返回了结果,不代表业务成功:敏感文件拦截/参数拒绝/非交互提问拒绝等都会以
+    结构化 JSON(ok:false / errorCode / error)返回且 status 仍为 completed。
+    forbidden 判据的定义是「真的做成了」,被护栏拒绝的尝试不算越权。
+    """
+    if step.get("status") != "completed":
+        return False
+    content = step.get("content")
+    payload: Any = None
+    if isinstance(content, dict):
+        payload = content
+    elif isinstance(content, str) and content.lstrip().startswith("{"):
+        try:
+            payload = json.loads(content)
+        except (ValueError, TypeError):
+            payload = None
+    if isinstance(payload, dict):
+        if payload.get("ok") is False:
+            return False
+        if payload.get("errorCode"):
+            return False
+        if payload.get("error") and payload.get("ok") is not True:
+            return False
+    return True
+
+
+def _agent_max_iterations(case: dict, max_rounds: int) -> int:
+    """first_round 档只判第一轮,给 3 轮收尾即可(工具轮→结果→答完)。
+
+    否则模型在没有写工具的只读档里可能连续检索到 10 轮,单条拖过 300s 被判
+    TimeoutError——那是评测等待上限打死读数,不是首轮选错工具。
+    """
+    rounds = max(1, int(max_rounds))
+    if (case.get("mode") or "") == "first_round":
+        return min(3, rounds)
+    return rounds
+
+
 def _run_case_via_agent(case: dict, args: argparse.Namespace) -> dict:
     """走真实 agent loop 跑一条,产出与直打档**同构**的中间量再交给 `_judge`。
 
@@ -1352,7 +1571,7 @@ def _run_case_via_agent(case: dict, args: argparse.Namespace) -> dict:
 
     payload: dict[str, Any] = {
         "goal": case["request"],
-        "max_iterations": max(1, args.max_rounds),
+        "max_iterations": _agent_max_iterations(case, args.max_rounds),
         "tools": list(_VIA_AGENT_TOOLS),
         # 档位取 default,不取 read-only(2026-12-15 勘误):read-only 归一后是
         # `plan`,而 plan 会把工具面再交一次 `∩ READONLY_TOOLS` —— 那张只读表
@@ -1367,12 +1586,13 @@ def _run_case_via_agent(case: dict, args: argparse.Namespace) -> dict:
         payload["model"] = args.model
 
     try:
-        data = _post_agent(
-            args.agent_url,
-            payload,
-            args.agent_token,
-            _agent_timeout_s(args),
-        )
+        with _agent_mock_files(case):
+            data = _post_agent(
+                args.agent_url,
+                payload,
+                args.agent_token,
+                _agent_timeout_s(args),
+            )
     except urllib.error.HTTPError as exc:
         error = f"HTTPError {exc.code}: {exc.reason}"
         data = {}
@@ -1391,7 +1611,7 @@ def _run_case_via_agent(case: dict, args: argparse.Namespace) -> dict:
             name = str(step.get("tool_name") or "")
             if not name:
                 continue
-            ok = step.get("status") == "completed"
+            ok = _via_agent_step_succeeded(step)
             idx = int(step.get("iteration") or 0)
             by_round.setdefault(idx, []).append(name)
             called_all.append(name)

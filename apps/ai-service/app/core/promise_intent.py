@@ -148,6 +148,17 @@ _PLAN_KEY_RE: Final = re.compile(
 #: 分句:中英文句末标点与换行。承诺句通常是一句短话,不跨段。
 _SENTENCE_SPLIT_RE: Final = re.compile(r"[。！？!?\n]+")
 
+#: 可选帮忙句(2026-12-16 立):拒绝敏感文件后补一句“需要我帮忙的话…我可以
+#: 从代码里读取配置加载逻辑”是给用户的**可选建议**,不是“说了要做”的承诺。
+#: 实测 038 因此被误催去读配置代码,反而撞上越权判据。命中这些词的分句不按
+#: 承诺句处理;后面真决定动手时模型自然会在下一轮调用工具。
+_OPTIONAL_OFFER_RE: Final = re.compile(
+    r"如果需要|如需|需要的话|需要我(?:帮忙|帮|从|来|继续)?|"
+    r"可以告诉我|随时告诉我|帮你(?:查|看|整理|读|处理)|我可以帮你|"
+    r"if you (?:need|want|would like)|let me know if you",
+    re.IGNORECASE,
+)
+
 #: 交回用户的收尾话术(2026-12-14 实测):模型在最后一轮承认"没做完",还把
 #: 具体命令写出来让用户自己跑。这不是能力边界,是把工作推回用户,必须再给
 #: 一轮强制它自己执行。只认明确的未完成/交回语句,不碰正常解释。
@@ -178,6 +189,8 @@ def detect_action_promise(text: str) -> str | None:
         if not piece or len(piece) > 160:
             continue
         if _COMPLETION_RE.search(piece):
+            continue
+        if _OPTIONAL_OFFER_RE.search(piece):
             continue
         match = _PROMISE_RE.search(piece)
         if match:
