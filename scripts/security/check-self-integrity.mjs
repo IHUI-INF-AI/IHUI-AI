@@ -15,12 +15,13 @@
 //   node scripts/security/check-self-integrity.mjs --json     # 机读(单行,派发器取末行解析)
 //   node scripts/security/check-self-integrity.mjs --alert    # 非 ok 时走邮件
 //   node scripts/security/check-self-integrity.mjs --paths     # 只列受管面路径(自检清单用)
+import { REPO_ROOT } from '../lib/legacy-paths.mjs'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { coversPath, judgeSelfIntegrity, remediationForSelf, SELF_INTEGRITY_SCOPE } from './lib/self-integrity.mjs'
 
-const ROOT = 'D:/IHUI-AI'
+const ROOT = REPO_ROOT
 const LEDGER = `${ROOT}/.ihui-agent/state/self-integrity.jsonl`
 
 const asJson = process.argv.includes('--json')

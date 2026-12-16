@@ -10,7 +10,16 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const repo = path.resolve(here, '..', '..', '..')
+const devenv = path.resolve(here, '..')
+// 本文件可能位于 <devenv>/ihui-jobs（旧机部署）或 <仓库>/deploy/win/jobs（新机直跑）：按目标脚本是否存在挑仓库根
+const repoCandidates = [
+  process.env.IHUI_PROD_ROOT,
+  path.join(devenv, 'ihui-prod'),
+  path.resolve(devenv, '..', 'IHUI-AI'),
+  path.resolve(here, '..', '..', '..'),
+].filter(Boolean)
+const repo =
+  repoCandidates.find((c) => fs.existsSync(path.join(c, 'scripts', 'guardian-pacemaker.mjs'))) || repoCandidates[0]
 const target = path.join(repo, 'scripts', 'guardian-pacemaker.mjs')
 const log = path.join(repo, 'logs', 'guard-bootstrap.log')
 fs.mkdirSync(path.dirname(log), { recursive: true })

@@ -23,6 +23,7 @@
  *
  * 退出码: 0 全应答 | 1 有端点不应答 | 2 判不出
  */
+import { REPO_ROOT } from '../lib/legacy-paths.mjs'
 import { existsSync, mkdirSync, appendFileSync, readFileSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { join } from 'node:path'
@@ -36,7 +37,7 @@ import {
   LIVENESS_STATE,
 } from './lib/endpoint-liveness.mjs'
 
-const ROOT = 'D:/IHUI-AI'
+const ROOT = REPO_ROOT
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 const LEDGER = join(STATE_DIR, 'endpoint-liveness.jsonl')
 const NOTIFY = join(ROOT, 'apps', 'api', 'scripts', 'notify-deploy-failure.ts')

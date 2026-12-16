@@ -20,6 +20,7 @@
  *   node scripts/security/notice-intake.mjs [--json] [--limit=500]
  * 退出码:0 完成;2 未判定(链缺失损坏 / 告知日志读不到)。
  */
+import { legacyPath } from '../lib/legacy-paths.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -29,7 +30,7 @@ import { appendEvidence, readChain, resolveChainPath, verifyChain } from './lib/
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 // 旧链若已分叉封存,v2 就是当前可写链(选链逻辑在 lib 里,单点)
 const CHAIN = resolveChainPath(ROOT)
-const NOTICE_LOG = process.env.IHUI_BLOCK_NOTICE_LOG || 'D:\\DevEnv\\logs\\block-notice.jsonl'
+const NOTICE_LOG = process.env.IHUI_BLOCK_NOTICE_LOG || legacyPath('D:\\DevEnv\\logs\\block-notice.jsonl')
 
 const args = process.argv.slice(2)
 const asJson = args.includes('--json')

@@ -26,6 +26,7 @@
  *   node scripts/security/check-scheduler-health.mjs --alert    # 失效时发信(stderr 出投递回执)
  *   node scripts/security/check-scheduler-health.mjs --paths    # 列受管任务
  */
+import { REPO_ROOT } from '../lib/legacy-paths.mjs'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -39,7 +40,7 @@ import {
 import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT = 'D:/IHUI-AI'
+const ROOT = REPO_ROOT
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 const LEDGER = join(STATE_DIR, 'scheduler-health.jsonl')
 const ROSTER = join(ROOT, 'scripts', 'data', 'scheduler-roster.json')

@@ -17,13 +17,14 @@
 // 用法:
 //   node scripts/security/sync-edge-blocklist.mjs            # 默认 dry-run,只报差
 //   node scripts/security/sync-edge-blocklist.mjs --apply    # 真写(写前存快照,写后复核)
+import { REPO_ROOT } from '../lib/legacy-paths.mjs'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { resolveCredentials, teoCall } from '../repair-eo-origin.mjs'
 import { defaultStatePath, infraIps, loadState } from './lib/blocklist.mjs'
 import { EDGE_DEFAULT_PER_RULE, SYNC_STATE, buildBatchedRules, diffRules, judgeSync, mergeRules, selectEdgeTargets } from './lib/edge-blocklist.mjs'
 
-const ROOT = 'D:/IHUI-AI'
+const ROOT = REPO_ROOT
 const ZONE = 'zone-3wda9amx52v0'
 const ENTITY = '@ZoneLevel@domain'
 const STATE = defaultStatePath(ROOT)

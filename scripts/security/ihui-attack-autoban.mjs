@@ -23,6 +23,7 @@
  *   node scripts/security/ihui-attack-autoban.mjs --prune --apply
  *   加 --window-hours 168 看 7 天;--json 输出机器可读结果
  */
+import { legacyPath } from '../lib/legacy-paths.mjs'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, readFileSync } from 'node:fs'
@@ -53,7 +54,7 @@ function parseArgs(argv) {
     apply: false,
     json: false,
     windowHours: SECURITY_POLICY.windowHours,
-    routerLog: process.env.IHUI_ROUTER_LOG || 'D:\\DevEnv\\logs\\svc-web-router.log',
+    routerLog: process.env.IHUI_ROUTER_LOG || legacyPath('D:\\DevEnv\\logs\\svc-web-router.log'),
     huorongDb: process.env.IHUI_HUORONG_DB || 'C:\\ProgramData\\Huorong\\Sysdiag\\log.db',
     statePath: process.env.IHUI_ATTACK_STATE || defaultStatePath(ROOT),
     ip: '',

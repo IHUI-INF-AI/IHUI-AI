@@ -26,6 +26,7 @@
 //   node scripts/security/evidence-tsa.mjs --dry-run       # 只演算,不联网不写盘
 //   node scripts/security/evidence-tsa.mjs --verify        # 逐条复验已存 token
 //   node scripts/security/evidence-tsa.mjs --force         # 无视节律
+import { REPO_ROOT } from '../lib/legacy-paths.mjs'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -34,7 +35,7 @@ import { request as httpsRequest } from 'node:https'
 import { GENESIS, canonical, readChain, sha256 } from './lib/evidence-chain.mjs'
 import { TSA_ENDPOINTS, TSA_STATE, judgeVerifyOutput, parseTsReplyText, summarizeVerification, tsaBaseNameOf, tsaPayloadBytes, tsaPayloadOf } from './lib/tsa-token.mjs'
 
-const ROOT = 'D:/IHUI-AI'
+const ROOT = REPO_ROOT
 const CHAIN_PATH = `${ROOT}/.ihui-agent/state/evidence-chain.jsonl`
 const TSA_LEDGER = `${ROOT}/.ihui-agent/state/evidence-tsa.jsonl`
 const TOKEN_DIR = `${ROOT}/.ihui-agent/state/tsa-tokens`
