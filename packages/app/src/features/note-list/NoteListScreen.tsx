@@ -7,7 +7,8 @@ import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui
 import { useMemo } from 'react'
 import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { Heart } from 'lucide-react-native'
+import { Heart, NotebookPen } from 'lucide-react-native'
+import { BrandHero } from '../../components/BrandHero'
 import type { NoteListItem, NoteListScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
@@ -60,6 +61,17 @@ export function NoteListScreen({
         </PageShell.Header>
       }
     >
+      <View style={styles.heroWrap}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI NOTES"
+          title={t('noteList.title')}
+          subtitle={t('noteList.heroSubtitle')}
+          metric={{ value: String(items.length), label: t('noteList.heroCountLabel') }}
+          icon={<NotebookPen size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          testID="note-hero"
+        />
+      </View>
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
@@ -77,6 +89,7 @@ export function NoteListScreen({
               style={styles.card}
               onPress={() => onPressItem(item)}
               colorScheme={colorScheme}
+              testID={`note-card-${item.id}`}
             >
               <Text style={styles.cardTitle} numberOfLines={1}>
                 {item.title}
@@ -105,6 +118,7 @@ export function NoteListScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    heroWrap: { marginBottom: rnSpacing.sm },
     title: {
       flex: 1,
       fontSize: rnType.heading.size,

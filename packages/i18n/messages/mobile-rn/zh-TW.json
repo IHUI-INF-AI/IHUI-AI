@@ -4253,7 +4253,8 @@
     "imagesLabel": "請在此上傳你所遇到問題的截圖（最多9張）",
     "imagePickFailed": "圖片選擇失敗,請重試",
     "pickImages": "選擇圖片",
-    "field_contact": "聯絡方式"
+    "field_contact": "聯絡方式",
+    "heroSubtitle": "把遇到的問題或建議告訴我們，一起把產品做得更好"
   },
   "feedbackDetail": {
     "content": "反饋內容",
@@ -4271,7 +4272,9 @@
   "help": {
     "empty": "暫無幫助",
     "loadFailed": "載入說明失敗",
-    "title": "說明中心"
+    "title": "說明中心",
+    "heroSubtitle": "隨時查閱常見問題與使用指南，遇到問題也能直接回饋",
+    "heroCountLabel": "條指南"
   },
   "history": {
     "empty": "暫無紀錄",
@@ -4389,7 +4392,9 @@
   "noteList": {
     "empty": "暫無筆記",
     "loadFailed": "載入失敗",
-    "title": "筆記"
+    "title": "筆記",
+    "heroSubtitle": "記錄靈感與知識片段，隨時回來翻看",
+    "heroCountLabel": "篇筆記"
   },
   "notificationList": {
     "viewActive": "返回動態",

@@ -1518,7 +1518,8 @@
     "typeOther": "Other",
     "typeQuestion": "Question",
     "typeSuggestion": "Suggestion",
-    "typeUnknown": "Unknown type"
+    "typeUnknown": "Unknown type",
+    "heroSubtitle": "Tell us about issues or ideas so we can make the product better"
   },
   "feedbackHistory": {
     "createdAt": "Created at",
@@ -1556,7 +1557,9 @@
     "title": "Help Center",
     "toc": "Table of contents",
     "updatedAt": "Updated at",
-    "viewCount": "{count} reads"
+    "viewCount": "{count} reads",
+    "heroSubtitle": "Browse FAQs and guides anytime, or send us feedback directly",
+    "heroCountLabel": "guides"
   },
   "nav": {
     "home": "Home",
@@ -2180,7 +2183,9 @@
   "noteList": {
     "title": "Notes",
     "empty": "No notes",
-    "loadFailed": "Failed to load notes"
+    "loadFailed": "Failed to load notes",
+    "heroSubtitle": "Capture ideas and knowledge snippets to revisit anytime",
+    "heroCountLabel": "notes"
   },
   "articleList": {
     "title": "Articles",
@@ -5243,8 +5248,20 @@
       "title": "Image Generation",
       "tryThese": "Try these",
       "vertical": "Portrait 1024×1792",
-      "examples": ["A cute cat", "Sunset mountain landscape", "Futuristic city", "Abstract art"],
-      "styles": ["Realistic", "Anime", "Oil Painting", "Watercolor", "3D", "Pixel"]
+      "examples": [
+        "A cute cat",
+        "Sunset mountain landscape",
+        "Futuristic city",
+        "Abstract art"
+      ],
+      "styles": [
+        "Realistic",
+        "Anime",
+        "Oil Painting",
+        "Watercolor",
+        "3D",
+        "Pixel"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "Hold to speak",
@@ -6228,7 +6245,12 @@
     "filterEmpty": "No agents in this group",
     "stats": "{total} runs · {succeeded} succeeded · {failed} failed · {rate} success rate",
     "neverRan": "No runs yet",
-    "verdict": { "critical": "Needs action", "watch": "Watch", "healthy": "Healthy", "idle": "Idle" }
+    "verdict": {
+      "critical": "Needs action",
+      "watch": "Watch",
+      "healthy": "Healthy",
+      "idle": "Idle"
+    }
   },
   "masterOrg": {
     "title": "Organization",

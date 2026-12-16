@@ -1518,7 +1518,8 @@
     "typeOther": "其他",
     "typeQuestion": "问题",
     "typeSuggestion": "建议",
-    "typeUnknown": "未知类型"
+    "typeUnknown": "未知类型",
+    "heroSubtitle": "把遇到的问题或建议告诉我们，一起把产品做得更好"
   },
   "feedbackHistory": {
     "createdAt": "创建时间",
@@ -1556,7 +1557,9 @@
     "title": "帮助中心",
     "toc": "目录",
     "updatedAt": "更新于",
-    "viewCount": "{count} 次阅读"
+    "viewCount": "{count} 次阅读",
+    "heroSubtitle": "随时查阅常见问题与使用指南，遇到问题也能直接反馈",
+    "heroCountLabel": "条指南"
   },
   "nav": {
     "home": "首页",
@@ -2180,7 +2183,9 @@
   "noteList": {
     "title": "笔记列表",
     "empty": "暂无笔记",
-    "loadFailed": "加载笔记失败"
+    "loadFailed": "加载笔记失败",
+    "heroSubtitle": "记录灵感与知识片段，随时回来翻看",
+    "heroCountLabel": "篇笔记"
   },
   "articleList": {
     "title": "文章列表",
@@ -5063,7 +5068,12 @@
     },
     "title": "AI 助手",
     "inputPlaceholder": "输入你的问题…",
-    "suggestions": ["帮我写一首诗", "解释量子力学", "写一段代码", "翻译这段话"],
+    "suggestions": [
+      "帮我写一首诗",
+      "解释量子力学",
+      "写一段代码",
+      "翻译这段话"
+    ],
     "stop": "停止",
     "clear": "清空",
     "clearConfirm": "确定要清空当前对话吗?",
@@ -5238,8 +5248,20 @@
       "title": "AI 绘图",
       "tryThese": "试试这些提示词",
       "vertical": "竖版",
-      "examples": ["一只可爱的猫咪", "日落山景", "未来城市", "抽象艺术"],
-      "styles": ["写实", "动漫", "油画", "水彩", "3D", "像素"]
+      "examples": [
+        "一只可爱的猫咪",
+        "日落山景",
+        "未来城市",
+        "抽象艺术"
+      ],
+      "styles": [
+        "写实",
+        "动漫",
+        "油画",
+        "水彩",
+        "3D",
+        "像素"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "按住说话",
@@ -6223,7 +6245,12 @@
     "filterEmpty": "这一档暂时没有智能体",
     "stats": "运行 {total} 次 · 成功 {succeeded} · 失败 {failed} · 成功率 {rate}",
     "neverRan": "还没派过活",
-    "verdict": { "critical": "需处置", "watch": "留意", "healthy": "正常", "idle": "未参战" }
+    "verdict": {
+      "critical": "需处置",
+      "watch": "留意",
+      "healthy": "正常",
+      "idle": "未参战"
+    }
   },
   "masterOrg": {
     "title": "组织",
@@ -6540,7 +6567,13 @@
     "cards": {
       "consulting": {
         "desc": "架构咨询 / 技术选型 / 代码 review",
-        "features": ["视频会议 / 远程桌面", "2 小时起", "故障排查", "增值税发票", "响应 SLA 24h"],
+        "features": [
+          "视频会议 / 远程桌面",
+          "2 小时起",
+          "故障排查",
+          "增值税发票",
+          "响应 SLA 24h"
+        ],
         "price": "¥999",
         "title": "技术咨询",
         "unit": "/小时"
@@ -7005,7 +7038,11 @@
     },
     "why": {
       "title": "为什么参与",
-      "items": ["完全本地运行，数据不离开本机", "多模型自由切换，无锁定", "开源可自托管，按需扩展"]
+      "items": [
+        "完全本地运行，数据不离开本机",
+        "多模型自由切换，无锁定",
+        "开源可自托管，按需扩展"
+      ]
     },
     "form": {
       "email": "邮箱地址",

@@ -4253,7 +4253,8 @@
     "imagesLabel": "問題のスクリーンショットをアップロード(最大9枚)",
     "imagePickFailed": "画像の選択に失敗しました",
     "pickImages": "画像を選択",
-    "field_contact": "連絡先"
+    "field_contact": "連絡先",
+    "heroSubtitle": "気づいた問題やご意見をお聞かせください。より良い製品に活かします"
   },
   "feedbackDetail": {
     "content": "内容",
@@ -4271,7 +4272,9 @@
   "help": {
     "empty": "ヘルプがありません",
     "loadFailed": "ヘルプの読み込みに失敗",
-    "title": "ヘルプセンター"
+    "title": "ヘルプセンター",
+    "heroSubtitle": "よくある質問や使い方ガイドをいつでも確認、問題は直接フィードバック",
+    "heroCountLabel": "件のガイド"
   },
   "history": {
     "empty": "履歴がありません",
@@ -4389,7 +4392,9 @@
   "noteList": {
     "empty": "ノートがありません",
     "loadFailed": "読み込みに失敗",
-    "title": "ノート"
+    "title": "ノート",
+    "heroSubtitle": "ひらめきや知識を記録して、いつでも見返せます",
+    "heroCountLabel": "件のメモ"
   },
   "notificationList": {
     "viewActive": "アクティブ",
