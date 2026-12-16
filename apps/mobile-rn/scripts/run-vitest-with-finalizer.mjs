@@ -15,8 +15,9 @@
  */
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 const RESULT = join(tmpdir(), `ihui-mobile-rn-vitest-${process.pid}.json`)
 const IS_WIN = process.platform === 'win32'
@@ -31,9 +32,17 @@ const args = [
   `--outputFile=${RESULT}`,
 ]
 
-const child = spawn(IS_WIN ? 'vitest.cmd' : 'vitest', args, {
+const require = createRequire(import.meta.url)
+const vitestPkgPath = require.resolve('vitest/package.json')
+const vitestPkg = JSON.parse(readFileSync(vitestPkgPath, 'utf8'))
+const vitestBin = resolve(dirname(vitestPkgPath), vitestPkg.bin?.vitest ?? './vitest.mjs')
+if (!existsSync(vitestBin)) {
+  console.error(`[finalizer] 找不到 vitest 入口: ${vitestBin}`)
+  process.exit(1)
+}
+
+const child = spawn(process.execPath, [vitestBin, ...args], {
   stdio: 'inherit',
-  shell: IS_WIN,
   detached: !IS_WIN,
   env: process.env,
 })
