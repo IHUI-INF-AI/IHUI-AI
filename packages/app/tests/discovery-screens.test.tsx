@@ -16,6 +16,26 @@ vi.mock('lucide-react-native', async () => {
   return lucideMock()
 })
 
+vi.mock('../src/components/category/CategoryMenu', () => ({
+  CategoryMenu: (p: {
+    items: { id: string; label: string }[]
+    selectedId: string | null
+    onSelect: (id: string) => void
+    testID?: string
+  }) =>
+    createElement(
+      'div',
+      { 'data-testid': p.testID, 'data-selected': p.selectedId },
+      p.items.map((i) =>
+        createElement(
+          'button',
+          { key: i.id, 'data-chip': i.id, onClick: () => p.onSelect(i.id) },
+          i.label,
+        ),
+      ),
+    ),
+}))
+
 vi.mock('react-native', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>
   const el =
@@ -247,6 +267,9 @@ describe('发现与工具三屏品牌化精修', () => {
 
     expect(getByTestId('model-plaza-summary')).toBeTruthy()
     expect(getByTestId('model-plaza-provider-filter')).toBeTruthy()
+    expect(getByTestId('model-plaza-provider-filter').getAttribute('data-selected')).toBe(
+      MODEL_PLAZA_ALL_PROVIDERS,
+    )
     expect(getByTestId('model-plaza-card-gpt-4o')).toBeTruthy()
     expect(getByTestId('model-plaza-card-dall-e')).toBeTruthy()
     expect(getAllByText('OpenAI').length).toBeGreaterThan(0)
