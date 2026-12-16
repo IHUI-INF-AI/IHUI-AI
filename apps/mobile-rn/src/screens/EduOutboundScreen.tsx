@@ -178,9 +178,9 @@ export function EduOutboundScreen() {
         {loading ? (
           <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : error ? (
-          <Tappable accessibilityRole="button" onPress={() => void load()} style={styles.retry}>
-            <Text style={[styles.retryText, { color: tk.text.primary }]}>{t('common.retry')}</Text>
-          </Tappable>
+          <Button variant="ghost" size="sm" onPress={() => void load()}>
+            {t('common.retry')}
+          </Button>
         ) : rows.length === 0 ? (
           <Text style={[styles.hint, { color: tk.text.secondary }]}>
             {t('outboundScreen.empty')}

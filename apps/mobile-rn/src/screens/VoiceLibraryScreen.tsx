@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -67,9 +67,9 @@ export function VoiceLibraryScreen() {
         {loading ? (
           <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : error ? (
-          <Tappable accessibilityRole="button" onPress={() => void load()} style={styles.retry}>
-            <Text style={[styles.retryText, { color: tk.text.primary }]}>{t('common.retry')}</Text>
-          </Tappable>
+          <Button variant="ghost" size="sm" onPress={() => void load()}>
+            {t('common.retry')}
+          </Button>
         ) : rows.length === 0 ? (
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('common.empty')}</Text>
         ) : (
@@ -78,7 +78,11 @@ export function VoiceLibraryScreen() {
               key={row.voice_id ?? row.id ?? index}
               style={[
                 styles.card,
-                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                {
+                  borderWidth: 1,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
+                },
               ]}
             >
               <View style={styles.cardHead}>
@@ -110,9 +114,18 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing.sm,
   },
-  hint: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, textAlign: 'center', paddingVertical: rnSpacing.xl },
+  hint: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    textAlign: 'center',
+    paddingVertical: rnSpacing.xl,
+  },
   retry: { alignSelf: 'center', padding: rnSpacing.md },
-  retryText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  retryText: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, gap: rnSpacing.xs },
   cardHead: {
     flexDirection: 'row',
@@ -120,7 +133,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: rnSpacing.sm,
   },
-  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
+  cardTitle: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    flex: 1,
+  },
   status: { fontSize: rnType.caption.size },
   meta: { fontSize: rnType.caption.size },
 })

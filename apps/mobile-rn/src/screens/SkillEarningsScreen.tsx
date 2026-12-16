@@ -9,7 +9,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 import { useI18n } from '../i18n'
@@ -89,15 +89,19 @@ export function SkillEarningsScreen() {
         {loading ? (
           <Loading variant="skeleton" skeleton="card" skeletonCount={2} />
         ) : error ? (
-          <Tappable accessibilityRole="button" onPress={() => void load()} style={styles.retry}>
-            <Text style={[styles.hint, { color: tk.text.primary }]}>{t('common.retry')}</Text>
-          </Tappable>
+          <Button variant="ghost" size="sm" onPress={() => void load()}>
+            {t('common.retry')}
+          </Button>
         ) : (
           <>
             <View
               style={[
                 styles.card,
-                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                {
+                  borderWidth: 1,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
+                },
               ]}
             >
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
@@ -124,7 +128,11 @@ export function SkillEarningsScreen() {
                   key={item.id}
                   style={[
                     styles.card,
-                    { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                    {
+                      borderWidth: 1,
+                      backgroundColor: tk.surface.card,
+                      borderColor: tk.stroke.default,
+                    },
                   ]}
                 >
                   <Text style={[styles.cardTitle, { color: tk.text.primary }]} numberOfLines={1}>
@@ -163,11 +171,24 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  hint: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, paddingVertical: rnSpacing.xl, textAlign: 'center' },
+  hint: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    paddingVertical: rnSpacing.xl,
+    textAlign: 'center',
+  },
   retry: { alignItems: 'center' },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
-  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
-  amount: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  cardTitle: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  amount: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   meta: { fontSize: rnType.caption.size },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

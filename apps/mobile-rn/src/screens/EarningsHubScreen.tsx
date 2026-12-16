@@ -16,7 +16,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { ProgressBar, Tappable } from '@ihui/ui-native'
+import { Button, ProgressBar } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -147,9 +147,9 @@ export function EarningsHubScreen() {
         {loading ? (
           <Text style={[styles.hint, { color: tk.text.secondary }]}>加载中…</Text>
         ) : error ? (
-          <Tappable accessibilityRole="button" onPress={() => void load()} style={styles.retry}>
-            <Text style={[styles.hint, { color: tk.text.primary }]}>{error}，点此重试</Text>
-          </Tappable>
+          <Button variant="ghost" size="sm" onPress={() => void load()}>
+            {error}，点此重试
+          </Button>
         ) : (
           <>
             <View style={styles.grid}>

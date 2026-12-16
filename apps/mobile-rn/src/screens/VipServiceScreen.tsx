@@ -77,9 +77,9 @@ export function VipCreditsScreen() {
         {loading ? (
           <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : error ? (
-          <Tappable accessibilityRole="button" onPress={() => void load()} style={styles.retry}>
-            <Text style={[styles.hint, { color: tk.text.primary }]}>{t('common.retry')}</Text>
-          </Tappable>
+          <Button variant="ghost" size="sm" onPress={() => void load()}>
+            {t('common.retry')}
+          </Button>
         ) : (
           <>
             {products.map((p) => (

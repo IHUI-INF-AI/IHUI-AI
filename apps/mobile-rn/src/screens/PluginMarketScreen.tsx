@@ -9,7 +9,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell, SearchInput } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { Tappable, openExternal } from '@ihui/ui-native'
+import { Button, Tappable, openExternal } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -141,9 +141,9 @@ export function PluginMarketScreen() {
         {loading ? (
           <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
         ) : error ? (
-          <Tappable accessibilityRole="button" onPress={() => void load()} style={styles.retry}>
-            <Text style={[styles.hint, { color: tk.text.primary }]}>{t('common.retry')}</Text>
-          </Tappable>
+          <Button variant="ghost" size="sm" onPress={() => void load()}>
+            {t('common.retry')}
+          </Button>
         ) : (
           rows.map((p) => (
             <View

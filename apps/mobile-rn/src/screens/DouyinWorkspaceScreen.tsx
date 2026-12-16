@@ -191,9 +191,9 @@ export function DouyinWorkspaceScreen() {
         {loading ? (
           <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
         ) : error ? (
-          <Tappable accessibilityRole="button" onPress={() => void load()} style={styles.retry}>
-            <Text style={[styles.hint, { color: tk.text.primary }]}>{t('common.retry')}</Text>
-          </Tappable>
+          <Button variant="ghost" size="sm" onPress={() => void load()}>
+            {t('common.retry')}
+          </Button>
         ) : !status?.loggedIn ? (
           <View style={styles.loginBox}>
             <Text style={[styles.hint, { color: tk.text.secondary }]}>

@@ -257,9 +257,9 @@ export function ChatVoicePanel({
             <Text style={styles.confirmText}>{t('common.confirm')}</Text>
           </Button>
 
-          <Tappable style={styles.cancelButton} onPress={onClose} accessibilityRole="button">
-            <Text style={styles.actionText}>{t('common.cancel')}</Text>
-          </Tappable>
+          <Button variant="tertiary" size="regular" onPress={onClose}>
+            {t('common.cancel')}
+          </Button>
         </Pressable>
       </Pressable>
     </AppModal>
@@ -376,10 +376,6 @@ function createStyles(tokens: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,
-    },
-    cancelButton: {
-      alignItems: 'center',
-      paddingVertical: rnSpacing.sm,
     },
   })
 }
