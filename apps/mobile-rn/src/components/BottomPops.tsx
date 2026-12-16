@@ -42,14 +42,12 @@ import { X } from 'lucide-react-native'
 import { useI18n, tGlobal } from '../i18n'
 
 import {
-  rnControlHeight,
   rnGeometry,
   rnRadius,
   rnSpacing,
   FONT_WEIGHTS,
   rnType,
   ELEVATION_STEPS,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { modalScrim, sheetSurface } from '../theme/modal-surface'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from '../lib/dialog-geometry'
@@ -413,51 +411,17 @@ export function AppConfirmHost() {
         {btns.map((btn, i) => {
           const isDanger = btn.style === 'destructive'
           const isCancel = btn.style === 'cancel'
-          const isCommit =
-            !isDanger && !isCancel && /提交|确定|保存|购买|登录|开通|确认|支付/.test(btn.text)
-          if (isCommit) {
-            return (
-              <Button
-                key={i}
-                style={{ flex: 1 }}
-                onPress={() => handlePress(btn)}
-                accessibilityLabel={btn.text}
-              >
-                {btn.text}
-              </Button>
-            )
-          }
           return (
-            <Tappable
+            <Button
               key={i}
-              style={[
-                styles.confirmBtn,
-                isDanger
-                  ? styles.confirmBtnDanger
-                  : isCancel
-                    ? styles.confirmBtnCancel
-                    : styles.confirmBtnPrimary,
-              ]}
+              style={{ flex: 1 }}
+              variant={isDanger ? 'destructive' : isCancel ? 'tertiary' : 'default'}
+              size="touch"
               onPress={() => handlePress(btn)}
-              accessibilityRole="button"
               accessibilityLabel={btn.text}
             >
-              {({ pressed }) => (
-                <View style={pressed ? styles.pressDim : null}>
-                  <Text
-                    style={
-                      isDanger
-                        ? styles.confirmBtnDangerText
-                        : isCancel
-                          ? styles.confirmBtnCancelText
-                          : styles.confirmBtnPrimaryText
-                    }
-                  >
-                    {btn.text}
-                  </Text>
-                </View>
-              )}
-            </Tappable>
+              {btn.text}
+            </Button>
           )
         })}
       </View>
@@ -524,9 +488,6 @@ const styles = StyleSheet.create({
   closeButtonPressed: {
     opacity: 0.6,
   } as ViewStyle,
-  pressDim: {
-    opacity: 0.6,
-  } as ViewStyle,
   contentInner: {
     paddingHorizontal: CONTENT_PADDING_H,
     paddingBottom: CONTENT_PADDING_B,
@@ -543,64 +504,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: rnSpacing.md,
   } as ViewStyle,
-  confirmBtn: {
-    flex: 1,
-    // 确认/取消统一走控件高度 touch 档 44,不再写 48。
-    height: rnControlHeight.touch,
-    // 角色=control ⇒ 必须取 sm 档(RADIUS_ROLES.control→sm,门 150);这里原来取 lg,
-    // 是"按元素大就配大圆角"的直觉 —— 两端各按直觉选档时,门 77(档位表)和门 150(角色档)
-    // 互相指认、无人看守,这一型就是本门立项的立因。
-    borderRadius: rnRadiusFor.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-  confirmBtnCancel: {
-    backgroundColor: tokens.surface.muted,
-  } as ViewStyle,
-  confirmBtnCancelText: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  } as TextStyle,
-  confirmBtnPrimary: {
-    backgroundColor: tokens.brand.cta,
-  } as ViewStyle,
-  confirmBtnPrimaryText: {
-    fontSize: rnType.body.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brand.ctaForeground,
-  } as TextStyle,
-  confirmBtnDanger: {
-    backgroundColor: tokens.error.bg,
-  } as ViewStyle,
-  confirmBtnDangerText: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.error.onBg,
-  } as TextStyle,
 })
-
-/**
- * 弹层动作按钮的唯一档位出口。
- *
- * 立因:屏内往 BottomPops 里放按钮时,此前只能照抄 AppConfirm 的档或自己手搓一份
- * (提现 2FA 面板搓出的是第三色源:一枚已废弃的紫靛档底 + 写死的前景 ——
- * 深色主题下 CTA 底翻成纯白,写死的前景与它同值,按钮文字直接隐形)。
- * 一份档、两处消费;屏内不得再自定 height / borderRadius / 底色。
- */
-export const sheetButton = {
-  base: styles.confirmBtn,
-  row: styles.confirmActions,
-  primary: styles.confirmBtnPrimary,
-  primaryText: styles.confirmBtnPrimaryText,
-  cancel: styles.confirmBtnCancel,
-  cancelText: styles.confirmBtnCancelText,
-  danger: styles.confirmBtnDanger,
-  dangerText: styles.confirmBtnDangerText,
-  pressDim: styles.pressDim,
-} as const
 
 export default BottomPops
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -5,7 +5,7 @@
 import { rnType, FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { scaleText } from '@ihui/rn-app'
 import Empty from './common/Empty'
-import BottomPops, { sheetButton } from './BottomPops'
+import BottomPops from './BottomPops'
 
 /**
  * BottomPopup 支付弹窗(VIP 档位选择,mobile-rn 端)
@@ -16,7 +16,7 @@ import BottomPops, { sheetButton } from './BottomPops'
  *
  * 2026-12-12 收编:此前是自绘「AppModal slide + 遮罩 + sheet + 自写标题栏 + × 字符关闭钮」的
  * 第二套底部弹层。现委托 BottomPops 承载(抓手/遮罩/300ms 滑入/下拉关闭/高度封顶一条出口),
- * 关闭钮用底座 lucide X(原 × 字符已删),确认按钮改走 sheetButton 唯一档。
+ * 关闭钮用底座 lucide X(原 × 字符已删),确认按钮改走共享 Button 唯一档。
  * 视觉差异:标题/副标题由件内 20px padding 改为底座统一标题栏 + 内容区,与其余弹层同脸。
  */
 import { useState } from 'react'
@@ -24,7 +24,7 @@ import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-na
 import { tokens } from '../theme/active-tokens'
 import type { VipLevelItem2 } from '@ihui/rn-app'
 import { useI18n, t as tStatic } from '../i18n'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 export interface BottomPopupProps {
@@ -129,24 +129,17 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
       </View>
 
       {/* 确认按钮:盒子(含禁用态)落在静态 style 数组上,按压态只把透明度落到子 View。 */}
-      <View style={[sheetButton.row, styles.actionRow]}>
-        <Tappable
-          style={[
-            sheetButton.base,
-            sheetButton.primary,
-            !selectedId ? styles.confirmDisabled : null,
-          ]}
+      <View style={styles.actionRow}>
+        <Button
+          style={{ flex: 1 }}
+          variant="default"
+          size="touch"
           onPress={handleConfirm}
           disabled={!selectedId}
-          accessibilityRole="button"
           accessibilityLabel={t('vipScreen.subscribe')}
         >
-          {({ pressed }) => (
-            <View style={pressed ? sheetButton.pressDim : null}>
-              <Text style={sheetButton.primaryText}>{t('vipScreen.subscribe')}</Text>
-            </View>
-          )}
-        </Tappable>
+          {t('vipScreen.subscribe')}
+        </Button>
       </View>
     </BottomPops>
   )
@@ -206,9 +199,8 @@ const styles = StyleSheet.create({
   } as TextStyle,
   actionRow: {
     marginTop: ACTION_MARGIN_TOP,
-  } as ViewStyle,
-  confirmDisabled: {
-    opacity: 0.4,
+    flexDirection: 'row',
+    gap: rnSpacing.md,
   } as ViewStyle,
 })
 

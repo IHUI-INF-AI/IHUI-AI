@@ -6,16 +6,16 @@
 import { useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { StyleSheet, Text, View } from 'react-native'
-import { appAlert, BottomPops, sheetButton } from '../components/BottomPops'
+import { appAlert, BottomPops } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, getBalance } from '@ihui/api-client'
 import { getTokens, TextField, WithdrawScreen as SharedWithdrawScreen } from '@ihui/rn-app'
 import type { WithdrawBankCardOption } from '@ihui/types'
-import { ICON_SIZES, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -288,37 +288,26 @@ export function WithdrawScreen() {
           {stepUpError ? (
             <Text style={[styles.error, { color: tk.danger.deepText }]}>{stepUpError}</Text>
           ) : null}
-          <View style={[sheetButton.row, styles.btnRow]}>
-            <Tappable
-              accessibilityRole="button"
-              style={[sheetButton.base, sheetButton.cancel]}
+          <View style={styles.btnRow}>
+            <Button
+              style={{ flex: 1 }}
+              variant="tertiary"
+              size="touch"
               onPress={() => setStepUpOpen(false)}
               disabled={stepUpBusy}
             >
-              {({ pressed }) => (
-                <View
-                  style={[styles.pressCell, pressed || stepUpBusy ? sheetButton.pressDim : null]}
-                >
-                  <Text style={sheetButton.cancelText}>{t('withdraw.stepUpCancel')}</Text>
-                </View>
-              )}
-            </Tappable>
-            <Tappable
-              accessibilityRole="button"
-              style={[sheetButton.base, sheetButton.primary]}
-              onPress={() => void submitStepUp()}
+              {t('withdraw.stepUpCancel')}
+            </Button>
+            <Button
+              style={{ flex: 1 }}
+              variant="default"
+              size="touch"
+              loading={stepUpBusy}
               disabled={stepUpBusy}
+              onPress={() => void submitStepUp()}
             >
-              {({ pressed }) => (
-                <View style={[styles.pressCell, pressed ? sheetButton.pressDim : null]}>
-                  {stepUpBusy ? (
-                    <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
-                  ) : (
-                    <Text style={sheetButton.primaryText}>{t('withdraw.stepUpSubmit')}</Text>
-                  )}
-                </View>
-              )}
-            </Tappable>
+              {t('withdraw.stepUpSubmit')}
+            </Button>
           </View>
         </View>
       </BottomPops>
@@ -342,7 +331,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   error: { fontSize: rnType.label.size },
-  btnRow: { marginTop: rnSpacing.xs },
-  pressCell: { alignItems: 'center', justifyContent: 'center' },
+  btnRow: {
+    marginTop: rnSpacing.xs,
+    flexDirection: 'row',
+    gap: rnSpacing.md,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
