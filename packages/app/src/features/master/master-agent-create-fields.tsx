@@ -19,7 +19,7 @@ import type { createMasterStyles } from './master-styles'
 import type { getTokens } from '../../theme/tokens'
 import type { CreateForm } from './master-agent-create-form-model'
 
-import { Input, Tappable } from '@ihui/ui-native'
+import { Button, Input, Tappable } from '@ihui/ui-native'
 type MasterStyles = ReturnType<typeof createMasterStyles>
 type MasterTokens = ReturnType<typeof getTokens>
 
@@ -67,14 +67,14 @@ export function MasterAgentCreateFields({
             maxLength={120}
             accessibilityLabel="一句话说你要它干什么"
           />
-          <Tappable
-            style={styles.seedApply}
+          <Button
+            variant="default"
+            size="mini"
             onPress={() => applySeed(seedAgentDraft(oneLiner))}
-            accessibilityRole="button"
             accessibilityLabel="生成草案"
           >
-            <Text style={styles.seedApplyText}>生成草案</Text>
-          </Tappable>
+            生成草案
+          </Button>
         </View>
         <View style={styles.editorChipRow}>
           {AGENT_TEMPLATES.map((template) => (

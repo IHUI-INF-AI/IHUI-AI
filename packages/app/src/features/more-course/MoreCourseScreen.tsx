@@ -30,7 +30,7 @@ import {
 import { formatYuanOrFree } from '@ihui/shared/utils/format'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 
 /** MoreCourseScreen props re-export(单一来源 @ihui/types) */
@@ -206,14 +206,14 @@ export function MoreCourseScreen({
                   <View style={styles.planetHeader}>
                     <Text style={styles.planetTitle}>知识星球</Text>
                     {planet.onEnter ? (
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        size="mini"
                         onPress={planet.onEnter}
-                        accessibilityRole="button"
                         accessibilityLabel="进入星球"
-                        style={undefined}
                       >
-                        <Text style={styles.planetEnter}>进入星球</Text>
-                      </Tappable>
+                        进入星球
+                      </Button>
                     ) : null}
                   </View>
                   {planet.items.map(renderPlanetItem)}
@@ -311,11 +311,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
-    } as TextStyle,
-    planetEnter: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.brand.DEFAULT,
     } as TextStyle,
     planetRow: {
       flexDirection: 'row',

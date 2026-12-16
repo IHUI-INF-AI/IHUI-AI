@@ -228,31 +228,17 @@ export function MasterPersonaSheet({
               gap: rnSpacing.sm,
             }}
           >
-            <Tappable
+            <Button
+              variant="outline"
+              size="regular"
               onPress={() => {
                 setDraft(EMPTY_PERSONA)
                 void submit(EMPTY_PERSONA)
               }}
               disabled={saving}
-              style={{
-                minHeight: 34,
-                paddingHorizontal: rnSpacing.md,
-                justifyContent: 'center',
-                borderRadius: rnRadiusFor.control,
-                borderWidth: 1,
-                borderColor: tk.stroke.field,
-              }}
             >
-              <Text
-                style={{
-                  fontSize: rnType.bodySm.size,
-                  lineHeight: rnType.bodySm.lineHeight,
-                  color: tk.text.secondary,
-                }}
-              >
-                恢复默认
-              </Text>
-            </Tappable>
+              恢复默认
+            </Button>
             <Button
               variant="default"
               size="regular"
