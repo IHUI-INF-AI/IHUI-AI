@@ -21,6 +21,8 @@ export * from './agent-protocol.js'
 // 后缀必须是 .js:本包纯 ESM(见 client.ts 同处注释),无后缀在 dist 里会被 Node ESM 判找不到模块。
 export * from './client-sign.js'
 export * from './endpoints/ai-world.js'
+// 无限画布持久化端点(2026-12-16): Web 与 RN 共用
+export * from './endpoints/agent-canvas.js'
 export * from './endpoints/edu-ai.js'
 export * from './endpoints/student.js'
 export * from './endpoints/pdf-service.js'

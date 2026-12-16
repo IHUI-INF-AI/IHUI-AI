@@ -74,6 +74,7 @@ import { WorkspaceFolderSelector } from '@/components/ai/workspace-folder-select
 import { DispatchSubagentDialog } from '@/components/ai/dispatch-subagent-dialog'
 import type { BackgroundAgent, SwarmData } from '@/components/ai/types'
 import type { SubagentDispatch } from '@ihui/shared/subagents'
+import { AI_PANEL_TOOL_TABS, type AiPanelToolTabKey } from '@ihui/shared/canvas/registry'
 import { Button, TapTarget } from '@ihui/ui-react'
 
 /** Trace 面板数据由本地消息派生(AgentTraceViewer 契约) */
@@ -95,64 +96,11 @@ interface TraceData {
 /** Trace 组件独立声明了同构接口,此处用最小结构注入 */
 type TraceViewerProps = React.ComponentProps<typeof AgentTraceViewer>
 
-export type ToolTabKey =
-  | 'goal'
-  | 'memory'
-  | 'plan'
-  | 'tasks'
-  | 'progress'
-  | 'agents'
-  | 'agentPlatform'
-  | 'background'
-  | 'swarm'
-  | 'orchestration'
-  | 'routines'
-  | 'trace'
-  | 'checkpoints'
-  | 'tokens'
-  | 'spec'
-  | 'runtime'
-  | 'bestof'
-  | 'memorygraph'
-  | 'atomicrollback'
-  | 'worlds'
-  | 'unified'
-  | 'kanban'
-  | 'hooks'
-  | 'wiki'
-  | 'integrations'
-  | 'workspace'
-  | 'inspector'
+// 2026-12-16:Tab 清单单一真相源迁到 @ihui/shared/canvas/registry ——
+// 无限画布节点注册表、RN 原画画布与本面板共用同一份清单,新增 Tab 只改一处。
+export type ToolTabKey = AiPanelToolTabKey
 
-const TAB_KEYS: ToolTabKey[] = [
-  'goal',
-  'memory',
-  'plan',
-  'tasks',
-  'progress',
-  'agents',
-  'agentPlatform',
-  'background',
-  'swarm',
-  'orchestration',
-  'routines',
-  'trace',
-  'checkpoints',
-  'tokens',
-  'spec',
-  'runtime',
-  'bestof',
-  'memorygraph',
-  'atomicrollback',
-  'worlds',
-  'unified',
-  'kanban',
-  'hooks',
-  'wiki',
-  'integrations',
-  'workspace',
-  'inspector',
-]
+const TAB_KEYS: ToolTabKey[] = AI_PANEL_TOOL_TABS.map((tab) => tab.key)
 
 /** 智能体面板的 tab 文案键(单独命名,避免在多处重复同一魔法串) */
 const AGENT_TAB_LABEL_KEY = 'tabs.agentPlatform'
@@ -324,7 +272,12 @@ function dispatchToBgStatus(d: SubagentDispatch): BackgroundAgent['status'] {
  *  - tokens:GET /api/agents/{id}/usage + 真网计价(同 SessionUsageBadge 口径)
  *  - spec / runtime:自包含面板直接挂载
  */
-export function AiSidePanelTools() {
+export interface AiSidePanelToolsProps {
+  /** 无限画布节点内嵌模式:只渲染这一个 tab 的内容,不带面板外壳/全屏覆盖 */
+  embeddedTab?: ToolTabKey
+}
+
+export function AiSidePanelTools({ embeddedTab }: AiSidePanelToolsProps = {}) {
   const t = useTranslations('aiToolsPanel')
   // 2026-11-27 整合：任务中心聚焦视图的返回文案属于 agentTaskCenter 命名空间
   const tCenter = useTranslations('agentTaskCenter')
@@ -343,8 +296,9 @@ export function AiSidePanelTools() {
   const rootRef = React.useRef<HTMLDivElement>(null)
   const [overlayHost, setOverlayHost] = React.useState<HTMLElement | null>(null)
   // 任务中心全屏视图的宿主 = 当前 AI 面板 aside；没有宿主(单测/非面板场景)时退回本地面板。
+  // 内嵌到无限画布节点时不接管 aside,只在节点内部渲染。
   React.useEffect(() => {
-    if (!open || activeTab !== 'unified') {
+    if (embeddedTab || !open || activeTab !== 'unified') {
       setOverlayHost(null)
       return
     }
@@ -352,7 +306,7 @@ export function AiSidePanelTools() {
       '[data-testid="ai-side-panel-aside"]',
     ) as HTMLElement | null
     setOverlayHost(host)
-  }, [open, activeTab])
+  }, [open, activeTab, embeddedTab])
   // D52:展示方式(sections 分区视图默认 / tabs 平铺旧行为),persist 持久化
   const displayMode = useTaskMonitorStore((s) => s.displayMode)
   const setDisplayMode = useTaskMonitorStore((s) => s.setDisplayMode)
@@ -847,6 +801,26 @@ export function AiSidePanelTools() {
       </div>
     </div>
   )
+
+  // 内嵌到无限画布节点:只渲染当前组件内容,自带滚动容器,不渲染工具托盘外壳
+  if (embeddedTab) {
+    return (
+      <div
+        ref={rootRef}
+        data-testid={`ai-panel-embedded-${embeddedTab}`}
+        data-embedded-tab={embeddedTab}
+        className="flex h-full min-h-0 flex-1 flex-col"
+      >
+        <DispatchSubagentDialog open={dispatchOpen} onOpenChange={setDispatchOpen} />
+        <div
+          data-testid={`ai-panel-embedded-content-${embeddedTab}`}
+          className="min-h-0 flex-1 overflow-y-auto p-3"
+        >
+          {renderTab(embeddedTab)}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div ref={rootRef} data-testid="ai-side-panel-tools" className={open ? undefined : 'hidden'}>

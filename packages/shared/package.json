@@ -23,6 +23,21 @@
       "import": "./src/gen-app/index.ts",
       "default": "./src/gen-app/index.ts"
     },
+    "./canvas": {
+      "types": "./src/canvas/index.ts",
+      "import": "./src/canvas/index.ts",
+      "default": "./src/canvas/index.ts"
+    },
+    "./canvas/index": {
+      "types": "./src/canvas/index.ts",
+      "import": "./src/canvas/index.ts",
+      "default": "./src/canvas/index.ts"
+    },
+    "./canvas/*": {
+      "types": "./src/canvas/*.ts",
+      "import": "./src/canvas/*.ts",
+      "default": "./src/canvas/*.ts"
+    },
     "./ui/*": {
       "types": "./src/ui/*.ts",
       "import": "./src/ui/*.ts",

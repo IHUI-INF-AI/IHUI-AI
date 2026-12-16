@@ -3658,6 +3658,19 @@ export function AISidePanel() {
                       <DropdownMenu.Label className={MENU_ITEM_SECTION_CLASS}>
                         {tc('headerActions.groupPanel')}
                       </DropdownMenu.Label>
+                      {/* 2026-12-16 立:AI 面板全部组件可一键装进无限画布(LibTV 风格多端互通画布) */}
+                      <DropdownMenu.Item
+                        data-testid="ai-panel-open-in-canvas"
+                        className={MENU_ITEM_CLASS}
+                        onSelect={() => {
+                          window.location.assign('/agent-canvas?panel=all')
+                        }}
+                      >
+                        <LayoutGrid className={MENU_ITEM_ICON_CLASS} />
+                        <span className={MENU_ITEM_LABEL_CLASS}>
+                          {tc('headerActions.openInCanvas')}
+                        </span>
+                      </DropdownMenu.Item>
                       {/* 浮窗模式切换(原头部第一枚):docked → 浮窗折叠态;float → 停靠。
                           停靠位只在 docked(≥1280)存在,其余两档不渲染 —— 否则点「停靠」
                           就是面板凭空消失(640–1279 的历史死态)。 */}

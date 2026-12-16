@@ -10067,7 +10067,8 @@
       "overflowMenu": "Panel menu",
       "groupPanel": "Panel",
       "groupTools": "Tools",
-      "groupSession": "Session"
+      "groupSession": "Session",
+      "openInCanvas": "Open in infinite canvas"
     },
     "floatMode": "Float Mode",
     "handleHint": "Click or drag right to open AI workspace",

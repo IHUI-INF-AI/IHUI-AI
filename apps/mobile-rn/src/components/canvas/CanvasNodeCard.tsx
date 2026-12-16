@@ -1,0 +1,295 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * RN 无限画布节点卡片:与 Web 端共用同一份 CanvasDocument 数据模型,
+ * 单指拖动节点(按缩放换算回世界坐标)、点按选中;卡片内容随视口等比缩放。
+ */
+import { memo, useMemo, useRef } from 'react'
+import { PanResponder, StyleSheet, Text, View } from 'react-native'
+import type { ViewStyle } from 'react-native'
+import { AppImage } from '@ihui/ui-native'
+import { getTokens } from '@ihui/rn-app'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import type { CanvasStore } from '@ihui/shared/canvas'
+import {
+  getCanvasNodeSpec,
+  isAiPanelNodeType,
+  worldToScreen,
+} from '@ihui/shared/canvas'
+import type { CanvasNode, CanvasViewport } from '@ihui/shared/canvas'
+import { useTheme } from '../../context/ThemeContext'
+
+type AppTokens = ReturnType<typeof getTokens>
+
+export interface CanvasNodeCardProps {
+  node: CanvasNode
+  viewport: CanvasViewport
+  selected: boolean
+  store: CanvasStore
+  onTap: (nodeId: string) => void
+}
+
+function textOf(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasNodeCardProps) {
+  const { resolvedTheme } = useTheme()
+  const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
+  const styles = useMemo(() => makeStyles(tk), [tk])
+  const nodeRef = useRef(node)
+  nodeRef.current = node
+  const storeRef = useRef(store)
+  storeRef.current = store
+  const onTapRef = useRef(onTap)
+  onTapRef.current = onTap
+  const dragRef = useRef<{ id: string; startX: number; startY: number; moved: boolean } | null>(null)
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderGrant: () => {
+          const current = nodeRef.current
+          const latest =
+            storeRef.current.getState().doc.nodes.find((item) => item.id === current.id) ?? current
+          dragRef.current = {
+            id: latest.id,
+            startX: latest.x,
+            startY: latest.y,
+            moved: false,
+          }
+          storeRef.current.beginTransaction()
+        },
+        onPanResponderMove: (_event, gesture) => {
+          const drag = dragRef.current
+          if (!drag) return
+          if (!drag.moved && Math.abs(gesture.dx) + Math.abs(gesture.dy) > 4) drag.moved = true
+          if (!drag.moved) return
+          const zoom = storeRef.current.getState().doc.viewport.zoom || 1
+          storeRef.current.moveNodeTo(
+            drag.id,
+            drag.startX + gesture.dx / zoom,
+            drag.startY + gesture.dy / zoom,
+            { history: false },
+          )
+        },
+        onPanResponderRelease: () => {
+          const drag = dragRef.current
+          dragRef.current = null
+          if (!drag) return
+          storeRef.current.endTransaction()
+          if (!drag.moved) onTapRef.current(drag.id)
+        },
+        onPanResponderTerminate: () => {
+          const drag = dragRef.current
+          dragRef.current = null
+          if (!drag) return
+          storeRef.current.endTransaction()
+        },
+        onPanResponderTerminationRequest: (event) => event.nativeEvent.touches.length >= 2,
+      }),
+    [],
+  )
+
+  const spec = getCanvasNodeSpec(node.type)
+  const screen = worldToScreen({ x: node.x, y: node.y }, viewport)
+  const scaledWidth = Math.max(1, node.width * viewport.zoom)
+  const scaledHeight = Math.max(1, node.height * viewport.zoom)
+  const title = node.title.trim() || spec.label
+  const isAiPanel = isAiPanelNodeType(node.type)
+  const textValue = textOf(node.data.text)
+  const promptValue = textOf(node.data.prompt)
+  const urlValue = textOf(node.data.url)
+
+  const positionerStyle: ViewStyle = {
+    position: 'absolute',
+    left: screen.x,
+    top: screen.y,
+    width: scaledWidth,
+    height: scaledHeight,
+    zIndex: Math.round(node.z) + 1,
+  }
+  const scaleBoxStyle: ViewStyle = {
+    width: node.width,
+    height: node.height,
+    transform: [{ scale: viewport.zoom }],
+    transformOrigin: 'left top',
+  }
+
+  return (
+    <View style={positionerStyle} {...panResponder.panHandlers} testID={`canvas-node-${node.id}`}>
+      <View style={scaleBoxStyle}>
+        <View style={styles.nodeShell}>
+          <View style={[styles.nodeHead, { backgroundColor: tk.surface.muted }]}>
+            <View style={[styles.kindPill, { backgroundColor: tk.surface.card }]}>
+              <Text style={[styles.kindText, { color: tk.text.secondary }]}>{spec.label}</Text>
+            </View>
+            <Text style={[styles.nodeTitleText, { color: tk.text.primary }]} numberOfLines={1}>
+              {title}
+            </Text>
+          </View>
+          <View style={styles.nodeBody}>
+            {isAiPanel ? (
+              <>
+                <Text style={[styles.nodeHint, { color: tk.text.secondary }]} numberOfLines={3}>
+                  {spec.description}
+                </Text>
+                <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]} numberOfLines={1}>
+                  {`AI 面板组件 · ${spec.group}`}
+                </Text>
+              </>
+            ) : null}
+            {node.type === 'text' || node.type === 'script' ? (
+              textValue ? (
+                <Text style={[styles.nodeContent, { color: tk.text.secondary }]} numberOfLines={8}>
+                  {textValue}
+                </Text>
+              ) : (
+                <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]}>点按节点后编辑文本</Text>
+              )
+            ) : null}
+            {node.type === 'image' ? (
+              urlValue ? (
+                <AppImage source={{ uri: urlValue }} style={styles.nodeMedia} resizeMode="cover" />
+              ) : (
+                <View style={[styles.nodeMedia, styles.mediaFallback, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}>
+                  <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]}>
+                    {promptValue || '点按节点后填写图片地址'}
+                  </Text>
+                </View>
+              )
+            ) : null}
+            {node.type === 'video' || node.type === 'audio' ? (
+              <View style={[styles.nodeMedia, styles.mediaFallback, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}>
+                <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]} numberOfLines={4}>
+                  {node.type === 'video' ? '视频节点' : '音频节点'}
+                  {promptValue ? ` · ${promptValue}` : ''}
+                  {urlValue ? ` · ${urlValue}` : ''}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+        {selected ? (
+          <View
+            pointerEvents="none"
+            style={[styles.selectionRing, { borderColor: tk.brandAccent.DEFAULT }]}
+          />
+        ) : null}
+        <View
+          pointerEvents="none"
+          style={[styles.portIn, { backgroundColor: tk.surface.card, borderColor: tk.brandAccent.DEFAULT }]}
+        />
+        <View
+          pointerEvents="none"
+          style={[styles.portOut, { backgroundColor: tk.brandAccent.DEFAULT }]}
+        />
+      </View>
+    </View>
+  )
+}
+
+export const CanvasNodeCard = memo(
+  CanvasNodeCardInner,
+  (prev, next) =>
+    prev.node === next.node &&
+    prev.selected === next.selected &&
+    prev.store === next.store &&
+    prev.onTap === next.onTap &&
+    prev.viewport.x === next.viewport.x &&
+    prev.viewport.y === next.viewport.y &&
+    prev.viewport.zoom === next.viewport.zoom,
+)
+
+function makeStyles(tk: AppTokens) {
+  return StyleSheet.create({
+    nodeShell: {
+      flex: 1,
+      borderRadius: rnRadiusFor.card,
+      borderWidth: 1,
+      borderColor: tk.stroke.default,
+      backgroundColor: tk.surface.card,
+      overflow: 'hidden',
+    },
+    nodeHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      borderTopLeftRadius: rnRadiusFor.card,
+      borderTopRightRadius: rnRadiusFor.card,
+    },
+    kindPill: {
+      paddingHorizontal: rnSpacing.xs,
+      paddingVertical: rnSpacing.none,
+      borderRadius: rnRadiusFor.control,
+    },
+    kindText: {
+      ...rnType.badge,
+    },
+    nodeTitleText: {
+      ...rnType.bodySm,
+      fontWeight: FONT_WEIGHTS.semibold,
+      flexShrink: 1,
+    },
+    nodeBody: {
+      flex: 1,
+      gap: rnSpacing.xs,
+      padding: rnSpacing.sm,
+    },
+    nodeHint: {
+      ...rnType.bodySm,
+    },
+    nodeMeta: {
+      ...rnType.caption,
+    },
+    nodeContent: {
+      ...rnType.bodySm,
+    },
+    nodeMedia: {
+      flex: 1,
+      minHeight: 40,
+      borderRadius: rnRadiusFor.control,
+    },
+    mediaFallback: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      padding: rnSpacing.xs,
+    },
+    selectionRing: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      borderWidth: 2,
+      borderRadius: rnRadiusFor.card,
+    },
+    portIn: {
+      position: 'absolute',
+      left: -6,
+      top: '50%',
+      width: 12,
+      height: 12,
+      marginTop: -6,
+      borderRadius: rnRadiusFor.full,
+      borderWidth: 2,
+    },
+    portOut: {
+      position: 'absolute',
+      right: -6,
+      top: '50%',
+      width: 12,
+      height: 12,
+      marginTop: -6,
+      borderRadius: rnRadiusFor.full,
+    },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

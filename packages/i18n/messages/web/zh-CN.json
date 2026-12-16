@@ -10053,7 +10053,8 @@
       "overflowMenu": "面板菜单",
       "groupPanel": "面板",
       "groupTools": "工具",
-      "groupSession": "会话"
+      "groupSession": "会话",
+      "openInCanvas": "在无限画布中打开"
     },
     "floatMode": "浮窗模式",
     "handleHint": "点击或向右拉出AI工作区",

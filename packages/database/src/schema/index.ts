@@ -420,3 +420,5 @@ export * from './edu-history-archive.js'
 
 // OpenClaw 上架条目(2026-12-11):web 管理台与 API 共用同一表定义
 export * from './openclaw-items.js'
+// AI 无限画布(2026-12-16):Web 与 RN 共用的画布文档持久化表
+export * from './ai-canvases.js'

@@ -102,7 +102,9 @@ function sseDataToText(data: unknown): string {
  * 顶部 TopToolbar(Run/Stop/清空)。
  * DAG 变更防抖写入 localStorage;运行事件通过 useAgentStream(SSE) 分发进节点日志。
  */
-export function AgentCanvasClient() {
+export function AgentCanvasClient(
+  { onSwitchToCanvas }: { onSwitchToCanvas?: () => void } = {},
+) {
   const t = useTranslations('agentCanvas')
   const initial = React.useMemo(() => fromDag(loadDag()), [])
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>(initial.nodes)
@@ -420,6 +422,7 @@ export function AgentCanvasClient() {
         onRun={() => void handleRun()}
         onStop={handleStop}
         onClear={handleClear}
+        onSwitchToCanvas={onSwitchToCanvas}
       />
       <div className="flex h-[calc(100vh-210px)] min-h-[480px] rounded-lg border bg-card">
         <NodePalette onAdd={(type) => addNodeAt(type)} />

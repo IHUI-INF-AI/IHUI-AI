@@ -3721,6 +3721,13 @@
       "when": 1797426000000,
       "tag": "20261216210000_restore_system_admin_password",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 534,
+      "when": 1797433200000,
+      "tag": "20261216230000_ai_canvases",
+      "breakpoints": true
     }
   ]
 }

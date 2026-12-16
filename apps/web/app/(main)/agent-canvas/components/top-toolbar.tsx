@@ -7,7 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { Play, Square, Trash2, Loader2, Radio } from 'lucide-react'
+import { Play, Square, Trash2, Loader2, Radio, LayoutGrid } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface TopToolbarProps {
@@ -17,6 +17,7 @@ interface TopToolbarProps {
   onRun: () => void
   onStop: () => void
   onClear: () => void
+  onSwitchToCanvas?: () => void
 }
 
 /** 顶部工具栏:Run(整图执行,当前降级为单节点试运行)+ Stop + 清空画布 */
@@ -27,6 +28,7 @@ export function TopToolbar({
   onRun,
   onStop,
   onClear,
+  onSwitchToCanvas,
 }: TopToolbarProps) {
   const t = useTranslations('agentCanvas')
   return (
@@ -47,6 +49,12 @@ export function TopToolbar({
           </Tooltip>
         )}
       </span>
+      {onSwitchToCanvas && (
+        <Button variant="outline" size="sm" onClick={onSwitchToCanvas}>
+          <LayoutGrid className="mr-1.5 h-3.5 w-3.5" />
+          无限画布
+        </Button>
+      )}
       <Button variant="outline" size="sm" onClick={onClear} disabled={isStreaming}>
         <Trash2 className="mr-1.5 h-3.5 w-3.5" />
         {t('clear')}
