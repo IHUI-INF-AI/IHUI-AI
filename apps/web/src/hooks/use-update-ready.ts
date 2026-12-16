@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import {
+  bringMainWindowToFront,
   isTauri,
   updateV2Check,
   updateV2Ready,
@@ -40,6 +41,7 @@ const EMPTY: UpdateV2Status = {
  *   不弹窗、不抢焦点；只有 ready 才出“立即重启”胶囊。
  * - 每次挂载先读本地 ready（WebView 重载不丢），再联网校准。
  * - 可用更新自动 stage（用户不用点“下载”），stage 成功后仍只等用户点重启。
+ * - ready 后自动把主窗口带到前台，让更新胶囊第一时间可见；每个版本只唤起一次。
  * - 点击重启先广播 desktop-before-close 给工作区保存草稿，再交棒给 Launcher。
  */
 export function useUpdateReady() {
@@ -57,17 +59,26 @@ export function useUpdateReady() {
   const [downloadBytesPerSecond, setDownloadBytesPerSecond] = React.useState(0)
   const mounted = React.useRef(true)
   const lastReadyProbe = React.useRef(0)
+  const presentedVersion = React.useRef<string | null>(null)
+
+  const presentReadyWindow = React.useCallback((local: UpdateV2Status) => {
+    if (!local.ready || !local.available) return
+    if (presentedVersion.current === local.available) return
+    presentedVersion.current = local.available
+    void bringMainWindowToFront()
+  }, [])
 
   const refreshLocal = React.useCallback(async () => {
     try {
       const local = await updateV2Ready()
       if (mounted.current) setStatus(local)
+      if (local.ready && local.available) presentReadyWindow(local)
       return local
     } catch (err) {
       console.warn('[update-v2] ready probe failed:', err)
       return null
     }
-  }, [])
+  }, [presentReadyWindow])
 
   const checkAndStage = React.useCallback(async () => {
     const local = await refreshLocal()

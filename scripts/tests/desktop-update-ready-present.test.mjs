@@ -20,6 +20,10 @@ test('更新就绪后自动把主窗口带到前台展示更新胶囊', () => {
   assert.match(rs, /window\.set_focus\(\)/)
   const calls = rs.match(/present_ready_window\(app, &target\);/g) ?? []
   assert.ok(calls.length >= 2, `升级与回退两条 ready 路径都要唤起窗口，实际 ${calls.length} 处`)
+  // 网页侧兜底：旧壳在 tray/最小化时也尽力把主窗口带到前台；每版本只唤起一次
+  assert.match(hook, /bringMainWindowToFront/)
+  assert.match(hook, /presentedVersion/)
+  assert.match(hook, /presentReadyWindow/)
 })
 
 test('就绪后不自动重启：安装必须由用户点“立即重启”', () => {

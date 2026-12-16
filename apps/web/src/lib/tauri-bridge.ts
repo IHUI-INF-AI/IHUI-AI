@@ -454,6 +454,32 @@ export async function showMainWindow(): Promise<void> {
   await invoke('plugin:window|show', { label })
 }
 
+/**
+ * 把主窗口带到前台(更新就绪自动弹提示用)。
+ *
+ * 只做 show/unminimize/set_focus，不重启、不抢用户点击“立即重启”的决定权；
+ * 旧壳未授予 unminimize 权限时该步失败静默忽略，show + set_focus 仍尽力完成。
+ */
+export async function bringMainWindowToFront(): Promise<void> {
+  if (!isTauri()) return
+  const label = getCurrentWindow().label
+  try {
+    await invoke('plugin:window|show', { label })
+  } catch (err) {
+    console.warn('[window] show failed:', err)
+  }
+  try {
+    await invoke('plugin:window|unminimize', { label })
+  } catch {
+    // 旧版壳 capabilities 未放行 unminimize：退出最小化这一格不可用，其余两步继续。
+  }
+  try {
+    await invoke('plugin:window|set_focus', { label })
+  } catch (err) {
+    console.warn('[window] set_focus failed:', err)
+  }
+}
+
 /** 隐藏主窗口(最小化到托盘)。 */
 export async function hideMainWindow(): Promise<void> {
   if (!isTauri()) return
