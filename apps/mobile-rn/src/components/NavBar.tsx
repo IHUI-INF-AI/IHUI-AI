@@ -102,8 +102,6 @@ export interface NavBarProps {
   onFeedbackClick?: () => void
   /** 返回首页按钮(ai-home 左槽,与返回上一页区分) */
   onPack?: () => void
-  activeTitleIndex?: number
-  onActiveNav?: (index: number) => void
 }
 
 /// 行高/侧占位/按钮盒/字号不在本文件取数 —— 唯一源是 @ihui/shared/ui/navbar-spec(与小程序端同档);
@@ -196,8 +194,6 @@ export function NavBar({
   showFeedback,
   onFeedbackClick,
   onPack,
-  activeTitleIndex = 0,
-  onActiveNav,
 }: NavBarProps) {
   const { t } = useI18n()
   const { width: viewportWidth, fontScale } = useWindowDimensions()
@@ -308,42 +304,6 @@ export function NavBar({
         </>
       }
       centerStyle={[styles.center, startAlignTitle ? styles.centerStart : null]}
-      center={
-        onActiveNav ? (
-          <View style={styles.titleSwitch}>
-            {[
-              { label: t('NavBar.text1'), index: 0 },
-              { label: t('ranking.title'), index: 1 },
-            ].map((item) => (
-              <Tappable
-                key={item.index}
-                onPress={() => onActiveNav?.(item.index)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: activeTitleIndex === item.index }}
-                style={styles.titleSwitchChip}
-              >
-                <Text
-                  style={[
-                    styles.titleSwitchText,
-                    {
-                      color:
-                        activeTitleIndex === item.index
-                          ? tokens.brand.DEFAULT
-                          : tokens.text.secondary,
-                      fontWeight:
-                        activeTitleIndex === item.index
-                          ? FONT_WEIGHTS.semibold
-                          : FONT_WEIGHTS.regular,
-                    },
-                  ]}
-                >
-                  {item.label}
-                </Text>
-              </Tappable>
-            ))}
-          </View>
-        ) : undefined
-      }
       title={title}
       titleStyle={[
         styles.title,
@@ -555,20 +515,6 @@ const styles = StyleSheet.create({
     width: NAVBAR_SIDE_PLACEHOLDER_PX,
   },
   // ===== B 组收口:ai-home 槽位 / 通知条(与小程序端同名同义)=====
-  titleSwitch: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.sm,
-  },
-  titleSwitchChip: {
-    height: NAVBAR_ROW_HEIGHT_PX,
-    paddingHorizontal: rnSpacing.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  titleSwitchText: {
-    fontSize: NAVBAR_TITLE_FONT_PX,
-  },
   joinButton: {
     // 2026-12-14 收编:原手写 1.5px 品牌强调描边 + 卡底,与其余次按钮不是一张脸;
     // 形状统一取 secondary/touch(44,正好等于 NAVBAR_ROW_HEIGHT_PX),只留宽度与内边距。
