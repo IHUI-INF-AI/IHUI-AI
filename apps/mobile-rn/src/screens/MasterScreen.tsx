@@ -171,6 +171,8 @@ export function MasterScreen() {
       definitionDeleteError={agents.definitionDeleteError}
       onOpenTasks={() => navigation.navigate('MasterTasks')}
       onOpenApprovals={() => navigation.navigate('MasterApprovals')}
+      onOpenHealth={() => navigation.navigate('MasterHealth')}
+      healthLabel={t('masterHealth.title')}
       onOpenArtifacts={() => {
         if (chat.sessionId) navigation.navigate('MasterArtifacts', { sessionId: chat.sessionId })
       }}

@@ -6210,6 +6210,19 @@
     "speak": "Read aloud",
     "stopSpeak": "Stop reading"
   },
+  "masterHealth": {
+    "title": "All-agent health check",
+    "refresh": "Refresh",
+    "loadFailed": "Couldn't load the health check. Check your network and retry",
+    "empty": "No agents to check yet",
+    "emptyHint": "Once agents exist, this screen judges them from the last 7 days of runs",
+    "summary": "Last {days} days · Needs action {critical} · Watch {watch} · Healthy {healthy} · Idle {idle}",
+    "filterAll": "All",
+    "filterEmpty": "No agents in this group",
+    "stats": "{total} runs · {succeeded} succeeded · {failed} failed · {rate} success rate",
+    "neverRan": "No runs yet",
+    "verdict": { "critical": "Needs action", "watch": "Watch", "healthy": "Healthy", "idle": "Idle" }
+  },
   "masterArtifacts": {
     "title": "Artifacts from this conversation",
     "summary": "{count} artifacts",

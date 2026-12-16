@@ -27,6 +27,16 @@ export type { MasterPulseSource } from './features/master/use-master-pulse'
 // 会话产物共享屏(2026-12-09):总管派活产出的文件,RN 与小程序同一个屏
 export { MasterArtifactsScreen } from './features/master/MasterArtifactsScreen'
 export type { MasterArtifactsScreenProps } from './features/master/MasterArtifactsScreen'
+// 全员体检共享屏(2026-12-16):Web 驾驶舱体检结论的移动端原生承载
+export { MasterHealthScreen } from './features/master/MasterHealthScreen'
+export type { MasterHealthScreenProps } from './features/master/MasterHealthScreen'
+export { parseMasterHealthPayload, sortMasterHealthRows, formatHealthRate } from './features/master/master-health-meta'
+export type {
+  MasterHealthCounts,
+  MasterHealthPayload,
+  MasterHealthRow,
+  MasterHealthVerdict,
+} from './features/master/master-health-meta'
 export { useMasterArtifacts, toMasterArtifactView } from './features/master/use-master-artifacts'
 export type {
   MasterArtifactApiPayload,

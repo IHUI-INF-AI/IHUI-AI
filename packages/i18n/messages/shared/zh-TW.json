@@ -6205,6 +6205,19 @@
     "speak": "朗讀",
     "stopSpeak": "停止朗讀"
   },
+  "masterHealth": {
+    "title": "全員體檢",
+    "refresh": "重新整理",
+    "loadFailed": "體檢結果沒取回來，檢查網路後重試",
+    "empty": "還沒有可體檢的智慧體",
+    "emptyHint": "新建或接入智慧體後，這裡會依最近 7 天的執行紀錄給出結論",
+    "summary": "最近 {days} 天 · 需處置 {critical} · 留意 {watch} · 正常 {healthy} · 未參戰 {idle}",
+    "filterAll": "全部",
+    "filterEmpty": "這一檔暫時沒有智慧體",
+    "stats": "執行 {total} 次 · 成功 {succeeded} · 失敗 {failed} · 成功率 {rate}",
+    "neverRan": "還沒派過活",
+    "verdict": { "critical": "需處置", "watch": "留意", "healthy": "正常", "idle": "未參戰" }
+  },
   "masterArtifacts": {
     "title": "這次對話的產物",
     "summary": "{count} 個產物",

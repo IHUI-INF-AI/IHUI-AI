@@ -68,6 +68,8 @@ export function MasterScreenOverlays({
     onOpenApprovals,
     approvalsLabel = '待确认',
     approvalsCount = 0,
+    onOpenHealth,
+    healthLabel = '体检',
     memory,
     memoryLabel = '记忆',
     persona,
@@ -120,6 +122,8 @@ export function MasterScreenOverlays({
         onOpenAgents={onRefreshAgents ? toggleAgents : undefined}
         onOpenTasks={onOpenTasks}
         onOpenApprovals={onOpenApprovals}
+        onOpenHealth={onOpenHealth}
+        healthLabel={healthLabel}
         onOpenMemory={memory ? toggleMemory : undefined}
         onOpenPersona={persona ? togglePersona : undefined}
         onOpenHistory={onRefreshAgents || onOpenSession ? toggleHistory : undefined}

@@ -6210,6 +6210,19 @@
     "speak": "읽어 주기",
     "stopSpeak": "읽기 중지"
   },
+  "masterHealth": {
+    "title": "전체 에이전트 건강 점검",
+    "refresh": "새로고침",
+    "loadFailed": "건강 점검 결과를 불러오지 못했습니다. 네트워크를 확인 후 다시 시도하세요",
+    "empty": "점검할 에이전트가 아직 없습니다",
+    "emptyHint": "에이전트를 만들거나 연결하면 최근 7일 실행 기록으로 판정합니다",
+    "summary": "최근 {days}일 · 조치 필요 {critical} · 주의 {watch} · 정상 {healthy} · 미가동 {idle}",
+    "filterAll": "전체",
+    "filterEmpty": "이 분류에 해당하는 에이전트가 없습니다",
+    "stats": "{total}회 실행 · 성공 {succeeded} · 실패 {failed} · 성공률 {rate}",
+    "neverRan": "아직 실행한 적 없음",
+    "verdict": { "critical": "조치 필요", "watch": "주의", "healthy": "정상", "idle": "미가동" }
+  },
   "masterArtifacts": {
     "title": "이 대화의 산출물",
     "summary": "산출물 {count}개",

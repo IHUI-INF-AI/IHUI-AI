@@ -16,6 +16,7 @@ import {
   ShieldAlert,
   SlidersHorizontal,
   Sparkles,
+  Stethoscope,
 } from 'lucide-react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
@@ -37,6 +38,8 @@ export function MasterMoreSheet({
   onOpenAgents,
   onOpenTasks,
   onOpenApprovals,
+  healthLabel = '体检',
+  onOpenHealth,
   onOpenMemory,
   onOpenPersona,
   onOpenHistory,
@@ -55,6 +58,8 @@ export function MasterMoreSheet({
   onOpenAgents?: () => void
   onOpenTasks?: () => void
   onOpenApprovals?: () => void
+  healthLabel?: string
+  onOpenHealth?: () => void
   onOpenMemory?: () => void
   onOpenPersona?: () => void
   onOpenHistory?: () => void
@@ -119,6 +124,21 @@ export function MasterMoreSheet({
             <Text style={styles.moreRowText}>
               {approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel}
             </Text>
+            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
+          </Tappable>
+        ) : null}
+        {onOpenHealth ? (
+          <Tappable
+            style={styles.moreRow}
+            onPress={() => {
+              onClose()
+              onOpenHealth()
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={healthLabel}
+          >
+            <Stethoscope size={ICON_SIZES.lg} color={tk.text.secondary} />
+            <Text style={styles.moreRowText}>{healthLabel}</Text>
             <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
           </Tappable>
         ) : null}

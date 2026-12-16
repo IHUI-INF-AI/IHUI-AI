@@ -6210,6 +6210,19 @@
     "speak": "読み上げ",
     "stopSpeak": "読み上げを停止"
   },
+  "masterHealth": {
+    "title": "全エージェント健康診断",
+    "refresh": "更新",
+    "loadFailed": "健康診断の結果を取得できませんでした。通信を確認して再試行してください",
+    "empty": "診断できるエージェントがまだありません",
+    "emptyHint": "エージェントを作成・接続すると、直近 7 日の実行記録から判定します",
+    "summary": "直近 {days} 日 · 要対応 {critical} · 注意 {watch} · 正常 {healthy} · 未稼働 {idle}",
+    "filterAll": "すべて",
+    "filterEmpty": "この区分のエージェントはいません",
+    "stats": "{total} 回実行 · 成功 {succeeded} · 失敗 {failed} · 成功率 {rate}",
+    "neverRan": "まだ実行していません",
+    "verdict": { "critical": "要対応", "watch": "注意", "healthy": "正常", "idle": "未稼働" }
+  },
   "masterArtifacts": {
     "title": "この会話の成果物",
     "summary": "成果物 {count} 件",

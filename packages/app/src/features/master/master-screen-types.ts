@@ -178,6 +178,12 @@ export interface SharedMasterScreenProps {
   /** 待确认条数；>0 时显示在按钮上，0 或未传不显示数字。 */
   approvalsCount?: number
   /**
+   * 打开「全员体检」（2026-12-16）：与 Web 驾驶舱同一份体检接口，
+   * 手机上也能一眼看到谁红灯。不注入就不出这个入口。
+   */
+  onOpenHealth?: () => void
+  healthLabel?: string
+  /**
    * 总管三态（2026-12-09）：与 Web 侧栏胶囊、悬浮窗同一条判据
    * （@ihui/shared 的 judgeMasterPulse）。不传就不显示，窄屏宿主可以只留对话。
    */

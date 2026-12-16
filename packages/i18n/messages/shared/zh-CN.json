@@ -6205,6 +6205,19 @@
     "speak": "朗读",
     "stopSpeak": "停止朗读"
   },
+  "masterHealth": {
+    "title": "全员体检",
+    "refresh": "刷新",
+    "loadFailed": "体检结果没取回来，检查网络后重试",
+    "empty": "还没有可体检的智能体",
+    "emptyHint": "新建或接入智能体后，这里会按最近 7 天的运行记录给出结论",
+    "summary": "最近 {days} 天 · 需处置 {critical} · 留意 {watch} · 正常 {healthy} · 未参战 {idle}",
+    "filterAll": "全部",
+    "filterEmpty": "这一档暂时没有智能体",
+    "stats": "运行 {total} 次 · 成功 {succeeded} · 失败 {failed} · 成功率 {rate}",
+    "neverRan": "还没派过活",
+    "verdict": { "critical": "需处置", "watch": "留意", "healthy": "正常", "idle": "未参战" }
+  },
   "masterArtifacts": {
     "title": "这次对话的产物",
     "summary": "{count} 个产物",
