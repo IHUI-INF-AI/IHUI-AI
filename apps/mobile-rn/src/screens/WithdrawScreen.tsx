@@ -12,7 +12,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, getBalance } from '@ihui/api-client'
 import { getTokens, TextField, WithdrawScreen as SharedWithdrawScreen } from '@ihui/rn-app'
 import type { WithdrawBankCardOption } from '@ihui/types'
-import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Loading, Tappable } from '@ihui/ui-native'
@@ -212,7 +212,7 @@ export function WithdrawScreen() {
 
   return (
     <View style={styles.root}>
-      <View style={{ paddingHorizontal: rnSpacing.lg, paddingTop: 8, alignItems: 'flex-end' }}>
+      <View style={{ paddingHorizontal: rnSpacingFor.pagePadX, paddingTop: rnSpacing.sm, alignItems: 'flex-end' }}>
         <Tappable onPress={() => navigation.navigate('WithdrawalRecords', { title: '提现记录' })}>
           <Text style={{ color: tk.text.primary, fontSize: rnType.body.size }}>提现记录</Text>
         </Tappable>
