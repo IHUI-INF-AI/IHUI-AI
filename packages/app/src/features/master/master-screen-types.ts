@@ -217,6 +217,8 @@ export interface SharedMasterScreenProps {
    */
   onOpenHealth?: () => void
   healthLabel?: string
+  /** 体检「需处置（critical）」只数；>0 时在更多菜单显示角标，0 或读不到不画数字。 */
+  healthCriticalCount?: number | null
   /**
    * 打开「组织视图」（2026-12-16）：按体系→角色看编制，点开单只可看最近 12 次运行。
    * 不注入就不出这个入口。

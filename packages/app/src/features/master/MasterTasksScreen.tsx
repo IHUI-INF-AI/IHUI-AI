@@ -35,6 +35,7 @@ import { MasterTaskCard } from './master-tasks-card'
 import { MasterTaskHierarchy } from './master-tasks-hierarchy'
 import { MasterTasksHeader, MasterTasksStats } from './master-tasks-summary'
 import { SearchInput } from '../../components/SearchInput'
+import { Refreshable } from '@ihui/ui-native'
 export interface MasterTasksScreenProps {
   t: (key: string, values?: Record<string, unknown>) => string
   colorScheme: 'light' | 'dark'
@@ -193,7 +194,13 @@ export function MasterTasksScreen({
   if (error && runs.length === 0) {
     return (
       <View style={styles.container} testID={testID}>
-        <ErrorState message={error} onRetry={() => { onRefresh?.() }} colorScheme={colorScheme} />
+        <ErrorState
+          message={error}
+          onRetry={() => {
+            onRefresh?.()
+          }}
+          colorScheme={colorScheme}
+        />
       </View>
     )
   }
@@ -234,7 +241,13 @@ export function MasterTasksScreen({
           colorScheme={colorScheme}
         />
       ) : (
-        <ScrollView contentContainerStyle={styles.listContent} style={styles.list}>
+        <ScrollView
+          contentContainerStyle={styles.listContent}
+          style={styles.list}
+          refreshControl={
+            onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
+          }
+        >
           {hierarchy ? (
             <MasterTaskHierarchy
               hierarchy={hierarchy}
@@ -251,9 +264,7 @@ export function MasterTasksScreen({
             <Text style={styles.noMatch}>{t('masterTasks.noMatch')}</Text>
           ) : null}
 
-          {groupEmpty && filteredHint ? (
-            <Text style={styles.noMatch}>{filteredHint}</Text>
-          ) : null}
+          {groupEmpty && filteredHint ? <Text style={styles.noMatch}>{filteredHint}</Text> : null}
 
           {grouped
             ? groups.map((group) =>

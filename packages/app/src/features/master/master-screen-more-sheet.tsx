@@ -6,7 +6,10 @@
  * 「AI 总管」的「⋯」溢出菜单（2026-12-10 O76 第三十二刀），从 master-screen-sheets 拆出。
  *
  * 页头收敛后的低频入口集合：智能体 / 任务 / 待确认 / 历史，底部抽屉形态。
+ * 2026-12-17：入口按「执行 / 审批与体检 / 观察与设置」分组，避免九项平铺难以扫读；
+ * 待确认、体检红灯、今日定时只显示真实读数，0 或读不到不画数字。
  */
+import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import {
   Brain,
@@ -40,15 +43,21 @@ export function MasterMoreSheet({
   onOpenAgents,
   onOpenTasks,
   scheduleLabel = '定时任务',
+  scheduleTodayCount = 0,
+  scheduleTodayLabel = '今日',
   onOpenSchedule,
   onOpenApprovals,
   healthLabel = '体检',
+  healthCriticalCount = null,
   onOpenHealth,
   orgLabel = '组织',
   onOpenOrg,
   onOpenMemory,
   onOpenPersona,
   onOpenHistory,
+  groupExecLabel = '执行',
+  groupReviewLabel = '审批与体检',
+  groupObserveLabel = '观察与设置',
 }: {
   open: boolean
   onClose: () => void
@@ -64,17 +73,152 @@ export function MasterMoreSheet({
   onOpenAgents?: () => void
   onOpenTasks?: () => void
   scheduleLabel?: string
+  scheduleTodayCount?: number
+  scheduleTodayLabel?: string
   onOpenSchedule?: () => void
   onOpenApprovals?: () => void
   healthLabel?: string
+  healthCriticalCount?: number | null
   onOpenHealth?: () => void
   orgLabel?: string
   onOpenOrg?: () => void
   onOpenMemory?: () => void
   onOpenPersona?: () => void
   onOpenHistory?: () => void
+  groupExecLabel?: string
+  groupReviewLabel?: string
+  groupObserveLabel?: string
 }) {
   if (!open) return null
+
+  type MoreRow = {
+    key: string
+    label: string
+    icon: ReactNode
+    onPress: () => void
+  }
+  const press = (action: () => void) => () => {
+    onClose()
+    action()
+  }
+  const row = (key: string, label: string, icon: ReactNode, action: () => void): MoreRow => ({
+    key,
+    label,
+    icon,
+    onPress: press(action),
+  })
+
+  const execRows: MoreRow[] = []
+  if (onOpenAgents) {
+    execRows.push(
+      row(
+        'agents',
+        agentsLabel,
+        <Sparkles size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenAgents,
+      ),
+    )
+  }
+  if (onOpenTasks) {
+    execRows.push(
+      row(
+        'tasks',
+        tasksLabel,
+        <ListTodo size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenTasks,
+      ),
+    )
+  }
+  if (onOpenSchedule) {
+    const scheduleText =
+      scheduleTodayCount > 0
+        ? `${scheduleLabel} · ${scheduleTodayLabel} ${scheduleTodayCount}`
+        : scheduleLabel
+    execRows.push(
+      row(
+        'schedule',
+        scheduleText,
+        <Clock size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenSchedule,
+      ),
+    )
+  }
+
+  const reviewRows: MoreRow[] = []
+  if (onOpenApprovals) {
+    const approvalsText =
+      approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel
+    reviewRows.push(
+      row(
+        'approvals',
+        approvalsText,
+        <ShieldAlert
+          size={ICON_SIZES.lg}
+          color={approvalsCount > 0 ? tk.warning.amberText : tk.text.secondary}
+        />,
+        onOpenApprovals,
+      ),
+    )
+  }
+  if (onOpenHealth) {
+    const healthAttention = typeof healthCriticalCount === 'number' && healthCriticalCount > 0
+    const healthText = healthAttention ? `${healthLabel} ${healthCriticalCount}` : healthLabel
+    reviewRows.push(
+      row(
+        'health',
+        healthText,
+        <Stethoscope
+          size={ICON_SIZES.lg}
+          color={healthAttention ? tk.danger.deepText : tk.text.secondary}
+        />,
+        onOpenHealth,
+      ),
+    )
+  }
+
+  const observeRows: MoreRow[] = []
+  if (onOpenOrg) {
+    observeRows.push(
+      row('org', orgLabel, <Network size={ICON_SIZES.lg} color={tk.text.secondary} />, onOpenOrg),
+    )
+  }
+  if (onOpenMemory) {
+    observeRows.push(
+      row(
+        'memory',
+        memoryLabel,
+        <Brain size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenMemory,
+      ),
+    )
+  }
+  if (onOpenPersona) {
+    observeRows.push(
+      row(
+        'persona',
+        personaLabel,
+        <SlidersHorizontal size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenPersona,
+      ),
+    )
+  }
+  if (onOpenHistory) {
+    observeRows.push(
+      row(
+        'history',
+        historyLabel,
+        <History size={ICON_SIZES.lg} color={tk.text.secondary} />,
+        onOpenHistory,
+      ),
+    )
+  }
+
+  const sections = [
+    { key: 'exec', title: groupExecLabel, rows: execRows },
+    { key: 'review', title: groupReviewLabel, rows: reviewRows },
+    { key: 'observe', title: groupObserveLabel, rows: observeRows },
+  ].filter((section) => section.rows.length > 0)
+
   return (
     <>
       <Tappable
@@ -85,148 +229,24 @@ export function MasterMoreSheet({
       />
       <View style={styles.moreSheet}>
         <Text style={styles.moreSheetTitle}>更多</Text>
-        {onOpenAgents ? (
-          <Tappable
-            style={styles.moreRow}
-            onPress={() => {
-              onClose()
-              onOpenAgents()
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={agentsLabel}
-          >
-            <Sparkles size={ICON_SIZES.lg} color={tk.text.secondary} />
-            <Text style={styles.moreRowText}>{agentsLabel}</Text>
-            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
-        ) : null}
-        {onOpenTasks ? (
-          <Tappable
-            style={styles.moreRow}
-            onPress={() => {
-              onClose()
-              onOpenTasks()
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={tasksLabel}
-          >
-            <ListTodo size={ICON_SIZES.lg} color={tk.text.secondary} />
-            <Text style={styles.moreRowText}>{tasksLabel}</Text>
-            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
-        ) : null}
-        {onOpenSchedule ? (
-          <Tappable
-            style={styles.moreRow}
-            onPress={() => {
-              onClose()
-              onOpenSchedule()
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={scheduleLabel}
-          >
-            <Clock size={ICON_SIZES.lg} color={tk.text.secondary} />
-            <Text style={styles.moreRowText}>{scheduleLabel}</Text>
-            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
-        ) : null}
-        {onOpenApprovals ? (
-          <Tappable
-            style={styles.moreRow}
-            onPress={() => {
-              onClose()
-              onOpenApprovals()
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={
-              approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel
-            }
-          >
-            <ShieldAlert
-              size={ICON_SIZES.lg}
-              color={approvalsCount > 0 ? tk.warning.amberText : tk.text.secondary}
-            />
-            <Text style={styles.moreRowText}>
-              {approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel}
-            </Text>
-            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
-        ) : null}
-        {onOpenHealth ? (
-          <Tappable
-            style={styles.moreRow}
-            onPress={() => {
-              onClose()
-              onOpenHealth()
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={healthLabel}
-          >
-            <Stethoscope size={ICON_SIZES.lg} color={tk.text.secondary} />
-            <Text style={styles.moreRowText}>{healthLabel}</Text>
-            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
-        ) : null}
-        {onOpenOrg ? (
-          <Tappable
-            style={styles.moreRow}
-            onPress={() => {
-              onClose()
-              onOpenOrg()
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={orgLabel}
-          >
-            <Network size={ICON_SIZES.lg} color={tk.text.secondary} />
-            <Text style={styles.moreRowText}>{orgLabel}</Text>
-            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
-        ) : null}
-        {onOpenMemory ? (
-          <Tappable
-            style={styles.moreRow}
-            onPress={() => {
-              onClose()
-              onOpenMemory()
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={memoryLabel}
-          >
-            <Brain size={ICON_SIZES.lg} color={tk.text.secondary} />
-            <Text style={styles.moreRowText}>{memoryLabel}</Text>
-            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
-        ) : null}
-        {onOpenPersona ? (
-          <Tappable
-            style={styles.moreRow}
-            onPress={() => {
-              onClose()
-              onOpenPersona()
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={personaLabel}
-          >
-            <SlidersHorizontal size={ICON_SIZES.lg} color={tk.text.secondary} />
-            <Text style={styles.moreRowText}>{personaLabel}</Text>
-            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
-        ) : null}
-        {onOpenHistory ? (
-          <Tappable
-            style={styles.moreRow}
-            onPress={() => {
-              onClose()
-              onOpenHistory()
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={historyLabel}
-          >
-            <History size={ICON_SIZES.lg} color={tk.text.secondary} />
-            <Text style={styles.moreRowText}>{historyLabel}</Text>
-            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
-        ) : null}
+        {sections.map((section) => (
+          <View key={section.key}>
+            <Text style={styles.moreSectionTitle}>{section.title}</Text>
+            {section.rows.map((item) => (
+              <Tappable
+                key={item.key}
+                style={styles.moreRow}
+                onPress={item.onPress}
+                accessibilityRole="button"
+                accessibilityLabel={item.label}
+              >
+                {item.icon}
+                <Text style={styles.moreRowText}>{item.label}</Text>
+                <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
+              </Tappable>
+            ))}
+          </View>
+        ))}
       </View>
     </>
   )

@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Plus, RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, Refreshable, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -453,6 +453,11 @@ export function MasterScheduleScreen({
             style={styles.list}
             contentContainerStyle={styles.listContent}
             keyboardShouldPersistTaps="handled"
+            refreshControl={
+              onRefresh ? (
+                <Refreshable refreshing={loading} onRefresh={() => void onRefresh()} />
+              ) : undefined
+            }
           >
             {composing ? (
               formView

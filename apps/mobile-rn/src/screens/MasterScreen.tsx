@@ -27,6 +27,7 @@ import { fetchApi } from '@ihui/api-client'
 import { countTodaySchedules, type TodayScheduleLite } from '@ihui/shared'
 import {
   MasterScreen as SharedMasterScreen,
+  parseMasterHealthPayload,
   useMasterAgents,
   useMasterArtifacts,
   useMasterChat,
@@ -102,27 +103,32 @@ export function MasterScreen() {
   // 同一条 countTodaySchedules 判据；每次回到总管都重读，定时页刚改完回来立刻对得上。
   const [todaySchedule, setTodaySchedule] = useState<number | null>(null)
   const [todayScheduleLoading, setTodayScheduleLoading] = useState(true)
+  // 体检红灯数（2026-12-17）：与 Web「总管动态」同一个 critical 口径，给更多菜单画角标；
+  // 取不到就置 null，绝不画 0 冒充健康。
+  const [healthCriticalCount, setHealthCriticalCount] = useState<number | null>(null)
   useFocusEffect(
     useCallback(() => {
       let cancelled = false
       setTodayScheduleLoading(true)
       void (async () => {
-        try {
-          const res = await fetchApi<{ items?: TodayScheduleLite[] }>(
-            `${WEB_BASE_URL}/api/master/schedule`,
-          )
-          if (!cancelled) {
-            setTodaySchedule(
-              res.success && Array.isArray(res.data?.items)
-                ? countTodaySchedules(res.data.items)
-                : null,
-            )
-          }
-        } catch {
-          if (!cancelled) setTodaySchedule(null)
-        } finally {
-          if (!cancelled) setTodayScheduleLoading(false)
+        const [scheduleResult, healthResult] = await Promise.allSettled([
+          fetchApi<{ items?: TodayScheduleLite[] }>(`${WEB_BASE_URL}/api/master/schedule`),
+          fetchApi<unknown>(`${WEB_BASE_URL}/api/agent-registry/runs/health?days=7`),
+        ])
+        if (cancelled) return
+        if (scheduleResult.status === 'fulfilled' && scheduleResult.value.success) {
+          const items = scheduleResult.value.data?.items
+          setTodaySchedule(Array.isArray(items) ? countTodaySchedules(items) : null)
+        } else {
+          setTodaySchedule(null)
         }
+        if (healthResult.status === 'fulfilled' && healthResult.value.success) {
+          const payload = parseMasterHealthPayload(healthResult.value.data)
+          setHealthCriticalCount(payload ? payload.counts.critical : null)
+        } else {
+          setHealthCriticalCount(null)
+        }
+        setTodayScheduleLoading(false)
       })()
       return () => {
         cancelled = true
@@ -230,6 +236,7 @@ export function MasterScreen() {
       onOpenApprovals={() => navigation.navigate('MasterApprovals')}
       onOpenHealth={() => navigation.navigate('MasterHealth')}
       healthLabel={t('masterHealth.title')}
+      healthCriticalCount={healthCriticalCount}
       onOpenOrg={() => navigation.navigate('MasterOrg')}
       orgLabel={t('masterOrg.title')}
       onOpenAgentChat={(definitionId, name) =>

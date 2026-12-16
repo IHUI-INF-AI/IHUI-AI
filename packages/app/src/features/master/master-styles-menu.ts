@@ -35,6 +35,15 @@ export function createMasterMenuStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       marginBottom: rnSpacing.xs,
     },
+    moreSectionTitle: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.secondary,
+      marginTop: rnSpacing.xs,
+      marginBottom: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.sm,
+    },
     moreRow: {
       flexDirection: 'row',
       alignItems: 'center',

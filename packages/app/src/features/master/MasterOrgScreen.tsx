@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Network, RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Refreshable, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens } from '../../theme/tokens'
@@ -79,7 +79,9 @@ export function MasterOrgScreen({
     setRunsError(null)
     try {
       const raw = await loadAgentRuns(selectedDefId)
-      const items = Array.isArray(raw) ? raw : parseDefinitionRuns((raw as { items?: unknown })?.items)
+      const items = Array.isArray(raw)
+        ? raw
+        : parseDefinitionRuns((raw as { items?: unknown })?.items)
       setRuns(items)
     } catch {
       setRunsError(t('masterOrg.briefLoadFailed'))
@@ -155,7 +157,15 @@ export function MasterOrgScreen({
               colorScheme={colorScheme}
             />
           ) : (
-            <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
+            <ScrollView
+              style={styles.list}
+              contentContainerStyle={styles.listContent}
+              refreshControl={
+                canLoad ? (
+                  <Refreshable refreshing={runsLoading} onRefresh={() => void loadRuns()} />
+                ) : undefined
+              }
+            >
               <View style={styles.briefHeader}>
                 <Text style={styles.heroTitle}>{label.title}</Text>
                 {label.description ? (
@@ -226,7 +236,9 @@ export function MasterOrgScreen({
       }
     >
       <View style={styles.body} testID={testID}>
-        {showSkeleton ? <ScreenSkeleton colorScheme={colorScheme} variant="card" count={3} /> : null}
+        {showSkeleton ? (
+          <ScreenSkeleton colorScheme={colorScheme} variant="card" count={3} />
+        ) : null}
 
         {showError ? (
           <ErrorState message={error} onRetry={() => onRefresh?.()} colorScheme={colorScheme} />
@@ -242,7 +254,13 @@ export function MasterOrgScreen({
         ) : null}
 
         {tree.total > 0 ? (
-          <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
+          <ScrollView
+            style={styles.list}
+            contentContainerStyle={styles.listContent}
+            refreshControl={
+              onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
+            }
+          >
             <View style={styles.hero}>
               <View style={styles.sourceTop}>
                 <Network size={ICON_SIZES.lg} color={tk.text.secondary} />
@@ -272,7 +290,8 @@ export function MasterOrgScreen({
                 {group.roles.map((roleGroup) => (
                   <View key={`${group.source}:${roleGroup.role}`}>
                     <Text style={styles.roleTitle}>
-                      {roleGroup.label} · {t('masterOrg.roleCount', { count: roleGroup.items.length })}
+                      {roleGroup.label} ·{' '}
+                      {t('masterOrg.roleCount', { count: roleGroup.items.length })}
                     </Text>
                     {roleGroup.items.map((item) => {
                       const label = orgRowLabel(item)

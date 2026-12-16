@@ -69,6 +69,7 @@ export function MasterScreenOverlays({
     tasksLabel = '任务',
     onOpenSchedule,
     scheduleLabel = '定时任务',
+    todaySchedule = null,
     onOpenApprovals,
     approvalsLabel = '待确认',
     // 宿主已注入三态脉冲时直接复用同一份 pending 数，免得宿主忘了单独传 approvalsCount
@@ -76,6 +77,7 @@ export function MasterScreenOverlays({
     approvalsCount = screen.pulse?.pending ?? 0,
     onOpenHealth,
     healthLabel = '体检',
+    healthCriticalCount = null,
     onOpenOrg,
     orgLabel = '组织',
     onOpenAgentChat,
@@ -132,9 +134,11 @@ export function MasterScreenOverlays({
         onOpenTasks={onOpenTasks}
         onOpenSchedule={onOpenSchedule}
         scheduleLabel={scheduleLabel}
+        scheduleTodayCount={todaySchedule ?? 0}
         onOpenApprovals={onOpenApprovals}
         onOpenHealth={onOpenHealth}
         healthLabel={healthLabel}
+        healthCriticalCount={healthCriticalCount}
         onOpenOrg={onOpenOrg}
         orgLabel={orgLabel}
         onOpenMemory={memory ? toggleMemory : undefined}

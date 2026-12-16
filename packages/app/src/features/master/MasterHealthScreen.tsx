@@ -1,7 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
- /**
+/**
  * 「AI 总管 · 全员体检」共享屏（2026-12-16 立）。
  *
  * 立因：Web 驾驶舱有体检面板，手机上只能逐个点开智能体才知道谁不行了。
@@ -13,7 +13,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Refreshable, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens } from '../../theme/tokens'
@@ -25,7 +25,11 @@ import {
   type MasterHealthVerdict,
 } from './master-health-meta'
 
-export type { MasterHealthPayload, MasterHealthRow, MasterHealthVerdict } from './master-health-meta'
+export type {
+  MasterHealthPayload,
+  MasterHealthRow,
+  MasterHealthVerdict,
+} from './master-health-meta'
 
 export interface MasterHealthScreenProps {
   t: (key: string, values?: Record<string, unknown>) => string
@@ -83,7 +87,9 @@ export function MasterHealthScreen({
       }
     >
       <View style={styles.body} testID={testID}>
-        {showSkeleton ? <ScreenSkeleton colorScheme={colorScheme} variant="card" count={3} /> : null}
+        {showSkeleton ? (
+          <ScreenSkeleton colorScheme={colorScheme} variant="card" count={3} />
+        ) : null}
 
         {showError ? (
           <ErrorState
@@ -105,7 +111,13 @@ export function MasterHealthScreen({
         ) : null}
 
         {data && rows.length > 0 ? (
-          <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
+          <ScrollView
+            style={styles.list}
+            contentContainerStyle={styles.listContent}
+            refreshControl={
+              onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
+            }
+          >
             <Text style={styles.summary}>
               {t('masterHealth.summary', {
                 days: data.windowDays,
@@ -119,16 +131,16 @@ export function MasterHealthScreen({
               {FILTERS.map((key) => {
                 const active = filter === key
                 const count =
-                  key === 'all'
-                    ? rows.length
-                    : rows.filter((row) => row.verdict === key).length
+                  key === 'all' ? rows.length : rows.filter((row) => row.verdict === key).length
                 return (
                   <Tappable
                     key={key}
                     style={[styles.filterChip, active ? styles.filterChipActive : null]}
                     onPress={() => setFilter(key)}
                     accessibilityRole="button"
-                    accessibilityLabel={key === 'all' ? t('masterHealth.filterAll') : verdictLabel(key)}
+                    accessibilityLabel={
+                      key === 'all' ? t('masterHealth.filterAll') : verdictLabel(key)
+                    }
                   >
                     <Text style={active ? styles.filterTextActive : styles.filterText}>
                       {key === 'all' ? t('masterHealth.filterAll') : verdictLabel(key)} {count}

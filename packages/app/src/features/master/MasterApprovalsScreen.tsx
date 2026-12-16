@@ -15,7 +15,7 @@
 
 import { useMemo, useState } from 'react'
 import { ScrollView, Text, View, type ViewStyle } from 'react-native'
-import { Button } from '@ihui/ui-native'
+import { Button, Refreshable } from '@ihui/ui-native'
 import { RefreshCw } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -138,7 +138,13 @@ export function MasterApprovalsScreen({
           colorScheme={colorScheme}
         />
       ) : (
-        <ScrollView contentContainerStyle={styles.listContent} style={styles.list}>
+        <ScrollView
+          contentContainerStyle={styles.listContent}
+          style={styles.list}
+          refreshControl={
+            onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
+          }
+        >
           {pending.map((item) => (
             <MasterApprovalItemCard
               key={item.id}
