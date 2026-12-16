@@ -48,13 +48,16 @@ try {
   foreach ($drive in [System.IO.DriveInfo]::GetDrives()) {
     if ($drive.DriveType -ne [System.IO.DriveType]::Fixed) { continue }
     if (-not $drive.IsReady) { continue }
-    $letter = $drive.Name.TrimEnd('\')
-    $dir = Join-Path ($letter + '\$Recycle.Bin') $sid
-    if (Test-Path -LiteralPath $dir) { $binDirs += $dir }
+    $root = Join-Path $drive.Name '$Recycle.Bin'
+    if (-not (Test-Path -LiteralPath $root)) { continue }
+    try {
+      foreach ($sub in [System.IO.Directory]::GetDirectories($root)) { $binDirs += $sub }
+    } catch { }
+    $binDirs += $root
   }
 } catch { }
 if ($binDirs.Count -eq 0) {
-  foreach ($letter in @('C:', 'D:')) {
+  foreach ($letter in @('C:')) {
     $dir = Join-Path ($letter + '\$Recycle.Bin') $sid
     if (Test-Path -LiteralPath $dir) { $binDirs += $dir }
   }
@@ -236,16 +239,10 @@ public static class IhuiRecycleGuardCore
     {
         if (string.IsNullOrWhiteSpace(originalPath)) return false;
         string p = originalPath.Replace('/', '\\').ToLowerInvariant();
-        if (p.StartsWith("c:\\$recycle.bin\\") || p.StartsWith("d:\\$recycle.bin\\")) return false;
-        for (int i = 0; i < roots.Length; i++)
-        {
-            string pre = roots[i];
-            if (!string.IsNullOrEmpty(pre) && pre.Length > 4 && p.StartsWith(pre)) return true;
-        }
-        if (p.Contains("\\node_modules\\") || p.EndsWith("\\node_modules")) return true;
-        if (p.Contains("\\.pnpm\\")) return true;
-        if (p.EndsWith(".tsbuildinfo")) return true;
-        return false;
+        if (p.Contains("\\$recycle.bin\\") || p.EndsWith("\\$recycle.bin")) return false;
+        // Global mode (2026-12-16, owner decision): every Recycle Bin entry on this
+        // computer is wiped, no matter where the deleted file originally lived.
+        return true;
     }
 
     public static string Sweep(string[] bins, string[] roots)
@@ -336,7 +333,7 @@ while ($true) {
   $n = 0
   [void][int]::TryParse($parts[0], [ref]$n)
   if ($n -gt 0) {
-    Write-Log ("purged reason=project count={0} sample={1}" -f $n, $parts[1])
+    Write-Log ("purged reason=global count={0} sample={1}" -f $n, $parts[1])
     Start-Sleep -Milliseconds 30
   } else {
     Start-Sleep -Milliseconds $PollMilliseconds
