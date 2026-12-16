@@ -28,8 +28,8 @@ export interface RankingRow {
   avatar: string | null
   /** 榜值(积分/经验),非负整数 */
   points: number
-  /** 等级,后端未给则 0 */
-  level: number
+  /** 等级;后端未给该列时为 null(页面据此不渲染等级,不拿 0 级冒充) */
+  level: number | null
 }
 
 type Dict = Record<string, unknown>
@@ -81,7 +81,9 @@ export function toRankingRows(payload: unknown): RankingRow[] {
       nickname: rawNickname || fallbackNickname(id, index),
       avatar: readString(row.avatar) || null,
       points: Math.max(0, Math.trunc(readNumber(row.points ?? row.score ?? row.experience, 0))),
-      level: Math.max(0, Math.trunc(readNumber(row.level, 0))),
+      level: row.level === undefined || row.level === null
+        ? null
+        : Math.max(0, Math.trunc(readNumber(row.level, 0))),
     }
   })
 }

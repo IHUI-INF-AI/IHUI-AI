@@ -174,6 +174,8 @@ export interface RankingItem {
   points: number
   /** 学习时长(分钟);非积分榜(如佣金榜)不注入 ⇒ 共享屏不渲染该副行 */
   studyHours?: number
+  /** 等级(后端 users.level);列表接口带得回来就透传,详情页据此显示真实 Lv.N */
+  level?: number
   isMe?: boolean
 }
 
@@ -1136,8 +1138,10 @@ export interface RankingDetailScreenProps {
     title: string
     rank: number
     points: number
-    studyHours: number
-    level: number
+    /** 学习时长(小时);后端无该字段时不传 ⇒ 共享屏不渲染该指标(不拿 0 冒充) */
+    studyHours?: number
+    /** 等级;取不到时不传 ⇒ 共享屏不渲染等级行 */
+    level?: number
   }
   history: Array<{ id: string; title: string; createdAt: number }>
   drawerVisible: boolean

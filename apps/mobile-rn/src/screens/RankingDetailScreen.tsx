@@ -25,6 +25,7 @@ import { NavBar } from '../components/NavBar'
 import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { RankingItem } from '@ihui/types'
+import { toRankingRows } from '@ihui/shared'
 import { useI18n } from '../i18n'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { NavChrome } from '../components/NavChrome'
@@ -35,17 +36,6 @@ import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 type RankingDetailRouteProp = RouteProp<RootStackParamList, 'RankingDetail'>
-
-/** GET /ranking 列表行的最小取用面(端上返回形状两种都认:数组或 {list}) */
-interface RankingListRow {
-  id?: string
-  userId?: string
-  nickname?: string
-  avatar?: string | null
-  points?: number
-  studyHours?: number
-  rank?: number
-}
 
 export default function RankingDetailScreenWrapper() {
   const navigation = useNavigation<NavigationProp>()
@@ -123,11 +113,10 @@ export default function RankingDetailScreenWrapper() {
   const onGoHome = () => navigation.navigate('Main', { screen: 'HomeMain' })
 
   /**
-   * 壳自取数(2026-11-01):route.params 经 rn-compat 只承载标量(item 对象进不了 URL
-   * query,此前被 String(v) 拼成 '[object Object]' 打坏整页参数),壳化端只有 id。
-   * 后端没有 /api/ranking/:id 详情端点 ⇒ 复用列表页同一数据源 GET /ranking 按 id 找回
-   * 本条(昵称/头像/rank 取列表位次);points/studyHours 该数据集不含,取不到维持
-   * 零值回退,不伪造(§0.3:取不到不冒绿)。
+   * 壳自取数(2026-11-01,2026-12-16 修正数据源):route.params 经 rn-compat 只承载标量
+   * (item 对象进不了 URL query),壳化端只有 id。后端没有 /api/ranking/:id 详情端点,
+   * 复用列表页同一数据源 `/ranking/users`(用共享 toRankingRows 解信封)按 id 找回本条,
+   * 昵称/头像/名次/积分/等级全部取真实值;取不到的字段留空,不拿 0 冒充。
    */
   const [fetched, setFetched] = useState<RankingItem | null>(null)
   useEffect(() => {
@@ -135,32 +124,31 @@ export default function RankingDetailScreenWrapper() {
     let cancelled = false
     void (async () => {
       try {
-        const res = await fetchApi<{ list?: RankingListRow[] } | RankingListRow[]>('/ranking')
+        const res = await fetchApi<unknown>('/ranking/users', {
+          params: { period: 'total', limit: 50 },
+        })
         if (!res.success || cancelled) return
-        const rows = Array.isArray(res.data) ? res.data : (res.data?.list ?? [])
-        const idx = rows.findIndex((r) => String(r.id ?? r.userId ?? '') === String(id))
-        if (idx < 0) return
-        const row = rows[idx] ?? null
+        const row = toRankingRows(res.data).find((r) => r.id === String(id))
         if (!row) return
         setFetched({
-          id: String(id),
-          rank: row.rank ?? idx + 1,
-          nickname: row.nickname ?? t('menu.ranking'),
-          avatar: row.avatar ?? null,
-          points: row.points ?? 0,
-          studyHours: row.studyHours ?? 0,
+          id: row.id,
+          rank: row.rank,
+          nickname: row.nickname,
+          avatar: row.avatar,
+          points: row.points,
+          level: row.level ?? undefined,
           isMe: false,
         })
       } catch {
-        // 取不到保持零值回退
+        // 取不到就保持空态,不伪造
       }
     })()
     return () => {
       cancelled = true
     }
-  }, [id, item, t])
+  }, [id, item])
 
-  // 详情数据(RN:列表页透传 item;壳化端:上面按 id 自取;都取不到回退零值,不展示伪造内容)
+  // 详情数据(RN:列表页透传 item;壳化端:上面按 id 自取;取不到回退零值,不展示伪造内容)
   const source = item ?? fetched
   const detail = source
     ? {
@@ -168,16 +156,17 @@ export default function RankingDetailScreenWrapper() {
         title: source.nickname,
         rank: source.rank,
         points: source.points,
-        studyHours: source.studyHours ?? 0,
-        level: 0,
+        // 学习时长:后端积分榜没有这一列 ⇒ 不传,共享屏据此不渲染该指标(不拿 0h 冒充)
+        studyHours: source.studyHours,
+        level: source.level,
       }
     : {
         avatar: null,
         title: t('menu.ranking'),
         rank: 0,
         points: 0,
-        studyHours: 0,
-        level: 0,
+        studyHours: undefined,
+        level: undefined,
       }
 
   return (
@@ -189,7 +178,7 @@ export default function RankingDetailScreenWrapper() {
           title={detail.title}
           onBack={() => navigation.goBack()}
           rightActions={[
-            { icon: PanelLeftRounded, label: 'ranking.historyBoard', onPress: openDrawer },
+            { icon: PanelLeftRounded, label: t('ranking.historyBoard'), onPress: openDrawer },
           ]}
         />
       </NavChrome>

@@ -71,6 +71,7 @@ export function RankingScreen() {
             nickname: row.nickname,
             avatar: row.avatar,
             points: row.points,
+            level: row.level ?? undefined,
             isMe: uid !== undefined && row.id === String(uid),
           })),
         )
@@ -97,13 +98,12 @@ export function RankingScreen() {
   const top3 = list.slice(0, 3)
   const rest = list.slice(3)
 
-  /** 点击排名项 → 跳转排名详情页(对齐原版"列表页透传"模式,传完整 RankingItem) */
+  /** 点击名次 → 排名详情页(把整条 RankingItem 透传,详情页不必再回查列表) */
   const onItemPress = useCallback(
-    (id: string) => {
-      const item = list.find((i) => i.id === id)
-      navigation.navigate('RankingDetail', { id, item })
+    (pressed: RankingItem) => {
+      navigation.navigate('RankingDetail', { id: pressed.id, item: pressed })
     },
-    [list, navigation],
+    [navigation],
   )
 
   return (

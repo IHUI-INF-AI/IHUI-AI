@@ -28,6 +28,10 @@ export function RankingDetailScreen({
 }: RankingDetailScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  // 后端取不到的字段由 wrapper 传 undefined,这里据此不渲染(拿 0 顶上去就是假数据)
+  const hasLevel = typeof detail.level === 'number'
+  const hasStudyHours = typeof detail.studyHours === 'number'
+  const rankLabel = `第${detail.rank}名`
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
@@ -44,7 +48,11 @@ export function RankingDetailScreen({
             <Text style={styles.title} numberOfLines={1}>
               {detail.title}
             </Text>
-            <Text style={styles.desc}>{`第${detail.rank}名 · 等级 ${detail.level}`}</Text>
+            <Text style={styles.desc}>
+              {hasLevel
+                ? `${rankLabel} · ${t('rankingDetail.levelDesc') || '等级'} ${detail.level}`
+                : rankLabel}
+            </Text>
           </View>
         </View>
         <View style={styles.row2}>
@@ -63,22 +71,26 @@ export function RankingDetailScreen({
             <Text
               style={[styles.metricValue, { color: tk.text.primary }]}
               numberOfLines={1}
-            >{`第${detail.rank}名`}</Text>
+            >{rankLabel}</Text>
           </View>
-          <View style={styles.metric}>
-            <Text style={[styles.metricLabel, { color: tk.text.medium }]}>
-              {t('rankingDetail.studyHours') || '学习时长'}
-            </Text>
-            <Text style={[styles.metricValue, { color: tk.text.primary }]} numberOfLines={1}>
-              {String(detail.studyHours)}h
+          {hasStudyHours ? (
+            <View style={styles.metric}>
+              <Text style={[styles.metricLabel, { color: tk.text.medium }]}>
+                {t('rankingDetail.studyHours') || '学习时长'}
+              </Text>
+              <Text style={[styles.metricValue, { color: tk.text.primary }]} numberOfLines={1}>
+                {String(detail.studyHours)}h
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        {hasLevel ? (
+          <View style={styles.contextBox}>
+            <Text style={styles.contextText}>
+              {t('rankingDetail.levelDesc') || '等级'}: Lv.{detail.level}
             </Text>
           </View>
-        </View>
-        <View style={styles.contextBox}>
-          <Text style={styles.contextText}>
-            {t('rankingDetail.levelDesc') || '等级'}: Lv.{detail.level}
-          </Text>
-        </View>
+        ) : null}
       </View>
     </ScrollView>
   )
