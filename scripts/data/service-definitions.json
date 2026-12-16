@@ -121,7 +121,7 @@
     {
       "name": "IHUI-RSSHUB",
       "application": "D:\\DevEnv\\runtimes\\node22-lts\\node.exe",
-      "parameters": "D:\\DevEnv\\tools\\rsshub\\RSSHub\\dist\\index.mjs",
+      "parameters": "--harmony-temporal D:\\DevEnv\\tools\\rsshub\\RSSHub\\dist\\index.mjs",
       "appDirectory": "D:\\DevEnv\\tools\\rsshub\\RSSHub",
       "startType": "AUTOMATIC",
       "source": "nssm"

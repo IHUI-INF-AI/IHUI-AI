@@ -63,7 +63,10 @@ function collectRefs(text) {
 function classify(rawPath) {
   const p = rawPath.replace(/\//g, '\\')
   const lower = p.toLowerCase()
-  // 1) 仓库内（旧布局里两处其实都是仓库根）
+  // 1) 仓库内（旧布局里两处其实都是仓库根；根目录字面值无尾分隔符也要按仓库根算）
+  if (lower === 'd:\\devenv\\ihui-prod' || lower === 'd:\\ihui-ai' || lower === 'c:\\ihui-ai') {
+    return { raw: p, kind: 'repo', mapped: repoRoot, exists: existsSync(repoRoot) }
+  }
   for (const prefix of ['d:\\devenv\\ihui-prod\\', 'd:\\ihui-ai\\', 'c:\\ihui-ai\\']) {
     if (lower.startsWith(prefix)) {
       const rel = p.slice(prefix.length)
