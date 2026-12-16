@@ -256,6 +256,34 @@ describe('BUG-4 公开面单一真相源', () => {
       })
     })
 
+    describe('应用广场面免租户(2026-12-16)', () => {
+      const APP_SQUARE_ROUTES = [
+        '/api/app-square',
+        '/api/app-square/abc-123/favorite',
+        '/api/app-square/abc-123/report',
+        '/api/app-square/abc-123/take-down',
+        '/api/app-square/authors/abc-123',
+      ]
+
+      it('当前全部应用广场路由都免租户(逐条,隔离由 handler 反查成员租户承担)', () => {
+        for (const route of APP_SQUARE_ROUTES) {
+          expect(isTenantBypassPath(route), `${route} 必须免租户`).toBe(true)
+        }
+      })
+
+      it('免租户不免鉴权:应用广场绝不能被列为鉴权公开面', () => {
+        for (const route of APP_SQUARE_ROUTES) {
+          expect(isAuthPublicPath(route), `${route} 不得进鉴权公开面`).toBe(false)
+        }
+        expect(AUTH_PUBLIC_PREFIX_PATHS).not.toContain('/api/app-square')
+      })
+
+      it('段边界:不放行 /api/app-squareXYZ 这类同级兄弟路径', () => {
+        expect(isTenantBypassPath('/api/app-squareXYZ')).toBe(false)
+        expect(isTenantBypassPath('/api/app-squareXYZ/list')).toBe(false)
+      })
+    })
+
     /**
      * 2026-11-23:第一方 Web 用户面系统性补齐(真实 admin Bearer 逐条实测)。
      *

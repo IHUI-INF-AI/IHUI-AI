@@ -317,6 +317,18 @@ export const TENANT_BYPASS_PREFIX_PATHS: readonly string[] = [
    */
   '/api/subagents',
   /**
+   * 应用广场面(2026-12-16 立,真机生产实测暴露)。
+   *
+   * 事实:Web 与 RN 的 api-client 都从不发 `X-Tenant-Id`,而租户闸只认 header/子域名;
+   * 严格模式下带有效 Bearer 访问 `GET /api/app-square` 仍 401
+   * `多租户严格模式已启用,请求必须携带租户标识…`。应用广场五个端点均已由插件级
+   * `preHandler` 强制登录,并在 handler 内用 `resolveVerifiedTenantIdForUser` 反查成员租户、
+   * `withTenant` 包事务 ⇒ 租户隔离由路由自身完成,不依赖客户端可控请求头。
+   * 免租户 ≠ 免鉴权:该前缀不在 AUTH_PUBLIC 名单,段边界经 matchesPrefix 只覆盖
+   * `/api/app-square` 及子段,不放行 `/api/app-squareXYZ`。
+   */
+  '/api/app-square',
+  /**
    * Agent 端能力上报面(2026-11-23 立,与 `/api/subagents` 同批实测暴露)。
    *
    * `POST /api/agent-control/capability` 是桌面端/扩展每 60s 上报端能力的固定腿,

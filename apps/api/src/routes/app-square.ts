@@ -68,9 +68,18 @@ export async function appSquareRoutes(server: FastifyInstance) {
     { schema: buildSchema({ tags: ['应用广场'], summary: '应用广场列表' }) },
     async (request, reply) => {
       const user = currentUser(request)
-      const tenantId = request.tenantId ?? (await resolveVerifiedTenantIdForUser(user.userId))
-      if (!tenantId) return reply.status(401).send(error(401, '缺少租户上下文', 'TENANT_REQUIRED'))
       const query = parseOrThrow(listSchema, request.query)
+      const tenantId = request.tenantId ?? (await resolveVerifiedTenantIdForUser(user.userId))
+      // 无租户归属的用户在广场里没有任何可见应用:返回真空列表而不是 401 错误态。
+      if (!tenantId) {
+        return success({
+          items: [],
+          total: 0,
+          page: query.page,
+          pageSize: query.pageSize,
+          categories: [],
+        })
+      }
 
       return withTenant(db, tenantId, async (tx) => {
         const where = [
