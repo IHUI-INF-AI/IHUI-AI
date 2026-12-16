@@ -47,6 +47,7 @@ import {
   CategoryMenu,
   ErrorState,
   ProfileScreen as SharedProfileScreen,
+  ScreenSkeleton,
   ScrollJumpButton,
   TextField,
 } from '@ihui/rn-app'
@@ -664,9 +665,10 @@ export function ProfileScreen() {
                 onRetry={() => void loadProfileStats()}
               />
             ) : (
-              <View style={styles.loaderWrap}>
-                <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
-              </View>
+              /* 2026-12-16:原为 loaderWrap(paddingTop 20) + Loading skeleton(内部再叠 24+16)，
+                 骨架卡起点比内容态(pagePadTop=20)低约 60dp ⇒ 真机 v307 顶部一大片空白。
+                 直接出 ScreenSkeleton:自带 wrap padding 16 ≈ pagePadTop，与内容态起点齐平。 */
+              <ScreenSkeleton variant="card" count={3} colorScheme={resolvedTheme} />
             )
           ) : (
             <>
@@ -2275,11 +2277,6 @@ const styles = StyleSheet.create({
   },
   // 返回顶部按钮样式已收进 @ihui/shared/ui/scroll-jump-spec(2026-10-20 用户定「不许单独设定」),
   // 端内不得再留第二份盒档 —— 见 @ihui/rn-app ScrollJumpButton 头注。
-  loaderWrap: {
-    // 2026-12-15:骨架靠 alignSelf:stretch 吃满宽度,容器一居中就压成内容宽。
-    // 原 alignItems/justifyContent center + 上下 48dp 是为转圈写的,改骨架后一并收口。
-    paddingTop: rnSpacing.xl,
-  },
   /** 用户卡内账户动作行:编辑资料/充值/开通会员三档同高,商业主操作实底、其余描边/幽灵 */
   accountActions: {
     flexDirection: 'row',

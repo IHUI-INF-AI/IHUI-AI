@@ -192,7 +192,9 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   // 我的AI APP(对齐 Uniapp tools/index MyAgents.vue):走 GET /api/agents/my 的**真实「我的」**集合。
   // 2026-11-26 实拍:此前「与智能体列表同源取前 6 条」,首屏「最近使用」与「我的 AI APP」渲染成
   // 同一批卡片(轮播也派生自同一列表 ⇒ 三重重复),用户看到的是同一批卡被贴了三遍。
-  const [myAgents, setMyAgents] = useState<MyAgentItem[]>([])
+  // 三态(2026-12-16,与智汇值「未加载≠0」同批):null=未加载/失败(整段隐藏,不谎报
+  // 「暂无智能体」)；[]=接口成功但确实没有；[...]=有数据。
+  const [myAgents, setMyAgents] = useState<MyAgentItem[] | null>(null)
   // 智汇值卡(对齐 Uniapp Intelligent-assistant.vue):getTokenBalance 返回余额,失败保持 0
   const [tokenQuantity, setTokenQuantity] = useState<number | undefined>(undefined)
   // 搜索弹窗(2026-10-15 与 web 端一致):顶栏搜索按钮开 SearchOverlay(遮罩 + 三段面板,
@@ -730,14 +732,17 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
           <View style={styles.sectionWrap}>
             <IntelligentAssistant tokenQuantity={tokenQuantity} onRecharge={handleRechargePress} />
           </View>
-          {/* MyAgents 我的AI APP(对齐 Uniapp tools/index MyAgents.vue:标题 + 我的AI员工入口 + 横滑卡片) */}
-          <View style={styles.sectionWrap}>
-            <MyAgents
-              items={myAgents}
-              onItemClick={handleMyAgentPress}
-              onTeamPress={handleTeamPress}
-            />
-          </View>
+          {/* MyAgents 我的AI APP(对齐 Uniapp tools/index MyAgents.vue:标题 + 我的AI员工入口 + 横滑卡片)
+              myAgents===null(未加载/失败)时整段不渲染:不把「没拉到」谎报成「暂无智能体」 */}
+          {myAgents !== null ? (
+            <View style={styles.sectionWrap}>
+              <MyAgents
+                items={myAgents}
+                onItemClick={handleMyAgentPress}
+                onTeamPress={handleTeamPress}
+              />
+            </View>
+          ) : null}
           {/* 视图切换走全仓唯一分段页签(与分类菜单分工:这里切视图,分类菜单管筛选) */}
           <SegmentedTabs
             testID="agent-view-switch"
