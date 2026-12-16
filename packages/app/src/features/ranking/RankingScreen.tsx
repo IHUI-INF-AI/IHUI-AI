@@ -4,16 +4,35 @@
 
 import { useMemo } from 'react'
 import { View, Text, FlatList, StyleSheet } from 'react-native'
+import { Trophy } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { RankingItem, RankingRange, RankingScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  ICON_SIZES,
+  rnCssDark,
+  rnCssLight,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, cardSurface, AppImage, Refreshable, Tappable, badgeTextStyle } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  AppImage,
+  Refreshable,
+  Tappable,
+  badgeTextStyle,
+} from '@ihui/ui-native'
 import { avatarInitial, rankBadgeText } from '@ihui/shared'
 /** 排行榜/Props 类型 re-export(单一来源 @ihui/types) */
 export type { RankingItem, RankingRange, RankingScreenProps }
@@ -57,6 +76,8 @@ export function RankingScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
   const rangeItems = useMemo(() => RANGES.map((r) => ({ id: r, label: t(RANGE_KEYS[r]!) })), [t])
   const formatAmount = amountFormatter ?? ((value: number) => String(value))
+  const me = top3.find((item) => item.isMe) ?? rest.find((item) => item.isMe)
+  const masterGold = colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold
 
   const rankColor = (rank: number) => {
     if (rank === 1) return tk.warning.amberText
@@ -104,6 +125,23 @@ export function RankingScreen({
         />
       ) : null}
 
+      {/* 2026-12-17 品牌化:当前用户存在于榜单时,在页头下方先给一张 BrandHero「我的排名」主卡,
+          名次与积分一眼可见;未上榜或未登录时不占位。 */}
+      {me ? (
+        <BrandHero
+          eyebrow="IHUI RANKING"
+          title={t('ranking.myRank')}
+          subtitle={me.nickname || t('ranking.anonymous')}
+          metric={{
+            value: String(me.rank),
+            label: `${formatAmount(me.points)} ${t('ranking.pointsUnit')}`,
+          }}
+          icon={<Trophy size={ICON_SIZES['2xl']} color={masterGold} />}
+          colorScheme={colorScheme}
+          testID="ranking-my-rank"
+        />
+      ) : null}
+
       {top3.length > 0 ? (
         <View style={styles.podiumRow}>
           {top3.map((item) => (
@@ -112,6 +150,7 @@ export function RankingScreen({
               style={[styles.podiumItem, item.rank === 1 && styles.podiumFirst]}
               disabled={!onItemPress}
               onPress={() => onItemPress?.(item)}
+              testID={`ranking-podium-${item.rank}`}
             >
               <View style={[styles.podiumAvatar, { borderColor: rankColor(item.rank) }]}>
                 {item.avatar ? (
@@ -149,6 +188,7 @@ export function RankingScreen({
             style={[styles.card, item.isMe && styles.cardMe]}
             disabled={!onItemPress}
             onPress={() => onItemPress?.(item)}
+            testID={`ranking-row-${item.rank}`}
           >
             <Text style={[styles.rankText, { color: rankColor(item.rank) }]}>
               {rankBadgeText(item.rank)}
@@ -183,8 +223,18 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     backBtn: { marginBottom: rnSpacing.sm },
-    title: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    title: {
+      fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    subtitle: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     podiumRow: {
       flexDirection: 'row',
       // 水平留白由 PageFrame 的 pagePadX 单源给(固定顶部区每个子节点各包一层 gut);
@@ -200,9 +250,14 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.panel,
+      borderWidth: 1,
+      borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.card,
     },
-    podiumFirst: { backgroundColor: tk.warning.amberLight },
+    podiumFirst: {
+      backgroundColor: tk.warning.amberLight,
+      borderColor: tk.warning.amberText,
+    },
     podiumAvatar: {
       width: 48,
       height: 48,
@@ -254,8 +309,13 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       padding: rnSpacingFor.cardPad,
     },
-    cardMe: { borderColor: tk.success.DEFAULT, backgroundColor: tk.success.light },
-    rankText: { width: 36, fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+    cardMe: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
+    rankText: {
+      width: 36,
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+    },
     listAvatar: {
       width: 44,
       height: 44,
@@ -274,7 +334,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    listMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    listMeta: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     listPoints: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,

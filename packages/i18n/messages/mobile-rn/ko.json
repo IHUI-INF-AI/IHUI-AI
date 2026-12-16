@@ -2528,7 +2528,8 @@
     "anonShort": "익명",
     "histFallback": "기록 대화",
     "historyBoard": "과거 랭킹",
-    "visitorName": "랭킹 게스트"
+    "visitorName": "랭킹 게스트",
+    "myRank": "내 순위"
   },
   "rankingDetail": {
     "rank": "순위",

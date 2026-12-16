@@ -2528,7 +2528,8 @@
     "anonShort": "Anon",
     "histFallback": "History chat",
     "historyBoard": "Past charts",
-    "visitorName": "Chart visitor"
+    "visitorName": "Chart visitor",
+    "myRank": "My Rank"
   },
   "rankingDetail": {
     "rank": "Rank",

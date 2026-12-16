@@ -19,6 +19,7 @@ import type {
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
+  rnControlHeight,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -26,6 +27,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { SectionHeader } from '../../components/SectionHeader'
 import { badgeTextStyle, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -202,83 +204,95 @@ export function MessageCenterScreen({
               {/* 会话列表(对齐 Uniapp message 页聊天列表 chatList + handleChatClick) */}
               {showConversations && conversations && conversations.length > 0 ? (
                 <View style={styles.convSection}>
-                  <Text style={styles.convTitle}>{t('messageCenter.conversations')}</Text>
-                  {conversations.map((conv: MessageConversationItem) => (
-                    <Tappable
-                      key={conv.id}
-                      style={styles.convItem}
-                      onPress={() => onPressConversation?.(conv)}
-                      accessibilityRole="button"
-                    >
-                      <View style={styles.convAvatarWrap}>
-                        {conv.avatar ? (
-                          <AppImage source={{ uri: conv.avatar }} style={styles.convAvatar} />
-                        ) : (
-                          <View style={[styles.convAvatar, styles.convAvatarFallback]}>
-                            <Text style={styles.convAvatarText}>
-                              {conv.name.trim().charAt(0).toUpperCase() || '?'}
-                            </Text>
+                  <SectionHeader
+                    accent
+                    title={t('messageCenter.conversations')}
+                    colorScheme={colorScheme}
+                    style={styles.convHeader}
+                  />
+                  <View style={styles.convCard}>
+                    {conversations.map((conv: MessageConversationItem, idx: number) => (
+                      <View key={conv.id}>
+                        <Tappable
+                          style={styles.convItem}
+                          onPress={() => onPressConversation?.(conv)}
+                          accessibilityRole="button"
+                          testID={`conversation-${conv.id}`}
+                        >
+                          <View style={styles.convAvatarWrap}>
+                            {conv.avatar ? (
+                              <AppImage source={{ uri: conv.avatar }} style={styles.convAvatar} />
+                            ) : (
+                              <View style={[styles.convAvatar, styles.convAvatarFallback]}>
+                                <Text style={styles.convAvatarText}>
+                                  {conv.name.trim().charAt(0).toUpperCase() || '?'}
+                                </Text>
+                              </View>
+                            )}
+                            {conv.unread && conv.unread > 0 ? (
+                              <View style={[styles.badge, styles.convUnread]}>
+                                <Text style={styles.badgeText}>
+                                  {conv.unread > 99 ? '99+' : conv.unread}
+                                </Text>
+                              </View>
+                            ) : null}
                           </View>
-                        )}
-                        {conv.unread && conv.unread > 0 ? (
-                          <View style={[styles.badge, styles.convUnread]}>
-                            <Text style={styles.badgeText}>
-                              {conv.unread > 99 ? '99+' : conv.unread}
-                            </Text>
+                          <View style={styles.convContent}>
+                            <View style={styles.convHeaderRow}>
+                              <Text style={styles.convName} numberOfLines={1}>
+                                {conv.name}
+                              </Text>
+                              {conv.time ? (
+                                <Text
+                                  style={[styles.convTime, scaleText(styles.convTime)]}
+                                  allowFontScaling={false}
+                                >
+                                  {conv.time}
+                                </Text>
+                              ) : null}
+                            </View>
+                            {conv.lastMessage ? (
+                              <Text style={styles.convPreview} numberOfLines={1}>
+                                {conv.lastMessage}
+                              </Text>
+                            ) : null}
                           </View>
-                        ) : null}
-                      </View>
-                      <View style={styles.convContent}>
-                        <View style={styles.convHeader}>
-                          <Text style={styles.convName} numberOfLines={1}>
-                            {conv.name}
-                          </Text>
-                          {conv.time ? (
-                            <Text
-                              style={[styles.convTime, scaleText(styles.convTime)]}
-                              allowFontScaling={false}
+                          {/* 删除会话(小程序 MessageActions 的 onDelete 同形):回调不传则整颗按钮不渲染 */}
+                          {onDeleteConversation ? (
+                            <Tappable
+                              style={styles.convActionBtn}
+                              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+                              accessibilityRole="button"
+                              accessibilityLabel={t('messageCenter.deleteConv')}
+                              onPress={() => onDeleteConversation(conv)}
                             >
-                              {conv.time}
-                            </Text>
+                              <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
+                            </Tappable>
                           ) : null}
-                        </View>
-                        {conv.lastMessage ? (
-                          <Text style={styles.convPreview} numberOfLines={1}>
-                            {conv.lastMessage}
-                          </Text>
+                          {/* 置顶切换(D20 G-11 端内接线):图标即动作,与 web 菜单同形;
+                          onTogglePin 不传则整颗按钮不渲染(其它端零影响) */}
+                          {onTogglePin ? (
+                            <Tappable
+                              style={styles.convPinBtn}
+                              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+                              accessibilityRole="button"
+                              accessibilityLabel={pinActionLabel(conv.pinned)}
+                              onPress={() => onTogglePin(conv)}
+                            >
+                              {conv.pinned ? (
+                                <PinOff size={ICON_SIZES.md} color={tk.text.primary} />
+                              ) : (
+                                <Pin size={ICON_SIZES.md} color={tk.text.secondary} />
+                              )}
+                            </Tappable>
+                          ) : null}
+                        </Tappable>
+                        {idx < conversations.length - 1 ? (
+                          <View style={styles.convDivider} />
                         ) : null}
                       </View>
-                      {/* 删除会话(小程序 MessageActions 的 onDelete 同形):回调不传则整颗按钮不渲染 */}
-                      {onDeleteConversation ? (
-                        <Tappable
-                          style={styles.convActionBtn}
-                          hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-                          accessibilityRole="button"
-                          accessibilityLabel={t('messageCenter.deleteConv')}
-                          onPress={() => onDeleteConversation(conv)}
-                        >
-                          <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
-                        </Tappable>
-                      ) : null}
-                      {/* 置顶切换(D20 G-11 端内接线):图标即动作,与 web 菜单同形;
-                      onTogglePin 不传则整颗按钮不渲染(其它端零影响) */}
-                      {onTogglePin ? (
-                        <Tappable
-                          style={styles.convPinBtn}
-                          hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-                          accessibilityRole="button"
-                          accessibilityLabel={pinActionLabel(conv.pinned)}
-                          onPress={() => onTogglePin(conv)}
-                        >
-                          {conv.pinned ? (
-                            <PinOff size={ICON_SIZES.md} color={tk.text.primary} />
-                          ) : (
-                            <Pin size={ICON_SIZES.md} color={tk.text.secondary} />
-                          )}
-                        </Tappable>
-                      ) : null}
-                    </Tappable>
-                  ))}
+                    ))}
+                  </View>
                 </View>
               ) : null}
               {items.length === 0 ? (
@@ -302,7 +316,9 @@ export function MessageCenterScreen({
               )}
               {/* 底部加载更多:onLoadMore 不传或 hasMore===false 时不渲染 */}
               {onLoadMore && hasMore !== false && items.length > 0 ? (
-                <Button variant="secondary" size="regular"
+                <Button
+                  variant="secondary"
+                  size="regular"
                   className="h-auto px-0"
                   style={[styles.loadMoreBtn, loadingMore === true && styles.loadMoreBtnDisabled]}
                   onPress={onLoadMore}
@@ -386,24 +402,26 @@ function createStyles(tk: AppThemeTokens) {
     listBody: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     // ── 会话列表区块(对齐 Uniapp message 页聊天列表) ──
     convSection: { marginBottom: rnSpacing['xs-loose'] },
-    convTitle: {
-      fontSize: rnType.bodySm.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-      marginBottom: rnSpacing.xs,
+    convHeader: { marginBottom: rnSpacing.sm },
+    convCard: {
+      ...cardSurface(tk),
+      overflow: 'hidden',
+    },
+    convDivider: {
+      height: 1,
+      backgroundColor: tk.stroke.subtle,
     },
     convItem: {
       flexDirection: 'row',
       alignItems: 'center',
       paddingVertical: rnSpacing.md,
-      paddingHorizontal: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.card,
+      paddingHorizontal: rnSpacing.md,
       gap: rnSpacing.md,
     },
     convAvatarWrap: { position: 'relative' },
     convAvatar: {
-      width: 44,
-      height: 44,
+      width: rnControlHeight.touch,
+      height: rnControlHeight.touch,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
     },
@@ -415,8 +433,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     convUnread: { position: 'absolute', top: -4, right: -4 },
-    convContent: { flex: 1 },
-    convHeader: {
+    convContent: { flex: 1, minWidth: 0 },
+    convHeaderRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -437,6 +455,7 @@ function createStyles(tk: AppThemeTokens) {
     convPreview: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
     convPinBtn: { paddingHorizontal: rnSpacing.xs, justifyContent: 'center' },

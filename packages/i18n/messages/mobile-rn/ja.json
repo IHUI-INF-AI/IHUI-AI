@@ -2528,7 +2528,8 @@
     "anonShort": "匿名",
     "histFallback": "履歴会話",
     "historyBoard": "過去ランキング",
-    "visitorName": "ランキングのゲスト"
+    "visitorName": "ランキングのゲスト",
+    "myRank": "私の順位"
   },
   "rankingDetail": {
     "rank": "ランキング",

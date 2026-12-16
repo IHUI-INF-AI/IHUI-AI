@@ -2528,7 +2528,8 @@
     "anonShort": "匿名",
     "histFallback": "历史会话",
     "historyBoard": "历史榜单",
-    "visitorName": "排行榜访客"
+    "visitorName": "排行榜访客",
+    "myRank": "我的排名"
   },
   "rankingDetail": {
     "rank": "排名",
