@@ -13,11 +13,12 @@
  * 写操作失败原样显示上游给的原因，不把「配额满」翻译成同一句「失败了」。
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ScrollView, Text, TextInput, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { Plus, RefreshCw } from 'lucide-react-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens } from '../../theme/tokens'
 import { createScheduleStyles } from './master-schedule-styles'
@@ -199,7 +200,9 @@ export function MasterScheduleScreen({
         setNotice(res.error || '试跑没成，稍后再试')
         return
       }
-      setNotice(item.kind === 'dispatch' ? '已让它在后台跑，结果会回到总管会话' : '已按这条提醒真发了一次')
+      setNotice(
+        item.kind === 'dispatch' ? '已让它在后台跑，结果会回到总管会话' : '已按这条提醒真发了一次',
+      )
     } catch {
       setNotice('网络断了，试跑没成')
     } finally {
@@ -249,7 +252,10 @@ export function MasterScheduleScreen({
     }, 4000)
   }
 
-  const inputStyle = (name: string) => [styles.input, focusedField === name ? styles.inputFocused : null]
+  const inputStyle = (name: string) => [
+    styles.input,
+    focusedField === name ? styles.inputFocused : null,
+  ]
   const placeholderColor = tk.text.secondary
   const busyAny = Boolean(busy || runningId || deletingId)
 
@@ -257,7 +263,8 @@ export function MasterScheduleScreen({
     <View style={styles.form} testID={testID ? `${testID}-form` : undefined}>
       <Text style={styles.formTitle}>{editing ? '改这一条' : '新建定时任务'}</Text>
       <Text style={styles.fieldLabel}>提醒什么</Text>
-      <TextInput
+      <TextField
+        colorScheme={colorScheme}
         style={[inputStyle('text'), styles.inputMultiline]}
         value={draft.text}
         onChangeText={(value) => patchDraft({ text: value })}
@@ -289,7 +296,8 @@ export function MasterScheduleScreen({
       {draft.kind === 'daily' ? (
         <>
           <Text style={styles.fieldLabel}>每天几点（HH:mm）</Text>
-          <TextInput
+          <TextField
+            colorScheme={colorScheme}
             style={inputStyle('dailyAt')}
             value={draft.dailyAt}
             onChangeText={(value) => patchDraft({ dailyAt: value })}
@@ -304,7 +312,8 @@ export function MasterScheduleScreen({
       {draft.kind === 'interval' ? (
         <>
           <Text style={styles.fieldLabel}>每隔多少分钟（5–1440）</Text>
-          <TextInput
+          <TextField
+            colorScheme={colorScheme}
             style={inputStyle('minutes')}
             value={draft.minutes}
             onChangeText={(value) => patchDraft({ minutes: value })}
@@ -320,7 +329,8 @@ export function MasterScheduleScreen({
       {draft.kind === 'once' ? (
         <>
           <Text style={styles.fieldLabel}>哪个时刻（本机时间 YYYY-MM-DD HH:mm）</Text>
-          <TextInput
+          <TextField
+            colorScheme={colorScheme}
             style={inputStyle('at')}
             value={draft.at}
             onChangeText={(value) => patchDraft({ at: value })}
@@ -333,7 +343,8 @@ export function MasterScheduleScreen({
         </>
       ) : null}
       <Text style={styles.fieldLabel}>指派给谁（可选）</Text>
-      <TextInput
+      <TextField
+        colorScheme={colorScheme}
         style={inputStyle('agent')}
         value={draft.agent}
         onChangeText={(value) => patchDraft({ agent: value })}
@@ -345,7 +356,9 @@ export function MasterScheduleScreen({
         accessibilityLabel="指派给谁"
       />
       {draft.isWorkflow ? (
-        <Text style={styles.formHint}>这条是多智能体工作流：这里只改文案与时间，执行编排保持原样。</Text>
+        <Text style={styles.formHint}>
+          这条是多智能体工作流：这里只改文案与时间，执行编排保持原样。
+        </Text>
       ) : null}
       {formError ? (
         <Text style={styles.errorText} accessibilityRole="alert">
@@ -353,24 +366,28 @@ export function MasterScheduleScreen({
         </Text>
       ) : null}
       <View style={styles.formActions}>
-        <Tappable
-          style={[styles.secondaryButton, busy === 'form' ? styles.buttonDisabled : null]}
+        <Button
+          variant="secondary"
+          size="mini"
+          style={styles.secondaryButton}
           onPress={closeForm}
           disabled={busy === 'form'}
-          accessibilityRole="button"
           accessibilityLabel="取消"
         >
           <Text style={styles.secondaryButtonText}>取消</Text>
-        </Tappable>
-        <Tappable
-          style={[styles.primaryButton, busy === 'form' ? styles.buttonDisabled : null]}
+        </Button>
+        <Button
+          variant="default"
+          size="mini"
+          style={styles.primaryButton}
           onPress={() => void submitForm()}
           disabled={busy === 'form'}
-          accessibilityRole="button"
           accessibilityLabel={editing ? '保存修改' : '保存新建'}
         >
-          <Text style={styles.primaryButtonText}>{busy === 'form' ? '保存中…' : editing ? '保存修改' : '保存'}</Text>
-        </Tappable>
+          <Text style={styles.primaryButtonText}>
+            {busy === 'form' ? '保存中…' : editing ? '保存修改' : '保存'}
+          </Text>
+        </Button>
       </View>
     </View>
   )
@@ -418,19 +435,20 @@ export function MasterScheduleScreen({
               colorScheme={colorScheme}
             />
             {onCreate ? (
-              <Tappable
+              <Button
+                variant="default"
+                size="mini"
                 style={styles.emptyButton}
                 onPress={openCreate}
-                accessibilityRole="button"
                 accessibilityLabel="新建定时任务"
               >
-                <Text style={styles.emptyButtonText}>新建定时任务</Text>
-              </Tappable>
+                <Text style={styles.primaryButtonText}>新建定时任务</Text>
+              </Button>
             ) : null}
           </View>
         ) : null}
 
-        {(items.length > 0 || composing || (loading && items.length === 0)) ? (
+        {items.length > 0 || composing || (loading && items.length === 0) ? (
           <ScrollView
             style={styles.list}
             contentContainerStyle={styles.listContent}
@@ -445,15 +463,16 @@ export function MasterScheduleScreen({
                     {loading ? '正在同步定时任务…' : `共 ${counts.all} 条`}
                   </Text>
                   {onCreate ? (
-                    <Tappable
+                    <Button
+                      variant="default"
+                      size="mini"
                       style={styles.primaryButton}
                       onPress={openCreate}
-                      accessibilityRole="button"
                       accessibilityLabel="新建定时任务"
                     >
                       <Plus size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
                       <Text style={styles.primaryButtonText}>新建</Text>
-                    </Tappable>
+                    </Button>
                   ) : null}
                 </View>
                 {notice ? <Text style={styles.noticeText}>{notice}</Text> : null}
@@ -490,9 +509,15 @@ export function MasterScheduleScreen({
                       ? `${scheduleTimeText(item.lastRunAt)} ${item.lastStatus === 'error' ? '失败' : item.lastStatus === 'ok' ? '成功' : ''}`.trim()
                       : '还没跑过'
                     return (
-                      <View key={item.taskId} style={styles.card} testID={testID ? `${testID}-item-${item.taskId}` : undefined}>
+                      <View
+                        key={item.taskId}
+                        style={styles.card}
+                        testID={testID ? `${testID}-item-${item.taskId}` : undefined}
+                      >
                         <View style={styles.cardTop}>
-                          <View style={[styles.kindBadge, dispatch ? styles.kindBadgeDispatch : null]}>
+                          <View
+                            style={[styles.kindBadge, dispatch ? styles.kindBadgeDispatch : null]}
+                          >
                             <Text style={dispatch ? styles.kindTextDispatch : styles.kindText}>
                               {scheduleKindLabel(item.kind)}
                             </Text>
@@ -503,14 +528,17 @@ export function MasterScheduleScreen({
                         </View>
                         <Text style={styles.triggerText}>{scheduleTriggerText(item)}</Text>
                         <Text style={styles.meta}>
-                          下次：{scheduleTimeText(item.nextRunAt) || '没有下次了'} · 上次：{lastText}
+                          下次：{scheduleTimeText(item.nextRunAt) || '没有下次了'} · 上次：
+                          {lastText}
                         </Text>
                         {dispatch && item.target ? (
                           <Text style={styles.targetText} numberOfLines={1}>
                             {item.mode ? `工作流：${item.target}` : `指派给：${item.target}`}
                           </Text>
                         ) : null}
-                        {item.lastError ? <Text style={styles.errorText}>{item.lastError}</Text> : null}
+                        {item.lastError ? (
+                          <Text style={styles.errorText}>{item.lastError}</Text>
+                        ) : null}
                         {item.lastResult || item.lastError ? (
                           <Tappable
                             onPress={() => setExpandedId(expanded ? '' : item.taskId)}
@@ -530,45 +558,48 @@ export function MasterScheduleScreen({
                         ) : null}
                         <View style={styles.actionRow}>
                           {onRun ? (
-                            <Tappable
-                              style={[styles.secondaryButton, busyAny && !running ? styles.buttonDisabled : null]}
+                            <Button
+                              variant="secondary"
+                              size="mini"
+                              style={styles.secondaryButton}
                               onPress={() => void runNow(item)}
                               disabled={busyAny}
-                              accessibilityRole="button"
                               accessibilityLabel={`立刻试跑:${scheduleTitle(item)}`}
                             >
-                              <Text style={styles.secondaryButtonText}>{running ? '试跑中…' : '立刻试跑'}</Text>
-                            </Tappable>
+                              <Text style={styles.secondaryButtonText}>
+                                {running ? '试跑中…' : '立刻试跑'}
+                              </Text>
+                            </Button>
                           ) : null}
                           {onUpdate ? (
-                            <Tappable
-                              style={[styles.secondaryButton, busyAny ? styles.buttonDisabled : null]}
+                            <Button
+                              variant="secondary"
+                              size="mini"
+                              style={styles.secondaryButton}
                               onPress={() => openEdit(item)}
                               disabled={busyAny}
-                              accessibilityRole="button"
                               accessibilityLabel={`改一改:${scheduleTitle(item)}`}
                             >
                               <Text style={styles.secondaryButtonText}>改一改</Text>
-                            </Tappable>
+                            </Button>
                           ) : null}
                           {onDelete ? (
-                            <Tappable
-                              style={[
-                                styles.secondaryButton,
-                                confirming ? { borderColor: tk.stroke.danger, backgroundColor: tk.danger.light } : null,
-                                busyAny && !deleting ? styles.buttonDisabled : null,
-                              ]}
+                            <Button
+                              variant={confirming ? 'destructive-soft' : 'secondary'}
+                              size="mini"
+                              style={styles.secondaryButton}
                               onPress={() => requestDelete(item)}
                               disabled={busyAny}
-                              accessibilityRole="button"
                               accessibilityLabel={
-                                confirming ? `确认撤销:${scheduleTitle(item)}` : `撤销:${scheduleTitle(item)}`
+                                confirming
+                                  ? `确认撤销:${scheduleTitle(item)}`
+                                  : `撤销:${scheduleTitle(item)}`
                               }
                             >
                               <Text style={styles.secondaryButtonDangerText}>
                                 {deleting ? '撤销中…' : confirming ? '确认撤销' : '撤销'}
                               </Text>
-                            </Tappable>
+                            </Button>
                           ) : null}
                         </View>
                       </View>

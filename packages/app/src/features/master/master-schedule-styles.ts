@@ -51,13 +51,9 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     primaryButton: {
-      minHeight: rnControlHeight.mini,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
+      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      flexDirection: 'row',
       gap: rnSpacing.xs,
     },
     primaryButtonText: {
@@ -67,15 +63,9 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     secondaryButton: {
-      minHeight: rnControlHeight.mini,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
+      flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      flexDirection: 'row',
       gap: rnSpacing.xs,
     },
     secondaryButtonText: {
@@ -232,10 +222,6 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
     },
     emptyButton: {
-      minHeight: rnControlHeight.mini,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',
     },
