@@ -8,6 +8,8 @@ import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { BrandHero } from '../../components/BrandHero'
+import { SectionHeader } from '../../components/SectionHeader'
 import { createToolsStyles } from './tools-styles'
 import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
@@ -151,20 +153,32 @@ export function ToolsScreen({
         }
       >
         {hideHeader ? null : (
-          <View style={styles.hero}>
-            <Text style={styles.heroTitle}>{t('toolsPage.title')}</Text>
-            <Text style={styles.heroSubtitle}>{t('toolsPage.subtitle')}</Text>
-          </View>
+          <BrandHero
+            colorScheme={colorScheme}
+            eyebrow="IHUI TOOLS"
+            title={t('toolsPage.title')}
+            subtitle={t('toolsPage.subtitle')}
+            metric={{ value: String(list.length), label: t('toolsPage.heroCountLabel') }}
+            icon={<Wrench size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+            testID="tools-hero"
+          />
         )}
 
         {CATEGORIES.map(({ key, labelKey, Icon }) => {
           const items = list.filter((item) => item.category === key)
           return (
             <View key={key} style={styles.section}>
-              <View style={styles.sectionHead}>
-                <Icon size={ICON_SIZES.xl} color={tk.brandAccent.deep} strokeWidth={2} />
-                <Text style={styles.sectionTitle}>{t(labelKey)}</Text>
-              </View>
+              <SectionHeader
+                accent
+                colorScheme={colorScheme}
+                title={t(labelKey)}
+                leading={
+                  <View style={styles.sectionLeading}>
+                    <Icon size={ICON_SIZES.xl} color={tk.brandAccent.deep} strokeWidth={2} />
+                  </View>
+                }
+                testID={`tools-section-${key}`}
+              />
               {items.length === 0 ? (
                 /* 2026-12-15:原「虚线框 + 一行字」自绘空态收编到 EmptyState 紧凑完整档
                    (44 图标砖 + 13 标题),与全站空态同源;虚线框属另一套空态语言,不再保留。 */
@@ -176,6 +190,7 @@ export function ToolsScreen({
                       {row.map((tool) => (
                         <Tappable
                           key={tool.id}
+                          testID={`tool-card-${tool.id}`}
                           style={[styles.card, numColumns > 1 ? styles.cardInRow : null]}
                           accessibilityRole="button"
                           accessibilityLabel={tool.name}

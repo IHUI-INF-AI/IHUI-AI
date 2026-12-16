@@ -3946,7 +3946,10 @@
     "paid": "付費",
     "searchPlaceholder": "搜尋智慧體",
     "title": "智慧體市場",
-    "uses": "使用次數"
+    "uses": "使用次數",
+    "heroSubtitle": "探索並呼叫可重用的智慧體能力",
+    "heroCountLabel": "個智慧體",
+    "listTitle": "全部智慧體"
   },
   "agentReviewList": {
     "author": "作者",
@@ -7531,7 +7534,8 @@
     "categoryEfficiency": "效率工具",
     "fetchFailed": "工具列表載入失敗,請稍後重試",
     "refresh": "重新整理",
-    "openFailed": "無法開啟此連結"
+    "openFailed": "無法開啟此連結",
+    "heroCountLabel": "個工具"
   },
   "pdfToolsPage": {
     "title": "PDF 工具",

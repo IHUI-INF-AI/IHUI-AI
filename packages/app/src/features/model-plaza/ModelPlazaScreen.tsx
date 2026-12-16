@@ -22,7 +22,6 @@ import {
 import {
   ELEVATION_STEPS,
   rnRadius,
-  rnCssLight,
   rnSpacing,
   rnType,
   rnControlHeight,
@@ -32,6 +31,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
+import { SectionHeader } from '../../components/SectionHeader'
 import { payModeLabel, providerDisplayName } from './provider-mappings'
 import { PROVIDER_BRAND_COLORS } from './provider-colors'
 import { PageShell } from '../../components/PageShell'
@@ -245,6 +245,7 @@ export function ModelPlazaScreen({
                 ) : null}
                 <Tappable
                   accessibilityRole="button"
+                  testID={`model-plaza-provider-${p.id}`}
                   style={[styles.providerTab, active && styles.providerTabActive]}
                   onPress={() => onSelectProvider(p.id)}
                 >
@@ -284,20 +285,24 @@ export function ModelPlazaScreen({
         />
       </View>
 
-      {isAllProviders ? (
-        <View style={styles.providerHeader}>
-          <Text style={styles.providerName}>{t('modelPlaza.allProviders')}</Text>
-          <Text style={styles.providerMeta}>
-            {t('modelPlaza.allTotal', { count: items.length })}
-          </Text>
-        </View>
-      ) : currentProvider ? (
-        <View style={styles.providerHeader}>
-          <Text style={styles.providerName}>{providerDisplayName(currentProvider.id)}</Text>
-          <Text style={styles.providerMeta}>
-            {t('modelPlaza.providerTotal', { count: currentProvider.total })}
-          </Text>
-          {currentProvider.desc ? (
+      {isAllProviders || currentProvider ? (
+        <View style={styles.providerHeader} testID="model-plaza-summary">
+          <SectionHeader
+            accent
+            colorScheme={colorScheme}
+            title={
+              isAllProviders
+                ? t('modelPlaza.allProviders')
+                : providerDisplayName(currentProvider!.id)
+            }
+            subtitle={
+              isAllProviders
+                ? t('modelPlaza.allTotal', { count: items.length })
+                : t('modelPlaza.providerTotal', { count: currentProvider!.total })
+            }
+            titleStyle={styles.providerName}
+          />
+          {!isAllProviders && currentProvider?.desc ? (
             <Text style={styles.providerDesc}>{currentProvider.desc}</Text>
           ) : null}
         </View>
@@ -355,6 +360,7 @@ export function ModelPlazaScreen({
           const hasPrice = item.inputPrice !== null || item.outputPrice !== null
           return (
             <PressableCard
+              testID={`model-plaza-card-${item.id}`}
               style={styles.modelCard}
               onPress={() => onPressItem(item)}
               colorScheme={colorScheme}
@@ -369,29 +375,43 @@ export function ModelPlazaScreen({
               </View>
               {/* 「全部厂商」视图里卡片是混排的,必须标出厂商,否则用户不知道这个模型是谁家的 */}
               {isAllProviders ? (
-                <Text style={styles.cardProvider} numberOfLines={1}>
-                  {providerDisplayName(item.providerId)}
-                </Text>
+                <View style={styles.cardProviderRow}>
+                  <View
+                    style={[
+                      styles.providerTabIcon,
+                      { backgroundColor: providerIcon(item.providerId).bg },
+                    ]}
+                  >
+                    <Text style={styles.providerTabIconText}>
+                      {providerIcon(item.providerId).letter}
+                    </Text>
+                  </View>
+                  <Text style={styles.cardProvider} numberOfLines={1}>
+                    {providerDisplayName(item.providerId)}
+                  </Text>
+                </View>
               ) : null}
               {hasPrice ? (
-                <View style={styles.priceRow}>
-                  <Text style={styles.priceLabel}>{t('modelPlaza.input')}</Text>
-                  <Text style={styles.priceValue}>
-                    {item.inputPrice !== null
-                      ? t('modelPlaza.priceUnit', { price: item.inputPrice })
-                      : '-'}
-                  </Text>
-                  {item.outputPrice !== null ? (
-                    <>
-                      <Text style={styles.priceDivider}>|</Text>
-                      <Text style={styles.priceLabel}>{t('modelPlaza.output')}</Text>
-                      <Text style={styles.priceValue}>
-                        {t('modelPlaza.priceUnit', { price: item.outputPrice })}
-                      </Text>
-                    </>
-                  ) : (
-                    <Text style={styles.priceExtra}>{t('modelPlaza.perCall')}</Text>
-                  )}
+                <View style={styles.pricePanel}>
+                  <View style={styles.priceRow}>
+                    <Text style={styles.priceLabel}>{t('modelPlaza.input')}</Text>
+                    <Text style={styles.priceValue}>
+                      {item.inputPrice !== null
+                        ? t('modelPlaza.priceUnit', { price: item.inputPrice })
+                        : '-'}
+                    </Text>
+                    {item.outputPrice !== null ? (
+                      <>
+                        <Text style={styles.priceDivider}>|</Text>
+                        <Text style={styles.priceLabel}>{t('modelPlaza.output')}</Text>
+                        <Text style={styles.priceValue}>
+                          {t('modelPlaza.priceUnit', { price: item.outputPrice })}
+                        </Text>
+                      </>
+                    ) : (
+                      <Text style={styles.priceExtra}>{t('modelPlaza.perCall')}</Text>
+                    )}
+                  </View>
                 </View>
               ) : null}
               {item.desc ? (
@@ -460,14 +480,16 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
       height: rnControlHeight.regular,
       borderRadius: rnRadius['2xl'],
-      borderWidth: 0,
+      borderWidth: 1,
+      borderColor: tk.stroke.subtle,
       // 胶囊面取 card:暗档与 muted 底拉开层级,轮廓不糊
       backgroundColor: tk.surface.card,
       justifyContent: 'center',
       ...shadowSoft,
     },
     providerTabActive: {
-      backgroundColor: rnCssLight.black8,
+      backgroundColor: tk.surface.muted,
+      borderColor: tk.brandAccent.deep,
     },
     // 分组小标(国际原厂/国内厂商/…):区内分隔符,不抢胶囊视觉
     providerGroupTag: {
@@ -498,7 +520,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       color: tk.text.secondary,
     },
-    providerTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
+    providerTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     // 厂商模型数徽标(几何走 badgeBox 唯一档,16 高不撑破 32 高的胶囊)
     providerCount: {
       ...badgeBox,
@@ -509,13 +531,13 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
     },
-    providerCountActive: { backgroundColor: tk.brand.ctaForeground },
+    providerCountActive: { backgroundColor: tk.brand.cta },
     providerCountText: {
       ...badgeTextStyle,
       color: tk.text.secondary,
       fontVariant: ['tabular-nums'],
     },
-    providerCountTextActive: { color: tk.brand.cta },
+    providerCountTextActive: { color: tk.brand.ctaForeground },
     searchWrap: {
       paddingBottom: rnSpacing['xs-loose'],
     },
@@ -531,12 +553,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
-    },
-    providerMeta: {
-      marginTop: rnSpacing.xs,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.medium,
     },
     providerDesc: {
       marginTop: rnSpacing['xs-loose'],
@@ -588,11 +604,17 @@ function createStyles(tk: AppThemeTokens) {
     typeBadgeText: {
       ...badgeTextStyle,
     },
+    pricePanel: {
+      marginBottom: rnSpacing['xs-loose'],
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.muted,
+    },
     priceRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],
-      marginBottom: rnSpacing['xs-loose'],
       flexWrap: 'wrap',
     },
     priceLabel: {
@@ -602,7 +624,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     priceValue: {
       fontSize: rnType.body.size,
-      color: tk.brand.DEFAULT,
+      color: tk.brandAccent.deep,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     priceDivider: {
@@ -621,12 +643,19 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       marginBottom: rnSpacing['xs-loose'],
     },
+    cardProviderRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing['xs-loose'],
+      marginBottom: rnSpacing.sm,
+    },
     cardProvider: {
+      flex: 1,
+      minWidth: 0,
       // 混排视图里的厂商署名:弱一级信息,不与模型名抢视觉
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
-      color: tk.text.tertiary ?? tk.text.secondary,
-      marginBottom: rnSpacing['xs-loose'],
+      color: tk.text.secondary,
     },
     cardTagRow: {
       flexDirection: 'row',

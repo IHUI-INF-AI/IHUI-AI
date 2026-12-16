@@ -3,18 +3,23 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
+import { Bot } from 'lucide-react-native'
 import { FlatList, Text, View, StyleSheet } from 'react-native'
 import { SearchInput } from '../../components/SearchInput'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentMarketScreenProps } from '../../types'
 
 import {
+  ICON_SIZES,
+  rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
   rnType,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { BrandHero } from '../../components/BrandHero'
+import { SectionHeader } from '../../components/SectionHeader'
 import {
   EmptyState,
   ErrorState,
@@ -23,7 +28,7 @@ import {
 } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurfaceRaised, Button } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurfaceRaised, Button } from '@ihui/ui-native'
 /** Agent 市场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentMarketScreenProps }
 
@@ -76,8 +81,19 @@ export function AgentMarketScreen({
       }
     >
       <View style={styles.container}>
-        {/* 2026-11-28:返回键与大标题包回同一 header row(与 Wallet/AgentChat/ProfileEdit 页头惯例一致;
-          原先缩进显示 BackChevron 从 header View 里掉出,孤行返回箭头 + 标题下移) */}
+        {/* 2026-12-17 品牌化:市场首屏用共享 BrandHero 建立暖金纸感品牌语言,
+          数量主指标一眼可见;列表前用 SectionHeader 品牌竖条收束检索区。 */}
+        <View style={styles.heroWrap}>
+          <BrandHero
+            colorScheme={colorScheme}
+            eyebrow="IHUI AGENT MARKET"
+            title={t('agentMarket.title')}
+            subtitle={t('agentMarket.heroSubtitle')}
+            metric={{ value: String(items.length), label: t('agentMarket.heroCountLabel') }}
+            icon={<Bot size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+            testID="agent-market-hero"
+          />
+        </View>
 
         <View style={styles.searchRow}>
           <View style={styles.searchGrow}>
@@ -93,6 +109,13 @@ export function AgentMarketScreen({
             <Text style={styles.btnText}>{t('common.search')}</Text>
           </Button>
         </View>
+        <SectionHeader
+          accent
+          colorScheme={colorScheme}
+          title={t('agentMarket.listTitle')}
+          style={styles.listHeader}
+          testID="agent-market-list-header"
+        />
         <FlatList
           data={items}
           keyExtractor={(item) => item.id}
@@ -105,25 +128,43 @@ export function AgentMarketScreen({
               onPress={() => onPressItem(item.id)}
               style={styles.card}
               colorScheme={colorScheme}
+              testID={`agent-market-card-${item.id}`}
             >
-              <Text style={styles.cardTitle} numberOfLines={1}>
-                {item.name}
-              </Text>
+              <View style={styles.cardHead}>
+                <View style={styles.cardIcon}>
+                  <Text style={styles.cardIconText}>
+                    {item.name.trim().charAt(0).toUpperCase() || 'A'}
+                  </Text>
+                </View>
+                <Text style={styles.cardTitle} numberOfLines={2}>
+                  {item.name}
+                </Text>
+              </View>
               <Text style={styles.cardDesc} numberOfLines={2}>
                 {item.description}
               </Text>
               <View style={styles.metaRow}>
                 {/* category 可选:公开面只有 categoryId(uuid),无名称时不渲染 */}
-                {item.category ? <Text style={styles.category}>{item.category}</Text> : null}
-                <Text style={styles.meta}>
-                  ★{' '}
-                  {item.rating !== null && item.rating !== undefined ? item.rating.toFixed(1) : '—'}{' '}
-                  · {item.uses}
-                  {t('agentMarket.uses')}
-                </Text>
-                <Text style={styles.price}>
-                  {item.isFree ? t('agentMarket.free') : t('agentMarket.paid')}
-                </Text>
+                {item.category ? (
+                  <View style={styles.metaChip}>
+                    <Text style={styles.category}>{item.category}</Text>
+                  </View>
+                ) : null}
+                <View style={styles.metaChip}>
+                  <Text style={styles.meta}>
+                    ★{' '}
+                    {item.rating !== null && item.rating !== undefined
+                      ? item.rating.toFixed(1)
+                      : '—'}{' '}
+                    · {item.uses}
+                    {t('agentMarket.uses')}
+                  </Text>
+                </View>
+                <View style={styles.priceBadge}>
+                  <Text style={[styles.price, item.isFree ? styles.priceFree : styles.pricePaid]}>
+                    {item.isFree ? t('agentMarket.free') : t('agentMarket.paid')}
+                  </Text>
+                </View>
               </View>
             </PressableCard>
           )}
@@ -149,6 +190,9 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
+    heroWrap: {
+      marginBottom: rnSpacing.lg,
+    },
     searchRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -156,28 +200,81 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     searchGrow: { flex: 1 },
+    listHeader: {
+      marginBottom: rnSpacing.md,
+    },
     card: {
       ...cardSurfaceRaised(tk, 'subtle'),
       padding: rnSpacingFor.cardPad,
       // 卡片面取 surface.card:暗档比页面底深约 10 级,轮廓立得起来;light 档与 bg 同为纯白,靠 stroke.subtle 立轮廓
       marginBottom: rnSpacing.sm,
     },
+    cardHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+    },
+    cardIcon: {
+      width: 40,
+      height: 40,
+      flexShrink: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: rnRadiusFor.chip,
+      backgroundColor: tk.surface.muted,
+    },
+    cardIconText: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.brandAccent.deep,
+    },
     cardTitle: {
+      flex: 1,
+      minWidth: 0,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardDesc: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
-    metaRow: { flexDirection: 'row', alignItems: 'center', marginTop: rnSpacing.sm },
-    category: { marginRight: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.DEFAULT },
-    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
-    price: {
-      marginLeft: 'auto',
+    cardDesc: {
+      marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.DEFAULT,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
     },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: rnSpacing['xs-loose'],
+      marginTop: rnSpacing.md,
+    },
+    metaChip: {
+      ...badgeBox,
+      backgroundColor: tk.surface.muted,
+    },
+    category: {
+      ...badgeTextStyle,
+      color: tk.brandAccent.deep,
+    },
+    meta: {
+      ...badgeTextStyle,
+      color: tk.text.secondary,
+    },
+    priceBadge: {
+      ...badgeBox,
+      marginLeft: 'auto',
+      backgroundColor: tk.surface.muted,
+    },
+    price: {
+      ...badgeTextStyle,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    priceFree: { color: tk.success.deepText },
+    pricePaid: { color: tk.brandAccent.deep },
     listBody: {
       paddingBottom: rnSpacingFor.pageBottom,
     },

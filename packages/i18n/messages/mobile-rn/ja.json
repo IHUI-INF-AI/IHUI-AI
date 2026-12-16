@@ -3946,7 +3946,10 @@
     "paid": "有料",
     "searchPlaceholder": "エージェントを検索",
     "title": "エージェント市場",
-    "uses": "利用回数"
+    "uses": "利用回数",
+    "heroSubtitle": "再利用可能なエージェントを見つけて活用",
+    "heroCountLabel": "個のエージェント",
+    "listTitle": "すべてのエージェント"
   },
   "agentReviewList": {
     "author": "著者",
@@ -7531,7 +7534,8 @@
     "categoryEfficiency": "効率化ツール",
     "fetchFailed": "ツール一覧の読み込みに失敗しました。後でもう一度お試しください",
     "refresh": "更新",
-    "openFailed": "このリンクを開けません"
+    "openFailed": "このリンクを開けません",
+    "heroCountLabel": "個のツール"
   },
   "pdfToolsPage": {
     "title": "PDF ツール",

@@ -36,25 +36,8 @@ export function createToolsStyles(tk: AppThemeTokens) {
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.lg },
     /* 宿主已提供四周内衬时不叠第二层(Web 承载器 px-4 py-4,2026-12-07 逐像素收尾) */
     scrollFlush: { padding: 0, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.lg },
-    hero: { gap: rnSpacing.xs },
-    heroTitle: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    heroSubtitle: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
     section: { gap: rnSpacing.md },
-    sectionHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    sectionTitle: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
+    sectionLeading: { marginRight: rnSpacing.sm },
     /* 空态 2026-12-15 迁 EmptyState dense(虚线框 emptyBox + emptyText 一并删除),
        空态语言全站统一到「图标砖 + 标题」,虚线占位框不再使用 */
     cardGrid: { gap: rnSpacing['sm-loose'] },
@@ -72,6 +55,8 @@ export function createToolsStyles(tk: AppThemeTokens) {
       width: 40,
       height: 40,
       borderRadius: rnRadiusFor.chip,
+      borderWidth: 1,
+      borderColor: tk.stroke.subtle,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,

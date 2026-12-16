@@ -101,7 +101,9 @@ const FALLBACK_PANEL_WIDTH = 240
 export function computePanelContentWidth(chipWidths: readonly number[]): number | null {
   if (chipWidths.length === 0) return null
   const chipsTotal = chipWidths.reduce((sum, width) => sum + width, 0)
-  return chipsTotal + PANEL_GAP * (chipWidths.length - 1) + PANEL_PADDING * 2 + PANEL_BORDER_WIDTH * 2
+  return (
+    chipsTotal + PANEL_GAP * (chipWidths.length - 1) + PANEL_PADDING * 2 + PANEL_BORDER_WIDTH * 2
+  )
 }
 
 /**
@@ -160,7 +162,12 @@ export function computePanelStyle({
   if (flip) {
     // 上方空间不足时收缩高度,保证面板始终完整可见且不越过状态栏
     const maxHeight = Math.min(panelMaxHeight, Math.max(120, anchor.y - 12))
-    return { bottom: screenHeight - anchor.y + PANEL_ANCHOR_GAP, left, width: panelWidth, maxHeight }
+    return {
+      bottom: screenHeight - anchor.y + PANEL_ANCHOR_GAP,
+      left,
+      width: panelWidth,
+      maxHeight,
+    }
   }
   return {
     top: anchor.y + anchor.height + PANEL_ANCHOR_GAP,
@@ -252,7 +259,7 @@ export function CategoryMenu({
       setMeasuredWidths((prev) =>
         prev &&
         prev.length === widths.length &&
-        prev.every((value, index) => Math.abs(value - widths[index]) < 0.5)
+        prev.every((value, index) => Math.abs(value - (widths[index] ?? 0)) < 0.5)
           ? prev
           : widths,
       )
