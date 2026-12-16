@@ -12,6 +12,7 @@ import { Loader2, ArrowLeft, Pencil, Sparkles, Tag } from 'lucide-react'
 import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
+import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { Avatar, VipBadge } from '@/components/data'
@@ -132,6 +133,7 @@ export default function AgentDetailPage() {
   const { allow } = useAuthGate()
   const [permOpen, setPermOpen] = React.useState(false)
   const [dispatchOpen, setDispatchOpen] = React.useState(false)
+  const [linking, setLinking] = React.useState(false)
   // 从 chat store 读取 sub-agent 活动流(多 agent 多路复用:SSE chunk 按 agentId 分流后累加)
   const subAgentActivities = useChatStore((s) => s.subAgentActivities)
 
@@ -186,6 +188,32 @@ export default function AgentDetailPage() {
   const statusClass = agent ? (STATUS_CLASS[agent.status] ?? STATUS_CLASS.pending) : ''
   const permInfo = permission?.success ? permission.data : undefined
 
+  // 交给总管调度：复用工作台智能体接进派单面的幂等端点（同一智能体只建一条 personal 定义）。
+  // 此前这个入口只在 /master 的统一清单里，用户在市场详情页看完智能体没法直接派活。
+  async function linkToMaster() {
+    if (!agent || linking) return
+    setLinking(true)
+    try {
+      const linked = await apiOrThrow<{ created: boolean; reactivated?: boolean }>(
+        `/api/agent-registry/workspace-agents/${id}/link`,
+        { method: 'POST', body: JSON.stringify({}) },
+      )
+      const name = agent.name?.trim() || id
+      toast.success(
+        linked.created
+          ? t('linkToMasterCreated', { name })
+          : linked.reactivated
+            ? t('linkToMasterReactivated', { name })
+            : t('linkToMasterAlready', { name }),
+      )
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : ''
+      toast.error(detail ? `${t('linkToMasterFailed')}：${detail}` : t('linkToMasterFailed'))
+    } finally {
+      setLinking(false)
+    }
+  }
+
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
       <div className="flex items-center justify-between gap-2">
@@ -194,16 +222,28 @@ export default function AgentDetailPage() {
           {tc('back')}
         </Button>
         {agent && (
-          <Button size="sm" onClick={() => router.push(`/agents/edit/${id}`)}>
-            <Pencil className="h-4 w-4" />
-            {tc('edit')}
-          </Button>
-        )}
-        {agent && (
-          <Button size="sm" variant="outline" onClick={() => setDispatchOpen(true)}>
-            <Sparkles className="h-4 w-4" />
-            {tchat('dispatchSubagent')}
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button size="sm" onClick={() => router.push(`/agents/edit/${id}`)}>
+              <Pencil className="h-4 w-4" />
+              {tc('edit')}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setDispatchOpen(true)}>
+              <Sparkles className="h-4 w-4" />
+              {tchat('dispatchSubagent')}
+            </Button>
+            {/* 市场详情页此前没有「交给总管调度」出口：登录用户看完详情可直接接进派单面。
+                未登录游客仍能正常浏览（按钮不发请求、不出现在游客面前）。 */}
+            {allow ? (
+              <Button size="sm" variant="outline" onClick={() => void linkToMaster()} disabled={linking}>
+                {linking ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Sparkles className="h-4 w-4" />
+                )}
+                {t('linkToMaster')}
+              </Button>
+            ) : null}
+          </div>
         )}
       </div>
 

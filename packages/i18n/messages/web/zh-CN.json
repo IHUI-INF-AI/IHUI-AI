@@ -7600,6 +7600,11 @@
       "agentIdRequired": "请先选择智能体",
       "workspacePlaceholder": "留空使用默认工作区"
     },
+    "linkToMaster": "交给总管调度",
+    "linkToMasterCreated": "已把「{name}」接进总管调度，现在可以派活给它。",
+    "linkToMasterReactivated": "已把「{name}」重新接回总管调度，现在可以派活给它。",
+    "linkToMasterAlready": "「{name}」早就接进调度了，可以直接派活。",
+    "linkToMasterFailed": "接入总管调度失败",
     "loading": "加载中...",
     "marketSubtitle": "发现和使用优秀的智能体",
     "marketTab": "Agent 市场",

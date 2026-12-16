@@ -7630,6 +7630,11 @@
       "agentIdRequired": "エージェントを選択してください",
       "workspacePlaceholder": "空欄の場合はデフォルトのワークスペースを使用"
     },
+    "linkToMaster": "マスターに任せる",
+    "linkToMasterCreated": "「{name}」をマスターの割り当て対象に追加しました。タスクを任せられます。",
+    "linkToMasterReactivated": "「{name}」をマスターの割り当て対象に戻しました。タスクを任せられます。",
+    "linkToMasterAlready": "「{name}」はすでに割り当て対象です。すぐにタスクを任せられます。",
+    "linkToMasterFailed": "マスターへの割り当てに失敗しました",
     "loading": "読み込み中...",
     "marketSubtitle": "なエージェントをつけて",
     "marketTab": "Agent マーケット",

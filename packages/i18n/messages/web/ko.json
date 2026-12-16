@@ -7630,6 +7630,11 @@
       "agentIdRequired": "에이전트를 선택해 주세요",
       "workspacePlaceholder": "비워 두면 기본 워크스페이스를 사용합니다"
     },
+    "linkToMaster": "마스터에게 맡기기",
+    "linkToMasterCreated": "{name}을(를) 마스터 작업 배분 대상에 연결했습니다. 이제 작업을 맡길 수 있습니다.",
+    "linkToMasterReactivated": "{name}을(를) 마스터 작업 배분 대상에 다시 연결했습니다. 이제 작업을 맡길 수 있습니다.",
+    "linkToMasterAlready": "{name}은(는) 이미 마스터 작업 배분 대상에 연결되어 있습니다. 바로 작업을 맡길 수 있습니다.",
+    "linkToMasterFailed": "마스터 작업 배분에 연결하지 못했습니다",
     "loading": "로딩 중...",
     "marketSubtitle": "우수한 에이전트를 발견하고 사용",
     "marketTab": "Agent 마켓",

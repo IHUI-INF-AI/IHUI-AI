@@ -7600,6 +7600,11 @@
       "agentIdRequired": "Please select an agent",
       "workspacePlaceholder": "Leave empty for the default workspace"
     },
+    "linkToMaster": "Assign to Master",
+    "linkToMasterCreated": "\"{name}\" is now in the Master's dispatch pool — you can assign it tasks right away.",
+    "linkToMasterReactivated": "\"{name}\" is back in the Master's dispatch pool — you can assign it tasks right away.",
+    "linkToMasterAlready": "\"{name}\" is already in the Master's dispatch pool — assign it tasks right away.",
+    "linkToMasterFailed": "Could not hand off to the Master",
     "loading": "Loading...",
     "marketSubtitle": "Discover agents you can use right away",
     "marketTab": "All Apps",
