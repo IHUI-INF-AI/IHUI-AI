@@ -1416,9 +1416,29 @@ def _infer_tier_from_model_id(model_id: str) -> int:
 
 
 def _supports_tool_calling(model_id: str) -> bool:
-    """根据 model_id 关键词推断是否支持 function calling。"""
+    """根据 model_id 关键词推断是否支持 function calling(旧启发,现仅作缺元数据时的兜底)。"""
     mid = (model_id or "").lower()
     return any(k in mid for k in _TOOL_CALLING_KEYWORDS)
+
+
+def _model_declares_tools(model_id: str, meta: dict[str, Any] | None) -> bool:
+    """auto 路由 tools 候选过滤的唯一判据(2026-12-16 立)。
+
+    立因:原实现只查 `_supports_tool_calling` 的陈旧关键词表(glm-4 / claude-3 /
+    llama-3.1 …),2026-12-16 实测 61 个网关模型里 38 个被误杀(含 claude-opus-5-5、
+    glm-5.4、spark-x2.6、grok-4.7、doubao-seed、minimax-m4、step-5、nemotron 等,
+    只因为名字不含旧代关键词);复杂任务升级到 premium_top 后又被 filter 丢掉,只能
+    落进"放宽 function calling"退路。
+
+    真相源取 default_models.json 条目自带的 `caps.supports_tools`(auto 候选池本身就
+    是从这份 JSON 组装的 —— 同一份数据,不再另立第二张判定表);条目缺 caps 字段时
+    才回退旧关键词启发。注意:这只是"纸面声明"层,运行期对 tool_calls 是否真吐出来
+    的实证判据仍在 tool_capability.is_empirically_tool_capable(带 tools 的故障转移)。
+    """
+    caps = (meta or {}).get("caps")
+    if isinstance(caps, dict) and isinstance(caps.get("supports_tools"), bool):
+        return caps["supports_tools"]
+    return _supports_tool_calling(model_id)
 
 
 
@@ -1650,8 +1670,10 @@ async def _resolve_auto_model(
             len(candidates)
             tool_candidates: list[str] = []
             for c in candidates:
-                # 先用关键词启发(快路径),再调 provider_caps 二次确认(权威)
-                if not _supports_tool_calling(c):
+                # 优先用 default_models.json 的 caps.supports_tools(与候选池同一份数据,
+                # 2026-12-16:旧关键词表曾误杀 38/61 个现代模型),缺元数据才回退关键词;
+                # 再调 provider_caps 二次确认(provider 级权威)
+                if not _model_declares_tools(c, models_by_id.get(c)):
                     continue
                 # 从 model id 推断 provider_code,查 cap
                 provider_code = _model_to_provider_code(c)
