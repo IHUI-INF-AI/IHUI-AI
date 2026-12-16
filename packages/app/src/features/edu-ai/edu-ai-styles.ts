@@ -13,7 +13,7 @@ import { FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
 
 /**
  * edu-ai 域固定语义色板(与 web 端 tailwind sky/violet/rose/amber/emerald/indigo/fuchsia/blue/purple
@@ -141,9 +141,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       alignSelf: 'flex-start',
     },
     badgeText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
     },
     stars: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, letterSpacing: 1 },
     pager: {
