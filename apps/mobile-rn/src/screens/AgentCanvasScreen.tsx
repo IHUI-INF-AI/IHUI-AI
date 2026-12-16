@@ -741,7 +741,7 @@ export function AgentCanvasScreen() {
                 <Path
                   key={edge.id}
                   d={edge.d}
-                  stroke={edge.active ? tk.brandAccent.DEFAULT : tk.stroke.strong}
+                  stroke={edge.active ? tk.brandAccent.deep : tk.stroke.strong}
                   strokeWidth={edge.active ? 3 : 2}
                   fill="none"
                 />
@@ -969,7 +969,7 @@ function makeStyles(tk: AppTokens) {
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.popover,
       borderWidth: 1,
-      borderColor: tk.brandAccent.DEFAULT,
+      borderColor: tk.brandAccent.deep,
       backgroundColor: tk.surface.card,
     },
     bannerColumn: {

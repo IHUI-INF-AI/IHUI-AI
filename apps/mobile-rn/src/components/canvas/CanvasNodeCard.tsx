@@ -177,16 +177,16 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
         {selected ? (
           <View
             pointerEvents="none"
-            style={[styles.selectionRing, { borderColor: tk.brandAccent.DEFAULT }]}
+            style={[styles.selectionRing, { borderColor: tk.brandAccent.deep }]}
           />
         ) : null}
         <View
           pointerEvents="none"
-          style={[styles.portIn, { backgroundColor: tk.surface.card, borderColor: tk.brandAccent.DEFAULT }]}
+          style={[styles.portIn, { backgroundColor: tk.surface.card, borderColor: tk.brandAccent.deep }]}
         />
         <View
           pointerEvents="none"
-          style={[styles.portOut, { backgroundColor: tk.brandAccent.DEFAULT }]}
+          style={[styles.portOut, { backgroundColor: tk.brand.cta }]}
         />
       </View>
     </View>
