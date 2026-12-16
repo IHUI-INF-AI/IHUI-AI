@@ -771,3 +771,23 @@ JSON 组装的，同一份数据，不再另立第二张表），条目缺 caps 
 
 在这条腿到位之前，**任何 via-agent 产品分（包括上面的 1/13）都不能代表产品能力**，
 只能说明「当前没有一条合格的供给腿」。这句话必须跟着读数一起出现，不能单独引用分数。
+## 13.7 号池腿文本协议桥：判据已落地，但 via-agent 这条链一次都没走到它（2026-12-16 16:25 现读）
+
+### 13.7.1 做了什么
+- `app/core/llm_gateway.py` 新增 `_should_text_bridge_tools(model)`：在原有 `ihui_relay/`、`qoder/`、`doubao-web/` 文本协议前缀之外，把「已实证不透传 tools 的号池族」并入同一判据；白名单可配（`ACCOUNT_POOL_TOOL_BRIDGE_MODELS`），默认只含 `glm-`。`spark-x2.6` 这类实测仍返回原生 `tool_calls` 的号池模型**不进**名单（不许把原生能力降级成文本协议）。
+- `complete()`（非流式）与 `astream()`（流式）两处桥闸同时改接该判据，各打一行 `[tool_bridge] hit ...` 现场日志。
+- 单测 `tests/test_pool_tool_bridge_gate.py` 5 条：5 passed。
+- 提交：`89a4dd400`（判据+单测）、`5b8d4360c`（现场日志），双远端三面同源。
+
+### 13.7.2 现场读数（决定性证据：桥一次都没命中）
+| 轮次 | 用例 | 结果 | 服务端 `[tool_bridge]` 命中 |
+|---|---|---|---|
+| probe2（重签令牌后） | 001、011 | 两条均 `called=[] · 未调用任何工具`（已无 401） | 0 |
+| probe3（加日志并重启后） | 001 | `called=[] · TimeoutError: timed out` | 0 |
+
+结论不是「桥没写好」，而是**via-agent 这条链在把请求交给 `llm_gateway.complete/astream` 时，这两处闸根本没被带 `tools` 走到**（日志 0 命中，连一次都没有）。因此本次改动对 via-agent 读数是零影响，也不构成任何回退风险（原先这些模型本来就一次工具都没调）。
+
+### 13.7.3 下一步唯一该做的事（不再盲改）
+沿 `app/routers/agents.py::_build_llm_complete_fn`（约 2023–2100 行）向 `AgentLoopV2` 内部追一次真实调用：工具是以哪个 kwarg（`tools` / `tools_payload` / 原生适配器私有键）传下去的、`model` 到网关时是什么形态（裸名还是被加厂商前缀）。候选根因见同文件 2065 行注释：`has_tools=True` 会自动跳过消息压缩并**走厂商原生适配器分支**——若工具在那条分支就被消耗，网关这道闸永远不会被触发。
+
+在此之前，**不要**再把「加桥」当成能救 via-agent 读数的动作；能救读数的只有两条：① 透传 tools 的腿不挂起；② 号池腿在文本协议下真能吐可解析的调用标记。
