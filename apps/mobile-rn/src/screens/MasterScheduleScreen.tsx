@@ -8,8 +8,8 @@
  * 走 `WEB_BASE_URL + /api/master/schedule` 同一条既有接口取清单、新建、修改、撤销、试跑，
  * 把上游错误码翻成人话交回屏内展示。
  */
-import { useCallback, useEffect, useState } from 'react'
-import { useNavigation } from '@react-navigation/native'
+import { useCallback, useState } from 'react'
+import { useFocusEffect, useNavigation } from '@react-navigation/native'
 
 import { fetchApi } from '@ihui/api-client'
 import {
@@ -97,9 +97,11 @@ export function MasterScheduleScreen() {
     }
   }, [])
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  useFocusEffect(
+    useCallback(() => {
+      void load()
+    }, [load]),
+  )
 
   const mutate = useCallback(
     async (

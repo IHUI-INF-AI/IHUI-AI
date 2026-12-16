@@ -11,8 +11,8 @@
  * 契约与 Web 审批页同一条后端：列表 `/api/agent-registry/approvals?status=pending`，
  * 批准必须带逐字 `typedName`（后端同一道闸），驳回带 `reason`。
  */
-import { useCallback, useEffect, useState } from 'react'
-import { useNavigation } from '@react-navigation/native'
+import { useCallback, useState } from 'react'
+import { useFocusEffect, useNavigation } from '@react-navigation/native'
 
 import { fetchApi } from '@ihui/api-client'
 import {
@@ -78,9 +78,11 @@ export function MasterApprovalsScreen() {
     }
   }, [t])
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  useFocusEffect(
+    useCallback(() => {
+      void load()
+    }, [load]),
+  )
 
   const decide = async (id: string, path: 'approve' | 'reject', body: Record<string, unknown>) => {
     const res = await fetchApi(

@@ -8,8 +8,8 @@
  * 走与 Web 同一条接口 `/api/agent-registry/runs/health?days=7` 取体检结果，
  * 收窄成 `MasterHealthPayload` 交给共享屏。形状不对就按「读不到」显示，不画 0。
  */
-import { useCallback, useEffect, useState } from 'react'
-import { useNavigation } from '@react-navigation/native'
+import { useCallback, useState } from 'react'
+import { useFocusEffect, useNavigation } from '@react-navigation/native'
 
 import { fetchApi } from '@ihui/api-client'
 import {
@@ -48,9 +48,11 @@ export function MasterHealthScreen() {
     }
   }, [])
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  useFocusEffect(
+    useCallback(() => {
+      void load()
+    }, [load]),
+  )
 
   return (
     <SharedMasterHealthScreen

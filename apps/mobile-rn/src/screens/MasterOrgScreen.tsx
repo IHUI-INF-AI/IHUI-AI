@@ -9,8 +9,8 @@
  * 复用共享的 `useMasterAgents` 拉统一清单（与清单抽屉同一条 `/api/agent-registry/unified`），
  * 智能体履历走 `/api/agent-registry/definitions/:id/runs?limit=12`（与 Web 履历抽屉同一条接口）。
  */
-import { useEffect } from 'react'
-import { useNavigation } from '@react-navigation/native'
+import { useCallback } from 'react'
+import { useFocusEffect, useNavigation } from '@react-navigation/native'
 
 import { fetchApi } from '@ihui/api-client'
 import {
@@ -32,9 +32,11 @@ export function MasterOrgScreen() {
   const agents = useMasterAgents({ request })
   const { refresh } = agents
 
-  useEffect(() => {
-    void refresh()
-  }, [refresh])
+  useFocusEffect(
+    useCallback(() => {
+      void refresh()
+    }, [refresh]),
+  )
 
   return (
     <SharedMasterOrgScreen
