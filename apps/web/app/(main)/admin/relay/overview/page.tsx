@@ -24,6 +24,7 @@ import {
   CHART_TEXT_DARK,
 } from '@ihui/design-tokens'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
+import { rankBadgeText } from '@ihui/shared'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -212,7 +213,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
       title: '用户',
       render: (u, i) => (
         <>
-          <span className="mr-2 text-label text-muted-foreground">#{i + 1}</span>
+          <span className="mr-2 text-label text-muted-foreground">{rankBadgeText(i + 1)}</span>
           <span className="text-label">{u.username ?? u.userId.slice(0, 8)}</span>
         </>
       ),

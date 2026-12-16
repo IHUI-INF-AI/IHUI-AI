@@ -578,7 +578,7 @@ export default function PageClient({
               </p>
               {deep.trace.map((hop) => (
                 <p key={hop.hop} className="text-muted-foreground">
-                  #{hop.hop} · {t('tracePool')} {hop.pool_size} · {t('traceTerms')}{' '}
+                  {hop.hop} · {t('tracePool')} {hop.pool_size} · {t('traceTerms')}{' '}
                   {hop.terms.map((term) => term.term).join(' / ') || '—'} ·{' '}
                   {hop.judge_executed ? hop.judge_mode : t('judgeOff')}
                 </p>

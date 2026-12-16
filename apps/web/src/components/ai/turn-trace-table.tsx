@@ -75,7 +75,7 @@ export function TurnTraceTable({ messages, className }: TurnTraceTableProps) {
                 data-testid={`turn-trace-row-${row.ordinal}`}
               >
                 <td className="px-3 py-1.5">
-                  <div className="tabular-nums text-foreground/80">#{row.ordinal}</div>
+                  <div className="tabular-nums text-foreground/80">{row.ordinal}</div>
                   {row.label ? (
                     <div className="max-w-[160px] truncate text-muted-foreground" title={row.label}>
                       {row.label}

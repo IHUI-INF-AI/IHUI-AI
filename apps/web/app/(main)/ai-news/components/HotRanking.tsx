@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Flame, ExternalLink } from 'lucide-react'
 import { EmptyState } from './EmptyState'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { rankBadgeText } from '@ihui/shared'
 
 interface Props {
   items: Array<{
@@ -110,7 +111,7 @@ export function HotRanking({ items, sources }: Props) {
                 </span>
               ) : rank !== null && rank > 0 ? (
                 <span className="flex shrink-0 items-center gap-0.5 text-size-badge font-medium tabular-nums text-muted-foreground">
-                  #{rank}
+                  {rankBadgeText(rank)}
                 </span>
               ) : null}
               {it.url ? (

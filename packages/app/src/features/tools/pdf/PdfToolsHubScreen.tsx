@@ -386,7 +386,7 @@ export function PdfToolsHubScreen({
       {uploadBox(t('pdfToolsPage.mergeUploadLabel'), () => void onPickMerge())}
       {mergeItems.map((it, index) => (
         <View key={it.id} style={styles.fileRow}>
-          <Text style={styles.fileMeta}>#{index + 1}</Text>
+          <Text style={styles.fileMeta}>{index + 1}</Text>
           <View style={styles.fileMain}>
             <Text style={styles.fileName} numberOfLines={1}>
               {it.name}

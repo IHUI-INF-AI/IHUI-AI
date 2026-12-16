@@ -37,6 +37,7 @@ import {
   eduExamScoreStats,
   eduTermList,
 } from '@ihui/api-client'
+import { rankBadgeText } from '@ihui/shared'
 import { neutralizeFormulaCell } from '@/lib/export-utils'
 import { FeaturePageShell } from '@/components/layout'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -804,7 +805,7 @@ export default function GradesPage() {
                               {pct}%
                             </span>
                           </td>
-                          <td className="px-3 py-2 text-muted-foreground">#{i + 1}</td>
+                          <td className="px-3 py-2 text-muted-foreground">{rankBadgeText(i + 1)}</td>
                           <td className="px-3 py-2 text-muted-foreground">{s.examDate}</td>
                           <td className="px-3 py-2">
                             <Button
@@ -1014,7 +1015,7 @@ export default function GradesPage() {
                     className="flex items-center justify-between px-4 py-2 text-body"
                   >
                     <span className="font-medium">
-                      #{r.rank} {r.studentId.slice(0, 8)}
+                      {rankBadgeText(r.rank)} {r.studentId.slice(0, 8)}
                     </span>
                     <span className="text-muted-foreground">
                       {t('scoreWithUnit', { score: r.totalScore })}
@@ -1042,7 +1043,7 @@ export default function GradesPage() {
                       className="flex items-center justify-between px-4 py-2 text-body"
                     >
                       <span className="font-medium">
-                        #{r.rank} {r.studentId.slice(0, 8)}
+                        {rankBadgeText(r.rank)} {r.studentId.slice(0, 8)}
                       </span>
                       <span className="text-muted-foreground">
                         {t('scoreWithUnit', { score: r.totalScore })}

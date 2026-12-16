@@ -36,6 +36,7 @@ import {
   NativeSelect,
 } from '@ihui/ui-react'
 import type { AiWorldAuthoritativeLeaderboard, AiWorldLeaderboardSourceId } from '@ihui/types'
+import { rankBadgeText } from '@ihui/shared'
 import raw from '@/data/authoritative-leaderboard.json'
 import { apiOrThrow } from '@/lib/api'
 import { resolveVendorBrand } from '@/lib/vendor-brand'
@@ -350,7 +351,7 @@ function OverallAllTable({ data }: { data: Data }) {
                             className="inline-flex items-center gap-1 rounded bg-muted/50 px-1.5 py-0.5 text-badge text-muted-foreground"
                           >
                             <span className="font-medium text-foreground">{SOURCE_LABEL[id]}</span>
-                            <span className="tabular-nums">#{source.rank}</span>
+                            <span className="tabular-nums">{rankBadgeText(source.rank)}</span>
                           </span>
                         )
                       })}

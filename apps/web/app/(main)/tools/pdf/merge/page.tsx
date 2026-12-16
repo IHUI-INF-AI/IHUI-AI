@@ -81,7 +81,7 @@ export default function PdfMergePage() {
               <span className="text-label text-muted-foreground">
                 {(it.file.size / 1024).toFixed(1)} KB
               </span>
-              <span className="text-label text-muted-foreground">#{index + 1}</span>
+              <span className="text-label text-muted-foreground">{index + 1}</span>
               <Button variant="ghost" size="icon" onClick={() => remove(it.id)} aria-label="删除">
                 <Trash2 className="h-4 w-4" />
               </Button>
