@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { View, Text, FlatList, StyleSheet } from 'react-native'
+import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { RankingItem, RankingRange, RankingScreenProps } from '../../types'
@@ -51,7 +51,8 @@ export function RankingScreen({
   showRanges = true,
   showStudyHours = true,
   amountFormatter,
-}: RankingScreenProps & { onRetry?: () => void }) {
+  onItemPress,
+}: RankingScreenProps & { onRetry?: () => void; onItemPress?: (item: RankingItem) => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const rangeItems = useMemo(() => RANGES.map((r) => ({ id: r, label: t(RANGE_KEYS[r]!) })), [t])
@@ -105,7 +106,12 @@ export function RankingScreen({
       {top3.length > 0 ? (
         <View style={styles.podiumRow}>
           {top3.map((item) => (
-            <View key={item.id} style={[styles.podiumItem, item.rank === 1 && styles.podiumFirst]}>
+            <Pressable
+              key={item.id}
+              style={[styles.podiumItem, item.rank === 1 && styles.podiumFirst]}
+              disabled={!onItemPress}
+              onPress={() => onItemPress?.(item)}
+            >
               <View style={[styles.podiumAvatar, { borderColor: rankColor(item.rank) }]}>
                 {item.avatar ? (
                   <AppImage source={{ uri: item.avatar }} style={styles.avatarImg} />
@@ -120,7 +126,7 @@ export function RankingScreen({
               <View style={[styles.rankBadge, { backgroundColor: rankColor(item.rank) }]}>
                 <Text style={styles.rankBadgeText}>#{item.rank}</Text>
               </View>
-            </View>
+            </Pressable>
           ))}
         </View>
       ) : null}
@@ -135,7 +141,11 @@ export function RankingScreen({
           <EmptyState title={emptyText ?? t('ranking.empty')} colorScheme={colorScheme} />
         }
         renderItem={({ item }) => (
-          <View style={[styles.card, item.isMe && styles.cardMe]}>
+          <Pressable
+            style={[styles.card, item.isMe && styles.cardMe]}
+            disabled={!onItemPress}
+            onPress={() => onItemPress?.(item)}
+          >
             <Text style={[styles.rankText, { color: rankColor(item.rank) }]}>#{item.rank}</Text>
             <View style={[styles.listAvatar, { borderColor: rankColor(item.rank) }]}>
               {item.avatar ? (
@@ -156,7 +166,7 @@ export function RankingScreen({
               ) : null}
             </View>
             <Text style={styles.listPoints}>{formatAmount(item.points)}</Text>
-          </View>
+          </Pressable>
         )}
       />
     </PageShell>

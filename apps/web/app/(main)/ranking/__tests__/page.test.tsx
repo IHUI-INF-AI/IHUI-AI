@@ -83,7 +83,7 @@ describe('排行榜页 × RankingScreen 装配', () => {
     render(React.createElement(RankingPageClient), { wrapper: makeWrapper() })
     await waitFor(() => expect(captured.props?.top3.length).toBe(3))
 
-    expect(fetchApiMock).toHaveBeenCalledWith('/api/ranking?range=week')
+    expect(fetchApiMock).toHaveBeenCalledWith('/api/ranking/users?period=week&limit=50')
     expect(captured.props.top3.map((i) => i.rank)).toEqual([1, 2, 3])
     expect(captured.props.rest.map((i) => i.rank)).toEqual([4, 5])
     expect(captured.props.range).toBe('weekly')
@@ -96,7 +96,7 @@ describe('排行榜页 × RankingScreen 装配', () => {
 
     captured.props!.onSelectRange('monthly')
     await waitFor(() =>
-      expect(fetchApiMock).toHaveBeenCalledWith('/api/ranking?range=month'),
+      expect(fetchApiMock).toHaveBeenCalledWith('/api/ranking/users?period=month&limit=50'),
     )
     await waitFor(() => expect(captured.props!.range).toBe('monthly'))
   })

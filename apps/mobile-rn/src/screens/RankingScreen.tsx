@@ -2,18 +2,17 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { avatarInitial as toAvatarInitial, toRankingRows } from '@ihui/shared'
+import { toRankingRows } from '@ihui/shared'
 import {
   RankingScreen as SharedRankingScreen,
   type RankingItem,
   type RankingRange,
 } from '@ihui/rn-app'
-import FullRankingList, { type FullRankingItem } from '../components/FullRankingList'
 import BottomFigure from '../components/BottomFigure'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -34,17 +33,6 @@ const RANGE_TO_PERIOD: Record<string, string> = {
   weekly: 'week',
   monthly: 'month',
   allTime: 'total',
-}
-
-/** 排行榜数据 → FullRankingItem(取昵称首字母作头像占位) */
-function toFullRankingItems(items: RankingItem[]): FullRankingItem[] {
-  return items.map((i) => ({
-    id: i.id,
-    rank: i.rank,
-    nickname: i.nickname,
-    value: i.points,
-    avatarInitial: i.nickname ? toAvatarInitial(i.nickname) : undefined,
-  }))
 }
 
 export function RankingScreen() {
@@ -108,7 +96,6 @@ export function RankingScreen() {
 
   const top3 = list.slice(0, 3)
   const rest = list.slice(3)
-  const fullItems = useMemo<FullRankingItem[]>(() => toFullRankingItems(list), [list])
 
   /** 点击排名项 → 跳转排名详情页(对齐原版"列表页透传"模式,传完整 RankingItem) */
   const onItemPress = useCallback(
@@ -122,13 +109,10 @@ export function RankingScreen() {
   return (
     <View style={shellStyles.root}>
       <ScrollView style={shellStyles.scroll} contentContainerStyle={shellStyles.scrollContent}>
-        <View style={shellStyles.rankingWrap}>
-          <FullRankingList
-            items={fullItems}
-            valueLabel={t('menu.sectionPoints')}
-            onPress={onItemPress}
-          />
-        </View>
+        {/* 2026-12-16:原实现把 FullRankingList(全量名次表)摆在共享屏之前,
+            真机上是「先是一屏没有标题的名次列表,页头/周榜切换/前三甲反而在下面」,
+            且与共享屏的 rest 列表把同一批人渲染两遍。Web 端只渲染共享屏(基准形态),
+            这里对齐 Web:只留共享屏 + 底部推广图,删掉重复的全量列表。 */}
         <SharedRankingScreen
           t={t}
           top3={top3}
@@ -143,6 +127,7 @@ export function RankingScreen() {
           onRetry={() => {
             void load()
           }}
+          onItemPress={onItemPress}
           colorScheme={resolvedTheme}
           title={t('ranking.title')}
           amountFormatter={formatRankingValue}
@@ -164,10 +149,6 @@ const shellStyles = {
   scrollContent: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-  } as const,
-  rankingWrap: {
-    paddingHorizontal: rnSpacingFor.pagePadX,
-    paddingBottom: rnSpacing.sm,
   } as const,
   bottomFigureWrap: { paddingTop: rnSpacing.lg } as const, // 横向留白已内聚于 BottomFigure(SIDE_INSET)
 }
