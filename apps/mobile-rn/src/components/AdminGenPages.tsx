@@ -416,7 +416,7 @@ export function GenSpecRunner({
         <CardBox tk={tk} card={card}>
           <PageTitle tk={tk} title="数据列表" subtitle={`共 ${rows.length} 条`} />
           {rows.length === 0 ? (
-            <EmptyState dense askAiLabel={false} title="暂无数据" desc="可刷新或在上方表单新建" />
+            <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无数据" desc="可刷新或在上方表单新建" />
           ) : (
             rows.map((row, i) => {
               const id = String(row[pk] ?? i)
@@ -502,7 +502,7 @@ export function GenSpecRunner({
       ) : null}
       {!spec && !loading && specId ? (
         <CardBox tk={tk} card={card}>
-          <EmptyState
+          <EmptyState colorScheme={colorScheme}
             dense
             askAiLabel={false}
             title="无法渲染此页面"

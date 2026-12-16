@@ -99,7 +99,7 @@ export function AdminDistributionHome({ colorScheme, onOpenPage }: AdminPageProp
         {loading ? (
           <LoadingLine tk={tk} />
         ) : error ? (
-          <ErrorState dense message={error} onRetry={() => void load()} />
+          <ErrorState colorScheme={colorScheme} dense message={error} onRetry={() => void load()} />
         ) : (
           <View style={{ gap: 8 }}>
             {stats.map((s) => (
@@ -174,7 +174,7 @@ export function AdminDistributionOrders({ colorScheme }: AdminPageProps) {
       {loading ? (
         <LoadingLine tk={tk} />
       ) : rows.length === 0 ? (
-        <EmptyState dense askAiLabel={false} title="暂无分销订单" desc="换个关键词再试" />
+        <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无分销订单" desc="换个关键词再试" />
       ) : (
         rows.map((row, i) => (
           <View key={String(row.id ?? i)} style={{ gap: 4 }}>
@@ -362,7 +362,7 @@ export function AdminDistributionRules({ colorScheme }: AdminPageProps) {
         {loading ? (
           <LoadingLine tk={tk} />
         ) : rows.length === 0 ? (
-          <EmptyState dense askAiLabel={false} title="暂无佣金规则" desc="上方表单可直接创建" />
+          <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无佣金规则" desc="上方表单可直接创建" />
         ) : (
           rows.map((row) => {
             const id = String(row.id ?? '')
@@ -441,7 +441,7 @@ export function AdminDistributionSettlements({ colorScheme }: AdminPageProps) {
       {loading ? (
         <LoadingLine tk={tk} />
       ) : rows.length === 0 ? (
-        <EmptyState dense askAiLabel={false} title="暂无结算记录" desc="结算单生成后会显示在这里" />
+        <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无结算记录" desc="结算单生成后会显示在这里" />
       ) : (
         rows.map((row, i) => (
           <View key={String(row.id ?? row.settleNo ?? i)} style={{ gap: 4 }}>
@@ -730,7 +730,7 @@ export function AdminTenantBackups({ colorScheme, params, onOpenPage }: AdminPag
         {loading ? (
           <LoadingLine tk={tk} />
         ) : backups.length === 0 ? (
-          <EmptyState
+          <EmptyState colorScheme={colorScheme}
             dense
             askAiLabel={false}
             title="暂无备份"

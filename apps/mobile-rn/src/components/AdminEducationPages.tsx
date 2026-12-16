@@ -91,7 +91,7 @@ export function AdminAnswerCard({ colorScheme }: AdminPageProps) {
       {loading ? (
         <LoadingLine tk={tk} />
       ) : rows.length === 0 ? (
-        <EmptyState
+        <EmptyState colorScheme={colorScheme}
           dense
           askAiLabel={false}
           title="暂无答题记录"
@@ -702,7 +702,7 @@ export function AdminClassMembers({ colorScheme, params, query }: AdminPageProps
         {loading ? (
           <LoadingLine tk={tk} />
         ) : members.length === 0 ? (
-          <EmptyState
+          <EmptyState colorScheme={colorScheme}
             dense
             askAiLabel={false}
             title="暂无成员数据"
@@ -909,7 +909,7 @@ export function AdminCourseChapters({ colorScheme, params, query }: AdminPagePro
         {loading ? (
           <LoadingLine tk={tk} />
         ) : chapters.length === 0 ? (
-          <EmptyState dense askAiLabel={false} title="暂无章节" desc="上方可新增章节" />
+          <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无章节" desc="上方可新增章节" />
         ) : (
           chapters.map((ch) => {
             const id = String(ch.id ?? '')
@@ -1094,7 +1094,7 @@ export function AdminCoursePay({ colorScheme }: AdminPageProps) {
         {loading ? (
           <LoadingLine tk={tk} />
         ) : rows.length === 0 ? (
-          <EmptyState dense askAiLabel={false} title="暂无付费配置" desc="上方表单可新增" />
+          <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无付费配置" desc="上方表单可新增" />
         ) : (
           rows.map((row, i) => {
             const id = String(row.id ?? i)
@@ -1399,7 +1399,7 @@ export function AdminExamQuestions({ colorScheme, params }: AdminPageProps) {
         {loading ? (
           <LoadingLine tk={tk} />
         ) : rows.length === 0 ? (
-          <EmptyState dense askAiLabel={false} title="暂无题目" desc="切换试卷或新增题目" />
+          <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无题目" desc="切换试卷或新增题目" />
         ) : (
           rows.map((q) => {
             const id = String(q.id ?? '')

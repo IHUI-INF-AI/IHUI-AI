@@ -136,7 +136,7 @@ export function AdminCrewDetail({ colorScheme, params, query }: AdminPageProps) 
           <CardBox tk={tk} card={card}>
             <PageTitle tk={tk} title="子任务" subtitle={`共 ${tasks.length} 条`} />
             {tasks.length === 0 ? (
-              <EmptyState dense askAiLabel={false} title="暂无子任务" desc="刷新或稍后再看" />
+              <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无子任务" desc="刷新或稍后再看" />
             ) : (
               tasks.map((t, i) => (
                 <View key={String(t.id ?? i)} style={{ gap: 4 }}>
@@ -158,7 +158,7 @@ export function AdminCrewDetail({ colorScheme, params, query }: AdminPageProps) 
           <CardBox tk={tk} card={card}>
             <PageTitle tk={tk} title="消息记录" subtitle={`共 ${messages.length} 条`} />
             {messages.length === 0 ? (
-              <EmptyState
+              <EmptyState colorScheme={colorScheme}
                 dense
                 askAiLabel={false}
                 title="暂无消息"
@@ -178,7 +178,7 @@ export function AdminCrewDetail({ colorScheme, params, query }: AdminPageProps) 
           <CardBox tk={tk} card={card}>
             <PageTitle tk={tk} title="运行产物" subtitle={`共 ${artifacts.length} 个`} />
             {artifacts.length === 0 ? (
-              <EmptyState dense askAiLabel={false} title="暂无产物" desc="任务完成后会列出产物" />
+              <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无产物" desc="任务完成后会列出产物" />
             ) : (
               artifacts.map((a, i) => (
                 <FieldLine
@@ -384,7 +384,7 @@ export function AdminImChannels({ colorScheme }: AdminPageProps) {
       <CardBox tk={tk} card={card}>
         <PageTitle tk={tk} title="平台状态" subtitle={`共 ${statuses.length} 个平台`} />
         {statuses.length === 0 ? (
-          <EmptyState dense askAiLabel={false} title="暂无状态" desc="配置适配器后可查看连接状态" />
+          <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无状态" desc="配置适配器后可查看连接状态" />
         ) : (
           statuses.map((s, i) => (
             <FieldLine
@@ -399,7 +399,7 @@ export function AdminImChannels({ colorScheme }: AdminPageProps) {
       <CardBox tk={tk} card={card}>
         <PageTitle tk={tk} title="最近消息" subtitle={`共 ${messages.length} 条`} />
         {messages.length === 0 ? (
-          <EmptyState dense askAiLabel={false} title="暂无消息" desc="收发消息后会显示在这里" />
+          <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无消息" desc="收发消息后会显示在这里" />
         ) : (
           messages.map((m, i) => (
             <FieldLine
@@ -675,7 +675,7 @@ export function AdminRoleUsers({ colorScheme, params, query, rawRoute, pageKey }
       {loading ? (
         <LoadingLine tk={tk} />
       ) : rows.length === 0 ? (
-        <EmptyState
+        <EmptyState colorScheme={colorScheme}
           dense
           askAiLabel={false}
           title={isSelect ? '没有可分配用户' : '该角色暂无用户'}
@@ -972,7 +972,7 @@ export function AdminLoginLogs({ colorScheme }: AdminPageProps) {
       {loading ? (
         <LoadingLine tk={tk} />
       ) : rows.length === 0 ? (
-        <EmptyState dense askAiLabel={false} title="暂无登录日志" desc="调整筛选条件再试" />
+        <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无登录日志" desc="调整筛选条件再试" />
       ) : (
         rows.map((row) => {
           const id = String(row.id ?? '')
@@ -1143,7 +1143,7 @@ export function AdminTaxSession({ colorScheme }: AdminPageProps) {
       </CardBox>
       {sessions.length === 0 && !loading ? (
         <CardBox tk={tk} card={card}>
-          <EmptyState
+          <EmptyState colorScheme={colorScheme}
             dense
             askAiLabel={false}
             title="暂无税务会话"
@@ -1297,7 +1297,7 @@ export function AdminSiteMap({ colorScheme, onOpenPage }: AdminPageProps) {
         placeholder="搜索页面名称或路由"
       />
       {entries.length === 0 ? (
-        <EmptyState dense askAiLabel={false} title="没有匹配的页面" desc="换个关键词试试" />
+        <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="没有匹配的页面" desc="换个关键词试试" />
       ) : (
         entries.map(([key, def]) => (
           <Tappable
