@@ -68,6 +68,28 @@ export const PLAY_APP_SIGNING_CERT_SHA256 = normalizeCertDigest(CONFIG.playAppSi
 export const PLAY_APP_SIGNING_CERT_SHA256_DISPLAY = String(CONFIG.playAppSigningCertSha256Display || '').trim()
 export const PLAY_CERT_MEASURED_AT = String(CONFIG.playCertMeasuredAt || '').trim() || null
 export const PLAY_CERT_SOURCE = String(CONFIG.playCertSource || 'unmeasured').trim()
+export const CN_LEG_OWNER = String(CONFIG.cnLegOwner || '').trim()
+export const CN_LEG_REPO = String(CONFIG.cnLegRepo || '').trim()
+export const CN_LEG_TAG = String(CONFIG.cnLegTag || '').trim()
+export const CN_LEG_URL = String(CONFIG.cnLegUrl || '').trim()
+/**
+ * 官方 Gitee 国内直链的路径前缀(owner/repo/releases/download/)。
+ * 登记进 app_versions.download_url 的 Gitee 地址必须落在这一前缀下,避免把任意 Gitee 链接放进库里。
+ */
+export const CN_LEG_RELEASE_PATH_PREFIX = CN_LEG_OWNER && CN_LEG_REPO
+  ? `/${CN_LEG_OWNER}/${CN_LEG_REPO}/releases/download/`
+  : ''
+
+/** 是否是官方稳定下载主机:自有域名 aizhs.top,或官方 Gitee release 路径。 */
+export function isOfficialDownloadUrl(url) {
+  const host = String(url?.hostname || '').toLowerCase()
+  const path = String(url?.pathname || '').toLowerCase()
+  if (host.endsWith('aizhs.top')) return true
+  if (host === 'gitee.com' && CN_LEG_RELEASE_PATH_PREFIX) {
+    return path.startsWith(CN_LEG_RELEASE_PATH_PREFIX.toLowerCase())
+  }
+  return false
+}
 
 if (!SITE_APK_CERT_SHA256) {
   throw new Error(`下载腿单源缺 siteApkCertSha256:${MOBILE_DOWNLOAD_LEG_CONFIG_PATH}`)

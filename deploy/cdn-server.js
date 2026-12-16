@@ -279,8 +279,8 @@ function serveStatic(req, res, root) {
     }
   }
 
-  fs.readFile(filePath, (err, data) => {
-    if (err) {
+  fs.stat(filePath, (err, st) => {
+    if (err || !st.isFile()) {
       const ext = path.extname(url)
       // 显式调试请求才给占位图(?placeholder=1);默认一律真 404
       if (wantsPlaceholder && IMAGE_EXT.has(ext.toLowerCase())) {
@@ -304,7 +304,8 @@ function serveStatic(req, res, root) {
       })
       return res.end(JSON.stringify({ missing: url, tip: '请上传对应图标到此路径' }))
     }
-    if (data.length === 0) {
+    const size = st.size
+    if (size === 0) {
       const ext = path.extname(url)
       if (wantsPlaceholder && IMAGE_EXT.has(ext.toLowerCase())) {
         const placeholder = getPlaceholder(url)
@@ -332,7 +333,7 @@ function serveStatic(req, res, root) {
     const isScript = ['.ps1', '.cmd', '.bat', '.sh', '.version'].includes(ext)
     const headers = {
       'Content-Type': mimeFor(ext),
-      'Content-Length': data.length,
+      'Content-Length': String(size),
       'Cache-Control': isScript
         ? 'no-cache, must-revalidate'
         : ext === '.html'
@@ -341,6 +342,7 @@ function serveStatic(req, res, root) {
             ? 'public,max-age=86400'
             : 'public,max-age=604800',
       'Access-Control-Allow-Origin': '*',
+      'Accept-Ranges': 'bytes',
     }
     // APK/iOS 包等下载类型:强制附件下载并保留原始文件名(.ipa 不在 MIME 表里 ⇒ 按
     // mimeFor 默认落 application/octet-stream,正是要的形态,不要再加一条 MIME)
@@ -348,8 +350,54 @@ function serveStatic(req, res, root) {
       headers['Content-Disposition'] =
         'attachment; filename="' + path.basename(filePath).replace(/"/g, '') + '"'
     }
-    res.writeHead(200, headers)
-    return res.end(data)
+    // 支持单段 Range + 流式读取:安装包 70MB+ 不能整包读进内存再发,否则首字节要等整包读完,
+    // 多路 Range 下载也会被降级成整包重下。返回 206 + Content-Range,越界返回 416。
+    let status = 200
+    let start = 0
+    let end = size - 1
+    const rangeHeader = req.headers.range
+    if (rangeHeader) {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(String(rangeHeader).trim())
+      if (m && (m[1] !== '' || m[2] !== '')) {
+        if (m[1] === '') {
+          const suffix = Number(m[2])
+          if (Number.isSafeInteger(suffix) && suffix > 0) {
+            start = Math.max(0, size - suffix)
+            end = size - 1
+            status = 206
+          }
+        } else {
+          const s = Number(m[1])
+          const e = m[2] === '' ? size - 1 : Number(m[2])
+          if (Number.isSafeInteger(s) && Number.isSafeInteger(e) && s <= e && s < size) {
+            start = s
+            end = Math.min(e, size - 1)
+            status = 206
+          }
+        }
+      }
+      if (status !== 206) {
+        res.writeHead(416, {
+          'Content-Range': `bytes */${size}`,
+          'Cache-Control': 'no-store',
+          'Access-Control-Allow-Origin': '*',
+        })
+        return res.end()
+      }
+      headers['Content-Range'] = `bytes ${start}-${end}/${size}`
+      headers['Content-Length'] = String(end - start + 1)
+    }
+    res.writeHead(status, headers)
+    if (req.method === 'HEAD') return res.end()
+    const stream = fs.createReadStream(filePath, { start, end })
+    stream.on('error', () => {
+      try {
+        res.destroy()
+      } catch (_) {
+        /* 连接已断则忽略 */
+      }
+    })
+    return stream.pipe(res)
   })
 }
 
