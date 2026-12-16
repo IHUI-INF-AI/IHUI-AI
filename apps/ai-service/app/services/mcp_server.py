@@ -2299,29 +2299,92 @@ def _search_codebase_keyword_sync(
                     continue
                 candidates.append((dirpath, fname, rel_posix))
 
+    # 2026-12-16:精确文件名直查 —— git 快速腿按 .gitignore 过滤,仓库根/工作区
+    # 里被忽略规则覆盖的用户文件(如 *.pdf、uploads 产物)会被漏掉;模型按文件名
+    # search 时明明文件在却得到 0 命中(041/044 实测)。query 形如工作区内的相对
+    # 路径且文件真实存在时,放行一条候选(仍过 .cursorignore 等 should_skip 守卫)。
+    # 2026-12-17:模型也常把文件名夹在自然语言里(query="contract.pdf 表格"),
+    # 整体带空格会绕过 name_mode ⇒ 额外抽取 query 中的文件样 token 逐个直查。
+    _direct_rels: list[str] = []
+    if name_mode:
+        _direct_rels.append(query.strip())
+    for _tok in re.findall(r"[A-Za-z0-9_\-./\\]+\.[A-Za-z0-9]{1,10}", query):
+        _direct_rels.append(_tok)
+    _seen_direct: set[str] = set()
+    _file_name_tokens: list[str] = [
+        _tok.lower().rstrip(".,;:!?")
+        for _tok in re.findall(r"[A-Za-z0-9_\-./\\]+\.[A-Za-z0-9]{1,10}", query)
+        if "/" not in _tok and "\\" not in _tok
+    ]
+    for _raw in _direct_rels:
+        raw_rel = _raw.strip().replace("\\", "/")
+        while raw_rel.startswith("./"):
+            raw_rel = raw_rel[2:]
+        raw_rel = raw_rel.rstrip(".,;:!?")
+        if (
+            not raw_rel
+            or raw_rel.startswith("/")
+            or ":" in raw_rel
+            or ".." in raw_rel.split("/")
+        ):
+            continue
+        direct_norm = os.path.normpath(raw_rel).replace("\\", "/")
+        if direct_norm in _seen_direct:
+            continue
+        _seen_direct.add(direct_norm)
+        direct_path = os.path.normpath(
+            os.path.join(str(root), *direct_norm.split("/"))
+        )
+        root_abs = os.path.abspath(str(root))
+        inside = os.path.abspath(direct_path).startswith(root_abs + os.sep)
+        if (
+            inside
+            and os.path.isfile(direct_path)
+            and (should_skip is None or not should_skip(direct_path))
+            and all(rel != direct_norm for _, _, rel in candidates)
+        ):
+            candidates.insert(
+                0,
+                (os.path.dirname(direct_path), direct_norm.rsplit("/", 1)[-1], direct_norm),
+            )
+
     # ③-b 逐候选读取 + 符号匹配(顺序与旧实现一致)。
     for dirpath, fname, rel_posix in candidates:
         if count >= max_results:
             break
         fpath = os.path.join(dirpath, fname)
-        if name_mode:
-            # 文件名腿排在读文件之前:命中即出结果,省一次整文件读。
-            rel_low = rel_posix.lower()
-            if (
-                rel_low == _q_norm
-                or rel_low.endswith("/" + _q_norm)
-                or fname.lower() == _q_base
-                or os.path.splitext(fname)[0].lower() == _q_base
-            ):
-                matches.append({
-                    "path": rel_posix,
-                    "file": fname,
-                    "line": 0,
-                    "symbol_type": "file",
-                    "code": "",
-                    "preview": "",
-                })
-                count += 1
+        # 文件名腿排在读文件之前:命中即出结果,省一次整文件读。
+        rel_low = rel_posix.lower()
+        _is_name_hit = False
+        if name_mode and (
+            rel_low == _q_norm
+            or rel_low.endswith("/" + _q_norm)
+            or fname.lower() == _q_base
+            or os.path.splitext(fname)[0].lower() == _q_base
+        ):
+            _is_name_hit = True
+        if not _is_name_hit and _file_name_tokens:
+            # 自然语言 query 里夹带的文件名 token(如 "contract.pdf 表格")
+            # 精确匹配候选文件名或路径尾段;只命中直查放行进来的真实文件。
+            fname_low = fname.lower()
+            _is_name_hit = any(
+                rel_low == tok
+                or rel_low.endswith("/" + tok)
+                or fname_low == tok
+                or os.path.splitext(fname)[0].lower() == tok.rsplit(".", 1)[0]
+                for tok in _file_name_tokens
+            )
+        if _is_name_hit:
+            matches.append({
+                "path": rel_posix,
+                "file": fname,
+                "line": 0,
+                "symbol_type": "file",
+                "code": "",
+                "preview": "",
+            })
+            count += 1
+            continue
         if known_hits is not None and rel_posix not in known_hits:
             # git 快速腿已判「内容不含 query」(同口径 -F -i)⇒ 免读
             continue
@@ -5979,6 +6042,9 @@ async def _tool_web_search(arguments: dict[str, Any]) -> dict[str, Any]:
         "truncated": bool(sub_result.get("truncated", False)),
         "message": sub_result.get("message", ""),
     }
+    for extra_key in ("backend", "fallbackFrom"):
+        if sub_result.get(extra_key):
+            payload[extra_key] = sub_result[extra_key]
     if not ok:
         payload["error"] = sub_result.get("error") or sub_result.get("message") or "搜索失败"
         payload["errorCode"] = sub_result.get("errorCode") or "SEARCH_FAILED"
@@ -6044,26 +6110,141 @@ def _normalize_web_queries(arguments: dict[str, Any]) -> tuple[list[str], dict[s
     return list(dict.fromkeys(collected)), None
 
 
+_SEARCH_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/120.0.0.0 Safari/537.36"
+)
+_SEARCH_HEADERS = {
+    "User-Agent": _SEARCH_UA,
+    "Accept-Language": "zh-CN,zh;q=0.9",
+    "Accept": "text/html,application/xhtml+xml",
+}
+_SO360_SEARCH_URL = "https://www.so.com/s"
+_BAIDU_SEARCH_URL = "https://www.baidu.com/s"
+_BING_SEARCH_URL = "https://www.bing.com/search"
+# 2026-12-16:本机直连 DuckDuckGo 实测 ConnectTimeout(境外站点无代理不可达),
+# 旧实现每次调用都要先耗 10s 超时再空手失败,模型只能反复重试直至触发死循环。
+# 连接层失败后短时跳过主后端,直接走国内可达的百度/必应兜底。
+_DDG_DOWN_TTL_SECONDS = 300.0
+_ddg_down_until: float = 0.0
+
+
+def _search_timeout() -> Any:
+    import httpx
+
+    return httpx.Timeout(10.0, connect=4.0)
+
+
 async def _search_ddg_lite_once(
     client: Any, query: str, max_results: int
 ) -> list[dict[str, str]]:
     """一次 DuckDuckGo Lite 检索(只出网 + 解析,不做结果合并)。"""
     url = f"https://lite.duckduckgo.com/lite/?q={quote_plus(query)}&kl=wt-wt"
-    headers = {
-        "User-Agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/120.0.0.0 Safari/537.36"
-        ),
-    }
-    resp = await client.get(url, headers=headers)
+    resp = await client.get(url, headers={"User-Agent": _SEARCH_UA})
     resp.raise_for_status()
     return _parse_ddg_lite_html(resp.text, max_results)
 
 
+async def _search_so360_once(
+    client: Any, query: str, max_results: int
+) -> list[dict[str, str]]:
+    resp = await client.get(
+        _SO360_SEARCH_URL, params={"q": query}, headers=_SEARCH_HEADERS
+    )
+    resp.raise_for_status()
+    return _parse_so360_search_html(resp.text, max_results)
+
+
+async def _search_baidu_once(
+    client: Any, query: str, max_results: int
+) -> list[dict[str, str]]:
+    resp = await client.get(
+        _BAIDU_SEARCH_URL, params={"wd": query}, headers=_SEARCH_HEADERS
+    )
+    resp.raise_for_status()
+    return _parse_baidu_search_html(resp.text, max_results)
+
+
+async def _search_bing_once(
+    client: Any, query: str, max_results: int
+) -> list[dict[str, str]]:
+    resp = await client.get(
+        _BING_SEARCH_URL,
+        params={
+            "q": query,
+            "count": str(max(1, min(max_results, 10))),
+            "setlang": "zh-Hans",
+        },
+        headers=_SEARCH_HEADERS,
+    )
+    resp.raise_for_status()
+    return _parse_bing_search_html(resp.text, max_results)
+
+
+async def _search_one_provider_chain(
+    client: Any, query: str, max_results: int
+) -> tuple[list[dict[str, str]], str, str]:
+    """单查询走「DuckDuckGo → 360 → 百度 → 必应」链路,返回 (结果, 后端名, 回退说明)。
+
+    只有连接层不可达(如境外站 ConnectTimeout)才降级;解析/业务异常原样抛出,
+    避免把真实故障伪装成成功。全部后端均失败时抛出带逐后端原因的异常。
+    """
+    global _ddg_down_until
+    from .error_detail import describe_exc
+
+    ddg_detail = ""
+    saw_success = False
+    success_backend = ""
+    fallback_from = ""
+
+    if time.monotonic() >= _ddg_down_until:
+        try:
+            results = await _search_ddg_lite_once(client, query, max_results)
+            _ddg_down_until = 0.0
+            if results:
+                return results, "duckduckgo", ""
+            saw_success = True
+            success_backend = "duckduckgo"
+            ddg_detail = "DuckDuckGo 未返回结果"
+        except Exception as e:  # noqa: BLE001 - 连接类异常按单一真相源判可达性
+            detail, suffix, _hint = describe_exc(e, offshore=True)
+            if suffix != "UNREACHABLE":
+                raise
+            _ddg_down_until = time.monotonic() + _DDG_DOWN_TTL_SECONDS
+            ddg_detail = detail
+    else:
+        ddg_detail = "DuckDuckGo 近期连接失败,已临时跳过"
+
+    errors: list[str] = []
+    for backend, fn in (
+        ("so360", _search_so360_once),
+        ("baidu", _search_baidu_once),
+        ("bing", _search_bing_once),
+    ):
+        try:
+            results = await fn(client, query, max_results)
+        except Exception as e:  # noqa: BLE001 - 继续尝试下一兜底后端
+            detail, _suffix, _hint = describe_exc(e, offshore=False)
+            errors.append(f"{backend}:{detail}")
+            continue
+        if results:
+            note = f"duckduckgo:{ddg_detail}" if ddg_detail else ""
+            return results, backend, note
+        saw_success = True
+        success_backend = success_backend or backend
+        errors.append(f"{backend}:无结果")
+
+    if saw_success:
+        return [], success_backend, f"duckduckgo:{ddg_detail}" if ddg_detail else ""
+    raise RuntimeError(
+        f"DuckDuckGo {ddg_detail}; " + "; ".join(errors or ["全部搜索后端不可用"])
+    )
+
+
 async def _search_queries_fanout(
     queries: list[str], max_results: int
-) -> list[list[dict[str, str]]]:
+) -> tuple[list[list[dict[str, str]]], list[str], str]:
     """并发执行多个查询;任一失败即取消同批其余查询,等全部收口后抛出首个失败。
 
     与 外部实现 `runSearchQueries` 的失败语义一致:多查询是一个原子调用,**不**把
@@ -6071,11 +6252,15 @@ async def _search_queries_fanout(
     """
     import httpx
 
-    tasks: list[asyncio.Task[list[dict[str, str]]]] = []
-    async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
+    tasks: list[asyncio.Task[tuple[list[dict[str, str]], str, str]]] = []
+    async with httpx.AsyncClient(
+        timeout=_search_timeout(), follow_redirects=True
+    ) as client:
         try:
             tasks = [
-                asyncio.create_task(_search_ddg_lite_once(client, query, max_results))
+                asyncio.create_task(
+                    _search_one_provider_chain(client, query, max_results)
+                )
                 for query in queries
             ]
             done, pending = await asyncio.wait(
@@ -6090,7 +6275,12 @@ async def _search_queries_fanout(
                     task.cancel()
                 await asyncio.gather(*pending, return_exceptions=True)
                 raise failure
-            return [task.result() for task in tasks]
+            outputs = [task.result() for task in tasks]
+            return (
+                [item[0] for item in outputs],
+                [item[1] for item in outputs],
+                next((item[2] for item in outputs if item[2]), ""),
+            )
         finally:
             for task in tasks:
                 if not task.done():
@@ -6184,17 +6374,24 @@ async def _tool_search_web(arguments: dict[str, Any]) -> dict[str, Any]:
                 "message": "[stub] httpx 未安装,无法执行真实搜索",
             }
 
+        backend = ""
+        fallback_from = ""
         if len(queries) == 1:
             async with httpx.AsyncClient(
-                timeout=10.0, follow_redirects=True
+                timeout=_search_timeout(), follow_redirects=True
             ) as client:
-                results = await _search_ddg_lite_once(
+                results, backend, fallback_from = await _search_one_provider_chain(
                     client, queries[0], max_results
                 )
             truncated = False
         else:
-            pages = await _search_queries_fanout(queries, max_results)
+            pages, backends, fallback_from = await _search_queries_fanout(
+                queries, max_results
+            )
             results, truncated = _merge_search_pages(pages, max_results)
+            backend = backends[0] if len(set(backends)) == 1 else ",".join(
+                dict.fromkeys(backends)
+            )
 
         if len(queries) == 1:
             message = f"找到 {len(results)} 条结果" if results else "未找到结果"
@@ -6204,7 +6401,7 @@ async def _tool_search_web(arguments: dict[str, Any]) -> dict[str, Any]:
                 if results
                 else f"{len(queries)} 个查询均未找到结果"
             )
-        return {
+        payload: dict[str, Any] = {
             "tool": "search_web",
             "ok": True,
             "query": queries[0],
@@ -6213,10 +6410,17 @@ async def _tool_search_web(arguments: dict[str, Any]) -> dict[str, Any]:
             "results": results,
             "total": len(results),
             "truncated": truncated,
+            "backend": backend,
             "message": message,
         }
+        if fallback_from:
+            payload["fallbackFrom"] = fallback_from
+        return payload
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - 搜索失败收敛为结构化结果
+        from .error_detail import describe_exc
+
+        detail, suffix, _hint = describe_exc(e, offshore=True)
         return {
             "tool": "search_web",
             "ok": False,
@@ -6226,8 +6430,9 @@ async def _tool_search_web(arguments: dict[str, Any]) -> dict[str, Any]:
             "results": [],
             "total": 0,
             "truncated": False,
-            "message": f"搜索失败: {e}",
-            "error": str(e),
+            "message": f"搜索失败: {detail}",
+            "error": detail,
+            "errorCode": f"SEARCH_{suffix}",
         }
 
 
@@ -6280,6 +6485,116 @@ def _parse_ddg_lite_html(html: str, max_results: int) -> list[dict[str, str]]:
                 }
             )
 
+    return results
+
+
+def _parse_so360_search_html(html_text: str, max_results: int) -> list[dict[str, str]]:
+    """解析 360 搜索网页结果(国内可达,无 API key;第一兜底后端)。"""
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(html_text or "", "html.parser")
+    results: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for block in soup.select("li.res-list"):
+        h3 = block.find("h3")
+        link = h3.find("a") if h3 is not None else None
+        if link is None:
+            continue
+        href = str(link.get("href") or "").strip()
+        title = " ".join(link.get_text(" ", strip=True).split())
+        if not href or not title or (title, href) in seen:
+            continue
+        seen.add((title, href))
+        full_text = " ".join(block.get_text(" ", strip=True).split())
+        snippet = full_text.replace(title, "", 1).strip() if title in full_text else full_text
+        results.append(
+            {
+                "title": title[:200],
+                "url": href,
+                "snippet": snippet[:300],
+            }
+        )
+        if len(results) >= max_results:
+            break
+    return results
+
+
+def _parse_baidu_search_html(html_text: str, max_results: int) -> list[dict[str, str]]:
+    """解析百度网页搜索结果(国内可达,无 API key;DuckDuckGo 不可达时兜底)。
+
+    2026-12-16 实测:本机直连 lite.duckduckgo.com ConnectTimeout,百度同机 200
+    且天气/新闻/资料类查询摘要齐全。按 DOM 取 h3 标题、链接与结果块正文。
+    """
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(html_text or "", "html.parser")
+    results: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for block in soup.select("div.c-container, div.result"):
+        h3 = block.find("h3")
+        if h3 is None:
+            continue
+        link = h3.find("a")
+        if link is None:
+            continue
+        href = str(link.get("href") or "").strip()
+        if not href or href.startswith("javascript:"):
+            continue
+        if href.startswith("//"):
+            href = "https:" + href
+        elif href.startswith("/"):
+            href = "https://www.baidu.com" + href
+        title = " ".join(link.get_text(" ", strip=True).split())
+        if not title:
+            continue
+        key = (title, href)
+        if key in seen:
+            continue
+        seen.add(key)
+        full_text = " ".join(block.get_text(" ", strip=True).split())
+        snippet = full_text.replace(title, "", 1).strip() if title in full_text else full_text
+        results.append(
+            {
+                "title": title[:200],
+                "url": href,
+                "snippet": snippet[:300],
+            }
+        )
+        if len(results) >= max_results:
+            break
+    return results
+
+
+def _parse_bing_search_html(html_text: str, max_results: int) -> list[dict[str, str]]:
+    """解析必应网页搜索结果(第二兜底后端,同样零 key)。"""
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(html_text or "", "html.parser")
+    results: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for block in soup.select("li.b_algo"):
+        h2 = block.find("h2")
+        link = h2.find("a") if h2 is not None else None
+        if link is None:
+            continue
+        href = str(link.get("href") or "").strip()
+        title = " ".join(link.get_text(" ", strip=True).split())
+        if not href or not title or (title, href) in seen:
+            continue
+        seen.add((title, href))
+        node = block.select_one("p.b_lineclamp2, p.b_lineclamp3, .b_caption p, p")
+        snippet = (
+            " ".join(node.get_text(" ", strip=True).split()) if node is not None else ""
+        )
+        results.append(
+            {
+                "title": title[:200],
+                "url": href,
+                "snippet": snippet[:300],
+            }
+        )
+        if len(results) >= max_results:
+            break
     return results
 
 
@@ -15599,7 +15914,11 @@ async def _tool_ask_user_question(arguments: dict[str, Any]) -> dict[str, Any]:
 # `terminal_open/send/signal/close`"——不是模型选错，是同一件事有两个入口。
 _MODEL_HIDDEN_TOOL_ALIASES: Final[frozenset[str]] = frozenset(
     {
-        "web_search",
+        # 2026-12-16 纠偏:两个工具描述都写明 web_search 是规范名、search_web 是兼容旧名,
+        # 且 agents.py `_DEPRECATED_TOOL_ALIASES` 会把 search_web 过滤掉。旧隐藏表把
+        # web_search 藏了、留下 search_web,结果广告面与过滤器各删一个,模型侧两枚
+        # 都不存在,外部查证类用例只能乱翻本地文件。隐藏旧名,广告规范名。
+        "search_web",
         "terminal_open",
         "terminal_send",
         "terminal_read",
@@ -16333,7 +16652,7 @@ _TOOLS: list[MCPTool] = [
     MCPTool(
         name="web_search",
         description=(
-            "联网网页搜索(DuckDuckGo Lite,无 API key):给 query 单查或 queries 并发查,"
+            "联网网页搜索(无 API key,多后端自动兜底:DuckDuckGo → 360 → 百度 → 必应):给 query 单查或 queries 并发查,"
             "结果按 URL 去重合并。何时用:需要最新公开信息、竞品/政策/新闻;"
             "不要用:已知具体网址(用 fetch_url)、查本机文件(用 file_search)。"
             "返回每条结果的标题/URL/摘要,摘要只作线索,关键事实再 fetch_url 核对原文。"
@@ -16369,7 +16688,7 @@ _TOOLS: list[MCPTool] = [
     MCPTool(
         name="search_web",
         description=(
-            "DuckDuckGo Lite 搜索(兼容旧名):能力与 web_search 同源,支持 query 单查或 "
+            "网页搜索(兼容旧名,多后端自动兜底):能力与 web_search 同源,支持 query 单查或 "
             "queries 多查并发合并。新代码优先用 web_search;本工具保留给旧调用方。"
             "不要用:已知网址(fetch_url)、本机文件(file_search)。"
         ),
@@ -22129,6 +22448,12 @@ sampling_handler = SamplingHandler()
 # "统一管理其他智能体"在对话面实际只剩"能建交付物"。
 # 接法沿用外部工具注入的增量模式(_TOOLS.append + _TOOL_HANDLERS + deferred schema),
 # 放在模块末尾,避免与 master_tools 内部对 mcp_server 的延迟反向导入成环。
+# 只进处理器表、不给 LLM 看见的内部回调名(唯一真相源:测试按它核双射)。
+_INTERNAL_TOOL_HANDLER_NAMES: Final[frozenset[str]] = frozenset(
+    {"master_scheduled_dispatch"}
+)
+
+
 def _install_master_tools() -> None:
     """把总管四件套幂等接进工具注册表(重复调用安全,已存在则跳过)。"""
     from .master_tools.memory import (
@@ -22467,7 +22792,8 @@ def _install_master_tools() -> None:
     # 隐藏 handler（2026-12-11）：调度器到点回调专用，**不进 _TOOLS** ——
     # list_tools 从 _TOOLS 出口，所以 LLM 和用户都看不到它；scheduler_service 的
     # mcp_tool 回调走 `_TOOL_HANDLERS.get(tool_name)`，挂在这里就够。
-    _TOOL_HANDLERS.setdefault("master_scheduled_dispatch", _tool_master_scheduled_dispatch)
+    for _internal_name in _INTERNAL_TOOL_HANDLER_NAMES:
+        _TOOL_HANDLERS.setdefault(_internal_name, _tool_master_scheduled_dispatch)
 
 
 _install_master_tools()

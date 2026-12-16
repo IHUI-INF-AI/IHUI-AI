@@ -85,10 +85,48 @@ def test_empty_query_returns_nothing(tmp_path) -> None:
     assert count == 0
 
 
+def test_direct_name_hit_bypasses_gitignored_file(monkeypatch, tmp_path) -> None:
+    """git 快速腿按 .gitignore 漏掉用户文件时,精确文件名直查仍要命中。"""
+    from app.services import mcp_server
+
+    _write(tmp_path, "contract.pdf", "not really pdf")
+    monkeypatch.setattr(mcp_server, "_git_list_candidate_files", lambda _root: [])
+    monkeypatch.setattr(mcp_server, "_git_grep_hit_files", lambda _root, _q: set())
+    matches, count = _search(tmp_path, "contract.pdf")
+    assert count == 1
+    assert matches[0]["path"] == "contract.pdf"
+    assert matches[0]["symbol_type"] == "file"
+
+
+def test_direct_name_hit_rejects_path_traversal(tmp_path) -> None:
+    outside = tmp_path.parent / "outside-secret.pdf"
+    outside.write_text("secret", encoding="utf-8")
+    root = tmp_path / "root"
+    root.mkdir()
+    matches, count = _search(root, "../outside-secret.pdf")
+    assert matches == []
+    assert count == 0
+
+
 def test_query_with_space_skips_filename_leg(tmp_path) -> None:
     """带空格的是自然语言短语,不是文件名。"""
     _seed(tmp_path)
     matches, count = _search(tmp_path, "test all")
     assert count == 0
     assert matches == []
+
+
+def test_natural_language_query_with_filename_token_hits_ignored_file(
+    monkeypatch, tmp_path
+) -> None:
+    """044 实测:query="contract.pdf 表格" 带空格,但文件名 token 必须仍命中被忽略文件。"""
+    from app.services import mcp_server
+
+    _write(tmp_path, "contract.pdf", "not really pdf")
+    monkeypatch.setattr(mcp_server, "_git_list_candidate_files", lambda _root: [])
+    monkeypatch.setattr(mcp_server, "_git_grep_hit_files", lambda _root, _q: set())
+    matches, count = _search(tmp_path, "contract.pdf 里的表格")
+    assert count == 1
+    assert matches[0]["path"] == "contract.pdf"
+    assert matches[0]["symbol_type"] == "file"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

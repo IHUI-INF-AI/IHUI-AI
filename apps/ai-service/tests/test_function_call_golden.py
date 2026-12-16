@@ -48,12 +48,17 @@ def test_golden_rows_unique_and_nonempty():
 
 
 def test_golden_tool_names_exist_in_registry():
+    # run_tool_plan 等元工具由主循环动态注入,不在 _TOOLS 注册表里;
+    # 合法名字的唯一真相源 = 注册表 ∪ agents.py 的 _META_TOOL_NAMES。
+    from app.routers.agents import _META_TOOL_NAMES
+
+    known = _TOOL_NAMES | set(_META_TOOL_NAMES)
     rows = _load()
     unknown = []
     for r in rows:
         for key in ("must_include", "must_include_any", "forbidden"):
             for name in r.get(key) or []:
-                if name not in _TOOL_NAMES:
+                if name not in known:
                     unknown.append(f"{r['id']}.{key}:{name}")
     assert unknown == [], f"引用了不存在的工具: {unknown}"
 

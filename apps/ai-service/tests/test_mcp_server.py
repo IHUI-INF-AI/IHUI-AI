@@ -30,6 +30,7 @@ _REPO = _os.path.dirname(
 )
 
 from app.services.mcp_server import (
+    _INTERNAL_TOOL_HANDLER_NAMES,
     _MODEL_HIDDEN_TOOL_ALIASES,
     _PROMPTS,
     _RESOURCES,
@@ -105,8 +106,10 @@ def test_mcp_prompt_dataclass_fields():
 # =============================================================================
 
 def test_tools_count_matches_registry():
-    """_TOOLS 与 _TOOL_HANDLERS 数量一致(不锁定具体数字,避免新增工具后 fail)。"""
-    assert len(_TOOLS) == len(_TOOL_HANDLERS)
+    """_TOOLS 与 _TOOL_HANDLERS 双射(仅允许登记过的内部回调多出处理器)。"""
+    tool_names = {t.name for t in _TOOLS}
+    assert set(_TOOL_HANDLERS) == tool_names | set(_INTERNAL_TOOL_HANDLER_NAMES)
+    assert len(tool_names) == len(_TOOLS)  # 工具名不得重复
     assert len(_TOOLS) >= 11  # 至少保留原始 11 个工具
 
 
@@ -1251,7 +1254,12 @@ def test_server_list_tools_matches_registry():
     tools = mcp_server.list_tools()
     assert len(tools) == _expected_advertised_count()
     assert all(isinstance(t, MCPTool) for t in tools)
-    # 查找表面(B05 后仍需全量):旧名 web_search 必须拿得到,否则老客户端请求整条工具循环静默跳过。
+    # 2026-12-16 实测:广告面必须留规范名 web_search、藏兼容旧名 search_web;
+    # 两边反着配时 agents 过滤器又把 search_web 删掉 ⇒ 模型侧一枚联网搜索工具都没有。
+    advertised = {t.name for t in tools}
+    assert "web_search" in advertised
+    assert "search_web" not in advertised
+    # 查找表面(B05 后仍需全量):旧名 search_web 必须拿得到,否则老客户端请求整条工具循环静默跳过。
     assert {t.name for t in mcp_server.list_tools(include_hidden_aliases=True)} == {
         t.name for t in _TOOLS
     }

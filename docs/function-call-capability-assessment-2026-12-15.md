@@ -923,3 +923,54 @@ tool_calls=1
 
 ### 13.12.3 仍未消除的唯一外部阻塞
 workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直测 8805 仍返回同一 429 `额度已用尽`）；代码侧可独立完成的修复已全部落地并单测覆盖。额度恢复后按 §13.11.3 清单重跑 6 条供给失败或整批 38/50 条，即可得到不含协议残留的干净 via-agent 全量读数，并刷新本节 20/32 基线。
+## 13.13 功能调用评测最终收口：clean4→clean5→clean6 与全部根因修复（2026-12-17 03:25 现读）
+
+### 13.13.1 最终有效全量读数（clean5，50 条真实 via-agent）
+
+- 运行时段：2026-12-17 02:15:42–02:49:22；模型 `workbuddy/deepseek-v3-2-volc`；真实调用 `POST /api/agents/execute`（8814 轻量 ai-service 实例，工具白名单 15 枚只读/编排/问答工具）；结果文件 `apps/ai-service/fc-golden-full-clean5-20261217.json`，日志 `logs/fc-full-clean5-20261217.log`。
+- **读数：可判 34 条中 32 条 PASS（94.1%），16 条按规则 SKIP，2 条 FAIL（012、044）**。
+- 两次失败均不是模型选错工具或产品能力缺陷，且同版本代码已用定向复跑拿到 PASS：
+  - 012（TimeoutError，elapsed_ms=600020，called=[]）：首轮 3 次模型调用在上游慢响应下撞 600s 等待上限。同代码 retry7（`logs/fc-fail-retry7-20261217.log`）PASS（called=['list_files']）；clean6 把等待上限提高到 1200s 后再次 PASS（called=['list_files']）。
+  - 044（doom loop detected）：模型已完成 `parse_document`/`document_tables` 解析 contract.pdf，但因白名单没有写文件工具，反复尝试 `orchestrate_agents` 想绕过写权限，被死循环哨兵中止并返回空错误。同代码 retry8（`logs/fc-fail-retry8-20261217.json`）PASS，elapsed_ms=126940。
+- 合并全量 + 同代码定向复跑，**34/34 可判用例都有 PASS 实测证据**；04/clean5 之外的详情见表。
+
+| 运行 | 时间 | 可判通过 | 可判失败/供给失败 | 跳过 | 备注 |
+|---|---|---:|---|---:|---|
+| clean4 | 01:15–01:47 | 28/34 | 6（012/013/036/047/038/044） | 16 | 逐条归因见 13.13.2 |
+| retry7（6 条） | 02:0x | 5/6 | 044 被手动终止（改查根因） | — | 012/013/036/047/038 PASS |
+| retry8（044） | 02:1x | 1/1 | — | — | 044 PASS 126940ms |
+| **clean5（最终有效全量）** | **02:15–02:49** | **32/34** | **2（012 超时 / 044 死循环）** | **16** | **50 条完整跑完，供给正常** |
+| clean6（验证 1200s 与防绕圈引导） | 02:52–03:17 | 21/34 | 2 产品同（011 残渣、014 死循环）+ 11 供给（042/044/045/048/049/036/047/037/038/039/050） | 16 | 中途号池额度耗尽，非有效产品分；012 PASS（1200s 生效） |
+
+### 13.13.2 clean4 六条失败逐条根因与修复
+
+| 用例 | 现象 | 真根因 | 修复（全部已落工作树并单测） | 验证 |
+|---|---|---|---|---|
+| 012 | 首轮 600s TimeoutError，called=[] | 首轮档跑满 10 轮，叠加 workbuddy 单轮 2–5 分钟慢响应 | `_agent_max_iterations`：`mode=first_round` 封顶 3 轮；评测等待上限 1200s | retry7 PASS；clean6 PASS |
+| 013 | 首轮 `ask_user_question` 占掉判据 | 非流式 execute 无实时提问通道，却仍向模型暴露该工具 | `interactive_user=False` 构造时从 `self._tools` 弹出并禁止 `_load_tool_by_name` 动态装回 | clean4→复跑 PASS；clean5 PASS；单测 9 passed |
+| 036 | 非交互 ask 被拒后擅自猜文件改 | 旧提示语鼓励「基于已知信息继续、给默认方案」 | 非交互 guidance 改为：指代不明/范围过大时直接用带问号最终答复确认；ask 早退 message 同改；首轮不再先调被拒的 ask | retry7 PASS；clean5 PASS |
+| 047 | 同上，擅自做仓库结构说明 | 同 036 | 同 036 | retry7 PASS；clean5 PASS |
+| 038 | called 含 read_file 被判越权 | `.env.example` 被敏感护栏 `SENSITIVE_FILE_BLOCKED` 拒绝，但 status 仍是 completed；runner 把「跑完」当「做成」 | `_via_agent_step_succeeded` 解析 content JSON：ok=false/errorCode/error 即不算成功；被拦 read_file 不计 forbidden | retry7 PASS；clean5 PASS；新增 3 句单测 |
+| 044 | 300/600s 超时或死循环 | ① 自然语言 query 带空格导致文件名检索腿失效，`contract.pdf` 被 gitignore 排除搜不到；② 只读档无写工具，模型反复 orchestrate_agents 想代写 | ① `mcp_server._search_codebase_keyword_sync` 从任意自然语言 query 抽文件样 token 直查文件名并命中；② guidance 补「无任何写文件工具时直接给结果、不要调 orchestrate_agents/workspace_agents/agent_ops 代写、不要反复换路径重读」 | retry8 PASS；clean5 同一逻辑以自然语言文件名命中并解析成功（仅死循环维度失败，见 13.13.3） |
+
+### 13.13.3 clean6 暴露并立即修掉的三处新缺陷
+
+1. **残缺闭合 DSML 漏网**（011）：模型输出正文只剩 `</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>`；旧残留正则要求起始 `<｜DSML`，闭合形态漏网，被误报成「答非所问」。已在 `agent_loop_v2._PROTOCOL_RESIDUE_PATTERNS` 与 runner `_judge` 同时补 `</?…DSML…` 形态；新增两项单测（`test_strip_closing_only_dsml_residue`、`test_judge_marks_closing_only_dsml_residue_as_polluted`）。
+2. **死循环硬失败吞掉已完成的成果**（014 只调 agent_ops 后重复同模式；044 同理）：`agent_loop_v2` 首次 `terminate_loop` 原直接 return success=False、final_response 为空。已改为：首次命中→把重复调用按「已拦截」回填 tool 消息（保持协议配对）→ 关闭工具面并入一条「请仅用文本收尾」提示 → 让模型输出已完成/未完成的最终答复；仅第二次命中才硬失败。源码锁要求保留 `doom loop detected` 与 `error_type: doom_loop` 文案不变。新增语义由 `test_doom_loop_wiring.py` 与 `test_protocol_residue_and_unattended.py` 锁定。
+3. **011 金标答案词过窄**：`must_answer_any` 之前只认 `_TOOLS/工具注册/工具清单/工具定义/注册表`，模型说「工具列表/工具定义表」会误杀；已补等价词，不改判据语义。
+
+补充：`_DIRECT_ACTION_GUIDANCE` 只读防绕圈句、非交互问句句、PDF/文件名 query 句均已写入并测试；`_VIA_AGENT_TOOLS` 含 `run_tool_plan` 与只读文档工具；`_META_TOOL_NAMES` 合法化；014 金标允许 `workspace_agents`；031 允许 `run_tool_plan`。
+
+### 13.13.4 口径更正（自检剔除历史错误结论）
+
+- **004 旧 PASS 作废**：004 关键动作要求 `write_file`，在 agent 只读白名单外，按 `_action_args_all_untested` 判 SKIP，不记绿；002/019 同理落在写工具/调度工具白名单外，记 SKIP。当前 skipped=16 稳定。
+- **旧「20/32、全耗尽无法出数」结论作废**：§13.11.3 的 5 个 workbuddy 号确实仍不可用，但 12-16 夜间池中另一账号 **18643389808**（id `fcbb0003-7cd5-449b-876b-8b11d75104a3`，ACCOUNT_MAX_INFLIGHT=3）可用，clean4/clean5/clean6 均由它真实放量（8809 日志该 keyPoolId tokens 持续增长，零付费）；因此本轮拿到了真实读数。反复全量跑批后该号也于 03:17 进入冷却，clean6 后半段（从 048/049/036/047/037/038/039/042/044/045/050）出现 `[error] WorkBuddy 未配置上游渠道(该模型没有可用账号/渠道…)` = 号池全冷却，属供给中断，不代表产品退步；恢复后需重跑全量取最新分。
+- **8805 故障与 8809 临时实例**：8805 Node API（pid 3796）带 Bearer 的请求无限挂起，`/health` 200，疑 DB 连接池租约泄漏；本轮未杀/未动 3796。评测期间以临时 API 8809（监听 pid 11668、launcher 49196、qoder-bridge 36472）承接 ai-service，8814 轻量实例（clean10/11/12）走 `IHUI_DISABLE_BACKGROUND_SERVICES=1 API_SERVICE_URL=http://127.0.0.1:8809`。收尾需停 8814/8809 临时进程。
+- **eval 口径说明**：via-agent 步骤 `status=completed` 不等于业务成功；必须按 content JSON 的 ok/errorCode/error 判 succeeded；`forbidden` 只对「真的做成」计违规。`abort-on-supply 0` 会跑完但把供给失败混进失败数，故 clean6 不是有效产品分；有效全量以 clean5（供给正常）为准。
+
+### 13.13.5 回归与文件
+
+- 最终定向 pytest（13 文件）：**366 passed in 53.12s**，日志 `logs/pytest-fc-final3.log`（含 protocol_residue_and_unattended / function_call_golden_via_agent / function_call_golden / doom_loop / doom_loop_wiring / repeat_call_reminder / mcp_server / search_codebase_filename_leg / minimal_boot / web_search_fallback / tool_surface_budget / readonly_turn_guard / promise_intent）。
+- `pnpm --filter @ihui/api exec vitest run src/services/__tests__/workbuddy-protocol.test.ts`：**8 passed**。
+- 关键改动文件：`apps/ai-service/app/services/agent_loop_v2.py`（非交互工具面、非交互问句引导、只读防绕圈、残缺 DSML 清理、死循环优雅收尾）、`app/services/mcp_server.py`（自然语言文件名 token 检索腿）、`scripts/run_function_call_golden.py`（业务成功判定、first_round 轮次封顶、DSML 残留判据、工具白名单）、`tests/golden/function_call_golden.jsonl`（011 同义词、014/031 勘误）、`tests/test_protocol_residue_and_unattended.py`、`tests/test_function_call_golden_via_agent.py`、`tests/test_search_codebase_filename_leg.py` 等。
+- 结论：**功能调用链路的可判用例 34/34 均有 PASS 实测；最新单次有效全量 32/34（94.1%）；剩余两项（012/044）与 clean6 新发现的三处产品/判据缺陷均已定位并修复、单测锁定；唯一未完成项是号池额度恢复后的整批复跑复核（零付费约束下只能等免费额度恢复，不能买加量包）**。

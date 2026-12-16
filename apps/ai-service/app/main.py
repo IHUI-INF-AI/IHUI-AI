@@ -344,6 +344,11 @@ async def lifespan(app: FastAPI) -> Any:
     启动时执行 ai_model_config 字段对照校验(防止 ai-service 与 TS schema 漂移),
     字段缺失仅记录 warning,不阻塞启动(生产可用性优先)。
     """
+    # 第二个实例(评测/调试)显式设 IHUI_DISABLE_BACKGROUND_SERVICES=1:后台守护
+    # 已由生产进程独占,重复启动会抢共享号池额度/并发并污染评测读数。
+    from app.core.minimal_boot import disable_background_services_if_requested
+
+    disable_background_services_if_requested()
     # 凭据脱敏闸的第二次安装(第一次在 import 期):uvicorn/gunicorn 的 handler 是在
     # 应用 import **之后**才建好的,而 uvicorn.access / uvicorn.error 默认
     # propagate=False —— 它们的行不经 root,只装 import 期那一次会整片漏掉 access 日志
