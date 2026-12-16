@@ -338,8 +338,8 @@ module.exports = ({ config }) => {
       // AppTheme 的中性强调色(不钉 ⇒ colorControlActivated 回落系统强调色,HyperOS 实测橙)。
       // 必须走 plugin —— android/ 整目录在 .gitignore 内,直改 xml 不进仓、下次 prebuild 即被洗掉
       './plugins/withNativeInputChrome.cjs',
-      // 溯源水印(2026-12-16):prebuild 会重写 values/colors.xml 与 styles.xml 并洗掉水印,
-      // 本插件排在上游改写插件之后,统一从 scripts/watermark.mjs 单一真相源补回。
+      // 溯源水印(2026-12-16):prebuild 的 colors/styles mods 会重写 values/colors.xml 与
+      // styles.xml 并洗掉水印,本插件用 finalized mod 在全部 mod 落盘后从 scripts/watermark.mjs 单一真相源补回。
       './plugins/withProvenanceWatermark.cjs',
       // media3 钉版:react-native-video 6.19.2 期望 1.8.0,依赖图会解到 1.9.0 ⇒ 进播放器
       // NoSuchMethodError 闪退(2026-10-20 真机实测;当时全仓无入口到播放器,崩溃从未暴露)
