@@ -78,9 +78,15 @@ export interface WorkPanelProps {
   /** 顶部自定义槽(如停靠档 tab 条);传了就渲染在工具栏上方 */
   topSlot?: React.ReactNode
   /** 地址栏值 */
-  addressValue: string
-  onAddressChange: (v: string) => void
-  onAddressSubmit: () => void
+  addressValue?: string
+  onAddressChange?: (v: string) => void
+  onAddressSubmit?: () => void
+  /**
+   * 自定义地址栏槽(2026-12-17 对标 Chrome):传入后替代内置地址栏表单。
+   * 立因:web 端原先把 addressInput 塞进整个工作面板的 store 订阅里,每敲一个字
+   * 都触发整块 2000 行工作面板重渲染;改由独立小组件订阅输入态,只重渲染地址栏本身。
+   */
+  addressSlot?: React.ReactNode
   /** 工具栏动作 */
   onBack: () => void
   onForward: () => void
@@ -205,6 +211,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
       addressValue,
       onAddressChange,
       onAddressSubmit,
+      addressSlot,
       onBack,
       onForward,
       onReload,
@@ -336,30 +343,32 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
             {isLoading ? <X className="h-4 w-4" /> : <RotateCw className="h-4 w-4" />}
           </ToolbarButton>
 
-          {/* 地址栏 */}
-          <form
-            className="flex flex-1 items-center"
-            onSubmit={(e) => {
-              e.preventDefault()
-              onAddressSubmit()
-            }}
-          >
-            <div className="flex w-full items-center gap-1.5 rounded-md border border-stroke-default bg-background px-2 py-1">
-              {isSecure === false ? null : isSecure ? (
-                <Lock className="h-3 w-3 shrink-0 text-emerald-500" />
-              ) : null}
-              <Input
-                type="text"
-                value={addressValue}
-                onChange={(e) => onAddressChange(e.target.value)}
-                placeholder={labels.addressPlaceholder}
-                className="h-5 border-0 bg-transparent px-0 text-xs shadow-none outline-none"
-              />
-              {isLoading && (
-                <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />
-              )}
-            </div>
-          </form>
+          {/* 地址栏(可被 addressSlot 替换;默认走内置受控表单) */}
+          {addressSlot ?? (
+            <form
+              className="flex flex-1 items-center"
+              onSubmit={(e) => {
+                e.preventDefault()
+                onAddressSubmit?.()
+              }}
+            >
+              <div className="flex w-full items-center gap-1.5 rounded-md border border-stroke-default bg-background px-2 py-1">
+                {isSecure === false ? null : isSecure ? (
+                  <Lock className="h-3 w-3 shrink-0 text-emerald-500" />
+                ) : null}
+                <Input
+                  type="text"
+                  value={addressValue ?? ''}
+                  onChange={(e) => onAddressChange?.(e.target.value)}
+                  placeholder={labels.addressPlaceholder}
+                  className="h-5 border-0 bg-transparent px-0 text-xs shadow-none outline-none"
+                />
+                {isLoading && (
+                  <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />
+                )}
+              </div>
+            </form>
+          )}
 
           {onToggleFavorite && (
             <ToolbarButton

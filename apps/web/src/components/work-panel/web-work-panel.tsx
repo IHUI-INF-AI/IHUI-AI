@@ -6,10 +6,12 @@
 
 import * as React from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { WorkPanel, WebViewFrame, TapTarget, Button } from '@ihui/ui-react'
+import { WorkPanel, WebViewFrame, TapTarget, Button, Input } from '@ihui/ui-react'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import {
+  Lock,
+  Loader2,
   Maximize2,
   Minimize2,
   PictureInPicture2,
@@ -141,6 +143,79 @@ const PERMISSION_LABELS: Record<string, string> = {
   other: '其他权限',
 }
 
+/**
+ * 2026-12-17 对标 Chrome（输入不再拖累整块工作面板）：
+ * 原来 addressInput 挂在 WebWorkPanel 的大 selector 里，地址栏每敲一个字都会让
+ * 整块工作面板(标签条/收藏夹/子视图)重渲染一轮；现在输入态只由这个小表单订阅，
+ * 敲键只重渲染地址栏自己，提交时再从 store 现取最新值。
+ */
+const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
+  isReadOnlyPip,
+  isDockedMode,
+  isSecure,
+  isLoading,
+  placeholder,
+  runDockAction,
+}: {
+  isReadOnlyPip: boolean
+  isDockedMode: boolean
+  isSecure: boolean
+  isLoading: boolean
+  placeholder: string
+  runDockAction: (action: () => Promise<string | null>) => Promise<void>
+}) {
+  const addressInput = useWorkPanelStore((s) => s.addressInput)
+  const onChange = React.useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    useWorkPanelStore.getState().setAddressInput(e.target.value)
+  }, [])
+  const handleSubmit = React.useCallback(() => {
+    // 停靠/画中画监看都是"跟随已有 Browser Hub 会话",地址栏不是导航入口。
+    if (isReadOnlyPip) return
+    const store = useWorkPanelStore.getState()
+    if (!isDockedMode) {
+      store.navigate(store.addressInput, 'user')
+      return
+    }
+    const raw = store.addressInput.trim()
+    if (!raw) return
+    // 与 iframe/外部浏览器共用同一套判定：有域名补 https，没域名按搜索词处理。
+    const normalized = normalizeUrl(raw)
+    if (!normalized) return
+    let target = normalized
+    if (target.startsWith('/')) {
+      try {
+        target = new URL(target, window.location.origin).toString()
+      } catch {
+        return
+      }
+    }
+    void runDockAction(() => dockedBrowserNavigate(target))
+  }, [isDockedMode, isReadOnlyPip, runDockAction])
+  return (
+    <form
+      className="flex flex-1 items-center"
+      onSubmit={(e) => {
+        e.preventDefault()
+        handleSubmit()
+      }}
+    >
+      <div className="flex w-full items-center gap-1.5 rounded-md border border-stroke-default bg-background px-2 py-1">
+        {isSecure === false ? null : isSecure ? (
+          <Lock className="h-3 w-3 shrink-0 text-emerald-500" />
+        ) : null}
+        <Input
+          type="text"
+          value={addressInput}
+          onChange={onChange}
+          placeholder={placeholder}
+          className="h-5 border-0 bg-transparent px-0 text-xs shadow-none outline-none"
+        />
+        {isLoading && <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />}
+      </div>
+    </form>
+  )
+})
+
 export function WebWorkPanel() {
   const mounted = useMounted()
   const tw = useTranslations('workPanel')
@@ -186,7 +261,6 @@ export function WebWorkPanel() {
   // 大部分字段引用稳定(尤其 actions),可显著降低无关重渲染。
   const {
     open,
-    addressInput,
     tabs,
     activeTabId,
     favorites,
@@ -204,7 +278,6 @@ export function WebWorkPanel() {
     addFavorite,
     removeFavorite,
     clearHistory,
-    setAddressInput,
     onLoaded,
     onFailed,
     onCdpNavigation,
@@ -212,7 +285,6 @@ export function WebWorkPanel() {
   } = useWorkPanelStore(
     useShallow((s) => ({
       open: s.open,
-      addressInput: s.addressInput,
       tabs: s.tabs,
       activeTabId: s.activeTabId,
       favorites: s.favorites,
@@ -230,13 +302,14 @@ export function WebWorkPanel() {
       addFavorite: s.addFavorite,
       removeFavorite: s.removeFavorite,
       clearHistory: s.clearHistory,
-      setAddressInput: s.setAddressInput,
       onLoaded: s.onLoaded,
       onFailed: s.onFailed,
       onCdpNavigation: s.onCdpNavigation,
       onEmbedNavigation: s.onEmbedNavigation,
     })),
   )
+  // 2026-12-17 对标 Chrome：addressInput/setAddressInput 已从大 selector 摘出，
+  // 输入态由 WorkPanelAddressField 独立订阅，敲字不再重渲染整块工作面板。
 
   /**
    * 桌面 AI 画中画「一键接管」的主窗落点 —— 2026-11-25。
@@ -355,31 +428,6 @@ export function WebWorkPanel() {
     if (err) console.warn('[work-panel] docked action failed:', err)
   }, [])
 
-  const handleAddressSubmit = React.useCallback(() => {
-    // 停靠/画中画监看都是"跟随已有 Browser Hub 会话",地址栏不是导航入口。
-    if (isReadOnlyPip) return
-    if (!isDockedMode) {
-      navigate(addressInput, 'user')
-      return
-    }
-    const raw = addressInput.trim()
-    if (!raw) return
-    // 与 iframe/外部浏览器共用同一套判定：有域名补 https，没域名按搜索词处理。
-    // 2026-12-11 修：停靠档原先无条件补 https://，用户输入「吉林税务 登录」
-    // 会被当成域名导航到不存在的主机，地址栏搜索形同虚设。
-    const normalized = normalizeUrl(raw)
-    if (!normalized) return
-    let target = normalized
-    if (target.startsWith('/')) {
-      try {
-        target = new URL(target, window.location.origin).toString()
-      } catch {
-        return
-      }
-    }
-    void runDockAction(() => dockedBrowserNavigate(target))
-  }, [addressInput, isDockedMode, isReadOnlyPip, navigate, runDockAction])
-
   const handleBack = React.useCallback(() => {
     if (isReadOnlyPip) return
     if (isDockedMode) void runDockAction(dockedBrowserBack)
@@ -409,9 +457,11 @@ export function WebWorkPanel() {
     void runDockAction(() => dockedBrowserPick(next))
   }, [isDockedMode, picking, runDockAction])
   // 换页/切 Tab 后点选态要归零(原生脚本在页面导航后本就失效)
+  // 2026-12-17 对标 Chrome：依赖从 addressInput 换成 url —— 地址栏敲字不再触发本 effect，
+  // 页面真的换地址/切 Tab 时才收起点选。
   React.useEffect(() => {
     setPicking(false)
-  }, [activeTab?.id, addressInput])
+  }, [activeTab?.id, url])
 
   const handleHome = React.useCallback(() => {
     if (isReadOnlyPip) return
@@ -447,7 +497,7 @@ export function WebWorkPanel() {
           // 但没必要白跑一轮)。
           const active = next.find((t) => t.active)
           if (active?.url && active.url !== useWorkPanelStore.getState().addressInput) {
-            setAddressInput(active.url)
+            useWorkPanelStore.getState().setAddressInput(active.url)
           }
         }),
       )
@@ -469,7 +519,7 @@ export function WebWorkPanel() {
       alive = false
       for (const off of offs) off()
     }
-  }, [desktop, setAddressInput, closeTab, closePanel])
+  }, [desktop, closeTab, closePanel])
 
   // 进入停靠档时补一次拉取(事件只在变化时推,首帧可能是空)
   React.useEffect(() => {
@@ -1072,14 +1122,16 @@ export function WebWorkPanel() {
         const live = await getDockedBrowserUrl()
         if (stopped || !live) return
         if (document.activeElement?.tagName === 'INPUT') return
-        if (live !== useWorkPanelStore.getState().addressInput) setAddressInput(live)
+        if (live !== useWorkPanelStore.getState().addressInput) {
+          useWorkPanelStore.getState().setAddressInput(live)
+        }
       })()
     }, 8000)
     return () => {
       stopped = true
       clearInterval(timer)
     }
-  }, [effectiveOpen, isDockedMode, setAddressInput])
+  }, [effectiveOpen, isDockedMode])
 
   // Tab 栏数据(映射为 UI 组件需要的格式)
   const uiTabs: WorkPanelTabItem[] = React.useMemo(
@@ -1820,9 +1872,16 @@ export function WebWorkPanel() {
       <WorkPanel
         open={effectiveOpen}
         onClose={closePanel}
-        addressValue={addressInput}
-        onAddressChange={setAddressInput}
-        onAddressSubmit={handleAddressSubmit}
+        addressSlot={
+          <WorkPanelAddressField
+            isReadOnlyPip={isReadOnlyPip}
+            isDockedMode={isDockedMode}
+            isSecure={url.startsWith('https://')}
+            isLoading={isLoading}
+            placeholder={workPanelLabels.addressPlaceholder}
+            runDockAction={runDockAction}
+          />
+        }
         onBack={handleBack}
         onForward={handleForward}
         onReload={handleReload}
