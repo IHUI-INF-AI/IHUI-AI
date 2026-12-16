@@ -493,9 +493,21 @@ const SERVER_VIEWPORT: AiFloatSize = {
 }
 
 const listeners = new Set<() => void>()
+let viewportNotifyRaf = 0
 
 function notifyViewportChange() {
-  for (const listener of listeners) listener()
+  // 2026-12-17 对标 Chrome（拖窗口合帧）：原生 resize 在拖边时可连发多次，
+  // 每发一次都同步通知全部 useViewportSize 订阅者会白跑多轮 React 渲染。
+  // rAF 合帧后每帧最多通知一次；同尺寸的后续通知仍由 useSyncExternalStore 的 key 比较挡住。
+  if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+    for (const listener of listeners) listener()
+    return
+  }
+  if (viewportNotifyRaf !== 0) return
+  viewportNotifyRaf = window.requestAnimationFrame(() => {
+    viewportNotifyRaf = 0
+    for (const listener of listeners) listener()
+  })
 }
 
 function subscribeViewport(onChange: () => void): () => void {
@@ -509,6 +521,10 @@ function subscribeViewport(onChange: () => void): () => void {
     if (listeners.size === 0 && typeof window !== 'undefined') {
       window.removeEventListener('resize', notifyViewportChange)
       window.removeEventListener('orientationchange', notifyViewportChange)
+      if (viewportNotifyRaf !== 0 && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(viewportNotifyRaf)
+        viewportNotifyRaf = 0
+      }
     }
   }
 }
