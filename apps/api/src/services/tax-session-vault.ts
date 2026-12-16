@@ -239,6 +239,9 @@ export async function probeTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY):
 
   const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ')
   let result: ProbeResult
+  // 只有「税局真回了 200 且页面看得出已登录」才把这个标记置真；
+  // 被前置网关 412/403 拦下后的近似判断不算真确认（见下方 WAF 分支）。
+  let gatewayConfirmedOk = false
   try {
     const res = await httpsGet(TAX_HOME_URL, {
       Cookie: cookieHeader,
@@ -256,6 +259,7 @@ export async function probeTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY):
     if (res.status >= 300 && res.status < 400) {
       result = { ok: false, state: 'reauth_required', reason: `被重定向(${res.status})到登录`, status: res.status }
     } else if (res.status === 200 && looksLoggedIn) {
+      gatewayConfirmedOk = true
       result = { ok: true, state: 'healthy', reason: '税局会话有效', status: res.status }
     } else if (res.status === 200 && looksLoginPage) {
       result = { ok: false, state: 'reauth_required', reason: '返回登录页，需重新认证', status: res.status }
@@ -290,15 +294,18 @@ export async function probeTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY):
 
   const interval = row.probeIntervalMinutes || 15
   const next = new Date(now.getTime() + (result.ok ? interval : 3) * 60_000)
+  // 是否真的被税局确认过一次成功：网关近似结论不能给 lastOkAt 续命，
+  // 否则每次探针都把 6 小时窗口重新推满，会话状态会永远停在「健康」。
+  const reallyOk = Boolean(result.ok && gatewayConfirmedOk)
   await db
     .update(taxSessionVault)
     .set({
       sessionState: result.state,
       lastProbeAt: now,
-      lastOkAt: result.ok ? now : row.lastOkAt,
+      lastOkAt: reallyOk ? now : row.lastOkAt,
       nextProbeAt: next,
       consecutiveFailures: result.ok ? 0 : row.consecutiveFailures + 1,
-      lastError: result.ok ? null : result.reason,
+      lastError: reallyOk ? null : result.reason,
       updatedAt: now,
     })
     .where(eq(taxSessionVault.accountKey, accountKey))
