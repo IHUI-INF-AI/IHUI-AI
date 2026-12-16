@@ -151,6 +151,14 @@
     "IHUI-WorkBuddy-Session-Sync": {
       "interactiveByDesign": true,
       "note": "2026-12-13 登记:WorkBuddy 会话同步:同上;按设计交互。"
+    },
+    "IHUI-Build-DebugPort2": {
+      "disabledIntent": true,
+      "note": "2026-12-16 补登记:2026-12-11 生成的一次性桌面构建调试任务(载荷脚本 C:/Users/Administrator/ihui-tmp/run-desktop-build.cmd 现已不存在),构建轮次完成即停用,不属周期腿;显式登记避免调度哨兵把 Disabled 误判成忘跑。"
+    },
+    "IHUI-Build-R37": {
+      "disabledIntent": true,
+      "note": "2026-12-16 补登记:2026-12-11 生成的一次性 R37 构建任务,属临时构建轮次,完成即停用,不是需要常驻的周期腿;显式登记避免调度哨兵把 Disabled 误判成忘跑。"
     }
   },
   "expectedCadence": {

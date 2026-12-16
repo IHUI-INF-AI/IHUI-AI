@@ -48,6 +48,11 @@ const CONFIG_SRC = join(REPO_DIR, 'prometheus.yml')
 // 只问仓内 `.DevEnv` 会让 P1 永远"未判定";显式 `IHUI_DEVENV_ROOT` 仍只认它自己(强声明)。
 const CANDIDATE_LIVE_DIRS = devEnvArtifactCandidates('monitor/prometheus')
 const DEFAULT_RELOAD_URL = 'http://127.0.0.1:8815/-/reload'
+// 绝对路径解析系统 curl:最小 PATH 下裸名 curl.exe 会 ENOENT;SystemRoot 缺失时回落系统盘默认安装位置
+const CURL_EXE =
+  process.platform === 'win32'
+    ? join(process.env.SystemRoot || process.env.WINDIR || 'C:\\Windows', 'System32', 'curl.exe')
+    : '/usr/bin/curl'
 
 function parseArgs(argv) {
   const out = { check: false, reload: false, liveDir: null }
@@ -212,7 +217,7 @@ function main() {
     // 热加载而非重启服务:失败时 prometheus 保留上一份好配置继续跑,不会把监控打断
     try {
       const code = execFileSync(
-        'curl.exe',
+        CURL_EXE,
         [
           '-s',
           '-o',
