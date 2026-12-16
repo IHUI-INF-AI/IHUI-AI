@@ -39,6 +39,8 @@ export function MasterEmptyState({
   pulse,
   todaySchedule,
   todayScheduleLoading,
+  onRefreshTodayBoard,
+  todayBoardRefreshing,
 }: {
   styles: ScreenStyles
   restoring: boolean
@@ -48,6 +50,8 @@ export function MasterEmptyState({
   pulse?: MasterPulseCounts
   todaySchedule?: number | null
   todayScheduleLoading?: boolean
+  onRefreshTodayBoard?: () => void
+  todayBoardRefreshing?: boolean
 }) {
   return (
     <View style={styles.welcome}>
@@ -77,6 +81,8 @@ export function MasterEmptyState({
             pulse={pulse}
             todaySchedule={todaySchedule}
             todayScheduleLoading={todayScheduleLoading}
+            onRefresh={onRefreshTodayBoard}
+            refreshing={todayBoardRefreshing}
           />
         </FadeSlideIn>
       ) : null}

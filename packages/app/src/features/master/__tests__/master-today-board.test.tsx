@@ -2,8 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { getTokens } from '../../../theme/tokens'
 import { MasterTodayBoard } from '../master-today-board'
@@ -39,5 +39,29 @@ describe('MasterTodayBoard（RN 空态总账）', () => {
     )
     expect(screen.queryByText('0')).toBeNull()
     expect(screen.getAllByText('—').length).toBe(4)
+  })
+
+  it('传了 onRefresh 才出刷新钮，点一下回调一次', () => {
+    const onRefresh = vi.fn()
+    render(
+      <MasterTodayBoard
+        tk={getTokens('light')}
+        pulse={{ active: 1, pending: 0, failed: 0 }}
+        todaySchedule={2}
+        onRefresh={onRefresh}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '刷新今日总账' }))
+    expect(onRefresh).toHaveBeenCalledTimes(1)
+
+    cleanup()
+    render(
+      <MasterTodayBoard
+        tk={getTokens('light')}
+        pulse={{ active: 1, pending: 0, failed: 0 }}
+        todaySchedule={2}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: '刷新今日总账' })).toBeNull()
   })
 })

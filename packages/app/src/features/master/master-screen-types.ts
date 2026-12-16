@@ -233,6 +233,9 @@ export interface SharedMasterScreenProps {
   /** 今日定时条数（空态今日总账用）；取不到传 null，显示「—」 */
   todaySchedule?: number | null
   todayScheduleLoading?: boolean
+  /** 刷新今日总账（对齐 Web 右上角刷新钮）：重读三态与今日定时；不传就不显示刷新钮 */
+  onRefreshTodayBoard?: () => void
+  todayBoardRefreshing?: boolean
   /**
    * 总管晨报（2026-12-17 对齐 Web）：每天第一次进总管说一句昨天的账。
    * 宿主用 useMasterMorningBrief 取数并判断是否该播；不传或 null 就不占位置。
