@@ -12,7 +12,19 @@
   独占一个进程,不跟后台任务抢资源。
 
 用法:
-  uvicorn voice_only_app:app --host 127.0.0.1 --port 8803
+  uvicorn voice_only_app:app --host 127.0.0.1 --port 8808
+
+.env 必须显式加载(2026-12-16 修复"语音服务恒走默认 base 模型、STT 永远是 stub"):
+  `app/routers/voice_stt.py` 在**模块导入时**就用 `os.environ.get` 读 WHISPER_* 五键,
+  而把 `.env` 灌进 `os.environ` 的动作只发生在 `app/core/config.py` 的模块级
+  `_sync_env_file_to_os()` 里。本入口原先只 import 三个路由、从不 import config,
+  于是:
+    · 进程环境里没有 WHISPER_MODEL_DIR ⇒ 回落到代码默认值
+      `C:/IHUI-AI/models/faster-whisper-base`(这个目录在生产根本不存在);
+    · 每次请求都抛"目录不存在"被兜成 `stub=True` 的假文本,界面上表现为"能录、
+      能返回、内容永远是假的",与全功能入口 `app.main:app` 的行为不一致。
+  教训是同一型静默失效:**只在某个入口 import 的副作用,换一个入口就整体消失**。
+  所以这里必须先 import config(顺序不能挪到路由之后 —— 路由在导入期读环境变量)。
 """
 
 from __future__ import annotations
@@ -22,6 +34,9 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+# 必须排在任何 `app.routers.*` 之前:导入即把 .env 同步进 os.environ,
+# voice_stt 在模块导入期就把 WHISPER_* 读成常量了。
+from app.core import config as _core_config  # noqa: F401
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
