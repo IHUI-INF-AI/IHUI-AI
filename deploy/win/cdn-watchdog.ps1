@@ -14,12 +14,23 @@ try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
 $deployDir = Split-Path $MyInvocation.MyCommand.Path -Parent | Split-Path -Parent
 $serverJs = Join-Path $deployDir 'cdn-server.js'
-$log = 'D:\DevEnv\logs\cdn-watchdog.log'
+$rootDir = Join-Path $deployDir 'server-root'
+$logDir = Join-Path (Split-Path $deployDir -Parent) 'logs'
+if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }
+$log = Join-Path $logDir 'cdn-watchdog.log'
+$svcLog = Join-Path $logDir 'svc-imagecdn.log'
+$svcErrLog = Join-Path $logDir 'svc-imagecdn.err.log'
 
 # 稳定位优先,避开 .workbuddy 自升级目录(服务/任务身份解析的 PATH 不可靠)。
 $node = $null
-foreach ($c in @('C:\Program Files\nodejs\node.exe', 'C:\PROGRA~1\nodejs\node.exe',
-    (Join-Path $env:SystemDrive 'DevEnv\runtimes\node\node.exe'), 'D:\DevEnv\runtimes\node\node.exe')) {
+foreach ($c in @(
+    'C:\Program Files\nodejs\node.exe',
+    'C:\PROGRA~1\nodejs\node.exe',
+    (Join-Path $env:SystemDrive 'DevEnv\runtimes\node22\node.exe'),
+    (Join-Path $env:SystemDrive 'DevEnv\runtimes\node\node.exe'),
+    'D:\DevEnv\runtimes\node22\node.exe',
+    'D:\DevEnv\runtimes\node\node.exe'
+  )) {
   if ($c -and (Test-Path $c)) { $node = $c; break }
 }
 if (-not $node) { throw '找不到稳定位 node.exe' }
@@ -29,15 +40,15 @@ if ($listen) { exit 0 }
 
 $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
 Add-Content -Path $log -Value "[$stamp] :80 无监听 ⇒ 拉起 cdn-server"
-Start-Process -FilePath 'cmd.exe' -WindowStyle Hidden -WorkingDirectory $deployDir -ArgumentList @(
-  '/c', "`"$node`" cdn-server.js --root server-root --http-port 80 >> D:\DevEnv\logs\svc-imagecdn.log 2>&1"
-)
+Start-Process -FilePath $node -WorkingDirectory $deployDir -WindowStyle Hidden `
+  -RedirectStandardOutput $svcLog -RedirectStandardError $svcErrLog `
+  -ArgumentList @($serverJs, '--root', $rootDir, '--http-port', '80', '--host', '127.0.0.1')
 Start-Sleep -Seconds 3
 $again = Get-NetTCPConnection -LocalPort 80 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($again) {
   Add-Content -Path $log -Value "[$stamp] 拉起成功 pid=$($again.OwningProcess)"
 } else {
-  Add-Content -Path $log -Value "[$stamp] 拉起后 3 秒仍无监听,查 D:\DevEnv\logs\svc-imagecdn.log"
+  Add-Content -Path $log -Value "[$stamp] 拉起后 3 秒仍无监听,查 $svcErrLog"
   exit 2
 }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
