@@ -149,17 +149,38 @@ describe('ranking-routes — 路由层真实 DB 集成测试', () => {
     expect(body.data.list).toHaveLength(3)
   })
 
-  it('GET /api/ranking/users — 字段格式 (userId/points/level/experience)', async () => {
-    const u = await createUser('1001', '测试')
+  it('GET /api/ranking/users — 字段格式 (id/rank/nickname/avatar/points/level)', async () => {
+    // 2026-12-16:客户端排行榜只渲染 id/rank/nickname/avatar/points,旧实现只回
+    // userId/points/level/experience ⇒ 页面只能显示一串 UUID,故补 join 与 rank 序号。
+    const u = await createUser('1001', '测试昵称')
     await createUserPoints({ userId: u.id, points: 500, level: 5, experience: 2500 })
     const res = await server.inject({ method: 'GET', url: '/api/ranking/users' })
     const body = res.json()
-    expect(body.data.list[0]).toEqual({
-      userId: u.id,
+    // avatar 取 users.avatar 的库默认值(默认头像 URL),故只断言类型不断言具体值
+    const [row] = body.data.list as Array<Record<string, unknown>>
+    expect({ ...row, avatar: undefined }).toEqual({
+      id: u.id,
+      rank: 1,
+      nickname: '测试昵称',
+      avatar: undefined,
       points: 500,
       level: 5,
       experience: 2500,
     })
+    expect(typeof row.avatar === 'string' || row.avatar === null).toBe(true)
+  })
+
+  it('GET /api/ranking/users — range 别名与 period 等价(前端历史上传 range=weekly)', async () => {
+    const u1 = await createUser('1001', '低经验')
+    const u2 = await createUser('1002', '高经验')
+    await createUserPoints({ userId: u1.id, points: 1000, experience: 10 })
+    await createUserPoints({ userId: u2.id, points: 10, experience: 5000 })
+    const alias = await server.inject({ method: 'GET', url: '/api/ranking/users?range=weekly' })
+    const canonical = await server.inject({ method: 'GET', url: '/api/ranking/users?period=week' })
+    expect(alias.json().data.period).toBe('week')
+    expect(alias.json().data.list.map((u: { id: string }) => u.id)).toEqual(
+      canonical.json().data.list.map((u: { id: string }) => u.id),
+    )
   })
 
   it('GET /api/ranking/users — 非法 period 返回 400', async () => {

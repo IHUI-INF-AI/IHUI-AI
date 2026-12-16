@@ -6,7 +6,7 @@ import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { eq, desc } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import { userPoints, agents, lessons } from '@ihui/database'
+import { userPoints, agents, lessons, users } from '@ihui/database'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 
 // =============================================================================
@@ -16,10 +16,33 @@ import { success, error, emptyToUndefined } from '../utils/response.js'
 const periodSchema = z.enum(['day', 'week', 'month', 'total']).default('total')
 const limitSchema = z.coerce.number().int().min(1).max(100).default(20)
 
+/**
+ * 2026-12-16:排行榜页面(Web 与 RN 共用)历史上按 `range=weekly|monthly|allTime` 传参,
+ * 后端只认 `period=day|week|month|total` ⇒ 前端拿到的是默认 total 榜,周期切换形同虚设。
+ * 这里把两套词表都收进来,range 只是 period 的别名,不再出现第二套频段。
+ */
+const RANGE_ALIAS: Record<string, 'day' | 'week' | 'month' | 'total'> = {
+  daily: 'day',
+  day: 'day',
+  weekly: 'week',
+  week: 'week',
+  monthly: 'month',
+  month: 'month',
+  alltime: 'total',
+  total: 'total',
+}
+
 const usersRankingQuerySchema = z.object({
-  period: z.transform(emptyToUndefined).pipe(periodSchema),
+  period: z.transform(emptyToUndefined).pipe(periodSchema).optional(),
+  range: z.transform(emptyToUndefined).pipe(z.string()).optional(),
   limit: z.transform(emptyToUndefined).pipe(limitSchema),
 })
+
+const normalizePeriod = (period?: string, range?: string): 'day' | 'week' | 'month' | 'total' => {
+  const raw = (period ?? range ?? '').toLowerCase()
+  return RANGE_ALIAS[raw] ?? 'total'
+}
+
 
 // =============================================================================
 // 路由
@@ -27,41 +50,45 @@ const usersRankingQuerySchema = z.object({
 
 const rankingRoutes: FastifyPluginAsync = async (server) => {
   // GET /users — 用户积分榜（支持 day/week/month/total 时间范围）
+  // 2026-12-16:补 join users 取昵称与头像,并补 rank 序号 —— 客户端排行榜只渲染
+  // nickname/avatar/rank/points 四个字段,旧实现只回 userId/points/level/experience,
+  // 页面拿到的是「一串 UUID」,只能自己编昵称。字段口径与 @ihui/shared toRankingRows 对齐。
   server.get('/users', async (request, reply) => {
     const parsed = usersRankingQuerySchema.safeParse(request.query)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const { period, limit } = parsed.data
+    const { limit } = parsed.data
+    const period = normalizePeriod(parsed.data.period, parsed.data.range)
 
     // total：直接按 points 降序；其余周期按经验值近似排序（积分流水聚合需重表，此处降级为总积分）
-    if (period === 'total') {
-      const list = await db
-        .select({
-          userId: userPoints.userId,
-          points: userPoints.points,
-          level: userPoints.level,
-          experience: userPoints.experience,
-        })
-        .from(userPoints)
-        .orderBy(desc(userPoints.points))
-        .limit(limit)
-      return reply.send(success({ list, period }))
-    }
-
-    // 非总榜：按 experience 近似排序（避免对流水表做大范围聚合）
-    const list = await db
+    const orderColumn = period === 'total' ? userPoints.points : userPoints.experience
+    const rows = await db
       .select({
         userId: userPoints.userId,
         points: userPoints.points,
         level: userPoints.level,
         experience: userPoints.experience,
+        nickname: users.nickname,
+        avatar: users.avatar,
       })
       .from(userPoints)
-      .orderBy(desc(userPoints.experience))
+      .leftJoin(users, eq(users.id, userPoints.userId))
+      .orderBy(desc(orderColumn))
       .limit(limit)
+
+    const list = rows.map((row, index) => ({
+      id: row.userId,
+      rank: index + 1,
+      nickname: row.nickname ?? '',
+      avatar: row.avatar ?? null,
+      points: row.points ?? 0,
+      level: row.level ?? 0,
+      experience: row.experience ?? 0,
+    }))
     return reply.send(success({ list, period }))
   })
+
 
   // GET /agents — 智能体热度榜（按 usage_count 降序）
   server.get('/agents', async (request, reply) => {

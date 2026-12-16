@@ -10,15 +10,9 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 
 import { RankingScreen, type RankingItem, type RankingRange } from '@ihui/rn-app/pilot'
+import { toRankingRows } from '@ihui/shared'
 import { fetchApi } from '@/lib/api'
 import { useTheme } from '@/hooks/use-theme'
-
-interface RankItem {
-  id: string
-  rank: number
-  nickname: string
-  score: number
-}
 
 type WebRange = 'week' | 'month' | 'total'
 
@@ -48,19 +42,22 @@ export default function RankingPageClient() {
   const rankingQ = useQuery({
     queryKey: ['ranking', range],
     queryFn: async () => {
-      const r = await fetchApi<RankItem[]>(`/api/ranking?range=${range}`)
-      return r.success && r.data ? r.data : []
+      // 2026-12-16 修正:接口是 `/api/ranking/users`(period 词表),响应是信封 `{ list }`。
+      // 旧写法打 `/api/ranking?range=` 并把信封当数组取 ⇒ 榜单永远空。
+      // 信封与字段兼容统一走 @ihui/shared toRankingRows(与 RN 端同一份实现)。
+      const r = await fetchApi<unknown>(`/api/ranking/users?period=${range}&limit=50`)
+      return r.success ? toRankingRows(r.data) : []
     },
   })
 
   const items = React.useMemo<RankingItem[]>(
     () =>
-      (rankingQ.data ?? []).map((item) => ({
-        id: item.id,
-        rank: item.rank,
-        nickname: item.nickname,
-        avatar: null,
-        points: item.score,
+      (rankingQ.data ?? []).map((row) => ({
+        id: row.id,
+        rank: row.rank,
+        nickname: row.nickname,
+        avatar: row.avatar,
+        points: row.points,
       })),
     [rankingQ.data],
   )
