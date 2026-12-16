@@ -27,8 +27,9 @@ function Test-Http([string]$url) {
 }
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$devenvRoot = if ($env:IHUI_DEVENV_ROOT) { $env:IHUI_DEVENV_ROOT } elseif (Test-Path 'D:\DevEnv') { 'D:\DevEnv' } else { Split-Path -Parent $repoRoot }
+$devenvRoot = if ($env:IHUI_DEVENV_ROOT) { $env:IHUI_DEVENV_ROOT } elseif ([IO.Directory]::Exists('D:\DevEnv')) { 'D:\DevEnv' } else { Split-Path -Parent $repoRoot }
 $stateDir = Join-Path $devenvRoot 'state'
+New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
 $guardPath = Join-Path $stateDir 'production-guard.json'
 $bootPath = Join-Path $stateDir 'boot-progress.json'
 $now = (Get-Date).ToString('o')
