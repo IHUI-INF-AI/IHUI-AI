@@ -49,3 +49,17 @@ describe('排行榜前三甲颁奖台与列表同一条水平竖线', () => {
     expect(separator).not.toMatch(/height:\s*\d+\s*[,}]/)
   })
 })
+
+describe('排行榜周期分类菜单位于页头右侧动作槽', () => {
+  it('全屏只有一个 CategoryMenu,且落在 PageShell.Header 内而不是页头下方单独占一行', () => {
+    const headerMatch = /<PageShell\.Header>([\s\S]*?)<\/PageShell\.Header>/.exec(SRC)
+    expect(headerMatch).toBeTruthy()
+    expect(headerMatch?.[1]).toContain('<CategoryMenu')
+    expect(headerMatch?.[1]).toContain('items={rangeItems}')
+    expect(headerMatch?.[1]).toContain('selectedId={range}')
+    expect(headerMatch?.[1]).toContain('onSelect={onSelectRange}')
+    expect((SRC.match(/<CategoryMenu/g) ?? []).length).toBe(1)
+    const afterHeader = SRC.slice((SRC.indexOf('</PageShell.Header>') ?? 0) + '</PageShell.Header>'.length)
+    expect(afterHeader).not.toContain('<CategoryMenu')
+  })
+})

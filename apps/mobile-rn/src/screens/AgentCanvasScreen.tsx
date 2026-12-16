@@ -38,6 +38,7 @@ import {
   createCanvasStore,
   createStarterCanvasDocument,
   getCanvasNodeSpec,
+  isAiPanelNodeType,
   nodeInputPoint,
   nodeOutputPoint,
   screenToWorld,
@@ -122,6 +123,34 @@ function parseDag(text: string): CanvasDagShape {
 
 function isDefaultViewport(viewport: CanvasViewport): boolean {
   return Math.abs(viewport.x) < 0.5 && Math.abs(viewport.y) < 0.5 && Math.abs(viewport.zoom - 1) < 0.001
+}
+
+/**
+ * 手机竖屏首屏视野:整图适配后若缩放低于可读线(320dp 宽下整条 5 节点模板只有 16%),
+ * 改为按可读缩放聚焦模板左上角,其余节点继续向右/向下延伸,单指平移即可看到。
+ * 「适配」按钮仍保持整图适配。
+ */
+const MOBILE_INITIAL_MIN_ZOOM = 0.38
+
+function initialMobileViewport(
+  nodes: CanvasDocument['nodes'],
+  width: number,
+  height: number,
+): CanvasViewport {
+  const fitted = computeFitViewport(nodes, width, height, 48)
+  if (fitted.zoom >= MOBILE_INITIAL_MIN_ZOOM || nodes.length === 0) return fitted
+  let minX = nodes[0]!.x
+  let minY = nodes[0]!.y
+  for (const node of nodes) {
+    if (node.x < minX) minX = node.x
+    if (node.y < minY) minY = node.y
+  }
+  const zoom = MOBILE_INITIAL_MIN_ZOOM
+  return {
+    zoom,
+    x: rnSpacing.lg - minX * zoom,
+    y: rnSpacing.lg - minY * zoom,
+  }
 }
 
 function touchListOf(event: GestureResponderEvent): ReadonlyArray<{ pageX: number; pageY: number }> {
@@ -269,7 +298,7 @@ export function AgentCanvasScreen() {
         const viewport = store.getState().doc.viewport
         if (!controller.getState().currentProjectId || isDefaultViewport(viewport)) {
           didAutoFitRef.current = true
-          store.setViewport(computeFitViewport(store.getState().doc.nodes, width, height, 48))
+          store.setViewport(initialMobileViewport(store.getState().doc.nodes, width, height))
           store.markClean()
         }
       }
@@ -441,7 +470,9 @@ export function AgentCanvasScreen() {
     if (added === 0) return
     const { width, height } = canvasSizeRef.current
     if (width > 0 && height > 0) {
-      store.setViewport(computeFitViewport(store.getState().doc.nodes, width, height, 48))
+      // 28 个 AI 面板节点整板适配在手机上只有约 15% 缩放，节点小到无法点选；改为停在可读缩放并聚焦首个 AI 面板节点，整图总览用「适配」按钮。
+      const aiNodes = store.getState().doc.nodes.filter((node) => isAiPanelNodeType(node.type))
+      store.setViewport(initialMobileViewport(aiNodes, width, height))
     }
     if (controller.getState().currentProjectId) void controller.saveNow()
   }, [controller, setConnectFrom, store])
@@ -608,6 +639,7 @@ export function AgentCanvasScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          style={styles.toolbar}
           contentContainerStyle={styles.toolbarContent}
         >
           <Button variant="outline" size="sm" onPress={() => setSheet('projects')}>
@@ -615,12 +647,6 @@ export function AgentCanvasScreen() {
           </Button>
           <Button variant="outline" size="sm" onPress={() => setSheet('palette')}>
             添加
-          </Button>
-          <Button variant="outline" size="sm" disabled={!canUndo} onPress={() => store.undo()}>
-            撤销
-          </Button>
-          <Button variant="outline" size="sm" disabled={!canRedo} onPress={() => store.redo()}>
-            重做
           </Button>
           <Button variant="outline" size="sm" onPress={() => handleZoomBy(1 / 1.2)}>
             −
@@ -631,6 +657,12 @@ export function AgentCanvasScreen() {
           </Button>
           <Button variant="outline" size="sm" onPress={handleFit}>
             适配
+          </Button>
+          <Button variant="outline" size="sm" disabled={!canUndo} onPress={() => store.undo()}>
+            撤销
+          </Button>
+          <Button variant="outline" size="sm" disabled={!canRedo} onPress={() => store.redo()}>
+            重做
           </Button>
           <Button variant="outline" size="sm" onPress={handleImportAiPanel}>
             导入 AI 面板
@@ -923,17 +955,21 @@ function makeStyles(tk: AppTokens) {
       gap: rnSpacing.sm,
       position: 'relative',
     },
+    toolbar: {
+      flexGrow: 0,
+      flexShrink: 0,
+    },
     toolbarContent: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: rnSpacing.sm,
+      gap: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,
       paddingRight: rnSpacing.md,
     },
     zoomText: {
       ...rnType.caption,
       color: tk.text.secondary,
-      minWidth: 40,
+      minWidth: 36,
       textAlign: 'center',
     },
     statusRow: {
