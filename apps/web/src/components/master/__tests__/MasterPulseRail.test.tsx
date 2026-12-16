@@ -347,5 +347,50 @@ describe('MasterPulseRail 在跑条目就地控制（2026-12-16）', () => {
     expect(pending).toContain('代码评审')
     expect(pending).toContain('原因')
   })
+
+  it('在跑条目能就地补一句话：发出去走 /talk 并带上内容，成功后收起输入', async () => {
+    const calls: Array<{ url: string; method?: string; body?: string }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        calls.push({ url, method: init?.method, body: String(init?.body ?? '') })
+        return Promise.resolve(
+          envelopeResponse({
+            code: 0,
+            message: 'ok',
+            data: { outcome: 'steered', runStatus: 'running' },
+          }),
+        )
+      }),
+    )
+    render(<MasterPulseRail />)
+
+    fireEvent.click(screen.getByRole('button', { name: /给「代码评审」补一句话/ }))
+    const input = screen.getByRole('textbox', { name: /给「代码评审」这条任务补一句话/ })
+    fireEvent.change(input, { target: { value: '先别改样式，把接口接上' } })
+    fireEvent.click(screen.getByRole('button', { name: '发出去' }))
+
+    await waitFor(() => expect(calls).toHaveLength(1))
+    expect(calls[0]).toMatchObject({
+      url: '/api/master/runs/run-1/talk',
+      method: 'POST',
+    })
+    expect(JSON.parse(calls[0]?.body ?? '{}')).toEqual({ message: '先别改样式，把接口接上' })
+    await waitFor(() => expect(refreshMasterRunPulse).toHaveBeenCalled())
+    await waitFor(() =>
+      expect(screen.queryByRole('textbox', { name: /给「代码评审」这条任务补一句话/ })).toBeNull(),
+    )
+  })
+
+  it('补一句话空着时发不出去，按 Esc 收起不误发', () => {
+    render(<MasterPulseRail />)
+
+    fireEvent.click(screen.getByRole('button', { name: /给「代码评审」补一句话/ }))
+    const input = screen.getByRole('textbox', { name: /给「代码评审」这条任务补一句话/ })
+    expect((screen.getByRole('button', { name: '发出去' }) as HTMLButtonElement).disabled).toBe(true)
+
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(screen.queryByRole('textbox', { name: /给「代码评审」这条任务补一句话/ })).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

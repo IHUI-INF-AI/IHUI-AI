@@ -44,6 +44,71 @@ def test_master_system_prompt_includes_agent_memory(monkeypatch) -> None:
     assert _BLOCK in prompt
 
 
+def test_master_system_prompt_recalls_memory_by_current_message(monkeypatch) -> None:
+    """2026-12-16：本轮问题要作为查询词进长期记忆召回，而不是固定取前 5 条。"""
+    async def _persona(_uid):  # noqa: ANN001
+        return EMPTY_PERSONA
+
+    async def _catalog(_uid):  # noqa: ANN001
+        return ""
+
+    seen: dict[str, object] = {}
+
+    def _recall(user_id, query, top_k):  # noqa: ANN001
+        seen["user_id"] = user_id
+        seen["query"] = query
+        seen["top_k"] = top_k
+        return _BLOCK
+
+    monkeypatch.setattr(master_chat, "get_master_persona", _persona)
+    monkeypatch.setattr(master_chat, "_agent_catalog_section", _catalog)
+    monkeypatch.setattr(master_chat.agent_longterm_memory, "recall_for_context", _recall)
+
+    prompt = asyncio.run(
+        master_chat._master_system_prompt("总管", "u-mem", "帮我把周报模板改一下")
+    )
+    assert seen == {"user_id": "u-mem", "query": "帮我把周报模板改一下", "top_k": 5}
+    assert _BLOCK in prompt
+
+
+def test_memory_recall_query_combines_message_and_page_context() -> None:
+    req = master_chat.MasterChatRequest(
+        message="  这个报错怎么解  ",
+        page_context="当前页面：订单列表（/orders）",
+    )
+    assert master_chat._memory_recall_query(req) == "这个报错怎么解 当前页面：订单列表（/orders）"
+
+
+def test_memory_recall_query_clips_long_input() -> None:
+    req = master_chat.MasterChatRequest(message="长" * 900)
+    query = master_chat._memory_recall_query(req)
+    assert len(query) == master_chat._MEMORY_RECALL_QUERY_MAX
+    assert query == "长" * master_chat._MEMORY_RECALL_QUERY_MAX
+
+
+def test_attach_memory_distilled_reports_added_ids() -> None:
+    data: dict[str, object] = {}
+    master_chat._attach_memory_distilled(
+        data,
+        {"added": 1, "merged": 0, "skipped": 0, "total": 1, "added_ids": ["mem-1"]},
+    )
+    assert data["memory_distilled"] == {
+        "added": 1,
+        "merged": 0,
+        "skipped": 0,
+        "total": 1,
+        "added_ids": ["mem-1"],
+    }
+
+
+def test_attach_memory_distilled_skips_empty_turn() -> None:
+    data: dict[str, object] = {}
+    master_chat._attach_memory_distilled(
+        data, {"added": 0, "merged": 0, "skipped": 0, "total": 0, "added_ids": []}
+    )
+    assert "memory_distilled" not in data
+
+
 def test_master_system_prompt_skips_memory_without_user(monkeypatch) -> None:
     async def _persona(_uid):  # noqa: ANN001
         return EMPTY_PERSONA
@@ -167,5 +232,30 @@ def test_master_turn_swallows_write_error(monkeypatch) -> None:
         final_response="好。",
     )
 
-    assert outcome == {"added": 0, "merged": 0, "skipped": 0, "total": 0}
+    assert outcome == {"added": 0, "merged": 0, "skipped": 0, "total": 0, "added_ids": []}
+
+
+def test_master_turn_returns_added_ids_for_undo(monkeypatch) -> None:
+    """新增条目的 id 要带回来：前端才能显示「本轮记住 N 条」并一键撤销。"""
+
+    def _bulk(candidates, user_id, session_id=None):  # noqa: ANN001
+        return {
+            "added": 1,
+            "merged": 0,
+            "skipped": 0,
+            "total": len(candidates),
+            "added_ids": ["mem-new-1"],
+        }
+
+    monkeypatch.setattr(master_chat.agent_longterm_memory, "bulk_import_from_extract", _bulk)
+
+    outcome = master_chat.remember_master_turn(
+        user_id="u-mem",
+        session_id="master-5",
+        user_input="记住：以后代码注释都用中文",
+        final_response="好，记下了。",
+    )
+
+    assert outcome["added"] == 1
+    assert outcome["added_ids"] == ["mem-new-1"]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -205,12 +205,11 @@ export function MasterPixelAvatar() {
   return (
     <span
       aria-hidden
-      // 豁免类别:头像内描边(inset 发丝边,零模糊,不是投影)
-      className="relative h-[52px] w-[52px] shrink-0 overflow-hidden rounded-md bg-[#252b39] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
+      className="relative h-[52px] w-[52px] shrink-0 overflow-hidden rounded-md bg-master-avatar ring-1 ring-inset ring-stroke-subtle"
     >
       <span className="absolute left-[14px] top-[15px] h-[7px] w-[7px] rounded-xs bg-master-soft-2" />
       <span className="absolute left-[30px] top-[15px] h-[7px] w-[7px] rounded-xs bg-master-soft-2" />
-      <span className="absolute left-[20px] top-[31px] h-[2px] w-[12px] rounded-full bg-[#9fe3bd]" />
+      <span className="absolute left-[20px] top-[31px] h-[2px] w-[12px] rounded-full bg-master-avatar-accent" />
     </span>
   )
 }

@@ -149,7 +149,8 @@ async def test_system_prompt_without_catalog_is_unchanged() -> None:
     prompt = await master_chat._master_system_prompt("总管", "u1")
 
     assert "## 你手上的智能体" not in prompt
-    assert prompt == master_chat.build_master_system_prompt("总管")
+    # 2026-12-16：系统提示本就还会追加「现在」等段（2026-12-15 起），这里只钉「没目录就不出现目录段」。
+    assert prompt.startswith(master_chat.build_master_system_prompt("总管"))
 
 
 @pytest.mark.asyncio

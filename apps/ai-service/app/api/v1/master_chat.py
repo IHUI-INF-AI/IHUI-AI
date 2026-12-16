@@ -102,13 +102,33 @@ async def _agent_catalog_section(user_id: str | None) -> str:
     return section
 
 
-async def _agent_memory_section(user_id: str | None) -> str:
-    """该用户 agent 长期记忆的可注入块；失败/空一律返回空串，绝不让对话因此报错。"""
+#: 本轮问题喂给长期记忆做相关召回的查询词上限。用户消息可以很长，但记忆检索只需要
+#: 题意主干；太长会把语义相似度摊薄，反而召回不到真正相关的那几条（2026-12-16）。
+_MEMORY_RECALL_QUERY_MAX = 500
+
+
+def _memory_recall_query(req: "MasterChatRequest") -> str:
+    """本轮对话用于长期记忆相关召回的查询词：用户这句话 + 当前页面坐标。
+
+    2026-12-16 前这里传的是空串（只按重要度取固定前 5 条），记忆不会随本轮问题变化。
+    页面坐标一起带上，是因为「这一页这个报错怎么解」要靠页名/路径才能命中相关经验。
+    """
+    parts = [str(req.message or "").strip(), str(req.page_context or "").strip()]
+    query = " ".join(part for part in parts if part)
+    return " ".join(query.split())[:_MEMORY_RECALL_QUERY_MAX]
+
+
+async def _agent_memory_section(user_id: str | None, query: str = "") -> str:
+    """该用户 agent 长期记忆的可注入块；失败/空一律返回空串，绝不让对话因此报错。
+
+    有 query 时按相关度召回（本轮问题相关的那几条排前面）；query 为空时退回
+    原来的按重要度取前 5 条，保证其它调用点不受影响。
+    """
     if not user_id:
         return ""
     try:
         block = await asyncio.to_thread(
-            agent_longterm_memory.recall_for_context, user_id, "", 5
+            agent_longterm_memory.recall_for_context, user_id, query, 5
         )
         return block or ""
     except Exception:  # noqa: BLE001 - 记忆是增强项，失败降级为"无记忆"
@@ -136,12 +156,17 @@ def _now_section() -> str:
     )
 
 
-async def _master_system_prompt(display_name: str, user_id: str | None) -> str:
-    """总管人格 + 当前时间 + 沟通偏好 + 智能体目录 + agent 长期记忆；没设过的段一个都不多。"""
+async def _master_system_prompt(
+    display_name: str, user_id: str | None, memory_query: str = ""
+) -> str:
+    """总管人格 + 当前时间 + 沟通偏好 + 智能体目录 + agent 长期记忆；没设过的段一个都不多。
+
+    memory_query 是用户本轮的话 + 当前页面坐标，用于长期记忆相关召回（2026-12-16）。
+    """
     persona = await get_master_persona(user_id)
     base = build_master_system_prompt(display_name, persona)
     catalog = await _agent_catalog_section(user_id)
-    memory = await _agent_memory_section(user_id)
+    memory = await _agent_memory_section(user_id, memory_query)
     extra = "\n\n".join(part for part in (_now_section(), catalog, memory) if part)
     return f"{base}\n\n{extra}" if extra else base
 
@@ -538,7 +563,7 @@ def remember_master_turn(
 
     失败只记日志、绝不影响这一轮答复 —— 记忆沉淀是附赠价值，不能拿它当新故障源。
     """
-    empty = {"added": 0, "merged": 0, "skipped": 0, "total": 0}
+    empty = {"added": 0, "merged": 0, "skipped": 0, "total": 0, "added_ids": []}
     if not user_id:
         return empty
     user_text = str(user_input or "").strip()
@@ -566,10 +591,31 @@ def remember_master_turn(
                 outcome.get("added"),
                 outcome.get("merged"),
             )
-        return outcome
+        result = dict(outcome)
+        result["added_ids"] = list(outcome.get("added_ids") or [])
+        return result
     except Exception:  # noqa: BLE001 - 记忆沉淀失败不得拖垮对话
         logger.warning("master memory distill failed; turn kept", exc_info=False)
         return empty
+
+
+def _attach_memory_distilled(data: dict[str, Any], outcome: dict[str, Any]) -> None:
+    """把「本轮记住了几条 / 哪几条是新增的」挂到响应 data 上（2026-12-16）。
+
+    以前沉淀结果只进日志，用户看不见总管刚记了什么、记错了也没法撤。现在把条数
+    与新增条目 id 回传：前端展示「本轮记住 N 条」，并可用 id 一键撤销新增条目。
+    没沉淀任何内容（total=0）就不挂字段，响应保持原样。
+    """
+    if int(outcome.get("total") or 0) <= 0:
+        return
+    added_ids = [str(x) for x in (outcome.get("added_ids") or []) if x]
+    data["memory_distilled"] = {
+        "added": int(outcome.get("added") or 0),
+        "merged": int(outcome.get("merged") or 0),
+        "skipped": int(outcome.get("skipped") or 0),
+        "total": int(outcome.get("total") or 0),
+        "added_ids": added_ids,
+    }
 
 
 def _sse_frame(event: str, payload: dict[str, Any]) -> str:
@@ -586,6 +632,7 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
     display_name = normalize_master_display_name(req.master_name)
     session_id = master_session_id(req.session_id)
     user_input = _compose_user_input(req)
+    memory_query = _memory_recall_query(req)
     try:
         tier_token = set_current_tier(await _master_tier_for(user_id))
         try:
@@ -597,7 +644,9 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
                 max_iterations=req.max_iterations,
                 user_id=user_id,
                 user_role=resolve_request_role_id(request),
-                system_prompt=await _master_system_prompt(display_name, user_id),
+                system_prompt=await _master_system_prompt(
+                    display_name, user_id, memory_query
+                ),
                 # 总管工具面固定为四件套,意图分类不影响任何分支 ⇒ 跳过那次独立 LLM 往返。
                 # 2026-12-03 实测:该步在上游限流时吃掉 15.9s,是"发一句话半天没反应"的主因。
                 skip_intent=True,
@@ -610,12 +659,13 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
             req.max_iterations,
             model_tier=await _master_tier_for(user_id),
         )
-        remember_master_turn(
+        outcome = remember_master_turn(
             user_id=user_id,
             session_id=session_id,
             user_input=user_input,
             final_response=str(data.get("final_response") or ""),
         )
+        _attach_memory_distilled(data, outcome)
         return {"code": 0, "message": "ok", "data": data}
     except SessionOwnershipError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
@@ -642,6 +692,7 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
     display_name = normalize_master_display_name(req.master_name)
     stream_session_id = master_session_id(req.session_id)
     stream_user_input = _compose_user_input(req)
+    stream_memory_query = _memory_recall_query(req)
 
     async def event_gen() -> AsyncIterator[str]:
         queue: asyncio.Queue[str | None] = asyncio.Queue()
@@ -664,7 +715,9 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
                         max_iterations=req.max_iterations,
                         user_id=user_id,
                         user_role=resolve_request_role_id(request),
-                        system_prompt=await _master_system_prompt(display_name, user_id),
+                        system_prompt=await _master_system_prompt(
+                            display_name, user_id, stream_memory_query
+                        ),
                         skip_intent=True,
                         on_event=on_event,
                         on_token=on_token,
@@ -677,12 +730,13 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
                     req.max_iterations,
                     model_tier=await _master_tier_for(user_id),
                 )
-                remember_master_turn(
+                outcome = remember_master_turn(
                     user_id=user_id,
                     session_id=stream_session_id,
                     user_input=stream_user_input,
                     final_response=str(data.get("final_response") or ""),
                 )
+                _attach_memory_distilled(data, outcome)
                 await queue.put(_sse_frame("final", data))
             except SessionOwnershipError as exc:
                 await queue.put(_sse_frame("error", {"message": str(exc), "status": 403}))

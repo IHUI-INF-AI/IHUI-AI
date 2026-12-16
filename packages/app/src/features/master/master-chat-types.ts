@@ -78,6 +78,12 @@ export interface UseMasterChatOptions {
   storageKey?: string
   /** 总管接口前缀;少了它,后面接 web 同款网关时不必改三处 */
   apiBase?: string
+  /**
+   * 历史回放前缀（默认同 apiBase）。
+   * 单聊的会话列表/流式在 `/api/master/chat/{id}/chat` 下，而历史接口是三端共用的
+   * `/api/master/chat/history`，故单独留一个可覆盖的前缀，不在业务层写特判。
+   */
+  historyBase?: string
 }
 
 export interface UseMasterChatResult {

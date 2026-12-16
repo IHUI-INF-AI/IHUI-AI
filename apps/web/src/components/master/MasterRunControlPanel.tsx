@@ -184,7 +184,7 @@ export function MasterRunControlPanel({
           </form>
 
           {error && (
-            <p className="mt-5 rounded-md border border-[#e8c9b4] bg-master-orange-soft px-3.5 py-2.5 text-size-label leading-5 text-master-orange">
+            <p className="mt-5 rounded-md border border-master-orange-line bg-master-orange-soft px-3.5 py-2.5 text-size-label leading-5 text-master-orange">
               {error}
             </p>
           )}

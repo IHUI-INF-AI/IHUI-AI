@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 89b006ab91d042238f214693d597365e493f486a
-// inputsSha256: eb729f1732f14701cee17db3f7761814061b91dc515ad2cda462abcd002e9086
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx fd1acb7229af09975a7626b1e01375e0029b8435e794a1e975985851bdde02cb
+// sourceCommit: ff35b811ea465036ad69edd836603a25ddc3739c
+// inputsSha256: 96e16e02506063fe714d6bfd26f3f11a779f12a382c7ff8e6cceec4bbd5f9b48
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx a554446b39f7708d4b6a0c92bfc740035df19b6911cf2b02bde6b88de7c1e3c8
 // input: apps/mobile-rn/src/navigation/linking.ts 2d0f941098cc0a2d1d1e94dc801eb39aeeedc4d8b33e1dbbdbbcea76dd9a4f82
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-16T13:41:58.900Z
+// generatedAt: 2026-12-16T14:24:43.992Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 442 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 444 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -77,6 +77,8 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'MasterArtifacts', tab: false, requiresParams: true, requiredParams: ['sessionId'] },
   { name: 'MasterHealth', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MasterOrg', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'MasterSchedule', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'MasterAgentChat', tab: false, requiresParams: true, requiredParams: ['agentId'] },
   { name: 'SecurityCenter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ApiKeys', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Devices', tab: false, requiresParams: false, requiredParams: [] },

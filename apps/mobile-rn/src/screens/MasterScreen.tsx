@@ -170,11 +170,15 @@ export function MasterScreen() {
       definitionDeleteBusyId={agents.definitionDeletingId}
       definitionDeleteError={agents.definitionDeleteError}
       onOpenTasks={() => navigation.navigate('MasterTasks')}
+      onOpenSchedule={() => navigation.navigate('MasterSchedule')}
       onOpenApprovals={() => navigation.navigate('MasterApprovals')}
       onOpenHealth={() => navigation.navigate('MasterHealth')}
       healthLabel={t('masterHealth.title')}
       onOpenOrg={() => navigation.navigate('MasterOrg')}
       orgLabel={t('masterOrg.title')}
+      onOpenAgentChat={(definitionId, name) =>
+        navigation.navigate('MasterAgentChat', { agentId: definitionId, name })
+      }
       onOpenArtifacts={() => {
         if (chat.sessionId) navigation.navigate('MasterArtifacts', { sessionId: chat.sessionId })
       }}

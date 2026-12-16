@@ -5,6 +5,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { useMasterFollowupStore } from '@/stores/master-followup'
 import { MasterSessionTasks } from '../MasterSessionTasks'
 
 function jsonResponse(data: unknown): Response {
@@ -106,6 +107,62 @@ describe('MasterSessionTasks', () => {
     )
     const { container } = render(<MasterSessionTasks sessionId="session-abc" />)
     await waitFor(() => expect(container.firstChild).toBeNull())
+  })
+
+  it('失败的条目给「原样重试 / 换人重跑 / 我接手」三选一，点哪条都进总管队列', async () => {
+    useMasterFollowupStore.setState({ pending: null })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          jsonResponse({
+            items: [
+              run({
+                id: 'run-fail-1',
+                status: 'failed',
+                goal: '把接口接上',
+                errorMessage: '超时',
+              }),
+            ],
+          }),
+        ),
+      ),
+    )
+
+    render(<MasterSessionTasks sessionId="session-abc" />)
+    await waitFor(() => expect(screen.getByText('1 个任务')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
+
+    expect(screen.getByRole('button', { name: '原样重试' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '换人重跑' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '我接手' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '原样重试' }))
+    let pending = useMasterFollowupStore.getState().pending ?? ''
+    expect(pending).toContain('原样重试同一目标')
+    expect(pending).toContain('把接口接上')
+    expect(pending).toContain('超时')
+
+    fireEvent.click(screen.getByRole('button', { name: '换人重跑' }))
+    pending = useMasterFollowupStore.getState().pending ?? ''
+    expect(pending).toContain('reassignTo')
+
+    fireEvent.click(screen.getByRole('button', { name: '我接手' }))
+    pending = useMasterFollowupStore.getState().pending ?? ''
+    expect(pending).toContain('我自己接手')
+  })
+
+  it('成功 / 在跑的条目不出现失败三选一', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(jsonResponse({ items: [run({ status: 'succeeded' })] }))),
+    )
+
+    render(<MasterSessionTasks sessionId="session-abc" />)
+    await waitFor(() => expect(screen.getByText('1 个任务')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
+
+    expect(screen.queryByRole('button', { name: '原样重试' })).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -181,6 +181,11 @@ export interface SharedMasterScreenProps {
    */
   onOpenTasks?: () => void
   tasksLabel?: string
+  /** 打开「定时任务」（2026-12-16）：与 Web 定时任务弹窗同一套后端，手机上也能查/建/改/撤/试跑。 */
+  onOpenSchedule?: () => void
+  scheduleLabel?: string
+  /** 打开和某只智能体的单独对话（2026-12-16）：Web 驾驶舱有单聊抽屉，手机补上同一入口。 */
+  onOpenAgentChat?: (definitionId: string, name: string) => void
   /**
    * 打开「待你确认」（2026-12-09）：总管要删智能体前会生成审批单，
    * 手机上也要能批。不注入就不出这个按钮。

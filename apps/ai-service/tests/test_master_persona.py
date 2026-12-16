@@ -24,8 +24,8 @@ from app.services.master_persona_prefs import (
 
 def test_prompt_is_loaded_and_sized() -> None:
     assert MASTER_AGENT_NAME == "master"
-    # 上限随派活硬约束扩写上调：2026-12-14 实测 12826 字，留 10% 余量防再扩时误红。
-    assert 1200 <= len(MASTER_SYSTEM_PROMPT) <= 14000
+    # 上限随派活硬约束扩写上调：2026-12-14 实测 12826 字；2026-12-16 实测 15001 字，上调到 16000 防误红。
+    assert 1200 <= len(MASTER_SYSTEM_PROMPT) <= 16000
 
 
 def test_prompt_names_three_tools_and_key_disciplines() -> None:

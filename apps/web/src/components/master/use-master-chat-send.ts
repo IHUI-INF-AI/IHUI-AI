@@ -24,7 +24,7 @@ import {
   readAttachmentContext,
   toMasterToolCalls,
 } from './master-chat-panel-model'
-import type { MasterChatPanelProps } from './master-chat-panel-types'
+import type { MasterChatPanelProps, MasterMemoryDistilled } from './master-chat-panel-types'
 import { createBubbleUpsert } from './master-chat-bubble'
 import { postMasterFallback } from './master-chat-fallback'
 import { runMasterChatStream } from './master-chat-stream-reader'
@@ -42,6 +42,8 @@ export interface UseMasterChatSendOptions {
   nextMessageId: (role: ChatMessage['role']) => string
   sendingRef: MutableRefObject<boolean>
   abortRef: MutableRefObject<AbortController | null>
+  /** 每轮开始时清空、最终结果带回沉淀信息时上报（2026-12-16 记忆透明提示用）。 */
+  onMemoryDistilled?: (info: MasterMemoryDistilled | null) => void
 }
 
 export function useMasterChatSend({
@@ -57,11 +59,15 @@ export function useMasterChatSend({
   nextMessageId,
   sendingRef,
   abortRef,
+  onMemoryDistilled,
 }: UseMasterChatSendOptions) {
   return useCallback(
     (content: string, attachments?: ChatAttachmentInput[]) => {
       const message = content.trim()
       if (!message || sendingRef.current) return false
+
+      // 新的一轮开始：上一轮的记忆提示不能继续挂在输入框上方冒充这一轮。
+      onMemoryDistilled?.(null)
 
       // 附件先收下，正文在异步块里读（2026-12-04：此前这里直接拒收，用户想扔份
       // PDF / 日志给总管看只能靠口述）。上限与 api 层同值，超出的不读、不静默。
@@ -199,6 +205,7 @@ export function useMasterChatSend({
               onFinal: (data) => {
                 stopWaitTimer()
                 finalArrived = true
+                onMemoryDistilled?.(data.memory_distilled ?? null)
                 if (data.session_id) {
                   setSessionId(data.session_id)
                   onSessionIdChange?.(data.session_id)
@@ -225,6 +232,7 @@ export function useMasterChatSend({
           if (!accumulated && !answer) {
             try {
               const data = await postMasterFallback(requestBody, controller.signal)
+              onMemoryDistilled?.(data.memory_distilled ?? null)
               if (data.session_id) {
                 setSessionId(data.session_id)
                 onSessionIdChange?.(data.session_id)
@@ -271,6 +279,7 @@ export function useMasterChatSend({
       masterName,
       model,
       nextMessageId,
+      onMemoryDistilled,
       onSessionIdChange,
       pageContext,
       queryClient,

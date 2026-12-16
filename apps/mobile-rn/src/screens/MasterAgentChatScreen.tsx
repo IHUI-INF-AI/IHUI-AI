@@ -1,0 +1,97 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+/**
+ * AI 总管 · 子智能体单聊（mobile-rn 宿主，2026-12-16 立）。
+ *
+ * Web 驾驶舱每只智能体都有单独对话抽屉（不派单、不改配置，直接问它专长的事）；
+ * 手机上此前只能经总管转述，聊不了「只跟它说」。屏体直接复用 `@ihui/rn-app` 的
+ * `MasterScreen` 与 `useMasterChat`，只把接口前缀换成单聊端点：
+ * - 会话列表/流式/删除：`/api/master/chat/{definitionId}/chat/*`（经 Next 重写到 ai-service）
+ * - 历史回放：三端共用的 `/api/master/chat/history`
+ * 会话指针按智能体分开存，换一只不会串历史。
+ */
+import { useMemo } from 'react'
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+
+import { fetchApi } from '@ihui/api-client'
+import {
+  MasterScreen as SharedMasterScreen,
+  useMasterChat,
+  type MasterChatStorage,
+  type MasterRequest,
+} from '@ihui/rn-app'
+
+import { useTheme } from '../context/ThemeContext'
+import { masterStream } from '../api/master-stream'
+import { WEB_BASE_URL } from '../lib/config'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+
+type Nav = NativeStackNavigationProp<RootStackParamList, 'MasterAgentChat'>
+type ChatRoute = RouteProp<RootStackParamList, 'MasterAgentChat'>
+
+const storage: MasterChatStorage = {
+  getItem: (key) => AsyncStorage.getItem(key),
+  setItem: (key, value) => AsyncStorage.setItem(key, value),
+  removeItem: (key) => AsyncStorage.removeItem(key),
+}
+
+const request: MasterRequest = (url, init) => fetchApi(url, init)
+
+export function MasterAgentChatScreen() {
+  const navigation = useNavigation<Nav>()
+  const route = useRoute<ChatRoute>()
+  const { resolvedTheme } = useTheme()
+  const agentId = String(route.params?.agentId ?? '')
+  const displayName = (route.params?.name ?? '').trim() || '这个智能体'
+
+  const apiBase = useMemo(
+    () => `${WEB_BASE_URL}/api/master/chat/${encodeURIComponent(agentId)}/chat`,
+    [agentId],
+  )
+  const historyBase = useMemo(() => `${WEB_BASE_URL}/api/master`, [])
+
+  const chat = useMasterChat({
+    request,
+    stream: masterStream,
+    storage,
+    storageKey: `ihui.master.agentchat.${agentId}`,
+    apiBase,
+    historyBase,
+  })
+
+  const welcomeLines = useMemo(
+    () => [
+      `这是和「${displayName}」的单独对话`,
+      '不派单、不改配置，直接问它专长的事',
+      '要它干活，回总管 @它 下任务',
+    ],
+    [displayName],
+  )
+
+  return (
+    <SharedMasterScreen
+      colorScheme={resolvedTheme}
+      masterName={displayName}
+      messages={chat.messages}
+      sending={chat.sending}
+      errorText={chat.errorText || undefined}
+      restoring={chat.restoring}
+      sessions={chat.sessions}
+      sessionsLoading={chat.sessionsLoading}
+      currentSessionId={chat.sessionId}
+      onSend={(text) => void chat.send(text)}
+      onNewSession={chat.newSession}
+      onOpenSession={(id) => void chat.openSession(id)}
+      onDeleteSession={(id) => void chat.deleteSession(id)}
+      onRefreshSessions={() => void chat.refreshSessions()}
+      onBack={() => navigation.goBack()}
+      welcomeLines={welcomeLines}
+      placeholder={`问「${displayName}」任何事，它按自己的专长回答`}
+    />
+  )
+}
+
+export default MasterAgentChatScreen

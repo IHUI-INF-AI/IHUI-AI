@@ -30,6 +30,23 @@ export type { MasterArtifactsScreenProps } from './features/master/MasterArtifac
 // 全员体检共享屏(2026-12-16):Web 驾驶舱体检结论的移动端原生承载
 export { MasterHealthScreen } from './features/master/MasterHealthScreen'
 export type { MasterHealthScreenProps } from './features/master/MasterHealthScreen'
+// 定时任务共享屏(2026-12-16):总管提醒/到点派活的移动端原生管理屏
+export { MasterScheduleScreen } from './features/master/MasterScheduleScreen'
+export type {
+  MasterScheduleDraft,
+  MasterScheduleItem,
+  MasterScheduleKind,
+  MasterSchedulePayload,
+  MasterScheduleScreenProps,
+  MasterScheduleTriggerKind,
+} from './features/master/MasterScheduleScreen'
+export {
+  buildSchedulePayload,
+  describeScheduleError,
+  scheduleDraftOf,
+  scheduleTriggerText,
+  sortScheduleItems,
+} from './features/master/master-schedule-meta'
 export { parseMasterHealthPayload, sortMasterHealthRows, formatHealthRate } from './features/master/master-health-meta'
 export type {
   MasterHealthCounts,

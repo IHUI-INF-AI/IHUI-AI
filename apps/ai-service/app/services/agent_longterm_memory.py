@@ -409,11 +409,15 @@ class AgentLongTermMemory:
             session_id: 批量导入的默认来源会话
 
         Returns:
-            {"added": int, "merged": int, "skipped": int, "total": int}
+            {"added": int, "merged": int, "skipped": int, "total": int,
+             "added_ids": list[str]}
+            added_ids 是本次真新增条目的 memory_id（合并/跳过的没有），供调用方
+            做「本轮记住 N 条·可撤销」的透明提示与一键回滚（2026-12-16）。
         """
         added = merged = skipped = 0
+        added_ids: list[str] = []
         if not candidates:
-            return {"added": 0, "merged": 0, "skipped": 0, "total": 0}
+            return {"added": 0, "merged": 0, "skipped": 0, "total": 0, "added_ids": []}
         # 先触发一次懒加载并预取当前 id 集合(判定去重合并),
         # 注意:不能在此持有 self._lock 再调 self.add —— threading.Lock 不可重入
         # (add 内部会再次 acquire,造成死锁)。
@@ -449,11 +453,13 @@ class AgentLongTermMemory:
                 memory_id = entry.get("memory_id")
                 if memory_id:
                     before.add(memory_id)
+                    added_ids.append(str(memory_id))
         return {
             "added": added,
             "merged": merged,
             "skipped": skipped,
             "total": len(candidates),
+            "added_ids": added_ids,
         }
 
     # ---------------- 读取 ----------------

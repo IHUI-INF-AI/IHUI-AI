@@ -944,7 +944,7 @@ async def test_master_system_prompt_includes_now_section(monkeypatch: pytest.Mon
     async def fake_catalog(_uid: str | None) -> str:
         return ""
 
-    async def fake_memory(_uid: str | None) -> str:
+    async def fake_memory(_uid: str | None, _query: str = "") -> str:
         return ""
 
     monkeypatch.setattr(module, "_agent_catalog_section", fake_catalog)

@@ -1,0 +1,587 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+/**
+ * 「AI 总管 · 定时任务」共享屏（2026-12-16 立）。
+ *
+ * 立因：Web 驾驶舱能把总管建的提醒/到点派活查出来、改规则、试跑一次、点两下撤销；
+ * 手机上此前只有对话里建，建完看不见也撤不掉。这里把同一份 `/api/master/schedule`
+ * 能力搬成原生屏：列表/筛选、新建/编辑表单、试跑、两下确认撤销全在屏内完成，
+ * 取数与鉴权仍由宿主注入，屏不直连网络。
+ *
+ * 口径同 Web：读不到就报读不到，不拿空列表冒充「一条都没有」；
+ * 写操作失败原样显示上游给的原因，不把「配额满」翻译成同一句「失败了」。
+ */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ScrollView, Text, TextInput, View } from 'react-native'
+import { Plus, RefreshCw } from 'lucide-react-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
+import { Tappable } from '@ihui/ui-native'
+import { PageShell } from '../../components/PageShell'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { getTokens } from '../../theme/tokens'
+import { createScheduleStyles } from './master-schedule-styles'
+import {
+  buildSchedulePayload,
+  emptyScheduleDraft,
+  scheduleDraftOf,
+  scheduleKindLabel,
+  scheduleTimeText,
+  scheduleTitle,
+  scheduleTriggerText,
+  sortScheduleItems,
+  type MasterScheduleDraft,
+  type MasterScheduleItem,
+  type MasterSchedulePayload,
+  type MasterScheduleTriggerKind,
+} from './master-schedule-meta'
+
+export type {
+  MasterScheduleDraft,
+  MasterScheduleItem,
+  MasterScheduleKind,
+  MasterSchedulePayload,
+  MasterScheduleTriggerKind,
+} from './master-schedule-meta'
+
+type MutationResult = { ok: boolean; error?: string }
+type FilterKind = 'all' | 'remind' | 'dispatch'
+
+export interface MasterScheduleScreenProps {
+  colorScheme: 'light' | 'dark'
+  items: MasterScheduleItem[]
+  loading?: boolean
+  error?: string | null
+  onBack?: () => void
+  onRefresh?: () => void
+  onCreate?: (payload: MasterSchedulePayload) => Promise<MutationResult>
+  onUpdate?: (taskId: string, payload: MasterSchedulePayload) => Promise<MutationResult>
+  onDelete?: (taskId: string) => Promise<MutationResult>
+  onRun?: (taskId: string) => Promise<MutationResult>
+  testID?: string
+}
+
+const TRIGGER_KINDS: Array<{ key: MasterScheduleTriggerKind; label: string }> = [
+  { key: 'daily', label: '每天' },
+  { key: 'interval', label: '每隔一段' },
+  { key: 'once', label: '某个时刻一次' },
+]
+
+const FILTERS: Array<{ key: FilterKind; label: string }> = [
+  { key: 'all', label: '全部' },
+  { key: 'remind', label: '提醒' },
+  { key: 'dispatch', label: '派活' },
+]
+
+export function MasterScheduleScreen({
+  colorScheme,
+  items,
+  loading = false,
+  error = null,
+  onBack,
+  onRefresh,
+  onCreate,
+  onUpdate,
+  onDelete,
+  onRun,
+  testID,
+}: MasterScheduleScreenProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createScheduleStyles(tk), [tk])
+
+  const [filter, setFilter] = useState<FilterKind>('all')
+  const [composing, setComposing] = useState(false)
+  const [editing, setEditing] = useState<MasterScheduleItem | null>(null)
+  const [draft, setDraft] = useState<MasterScheduleDraft>(emptyScheduleDraft)
+  const [focusedField, setFocusedField] = useState('')
+  const [busy, setBusy] = useState('')
+  const [formError, setFormError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [runningId, setRunningId] = useState('')
+  const [deletingId, setDeletingId] = useState('')
+  const [confirmId, setConfirmId] = useState('')
+  const [expandedId, setExpandedId] = useState('')
+  const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(
+    () => () => {
+      if (confirmTimer.current) clearTimeout(confirmTimer.current)
+    },
+    [],
+  )
+
+  const ordered = useMemo(() => sortScheduleItems(items), [items])
+  const visible = filter === 'all' ? ordered : ordered.filter((item) => item.kind === filter)
+  const counts = useMemo(
+    () => ({
+      all: ordered.length,
+      remind: ordered.filter((item) => item.kind === 'remind').length,
+      dispatch: ordered.filter((item) => item.kind === 'dispatch').length,
+    }),
+    [ordered],
+  )
+
+  const patchDraft = (patch: Partial<MasterScheduleDraft>) => {
+    setDraft((prev) => ({ ...prev, ...patch }))
+  }
+
+  const openCreate = () => {
+    setDraft(emptyScheduleDraft())
+    setEditing(null)
+    setFormError('')
+    setNotice('')
+    setComposing(true)
+  }
+
+  const openEdit = (item: MasterScheduleItem) => {
+    setDraft(scheduleDraftOf(item))
+    setEditing(item)
+    setFormError('')
+    setNotice('')
+    setComposing(true)
+  }
+
+  const closeForm = () => {
+    if (busy === 'form') return
+    setComposing(false)
+    setEditing(null)
+    setFormError('')
+  }
+
+  const submitForm = async () => {
+    if (busy) return
+    const built = buildSchedulePayload(draft, editing)
+    if (!built.ok) {
+      setFormError(built.error)
+      return
+    }
+    const handler = editing
+      ? onUpdate
+        ? (payload: MasterSchedulePayload) => onUpdate(editing.taskId, payload)
+        : null
+      : onCreate
+    if (!handler) {
+      setFormError('这个入口还没接上保存能力')
+      return
+    }
+    setBusy('form')
+    setFormError('')
+    try {
+      const res = await handler(built.payload)
+      if (!res.ok) {
+        setFormError(res.error || '没存成，稍后再试')
+        return
+      }
+      const targetAgent = draft.agent.trim()
+      setNotice(
+        editing
+          ? '已改好，下次按新规则走'
+          : targetAgent
+            ? `已排好：到点让「${targetAgent}」干活`
+            : '已排好这条提醒',
+      )
+      setComposing(false)
+      setEditing(null)
+    } catch {
+      setFormError('网络断了，稍后再试')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const runNow = async (item: MasterScheduleItem) => {
+    if (!onRun || runningId || deletingId) return
+    setRunningId(item.taskId)
+    setNotice('')
+    try {
+      const res = await onRun(item.taskId)
+      if (!res.ok) {
+        setNotice(res.error || '试跑没成，稍后再试')
+        return
+      }
+      setNotice(item.kind === 'dispatch' ? '已让它在后台跑，结果会回到总管会话' : '已按这条提醒真发了一次')
+    } catch {
+      setNotice('网络断了，试跑没成')
+    } finally {
+      setRunningId('')
+    }
+  }
+
+  const clearConfirm = () => {
+    if (confirmTimer.current) {
+      clearTimeout(confirmTimer.current)
+      confirmTimer.current = null
+    }
+    setConfirmId('')
+  }
+
+  const removeItem = async (item: MasterScheduleItem) => {
+    if (!onDelete || deletingId || runningId) return
+    clearConfirm()
+    setDeletingId(item.taskId)
+    setNotice('')
+    try {
+      const res = await onDelete(item.taskId)
+      if (!res.ok) {
+        setNotice(res.error || '没撤成，稍后再试')
+        return
+      }
+      setExpandedId((prev) => (prev === item.taskId ? '' : prev))
+      setNotice('已撤销定时任务')
+    } catch {
+      setNotice('网络断了，稍后再试')
+    } finally {
+      setDeletingId('')
+    }
+  }
+
+  /** 撤销按两下：第一下只挂起确认，四秒内再点才真撤（与 Web 同形，防误触）。 */
+  const requestDelete = (item: MasterScheduleItem) => {
+    if (confirmId === item.taskId) {
+      void removeItem(item)
+      return
+    }
+    if (confirmTimer.current) clearTimeout(confirmTimer.current)
+    setConfirmId(item.taskId)
+    confirmTimer.current = setTimeout(() => {
+      confirmTimer.current = null
+      setConfirmId((current) => (current === item.taskId ? '' : current))
+    }, 4000)
+  }
+
+  const inputStyle = (name: string) => [styles.input, focusedField === name ? styles.inputFocused : null]
+  const placeholderColor = tk.text.secondary
+  const busyAny = Boolean(busy || runningId || deletingId)
+
+  const formView = (
+    <View style={styles.form} testID={testID ? `${testID}-form` : undefined}>
+      <Text style={styles.formTitle}>{editing ? '改这一条' : '新建定时任务'}</Text>
+      <Text style={styles.fieldLabel}>提醒什么</Text>
+      <TextInput
+        style={[inputStyle('text'), styles.inputMultiline]}
+        value={draft.text}
+        onChangeText={(value) => patchDraft({ text: value })}
+        onFocus={() => setFocusedField('text')}
+        onBlur={() => setFocusedField('')}
+        placeholder="比如：每天早上提醒我看昨天的运行账本"
+        placeholderTextColor={placeholderColor}
+        multiline
+        accessibilityLabel="提醒什么"
+      />
+      <Text style={styles.fieldLabel}>什么时候触发</Text>
+      <View style={styles.filterRow}>
+        {TRIGGER_KINDS.map((kind) => {
+          const active = draft.kind === kind.key
+          return (
+            <Tappable
+              key={kind.key}
+              style={[styles.filterChip, active ? styles.filterChipActive : null]}
+              onPress={() => patchDraft({ kind: kind.key })}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={kind.label}
+            >
+              <Text style={active ? styles.filterTextActive : styles.filterText}>{kind.label}</Text>
+            </Tappable>
+          )
+        })}
+      </View>
+      {draft.kind === 'daily' ? (
+        <>
+          <Text style={styles.fieldLabel}>每天几点（HH:mm）</Text>
+          <TextInput
+            style={inputStyle('dailyAt')}
+            value={draft.dailyAt}
+            onChangeText={(value) => patchDraft({ dailyAt: value })}
+            onFocus={() => setFocusedField('dailyAt')}
+            onBlur={() => setFocusedField('')}
+            placeholder="09:00"
+            placeholderTextColor={placeholderColor}
+            accessibilityLabel="每天几点"
+          />
+        </>
+      ) : null}
+      {draft.kind === 'interval' ? (
+        <>
+          <Text style={styles.fieldLabel}>每隔多少分钟（5–1440）</Text>
+          <TextInput
+            style={inputStyle('minutes')}
+            value={draft.minutes}
+            onChangeText={(value) => patchDraft({ minutes: value })}
+            onFocus={() => setFocusedField('minutes')}
+            onBlur={() => setFocusedField('')}
+            placeholder="60"
+            placeholderTextColor={placeholderColor}
+            keyboardType="number-pad"
+            accessibilityLabel="每隔多少分钟"
+          />
+        </>
+      ) : null}
+      {draft.kind === 'once' ? (
+        <>
+          <Text style={styles.fieldLabel}>哪个时刻（本机时间 YYYY-MM-DD HH:mm）</Text>
+          <TextInput
+            style={inputStyle('at')}
+            value={draft.at}
+            onChangeText={(value) => patchDraft({ at: value })}
+            onFocus={() => setFocusedField('at')}
+            onBlur={() => setFocusedField('')}
+            placeholder="2026-12-16 09:00"
+            placeholderTextColor={placeholderColor}
+            accessibilityLabel="哪个时刻"
+          />
+        </>
+      ) : null}
+      <Text style={styles.fieldLabel}>指派给谁（可选）</Text>
+      <TextInput
+        style={inputStyle('agent')}
+        value={draft.agent}
+        onChangeText={(value) => patchDraft({ agent: value })}
+        onFocus={() => setFocusedField('agent')}
+        onBlur={() => setFocusedField('')}
+        placeholder="留空就是纯提醒；填智能体名，到点让它干活"
+        placeholderTextColor={placeholderColor}
+        editable={!draft.isWorkflow}
+        accessibilityLabel="指派给谁"
+      />
+      {draft.isWorkflow ? (
+        <Text style={styles.formHint}>这条是多智能体工作流：这里只改文案与时间，执行编排保持原样。</Text>
+      ) : null}
+      {formError ? (
+        <Text style={styles.errorText} accessibilityRole="alert">
+          {formError}
+        </Text>
+      ) : null}
+      <View style={styles.formActions}>
+        <Tappable
+          style={[styles.secondaryButton, busy === 'form' ? styles.buttonDisabled : null]}
+          onPress={closeForm}
+          disabled={busy === 'form'}
+          accessibilityRole="button"
+          accessibilityLabel="取消"
+        >
+          <Text style={styles.secondaryButtonText}>取消</Text>
+        </Tappable>
+        <Tappable
+          style={[styles.primaryButton, busy === 'form' ? styles.buttonDisabled : null]}
+          onPress={() => void submitForm()}
+          disabled={busy === 'form'}
+          accessibilityRole="button"
+          accessibilityLabel={editing ? '保存修改' : '保存新建'}
+        >
+          <Text style={styles.primaryButtonText}>{busy === 'form' ? '保存中…' : editing ? '保存修改' : '保存'}</Text>
+        </Tappable>
+      </View>
+    </View>
+  )
+
+  return (
+    <PageShell
+      colorScheme={colorScheme}
+      title="定时任务"
+      onBack={onBack}
+      actions={
+        onRefresh ? (
+          <Tappable
+            onPress={() => void onRefresh()}
+            style={styles.refresh}
+            accessibilityRole="button"
+            accessibilityLabel="刷新定时任务"
+            hitSlop={8}
+          >
+            <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
+          </Tappable>
+        ) : undefined
+      }
+    >
+      <View style={styles.body} testID={testID}>
+        {loading && items.length === 0 ? (
+          <ScreenSkeleton colorScheme={colorScheme} variant="card" count={3} />
+        ) : null}
+
+        {!loading && error && items.length === 0 ? (
+          <ErrorState
+            message={error}
+            onRetry={() => {
+              onRefresh?.()
+            }}
+            colorScheme={colorScheme}
+          />
+        ) : null}
+
+        {!loading && !error && items.length === 0 && !composing ? (
+          <View style={styles.emptyAction}>
+            <EmptyState
+              glyph="◷"
+              title="还没有定时任务"
+              desc="提醒或到点派活都能建：写一句干什么、选个时间；建好会出现在这里，随时能改、能试跑、能撤销。"
+              colorScheme={colorScheme}
+            />
+            {onCreate ? (
+              <Tappable
+                style={styles.emptyButton}
+                onPress={openCreate}
+                accessibilityRole="button"
+                accessibilityLabel="新建定时任务"
+              >
+                <Text style={styles.emptyButtonText}>新建定时任务</Text>
+              </Tappable>
+            ) : null}
+          </View>
+        ) : null}
+
+        {(items.length > 0 || composing || (loading && items.length === 0)) ? (
+          <ScrollView
+            style={styles.list}
+            contentContainerStyle={styles.listContent}
+            keyboardShouldPersistTaps="handled"
+          >
+            {composing ? (
+              formView
+            ) : (
+              <>
+                <View style={styles.topRow}>
+                  <Text style={styles.topSummary}>
+                    {loading ? '正在同步定时任务…' : `共 ${counts.all} 条`}
+                  </Text>
+                  {onCreate ? (
+                    <Tappable
+                      style={styles.primaryButton}
+                      onPress={openCreate}
+                      accessibilityRole="button"
+                      accessibilityLabel="新建定时任务"
+                    >
+                      <Plus size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+                      <Text style={styles.primaryButtonText}>新建</Text>
+                    </Tappable>
+                  ) : null}
+                </View>
+                {notice ? <Text style={styles.noticeText}>{notice}</Text> : null}
+                {error && items.length > 0 ? <Text style={styles.errorText}>{error}</Text> : null}
+                <View style={styles.filterRow}>
+                  {FILTERS.map((option) => {
+                    const active = filter === option.key
+                    return (
+                      <Tappable
+                        key={option.key}
+                        style={[styles.filterChip, active ? styles.filterChipActive : null]}
+                        onPress={() => setFilter(option.key)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        accessibilityLabel={`${option.label} ${counts[option.key]}`}
+                      >
+                        <Text style={active ? styles.filterTextActive : styles.filterText}>
+                          {option.label} {counts[option.key]}
+                        </Text>
+                      </Tappable>
+                    )
+                  })}
+                </View>
+                {visible.length === 0 ? (
+                  <Text style={styles.meta}>这个筛选下暂时没有任务。</Text>
+                ) : (
+                  visible.map((item) => {
+                    const dispatch = item.kind === 'dispatch'
+                    const expanded = expandedId === item.taskId
+                    const confirming = confirmId === item.taskId
+                    const running = runningId === item.taskId
+                    const deleting = deletingId === item.taskId
+                    const lastText = item.lastRunAt
+                      ? `${scheduleTimeText(item.lastRunAt)} ${item.lastStatus === 'error' ? '失败' : item.lastStatus === 'ok' ? '成功' : ''}`.trim()
+                      : '还没跑过'
+                    return (
+                      <View key={item.taskId} style={styles.card} testID={testID ? `${testID}-item-${item.taskId}` : undefined}>
+                        <View style={styles.cardTop}>
+                          <View style={[styles.kindBadge, dispatch ? styles.kindBadgeDispatch : null]}>
+                            <Text style={dispatch ? styles.kindTextDispatch : styles.kindText}>
+                              {scheduleKindLabel(item.kind)}
+                            </Text>
+                          </View>
+                          <Text style={styles.cardTitle} numberOfLines={2}>
+                            {scheduleTitle(item)}
+                          </Text>
+                        </View>
+                        <Text style={styles.triggerText}>{scheduleTriggerText(item)}</Text>
+                        <Text style={styles.meta}>
+                          下次：{scheduleTimeText(item.nextRunAt) || '没有下次了'} · 上次：{lastText}
+                        </Text>
+                        {dispatch && item.target ? (
+                          <Text style={styles.targetText} numberOfLines={1}>
+                            {item.mode ? `工作流：${item.target}` : `指派给：${item.target}`}
+                          </Text>
+                        ) : null}
+                        {item.lastError ? <Text style={styles.errorText}>{item.lastError}</Text> : null}
+                        {item.lastResult || item.lastError ? (
+                          <Tappable
+                            onPress={() => setExpandedId(expanded ? '' : item.taskId)}
+                            accessibilityRole="button"
+                            accessibilityLabel={expanded ? '收起上次结果' : '看上次结果'}
+                            hitSlop={6}
+                          >
+                            <Text style={styles.meta}>{expanded ? '收起结果' : '看上次结果'}</Text>
+                          </Tappable>
+                        ) : null}
+                        {expanded ? (
+                          <View style={styles.resultBox}>
+                            <Text style={styles.resultText}>
+                              {item.lastResult || item.lastError || '这次没有输出文本'}
+                            </Text>
+                          </View>
+                        ) : null}
+                        <View style={styles.actionRow}>
+                          {onRun ? (
+                            <Tappable
+                              style={[styles.secondaryButton, busyAny && !running ? styles.buttonDisabled : null]}
+                              onPress={() => void runNow(item)}
+                              disabled={busyAny}
+                              accessibilityRole="button"
+                              accessibilityLabel={`立刻试跑:${scheduleTitle(item)}`}
+                            >
+                              <Text style={styles.secondaryButtonText}>{running ? '试跑中…' : '立刻试跑'}</Text>
+                            </Tappable>
+                          ) : null}
+                          {onUpdate ? (
+                            <Tappable
+                              style={[styles.secondaryButton, busyAny ? styles.buttonDisabled : null]}
+                              onPress={() => openEdit(item)}
+                              disabled={busyAny}
+                              accessibilityRole="button"
+                              accessibilityLabel={`改一改:${scheduleTitle(item)}`}
+                            >
+                              <Text style={styles.secondaryButtonText}>改一改</Text>
+                            </Tappable>
+                          ) : null}
+                          {onDelete ? (
+                            <Tappable
+                              style={[
+                                styles.secondaryButton,
+                                confirming ? { borderColor: tk.stroke.danger, backgroundColor: tk.danger.light } : null,
+                                busyAny && !deleting ? styles.buttonDisabled : null,
+                              ]}
+                              onPress={() => requestDelete(item)}
+                              disabled={busyAny}
+                              accessibilityRole="button"
+                              accessibilityLabel={
+                                confirming ? `确认撤销:${scheduleTitle(item)}` : `撤销:${scheduleTitle(item)}`
+                              }
+                            >
+                              <Text style={styles.secondaryButtonDangerText}>
+                                {deleting ? '撤销中…' : confirming ? '确认撤销' : '撤销'}
+                              </Text>
+                            </Tappable>
+                          ) : null}
+                        </View>
+                      </View>
+                    )
+                  })
+                )}
+              </>
+            )}
+          </ScrollView>
+        ) : null}
+      </View>
+    </PageShell>
+  )
+}
+
+export default MasterScheduleScreen

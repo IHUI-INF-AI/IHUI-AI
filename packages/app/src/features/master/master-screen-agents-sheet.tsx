@@ -31,6 +31,7 @@ export function MasterAgentsSheet({
   createAgentLabel,
   onCreate,
   onOpenAgent,
+  onOpenAgentChat,
   onDeleteAgent,
   onDeleteDefinition,
   onEditDefinition,
@@ -52,6 +53,7 @@ export function MasterAgentsSheet({
   createAgentLabel: string
   onCreate?: () => void
   onOpenAgent?: (agentId: string) => void
+  onOpenAgentChat?: (definitionId: string, name: string) => void
   onDeleteAgent?: (agentId: string) => void
   onDeleteDefinition?: (definitionId: string) => void
   onEditDefinition: (definitionId: string) => void
@@ -123,6 +125,7 @@ export function MasterAgentsSheet({
                 agentDeleteBusyId={agentDeleteBusyId}
                 definitionDeleteBusyId={definitionDeleteBusyId}
                 onOpenAgent={onOpenAgent}
+                onOpenAgentChat={onOpenAgentChat}
                 onDeleteAgent={onDeleteAgent}
                 onDeleteDefinition={onDeleteDefinition}
                 onEditDefinition={onEditDefinition}

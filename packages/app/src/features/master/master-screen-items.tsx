@@ -7,7 +7,7 @@
  *
  * 气泡、会话行、智能体行：只管画与回传动作，选中态/忙碌态/确认弹层都由屏本体持有。
  */
-import { LoaderCircle, Pencil, Square, Trash2, Volume2 } from 'lucide-react-native'
+import { LoaderCircle, MessageSquare, Pencil, Square, Trash2, Volume2 } from 'lucide-react-native'
 import { Text, View } from 'react-native'
 import { agentAvatarStatus } from '@ihui/shared'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -20,7 +20,7 @@ import type {
 import { AGENT_DELETE_COLOR, formatSessionTime } from './master-screen-chrome'
 import type { createMasterStyles } from './master-styles'
 
-import { Tappable, FadeSlideIn } from '@ihui/ui-native'
+import { Button, Tappable, FadeSlideIn } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
@@ -146,6 +146,7 @@ export function MasterAgentRow({
   agentDeleteBusyId,
   definitionDeleteBusyId,
   onOpenAgent,
+  onOpenAgentChat,
   onDeleteAgent,
   onDeleteDefinition,
   onEditDefinition,
@@ -159,6 +160,8 @@ export function MasterAgentRow({
   agentDeleteBusyId: string | null
   definitionDeleteBusyId: string | null
   onOpenAgent?: (agentId: string) => void
+  /** 单聊入口（2026-12-16）：有定义 id 的智能体才能开单独对话，与 Web 单聊抽屉同一条接口。 */
+  onOpenAgentChat?: (definitionId: string, name: string) => void
   onDeleteAgent?: (agentId: string) => void
   onDeleteDefinition?: (definitionId: string) => void
   onEditDefinition: (definitionId: string) => void
@@ -179,6 +182,7 @@ export function MasterAgentRow({
   // 「看详情」只对工作台条目有意义：AgentDetail 路由打的是 /api/agents/:id（工作台智能体 id）。
   // 注册表条目的 id 是定义 id、角色条目的 id 是角色 id，传进去只会 404「找不到对应的资源」（2026-12-16 真机实测）。
   const canOpen = item.source === 'workspace' && !!onOpenAgent
+  const canChat = !!item.definitionId && !!onOpenAgentChat
   const busy = canDeleteWorkspace
     ? item.id === agentDeleteBusyId
     : item.id === definitionDeleteBusyId
@@ -212,28 +216,41 @@ export function MasterAgentRow({
             {item.description}
           </Text>
         ) : null}
-        {canOpen || canEdit ? (
+        {canOpen || canEdit || canChat ? (
           <View style={styles.agentActionRow}>
-            {canOpen ? (
+            {canChat ? (
               <Tappable
                 style={styles.agentActionButton}
-                onPress={() => onOpenAgent?.(item.id)}
+                onPress={() => onOpenAgentChat?.(item.definitionId ?? '', item.name)}
                 accessibilityRole="button"
+                accessibilityLabel={`单聊:${item.name}`}
+              >
+                <MessageSquare size={ICON_SIZES.xs} color={tk.text.secondary} />
+                <Text style={styles.agentActionText}>单聊</Text>
+              </Tappable>
+            ) : null}
+            {canOpen ? (
+              <Button
+                variant="secondary"
+                size="mini"
+                style={styles.agentActionButton}
+                onPress={() => onOpenAgent?.(item.id)}
                 accessibilityLabel={`看详情:${item.name}`}
               >
                 <Text style={styles.agentActionText}>看详情</Text>
-              </Tappable>
+              </Button>
             ) : null}
             {canEdit ? (
-              <Tappable
+              <Button
+                variant="secondary"
+                size="mini"
                 style={styles.agentActionButton}
                 onPress={() => onEditDefinition(item.definitionId ?? '')}
-                accessibilityRole="button"
                 accessibilityLabel={`改提示词:${item.name}`}
               >
                 <Pencil size={ICON_SIZES.xs} color={tk.text.secondary} />
                 <Text style={styles.agentActionText}>改提示词</Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         ) : null}

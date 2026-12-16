@@ -21,7 +21,14 @@
 import { Activity, ChevronDown, FileText, Pause, Play } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
+import { toast } from '@/components/common/Toaster'
 import { cn } from '@/lib/utils'
+import {
+  buildRunFollowupText,
+  useMasterFollowupStore,
+  type RunFollowupKind,
+} from '@/stores/master-followup'
+import type { MasterRunView } from './master-types'
 import { masterStatusLabel, masterStatusStyle } from './master-utils'
 
 import { ACTIVE_STATUSES, clockOf, titleOf, useSessionTasks } from './session-tasks-feed'
@@ -41,6 +48,23 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
 
   const active = runs.filter((run) => ACTIVE_STATUSES.has(run.status)).length
   const latest = runs[0]
+
+  /** 失败的活不给用户三个假按钮：把一句人话放进总管队列，由总管按工具链真去办。 */
+  const followup = (kind: RunFollowupKind, run: MasterRunView) => {
+    const text = buildRunFollowupText(kind, {
+      runId: run.id,
+      definitionName: run.definitionDisplayName?.trim() || titleOf(run),
+      goal: run.goal ?? '',
+      errorMessage: run.errorMessage,
+    })
+    useMasterFollowupStore.getState().enqueue(text)
+    toast.success('已经交给总管处理', {
+      description:
+        kind === 'takeover'
+          ? '它会先列清楚做到哪一步、还差什么、你下一步做什么'
+          : '它会按你选的恢复方式接着办，结果会在对话里说',
+    })
+  }
 
   return (
     <div className={cn('px-4 pb-1.5', className)}>
@@ -124,6 +148,34 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                     <span className="text-size-badge leading-none text-master-ink-faint">
                       产物 {run.artifactCount}
                     </span>
+                  )}
+                  {run.status === 'failed' && (
+                    <>
+                      <Button
+                        variant="outline"
+                        type="button"
+                        onClick={() => followup('retry', run)}
+                        className="inline-flex items-center gap-0.5 rounded border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                      >
+                        原样重试
+                      </Button>
+                      <Button
+                        variant="outline"
+                        type="button"
+                        onClick={() => followup('reassign', run)}
+                        className="inline-flex items-center gap-0.5 rounded border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                      >
+                        换人重跑
+                      </Button>
+                      <Button
+                        variant="outline"
+                        type="button"
+                        onClick={() => followup('takeover', run)}
+                        className="inline-flex items-center gap-0.5 rounded border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                      >
+                        我接手
+                      </Button>
+                    </>
                   )}
                   {run.status === 'blocked' && (
                     <span className="text-size-badge leading-none text-master-red">

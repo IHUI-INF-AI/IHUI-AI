@@ -217,6 +217,7 @@ def test_bulk_import_counts_added_and_skipped(tmp_path):
     assert summary["total"] == 4
     assert summary["added"] == 2
     assert summary["skipped"] == 2
+    assert len(summary["added_ids"]) == 2
     assert st.count(USER_A) == 2
 
 
@@ -229,6 +230,7 @@ def test_bulk_import_merges_duplicates(tmp_path):
     summary = st.bulk_import_from_extract(two, user_id=USER_A, session_id="s2")
     assert summary["added"] == 0
     assert summary["merged"] == 1
+    assert summary["added_ids"] == []
     assert st.count(USER_A) == 1
 
 

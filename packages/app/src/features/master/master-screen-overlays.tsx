@@ -65,6 +65,8 @@ export function MasterScreenOverlays({
     agentsLabel = '智能体',
     onOpenTasks,
     tasksLabel = '任务',
+    onOpenSchedule,
+    scheduleLabel = '定时任务',
     onOpenApprovals,
     approvalsLabel = '待确认',
     approvalsCount = 0,
@@ -72,6 +74,7 @@ export function MasterScreenOverlays({
     healthLabel = '体检',
     onOpenOrg,
     orgLabel = '组织',
+    onOpenAgentChat,
     memory,
     memoryLabel = '记忆',
     persona,
@@ -123,6 +126,8 @@ export function MasterScreenOverlays({
         historyLabel={historyLabel}
         onOpenAgents={onRefreshAgents ? toggleAgents : undefined}
         onOpenTasks={onOpenTasks}
+        onOpenSchedule={onOpenSchedule}
+        scheduleLabel={scheduleLabel}
         onOpenApprovals={onOpenApprovals}
         onOpenHealth={onOpenHealth}
         healthLabel={healthLabel}
@@ -196,6 +201,14 @@ export function MasterScreenOverlays({
         createAgentLabel={createAgentLabel}
         onCreate={onCreateAgent ? () => setCreateOpen(true) : undefined}
         onOpenAgent={onOpenAgent}
+        onOpenAgentChat={
+          onOpenAgentChat
+            ? (definitionId, name) => {
+                setAgentsOpen(false)
+                onOpenAgentChat(definitionId, name)
+              }
+            : undefined
+        }
         onDeleteAgent={onDeleteAgent}
         onDeleteDefinition={onDeleteDefinition}
         onEditDefinition={setEditingDefinitionId}

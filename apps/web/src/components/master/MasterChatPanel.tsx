@@ -25,6 +25,8 @@ import { ChatPaneProvider } from '@/stores/chat-pane-context'
 import type { ChatMessage } from '@/stores/chat'
 import { MasterNudge } from './MasterNudge'
 import { MasterMorningBrief } from './MasterMorningBrief'
+import { MasterMemoryNotice } from './MasterMemoryNotice'
+import { MasterTodayBoard } from './MasterTodayBoard'
 import { MasterContextCapsule } from './master-context-capsule'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { toast } from '@/components/common/Toaster'
@@ -36,7 +38,11 @@ import {
 import { MasterSessionTasks } from './MasterSessionTasks'
 import { MASTER_CHAT_PANE_ID, historyMessageToChat } from './master-chat-panel-model'
 import { fetchApi } from '@ihui/api-client'
-import type { MasterChatPanelProps, MasterHistoryReply } from './master-chat-panel-types'
+import type {
+  MasterChatPanelProps,
+  MasterHistoryReply,
+  MasterMemoryDistilled,
+} from './master-chat-panel-types'
 import { MasterChatWelcome } from './master-chat-welcome'
 import { MasterSessionBar } from './master-session-bar'
 import { MasterTierPicker } from './master-tier-picker'
@@ -65,6 +71,8 @@ export function MasterChatPanel({
   const pageContextOff = Boolean(pageContext && pageContextOffPath === pageContext.pathname)
   const effectivePageContext = pageContextOff ? null : pageContext
   const [sending, setSending] = useState(false)
+  // 本轮沉淀了长期记忆才亮提示（2026-12-16）；新一轮开始由发消息钩子清空。
+  const [memoryNotice, setMemoryNotice] = useState<MasterMemoryDistilled | null>(null)
   const sendingRef = useRef(false)
   const abortRef = useRef<AbortController | null>(null)
   const idRef = useRef(0)
@@ -115,6 +123,7 @@ export function MasterChatPanel({
       setSessionId(sid)
       onSessionIdChange?.(sid)
       setMessages([])
+      setMemoryNotice(null)
       const restored = await loadHistory(sid)
       if (restored === null) {
         // 读不到就退回上一段：不能让一次点击把用户正在看的对话清空，
@@ -136,6 +145,7 @@ export function MasterChatPanel({
     setSessionId(undefined)
     onSessionIdChange?.(null)
     setMessages([])
+    setMemoryNotice(null)
   }, [onSessionIdChange])
 
   /** 会话工具条把当前这条删了：画面与外层一起归零。 */
@@ -143,6 +153,7 @@ export function MasterChatPanel({
     setSessionId(undefined)
     onSessionIdChange?.(null)
     setMessages([])
+    setMemoryNotice(null)
   }, [onSessionIdChange])
 
   useEffect(() => {
@@ -202,6 +213,7 @@ export function MasterChatPanel({
     nextMessageId,
     sendingRef,
     abortRef,
+    onMemoryDistilled: setMemoryNotice,
   })
 
   // 2026-12-09：方案卡确认。卡片只广播方案，不直接调派发接口 ——
@@ -264,6 +276,12 @@ export function MasterChatPanel({
             <MasterNudge sessionId={sessionId} />
             {/* 每天第一次打开时把昨儿的账说一句；当天播过、昨天没跑、取不到数都不出声。 */}
             <MasterMorningBrief />
+            {/* 本轮刚沉淀了长期记忆才亮：说清记住几条，真新增的可一键撤销。 */}
+            <MasterMemoryNotice
+              notice={memoryNotice}
+              onDismiss={() => setMemoryNotice(null)}
+              onUndone={() => setMemoryNotice(null)}
+            />
             <MasterSessionTasks sessionId={sessionId} />
           </>
         }
@@ -271,10 +289,13 @@ export function MasterChatPanel({
           emptyTitle: `嗨，我是${masterName}！`,
           emptyHint: '想做什么事，直接跟我说！拆步骤、派角色、查运行账本，这些我都接得住。',
           emptyExtra: (
-            <MasterChatWelcome
-              masterName={masterName}
-              onPrompt={(prompt) => void sendMessage(prompt)}
-            />
+            <div className="space-y-2">
+              <MasterTodayBoard />
+              <MasterChatWelcome
+                masterName={masterName}
+                onPrompt={(prompt) => void sendMessage(prompt)}
+              />
+            </div>
           ),
           assistantLabel: masterName,
         }}

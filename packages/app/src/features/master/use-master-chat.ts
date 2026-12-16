@@ -44,6 +44,7 @@ export function useMasterChat({
   storage,
   storageKey = 'ihui.master.session-id',
   apiBase = '/v1/ai/master',
+  historyBase,
 }: UseMasterChatOptions): UseMasterChatResult {
   const [messages, setMessages] = useState<MasterChatMessage[]>([])
   const [sending, setSending] = useState(false)
@@ -70,7 +71,7 @@ export function useMasterChat({
   const loadHistory = useCallback(
     async (sid: string, keepOnFail: boolean) => {
       setRestoring(true)
-      const outcome = await fetchSessionHistory(request, apiBase, sid)
+      const outcome = await fetchSessionHistory(request, historyBase ?? apiBase, sid)
       if (!aliveRef.current) {
         setRestoring(false)
         return
@@ -83,7 +84,7 @@ export function useMasterChat({
       }
       setRestoring(false)
     },
-    [apiBase, request],
+    [apiBase, historyBase, request],
   )
 
   // 挂载:取回上次会话。取不到就安静地停在空态 —— 打开就报错是最差的首屏。

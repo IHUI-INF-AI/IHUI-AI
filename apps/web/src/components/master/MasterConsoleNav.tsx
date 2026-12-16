@@ -95,7 +95,7 @@ export function MasterConsoleNav<K extends string>({
             }`}
           >
             {isMaster ? (
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#252b39]">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-master-avatar">
                 <Bot className="h-4 w-4 text-master-green-soft" />
               </span>
             ) : (

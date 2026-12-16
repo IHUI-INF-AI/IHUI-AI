@@ -19,6 +19,16 @@ export interface MasterToolCallRecord {
   duration_ms?: number
 }
 
+/** 本轮对话结束时后端回传的「长期记忆沉淀结果」（2026-12-16）。 */
+export interface MasterMemoryDistilled {
+  added?: number
+  merged?: number
+  skipped?: number
+  total?: number
+  /** 本轮真新增条目的 memory_id，前端「撤销」按它逐条删。 */
+  added_ids?: string[]
+}
+
 export interface MasterReply {
   final_response?: string
   session_id?: string
@@ -28,6 +38,8 @@ export interface MasterReply {
   model_tier?: string
   tool_calls?: MasterToolCallRecord[]
   trace?: unknown[]
+  /** 仅在「本轮确实沉淀了长期记忆」时出现；没沉淀就没有这个字段。 */
+  memory_distilled?: MasterMemoryDistilled
 }
 
 export interface MasterHistoryMessage {

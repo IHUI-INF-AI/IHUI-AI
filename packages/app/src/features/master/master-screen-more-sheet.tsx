@@ -11,6 +11,7 @@ import { Text, View } from 'react-native'
 import {
   Brain,
   ChevronRight,
+  Clock,
   History,
   ListTodo,
   Network,
@@ -38,6 +39,8 @@ export function MasterMoreSheet({
   historyLabel,
   onOpenAgents,
   onOpenTasks,
+  scheduleLabel = '定时任务',
+  onOpenSchedule,
   onOpenApprovals,
   healthLabel = '体检',
   onOpenHealth,
@@ -60,6 +63,8 @@ export function MasterMoreSheet({
   historyLabel: string
   onOpenAgents?: () => void
   onOpenTasks?: () => void
+  scheduleLabel?: string
+  onOpenSchedule?: () => void
   onOpenApprovals?: () => void
   healthLabel?: string
   onOpenHealth?: () => void
@@ -107,6 +112,21 @@ export function MasterMoreSheet({
           >
             <ListTodo size={ICON_SIZES.lg} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{tasksLabel}</Text>
+            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
+          </Tappable>
+        ) : null}
+        {onOpenSchedule ? (
+          <Tappable
+            style={styles.moreRow}
+            onPress={() => {
+              onClose()
+              onOpenSchedule()
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={scheduleLabel}
+          >
+            <Clock size={ICON_SIZES.lg} color={tk.text.secondary} />
+            <Text style={styles.moreRowText}>{scheduleLabel}</Text>
             <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
           </Tappable>
         ) : null}

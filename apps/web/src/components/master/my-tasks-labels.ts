@@ -24,8 +24,6 @@ export const MODE_LABELS: Record<string, string> = {
   recursive: '递归',
 }
 
-export const AVATAR_ACCENTS = ['#3b82f6', '#2f8f8a', '#8a6a2f', '#6f5cd6']
-
 export function modeLabel(mode?: string): string {
   if (!mode) return ''
   return MODE_LABELS[mode] ?? '任务'

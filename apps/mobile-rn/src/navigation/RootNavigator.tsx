@@ -71,6 +71,8 @@ import { MasterApprovalsScreen } from '../screens/MasterApprovalsScreen'
 import { MasterArtifactsScreen } from '../screens/MasterArtifactsScreen'
 import { MasterHealthScreen } from '../screens/MasterHealthScreen'
 import { MasterOrgScreen } from '../screens/MasterOrgScreen'
+import { MasterScheduleScreen } from '../screens/MasterScheduleScreen'
+import { MasterAgentChatScreen } from '../screens/MasterAgentChatScreen'
 import { PersonalHubScreen } from '../screens/PersonalHubScreen'
 import SecurityCenterScreen from '../screens/SecurityCenterScreen'
 import ApiKeysScreen from '../screens/ApiKeysScreen'
@@ -637,6 +639,10 @@ export type RootStackParamList = {
   MasterHealth: undefined
   /** 组织视图与单只履历（2026-12-16 立）：统一清单按体系→角色分组，点开看最近运行 */
   MasterOrg: undefined
+  /** 定时任务（2026-12-16 立）：总管提醒/到点派活的移动端管理屏 */
+  MasterSchedule: undefined
+  /** 子智能体单聊（2026-12-16 立）：直接问某只智能体，不派单不改配置 */
+  MasterAgentChat: { agentId: string; name?: string }
   PersonalHub: undefined
   SecurityCenter: undefined
   ApiKeys: undefined
@@ -1434,6 +1440,16 @@ function RootNavigatorInner() {
             <RootStack.Screen
               name="MasterOrg"
               component={MasterOrgScreen}
+              options={{ headerShown: false }}
+            />
+            <RootStack.Screen
+              name="MasterSchedule"
+              component={MasterScheduleScreen}
+              options={{ headerShown: false }}
+            />
+            <RootStack.Screen
+              name="MasterAgentChat"
+              component={MasterAgentChatScreen}
               options={{ headerShown: false }}
             />
             <RootStack.Screen name="SecurityCenter" component={SecurityCenterScreen} />
