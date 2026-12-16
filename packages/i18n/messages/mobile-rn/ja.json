@@ -2238,7 +2238,9 @@
     "empty": "お気に入りはありません",
     "loadFailed": "お気に入り読込失敗",
     "deleteTitle": "お気に入り削除",
-    "deleteFailed": "削除失敗"
+    "deleteFailed": "削除失敗",
+    "heroSubtitle": "お気に入りをいつでも見返せます",
+    "heroCountLabel": "件のお気に入り"
   },
   "follow": {
     "title": "フォローとフォロワー",
@@ -4277,7 +4279,9 @@
       "live": "ライブ",
       "note": "ノート",
       "post": "投稿"
-    }
+    },
+    "heroSubtitle": "最近見たコンテンツをここで確認",
+    "heroCountLabel": "件の履歴"
   },
   "legalDoc": {
     "updatedAt": "最終更新"

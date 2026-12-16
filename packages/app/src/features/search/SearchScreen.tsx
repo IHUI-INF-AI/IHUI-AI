@@ -15,10 +15,10 @@ import {
   rnSpacing,
   rnType,
   rnRadiusFor,
-  rnRadius,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { BrandHero } from '../../components/BrandHero'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -183,10 +183,18 @@ export function SearchScreen({
               },
             ]}
           >
-            <View style={styles.discoverIcon}>
-              <Search size={ICON_SIZES['4xl']} color={tk.brandAccent.deep} />
-            </View>
-            <Text style={styles.discoverHint}>{t('search.scope')}</Text>
+            <BrandHero
+              colorScheme={colorScheme}
+              eyebrow="IHUI SEARCH"
+              title={t('search.title')}
+              subtitle={t('search.scope')}
+              icon={<Search size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+              style={styles.discoverHero}
+              testID="search-hero"
+            />
+            {searchOpened ? (
+              <Text style={styles.discoverHint}>{t('search.startTyping')}</Text>
+            ) : null}
           </Animated.View>
         ) : (
           <FlatList<SearchScreenItem>
@@ -250,17 +258,11 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: rnSpacing['3xl'],
       paddingBottom: rnSpacing['3xl'],
       gap: rnSpacing.md,
     },
-    discoverIcon: {
-      width: 64,
-      height: 64,
-      borderRadius: rnRadius['2xl'],
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.muted,
+    discoverHero: {
+      alignSelf: 'stretch',
     },
     discoverHint: {
       maxWidth: 300,

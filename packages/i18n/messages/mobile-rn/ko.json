@@ -2238,7 +2238,9 @@
     "empty": "즐겨찾기가 없습니다",
     "loadFailed": "즐겨찾기 실패",
     "deleteTitle": "즐겨찾기 삭제",
-    "deleteFailed": "삭제 실패"
+    "deleteFailed": "삭제 실패",
+    "heroSubtitle": "저장한 콘텐츠를 언제든 다시 확인하세요",
+    "heroCountLabel": "개 저장됨"
   },
   "follow": {
     "title": "팔로우 및 팔로워",
@@ -4277,7 +4279,9 @@
       "live": "라이브",
       "note": "노트",
       "post": "게시물"
-    }
+    },
+    "heroSubtitle": "최근 본 콘텐츠를 여기서 다시 확인하세요",
+    "heroCountLabel": "개 기록"
   },
   "legalDoc": {
     "updatedAt": "최종 업데이트"

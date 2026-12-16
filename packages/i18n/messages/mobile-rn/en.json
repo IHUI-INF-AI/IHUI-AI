@@ -2238,7 +2238,9 @@
     "empty": "No favorites yet",
     "loadFailed": "Failed to load favorites",
     "deleteTitle": "Remove favorite",
-    "deleteFailed": "Delete failed"
+    "deleteFailed": "Delete failed",
+    "heroSubtitle": "Keep what you love and come back anytime",
+    "heroCountLabel": "saved items"
   },
   "follow": {
     "title": "Following & Followers",
@@ -4277,7 +4279,9 @@
       "live": "Live",
       "note": "Note",
       "post": "Post"
-    }
+    },
+    "heroSubtitle": "Pick up where you left off",
+    "heroCountLabel": "records"
   },
   "legalDoc": {
     "updatedAt": "Last updated"
