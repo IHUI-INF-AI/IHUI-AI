@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-16",
+  "note": "第三方开源件锁文件（P0）。sha256 为 null = 尚未联网核验；scripts/ops/vendor-lock-fetch.mjs 负责下载到 DevEnv/tools/vendor 并回填 sha256 与 size。只允许免费官方渠道。",
+  "vendors": [
+    { "name": "prometheus", "version": "3.14.0", "url": "https://github.com/prometheus/prometheus/releases/download/v3.14.0/prometheus-3.14.0.windows-amd64.zip", "sha256": null, "target": "monitor/prometheus/prometheus-3.14.0.windows-amd64" },
+    { "name": "loki", "version": "latest", "url": "https://github.com/grafana/loki/releases/latest", "sha256": null, "target": "monitor/loki/loki-windows-amd64.exe" },
+    { "name": "alertmanager", "version": "0.34.0", "url": "https://github.com/prometheus/alertmanager/releases/download/v0.34.0/alertmanager-0.34.0.windows-amd64.zip", "sha256": null, "target": "monitor/alertmanager/alertmanager-0.34.0.windows-amd64" },
+    { "name": "windows_exporter", "version": "latest", "url": "https://github.com/prometheus-community/windows_exporter/releases/latest", "sha256": null, "target": "monitor/bin/windows_exporter.exe" },
+    { "name": "postgres_exporter", "version": "latest", "url": "https://github.com/prometheus-community/postgres_exporter/releases/latest", "sha256": null, "target": "monitor/bin/postgres_exporter.exe" },
+    { "name": "redis_exporter", "version": "latest", "url": "https://github.com/oliver006/redis_exporter/releases/latest", "sha256": null, "target": "monitor/bin/redis_exporter.exe" },
+    { "name": "keycloak", "version": "26.1.4", "url": "https://github.com/keycloak/keycloak/releases/download/26.1.4/keycloak-26.1.4.zip", "sha256": null, "target": "runtimes/keycloak-26.1.4" },
+    { "name": "node22-lts", "version": "22", "url": "https://nodejs.org/dist/latest-v22.x/", "sha256": null, "target": "runtimes/node22-lts" },
+    { "name": "redis-windows", "version": "latest", "url": "https://github.com/tporadowski/redis/releases/latest", "sha256": null, "target": "runtimes/redis" },
+    { "name": "python", "version": "3.12", "url": "uv 管理（已装 cpython-3.12.16，不入下载锁）", "sha256": null, "target": "runtimes/python" },
+    { "name": "rsshub", "version": "latest", "url": "npm 自建：https://github.com/DIYgod/RSSHub（pnpm build）", "sha256": null, "target": "tools/rsshub/RSSHub" },
+    { "name": "pwsh", "version": "7.x", "url": "https://github.com/PowerShell/PowerShell/releases", "sha256": null, "target": "system" }
+  ]
+}
