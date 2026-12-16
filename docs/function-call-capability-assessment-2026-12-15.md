@@ -610,32 +610,72 @@ JSON 组装的，同一份数据，不再另立第二张表），条目缺 caps 
 「不带 tools 不变」），连同 `test_auto_route_silent_failure.py`、`test_model_router_wiring.py`
 共 23 passed。修后探针：`has_tools=True → agnes/agnes-3.0-flash`（与 `has_tools=False` 一致）。
 
-### 13.4 38 条 via-agent 全量产品分：修完三项缺陷后的读数（截至 2026-12-16 11:50，后台仍在跑）
+### 13.4 38 条 via-agent 产品分：读数、以及把读数做假的三层故障（2026-12-16 全天）
 
-跑批口径：`--via-agent`（真实 `POST /api/agents/execute`，默认模型不传 `--model`），
-单进程串行 38 条，`--agent-timeout 3000 --abort-on-supply 0`，日志
-`logs/fc-via-agent-default-full38-r2.log`，结果 JSON 在跑完后写
-`fc-bench/bfcl-data/fc-golden-via-agent-default-full38-r2.json`。
+跑批口径：`--via-agent`（真实 `POST /api/agents/execute`，不传 `--model`，走默认模型路由），
+单进程串行，`--agent-timeout 3000 --abort-on-supply 0`。今天一共跑了四轮：
+`r2`（38 条全量）、`r3`（31 条剩余）、`r4`/`r5`（此前被基础设施打断的 10 条重跑），
+日志在 `logs/fc-via-agent-*.log`，结果 JSON 在 `fc-bench/bfcl-data/fc-golden-via-agent-*.json`。
 
-先修的三个会把读数做假的产品缺陷（都已提交并双远端同源）：
+#### 13.4.1 已修的四类「把读数做假」的缺陷（都已提交、双远端同源）
 
-- `12a45968a`：`agent_loop_v2.py` 的 `content=None` 归一 —— 修前 shard A/B/C 几乎
-  全部用例在同一处 `TypeError: sequence item 0: expected str instance, NoneType found`
-  死掉（一条 21 次工具调用后炸、一条 39 次后炸），读数全废；回归测
-  `test_content_none_does_not_crash_segment_join` 通过。
-- `a076ed8ec`：runner 的 `_SUPPLY_FAILURE_MARKERS` 补 `[LLM_ERROR]` / `litellm.`
-  —— 上游 LLM 404/429 归供给失败，不再被记成能力失败。
-
-已出读数（未出结果的不进分母；供给失败不计产品失败）：
-
-| 用例 | 结果 | 耗时 | 判词 |
+| 提交 | 缺陷 | 表现 | 影响 |
 | --- | --- | --- | --- |
-| fc-golden-001 | PASS | 约 2.2 min | called=`['read_file']` |
-| fc-golden-002 | FAIL（供给） | 约 20 min | `[LLM_ERROR] litellm.NotFoundError … 404`（nvidia_nim 通道间歇失效） |
-| fc-golden-003 | FAIL（供给） | 约 26 min | 40+ 次工具调用后被同一 404 中断 |
-| fc-golden-004 | PASS | 约 10 min | called=`run_tool_plan`/`write_file`/`orchestrate_agents`/`read_file` |
-| fc-golden-006 | PASS | 约 5 min | called=`list_files` → `read_tool_output` |
+| `12a45968a` | `content=None` 未归一 | `TypeError: expected str instance, NoneType found` | 一整轮迭代直接死，shard A/B/C 读数全废 |
+| `a076ed8ec` + `99753541f` | runner 不认上游 LLM 报错 | `[LLM_ERROR] litellm.…404`、`WinError 10054/10061` 被记成能力失败 | 产品分被压低、熔断漏判 |
+| `a349714be` | 执行层主腿没有故障转移 | 主腿 `nvidia/nemotron-3-ultra` 在 404 时无人接替 | 一条通道的事故变成整个 agent loop 死亡 |
+| `4fac7c041` | 看门狗误杀环回 8803 + 组合链自环 | 8803 每 5 分钟被杀一次；`backup == primary` | **今天绝大多数 FAIL 的真正来源** |
 
-**有效产品判读：3/3 通过（001、004、006）；另有 2 条供给失败（002、003）不计入
-产品分分母。** 后台跑批继续（下一用例 007 进行中），全量 38 条的最终读数与失败
-归类待跑完后补入本节；在此之前不引用任何"全量通过率"。
+预算硬停（另一层）：`.env` 只抬了每日/每小时 **token** 上限，漏了
+`LLM_BUDGET_DAILY_COST_LIMIT_USD`（默认 10 美元），当日记账成本 10.0147 美元恰好
+100.1% ⇒ 010–050 共 29 条 1 秒内被判「已达硬停止阈值」全灭。已补 `=1000` 并重启生效。
+
+#### 13.4.2 关键发现：8803 在「刚起就被杀」的抖动里
+
+`logs/prod-stack.log` 直接给出证据：
+
+```
+13:52:18  dedupe port 8803: killed pid=36992 (非契约 host 形态)
+13:57:18  ai-service ok (8803)          ← 改判据后同一实例不再被误杀（pid=37976 存活）
+```
+
+契约判据原本是「命令行里没有 `--host 127.0.0.1` 就杀」，但合法环回实例有四种写法：
+`--host 127.0.0.1`、`--host=127.0.0.1`、`-H 127.0.0.1`，以及 `uv run uvicorn …` 被 uv
+重新 exec 出来的真实监听进程（命令行是 uv 的 bootstrap，压根不带 host）。后两种被
+误判成野形态杀掉，residency（30 min）与 watchdog（5 min）各拉起一次 ⇒ 8803 长期处于
+「起来—被杀—真空期」循环。真空期里所有 `/api/agents/execute` 都是
+`WinError 10061 连接被拒`，读数被当成模型不会调工具。
+
+改为「只杀确证通配」：命令行明确出现 `0.0.0.0 / :: / *` 作为 host 值才动手；取不到
+或看不出 host 一律放行。防暴露初衷不变（dev 默认 `0.0.0.0` 仍会被收）。
+
+#### 13.4.3 有效产品读数（剔除供给/基础设施失败后的真分母）
+
+| 用例 | 结果 | 调用轨迹 | 说明 |
+| --- | --- | --- | --- |
+| fc-golden-001 | PASS | `read_file` | 单工具直取 |
+| fc-golden-004 | PASS | `run_tool_plan`→`get_tool_schema`→`write_file`×2→`orchestrate_agents`→`read_file` | 多工具编排正确 |
+| fc-golden-006 | PASS | `list_files`→`read_tool_output` | 两跳取结果 |
+| fc-golden-009 | PASS | `read_file`,`list_files` | — |
+| fc-golden-010 | PASS | `list_files`,`run_tool_plan` | — |
+| fc-golden-012 | PASS | `read_file` | — |
+| fc-golden-013 | PASS | `workspace_agents`×2 | — |
+| fc-golden-025 | PASS | `list_files` | — |
+| fc-golden-014 | FAIL（产品） | 只调 `workspace_agents` | 该用例必须走 `agent_ops`，属选错工具 |
+
+**有效产品分：8/9 通过（88.9%）。** 分母只有 9 条，不能当全量通过率用。
+
+供给/基础设施失败（不计入产品分母，但必须记录）：`002/003/007/011/024` 是上游
+`nvidia_nim` 404 打断（003 在 40+ 次调用后断、007 在 30+ 次后断，**中断点本身暴露
+「决策纪律弱、反复 list_files/get_tool_schema 循环」的真实产品问题**）；
+`015/026` 连接被重置；`017/019/020/021/023/028/029/030/031/035` 与 r4 全 10 条是
+8803 被杀后的连接被拒。这些条数占了今天读数的多数 —— 也就是说，**当前拿到的不是
+「模型能力不行」，而是「测量环境先坏了」**。
+
+#### 13.4.4 本轮之后的复跑口径
+
+`r5` 已在 8803 稳定后重跑被基础设施打断的 10 条（`fc-golden-011/015/017/019/020/021/
+023/024/026/028`），日志 `logs/fc-via-agent-supply-retry-r5.log`。判读规则固定：
+`r5` 结果只用来把这 10 条从「基础设施失败」改判为「产品通过/产品失败」，与上面
+9 条合并才是当前可引用的产品分；**在 38 条全部拿到一次干净读数之前，不对外引用
+任何全量通过率。**
