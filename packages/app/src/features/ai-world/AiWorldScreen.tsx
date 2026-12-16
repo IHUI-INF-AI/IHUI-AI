@@ -5,7 +5,6 @@
 import { useMemo, type ReactNode } from 'react'
 import {
   FlatList,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -23,6 +22,7 @@ import { AiWorldBrandImage } from './AiWorldBrandImage'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** AI 世界 Tab key(工具/应用/资讯/论文/项目/榜单/全球模型榜) */
@@ -220,28 +220,14 @@ export function AiWorldScreen({
         <PageShell.Header
           footer={
             /* 页签条与标题行同壳(2026-12-14):整个头是一块悬浮玻璃,正文从它背后穿过 */
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.tabScrollInHeader}
-              contentContainerStyle={styles.tabRow}
-            >
-              {TABS.map((key) => {
-                const active = key === tab
-                return (
-                  <Tappable
-                    accessibilityRole="button"
-                    key={key}
-                    style={[styles.tabChip, active ? styles.tabChipActive : null]}
-                    onPress={() => onSwitchTab(key)}
-                  >
-                    <Text style={active ? styles.tabTextActive : styles.tabText}>
-                      {t(`aiWorld.${key}`)}
-                    </Text>
-                  </Tappable>
-                )
-              })}
-            </ScrollView>
+            <SegmentedTabs
+              items={TABS.map((key) => ({ id: key, label: t(`aiWorld.${key}`) }))}
+              value={tab}
+              onChange={(id) => onSwitchTab(id as AiWorldTab)}
+              colorScheme={colorScheme}
+              style={styles.headerTabs}
+              testID="ai-world-tabs"
+            />
           }
         >
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
@@ -563,40 +549,10 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.brand.DEFAULT,
     },
-    /* Tab 行 */
-    tabScroll: {
-      flexGrow: 0,
-      marginBottom: rnSpacing.sm,
-    },
-    /** 塞进玻璃头里的页签条(2026-12-14):头壳自己收口,这里只留一点点底距。 */
-    tabScrollInHeader: {
-      flexGrow: 0,
+    /* 顶部页签(统一 SegmentedTabs,头壳内左右留白对齐页头卡片) */
+    headerTabs: {
+      marginHorizontal: rnSpacing.lg,
       marginBottom: rnSpacing.xs,
-    },
-    tabRow: {
-      flexDirection: 'row',
-      gap: rnSpacing.sm,
-      // 页签条挂在 PageShell.Header 的 footer 里,是自成一面的悬浮页头卡:卡片内距归页头自己(不叠页面 gut)\n      paddingHorizontal: rnSpacing.lg,
-      paddingBottom: rnSpacing.xs,
-    },
-    tabChip: {
-      borderRadius: rnRadiusFor.chip,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-    },
-    tabChipActive: {
-      backgroundColor: tk.brand.cta,
-    },
-    tabText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      // 2026-12-14 修:原先取 text.inverse(#FAFAFA 近白),亮底上等于白字打白底,
-      // 未选中的顶部页签肉眼「消失」。未选中页签要的是正文墨色,不是品牌底上的反色。
-      color: tk.text.primary,
-    },
-    tabTextActive: {
-      fontSize: rnType.body.size,
-      color: tk.brand.ctaForeground,
     },
     /* 过滤区(搜索/分类/榜单 chips) */
     filterSection: {

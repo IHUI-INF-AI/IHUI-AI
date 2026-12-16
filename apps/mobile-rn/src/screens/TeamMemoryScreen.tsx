@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
-import { SearchInput, TextField } from '@ihui/rn-app'
+import { CategoryMenu, SearchInput, TextField } from '@ihui/rn-app'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -214,7 +214,23 @@ export function TeamMemoryScreen() {
   return (
     <View className="flex-1 bg-background">
       <NavChrome>
-        <NavBar title={t('teamMemory.title')} />
+        <NavBar
+          title={t('teamMemory.title')}
+          rightAction={
+            <CategoryMenu
+              items={[
+                { id: '__all__', label: t('teamMemory.kindAll') },
+                ...KINDS.map((k) => ({ id: k, label: kindLabel(t, k) })),
+              ]}
+              selectedId={kind || '__all__'}
+              onSelect={(id) =>
+                onPickKind(id === '__all__' ? '' : (id as TeamMemoryKind))
+              }
+              colorScheme={resolvedTheme}
+              testID="team-memory-kind-filter"
+            />
+          }
+        />
       </NavChrome>
 
       <ScrollView
@@ -248,28 +264,6 @@ export function TeamMemoryScreen() {
             <Button size="sm" disabled={loading} onPress={onSearch}>
               {t('teamMemory.searchBtn')}
             </Button>
-          </View>
-          <View className="mt-2 flex-row flex-wrap">
-            {(['', ...KINDS] as const).map((k) => {
-              const active = kind === k
-              return (
-                <Tappable
-                  key={k || 'all'}
-                  onPress={() => onPickKind(k)}
-                  className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
-                    active
-                      ? 'bg-cta'
-                      : 'bg-muted'
-                  }`}
-                >
-                  <Text
-                    className={`text-xs ${active ? 'text-cta-foreground' : 'text-foreground'}`}
-                  >
-                    {k ? kindLabel(t, k) : t('teamMemory.kindAll')}
-                  </Text>
-                </Tappable>
-              )
-            })}
           </View>
         </View>
 
