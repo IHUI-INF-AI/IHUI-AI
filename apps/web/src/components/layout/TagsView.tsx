@@ -439,6 +439,9 @@ export function TagsView() {
     }
     const tick = async () => {
       if (stopped) return
+      // 2026-12-17 对标 Chrome(后台零唤醒):最小化/进托盘(Tauri 报 hidden)时不跑对账 IPC,
+      // 回到前台由 visibilitychange 立刻补一拍;原先 2.5s 一次的 invoke 在后台也照跑。
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
       try {
         const tabs = await readNative()
         if (stopped) return
@@ -448,7 +451,12 @@ export function TagsView() {
           return
         }
         const target = tabs.find((t) => t.active) ?? tabs[0]!
-        setNativeDock({ url: target.url, title: target.title })
+        // 值没变就返回旧引用,不让 React 每 2.5s 凭空重渲染一次页签栏。
+        setNativeDock((prev) =>
+          prev && prev.url === target.url && prev.title === target.title
+            ? prev
+            : { url: target.url, title: target.title },
+        )
         const st = useWorkPanelStore.getState()
         const ids = tabs.map((t) => t.id).filter((id): id is number => typeof id === 'number')
         const hasNewTab = ids.some((id) => !dockKnownRef.current.has(id))
@@ -476,9 +484,15 @@ export function TagsView() {
     }
     void tick()
     const timer = setInterval(() => void tick(), 2500)
+    // 回到前台立刻补一拍：不然后台期间错过的原生标签变化要再等满 2.5s 才被看见。
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void tick()
+    }
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       stopped = true
       clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [])
 

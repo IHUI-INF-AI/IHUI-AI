@@ -43,6 +43,9 @@ export function useAutoAiPip(): void {
 
     const tick = async () => {
       if (disposed || inFlight) return
+      // 2026-12-17 对标 Chrome(后台零唤醒):窗口隐藏时不轮询;回到前台下一拍(≤4s)自然补上,
+      // 基线判定(initialized)不受影响 —— 后台错过的只是「新会话」那一拍。
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
       inFlight = true
       try {
         const res = await listBrowserSessions()
