@@ -344,11 +344,18 @@ export function AdminConsoleScreen() {
     void load()
   }, [load])
 
-  const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }
+  // 描边宽度与颜色同源于一个对象(不拆到 StyleSheet 静态档,否则深色下只拿到了亮色或落 RN 默认黑)
+  const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default, borderWidth: 1 }
   const inputStyle = [
     styles.input,
-    { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary },
+    {
+      backgroundColor: tk.surface.inputBg,
+      borderColor: tk.stroke.field,
+      borderWidth: 1,
+      color: tk.text.primary,
+    },
   ]
+  const rowDivider = { borderTopWidth: 1, borderColor: tk.stroke.subtle }
 
   const primaryKeys: readonly string[] =
     active === 'attendance'
@@ -416,6 +423,7 @@ export function AdminConsoleScreen() {
                   {
                     backgroundColor: on ? tk.brand.cta : tk.surface.card,
                     borderColor: on ? tk.brand.cta : tk.stroke.default,
+                    borderWidth: 1,
                   },
                 ]}
               >
@@ -569,7 +577,7 @@ export function AdminConsoleScreen() {
               onPress={() => void load()}
               style={[
                 styles.searchBtn,
-                { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+                { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta, borderWidth: 1 },
               ]}
             >
               <Text style={{ color: tk.brand.ctaForeground, fontSize: rnType.caption.size }}>
@@ -593,7 +601,7 @@ export function AdminConsoleScreen() {
                   onPress={() => navigation.navigate('SecurityCenter')}
                   style={[
                     styles.errorAction,
-                    { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+                    { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta, borderWidth: 1 },
                   ]}
                 >
                   <Text style={{ color: tk.brand.ctaForeground, fontSize: rnType.bodySm.size }}>
@@ -674,7 +682,7 @@ export function AdminConsoleScreen() {
                 </Text>
               ) : (
                 (mobileStats?.dauTrend ?? []).map((point) => (
-                  <View key={point.date} style={styles.row}>
+                  <View key={point.date} style={[styles.row, rowDivider]}>
                     <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
                       {point.date}
                     </Text>
@@ -701,7 +709,7 @@ export function AdminConsoleScreen() {
                 </Text>
               ) : (
                 (mobileStats?.deviceDistribution ?? []).map((item) => (
-                  <View key={item.name} style={styles.row}>
+                  <View key={item.name} style={[styles.row, rowDivider]}>
                     <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
                       {item.name}
                     </Text>
@@ -723,7 +731,7 @@ export function AdminConsoleScreen() {
                 </Text>
               ) : (
                 (mobileStats?.topPages ?? []).map((item) => (
-                  <View key={item.path} style={styles.row}>
+                  <View key={item.path} style={[styles.row, rowDivider]}>
                     <Text
                       numberOfLines={1}
                       style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}
@@ -804,7 +812,7 @@ export function AdminConsoleScreen() {
               .map((row, index) => (
                 <View
                   key={`${text(row, ['id'])}-${index}`}
-                  style={[styles.row, { borderColor: tk.stroke.subtle }]}
+                  style={[styles.row, rowDivider]}
                 >
                   <Text
                     style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}
@@ -840,7 +848,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
   chip: {
     borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
   },
@@ -848,20 +855,17 @@ const styles = StyleSheet.create({
   flex1: { flex: 1 },
   searchBtn: {
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     justifyContent: 'center',
     paddingHorizontal: rnSpacing.md,
   },
   errorAction: {
     alignSelf: 'flex-start',
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.xs,
   },
   input: {
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     paddingHorizontal: rnSpacing.sm,
@@ -870,19 +874,17 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
   statCard: {
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
     gap: rnSpacing['2xs'],
     minWidth: 104,
     padding: rnSpacing.md,
   },
   card: {
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
     gap: rnSpacing.xs,
     padding: rnSpacing.md,
   },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between' },
   dirRow: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
-  row: { borderTopWidth: 1, gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
+  row: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

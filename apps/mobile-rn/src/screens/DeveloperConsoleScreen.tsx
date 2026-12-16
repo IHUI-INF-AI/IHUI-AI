@@ -375,11 +375,18 @@ export function DeveloperConsoleScreen() {
     [load],
   )
 
-  const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }
+  // 描边宽度与颜色同源:宽度不进 StyleSheet 静态档,深浅色切换才不会掉回 RN 默认黑
+  const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default, borderWidth: 1 }
   const inputStyle = [
     styles.input,
-    { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary },
+    {
+      backgroundColor: tk.surface.inputBg,
+      borderColor: tk.stroke.field,
+      borderWidth: 1,
+      color: tk.text.primary,
+    },
   ]
+  const lineDivider = { borderTopWidth: 1, borderColor: tk.stroke.subtle }
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
 
@@ -407,6 +414,7 @@ export function DeveloperConsoleScreen() {
                   {
                     backgroundColor: on ? tk.brand.cta : tk.surface.card,
                     borderColor: on ? tk.brand.cta : tk.stroke.default,
+                    borderWidth: 1,
                   },
                 ]}
               >
@@ -504,6 +512,7 @@ export function DeveloperConsoleScreen() {
                       {
                         backgroundColor: on ? tk.brand.cta : tk.surface.card,
                         borderColor: on ? tk.brand.cta : tk.stroke.default,
+                        borderWidth: 1,
                       },
                     ]}
                   >
@@ -535,7 +544,7 @@ export function DeveloperConsoleScreen() {
                 onPress={() => void load()}
                 style={[
                   styles.searchBtn,
-                  { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+                  { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta, borderWidth: 1 },
                 ]}
               >
                 <Text style={{ color: tk.brand.ctaForeground, fontSize: rnType.caption.size }}>
@@ -548,7 +557,7 @@ export function DeveloperConsoleScreen() {
                 <Text style={caption}>没有匹配的调用记录。</Text>
               ) : null}
               {logs.slice(0, 60).map((log, i) => (
-                <View key={log.id ?? i} style={[styles.line, { borderColor: tk.stroke.subtle }]}>
+                <View key={log.id ?? i} style={[styles.line, lineDivider]}>
                   <Text style={body} numberOfLines={1}>
                     {log.method ?? '—'} {log.path ?? '—'}
                   </Text>
@@ -566,7 +575,7 @@ export function DeveloperConsoleScreen() {
           <View style={[styles.card, card]}>
             {bills.length === 0 && !loading ? <Text style={caption}>还没有账单。</Text> : null}
             {bills.map((bill, i) => (
-              <View key={bill.id ?? i} style={[styles.line, { borderColor: tk.stroke.subtle }]}>
+              <View key={bill.id ?? i} style={[styles.line, lineDivider]}>
                 <Text style={body}>
                   ¥{bill.amount ?? 0} · {bill.period ?? '—'}
                 </Text>
@@ -581,7 +590,7 @@ export function DeveloperConsoleScreen() {
         {active === 'api-docs' ? (
           <View style={[styles.card, card]}>
             {API_ENDPOINTS.map((endpoint) => (
-              <View key={endpoint.path} style={[styles.line, { borderColor: tk.stroke.subtle }]}>
+              <View key={endpoint.path} style={[styles.line, lineDivider]}>
                 <Text style={body} numberOfLines={1}>
                   {endpoint.method} {endpoint.path}
                 </Text>
@@ -608,7 +617,7 @@ export function DeveloperConsoleScreen() {
                 onPress={() => void addHook()}
                 style={[
                   styles.searchBtn,
-                  { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+                  { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta, borderWidth: 1 },
                 ]}
               >
                 <Text style={{ color: tk.brand.ctaForeground, fontSize: rnType.caption.size }}>
@@ -619,7 +628,7 @@ export function DeveloperConsoleScreen() {
             <View style={[styles.card, card]}>
               {hooks.length === 0 && !loading ? <Text style={caption}>还没有订阅。</Text> : null}
               {hooks.map((hook) => (
-                <View key={hook.id} style={[styles.line, { borderColor: tk.stroke.subtle }]}>
+                <View key={hook.id} style={[styles.line, lineDivider]}>
                   <Text style={body} numberOfLines={1}>
                     {hook.url ?? hook.id}
                   </Text>
@@ -629,7 +638,7 @@ export function DeveloperConsoleScreen() {
                     </Text>
                     <Tappable
                       onPress={() => void removeHook(hook.id)}
-                      style={[styles.tinyBtn, { borderColor: tk.danger.DEFAULT }]}
+                      style={[styles.tinyBtn, { borderColor: tk.danger.DEFAULT, borderWidth: 1 }]}
                     >
                       <Text style={{ color: tk.danger.deepText, fontSize: rnType.caption.size }}>
                         删除
@@ -657,7 +666,7 @@ export function DeveloperConsoleScreen() {
             <View style={[styles.card, card]}>
               {keys.length === 0 && !loading ? <Text style={caption}>还没有中转密钥。</Text> : null}
               {keys.map((key) => (
-                <View key={key.id} style={[styles.line, { borderColor: tk.stroke.subtle }]}>
+                <View key={key.id} style={[styles.line, lineDivider]}>
                   <Text style={body} numberOfLines={1}>
                     {key.name ?? key.id}
                   </Text>
@@ -742,7 +751,7 @@ export function DeveloperConsoleScreen() {
                 <Text style={caption}>暂时没有开放中的方案。</Text>
               ) : null}
               {relayPlans.map((plan) => (
-                <View key={plan.id} style={[styles.line, { borderColor: tk.stroke.subtle }]}>
+                <View key={plan.id} style={[styles.line, lineDivider]}>
                   <Text style={body}>{plan.name ?? plan.id}</Text>
                   <Text style={caption}>
                     {plan.price !== undefined ? formatPriceCny(plan.price) : '—'}
@@ -775,7 +784,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
   chip: {
     borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
   },
@@ -783,20 +791,18 @@ const styles = StyleSheet.create({
   flex1: { flex: 1 },
   searchBtn: {
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     justifyContent: 'center',
     paddingHorizontal: rnSpacing.md,
   },
   input: {
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
-  line: { borderTopWidth: 1, gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
+  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
+  line: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
   hookFoot: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   guideRow: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
   guideLink: { alignSelf: 'flex-start', paddingVertical: rnSpacing['2xs'] },
@@ -808,7 +814,6 @@ const styles = StyleSheet.create({
   },
   tinyBtn: {
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
   },

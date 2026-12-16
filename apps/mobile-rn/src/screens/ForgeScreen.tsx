@@ -108,7 +108,9 @@ export function ForgeScreen() {
     }
   }, [])
 
-  const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }
+  const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default, borderWidth: 1 }
+  // 分割线(最近运行/阶段行)宽度与颜色同源,不再落 RN 默认黑
+  const rowDivider = { borderTopWidth: 1, borderColor: tk.stroke.subtle }
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
 
@@ -156,6 +158,7 @@ export function ForgeScreen() {
               style={[
                 styles.row,
                 {
+                  borderTopWidth: 1,
                   borderColor: selectedId === run.run_id ? tk.stroke.selected : tk.stroke.subtle,
                 },
               ]}
@@ -180,7 +183,7 @@ export function ForgeScreen() {
               <Text style={caption}>这次运行还没有阶段记录。</Text>
             ) : (
               (detail.stages ?? []).map((stage) => (
-                <View key={stage.key} style={[styles.row, { borderColor: tk.stroke.subtle }]}>
+                <View key={stage.key} style={[styles.row, rowDivider]}>
                   <Text style={body} numberOfLines={1}>
                     {stage.name || stage.key}
                   </Text>
@@ -209,12 +212,11 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
   statCard: {
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
     gap: rnSpacing['2xs'],
     minWidth: 104,
     padding: rnSpacing.md,
   },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
-  row: { borderTopWidth: 1, gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
+  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
+  row: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

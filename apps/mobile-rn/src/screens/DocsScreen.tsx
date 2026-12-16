@@ -146,7 +146,7 @@ export function DocsScreen() {
     void open(deepDocSlug)
   }, [deepDocSlug, openKey, open])
 
-  const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }
+  const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default, borderWidth: 1 }
 
   const renderBody = (content: string) =>
     content
@@ -280,11 +280,10 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing['2xs'], padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing['2xs'], padding: rnSpacing.md },
   row: {
     alignItems: 'center',
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
     flexDirection: 'row',
     gap: rnSpacing.sm,
     padding: rnSpacing.md,
@@ -292,7 +291,6 @@ const styles = StyleSheet.create({
   flex1: { flex: 1, gap: rnSpacing['2xs'] },
   search: {
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },

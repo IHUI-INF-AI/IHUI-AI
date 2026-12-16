@@ -64,6 +64,7 @@ export function EnterpriseScreen() {
   const card = {
     backgroundColor: tk.surface.card,
     borderColor: tk.stroke.subtle,
+    borderWidth: 1,
   }
 
   return (
@@ -110,7 +111,7 @@ export function EnterpriseScreen() {
           accessibilityLabel="咨询企业服务"
           style={[
             styles.cta,
-            { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+            { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta, borderWidth: 1 },
           ]}
         >
           <Text style={[styles.ctaText, { color: tk.brand.ctaForeground }]}>咨询企业服务</Text>
@@ -129,14 +130,13 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   bulletRow: { flexDirection: 'row', gap: rnSpacing.xs },
   bullet: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
   bulletText: { flex: 1 },
   cta: {
     alignItems: 'center',
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     paddingVertical: rnSpacing.sm,
   },
   ctaText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },

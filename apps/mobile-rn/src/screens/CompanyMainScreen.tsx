@@ -78,7 +78,11 @@ export function CompanyMainScreen(): React.JSX.Element {
           <View
             style={[
               styles.hero,
-              { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+              {
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.subtle,
+                borderWidth: StyleSheet.hairlineWidth,
+              },
             ]}
           >
             <View style={styles.heroRow}>
@@ -104,7 +108,11 @@ export function CompanyMainScreen(): React.JSX.Element {
                 accessibilityLabel={`${department.name}：查看部门能力与页面`}
                 style={[
                   styles.card,
-                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                  {
+                    backgroundColor: tk.surface.card,
+                    borderColor: tk.stroke.subtle,
+                    borderWidth: StyleSheet.hairlineWidth,
+                  },
                 ]}
               >
                 <Text style={[styles.cardIndex, { color: tk.text.tertiary }]}>
@@ -168,7 +176,6 @@ const styles = StyleSheet.create({
   content: { paddingTop: rnSpacingFor.pagePadTop },
   hero: {
     borderRadius: rnRadiusFor.card,
-    borderWidth: StyleSheet.hairlineWidth,
     paddingVertical: rnSpacing.lg,
     // 2026-12-15 真机 v125-company 实证:此前只有纵向内边距,大数字/标题/正文全部
     // 直接贴着卡片左右边缘(左缘与卡片边框重合),肉眼看像文字从卡里溢出来。
@@ -208,7 +215,6 @@ const styles = StyleSheet.create({
   card: {
     width: '48.6%',
     borderRadius: rnRadiusFor.card,
-    borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: rnSpacing.md,
     paddingTop: rnSpacing['sm-loose'],
     paddingBottom: rnSpacing.md,
