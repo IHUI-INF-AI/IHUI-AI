@@ -90,4 +90,25 @@ export function matchesUnifiedFilter(
 export function isMasterAgent(input: { name?: string | null }): boolean {
   return (input.name ?? '').trim().toLowerCase() === 'master'
 }
+
+/**
+ * 定义状态的中文名唯一源（2026-12-16 收敛）。
+ *
+ * 三套体系的 status 词汇互不相同（注册表 active/disabled/draft，工作台 published/disabled/deleted，
+ * 角色 active/archived），此前履历抽屉直接印英文 `item.status`、组织视图另抄一份映射 ——
+ * 两处各写一份必然漂移。认不出的状态也不把英文键名甩给用户，统一说「状态未知」。
+ */
+const DEFINITION_STATUS_TEXT: Record<string, string> = {
+  active: '在用',
+  disabled: '未启用',
+  draft: '草稿',
+  published: '已上架',
+  deleted: '已删除',
+  archived: '已归档',
+}
+
+export function unifiedStatusText(status?: string | null): string {
+  const key = (status ?? '').trim().toLowerCase()
+  return DEFINITION_STATUS_TEXT[key] ?? '状态未知'
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

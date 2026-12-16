@@ -215,6 +215,21 @@ describe('MasterAgentBriefDrawer', () => {
       '/api/agent-registry/definitions/def-9/runs?limit=12',
     )
   })
+
+  it('状态码翻成中文：工作台的 published 显示「已上架」，不露英文', async () => {
+    const item = makeItem({
+      id: 'ws-3',
+      source: 'workspace',
+      sourceLabel: '工作台',
+      status: 'published',
+      definitionId: 'def-3',
+      stats: undefined,
+    })
+    render(<MasterAgentBriefDrawer item={item} ctx={makeCtx()} onClose={vi.fn()} />)
+
+    expect(await screen.findByText('工作台 · 已上架')).toBeTruthy()
+    expect(screen.queryByText(/published/)).toBeNull()
+  })
 })
 
 /**

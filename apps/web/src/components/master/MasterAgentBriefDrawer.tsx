@@ -29,7 +29,7 @@ import { masterApi } from './master-api'
 import type { CreatedAgentsCtx } from './created-agents-data'
 import { durationText, failureBriefPrompt, isFailureRun, whenText } from './master-failure-brief'
 import { MasterRunErrorNotice } from './master-run-error'
-import { unifiedRowLabel } from './created-agents-unified-label'
+import { unifiedRowLabel, unifiedStatusText } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
 import { prefillMasterDispatch } from './prefill-master-dispatch'
 import type { UnifiedAgentItem } from './master-types'
@@ -209,7 +209,7 @@ export function MasterAgentBriefDrawer({
           <div className="min-w-0 flex-1">
             <p className="truncate text-size-body font-semibold text-master-ink">{label.title}</p>
             <p className="truncate text-size-caption text-master-ink-subtle">
-              {item.sourceLabel} · {item.status === 'active' ? '在用' : item.status}
+              {item.sourceLabel} · {unifiedStatusText(item.status)}
               {stats?.lastRunAt ? ` · 最近 ${whenText(stats.lastRunAt)}` : ''}
             </p>
           </div>
