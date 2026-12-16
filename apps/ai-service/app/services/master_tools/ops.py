@@ -343,7 +343,9 @@ DESCRIPTION = (
     "run_summary 汇总最近 N 天（days 默认 7、最多 90，可按 definitionId/sessionId 收口）的"
     "成功率、平均与第 90 百分位耗时、token/积分总量与按模式的分布，用于回答「最近干得怎么样」；"
     "run_history 调阅某个 run 的完整对话历史（user/assistant 原话），用于接手子智能体上下文前先看清它聊过什么；"
-    "run_pause/run_resume/run_talk 可操作当前实例的在飞会话；"
+    "run_pause/run_resume/run_talk 可操作当前实例的在飞会话；run_pause/run_resume 只在有安全边界的模式上可用"
+    "（single/parallel/pipeline/debate/vote/critique/decomposed/hierarchical）；team/recursive 没有可暂停的中间边界，"
+    "要改方向用 run_talk 注入要求、要收工用 run_stop 优雅停止；"
     "run_cancel/run_stop 硬取消：本进程直接 cancel，跨进程通过 Redis 取消位通知执行实例；"
     "run_retry 按创建 run 时保存的 dispatchPayload 重建新 run；"
     "传 reassignTo（名字或 definitionId）可换一个执行者重跑，仅 single 或单参与者编排，多参与者会被拒绝。"
@@ -934,12 +936,16 @@ class AgentOpsTool:
             if mode not in _PAUSABLE_RUN_MODES:
                 raise OpsToolError(
                     "AGENT_RUN_PAUSE_UNSUPPORTED",
-                    "pause/resume 不支持该模式；multi 编排只在安全边界暂停",
+                    "团队协作（team）与分段递归（recursive）没有可暂停的安全边界，不能暂停也不能续跑",
                     details={
                         "runId": run_id,
                         "mode": mode,
                         "supportedModes": sorted(_PAUSABLE_RUN_MODES),
                     },
+                    suggestion=(
+                        "要改方向用 run_talk 给在跑的 run 注入新要求；"
+                        "要收工用 run_stop 优雅停止，停完再派一轮；不要反复试 run_pause/run_resume。"
+                    ),
                 )
             run_status = str(run.get("status") or "") if isinstance(run, dict) else ""
             if action == "run_pause" and run_status in {
