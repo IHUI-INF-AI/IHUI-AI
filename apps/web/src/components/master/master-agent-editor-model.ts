@@ -24,6 +24,8 @@ export function useAgentEditorModel(
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [detailReloadKey, setDetailReloadKey] = useState(0)
+  const reloadDetail = useCallback(() => setDetailReloadKey((value) => value + 1), [])
 
   const [displayName, setDisplayName] = useState('')
   const [description, setDescription] = useState('')
@@ -68,6 +70,7 @@ export function useAgentEditorModel(
     let alive = true
     void (async () => {
       setLoading(true)
+      setError('')
       try {
         const view = await api<AgentDefinitionDetail>(
           `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}`,
@@ -82,7 +85,7 @@ export function useAgentEditorModel(
     return () => {
       alive = false
     }
-  }, [definitionId, fill])
+  }, [definitionId, detailReloadKey, fill])
 
   const loadVersions = useCallback(async () => {
     setVersionsLoading(true)
@@ -127,6 +130,7 @@ export function useAgentEditorModel(
     model,
     modelListId,
     permissionMode,
+    reloadDetail,
     role,
     rollbackTarget,
     saving,

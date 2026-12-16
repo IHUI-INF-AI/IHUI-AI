@@ -59,6 +59,8 @@ export function MasterRoleEditDialog({
   const [skillsText, setSkillsText] = useState('')
   const [tasksText, setTasksText] = useState('')
   const [loading, setLoading] = useState(true)
+  const [loaded, setLoaded] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -66,6 +68,7 @@ export function MasterRoleEditDialog({
     let cancelled = false
     void (async () => {
       setLoading(true)
+      setLoaded(false)
       setError('')
       try {
         const payload = await masterApi<{ role?: CustomRoleDetail }>(
@@ -82,6 +85,7 @@ export function MasterRoleEditDialog({
         setSystemPrompt(detail.systemPrompt ?? '')
         setSkillsText(Array.isArray(detail.skills) ? detail.skills.join('，') : '')
         setTasksText(Array.isArray(detail.recommendedTasks) ? detail.recommendedTasks.join('\n') : '')
+        setLoaded(true)
       } catch (err) {
         if (!cancelled) setError(describeMasterError(err, '读取角色失败，稍后再试'))
       } finally {
@@ -91,7 +95,7 @@ export function MasterRoleEditDialog({
     return () => {
       cancelled = true
     }
-  }, [target.id])
+  }, [target.id, reloadKey])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -102,6 +106,7 @@ export function MasterRoleEditDialog({
   }, [onClose, saving])
 
   const canSave =
+    loaded &&
     !loading &&
     !saving &&
     displayName.trim().length > 0 &&
@@ -172,7 +177,7 @@ export function MasterRoleEditDialog({
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             正在读取角色内容…
           </p>
-        ) : (
+        ) : loaded ? (
           <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5">
             <label className="block">
               <span className="text-size-caption font-medium text-master-ink-muted">显示名称</span>
@@ -221,7 +226,7 @@ export function MasterRoleEditDialog({
               />
             </label>
           </div>
-        )}
+        ) : null}
 
         {error && (
           <p className="mt-2 rounded-md bg-master-red-soft px-3 py-2 text-size-label text-master-red">
@@ -230,6 +235,11 @@ export function MasterRoleEditDialog({
         )}
 
         <div className="mt-5 flex justify-end gap-2">
+          {!loaded && !loading ? (
+            <MasterButton size="label" onClick={() => setReloadKey((value) => value + 1)}>
+              重新读取
+            </MasterButton>
+          ) : null}
           <MasterButton size="label" onClick={onClose} disabled={saving}>
             取消
           </MasterButton>

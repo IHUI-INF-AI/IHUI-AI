@@ -299,4 +299,43 @@ describe('MasterAgentEditor 只读态不冒充可编辑', () => {
     expect(screen.getAllByPlaceholderText('输名字后回车添加').length).toBeGreaterThan(0)
   })
 })
+
+describe('MasterAgentEditor 读取失败可重试', () => {
+  it('详情读失败时给「重新读取」，重试拿到详情后正常进入编辑态', async () => {
+    let calls = 0
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/versions')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ code: 0, message: 'ok', data: { items: [] } }),
+        } as Response
+      }
+      calls += 1
+      if (calls === 1) {
+        return {
+          ok: false,
+          status: 503,
+          headers: new Headers({ 'content-type': 'application/json' }),
+          json: async () => ({ detail: '暂时读不到' }),
+          text: async () => JSON.stringify({ detail: '暂时读不到' }),
+        } as Response
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ code: 0, message: 'ok', data: detailView() }),
+      } as Response
+    })
+
+    renderEditor()
+    const retry = await screen.findByRole('button', { name: '重新读取' })
+    expect(screen.queryByText('正在读取…')).toBeNull()
+
+    fireEvent.click(retry)
+    expect(await screen.findByDisplayValue('评审员')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '重新读取' })).toBeNull()
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

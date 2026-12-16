@@ -49,7 +49,7 @@ export function MasterAgentEditor({
 }: MasterAgentEditorProps) {
   const src = useAgentEditorModel(definitionId, knownTools, knownSkills)
   const { rollback, save } = createAgentEditorActions(src, { onClose, onSaved })
-  const { detail, error, loading, saving, setTab, tab } = src
+  const { detail, error, loading, reloadDetail, saving, setTab, tab } = src
   // 2026-12-13 真实页面：抽屉开着按 Esc 没反应，只能去点右上角。
   // 有嵌套的版本回滚确认时先让内层处理，避免一次按键关掉两层。
   // 2026-12-14：接入浮层层栈 —— 编辑器常叠在驾驶舱工作区之上，两个监听器
@@ -107,7 +107,9 @@ export function MasterAgentEditor({
                 ? readOnly
                   ? '系统内置定义，字段只读；提示词、模型与工具可完整查看'
                   : `v${detail.version} · 保存会生成新版本，可随时回到旧版`
-                : '正在读取…'}
+                : loading
+                  ? '正在读取…'
+                  : '没读出来，可点上面的「重新读取」再试一次'}
             </p>
           </div>
           <TapTarget
@@ -145,9 +147,14 @@ export function MasterAgentEditor({
         </div>
 
         {error && (
-          <p className="mx-5 mt-3 rounded-md bg-master-red-soft px-3 py-2 text-size-label text-master-red">
-            {error}
-          </p>
+          <div className="mx-5 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-master-red-soft px-3 py-2">
+            <p className="text-size-label text-master-red">{error}</p>
+            {!loading && !detail ? (
+              <MasterButton size="label" onClick={reloadDetail}>
+                重新读取
+              </MasterButton>
+            ) : null}
+          </div>
         )}
 
         <fieldset
@@ -161,6 +168,10 @@ export function MasterAgentEditor({
             <AgentEditorEditForm src={src} readOnly={readOnly} />
           ) : tab === 'versions' ? (
             <AgentEditorVersions src={src} readOnly={readOnly} />
+          ) : !loading && !detail ? (
+            <p className="py-16 text-center text-size-label text-master-ink-faint">
+              没读出来，点上面的「重新读取」再试一次。
+            </p>
           ) : null}
         </fieldset>
 
