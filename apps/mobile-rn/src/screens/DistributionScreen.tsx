@@ -4,12 +4,7 @@
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 // ai-entry-exempt: 邀请码空态在共享 DistributionScreen 的 qrSheet 内,AI 出口已由该屏 InlineAiAsk 承担 until 2027-03-08
 import { useTheme } from '../context/ThemeContext'
-import {
-  FONT_WEIGHTS,
-  rnType,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
@@ -205,35 +200,35 @@ export function DistributionScreen() {
       key: 'company_team',
       label: t('dist.teamCompany'),
       description: t('dist.teamCompanyD'),
-      iconNode: <Users size={22} color={tokens.text.medium} />,
+      iconNode: <Users size={ICON_SIZES['2xl']} color={tokens.text.medium} />,
       onPress: () => onBlockPress('company_team'),
     },
     {
       key: 'ai_team',
       label: t('dist.teamAi'),
       description: t('dist.teamAiD'),
-      iconNode: <Bot size={22} color={tokens.text.medium} />,
+      iconNode: <Bot size={ICON_SIZES['2xl']} color={tokens.text.medium} />,
       onPress: () => onBlockPress('ai_team'),
     },
     {
       key: 'business_card',
       label: t('dist.card'),
       description: t('dist.cardD'),
-      iconNode: <IdCard size={22} color={tokens.text.medium} />,
+      iconNode: <IdCard size={ICON_SIZES['2xl']} color={tokens.text.medium} />,
       onPress: () => onBlockPress('business_card'),
     },
     {
       key: 'my_qrcode',
       label: t('dist.qr'),
       description: t('dist.qrD'),
-      iconNode: <QrCode size={22} color={tokens.text.medium} />,
+      iconNode: <QrCode size={ICON_SIZES['2xl']} color={tokens.text.medium} />,
       onPress: () => onBlockPress('my_qrcode'),
     },
     {
       key: 'distribution_orders',
       label: t('dist.orders'),
       description: t('dist.ordersD'),
-      iconNode: <Package size={22} color={tokens.text.medium} />,
+      iconNode: <Package size={ICON_SIZES['2xl']} color={tokens.text.medium} />,
       onPress: () => onBlockPress('distribution_orders'),
     },
   ]
@@ -508,7 +503,11 @@ const shellStyles = {
   root: { flex: 1 } as const,
   scroll: { flex: 1 } as const,
   withdrawDetailContent: { gap: rpx(20), paddingVertical: rpx(16) } as const,
-  withdrawDetailText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tokens.text.medium } as const,
+  withdrawDetailText: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    color: tokens.text.medium,
+  } as const,
   shareBtnWrap: { paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rpx(8) } as const,
   shareBtn: {
     // 外观收编 R26:分享邀请主钮走 primary / touch(44)档。

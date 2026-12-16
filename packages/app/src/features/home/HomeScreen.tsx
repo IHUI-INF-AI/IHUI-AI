@@ -117,7 +117,7 @@ export function HomeScreen({
               {typeof m.icon === 'string' ? (
                 <Text style={styles.menuIcon}>{m.icon}</Text>
               ) : m.icon ? (
-                <m.icon size={22} color={tk.text.medium} />
+                <m.icon size={ICON_SIZES['2xl']} color={tk.text.medium} />
               ) : null}
               <Text
                 style={styles.menuLabel}
