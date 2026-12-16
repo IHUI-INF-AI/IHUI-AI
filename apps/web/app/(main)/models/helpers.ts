@@ -8,6 +8,7 @@
 export { VENDOR_LABEL as PROVIDER_LABEL } from '@/components/chat/fallback-models'
 export {
   PROVIDER_GROUP_LABEL,
+  PROVIDER_GROUP_ORDER,
   PROVIDER_GROUPS,
   PROVIDERS,
   SORT_KEY,

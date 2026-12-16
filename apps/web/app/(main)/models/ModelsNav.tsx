@@ -10,7 +10,7 @@ import { Layers, Sparkles } from 'lucide-react'
 
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { cn } from '@/lib/utils'
-import { PROVIDER_GROUPS, PROVIDER_GROUP_LABEL } from './helpers'
+import { PROVIDER_GROUP_ORDER, PROVIDER_GROUPS, PROVIDER_GROUP_LABEL } from './helpers'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 import type { Provider, ProviderGroup } from './types'
 
@@ -24,14 +24,7 @@ interface Props {
   totalCount?: number
 }
 
-const GROUP_ORDER: ProviderGroup[] = [
-  'international',
-  'domestic',
-  'inference',
-  'cloud',
-  'aggregator',
-  'local',
-]
+const GROUP_ORDER: readonly ProviderGroup[] = PROVIDER_GROUP_ORDER
 
 /**
  * 模型市场厂商 nav:

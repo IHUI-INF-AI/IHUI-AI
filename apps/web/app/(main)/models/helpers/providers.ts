@@ -2,137 +2,34 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import {
+  MODEL_PROVIDER_GROUP_LABEL,
+  MODEL_PROVIDER_GROUP_ORDER,
+  MODEL_PROVIDER_GROUPS,
+  MODEL_PROVIDERS,
+} from '@ihui/types'
+
 import type { ProviderGroup, Provider } from '../types'
 
-export const PROVIDER_GROUP_LABEL: Record<ProviderGroup, string> = {
-  international: '国际原厂',
-  domestic: '国内厂商',
-  inference: '推理加速',
-  cloud: '云平台',
-  aggregator: '聚合平台',
-  local: '本地',
-}
+/**
+ * 2026-12-16 收口：厂商分组数据唯一真源迁到 `@ihui/types` 的 model-providers，
+ * 本文件只做类型适配 + re-export，禁止再在此处新增第二份字面量。
+ * （手机端 RN 模型广场用同一份表，Web 与 RN 的"国内外归属"从此不会各说一套。）
+ */
+export const PROVIDER_GROUP_LABEL = MODEL_PROVIDER_GROUP_LABEL as Record<
+  ProviderGroup,
+  string
+>
 
-export const PROVIDER_GROUPS: { key: ProviderGroup; providers: Provider[] }[] = [
-  {
-    key: 'international',
-    providers: [
-      'openai',
-      'anthropic',
-      'google',
-      'gemini',
-      'meta',
-      'mistral',
-      'xai',
-      'cohere',
-      'nvidia',
-      'ai21',
-      'microsoft',
-      'perplexity',
-    ],
-  },
-  {
-    key: 'domestic',
-    providers: [
-      'qwen',
-      'zhipu',
-      'moonshot',
-      'deepseek',
-      'doubao',
-      'stepfun',
-      'hunyuan',
-      'wenxin',
-      'minimax',
-      'baichuan',
-      'spark',
-      'yi',
-      'sensenova',
-      'skywork',
-      'internlm',
-      // 2026-07 新增国内新势力厂商
-      'ornith',
-      'codebrain',
-      'mai',
-    ],
-  },
-  {
-    key: 'inference',
-    providers: [
-      'groq',
-      'together',
-      'fireworks',
-      'novita',
-      'lambda',
-      'baseten',
-      'crusoe',
-      'targon',
-      'centml',
-      'nebius',
-      'upstage',
-      'leptonai',
-      'hyperbolic',
-      'featherless',
-      'parasail',
-      'friendli',
-      'anyscale',
-      'infermatic',
-      'replit',
-    ],
-  },
-  {
-    key: 'cloud',
-    providers: [
-      'aws',
-      'bedrock',
-      'azure',
-      'vertexai',
-      'huggingface',
-      'replicate',
-      'stability',
-      'inflection',
-      'ibm',
-      'cerebras',
-      'sambanova',
-      'snowflake',
-      'deepinfra',
-      'alephalpha',
-      'nous',
-      'gemma',
-      'copilot',
-      'bing',
-      'siliconcloud',
-      'modelscope',
-      'ppio',
-      'volcengine',
-      'bailian',
-      'baai',
-      'tii',
-      'liquid',
-      'ai2',
-      // 2026-07-22 新增免费 / 试用 credits provider
-      'cloudflare_workers_ai',
-      'nvidia_nim',
-      'github_models',
-      'vercel_ai_gateway',
-      'opencode_zen',
-      'modal',
-      'inferencenet',
-      'nlpcloud',
-      'scaleway',
-      'alibaba_intl',
-    ],
-  },
-  {
-    key: 'aggregator',
-    providers: ['openrouter', 'llm7', 'pollinations', 'swiftapi_image'],
-  },
-  {
-    key: 'local',
-    providers: ['ollama', 'openwebui', 'lmstudio', 'local'],
-  },
-]
+export const PROVIDER_GROUPS = MODEL_PROVIDER_GROUPS as unknown as {
+  key: ProviderGroup
+  providers: Provider[]
+}[]
 
-export const PROVIDERS: Provider[] = PROVIDER_GROUPS.flatMap((g) => g.providers)
+/** 分组展示顺序（Web 导航按它渲染 6 组，RN 按它排厂商） */
+export const PROVIDER_GROUP_ORDER = MODEL_PROVIDER_GROUP_ORDER as readonly ProviderGroup[]
+
+export const PROVIDERS: Provider[] = MODEL_PROVIDERS as Provider[]
 
 export const SORT_KEY: Record<string, string> = {
   recommended: 'sort.recommended',

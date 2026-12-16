@@ -137,6 +137,8 @@ export * from './registry.js'
 // 跨端 app 组件类型契约(从 packages/app 迁移,2026-07-25)
 export * from './app.js'
 export * from './app-ai.js'
+// 模型市场厂商分组唯一真源(2026-12-16 从 Web models/helpers/providers.ts 迁入,Web 与 RN 共用)
+export * from './model-providers.js'
 
 // Agent 平台 API 跨端契约(2026-07-27 立,PAT 直连 Agent 官方 API,chat/workflow/bot/dataset)
 export * from './agent-platform.js'
