@@ -24,7 +24,7 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
 /** 编辑表单受控值(与 web ai-world/edit/[id] 表单字段对齐;config 后端 zod 不存在,不提供) */
 export interface AiWorldEditFormState {
   name: string
@@ -163,9 +163,9 @@ export function AiWorldEditScreen({
             ) : categoriesError ? (
               <View style={styles.inlineError}>
                 <Text style={styles.errorText}>{categoriesError}</Text>
-                <Tappable accessibilityRole="button" onPress={onRetryCategories}>
+                <Button variant="ghost" size="sm" onPress={onRetryCategories}>
                   <Text style={styles.retryText}>{t('common.retry')}</Text>
-                </Tappable>
+                </Button>
               </View>
             ) : (
               <>

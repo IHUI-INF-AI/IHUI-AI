@@ -13,7 +13,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { badgeBox, cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
 /** 优惠券/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CouponItem, CouponScreenProps, CouponStatus }
 
@@ -83,9 +83,9 @@ export function CouponScreen({
       {error ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable accessibilityRole="button" onPress={onRefresh}>
+          <Button variant="ghost" size="sm" onPress={onRefresh}>
             <Text style={styles.retryText}>{t('coupon.retry')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
 
@@ -133,7 +133,9 @@ export function CouponScreen({
       {/* 底部「领券中心」:宿主传入 onOpenCouponCenter 才渲染(RN 暂无领券列表页 ⇒ 不传即零变化)。
           absolute + alignSelf center 在 flex 容器内水平居中,不依赖具体屏宽。 */}
       {onOpenCouponCenter ? (
-        <Button variant="default" size="touch"
+        <Button
+          variant="default"
+          size="touch"
           className="h-auto px-0"
           style={styles.couponCenterBtn}
           onPress={onOpenCouponCenter}
@@ -155,7 +157,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    subtitle: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     tabsSwitch: {
       marginVertical: rnSpacing.sm,
     },
@@ -165,8 +172,16 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       alignItems: 'center',
     },
-    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
-    retryText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
+    retryText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.success.deepText,
+    },
     listBody: {
       gap: rnSpacing['sm-loose'],
       paddingTop: rnSpacingFor.pagePadTop,
@@ -203,13 +218,22 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    validText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    validText: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     statusBadge: {
       ...badgeBox,
       alignSelf: 'flex-start',
       marginTop: rnSpacing.sm,
     },
-    statusText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.surface.light },
+    statusText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.surface.light,
+    },
     /* 可用券「立即使用」小按钮(对齐 miniapp member/coupon 端内形态;仅宿主传 onUseCoupon 时出现) */
     useBtn: { alignSelf: 'flex-start', marginTop: rnSpacing.sm },
     /* 底部「领券中心」通栏 CTA(仅宿主传 onOpenCouponCenter 时出现) */

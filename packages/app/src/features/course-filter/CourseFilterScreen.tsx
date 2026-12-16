@@ -14,7 +14,7 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { cardSurface, Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, Loading, Refreshable } from '@ihui/ui-native'
 /** 课程筛选共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 
 export type { CourseFilterScreenProps }
@@ -138,9 +138,9 @@ export function CourseFilterScreen({
       {error && items.length === 0 ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable accessibilityRole="button" onPress={onRefresh}>
+          <Button variant="ghost" size="sm" onPress={onRefresh}>
             <Text style={styles.retryText}>{t('courseFilter.retry')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
 

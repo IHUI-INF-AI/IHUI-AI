@@ -16,7 +16,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { Tappable, openExternal } from '@ihui/ui-native'
+import { Button, openExternal } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -286,12 +286,9 @@ export function CommunityScreen() {
       {error ? (
         <View style={styles.errorBar}>
           <Text style={[styles.errorText, { color: tk.text.secondary }]}>{error}</Text>
-          <Tappable
-            onPress={() => void loadAgents(debounced)}
-            accessibilityRole="button"
-          >
+          <Button variant="ghost" size="sm" onPress={() => void loadAgents(debounced)}>
             <Text style={[styles.retry, { color: tk.text.primary }]}>{t('common.retry')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
       <CommunityHomeScreen
@@ -343,7 +340,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacingFor.pagePadX,
     paddingBottom: rnSpacing.sm,
   },
-  errorText: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, marginRight: rnSpacing.sm },
-  retry: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  errorText: {
+    flex: 1,
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    marginRight: rnSpacing.sm,
+  },
+  retry: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
