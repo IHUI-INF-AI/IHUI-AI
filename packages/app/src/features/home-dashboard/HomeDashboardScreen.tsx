@@ -11,7 +11,6 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
