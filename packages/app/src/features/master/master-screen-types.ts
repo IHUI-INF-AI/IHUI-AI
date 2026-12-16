@@ -204,6 +204,13 @@ export interface SharedMasterScreenProps {
   /** 打开和某只智能体的单独对话（2026-12-16）：Web 驾驶舱有单聊抽屉，手机补上同一入口。 */
   onOpenAgentChat?: (definitionId: string, name: string) => void
   /**
+   * 子智能体单聊的「交给总管派活」入口（2026-12-17 对齐 Web 单聊右上角）：
+   * 传了就在输入框上方常驻一条可点提示，宿主负责跳回总管并预填「@名字 」；不传不显示。
+   */
+  onDelegateToMaster?: () => void
+  /** 「交给总管派活」提示条文案；缺省「交给总管派活」 */
+  delegateLabel?: string
+  /**
    * 打开「待你确认」（2026-12-09）：总管要删智能体前会生成审批单，
    * 手机上也要能批。不注入就不出这个按钮。
    */

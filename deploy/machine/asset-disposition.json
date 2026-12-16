@@ -49,7 +49,7 @@
     "D:\\DevEnv\\monitor\\prometheus\\prometheus-3.14.0.windows-amd64\\prometheus.exe": ["reinstall", "Prometheus 3.14.0（开源，官方 release 免费）"],
     "D:\\DevEnv\\monitor\\prometheus\\prometheus.yml": ["copy-from-repo", "源在 deploy/observability/prometheus.yml（另有 deploy/saas/prometheus/ 版待比对），装机器时复制"],
     "D:\\DevEnv\\ops\\process-guard.ps1": ["rebuild", "进程守护脚本"],
-    "D:\\DevEnv\\runtimes\\keycloak-26.1.4\\kc-run-production.bat": ["reinstall", "Keycloak 26.1.4 运行时（开源，需配生产参数与库）"],
+    "D:\\DevEnv\\runtimes\\keycloak-26.1.4\\kc-run-production.bat": ["drop", "企业 SSO（Keycloak）从未实际部署（public-path-legs.json 2026-12-11 现读：8850 无监听、ai-service 无 SSO_ 配置）；机主 2026-12-17 拍板标为不恢复，将来要做 SSO 再按需另装"],
     "D:\\DevEnv\\runtimes\\node\\node.exe": ["reinstall", "旧 node 别名，收敛到 node22-lts 单一运行时"],
     "D:\\DevEnv\\runtimes\\node22-lts\\node.exe": ["reinstall", "Node 22 LTS；服务器现有 C:\\DevEnv\\runtimes\\node22，目录名需别名映射统一"],
     "D:\\DevEnv\\runtimes\\python\\cpython-3.12.13-windows-x86_64-none\\pythonw.exe": ["reinstall", "Python 3.12；服务器已用 uv 装 3.12.16，路径改为 uv 现址别名"],

@@ -41,14 +41,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import {
-  badgeBox,
-  cardSurface,
-  Button,
-  buttonForeground,
-  Loading,
-  Tappable,
-} from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 export type GroupFilter = 'all' | 'mine'
 
 export interface GroupView {
@@ -270,7 +263,9 @@ export function GroupsScreen({
           />
           {editError ? <Text style={styles.errorText}>{editError}</Text> : null}
           <View style={styles.actionsRow}>
-            <Button variant="outline" size="md"
+            <Button
+              variant="outline"
+              size="md"
               style={[styles.secondaryButton, saving && styles.buttonDisabled]}
               onPress={() => setEditing(null)}
               disabled={saving}
@@ -316,9 +311,9 @@ export function GroupsScreen({
         <View style={styles.stateBox}>
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
-            <Tappable accessibilityRole="button" onPress={() => void onRefresh()}>
+            <Button variant="ghost" size="sm" onPress={() => void onRefresh()}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
       ) : visible.length === 0 ? (
@@ -399,7 +394,9 @@ export function GroupsScreen({
                           placeholder={t('eduAi.groups.userId')}
                           style={styles.memberInput}
                         />
-                        <Button variant="outline" size="md"
+                        <Button
+                          variant="outline"
+                          size="md"
                           style={[
                             styles.smallButton,
                             (adding || !memberId.trim()) && styles.buttonDisabled,
@@ -419,7 +416,9 @@ export function GroupsScreen({
                   ) : null}
 
                   <View style={styles.actionsRow}>
-                    <Button variant="outline" size="md"
+                    <Button
+                      variant="outline"
+                      size="md"
                       style={[styles.secondaryButton, styles.actionGrow]}
                       onPress={() => togglePanel(group)}
                     >

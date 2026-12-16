@@ -98,6 +98,15 @@
       "sha256": "8f4c3878c8da9a5a599c23294fd585ab3c4269a4ec140cf18b7904cdca132a48",
       "target": "system",
       "size": 115465936
+    },
+    {
+      "name": "nssm",
+      "version": "2.24",
+      "url": "https://nssm.cc/release/nssm-2.24.zip",
+      "sha256": "727d1e42275c605e0f04aba98095c38a8e1e46def453cdffce42869428aa6743",
+      "target": "tools/nssm",
+      "size": 351793,
+      "note": "开源免费的 Windows 服务宿主（把普通 exe 注册成 Windows 服务），解压后 win64/nssm.exe"
     }
   ]
 }

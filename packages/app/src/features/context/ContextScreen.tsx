@@ -5,14 +5,7 @@
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { TextField } from '../../components/TextField'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -20,7 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeTextStyle, badgeBox, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, Button } from '@ihui/ui-native'
 /**
  * 压缩事件(结构对齐 @ihui/api-client ContextCompressionEvent)。
  */
@@ -125,13 +118,9 @@ export function ContextScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.titleText}>{t('context.title')}</Text>
-          <Tappable
-            accessibilityRole="button"
-            onPress={onRetry}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
+          <Button variant="ghost" size="sm" onPress={onRetry}>
             <Text style={styles.retryText}>{t('common.retry')}</Text>
-          </Tappable>
+          </Button>
         </PageShell.Header>
       }
     >

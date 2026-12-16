@@ -29,7 +29,11 @@ export interface MasterPulseState extends MasterPulseCounts {
 const ACTIVE = new Set(['queued', 'running', 'paused', 'blocked'])
 const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
 
-export function useMasterPulse(source: MasterPulseSource, pollMs = 30_000): MasterPulseState {
+export function useMasterPulse(
+  source: MasterPulseSource,
+  pollMs = 30_000,
+  enabled = true,
+): MasterPulseState {
   const [counts, setCounts] = useState<MasterPulseCounts>({
     active: null,
     failed: null,
@@ -40,6 +44,7 @@ export function useMasterPulse(source: MasterPulseSource, pollMs = 30_000): Mast
   const tickRef = useRef<() => void>(() => {})
 
   useEffect(() => {
+    if (!enabled) return
     let cancelled = false
     const tick = async () => {
       const next: MasterPulseCounts = { active: null, failed: null, pending: null }
@@ -70,7 +75,7 @@ export function useMasterPulse(source: MasterPulseSource, pollMs = 30_000): Mast
       cancelled = true
       clearInterval(timer)
     }
-  }, [pollMs])
+  }, [pollMs, enabled])
 
   const refresh = useCallback(() => tickRef.current(), [])
 

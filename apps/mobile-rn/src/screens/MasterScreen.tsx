@@ -91,23 +91,27 @@ export function MasterScreen() {
   // 同一份 shared 判据；当天播过水位写进 AsyncStorage，取不到不播也不记。
   const morningBrief = useMasterMorningBrief({ request, storage })
   // 总管三态(2026-12-09):在跑/待确认/失败常驻，判据与 Web 同源。
-  const pulse = useMasterPulse({
-    loadRuns: async () => {
-      const res = await fetchApi<{
-        items?: Array<{ status?: string; createdAt?: string }>
-      }>(`${WEB_BASE_URL}/api/agent-registry/runs`, { params: { limit: 100, excludeHidden: 1 } })
-      if (!res.success) throw new Error()
-      return res.data?.items ?? []
+  const pulse = useMasterPulse(
+    {
+      loadRuns: async () => {
+        const res = await fetchApi<{
+          items?: Array<{ status?: string; createdAt?: string }>
+        }>(`${WEB_BASE_URL}/api/agent-registry/runs`, { params: { limit: 100, excludeHidden: 1 } })
+        if (!res.success) throw new Error()
+        return res.data?.items ?? []
+      },
+      loadPending: async () => {
+        const res = await fetchApi<{ items?: unknown[]; total?: number }>(
+          `${WEB_BASE_URL}/api/agent-registry/approvals`,
+          { params: { status: 'pending', limit: 1 } },
+        )
+        if (!res.success) throw new Error()
+        return res.data?.total ?? res.data?.items?.length ?? 0
+      },
     },
-    loadPending: async () => {
-      const res = await fetchApi<{ items?: unknown[]; total?: number }>(
-        `${WEB_BASE_URL}/api/agent-registry/approvals`,
-        { params: { status: 'pending', limit: 1 } },
-      )
-      if (!res.success) throw new Error()
-      return res.data?.total ?? res.data?.items?.length ?? 0
-    },
-  })
+    30_000,
+    isFocused,
+  )
   // 总管留言条(2026-12-17)：本会话刚有结果 / 待确认压着 / 最近失败，优先级与 Web 同源。
   const masterNudge = useMasterNudge({
     request,

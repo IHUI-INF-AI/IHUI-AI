@@ -86,6 +86,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     onDismissNudge,
     sessionTasks,
     onOpenTasks,
+    onDelegateToMaster,
+    delegateLabel,
   } = props
 
   const mode = colorScheme ?? 'light'
@@ -183,6 +185,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           onDismissNudge={onDismissNudge}
           sessionTasks={sessionTasks}
           onOpenSessionTasks={onOpenTasks}
+          onDelegateToMaster={onDelegateToMaster}
+          delegateLabel={delegateLabel}
         />
 
         <MasterComposer

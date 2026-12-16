@@ -21,6 +21,7 @@ import {
   Repeat,
   Send,
   ShieldCheck,
+  Sparkles,
   Sunrise,
   X,
 } from 'lucide-react-native'
@@ -57,6 +58,9 @@ export function MasterEmptyState({
   onRefreshTodayBoard?: () => void
   todayBoardRefreshing?: boolean
 }) {
+  // 单聊等没有接总管三态/定时数据的宿主不画今日总账：四个全「—」的假面板只会误导。
+  const hasTodayBoard =
+    !!pulse || todaySchedule !== undefined || todayScheduleLoading === true || !!onRefreshTodayBoard
   return (
     <View style={styles.welcome}>
       {/* 2026-12-12 美化细化:欢迎语逐行浮入(70ms 递减 stagger),让"第一次见面"有呼吸感 */}
@@ -78,7 +82,7 @@ export function MasterEmptyState({
           </Text>
         </FadeSlideIn>
       ) : null}
-      {!restoring ? (
+      {!restoring && hasTodayBoard ? (
         <FadeSlideIn delay={120 + welcomeLines.length * 70}>
           <MasterTodayBoard
             tk={tk}
@@ -114,6 +118,8 @@ export function MasterNoticeBars({
   onDismissNudge,
   sessionTasks,
   onOpenSessionTasks,
+  onDelegateToMaster,
+  delegateLabel = '交给总管派活',
 }: {
   styles: ScreenStyles
   mode: 'light' | 'dark'
@@ -134,6 +140,8 @@ export function MasterNoticeBars({
   onDismissNudge?: () => void
   sessionTasks?: { total: number; active: number; latestStatus: string | null } | null
   onOpenSessionTasks?: () => void
+  onDelegateToMaster?: () => void
+  delegateLabel?: string
 }) {
   const tk = getTokens(mode)
   const [undoBusy, setUndoBusy] = useState(false)
@@ -166,6 +174,21 @@ export function MasterNoticeBars({
         <View style={styles.errorBar}>
           <Text style={styles.errorBarText}>{errorText}</Text>
         </View>
+      ) : null}
+
+      {onDelegateToMaster ? (
+        <Tappable
+          style={styles.artifactsBar}
+          onPress={onDelegateToMaster}
+          accessibilityRole="button"
+          accessibilityLabel={delegateLabel}
+        >
+          <Sparkles size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
+          <Text style={styles.artifactsBarText} numberOfLines={1}>
+            {delegateLabel}
+          </Text>
+          <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />
+        </Tappable>
       ) : null}
 
       {sessionTasks && onOpenSessionTasks ? (

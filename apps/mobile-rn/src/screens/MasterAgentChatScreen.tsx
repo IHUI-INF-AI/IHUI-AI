@@ -45,7 +45,16 @@ export function MasterAgentChatScreen() {
   const route = useRoute<ChatRoute>()
   const { resolvedTheme } = useTheme()
   const agentId = String(route.params?.agentId ?? '')
-  const displayName = (route.params?.name ?? '').trim() || '这个智能体'
+  const agentName = (route.params?.name ?? '').trim()
+  const displayName = agentName || '这个智能体'
+  // 聊清楚了要它干活：退回总管并预填「@名字 」，和 Web 单聊右上角「交给总管」同一路径。
+  const delegateToMaster = agentName
+    ? () =>
+        navigation.navigate('Master', {
+          prefill: `@${agentName} `,
+          prefillToken: Date.now(),
+        })
+    : undefined
 
   const apiBase = useMemo(
     () => `${WEB_BASE_URL}/api/master/chat/${encodeURIComponent(agentId)}/chat`,
@@ -93,6 +102,8 @@ export function MasterAgentChatScreen() {
       onBack={() => navigation.goBack()}
       welcomeLines={welcomeLines}
       placeholder={`问「${displayName}」任何事，它按自己的专长回答`}
+      onDelegateToMaster={delegateToMaster}
+      delegateLabel={agentName ? `交给总管派活给「${agentName}」` : undefined}
     />
   )
 }

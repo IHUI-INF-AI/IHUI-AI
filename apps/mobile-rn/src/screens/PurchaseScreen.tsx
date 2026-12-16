@@ -10,13 +10,7 @@ import {
   TOPUP_DEFAULT_YUAN as DEFAULT_YUAN,
 } from '@ihui/shared/constants/topup'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import {
-  cardSurface,
-  buttonForeground,
-  Loading,
-  Button,
-  Tappable
-} from '@ihui/ui-native'
+import { cardSurface, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, Crown, Wallet } from 'lucide-react-native'
@@ -270,9 +264,9 @@ export default function PurchaseScreen() {
           ) : subFailed ? (
             <View style={styles.stateBox}>
               <Text style={styles.errorText}>{t('purchase.loadFailed')}</Text>
-              <Tappable onPress={() => void loadSubscriptions()}>
+              <Button variant="ghost" size="sm" onPress={() => void loadSubscriptions()}>
                 <Text style={styles.retry}>{t('common.retry')}</Text>
-              </Tappable>
+              </Button>
             </View>
           ) : (
             <>
@@ -328,7 +322,9 @@ export default function PurchaseScreen() {
                           ? t('purchase.modelWhitelist', { count: plan.modelWhitelist.length })
                           : t('purchase.allModels')}
                       </Text>
-                      <Button variant="default" size="md"
+                      <Button
+                        variant="default"
+                        size="md"
                         style={[
                           styles.payBtn,
                           (current || subscribingId !== null) && styles.btnDisabled,
@@ -398,7 +394,9 @@ export default function PurchaseScreen() {
               <Text style={styles.noteText}>{t('purchase.topupNote')}</Text>
             </View>
 
-            <Button variant="default" size="md"
+            <Button
+              variant="default"
+              size="md"
               style={[styles.payBtn, paying && styles.btnDisabled]}
               onPress={() => void onTopup()}
               disabled={paying}
