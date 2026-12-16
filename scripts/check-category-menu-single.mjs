@@ -25,7 +25,7 @@
  *     NavBar.rightAction),页面级单轴分类禁止落在正文或 ListHeaderComponent;
  *     field/local/multiFilter 也须与真实位置一致;未登记/新增/删改后未同步台账即红。
  *  S12 旧手写筛选芯片样式标识符永久禁令(2026-12-17):filterChip/filterPill/filterTag/
- *     filterBtn/categoryChip 一族名字不得再出现在 RN 两包源码;页面级单轴筛选一律
+ *     filterBtn/categoryChip/sortPill 一族名字不得再出现在 RN 两包源码;页面级单轴筛选一律
  *     CategoryMenu,表单选项用 formChip 等表单语义名;SegChips 封装也只能委托 CategoryMenu。
  * 任一不成立 exit 1;取不到输入 exit 2(未判定)。
  */
@@ -489,6 +489,11 @@ const S12_LEGACY_FILTER_IDS = [
   'categoryChipActive',
   'categoryChipText',
   'categoryChipTextActive',
+  // 2026-12-17 团队屏排序/日期胶囊收口:页面级排序/筛选禁止再手写胶囊组
+  'sortPill',
+  'sortPillActive',
+  'sortPillText',
+  'sortPillTextActive',
   // 2026-12-17 ModelPlaza 厂商横滑胶囊迁 CategoryMenu 后,旧厂商筛选形态名一并禁回潮
   'providerSection',
   'providerScroll',
@@ -509,7 +514,9 @@ for (const rel of files) {
   if (c === null) continue
   for (const id of S12_LEGACY_FILTER_IDS) {
     if (!new RegExp(`styles\\.${id}\\b|\\b${id}\\s*:`).test(c)) continue
-    problems.push(`S12 旧手写筛选芯片样式标识符残留(${id}): ${rel}(改用 CategoryMenu;表单选项改名 formChip)`)
+    problems.push(
+      `S12 旧手写筛选芯片样式标识符残留(${id}): ${rel}(改用 CategoryMenu;表单选项改名 formChip)`,
+    )
   }
   if (/\bfunction\s+SegChips\b/.test(c) && !/<CategoryMenu(?=[\s/>])/.test(c)) {
     problems.push(`S12 SegChips 必须委托唯一分类组件 CategoryMenu: ${rel}`)

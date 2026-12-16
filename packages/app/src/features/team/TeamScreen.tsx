@@ -29,6 +29,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SearchInput } from '../../components/SearchInput'
 import { avatarInitial } from '@ihui/shared'
 import {
@@ -42,8 +43,6 @@ import {
   cardSurface,
   AppImage,
   Loading,
-  DIALOG_HEIGHT_RATIOS,
-  Sheet,
   Button,
   Tappable,
   Refreshable,
@@ -116,16 +115,29 @@ export function TeamScreen({
   sortBar,
   dateOptions,
   onSelectDate,
-  dateSheetTitle,
-  clearDateLabel,
   memberMetrics,
   showRankBadge = false,
 }: TeamScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  /** 日期弹层(内置列表,不依赖平台 Picker;仅小程序变体经 sortBar 打开) */
-  const [dateSheetOpen, setDateSheetOpen] = useState(false)
   const tabItems = useMemo(() => TAB_KEYS.map((k) => ({ id: k, label: t(TAB_LABELS[k]) })), [t])
+  /** 排序/日期筛选是单轴互斥:选中订单数或某个邀请日期,统一收进页头 CategoryMenu */
+  const sortItems = useMemo(() => {
+    if (!sortBar) return []
+    const dates = dateOptions ?? []
+    const selectedDate = sortBar.active === 'date' ? (sortBar.dateValue ?? '') : ''
+    const allDates =
+      selectedDate && !dates.includes(selectedDate) ? [...dates, selectedDate] : dates
+    return [
+      { id: 'orderNum', label: sortBar.orderLabel },
+      ...allDates.map((date) => ({ id: `date:${date}`, label: date })),
+    ]
+  }, [sortBar, dateOptions])
+  const selectedSortId = sortBar
+    ? sortBar.active === 'date' && sortBar.dateValue
+      ? `date:${sortBar.dateValue}`
+      : 'orderNum'
+    : null
   // 树区块仅在 wrapper 提供数据源/加载/失败信号时出现;未登录时 wrapper 全部不传 ⇒ 不渲染
   const showTree = tree !== undefined || treeLoading === true || treeFailed === true
 
@@ -170,6 +182,21 @@ export function TeamScreen({
             />
             <Text style={styles.title}>{t('distribution.teamTitle')}</Text>
             <Text style={styles.subtitle}>{t('team.subtitle')}</Text>
+            {sortBar ? (
+              <CategoryMenu
+                testID="team-sort-filter"
+                items={sortItems}
+                selectedId={selectedSortId}
+                onSelect={(id) => {
+                  if (id === 'orderNum') {
+                    sortBar.onSelectOrder()
+                  } else if (id.startsWith('date:')) {
+                    onSelectDate?.(id.slice('date:'.length))
+                  }
+                }}
+                colorScheme={colorScheme}
+              />
+            ) : null}
           </PageShell.Header>
         ) : null
       }
@@ -244,43 +271,6 @@ export function TeamScreen({
         />
       ) : null}
 
-      {sortBar ? (
-        <View style={styles.sortRow}>
-          <Tappable
-            onPress={sortBar.onSelectOrder}
-            accessibilityRole="button"
-            style={[styles.sortPill, sortBar.active === 'orderNum' ? styles.sortPillActive : null]}
-          >
-            <Text
-              style={[
-                styles.sortPillText,
-                sortBar.active === 'orderNum' ? styles.sortPillTextActive : null,
-              ]}
-            >
-              {sortBar.orderLabel}
-            </Text>
-          </Tappable>
-          <Tappable
-            onPress={() => setDateSheetOpen(true)}
-            accessibilityRole="button"
-            style={[styles.sortPill, sortBar.active === 'date' ? styles.sortPillActive : null]}
-          >
-            <Text
-              style={[
-                styles.sortPillText,
-                sortBar.active === 'date' ? styles.sortPillTextActive : null,
-              ]}
-            >
-              {sortBar.dateValue || sortBar.dateLabel}
-            </Text>
-            <ChevronDown
-              size={ICON_SIZES.sm}
-              color={sortBar.active === 'date' ? tk.brand.foreground : tk.text.secondary}
-            />
-          </Tappable>
-        </View>
-      ) : null}
-
       {listTitle ? (
         <View style={styles.listTitleRow}>
           <Text style={styles.listTitleText}>{listTitle}</Text>
@@ -297,53 +287,6 @@ export function TeamScreen({
             placeholder={t('team.searchPlaceholder')}
           />
         </View>
-      ) : null}
-
-      {/* 日期弹层(RN 风格底部面板;选项由宿主注入,不 import 平台 Picker) */}
-      {sortBar && dateSheetOpen ? (
-        <Sheet
-          open
-          onOpenChange={(next) => {
-            if (!next) setDateSheetOpen(false)
-          }}
-          title={dateSheetTitle ?? sortBar.dateLabel}
-          heightRatio={DIALOG_HEIGHT_RATIOS.standard}
-          // 日期列表每行自带内边距,不加统一间距,否则行距翻倍
-          contentGap={false}
-        >
-          {(dateOptions ?? []).map((date) => (
-            <Tappable
-              key={date}
-              onPress={() => {
-                setDateSheetOpen(false)
-                onSelectDate?.(date)
-              }}
-              accessibilityRole="button"
-              style={[styles.modalItem, sortBar.dateValue === date ? styles.modalItemActive : null]}
-            >
-              <Text
-                style={[
-                  styles.modalItemText,
-                  sortBar.dateValue === date ? styles.modalItemTextActive : null,
-                ]}
-              >
-                {date}
-              </Text>
-            </Tappable>
-          ))}
-          {clearDateLabel ? (
-            <Tappable
-              style={styles.modalCancel}
-              onPress={() => {
-                setDateSheetOpen(false)
-                onSelectDate?.('')
-              }}
-              accessibilityRole="button"
-            >
-              <Text style={styles.modalClearText}>{clearDateLabel}</Text>
-            </Tappable>
-          ) : null}
-        </Sheet>
       ) : null}
 
       {error ? (
@@ -737,28 +680,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     },
     tabSwitch: { marginBottom: rnSpacing['sm-loose'] },
-    sortRow: {
-      flexDirection: 'row',
-      gap: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing.sm,
-    },
-    sortPill: {
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.xs,
-      paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
-    },
-    sortPillActive: { backgroundColor: tk.brand.DEFAULT },
-    sortPillText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
-    sortPillTextActive: { color: tk.brand.foreground, fontWeight: FONT_WEIGHTS.semibold },
     searchRow: { paddingBottom: rnSpacing.sm },
     errorBar: { paddingVertical: rnSpacing.sm },
     listTitleRow: { paddingBottom: rnSpacing.sm },
@@ -971,24 +892,6 @@ function createStyles(tk: AppThemeTokens) {
     treeLevelText: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
-      color: tk.text.secondary,
-    },
-    modalItem: {
-      paddingVertical: rnSpacing.md,
-      paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-    },
-    modalItemActive: { backgroundColor: tk.surface.muted },
-    modalItemText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
-    },
-    modalItemTextActive: { fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
-    modalCancel: { marginTop: rnSpacing.md, paddingVertical: rnSpacing.md, alignItems: 'center' },
-    modalClearText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
   })

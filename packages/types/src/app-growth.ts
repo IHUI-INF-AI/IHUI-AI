@@ -983,8 +983,8 @@ export interface TeamScreenProps {
   /** 层级树节点点击回调(可选,不传则节点不可点击) */
   onPressTreeMember?: (memberId: string) => void
   /**
-   * 排序胶囊栏(可选;有值时在 all/direct/indirect tabs **下方叠加**渲染,不替代关系筛选)。
-   * 「成交订单数/邀请时间」两枚胶囊;日期胶囊点击开内部弹层选日期。RN 与小程序均消费。
+   * 排序/日期筛选选项(可选;有值时在页头右侧渲染唯一分类组件 CategoryMenu,
+   * 把「成交订单数/邀请时间」合并为单轴选择,不替代 all/direct/indirect 关系页签)。
    */
   sortBar?: {
     orderLabel: string
@@ -993,14 +993,10 @@ export interface TeamScreenProps {
     dateValue?: string
     onSelectOrder: () => void
   }
-  /** 日期弹层选项(可选;来自宿主已算好的 YYYY-MM-DD 列表) */
+  /** 日期筛选选项(可选;宿主已算好的 YYYY-MM-DD 列表,作为页头 CategoryMenu 的日期分类项) */
   dateOptions?: string[]
   /** 选中日期回调(可选;传空串表示清除日期筛选) */
   onSelectDate?: (date: string) => void
-  /** 日期弹层标题(可选;缺省用 sortBar.dateLabel) */
-  dateSheetTitle?: string
-  /** 清除日期文案(可选;不传则不渲染清除行) */
-  clearDateLabel?: string
   /**
    * 成员卡指标文案(可选;有值时昵称下改渲染成交额/佣金/订单数/邀请时间 + 查看下级)。
    * 未传时保持原 joinDate + level 两行,RN 视觉不变。
