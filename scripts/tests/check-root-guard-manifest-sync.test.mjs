@@ -11,6 +11,7 @@
  *  ③ 失效方向锁 —— 取不到输入一律未判定,绝不被读成"没问题"。
  */
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -19,6 +20,7 @@ import { test } from 'node:test'
 import { __test__ as G } from '../check-root-guard-manifest-sync.mjs'
 import { sha256Of } from '../root-guard.mjs'
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
+import { gitBinary } from '../lib/face-reader.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const RULE = 'scripts/guardian-runner.mjs'
@@ -159,24 +161,51 @@ test('M9 tip 的对象不在本地 ⇒ 补取一趟;补不到就未判定,绝不
   assert.match(never.why, /补取一趟/, '原因要写明这是两趟之后的结论')
 })
 
-test('M10 remote 面成对夹具(真实历史两枚:脱钩的那枚必红,同批重封的那枚必绿)', () => {
+test('M10 remote 面成对夹具(当前历史动态取脱钩/重封两枚,不依赖会被压缩掉的旧 sha)', () => {
   // 入场券坏 ⇒ exit 2(不默默按 HEAD 面判,也不记绿)
   assert.equal(G.decide('remote', '').exit, 2, '没给 sha 的 remote 面必须拒判')
   assert.equal(G.decide('remote', 'deadbeef').exit, 2, '残缺 sha 同样拒判')
-  // 11-03 12:01/12:03/12:06 部署环三轮 FAIL 的就是这枚:清单绑 12b725982de9 / 面上 d94a84b6a63c
-  const bad = G.decide('remote', '35bddefbd9cce78f7621f00dff799efad374404c')
-  assert.equal(bad.exit, 1, `这枚面上清单与规则文件脱钩,remote 档必须红:${bad.lines.slice(0, 2)}`)
+  const gitOut = (args) =>
+    execFileSync(gitBinary(), args, {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+    }).trim()
+  // 历史压缩后写死旧 sha 会变成"对象取不到 ⇒ 未判定"，不是判据失效。按当前历史找一对真实样本：
+  // 规则文件或清单最近有改动、但清单与规则脱钩的那枚必红；当前 HEAD 已重封自洽必绿。
+  const recent = gitOut([
+    'log',
+    '--format=%H',
+    '-n',
+    '80',
+    '--',
+    'scripts/guardian-runner.mjs',
+    'scripts/git-guardian.mjs',
+    'scripts/data/root-guard-manifest.json',
+  ])
+    .split(/\r?\n/)
+    .filter(Boolean)
+  let bad = null
+  for (const sha of recent.slice(1)) {
+    const r = G.decide('remote', sha)
+    if (r.exit === 1) {
+      bad = { sha, r }
+      break
+    }
+  }
+  assert.ok(bad, '最近 80 枚规则/清单历史里找不到脱钩样本，无法验证 remote 红档')
   assert.ok(
-    bad.lines.some((l) => l.includes('guardian-runner') && l.includes('12b725982de9')),
-    `红档要点名目标与两侧哈希:${bad.lines.join(' | ').slice(0, 200)}`,
+    bad.r.lines.some((l) => /guardian-runner|git-guardian/.test(l) && /expected|清单绑/.test(l)),
+    `红档要点名目标与两侧哈希:${bad.r.lines.join(' | ').slice(0, 200)}`,
   )
   assert.ok(
-    bad.lines.some((l) => l.includes('fail-closed')),
+    bad.r.lines.some((l) => l.includes('fail-closed')),
     '红档必须说清后果(部署环拒绝推进),否则收信人不知道墙在哪',
   )
-  // 同批重封之后(37147a7496)同一判据转绿 —— 摘掉"同面取材"那一手就会两枚都报绿/都报红
-  const good = G.decide('remote', '37147a7496a2a7384e2ea5ad320a08d8678dc5d6')
-  assert.equal(good.exit, 0, `重封后的面应当自洽:${good.lines.slice(0, 2)}`)
+  const headSha = gitOut(['rev-parse', 'HEAD'])
+  const good = G.decide('remote', headSha)
+  assert.equal(good.exit, 0, `当前已重封 HEAD 面应当自洽:${good.lines.slice(0, 2)}`)
 })
 
 test('M11 装车锁:调度器两面都判(head + 远端 tip),且两面各有独立到人身份', () => {
