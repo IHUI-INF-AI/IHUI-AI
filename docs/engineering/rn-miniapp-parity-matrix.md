@@ -11,9 +11,9 @@
 > 候选列只是名字 token 线索(不判定),落地时须按该屏实际字段/接口核实。
 
 - 判定面: **HEAD blob**
-- 共享屏(真相源): **304**
+- 共享屏(真相源): **306**
 - 已被小程序显式镜像: **259**
-- 缺口合计: **45**(其中已判定 21 / 未判定 24) —— 本行**需要动手的只有 24 条**(= 判为缺页待造 + 未判定);其余 21 条是已判定「不承载」的结清凭据,派单等于重判一遍
+- 缺口合计: **47**(其中已判定 21 / 未判定 26) —— 本行**需要动手的只有 26 条**(= 判为缺页待造 + 未判定);其余 21 条是已判定「不承载」的结清凭据,派单等于重判一遍
 - 判定台账: **131** 行 — 路径与口径单源 `scripts/lib/cross-end-verdicts.mjs`
 - 台账三档: **缺页待造 0** / **已造页 97** / **不承载 34** — 已造页按台账 evidence 分桶:**已闭环 96** / **需裁决 0** / **真待补 1**
 > ⚠ 已造页 97 条**已计入上面的覆盖率**。按台账 evidence 的显式裁决:已闭环 96 条(aligned / 已修复 / 不构成缺口)、**需产品/端侧裁决 0 条**、无显式标记的「真待补」1 条(见文末分桶单)。
@@ -49,27 +49,29 @@
 | 24 | `login/LoginScreen` | ★LoginScreen / ★ScanLoginScreen | — | 🚫 不承载(已判定) | 机主定档小程序端不该有登录页,login 页已整个删除,登录只剩我的 tab 上的弹窗一个宿主(apps/miniapp-taro/src/app.config.ts:17);共享屏是 RN 端 4-tab 完整版(packages/app/src/features/login/LoginScreen.tsx:43),本就不由小程序承载 => not-applicable |
 | 25 | `master/MasterApprovalsScreen` | ★MasterApprovalsScreen / MasterArtifactsScreen | pkg-user/master-approvals/index / pages/master/index | 🔲 未判定 | — |
 | 26 | `master/MasterArtifactsScreen` | ★MasterArtifactsScreen / ArtifactsScreen | pkg-user/master-artifacts/index / pages/master/index | 🔲 未判定 | — |
-| 27 | `master/MasterTasksScreen` | ★MasterTasksScreen / MasterApprovalsScreen | pkg-user/master-tasks/index / pages/master/index | 🔲 未判定 | — |
-| 28 | `mcp-store/McpStoreScreen` | ★McpStoreScreen / McpProjectsScreen | — | 🚫 不承载(已判定) | 该屏是 MCP Server 管理与安装能力,对应 Web /mcp-store(apps/mobile-rn/src/screens/McpStoreScreen.tsx:24),RN 侧入口全在开发者工作台屏(PatrolScreen/RepoWikiScreen/SelfHealingScreen/TeamMemoryScreen),小程序端无对应工作台域,apps/miniapp-taro/src/api/index.ts 无 mcp 端点 => 桌面/开发端专属 |
-| 29 | `more-course/MoreCourseScreen` | ★MoreCourseScreen / CourseAnnexScreen | pkg-mirror2/more-course/index / pkg-learn/course/list | 🚫 不承载(已判定) | RN 壳为端内独占课程列表(迁移守门显式豁免 expires 2027-06-30),共享屏全仓零渲染调用方(仅 barrel 导出),孤儿;小程序页承载 @rn-shells 壳本体;2026-11-01 已订正 pkg-mirror2/more-course 页顶声明 |
-| 30 | `growth/NewsletterScreen` | ★NewsletterScreen | — | 🔲 未判定 | — |
-| 31 | `models/OpenClawScreen` | ★OpenClawScreen | — | 🔲 未判定 | — |
-| 32 | `plaza-cover/PlazaCoverScreen` | ★PlazaCoverScreen / AigcCoverScreen | pkg-content/plaza/cover/index / pkg-ai/model-plaza/index | 🚫 不承载(已判定) | 2026-11-06 复核:小程序无「广场引导封面」页。pkg-content/plaza/cover/index 实为开发者空间(docs/engineering/miniapp-shell-backlog.md:152 已判其原挂 PlazaCoverScreen 为假;本支页顶 :5 述明并改挂 DeveloperScreen,RN DeveloperScreen.tsx:162 真消费)。RN 侧 PlazaCoverScreen 是 plaza 入口封面(cover + features + 进入广场/发布需求),小程序从 pages/plaza/index/index 直接进广场,无该封面页 ⇒ 不承载;registry 原条目已删除。 |
-| 33 | `marketing/ProductsScreen` | ★ProductsScreen | — | 🔲 未判定 | — |
-| 34 | `repo-wiki/RepoWikiScreen` | ★RepoWikiScreen | — | 🚫 不承载(已判定) | 2026-11-11 复核: 小程序侧该功能层已于 origin/main 2a4dccdfc7 批量提交 87e5810c29 退役(删除 @rn-shells 镜像声明、miniapp-taro i18n repoWiki 命名空间五语言键与配套测试);packages/app 屏本体保留供 web/RN 消费,小程序不再承载 ⇒ not-applicable;本行为合并 6e75e15fc8 落地时对侧撤声明的登记补录(门301 未判定/门302p mirrored-decrease 双销账)。 |
-| 35 | `resources/ResourceEditScreen` | ★ResourceEditScreen / AgentEditScreen | pkg-ai/business-card-edit/index / pkg-ai/dev-enter/model-edit/index | 🔲 未判定 | — |
-| 36 | `marketing/ServicesScreen` | ★ServicesScreen | — | 🔲 未判定 | — |
-| 37 | `settings-hub/SettingsHubScreen` | ★ApiSettingsScreen / ★ChatSettingsScreen | pkg-user/user/settings / pkg-user/llm-settings/index | 🚫 不承载(已判定) | 小程序有独立设置中心 apps/miniapp-taro/src/pages/setting/index.tsx(11.6KB)加 cache/theme/language/notification/privacy 五个子页,分页更细、入口集合与共享屏 settings-hub 的 receipt/link/activity 项不同;端内不渲染该屏。判不承载,等价职能由 pages/setting 五个子页承担。证据:apps/miniapp-taro/src/pages/setting/ 目录下 index.tsx + cache/theme/language/notification/privacy 五个页面文件均存在。 |
-| 38 | `site-coverage/SiteCoverageScreen` | ★SiteCoverageScreen | — | 🔲 未判定 | — |
-| 39 | `skills-market/SkillMarketPurchasesScreen` | ★SkillMarketPurchasesScreen / SkillMarketDetailScreen | pkg-user/skill-market-detail/index / pkg-user/skill-market-list/index | 🚫 不承载(已判定) | 2026-11-28 复核:小程序端未建技能市场购买记录页;web /skills-market/purchases 与 RN SkillMarketPurchases 屏承载同一数据契约 GET /api/skills/market/purchases,小程序侧入口在技能市场列表屏内不存在购买记录专页,不以共享屏再造第二套小程序壳。证据: apps/web/app/(main)/skills-market/purchases/page.tsx; apps/mobile-rn/src/screens/SkillMarketPurchasesScreen.tsx:16,125; packages/app/src/features/skills-market/SkillMarketPurchasesScreen.tsx:61 |
-| 40 | `marketing/SponsorScreen` | ★SponsorScreen | — | 🔲 未判定 | — |
-| 41 | `study-index/StudyIndexScreen` | ★EduChildStudyPlansScreen / ★EduTeacherStudyPlanScreen | pkg-user/edu-child/study-plans/index / pkg-user/edu-teacher-study-plan/index | 🚫 不承载(已判定) | 2026-11-06 复核: 小程序 pages/study/index 页顶 :5 已改挂 study-progress/StudyProgressScreen,页面取 getStudyInfo/getStudyRecords(:12)是学情进度;study-index/StudyIndexScreen 头注自述「AI 视频页」(课程视频预览/双列卡片/赛道 chip, :6-13),两处业务对象 0 交集 ⇒ 不承载该屏;registry 原条目已删除,同一 route 归 StudyProgressScreen。 |
-| 42 | `switch-prefs/SwitchPrefsScreen` | — | — | 🚫 不承载(已判定) | 头注自述为通用杠杆屏:packages/app/src/features/switch-prefs/SwitchPrefsScreen.tsx:13-14「通用开关偏好屏 —— 开关型设置页(developer/notifications、developer/settings、settings/preferences 等)的规模化杠杆…本屏纯 UI」;RN 端无同名屏,只有薄壳 apps/mobile-rn/src/screens/DeveloperSettingsScreen.tsx:107 与 DeveloperNotificationsScreen.tsx:90 传 items,故该通用组件屏不该由小程序单页承载。 |
-| 43 | `team-knowledge/TeamKnowledgeScreen` | ★TeamKnowledgeScreen / KnowledgeBaseEditScreen | pkg-user/team-workspace/index / pkg-user/knowledge-planet/index | 🚫 不承载(已判定) | 2026-11-11 复核: 小程序侧该功能层已于 origin/main 2a4dccdfc7 批量提交 87e5810c29 退役(删除 @rn-shells 镜像声明、miniapp-taro i18n teamKnowledge 命名空间五语言键与配套测试);packages/app 屏本体保留供 web/RN 消费,小程序不再承载 ⇒ not-applicable;本行为合并 6e75e15fc8 落地时对侧撤声明的登记补录(门301 未判定/门302p mirrored-decrease 双销账)。 |
-| 44 | `traders/TraderScreen` | — | — | 🔲 未判定 | — |
-| 45 | `use-cases/UseCaseScreen` | ★UseCaseScreen / ComputerUseScreen | — | 🔲 未判定 | — |
+| 27 | `master/MasterHealthScreen` | ★MasterHealthScreen / MasterApprovalsScreen | pages/master/index / pkg-user/master-tasks/index | 🔲 未判定 | — |
+| 28 | `master/MasterOrgScreen` | ★MasterOrgScreen / MasterApprovalsScreen | pages/master/index / pkg-user/master-tasks/index | 🔲 未判定 | — |
+| 29 | `master/MasterTasksScreen` | ★MasterTasksScreen / MasterApprovalsScreen | pkg-user/master-tasks/index / pages/master/index | 🔲 未判定 | — |
+| 30 | `mcp-store/McpStoreScreen` | ★McpStoreScreen / McpProjectsScreen | — | 🚫 不承载(已判定) | 该屏是 MCP Server 管理与安装能力,对应 Web /mcp-store(apps/mobile-rn/src/screens/McpStoreScreen.tsx:24),RN 侧入口全在开发者工作台屏(PatrolScreen/RepoWikiScreen/SelfHealingScreen/TeamMemoryScreen),小程序端无对应工作台域,apps/miniapp-taro/src/api/index.ts 无 mcp 端点 => 桌面/开发端专属 |
+| 31 | `more-course/MoreCourseScreen` | ★MoreCourseScreen / CourseAnnexScreen | pkg-mirror2/more-course/index / pkg-learn/course/list | 🚫 不承载(已判定) | RN 壳为端内独占课程列表(迁移守门显式豁免 expires 2027-06-30),共享屏全仓零渲染调用方(仅 barrel 导出),孤儿;小程序页承载 @rn-shells 壳本体;2026-11-01 已订正 pkg-mirror2/more-course 页顶声明 |
+| 32 | `growth/NewsletterScreen` | ★NewsletterScreen | — | 🔲 未判定 | — |
+| 33 | `models/OpenClawScreen` | ★OpenClawScreen | — | 🔲 未判定 | — |
+| 34 | `plaza-cover/PlazaCoverScreen` | ★PlazaCoverScreen / AigcCoverScreen | pkg-content/plaza/cover/index / pkg-ai/model-plaza/index | 🚫 不承载(已判定) | 2026-11-06 复核:小程序无「广场引导封面」页。pkg-content/plaza/cover/index 实为开发者空间(docs/engineering/miniapp-shell-backlog.md:152 已判其原挂 PlazaCoverScreen 为假;本支页顶 :5 述明并改挂 DeveloperScreen,RN DeveloperScreen.tsx:162 真消费)。RN 侧 PlazaCoverScreen 是 plaza 入口封面(cover + features + 进入广场/发布需求),小程序从 pages/plaza/index/index 直接进广场,无该封面页 ⇒ 不承载;registry 原条目已删除。 |
+| 35 | `marketing/ProductsScreen` | ★ProductsScreen | — | 🔲 未判定 | — |
+| 36 | `repo-wiki/RepoWikiScreen` | ★RepoWikiScreen | — | 🚫 不承载(已判定) | 2026-11-11 复核: 小程序侧该功能层已于 origin/main 2a4dccdfc7 批量提交 87e5810c29 退役(删除 @rn-shells 镜像声明、miniapp-taro i18n repoWiki 命名空间五语言键与配套测试);packages/app 屏本体保留供 web/RN 消费,小程序不再承载 ⇒ not-applicable;本行为合并 6e75e15fc8 落地时对侧撤声明的登记补录(门301 未判定/门302p mirrored-decrease 双销账)。 |
+| 37 | `resources/ResourceEditScreen` | ★ResourceEditScreen / AgentEditScreen | pkg-ai/business-card-edit/index / pkg-ai/dev-enter/model-edit/index | 🔲 未判定 | — |
+| 38 | `marketing/ServicesScreen` | ★ServicesScreen | — | 🔲 未判定 | — |
+| 39 | `settings-hub/SettingsHubScreen` | ★ApiSettingsScreen / ★ChatSettingsScreen | pkg-user/user/settings / pkg-user/llm-settings/index | 🚫 不承载(已判定) | 小程序有独立设置中心 apps/miniapp-taro/src/pages/setting/index.tsx(11.6KB)加 cache/theme/language/notification/privacy 五个子页,分页更细、入口集合与共享屏 settings-hub 的 receipt/link/activity 项不同;端内不渲染该屏。判不承载,等价职能由 pages/setting 五个子页承担。证据:apps/miniapp-taro/src/pages/setting/ 目录下 index.tsx + cache/theme/language/notification/privacy 五个页面文件均存在。 |
+| 40 | `site-coverage/SiteCoverageScreen` | ★SiteCoverageScreen | — | 🔲 未判定 | — |
+| 41 | `skills-market/SkillMarketPurchasesScreen` | ★SkillMarketPurchasesScreen / SkillMarketDetailScreen | pkg-user/skill-market-detail/index / pkg-user/skill-market-list/index | 🚫 不承载(已判定) | 2026-11-28 复核:小程序端未建技能市场购买记录页;web /skills-market/purchases 与 RN SkillMarketPurchases 屏承载同一数据契约 GET /api/skills/market/purchases,小程序侧入口在技能市场列表屏内不存在购买记录专页,不以共享屏再造第二套小程序壳。证据: apps/web/app/(main)/skills-market/purchases/page.tsx; apps/mobile-rn/src/screens/SkillMarketPurchasesScreen.tsx:16,125; packages/app/src/features/skills-market/SkillMarketPurchasesScreen.tsx:61 |
+| 42 | `marketing/SponsorScreen` | ★SponsorScreen | — | 🔲 未判定 | — |
+| 43 | `study-index/StudyIndexScreen` | ★EduChildStudyPlansScreen / ★EduTeacherStudyPlanScreen | pkg-user/edu-child/study-plans/index / pkg-user/edu-teacher-study-plan/index | 🚫 不承载(已判定) | 2026-11-06 复核: 小程序 pages/study/index 页顶 :5 已改挂 study-progress/StudyProgressScreen,页面取 getStudyInfo/getStudyRecords(:12)是学情进度;study-index/StudyIndexScreen 头注自述「AI 视频页」(课程视频预览/双列卡片/赛道 chip, :6-13),两处业务对象 0 交集 ⇒ 不承载该屏;registry 原条目已删除,同一 route 归 StudyProgressScreen。 |
+| 44 | `switch-prefs/SwitchPrefsScreen` | — | — | 🚫 不承载(已判定) | 头注自述为通用杠杆屏:packages/app/src/features/switch-prefs/SwitchPrefsScreen.tsx:13-14「通用开关偏好屏 —— 开关型设置页(developer/notifications、developer/settings、settings/preferences 等)的规模化杠杆…本屏纯 UI」;RN 端无同名屏,只有薄壳 apps/mobile-rn/src/screens/DeveloperSettingsScreen.tsx:107 与 DeveloperNotificationsScreen.tsx:90 传 items,故该通用组件屏不该由小程序单页承载。 |
+| 45 | `team-knowledge/TeamKnowledgeScreen` | ★TeamKnowledgeScreen / KnowledgeBaseEditScreen | pkg-user/team-workspace/index / pkg-user/knowledge-planet/index | 🚫 不承载(已判定) | 2026-11-11 复核: 小程序侧该功能层已于 origin/main 2a4dccdfc7 批量提交 87e5810c29 退役(删除 @rn-shells 镜像声明、miniapp-taro i18n teamKnowledge 命名空间五语言键与配套测试);packages/app 屏本体保留供 web/RN 消费,小程序不再承载 ⇒ not-applicable;本行为合并 6e75e15fc8 落地时对侧撤声明的登记补录(门301 未判定/门302p mirrored-decrease 双销账)。 |
+| 46 | `traders/TraderScreen` | — | — | 🔲 未判定 | — |
+| 47 | `use-cases/UseCaseScreen` | ★UseCaseScreen / ComputerUseScreen | — | 🔲 未判定 | — |
 
-> 合计 45 条;标 ★ 的是名字完全匹配(仍需核实功能对应)。
+> 合计 47 条;标 ★ 的是名字完全匹配(仍需核实功能对应)。
 > 状态列口径:**🔲 未判定** = 没人验过,需派单取证;**🧱 缺页** = 已验过且小程序端确实没有对应页(应造页);**🚫 不承载** = 已验过且该屏本就不该由小程序承载(不造页);**🏗 已造页** = 该屏已被小程序页显式镜像、已核验**结清**(判据单源 scripts/lib/cross-end-verdicts.mjs),它**不进本表**(本表只收未被镜像的屏),其功能对齐与否一律看文末 evidence 分桶单,不得在本列读成待办。
 
 ## 已造页 · 功能对齐分桶(已计入覆盖率)
