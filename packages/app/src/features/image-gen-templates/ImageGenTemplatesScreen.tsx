@@ -105,21 +105,6 @@ export function ImageGenTemplatesScreen({
 
   const empty = !loading && !errorText && items.length === 0
 
-  const renderChips = () => (
-    /* 分类菜单统一走 CategoryMenu(换行平铺形态),「全部」哨兵 id='all' 与原口径一致 */
-    <CategoryMenu
-      items={[
-        { id: 'all', label: t('imageGenTemplates.all') },
-        ...categories.map((c) => ({ id: c, label: c })),
-      ]}
-      selectedId={activeCategory}
-      onSelect={onCategoryChange}
-      colorScheme={colorScheme}
-
-      testID="image-gen-templates-category-bar"
-    />
-  )
-
   const renderCard = ({ item }: { item: ImageTemplateItem }) => (
     <Tappable
       style={styles.card}
@@ -162,6 +147,19 @@ export function ImageGenTemplatesScreen({
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
+      actions={
+        /* 页面级分类筛选统一放页头右侧动作槽 */
+        <CategoryMenu
+          items={[
+            { id: 'all', label: t('imageGenTemplates.all') },
+            ...categories.map((c) => ({ id: c, label: c })),
+          ]}
+          selectedId={activeCategory}
+          onSelect={onCategoryChange}
+          colorScheme={colorScheme}
+          testID="image-gen-templates-category-bar"
+        />
+      }
     >
       <FlatList
         data={errorText ? [] : items}
@@ -187,9 +185,7 @@ export function ImageGenTemplatesScreen({
                   <Text style={styles.retryText}>{t('imageGenTemplates.retry')}</Text>
                 </Button>
               </View>
-            ) : (
-              renderChips()
-            )}
+            ) : null}
             {empty ? (
               <EmptyState title={t('imageGenTemplates.empty')} colorScheme={colorScheme} />
             ) : null}

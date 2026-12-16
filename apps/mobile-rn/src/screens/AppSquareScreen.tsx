@@ -110,6 +110,14 @@ export function AppSquareScreen() {
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             浏览社区发布的声明式应用，共 {total} 个
           </Text>
+          {/* 页面级单轴排序筛选统一放页头右侧动作槽 */}
+          <CategoryMenu
+            items={SORTS.map((item) => ({ id: item.key, label: item.label }))}
+            selectedId={sort}
+            onSelect={(id) => setSort(id as (typeof SORTS)[number]['key'])}
+            colorScheme={resolvedTheme}
+            testID="app-square-sort"
+          />
         </PageShell.Header>
       }
     >
@@ -120,13 +128,6 @@ export function AppSquareScreen() {
           onChangeText={setInput}
           onSubmit={() => setQuery(input)}
           placeholder="搜索应用名或标签"
-        />
-        <CategoryMenu
-          items={SORTS.map((item) => ({ id: item.key, label: item.label }))}
-          selectedId={sort}
-          onSelect={(id) => setSort(id as (typeof SORTS)[number]['key'])}
-          colorScheme={resolvedTheme}
-          testID="app-square-sort"
         />
       </View>
       {loading && items.length === 0 ? (

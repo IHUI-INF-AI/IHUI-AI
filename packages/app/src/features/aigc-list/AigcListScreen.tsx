@@ -209,6 +209,16 @@ export function AigcListScreen({
       subtitle={t('aigcList.subtitle')}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
+      actions={
+        /* 页面级分类筛选统一放页头右侧动作槽 */
+        <CategoryMenu
+          items={categories.map((c) => ({ id: c.key, label: c.label }))}
+          selectedId={category}
+          onSelect={(id) => onSelectCategory(id as AigcCategory)}
+          colorScheme={colorScheme}
+          testID="aigc-category-bar"
+        />
+      }
     >
       {carousel && carousel.items.length > 0 ? (
         <ScrollView
@@ -246,17 +256,6 @@ export function AigcListScreen({
           })}
         </ScrollView>
       ) : null}
-
-      {/* 分类菜单统一走 CategoryMenu(台账「RN 分类菜单统一收口」),不再端内手搓 chip */}
-      <CategoryMenu
-        items={categories.map((c) => ({ id: c.key, label: c.label }))}
-        selectedId={category}
-        onSelect={(id) => onSelectCategory(id as AigcCategory)}
-        colorScheme={colorScheme}
-
-        style={styles.categoryBar}
-        testID="aigc-category-bar"
-      />
 
       <ErrorToast message={error} />
 

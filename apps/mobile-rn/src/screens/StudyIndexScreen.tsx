@@ -22,7 +22,7 @@ import { fetchApi, fetchChatModels, type LlmModel } from '@ihui/api-client'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { publicModelLabel } from '@ihui/shared/model-vendor'
-import { StudyIndexScreen as SharedStudyIndexScreen } from '@ihui/rn-app'
+import { StudyIndexScreen as SharedStudyIndexScreen, CategoryMenu } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
 import { tokens as tk } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -31,7 +31,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { StudyVideoItem } from '@ihui/types'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type PageType = 'index' | 'model' | 'study'
@@ -143,18 +143,28 @@ export function StudyIndexScreen() {
           title="AI 视频"
           onBack={handleBack}
           rightAction={
-            <Tappable
-              hitSlop={BACK_HIT_SLOP}
-              onPress={() => setShowSearch((v) => !v)}
-              accessibilityRole="button"
-              accessibilityLabel="搜索"
-            >
-              {showSearch ? (
-                <X size={ICON_SIZES.xl} color={tk.text.medium} />
-              ) : (
-                <Search size={ICON_SIZES.xl} color={tk.text.medium} />
-              )}
-            </Tappable>
+            <View style={styles.headerActions}>
+              {/* 页面级单轴赛道筛选统一放顶部标题栏右侧动作槽 */}
+              <CategoryMenu
+                items={TRACK_CATEGORIES.map((cat) => ({ id: cat.id, label: cat.name }))}
+                selectedId={activeCategory}
+                onSelect={setActiveCategory}
+                colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+                testID="study-index-category-bar"
+              />
+              <Tappable
+                hitSlop={BACK_HIT_SLOP}
+                onPress={() => setShowSearch((v) => !v)}
+                accessibilityRole="button"
+                accessibilityLabel="搜索"
+              >
+                {showSearch ? (
+                  <X size={ICON_SIZES.xl} color={tk.text.medium} />
+                ) : (
+                  <Search size={ICON_SIZES.xl} color={tk.text.medium} />
+                )}
+              </Tappable>
+            </View>
           }
         />
       </NavChrome>
@@ -175,6 +185,7 @@ export function StudyIndexScreen() {
         showSearch={showSearch}
         pageType={pageType}
         activeCategory={activeCategory}
+        hideCategoryMenu
         previewModels={previewModels}
         previewItems={previewItems}
         initialLoading={list.loading && list.items.length === 0 && !list.refreshing}
@@ -209,6 +220,7 @@ export function StudyIndexScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tk.surface.bg },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
 })
 
 export default StudyIndexScreen

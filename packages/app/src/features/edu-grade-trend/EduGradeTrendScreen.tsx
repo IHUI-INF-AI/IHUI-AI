@@ -167,8 +167,17 @@ export function EduGradeTrendScreen({
     <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('eduGradeTrend.title')}</Text>
-      {/* 右侧占位:与左侧返回键等宽,标题才是真居中而不是被按钮挤偏 */}
-      <View style={styles.headerSpacer} />
+      {/* 页面级单轴科目筛选统一放页头右侧动作槽(空串 = 全部) */}
+      <CategoryMenu
+        items={[
+          { id: '', label: t('eduGradeTrend.allSubjects') },
+          ...subjects.map((subject) => ({ id: subject, label: subject })),
+        ]}
+        selectedId={selectedSubject}
+        onSelect={onSelectSubject}
+        colorScheme={colorScheme}
+        testID="edu-grade-trend-subject-bar"
+      />
     </PageShell.Header>
   )
 
@@ -197,20 +206,6 @@ export function EduGradeTrendScreen({
     <PageShell style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.subtitle}>{t('eduGradeTrend.subtitleAnon')}</Text>
-
-        {/* 科目筛选:统一走共享 CategoryMenu(横滑条),值域与语义一致(空串 = 全部) */}
-        <CategoryMenu
-          items={[
-            { id: '', label: t('eduGradeTrend.allSubjects') },
-            ...subjects.map((subject) => ({ id: subject, label: subject })),
-          ]}
-          selectedId={selectedSubject}
-          onSelect={onSelectSubject}
-          colorScheme={colorScheme}
-
-          style={{ marginTop: rnSpacing.md }}
-          testID="edu-grade-trend-subject-bar"
-        />
 
         {/* 成绩趋势(web 折线图) */}
         <View style={styles.card}>

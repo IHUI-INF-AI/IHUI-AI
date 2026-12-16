@@ -172,21 +172,6 @@ export default function ChatTemplatesScreen() {
     appAlert(t('common.ok'), t('chatTemplates.copied'))
   }
 
-  // 分类筛选统一走共享 CategoryMenu(换行平铺);'all'=全部
-  const renderChips = () => (
-    <CategoryMenu
-      items={[
-        { id: 'all', label: t('chatTemplates.all') },
-        ...categories.map((c) => ({ id: c.id, label: c.name })),
-      ]}
-      selectedId={activeCat}
-      onSelect={setActiveCat}
-      colorScheme={resolvedTheme}
-
-      testID="chat-templates-category-bar"
-    />
-  )
-
   const renderCard = ({ item }: { item: ChatTemplate }) => (
     <Tappable style={styles.card} onPress={() => openPreview(item)}>
       <View style={styles.cardTitleRow}>
@@ -224,7 +209,23 @@ export default function ChatTemplatesScreen() {
   return (
     <View style={styles.container}>
       <NavChrome>
-        <NavBar title={t('chatTemplates.title')} onBack={() => navigation.goBack()} />
+        <NavBar
+          title={t('chatTemplates.title')}
+          onBack={() => navigation.goBack()}
+          rightAction={
+            /* 页面级单轴分类筛选统一放顶部标题栏右侧动作槽;'all'=全部 */
+            <CategoryMenu
+              items={[
+                { id: 'all', label: t('chatTemplates.all') },
+                ...categories.map((c) => ({ id: c.id, label: c.name })),
+              ]}
+              selectedId={activeCat}
+              onSelect={setActiveCat}
+              colorScheme={resolvedTheme}
+              testID="chat-templates-category-bar"
+            />
+          }
+        />
       </NavChrome>
 
       <FlatList
@@ -251,7 +252,6 @@ export default function ChatTemplatesScreen() {
               onChangeText={setQuery}
               placeholder={t('chatTemplates.searchPlaceholder')}
             />
-            {renderChips()}
             {loading ? (
               <Loading size={ICON_SIZES.xl} style={styles.loading} color={tokens.text.secondary} />
             ) : error ? (

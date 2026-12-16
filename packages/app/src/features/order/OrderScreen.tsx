@@ -110,14 +110,16 @@ export function OrderScreen({
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
+      actions={
+        /* 页面级单轴分类筛选统一放页头右侧动作槽 */
+        <CategoryMenu
+          items={tabItems}
+          selectedId={activeTab}
+          onSelect={onSelectTab}
+          colorScheme={colorScheme}
+        />
+      }
     >
-      <CategoryMenu
-        items={tabItems}
-        selectedId={activeTab}
-        onSelect={onSelectTab}
-        colorScheme={colorScheme}
-      />
-
       <SearchInput
         colorScheme={colorScheme}
         containerStyle={styles.searchInput}
