@@ -22,6 +22,8 @@ const TEXTS: Record<string, string> = {
   'masterTasks.retry': '原样重试',
   'masterTasks.reassign': '换人重跑',
   'masterTasks.takeover': '我接手',
+  'masterTasks.hierarchyClear': '清除记录',
+  'masterTasks.clearBusy': '正在清除…',
   'masterTasks.locale': 'zh',
 }
 
@@ -198,6 +200,50 @@ describe('MasterTasksScreen 急停', () => {
     expect(screen.queryByRole('button', { name: '原样重试' })).toBeNull()
     expect(screen.queryByRole('button', { name: '换人重跑' })).toBeNull()
     expect(screen.queryByRole('button', { name: '我接手' })).toBeNull()
+  })
+
+  it('派发层级跑完后才由宿主放口子给「清除记录」，点了交回宿主并进入清除中', () => {
+    const onClearHierarchy = vi.fn()
+    const parent = run('succeeded', 'parent-1')
+    const child = { ...run('failed', 'child-1'), parentRunId: 'parent-1' }
+    const hierarchy = { parent, children: [{ run: child, steps: [] }] }
+    const { rerender } = render(
+      <MasterTasksScreen
+        t={t}
+        colorScheme="light"
+        runs={[parent, child]}
+        hierarchy={hierarchy}
+        showStats={false}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: '清除记录' })).toBeNull()
+
+    rerender(
+      <MasterTasksScreen
+        t={t}
+        colorScheme="light"
+        runs={[parent, child]}
+        hierarchy={hierarchy}
+        onClearHierarchy={onClearHierarchy}
+        showStats={false}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '清除记录' }))
+    expect(onClearHierarchy).toHaveBeenCalledTimes(1)
+
+    rerender(
+      <MasterTasksScreen
+        t={t}
+        colorScheme="light"
+        runs={[parent, child]}
+        hierarchy={hierarchy}
+        onClearHierarchy={onClearHierarchy}
+        clearBusy
+        showStats={false}
+      />,
+    )
+    const busy = screen.getByRole('button', { name: '正在清除…' })
+    expect(busy.getAttribute('aria-disabled') !== null || busy.hasAttribute('disabled')).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
