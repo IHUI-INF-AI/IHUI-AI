@@ -22,16 +22,27 @@
  * 几何由 badge-spec 的 BADGE_* 与各组件的方形档承担。
  */
 import type { TextStyle, ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnType } from '@ihui/design-tokens'
+import {
+  BADGE_PADDING_X_PX,
+  BADGE_PADDING_Y_PX,
+  BADGE_RADIUS_TIER,
+  BADGE_TEXT_TIER,
+} from '@ihui/shared/ui/badge-spec'
 
-/** 徽标横向内距唯一档(px):8 —— 与 Button 的 sm 档内距、Input 的水平内距同刻度 */
-export const BADGE_PADDING_X = rnSpacing.sm
+/**
+ * 几何/字阶/字重与 <Badge> 及 Web 端同源(badge-spec):
+ * 横向 10 / 纵向 2 / 圆角 md(6) / label 12px / semibold。
+ * 屏内 ...badgeBox / ...badgeTextStyle 不再自留第二套 8px、11px、medium 数值。
+ */
+const BADGE_RADIUS_BY_TIER: Record<typeof BADGE_RADIUS_TIER, number> = { md: rnRadiusFor.chip }
+const BADGE_TEXT_BY_TIER: Record<typeof BADGE_TEXT_TIER, { size: number; lineHeight: number }> = {
+  xs: rnType.label,
+}
 
-/** 徽标纵向内距唯一档(px):2 —— 11px 字高下既贴边又不挤 */
-export const BADGE_PADDING_Y = 2
-
-/** 徽标圆角唯一档:chip(6) —— 胶囊感靠小圆角读出来,不用 full(项目禁全圆) */
-export const BADGE_RADIUS = rnRadiusFor.chip
+export const BADGE_PADDING_X = BADGE_PADDING_X_PX
+export const BADGE_PADDING_Y = BADGE_PADDING_Y_PX
+export const BADGE_RADIUS = BADGE_RADIUS_BY_TIER[BADGE_RADIUS_TIER]
 
 /** 徽标盒:只给几何,颜色由调用方叠加 */
 export const badgeBox: ViewStyle = {
@@ -41,10 +52,10 @@ export const badgeBox: ViewStyle = {
   borderRadius: BADGE_RADIUS,
 }
 
-/** 徽标文字:caption 字号 + medium 字重,颜色由调用方叠加 */
+/** 徽标文字:与 Badge 同字阶(label 12/16)+ semibold,颜色由调用方叠加 */
 export const badgeTextStyle: TextStyle = {
-  fontSize: rnType.caption.size,
-  lineHeight: rnType.caption.lineHeight,
-  fontWeight: FONT_WEIGHTS.medium,
+  fontSize: BADGE_TEXT_BY_TIER[BADGE_TEXT_TIER].size,
+  lineHeight: BADGE_TEXT_BY_TIER[BADGE_TEXT_TIER].lineHeight,
+  fontWeight: FONT_WEIGHTS.semibold,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
