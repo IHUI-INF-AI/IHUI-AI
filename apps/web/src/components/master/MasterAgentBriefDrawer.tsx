@@ -149,6 +149,11 @@ export function MasterAgentBriefDrawer({
   }, [load])
 
   const stats = item.stats ?? reg?.stats
+  /**
+   * 未接调度的工作台智能体派不了：统一清单行已经不给「派活」入口，
+   * 履历抽屉也不该留一枚点了只换来总管「找不到这个人」的按钮。
+   */
+  const canDispatch = item.source !== 'workspace' || item.dispatchable === true
   const dispatch = () => {
     prefillMasterDispatch(label.title)
     onClose()
@@ -332,10 +337,16 @@ export function MasterAgentBriefDrawer({
         </div>
 
         <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-master-soft-3 px-4 py-3">
-          <MasterButton tone="inkSolid" onClick={dispatch}>
-            派一件活
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-          </MasterButton>
+          {canDispatch ? (
+            <MasterButton tone="inkSolid" onClick={dispatch}>
+              派一件活
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </MasterButton>
+          ) : (
+            <span className="text-size-caption leading-5 text-master-ink-faint">
+              先在清单里点「接进总管调度」，接过之后才能派活。
+            </span>
+          )}
           {reg ? (
             <MasterButton onClick={() => ctx.setChatTarget(reg)} disabled={reg.status !== 'active'}>
               <MessageCircle className="h-3.5 w-3.5" />

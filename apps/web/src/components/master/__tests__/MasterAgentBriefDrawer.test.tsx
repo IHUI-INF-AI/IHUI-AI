@@ -194,6 +194,9 @@ describe('MasterAgentBriefDrawer', () => {
     render(<MasterAgentBriefDrawer item={item} ctx={makeCtx()} onClose={vi.fn()} />)
 
     expect(await screen.findByText(/还没接进总管调度/)).toBeTruthy()
+    // 派不了就别给按钮：点了只会让总管「找不到这个名字」，等于骗点击。
+    expect(screen.queryByRole('button', { name: /派一件活/ })).toBeNull()
+    expect(screen.getByText(/接过之后才能派活/)).toBeTruthy()
     expect(spies.masterApi).not.toHaveBeenCalled()
   })
 
