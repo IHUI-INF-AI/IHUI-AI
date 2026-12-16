@@ -110,9 +110,13 @@ export function MyAppsScreen() {
             label="我的应用"
           />
           <Text style={[styles.title, { color: tk.text.primary }]}>我的应用</Text>
-          <Tappable onPress={() => navigation.navigate('AppSquare' as never)}>
+          <Button
+            variant="ghost"
+            size="mini"
+            onPress={() => navigation.navigate('AppSquare' as never)}
+          >
             <Text style={[styles.link, { color: tk.text.primary }]}>应用广场</Text>
-          </Tappable>
+          </Button>
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             AI 生成的声明式应用，保存即生效；共 {total} 个
           </Text>

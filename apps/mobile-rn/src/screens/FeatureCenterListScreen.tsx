@@ -20,7 +20,7 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { openExternal, Loading, Tappable } from '@ihui/ui-native'
+import { openExternal, Loading, Button } from '@ihui/ui-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -155,14 +155,22 @@ export function FeatureCenterListScreen() {
                 {item.downloadUrl || item.docsUrl ? (
                   <View style={styles.linkRow}>
                     {item.docsUrl ? (
-                      <Tappable onPress={() => void openExternal(item.docsUrl!)}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onPress={() => void openExternal(item.docsUrl!)}
+                      >
                         <Text style={[styles.link, { color: tk.text.primary }]}>查看文档</Text>
-                      </Tappable>
+                      </Button>
                     ) : null}
                     {item.downloadUrl ? (
-                      <Tappable onPress={() => void openExternal(item.downloadUrl!)}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onPress={() => void openExternal(item.downloadUrl!)}
+                      >
                         <Text style={[styles.link, { color: tk.text.primary }]}>下载</Text>
-                      </Tappable>
+                      </Button>
                     ) : null}
                   </View>
                 ) : null}
