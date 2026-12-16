@@ -23,7 +23,7 @@ import {
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
@@ -212,7 +212,7 @@ export function RemoteScreen() {
       colorScheme={resolvedTheme}
       actions={
         <Tappable onPress={() => void onRefresh()} accessibilityLabel="刷新设备" className="p-2">
-          <RefreshCw size={18} color={tokens.text.secondary} />
+          <RefreshCw size={ICON_SIZES.lg} color={tokens.text.secondary} />
         </Tappable>
       }
     >
@@ -223,9 +223,7 @@ export function RemoteScreen() {
           paddingBottom: rnSpacingFor.pageBottom,
           gap: rnSpacing.md,
         }}
-        refreshControl={
-          <Refreshable refreshing={refreshing} onRefresh={() => void onRefresh()} />
-        }
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={() => void onRefresh()} />}
       >
         <Text className="text-xs" style={faint}>
           在电脑上打开智汇AI 桌面端并登录同一账号，它就会出现在下面；点一下即可接管键鼠。
@@ -249,7 +247,7 @@ export function RemoteScreen() {
                   backgroundColor: tokens.surface.muted,
                 }}
               >
-                <Power size={18} color={tokens.text.secondary} />
+                <Power size={ICON_SIZES.lg} color={tokens.text.secondary} />
               </View>
               <View className="flex-1">
                 <Text className="text-sm font-medium" style={{ color: tokens.text.primary }}>
@@ -295,11 +293,11 @@ export function RemoteScreen() {
 
         {!known ? (
           <View className="items-center py-10">
-            <Loading size={20} />
+            <Loading size={ICON_SIZES.xl} />
           </View>
         ) : devices.length === 0 ? (
           <View className="items-center gap-2 py-10">
-            <Monitor size={32} color={tokens.text.tertiary} />
+            <Monitor size={ICON_SIZES['4xl']} color={tokens.text.tertiary} />
             <Text className="text-sm" style={dim}>
               同账号下还没有待命的电脑
             </Text>
@@ -319,7 +317,12 @@ export function RemoteScreen() {
               accessibilityLabel={`连接 ${device.name}`}
               style={[
                 cardSurfaceRaised(tokens, 'subtle'),
-                { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md, padding: CARD_PADDING },
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: rnSpacing.md,
+                  padding: CARD_PADDING,
+                },
               ]}
             >
               <View
@@ -332,13 +335,17 @@ export function RemoteScreen() {
                 }}
               >
                 {device.platform === 'android' || device.platform === 'ios' ? (
-                  <Smartphone size={20} color={tokens.text.secondary} />
+                  <Smartphone size={ICON_SIZES.xl} color={tokens.text.secondary} />
                 ) : (
-                  <Monitor size={20} color={tokens.text.secondary} />
+                  <Monitor size={ICON_SIZES.xl} color={tokens.text.secondary} />
                 )}
               </View>
               <View className="flex-1">
-                <Text className="text-sm font-medium" style={{ color: tokens.text.primary }} numberOfLines={1}>
+                <Text
+                  className="text-sm font-medium"
+                  style={{ color: tokens.text.primary }}
+                  numberOfLines={1}
+                >
                   {device.name}
                 </Text>
                 <Text className="text-xs" style={faint}>
@@ -347,7 +354,7 @@ export function RemoteScreen() {
                   {device.viewers > 0 ? ` · ${device.viewers} 人在看` : ''}
                 </Text>
               </View>
-              <ChevronRight size={18} color={tokens.text.tertiary} />
+              <ChevronRight size={ICON_SIZES.lg} color={tokens.text.tertiary} />
             </Tappable>
           ))
         )}
@@ -360,11 +367,7 @@ export function RemoteScreen() {
       </ScrollView>
 
       {/* 授权前把「应用范围」讲清楚：系统弹窗默认是「共享一个应用」，选错电脑只能看到这一个 App */}
-      <AppModal
-        visible={guideOpen}
-        variant="fade"
-        onRequestClose={() => setGuideOpen(false)}
-      >
+      <AppModal visible={guideOpen} variant="fade" onRequestClose={() => setGuideOpen(false)}>
         <View className="flex-1 items-center justify-center bg-black/40 px-6">
           <View
             style={[

@@ -15,7 +15,7 @@ import {
   type CompanyPlanDepartment,
 } from '@ihui/shared/data/company'
 import { Input, Tappable } from '@ihui/ui-native'
-import { rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -153,7 +153,13 @@ export function CompanyCapabilitiesScreen({
         {totalHits === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>{t('company.emptyTitle')}</Text>
-            <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme ?? 'light'} title={t('company.emptyHint')} />
+            <EmptyState
+              bare
+              bareSize="body"
+              barePadding="none"
+              colorScheme={colorScheme ?? 'light'}
+              title={t('company.emptyHint')}
+            />
             <Tappable
               onPress={() => {
                 setKeyword('')
@@ -178,13 +184,13 @@ export function CompanyCapabilitiesScreen({
                 >
                   <View style={styles.cardHead}>
                     <View style={styles.cardIcon}>
-                      <DeptIcon size={16} color={tk.text.secondary} />
+                      <DeptIcon size={ICON_SIZES.md} color={tk.text.secondary} />
                     </View>
                     <Text style={styles.cardTitle}>{dept.name}</Text>
                     <Text style={styles.cardCount}>
                       {t('company.capabilityCount').replace('{n}', String(count))}
                     </Text>
-                    <ChevronRight size={16} color={tk.text.tertiary} />
+                    <ChevronRight size={ICON_SIZES.md} color={tk.text.tertiary} />
                   </View>
                   <Text style={styles.cardDesc} numberOfLines={2}>
                     {dept.summary}
@@ -213,7 +219,7 @@ export function CompanyCapabilitiesScreen({
                         <View style={styles.cardHead}>
                           <Text style={styles.cardTitle}>{cap.name}</Text>
                           <Text style={styles.cardCount}>{section.title}</Text>
-                          <ChevronRight size={16} color={tk.text.tertiary} />
+                          <ChevronRight size={ICON_SIZES.md} color={tk.text.tertiary} />
                         </View>
                         <Text style={styles.cardDesc}>{cap.summary}</Text>
                         <View style={styles.pages}>

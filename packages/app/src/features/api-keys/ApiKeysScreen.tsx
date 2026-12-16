@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react-native'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
@@ -32,7 +33,15 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { badgeBox, cardSurface, buttonAppearance, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  buttonAppearance,
+  buttonForeground,
+  Loading,
+  Button,
+  Tappable,
+} from '@ihui/ui-native'
 /** ApiKeys 共享屏:RN / 小程序 / web 三端同源渲染;平台件全部由宿主注入 */
 export type { ApiKeyUsage }
 
@@ -218,13 +227,15 @@ export function ApiKeysScreen({
             {secret.value}
           </Text>
           <View style={styles.secretRow}>
-            <Button variant="default"
+            <Button
+              variant="default"
               style={[styles.button, styles.secretBtn]}
               onPress={() => onCopy?.(secret.value, 'secret')}
             >
               <Text style={styles.buttonText}>{t('apiKeys.copySecret')}</Text>
             </Button>
-            <Button variant="default"
+            <Button
+              variant="default"
               style={[styles.button, styles.secretBtn, !canCloseSecret && styles.disabled]}
               onPress={() => canCloseSecret && onCloseSecret()}
               disabled={!canCloseSecret}
@@ -237,7 +248,7 @@ export function ApiKeysScreen({
 
       <View style={styles.card}>
         <View style={styles.cardTitleRow}>
-          <Plus size={16} color={tk.text.secondary} />
+          <Plus size={ICON_SIZES.md} color={tk.text.secondary} />
           <Text style={styles.cardTitle}>{t('apiKeys.createTitle')}</Text>
         </View>
         <Text style={styles.label}>{t('apiKeys.nameLabel')}</Text>
@@ -259,9 +270,9 @@ export function ApiKeysScreen({
           <View style={styles.permsMeta}>
             <Text style={styles.countBadge}>{permissions.length}</Text>
             {permsOpen ? (
-              <ChevronUp size={14} color={tk.text.secondary} />
+              <ChevronUp size={ICON_SIZES.sm} color={tk.text.secondary} />
             ) : (
-              <ChevronDown size={14} color={tk.text.secondary} />
+              <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
             )}
           </View>
         </Tappable>
@@ -295,13 +306,14 @@ export function ApiKeysScreen({
           keyboardType="numeric"
         />
         {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
-        <Button variant="default"
+        <Button
+          variant="default"
           style={[styles.button, creating && styles.disabled]}
           onPress={() => void submitCreate()}
           disabled={creating}
         >
           {creating ? (
-            <Loading size={20} color={tk.brand.ctaForeground} />
+            <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
           ) : (
             <Text style={styles.buttonText}>{t('apiKeys.createButton')}</Text>
           )}
@@ -310,11 +322,11 @@ export function ApiKeysScreen({
 
       <View style={styles.card}>
         <View style={styles.cardTitleRow}>
-          <KeyRound size={16} color={tk.text.secondary} />
+          <KeyRound size={ICON_SIZES.md} color={tk.text.secondary} />
           <Text style={styles.cardTitle}>{t('apiKeys.listTitle')}</Text>
         </View>
         {loading ? (
-          <Loading size={20} style={styles.loading} color={tk.text.secondary} />
+          <Loading size={ICON_SIZES.xl} style={styles.loading} color={tk.text.secondary} />
         ) : error ? (
           <View style={styles.centerBox}>
             <Text style={styles.error}>{error}</Text>
@@ -358,9 +370,9 @@ export function ApiKeysScreen({
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
                     {visible[key.id] ? (
-                      <EyeOff size={14} color={tk.text.secondary} />
+                      <EyeOff size={ICON_SIZES.sm} color={tk.text.secondary} />
                     ) : (
-                      <Eye size={14} color={tk.text.secondary} />
+                      <Eye size={ICON_SIZES.sm} color={tk.text.secondary} />
                     )}
                   </Tappable>
                   <Tappable
@@ -369,7 +381,7 @@ export function ApiKeysScreen({
                     onPress={() => onCopy?.(key.key, 'key')}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
-                    <Copy size={14} color={tk.text.secondary} />
+                    <Copy size={ICON_SIZES.sm} color={tk.text.secondary} />
                   </Tappable>
                 </View>
                 <View style={styles.chips}>
@@ -405,7 +417,7 @@ export function ApiKeysScreen({
                     disabled={deletingId === key.id}
                   >
                     <View style={styles.trashRow}>
-                      <Trash2 size={14} color={tk.danger.deepText} />
+                      <Trash2 size={ICON_SIZES.sm} color={tk.danger.deepText} />
                       <Text style={styles.dangerLink}>{t('apiKeys.delete')}</Text>
                     </View>
                   </Tappable>
@@ -465,7 +477,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    subtitle: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary, marginTop: -rnSpacing.sm },
+    subtitle: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+      marginTop: -rnSpacing.sm,
+    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacing.lg,
@@ -483,7 +500,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
-    error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
+    error: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
+    },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
     emptyTitle: {
@@ -527,7 +548,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     permChipOn: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
-    permText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    permText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     permTextOn: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     button: {
       ...buttonAppearance(tk, 'primary', 'touch'),
@@ -543,7 +568,11 @@ function createStyles(tk: AppThemeTokens) {
       ...buttonAppearance(tk, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
     },
-    outlineText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    outlineText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     keyRow: {
       gap: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['sm-loose'],
@@ -567,7 +596,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgeOn: { borderColor: tk.success.DEFAULT },
     badgeOff: { borderColor: tk.stroke.strong },
-    badgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     mono: {
       fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.label.size,
@@ -590,7 +623,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       overflow: 'hidden',
     },
-    meta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    meta: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     actions: {
       flexDirection: 'row',
       alignItems: 'center',

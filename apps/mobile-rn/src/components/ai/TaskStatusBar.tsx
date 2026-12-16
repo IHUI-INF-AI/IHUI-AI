@@ -23,7 +23,7 @@ import { tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import type { PlanStepItem, ToolCallItem } from '../../utils/chat-render-model'
 
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
 
 export interface TaskStatusBarProps {
@@ -58,7 +58,7 @@ const STEP_GLYPH: Record<PlanStepStatus, StatusGlyph> = {
 function StatusIcon({ glyph, spinning }: { glyph: StatusGlyph; spinning: boolean }) {
   // 运行态用原生 ActivityIndicator 旋转(平台惯例,lucide 静态图标无法自转)
   if (glyph.icon === 'loader' && spinning) {
-    return <Loading size={20} color={glyph.color} />
+    return <Loading size={ICON_SIZES.xl} color={glyph.color} />
   }
   // 通用语义(check/x/loader)从全端真相源取字形,与 web/extension 同构。
   // dash 是域专属态(idle/interrupted/pending/skipped),保留 CircleDashed。
@@ -70,7 +70,7 @@ function StatusIcon({ glyph, spinning }: { glyph: StatusGlyph; spinning: boolean
         : glyph.icon === 'loader'
           ? semanticIconComponent('loading')
           : CircleDashed
-  return <Icon size={14} color={glyph.color} />
+  return <Icon size={ICON_SIZES.sm} color={glyph.color} />
 }
 
 function StepRow({
@@ -165,9 +165,9 @@ export function TaskStatusBar({ planSteps, toolCalls, isStreaming }: TaskStatusB
             </Text>
           ) : null}
           {open ? (
-            <ChevronUp size={14} color={tokens.text.secondary} />
+            <ChevronUp size={ICON_SIZES.sm} color={tokens.text.secondary} />
           ) : (
-            <ChevronDown size={14} color={tokens.text.secondary} />
+            <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
           )}
         </Tappable>
         {open && view.stepTotal > 0 ? (
@@ -212,7 +212,12 @@ const styles = StyleSheet.create({
   diffRemoved: { color: tokens.danger.deepText, fontVariant: ['tabular-nums'] },
   detail: { paddingHorizontal: rnSpacing.md, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing['xs-loose'] },
-  stepTitle: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.secondary },
+  stepTitle: {
+    flex: 1,
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.secondary,
+  },
   stepTitleDone: { color: tokens.text.medium },
   stepTitleActive: { color: tokens.text.primary, fontWeight: FONT_WEIGHTS.medium },
 })

@@ -27,6 +27,7 @@ import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 
 import { Button, Tappable, openExternal } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 /** 步骤名/状态与 packages/api-client/src/endpoints/edu-ai.ts VideoComposeStep* 逐字段同形(结构兼容,薄壳直传)。 */
 export type EduAiVideoStepName = 'script' | 'material' | 'compose' | 'subtitle'
 export type EduAiVideoStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -214,7 +215,7 @@ function UrlRow({
         void openExternal(url)
       }}
     >
-      <ExternalLink size={14} color={tk.brandAccent.deep} strokeWidth={2} />
+      <ExternalLink size={ICON_SIZES.sm} color={tk.brandAccent.deep} strokeWidth={2} />
       <Text style={styles.linkText} numberOfLines={2}>
         {url}
       </Text>
@@ -352,9 +353,9 @@ export function EduAiVideoComposeScreen({
               onPress={onCreate}
             >
               {creating ? (
-                <Loader2 size={16} color={tk.brand.ctaForeground} strokeWidth={2} />
+                <Loader2 size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
               ) : (
-                <Clapperboard size={16} color={tk.brand.ctaForeground} strokeWidth={2} />
+                <Clapperboard size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
               )}
               <Text style={styles.ctaText}>
                 {creating ? t('eduAiPage.videoCreating') : t('eduAiPage.videoCreateBtn')}
@@ -363,7 +364,7 @@ export function EduAiVideoComposeScreen({
           </View>
           {createError ? (
             <View style={styles.errorBox}>
-              <XCircle size={16} color={EDU_AI_PALETTE.rose.fg} strokeWidth={2} />
+              <XCircle size={ICON_SIZES.md} color={EDU_AI_PALETTE.rose.fg} strokeWidth={2} />
               <Text style={styles.errorText}>{`${t('eduAiPage.videoError')}: ${createError}`}</Text>
             </View>
           ) : null}
@@ -395,7 +396,7 @@ export function EduAiVideoComposeScreen({
                     <View
                       style={[styles.stepNode, { borderColor: tone.fg, backgroundColor: tone.bg }]}
                     >
-                      <NodeIcon size={16} color={tone.fg} strokeWidth={2} />
+                      <NodeIcon size={ICON_SIZES.md} color={tone.fg} strokeWidth={2} />
                     </View>
                     {!isLast ? (
                       <View
@@ -411,13 +412,13 @@ export function EduAiVideoComposeScreen({
                   <View style={styles.stepMain}>
                     <View style={styles.stepHead}>
                       <View style={styles.row}>
-                        <StepIcon size={14} color={tk.text.secondary} strokeWidth={2} />
+                        <StepIcon size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
                         <Text style={styles.stepLabel}>{t(STEP_LABEL_KEY[stepKey])}</Text>
                       </View>
                       <StatusBadge status={step.status} t={t} styles={styles} />
                       {elapsed !== null ? (
                         <View style={styles.row}>
-                          <Clock size={12} color={tk.text.secondary} strokeWidth={2} />
+                          <Clock size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                           <Text style={styles.rowSub}>
                             {t('eduAiPage.videoElapsed')}: {elapsed}s
                           </Text>
@@ -431,9 +432,17 @@ export function EduAiVideoComposeScreen({
                         onPress={() => onToggleStep(viewTask.id, stepKey)}
                       >
                         {isExpanded ? (
-                          <ChevronDown size={14} color={tk.brandAccent.deep} strokeWidth={2} />
+                          <ChevronDown
+                            size={ICON_SIZES.sm}
+                            color={tk.brandAccent.deep}
+                            strokeWidth={2}
+                          />
                         ) : (
-                          <ChevronRight size={14} color={tk.brandAccent.deep} strokeWidth={2} />
+                          <ChevronRight
+                            size={ICON_SIZES.sm}
+                            color={tk.brandAccent.deep}
+                            strokeWidth={2}
+                          />
                         )}
                         <Text style={[styles.rowSub, { color: tk.brandAccent.deep }]}>
                           {t('eduAiPage.videoDetail')}
@@ -452,9 +461,13 @@ export function EduAiVideoComposeScreen({
                         onPress={() => onRegenerate(viewTask.id, stepKey)}
                       >
                         {isRegenerating ? (
-                          <Loader2 size={14} color={tk.text.secondary} strokeWidth={2} />
+                          <Loader2 size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
                         ) : (
-                          <RefreshCw size={14} color={tk.text.secondary} strokeWidth={2} />
+                          <RefreshCw
+                            size={ICON_SIZES.sm}
+                            color={tk.text.secondary}
+                            strokeWidth={2}
+                          />
                         )}
                         <Text style={styles.outlineBtnText}>{t('eduAiPage.videoRegenerate')}</Text>
                       </Button>
@@ -468,7 +481,7 @@ export function EduAiVideoComposeScreen({
             })}
             {regenerateError ? (
               <View style={styles.errorBox}>
-                <XCircle size={16} color={EDU_AI_PALETTE.rose.fg} strokeWidth={2} />
+                <XCircle size={ICON_SIZES.md} color={EDU_AI_PALETTE.rose.fg} strokeWidth={2} />
                 <Text style={styles.errorText}>
                   {`${t('eduAiPage.videoError')}: ${regenerateError}`}
                 </Text>
@@ -476,7 +489,7 @@ export function EduAiVideoComposeScreen({
             ) : null}
             {viewTask.status === 'failed' && !regenerateError ? (
               <View style={styles.errorBox}>
-                <XCircle size={16} color={EDU_AI_PALETTE.rose.fg} strokeWidth={2} />
+                <XCircle size={ICON_SIZES.md} color={EDU_AI_PALETTE.rose.fg} strokeWidth={2} />
                 <Text style={styles.errorText}>
                   {`${t('eduAiPage.videoError')}: ${failedStep?.error ?? t('eduAiPage.videoError')}`}
                 </Text>
@@ -488,7 +501,11 @@ export function EduAiVideoComposeScreen({
         {/* 历史任务(会话态) */}
         <View style={styles.card}>
           {tasks.length === 0 ? (
-            <EmptyState colorScheme={colorScheme} icon={Clapperboard} title={t('eduAiPage.videoNoTasks')} />
+            <EmptyState
+              colorScheme={colorScheme}
+              icon={Clapperboard}
+              title={t('eduAiPage.videoNoTasks')}
+            />
           ) : (
             tasks.map((task) => {
               const TaskStatusIcon = STATUS_ICON[task.status]
@@ -507,7 +524,7 @@ export function EduAiVideoComposeScreen({
                       { width: 28, height: 28, borderColor: tone.fg, backgroundColor: tone.bg },
                     ]}
                   >
-                    <TaskStatusIcon size={14} color={tone.fg} strokeWidth={2} />
+                    <TaskStatusIcon size={ICON_SIZES.sm} color={tone.fg} strokeWidth={2} />
                   </View>
                   <View style={styles.historyMain}>
                     <Text style={styles.historyPrompt} numberOfLines={1}>

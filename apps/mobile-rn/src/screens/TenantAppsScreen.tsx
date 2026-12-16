@@ -17,7 +17,14 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Button, Loading, Input } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
@@ -292,7 +299,11 @@ export function TenantAppsScreen() {
               className="h-auto"
               style={[
                 styles.action,
-                { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+                {
+                  borderWidth: 1,
+                  backgroundColor: tk.surface.muted,
+                  borderColor: tk.stroke.default,
+                },
               ]}
             >
               <Text style={{ color: tk.text.primary }}>刷新</Text>
@@ -303,7 +314,11 @@ export function TenantAppsScreen() {
               className="h-auto"
               style={[
                 styles.action,
-                { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+                {
+                  borderWidth: 1,
+                  backgroundColor: tk.surface.muted,
+                  borderColor: tk.stroke.default,
+                },
               ]}
             >
               <Text style={{ color: tk.text.primary }}>
@@ -332,7 +347,7 @@ export function TenantAppsScreen() {
           </View>
         ) : null}
 
-        {loading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
+        {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
 
         {apps.map((app) => {
           const meta = PLATFORM_META[app.platform]
@@ -343,7 +358,11 @@ export function TenantAppsScreen() {
               key={app.platform}
               style={[
                 styles.card,
-                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                {
+                  borderWidth: 1,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
+                },
               ]}
             >
               <View style={styles.cardHead}>
@@ -422,7 +441,11 @@ export function TenantAppsScreen() {
                   className="h-auto"
                   style={[
                     styles.action,
-                    { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+                    {
+                      borderWidth: 1,
+                      backgroundColor: tk.surface.muted,
+                      borderColor: tk.stroke.default,
+                    },
                   ]}
                 >
                   <Text style={{ color: tk.text.primary }}>{app.enabled ? '停用' : '启用'}</Text>
@@ -434,7 +457,11 @@ export function TenantAppsScreen() {
                     className="h-auto"
                     style={[
                       styles.action,
-                      { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.danger.DEFAULT },
+                      {
+                        borderWidth: 1,
+                        backgroundColor: tk.surface.muted,
+                        borderColor: tk.danger.DEFAULT,
+                      },
                     ]}
                   >
                     <Text style={{ color: tk.danger.DEFAULT }}>删除</Text>
@@ -461,7 +488,11 @@ const styles = StyleSheet.create({
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   meta: { fontSize: rnType.caption.size, lineHeight: 18 },
   input: {
     borderRadius: rnRadius.md,

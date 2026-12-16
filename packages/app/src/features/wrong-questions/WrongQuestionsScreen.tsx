@@ -5,12 +5,29 @@
 import { useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { CheckCircle2, Sparkles, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnControlHeight, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { badgeBox, cardSurface, Button, DIALOG_HEIGHT_RATIOS, Input, Loading, Sheet, Tappable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  Button,
+  DIALOG_HEIGHT_RATIOS,
+  Input,
+  Loading,
+  Sheet,
+  Tappable,
+} from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 
 /**
@@ -242,9 +259,9 @@ export function WrongQuestionsScreen({
                 accessibilityLabel={t('wrongQuestions.aiExplain')}
               >
                 {explainingId === item.questionId ? (
-                  <Loading size={20} color={tk.text.secondary} />
+                  <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
                 ) : (
-                  <Sparkles size={14} color={tk.text.secondary} />
+                  <Sparkles size={ICON_SIZES.sm} color={tk.text.secondary} />
                 )}
                 <Text style={styles.actionText}>{t('wrongQuestions.aiExplain')}</Text>
               </Tappable>
@@ -257,9 +274,9 @@ export function WrongQuestionsScreen({
                   accessibilityLabel={t('wrongQuestions.markAsResolved')}
                 >
                   {resolvingId === item.questionId ? (
-                    <Loading size={20} color={tk.text.secondary} />
+                    <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
                   ) : (
-                    <CheckCircle2 size={14} color={tk.text.secondary} />
+                    <CheckCircle2 size={ICON_SIZES.sm} color={tk.text.secondary} />
                   )}
                   <Text style={styles.actionText}>{t('wrongQuestions.markAsResolved')}</Text>
                 </Tappable>
@@ -293,12 +310,12 @@ export function WrongQuestionsScreen({
         heightRatio={DIALOG_HEIGHT_RATIOS.standard}
       >
         <View style={styles.sheetHead}>
-          <Sparkles size={16} color={tk.text.primary} />
+          <Sparkles size={ICON_SIZES.md} color={tk.text.primary} />
           <Text style={styles.sheetTitle} numberOfLines={1}>
             {t('wrongQuestions.aiExplain')} · {explanation?.title}
           </Text>
           <Tappable onPress={onCloseExplanation} hitSlop={8}>
-            <X size={18} color={tk.text.secondary} />
+            <X size={ICON_SIZES.lg} color={tk.text.secondary} />
           </Tappable>
         </View>
         <Text style={styles.explainText}>{explanation?.text}</Text>
@@ -325,7 +342,11 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       gap: rnSpacing['2xs'],
     },
-    statLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    statLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     statValue: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -352,7 +373,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    chipText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     chipOnText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     // 试卷号输入:与筛选行同一条带,高度对齐 compact 控件,描边默认用浅边框、聚焦时由
     // 组件内联覆盖成 tk.text.primary(聚焦态必须可见,见 text-field.test.tsx 的普查口径)。
@@ -391,7 +416,11 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
-    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    badgeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     badgeTextOk: { color: tk.success.deepText },
     meta: {
       fontSize: rnType.label.size,
@@ -411,7 +440,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     moreBtn: { marginTop: rnSpacing.xs },
-    moreText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
+    moreText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.primary,
+    },
     sheetHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     sheetTitle: {
       flex: 1,

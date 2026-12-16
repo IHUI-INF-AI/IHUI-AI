@@ -13,12 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { ArrowRight } from 'lucide-react-native'
-import {
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import type { LiveLecturerListItem, LiveLecturerListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -125,11 +120,11 @@ export function LiveLecturerListScreen({
             <View style={styles.listHeader}>
               <Text style={styles.subtitle}>{t('lecturer.subtitle')}</Text>
               <SearchInput
-                  colorScheme={colorScheme}
-                  value={keyword}
-                  onChangeText={setKeyword}
-                  placeholder={t('lecturer.search')}
-                />
+                colorScheme={colorScheme}
+                value={keyword}
+                onChangeText={setKeyword}
+                placeholder={t('lecturer.search')}
+              />
             </View>
           }
           ListEmptyComponent={
@@ -173,7 +168,7 @@ export function LiveLecturerListScreen({
               ) : null}
               <View style={styles.viewDetailRow}>
                 <Text style={styles.viewDetail}>{t('lecturer.viewDetail')}</Text>
-                <ArrowRight size={14} color={tk.brandAccent.deep} strokeWidth={2} />
+                <ArrowRight size={ICON_SIZES.sm} color={tk.brandAccent.deep} strokeWidth={2} />
               </View>
             </PressableCard>
           )}

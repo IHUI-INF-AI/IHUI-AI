@@ -5,7 +5,15 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { BookOpen, Megaphone, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
@@ -56,7 +64,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    greetingSub: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    greetingSub: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     announcement: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -68,7 +80,12 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    announcementText: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    announcementText: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     card: {
       ...cardSurfaceRaised(tk),
       overflow: 'hidden',
@@ -94,7 +111,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    placeholderText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    placeholderText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     row: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
@@ -158,7 +179,7 @@ export function HomeDashboardScreen({
 
       {announcement ? (
         <View style={styles.announcement}>
-          <Megaphone size={16} color={tk.brand.DEFAULT} />
+          <Megaphone size={ICON_SIZES.md} color={tk.brand.DEFAULT} />
           <Text style={styles.announcementText} numberOfLines={1}>
             {announcement.text}
           </Text>
@@ -167,7 +188,7 @@ export function HomeDashboardScreen({
             accessibilityRole="button"
             accessibilityLabel={t('home.announcement.close')}
           >
-            <X size={14} color={tk.text.secondary} />
+            <X size={ICON_SIZES.sm} color={tk.text.secondary} />
           </Tappable>
         </View>
       ) : null}
@@ -177,7 +198,7 @@ export function HomeDashboardScreen({
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <View style={styles.cardHeaderLeft}>
-            <BookOpen size={18} color={tk.brand.DEFAULT} />
+            <BookOpen size={ICON_SIZES.lg} color={tk.brand.DEFAULT} />
             <Text style={styles.cardTitle}>{t('home.learningProgress')}</Text>
           </View>
           <MoreLink

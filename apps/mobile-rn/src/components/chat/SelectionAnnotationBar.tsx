@@ -13,12 +13,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Eraser, MessageSquarePlus, X } from 'lucide-react-native'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
-import {
-  FONT_WEIGHTS,
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import {
   removeAllAnnotations,
@@ -158,7 +153,7 @@ export function SelectionAnnotationBar({
           accessibilityRole="button"
           accessibilityLabel={t('selectionAnnotations.hoverHint')}
         >
-          <MessageSquarePlus size={14} color={tokens.text.secondary} />
+          <MessageSquarePlus size={ICON_SIZES.sm} color={tokens.text.secondary} />
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{annotations.length}</Text>
           </View>
@@ -169,7 +164,7 @@ export function SelectionAnnotationBar({
           accessibilityRole="button"
           accessibilityLabel={t('selectionAnnotations.removeAll')}
         >
-          <Eraser size={14} color={tokens.text.secondary} />
+          <Eraser size={ICON_SIZES.sm} color={tokens.text.secondary} />
         </Tappable>
       </View>
       {open ? (
@@ -214,7 +209,7 @@ export function SelectionAnnotationBar({
                     accessibilityRole="button"
                     accessibilityLabel={t('selectionAnnotations.removeOne')}
                   >
-                    <X size={14} color={tokens.text.secondary} />
+                    <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
                   </Tappable>
                 </View>
               </View>

@@ -33,13 +33,15 @@ import {
   type TwoFactorStatus,
 } from '@ihui/api-client'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
   rnLightTokens,
   rnSpacing,
   rnType,
-  rnControlHeight, rnRadiusFor
+  rnControlHeight,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { PasswordField, ScreenSkeleton, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
@@ -350,7 +352,7 @@ export default function SecurityCenterScreen() {
         {/* 两步验证 — GET/POST /api/auth/2fa/* */}
         <View style={styles.card}>
           <View style={styles.cardTitleRow}>
-            <KeyRound size={16} color={tokens.text.secondary} />
+            <KeyRound size={ICON_SIZES.md} color={tokens.text.secondary} />
             <Text style={styles.cardTitle}>{t('securityCenter.twoFactor.title')}</Text>
           </View>
 
@@ -452,7 +454,7 @@ export default function SecurityCenterScreen() {
         {/* 会话管理 — GET/DELETE /api/settings/authorizations */}
         <View style={styles.card}>
           <View style={styles.cardTitleRow}>
-            <Monitor size={16} color={tokens.text.secondary} />
+            <Monitor size={ICON_SIZES.md} color={tokens.text.secondary} />
             <Text style={styles.cardTitle}>{t('securityCenter.sessions.title')}</Text>
           </View>
           {sessionsLoading ? (
@@ -484,7 +486,7 @@ export default function SecurityCenterScreen() {
         {/* 登录与安全事件 — GET /api/settings/security-logs */}
         <View style={styles.card}>
           <View style={styles.cardTitleRow}>
-            <History size={16} color={tokens.text.secondary} />
+            <History size={ICON_SIZES.md} color={tokens.text.secondary} />
             <Text style={styles.cardTitle}>{t('securityCenter.logs.title')}</Text>
           </View>
           {logsLoading ? (
@@ -507,14 +509,14 @@ export default function SecurityCenterScreen() {
         </View>
 
         <Tappable style={styles.linkRow} onPress={() => navigation.navigate('SecuritySettings')}>
-          <ShieldCheck size={16} color={tokens.text.secondary} />
+          <ShieldCheck size={ICON_SIZES.md} color={tokens.text.secondary} />
           <Text style={styles.linkText}>{t('securityCenter.openSwitches')}</Text>
-          <ChevronRight size={16} color={tokens.text.secondary} />
+          <ChevronRight size={ICON_SIZES.md} color={tokens.text.secondary} />
         </Tappable>
 
         {!twoFactor?.enabled && !setup ? (
           <View style={styles.footerNote}>
-            <ShieldOff size={14} color={tokens.text.secondary} />
+            <ShieldOff size={ICON_SIZES.sm} color={tokens.text.secondary} />
             <Text style={styles.footerText}>{t('securityCenter.twoFactor.footerHint')}</Text>
           </View>
         ) : null}

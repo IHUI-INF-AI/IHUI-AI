@@ -4,7 +4,13 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Button, buttonForeground, Loading as Spinner, Tappable } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Button,
+  buttonForeground,
+  Loading as Spinner,
+  Tappable,
+} from '@ihui/ui-native'
 import Loading from '../components/common/Loading'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -16,6 +22,7 @@ import {
   updateKnowledgeBase,
 } from '@ihui/api-client'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
@@ -205,7 +212,7 @@ export default function KnowledgeBaseEditScreen() {
           <Text style={styles.subtitle}>{t('knowledgeBaseEdit.subtitle')}</Text>
           <View style={styles.card}>
             <View style={styles.cardHead}>
-              <BookOpen size={18} color={tokens.brandAccent.deep} />
+              <BookOpen size={ICON_SIZES.lg} color={tokens.brandAccent.deep} />
               <Text style={styles.cardTitle}>{t('knowledgeBaseEdit.articleInfo')}</Text>
             </View>
             <View style={styles.field}>
@@ -314,7 +321,7 @@ export default function KnowledgeBaseEditScreen() {
               {saving ? (
                 <Spinner size="sm" color={tokens.brand.ctaForeground} />
               ) : (
-                <Check size={16} color={tokens.brand.ctaForeground} />
+                <Check size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
               )}
               <Text style={styles.primaryBtnText}>
                 {saving

@@ -22,7 +22,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import BottomPops from '../BottomPops'
 import { CalendarDays, Check, Mail, X } from 'lucide-react-native'
 import { postFormResponse } from '@ihui/api-client'
-import { rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import {
   BUSINESS_FORM_FIELDS,
@@ -265,9 +265,9 @@ function FormPanel({
       {/* 收起 ≠ 决策:被拒/收起后仍留重新打开的入口(与同族 ToolApprovalSheet 同语义) */}
       <Tappable style={s.chip} onPress={onReopen}>
         {kind === 'calendarEvent' ? (
-          <CalendarDays size={16} color={tokens.text.primary} />
+          <CalendarDays size={ICON_SIZES.md} color={tokens.text.primary} />
         ) : (
-          <Mail size={16} color={tokens.text.primary} />
+          <Mail size={ICON_SIZES.md} color={tokens.text.primary} />
         )}
         <Text style={s.chipText} numberOfLines={1}>
           {t(`${NS}.aria.${kind}`)}
@@ -344,7 +344,7 @@ function FormPanel({
 
           <View style={s.chrome}>
             <Tappable style={[s.action, s.reject]} onPress={onReject} disabled={busy || decided}>
-              <X size={16} color={tokens.text.primary} />
+              <X size={ICON_SIZES.md} color={tokens.text.primary} />
               <Text style={s.actionText}>{t(`${NS}.action.reject`)}</Text>
             </Tappable>
             <Button
@@ -353,7 +353,7 @@ function FormPanel({
               onPress={onApprove}
               disabled={busy || decided}
             >
-              {!busy ? <Check size={16} color={tokens.brand.ctaForeground} /> : null}
+              {!busy ? <Check size={ICON_SIZES.md} color={tokens.brand.ctaForeground} /> : null}
               <Text style={[s.actionText, s.approveText]}>{t(`${NS}.action.${intent}`)}</Text>
             </Button>
           </View>
@@ -377,8 +377,17 @@ function createStyles() {
       borderColor: tokens.stroke.default,
       backgroundColor: tokens.surface.muted,
     },
-    chipText: { flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tokens.text.primary },
-    chipStatus: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
+    chipText: {
+      flex: 1,
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tokens.text.primary,
+    },
+    chipStatus: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tokens.text.secondary,
+    },
     // 底座 scroll=false 分支给的是裸 View(不加内距),内容内距由本件补齐;
     // sheet 撑满底座封顶高度,内部唯一弹性块是 body(ScrollView),固定 chrome 显式 flexShrink:0。
     sheet: {
@@ -392,7 +401,11 @@ function createStyles() {
     body: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
     bodyInner: { gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     field: { gap: rnSpacing.xs },
-    label: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.secondary },
+    label: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tokens.text.secondary,
+    },
     required: { color: tokens.danger.deepText },
     input: {
       minHeight: rnControlHeight.medium,
@@ -405,8 +418,16 @@ function createStyles() {
       fontSize: rnType.body.size,
       color: tokens.text.primary,
     },
-    error: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.danger.deepText },
-    failed: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.danger.deepText },
+    error: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tokens.danger.deepText,
+    },
+    failed: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tokens.danger.deepText,
+    },
     attendeeWrap: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -421,7 +442,11 @@ function createStyles() {
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tokens.surface.card,
     },
-    fold: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
+    fold: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tokens.text.secondary,
+    },
     action: {
       flex: 1,
       flexDirection: 'row',
@@ -438,7 +463,11 @@ function createStyles() {
     reject: {},
     approve: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
     actionDisabled: { opacity: 0.5 },
-    actionText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tokens.text.primary },
+    actionText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tokens.text.primary,
+    },
     approveText: { color: tokens.brand.ctaForeground },
   })
 }

@@ -10,7 +10,14 @@
  */
 
 import { useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { cardSurfaceRaised, Loading, AppImage, Tappable } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
@@ -102,7 +109,9 @@ export function CapabilityAppViewScreen() {
             onPress={() => navigation.goBack()}
             label={app?.title || route.params?.title || '能力应用'}
           />
-          <Text style={[styles.title, { color: tk.text.primary }]}>{app?.title || route.params?.title || '能力应用'}</Text>
+          <Text style={[styles.title, { color: tk.text.primary }]}>
+            {app?.title || route.params?.title || '能力应用'}
+          </Text>
           {app?.description ? (
             <Text style={[styles.subtitle, { color: tk.text.secondary }]}>{app.description}</Text>
           ) : null}
@@ -111,7 +120,7 @@ export function CapabilityAppViewScreen() {
     >
       {loading ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.text.primary} />
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载应用…</Text>
         </View>
       ) : error ? (
@@ -150,7 +159,9 @@ function renderBlock(block: CapabilityBlock, index: number) {
     case 'callout':
       return (
         <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
-          {block.title ? <Text style={[styles.itemTitle, { color: tk.text.primary }]}>{str(block.title)}</Text> : null}
+          {block.title ? (
+            <Text style={[styles.itemTitle, { color: tk.text.primary }]}>{str(block.title)}</Text>
+          ) : null}
           <Text style={[styles.bodyText, { color: tk.text.secondary }]}>{str(block.text)}</Text>
         </View>
       )
@@ -254,7 +265,9 @@ function renderBlock(block: CapabilityBlock, index: number) {
           {itemsOf(block.columns).map((column, i) => (
             <View key={`${key}-${i}`} style={styles.stack}>
               {str(column.label) ? (
-                <Text style={[styles.itemTitle, { color: tk.text.primary }]}>{str(column.label)}</Text>
+                <Text style={[styles.itemTitle, { color: tk.text.primary }]}>
+                  {str(column.label)}
+                </Text>
               ) : null}
               {itemsOf(column.blocks).map((child, j) => renderBlock(child as CapabilityBlock, j))}
             </View>
@@ -275,16 +288,28 @@ function renderBlock(block: CapabilityBlock, index: number) {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   subtitle: { fontSize: rnType.bodySm.size },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
-  heading: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  heading: {
+    fontSize: rnType.heading.size,
+    lineHeight: rnType.heading.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   bodyText: { fontSize: rnType.body.size, lineHeight: 20 },
-  itemTitle: { fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  itemTitle: {
+    fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   badge: { fontSize: rnType.label.size },
   // 2026-12-14 收编:卡面(卡底 + 卡片圆角 + stroke.subtle 描边)由 cardSurfaceRaised 统一,
   // 7 处调用不再各自重复内联色值;这里只留内边距与间距。
@@ -297,10 +322,20 @@ const styles = StyleSheet.create({
   fill: { height: 6 },
   code: { fontSize: rnType.label.size, lineHeight: 18 },
   image: { width: '100%', height: 170, borderRadius: rnRadiusFor.card },
-  button: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing['sm-loose'], alignSelf: 'flex-start' },
+  button: {
+    borderRadius: rnRadiusFor.card,
+    paddingHorizontal: rnSpacing.lg,
+    paddingVertical: rnSpacing['sm-loose'],
+    alignSelf: 'flex-start',
+  },
   stack: { gap: rnSpacing.sm },
   divider: { height: rnSpacing.md },
-  hint: { fontSize: rnType.body.size, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 20 },
+  hint: {
+    fontSize: rnType.body.size,
+    textAlign: 'center',
+    paddingHorizontal: rnSpacing['2xl'],
+    lineHeight: 20,
+  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

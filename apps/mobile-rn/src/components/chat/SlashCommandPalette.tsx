@@ -24,11 +24,7 @@ import {
   Target,
 } from 'lucide-react-native'
 import { tokens, currentRnTheme } from '../../theme/active-tokens'
-import {
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import type { SlashCommand } from '../../lib/slash-commands'
 import { Tappable } from '@ihui/ui-native'
@@ -178,7 +174,9 @@ export function SlashCommandPalette({
                       pressed ? styles.itemPressed : null,
                     ]}
                   >
-                    {Icon === undefined ? null : <Icon size={18} color={tokens.text.secondary} />}
+                    {Icon === undefined ? null : (
+                      <Icon size={ICON_SIZES.lg} color={tokens.text.secondary} />
+                    )}
                     <View style={styles.itemTextCol}>
                       <Text style={styles.itemTitle} numberOfLines={1}>
                         {cmd.title}

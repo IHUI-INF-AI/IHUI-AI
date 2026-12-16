@@ -15,6 +15,7 @@ import { RefreshCw } from 'lucide-react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createTaskStyles } from './master-tasks-styles'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 type TaskStyles = ReturnType<typeof createTaskStyles>
 
@@ -48,7 +49,7 @@ export function MasterTasksHeader({
           accessibilityRole="button"
           accessibilityLabel={t('masterTasks.refresh')}
         >
-          <RefreshCw size={14} color={tk.text.secondary} />
+          <RefreshCw size={ICON_SIZES.sm} color={tk.text.secondary} />
           <Text style={styles.headerActionText}>{t('masterTasks.refresh')}</Text>
         </Tappable>
       ) : null}

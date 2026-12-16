@@ -4,7 +4,14 @@
 
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  rnType,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { ArrowRight, CheckCircle2, Mail, ShieldCheck } from 'lucide-react-native'
 
 import { badgeBox, cardSurface, Input, Tappable } from '@ihui/ui-native'
@@ -105,7 +112,7 @@ export function NewsletterScreen({
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.hero}>
           <View style={styles.badge}>
-            <Mail size={12} color={tk.text.secondary} />
+            <Mail size={ICON_SIZES.xs} color={tk.text.secondary} />
             <Text style={styles.badgeText}>{t('newsletter.hero.badge')}</Text>
           </View>
           <Text style={styles.h1}>{t('newsletter.hero.title')}</Text>
@@ -127,7 +134,7 @@ export function NewsletterScreen({
                 onPress={() => onOpenArticle(a.slug)}
               >
                 <Text style={styles.articleTitle}>{t(`newsletter.${a.key}.title`)}</Text>
-                <ArrowRight size={14} color={tk.text.medium} />
+                <ArrowRight size={ICON_SIZES.sm} color={tk.text.medium} />
               </Tappable>
             ))}
           </View>
@@ -137,7 +144,7 @@ export function NewsletterScreen({
               <Text style={styles.sectionTitle}>{t('newsletter.benefits.title')}</Text>
               {benefits.map((b, idx) => (
                 <View key={idx} style={styles.benefitRow}>
-                  <CheckCircle2 size={14} color={tk.success.deepText} />
+                  <CheckCircle2 size={ICON_SIZES.sm} color={tk.success.deepText} />
                   <Text style={styles.benefitText}>{b}</Text>
                 </View>
               ))}
@@ -185,7 +192,9 @@ export function NewsletterScreen({
                 onPress={() => setAgreed((v) => !v)}
               >
                 <View style={[styles.checkbox, agreed ? styles.checkboxOn : null]}>
-                  {agreed ? <CheckCircle2 size={12} color={tk.brand.ctaForeground} /> : null}
+                  {agreed ? (
+                    <CheckCircle2 size={ICON_SIZES.xs} color={tk.brand.ctaForeground} />
+                  ) : null}
                 </View>
                 <Text style={styles.agreeText}>
                   {t('newsletter.form.privacyPrefix')}{' '}
@@ -208,7 +217,7 @@ export function NewsletterScreen({
                 ]}
                 onPress={submit}
               >
-                <Mail size={16} color={tk.brand.ctaForeground} />
+                <Mail size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                 <Text style={styles.ctaText}>
                   {status === 'loading'
                     ? t('newsletter.form.submitting')
@@ -220,7 +229,7 @@ export function NewsletterScreen({
         )}
 
         <View style={styles.note}>
-          <ShieldCheck size={14} color={tk.text.medium} />
+          <ShieldCheck size={ICON_SIZES.sm} color={tk.text.medium} />
           <Text style={styles.noteText}>{t('newsletter.errors.generic')}</Text>
         </View>
       </ScrollView>
@@ -249,7 +258,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       backgroundColor: tk.surface.muted,
     },
-    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    badgeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     h1: {
       fontSize: rnType.headline.size,
       lineHeight: rnType.headline.lineHeight,
@@ -322,7 +335,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.selected,
       backgroundColor: tk.surface.muted,
     },
-    tagText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    tagText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     tagTextOn: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
 
     agreeRow: {
@@ -349,7 +366,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     privacyLink: { color: tk.brand.cta, fontWeight: FONT_WEIGHTS.medium },
-    errorText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.danger.DEFAULT },
+    errorText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.danger.DEFAULT,
+    },
     cta: {
       flexDirection: 'row',
       alignItems: 'center',

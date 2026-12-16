@@ -4,13 +4,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { } from 'lucide-react-native'
-import {
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import {} from 'lucide-react-native'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import type {
   KnowledgeBaseCategoryItem,
   KnowledgeBaseListItem,
@@ -157,11 +152,11 @@ export function KnowledgeBaseListScreen({
                 </Text>
               ) : null}
               <SearchInput
-                  colorScheme={colorScheme}
-                  value={keyword}
-                  onChangeText={onKeywordChange}
-                  placeholder={t('common.searchPlaceholder')}
-                />
+                colorScheme={colorScheme}
+                value={keyword}
+                onChangeText={onKeywordChange}
+                placeholder={t('common.searchPlaceholder')}
+              />
               {/* 分类菜单统一走 CategoryMenu:计数走统一徽章,不再拼进文案 */}
               <CategoryMenu
                 items={chips.map((chip) => ({
@@ -190,7 +185,7 @@ export function KnowledgeBaseListScreen({
           ListFooterComponent={
             loadingMore ? (
               <View style={styles.footer}>
-                <Loading size={20} color={tk.text.secondary} />
+                <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
               </View>
             ) : null
           }

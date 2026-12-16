@@ -18,7 +18,14 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { Smartphone, Users, PenLine, BarChart3, BookOpen } from 'lucide-react-native'
 import type { LearnCategory, LearnScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens';
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, cardSurface, AppImage, Tappable } from '@ihui/ui-native'
@@ -133,7 +140,7 @@ export function LearnScreen({
                             resizeMode="cover"
                           />
                         ) : (
-                          <BookOpen size={32} color={tk.text.medium} />
+                          <BookOpen size={ICON_SIZES['4xl']} color={tk.text.medium} />
                         )}
                       </View>
                       <Text style={styles.pathTitle} numberOfLines={1}>
@@ -159,7 +166,7 @@ export function LearnScreen({
                   {typeof cat.icon === 'string' ? (
                     <Text style={styles.categoryIcon}>{cat.icon}</Text>
                   ) : cat.icon ? (
-                    <cat.icon size={32} color={tk.text.primary} />
+                    <cat.icon size={ICON_SIZES['4xl']} color={tk.text.primary} />
                   ) : null}
                   <Text style={styles.categoryName}>{cat.name}</Text>
                 </Tappable>

@@ -44,6 +44,7 @@ import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu } from '@ihui/rn-app'
 import { useTheme } from '../../context/ThemeContext'
 import { Button, Loading } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export interface SpecAdvancedPanelProps {
   t: TFunction
@@ -511,12 +512,8 @@ export function SpecAdvancedPanel({
 
   return (
     <View className="mt-4 rounded-lg border border-stroke-default bg-card p-4">
-      <Text className="text-base font-semibold text-foreground">
-        {t('spec.advancedTitle')}
-      </Text>
-      <Text className="mt-1 text-xs leading-5 text-muted-foreground">
-        {t('spec.advancedHint')}
-      </Text>
+      <Text className="text-base font-semibold text-foreground">{t('spec.advancedTitle')}</Text>
+      <Text className="mt-1 text-xs leading-5 text-muted-foreground">{t('spec.advancedHint')}</Text>
 
       {/* 工具类型选择统一走共享 CategoryMenu(换行平铺);再点选中项 = 收起,忙时只读 */}
       <View className="mt-3">
@@ -533,9 +530,7 @@ export function SpecAdvancedPanel({
 
       {tool === 'impact' ? (
         <View className="mt-1 rounded-lg p-3">
-          <Text className="text-xs font-semibold text-foreground">
-            {t('spec.impactTitle')}
-          </Text>
+          <Text className="text-xs font-semibold text-foreground">{t('spec.impactTitle')}</Text>
           {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
           <TextInput
             value={impactInput}
@@ -585,9 +580,7 @@ export function SpecAdvancedPanel({
               {impact.affectedFiles.length === 0 &&
               impact.affectedTests.length === 0 &&
               impact.downstreamSpecs.length === 0 ? (
-                <Text className="mt-1 text-xs text-muted-foreground">
-                  {t('spec.impactNone')}
-                </Text>
+                <Text className="mt-1 text-xs text-muted-foreground">{t('spec.impactNone')}</Text>
               ) : null}
               {impact.llmAnalysis.summary ? (
                 <Text className="mt-2 text-xs leading-5 text-foreground">
@@ -616,13 +609,9 @@ export function SpecAdvancedPanel({
 
       {tool === 'apply' ? (
         <View className="mt-1 rounded-lg p-3">
-          <Text className="text-xs font-semibold text-foreground">
-            {t('spec.applyTitle')}
-          </Text>
+          <Text className="text-xs font-semibold text-foreground">{t('spec.applyTitle')}</Text>
           {!spec.trim() ? (
-            <Text className="mt-2 text-xs text-muted-foreground">
-              {t('spec.applyNoSpec')}
-            </Text>
+            <Text className="mt-2 text-xs text-muted-foreground">{t('spec.applyNoSpec')}</Text>
           ) : (
             <>
               <View className="mt-2 flex-row flex-wrap">
@@ -637,7 +626,7 @@ export function SpecAdvancedPanel({
               ) : null}
               {previewBusy ? (
                 <View className="mt-2 flex-row items-center">
-                  <Loading size={20} color={tokens.brand.DEFAULT} />
+                  <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
                   <Text className="ml-2 text-xs text-muted-foreground">
                     {t('spec.applyPreviewing')}
                   </Text>
@@ -654,10 +643,7 @@ export function SpecAdvancedPanel({
                   {preview ? (
                     <View className="mt-1">
                       {preview.files.map((file) => (
-                        <Text
-                          key={file.path}
-                          className="mt-0.5 text-xs text-muted-foreground"
-                        >
+                        <Text key={file.path} className="mt-0.5 text-xs text-muted-foreground">
                           {file.path} · {file.originalLines}→{file.patchedLines} ·{' '}
                           {file.status === 'modified'
                             ? t('spec.applyPreviewModified')
@@ -733,18 +719,14 @@ export function SpecAdvancedPanel({
 
       {tool === 'review' ? (
         <View className="mt-1 rounded-lg p-3">
-          <Text className="text-xs font-semibold text-foreground">
-            {t('spec.reviewTitle')}
-          </Text>
+          <Text className="text-xs font-semibold text-foreground">{t('spec.reviewTitle')}</Text>
           <Text className="mt-1 text-xs text-muted-foreground">
             {t('spec.reviewStatus', {
               status: t(STATUS_LABEL[reviewStatus] ?? reviewStatus),
             })}
           </Text>
           {!spec.trim() ? (
-            <Text className="mt-2 text-xs text-muted-foreground">
-              {t('spec.reviewNoSpec')}
-            </Text>
+            <Text className="mt-2 text-xs text-muted-foreground">{t('spec.reviewNoSpec')}</Text>
           ) : (
             <>
               <View className="mt-2 flex-row flex-wrap">
@@ -794,9 +776,7 @@ export function SpecAdvancedPanel({
                 <Text className="mt-1 text-xs text-danger-text">{reviewError}</Text>
               ) : null}
               {reviewNotice ? (
-                <Text className="mt-1 text-xs text-success-text">
-                  {reviewNotice}
-                </Text>
+                <Text className="mt-1 text-xs text-success-text">{reviewNotice}</Text>
               ) : null}
             </>
           )}
@@ -805,24 +785,18 @@ export function SpecAdvancedPanel({
 
       {tool === 'branch' ? (
         <View className="mt-1 rounded-lg p-3">
-          <Text className="text-xs font-semibold text-foreground">
-            {t('spec.branchTitle')}
-          </Text>
+          <Text className="text-xs font-semibold text-foreground">{t('spec.branchTitle')}</Text>
           {branchesBusy ? (
             <View className="mt-2 flex-row items-center">
-              <Loading size={20} color={tokens.brand.DEFAULT} />
-              <Text className="ml-2 text-xs text-muted-foreground">
-                {t('common.loading')}
-              </Text>
+              <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
+              <Text className="ml-2 text-xs text-muted-foreground">{t('common.loading')}</Text>
             </View>
           ) : null}
           {branchesError ? (
             <Text className="mt-1 text-xs text-danger-text">{branchesError}</Text>
           ) : null}
           {!branchesBusy && branches.length === 0 && !branchesError ? (
-            <Text className="mt-1 text-xs text-muted-foreground">
-              {t('spec.branchEmpty')}
-            </Text>
+            <Text className="mt-1 text-xs text-muted-foreground">{t('spec.branchEmpty')}</Text>
           ) : null}
           {branches.map((branch) => (
             <View
@@ -830,9 +804,7 @@ export function SpecAdvancedPanel({
               className="mt-2 rounded-lg border border-stroke-default bg-card p-2"
             >
               <View className="flex-row items-center justify-between">
-                <Text className="text-xs font-medium text-foreground">
-                  {branch.name}
-                </Text>
+                <Text className="text-xs font-medium text-foreground">{branch.name}</Text>
                 <Text className="text-xs text-muted-foreground">
                   {t(BRANCH_STATUS_LABEL[branch.status] ?? branch.status)}
                 </Text>
@@ -865,10 +837,8 @@ export function SpecAdvancedPanel({
           ))}
           {branchDiffBusy ? (
             <View className="mt-2 flex-row items-center">
-              <Loading size={20} color={tokens.brand.DEFAULT} />
-              <Text className="ml-2 text-xs text-muted-foreground">
-                {t('common.loading')}
-              </Text>
+              <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
+              <Text className="ml-2 text-xs text-muted-foreground">{t('common.loading')}</Text>
             </View>
           ) : null}
           {branchDiffError ? (
@@ -934,9 +904,7 @@ export function SpecAdvancedPanel({
             placeholderTextColor={tokens.text.secondary}
             className="mt-2 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
           />
-          <Text className="mt-2 text-xs text-muted-foreground">
-            {t('spec.branchBaseVersion')}
-          </Text>
+          <Text className="mt-2 text-xs text-muted-foreground">{t('spec.branchBaseVersion')}</Text>
           {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
           <TextInput
             value={branchBaseVersion}
@@ -961,9 +929,7 @@ export function SpecAdvancedPanel({
             <Text className="mt-1 text-xs text-danger-text">{branchError}</Text>
           ) : null}
           {branchNotice ? (
-            <Text className="mt-1 text-xs text-success-text">
-              {branchNotice}
-            </Text>
+            <Text className="mt-1 text-xs text-success-text">{branchNotice}</Text>
           ) : null}
         </View>
       ) : null}

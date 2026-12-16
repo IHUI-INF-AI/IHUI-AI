@@ -33,6 +33,7 @@ import { WorkbenchSessionRail } from './WorkbenchSessionRail'
 import { PageShell } from '../../components/PageShell'
 
 import { Tappable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 export interface ChatWorkbenchScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
@@ -108,16 +109,16 @@ export function ChatWorkbenchScreen({
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{t('chatWorkbenchPage.title')}</Text>
           <View style={styles.headerActions}>
-          {onOpenWebWorkbench ? (
-            <Tappable
-              style={styles.headBtn}
-              accessibilityRole="button"
-              accessibilityLabel={t('chatWorkbenchPage.openWebWorkbench')}
-              onPress={onOpenWebWorkbench}
-            >
-              <Monitor size={16} color={tk.text.primary} strokeWidth={2} />
-            </Tappable>
-          ) : null}
+            {onOpenWebWorkbench ? (
+              <Tappable
+                style={styles.headBtn}
+                accessibilityRole="button"
+                accessibilityLabel={t('chatWorkbenchPage.openWebWorkbench')}
+                onPress={onOpenWebWorkbench}
+              >
+                <Monitor size={ICON_SIZES.md} color={tk.text.primary} strokeWidth={2} />
+              </Tappable>
+            ) : null}
             {onOpenHistory ? (
               <Tappable
                 style={styles.headBtn}
@@ -125,7 +126,7 @@ export function ChatWorkbenchScreen({
                 accessibilityLabel={t('chatWorkbenchPage.history')}
                 onPress={onOpenHistory}
               >
-                <History size={16} color={tk.text.primary} strokeWidth={2} />
+                <History size={ICON_SIZES.md} color={tk.text.primary} strokeWidth={2} />
               </Tappable>
             ) : null}
             {onNewConversation ? (
@@ -135,7 +136,7 @@ export function ChatWorkbenchScreen({
                 accessibilityLabel={t('chatWorkbenchPage.newConversation')}
                 onPress={onNewConversation}
               >
-                <Plus size={14} color={tk.text.primary} strokeWidth={2} />
+                <Plus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
                 <Text style={styles.headBtnText}>{t('chatWorkbenchPage.newConversation')}</Text>
               </Tappable>
             ) : null}

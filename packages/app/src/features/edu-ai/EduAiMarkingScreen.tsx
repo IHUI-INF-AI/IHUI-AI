@@ -16,7 +16,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ImagePlus, Sparkles, XCircle } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { ReactNode } from 'react'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -101,15 +101,28 @@ function createMarkingStyles(tk: ReturnType<typeof getTokens>) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    scoreMax: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    scoreMax: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     modelRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],
       paddingTop: rnSpacing.xs,
     },
-    modelText: { flex: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
-    fallbackText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: EDU_AI_PALETTE.amber.fg },
+    modelText: {
+      flex: 1,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    fallbackText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: EDU_AI_PALETTE.amber.fg,
+    },
     itemCard: {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,
@@ -120,9 +133,17 @@ function createMarkingStyles(tk: ReturnType<typeof getTokens>) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    itemScore: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    itemScore: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     itemField: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 18 },
-    itemLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    itemLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     itemComment: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
     fieldRow: { flexDirection: 'row', gap: rnSpacing['sm-loose'] },
     fieldHalf: { flex: 1, gap: rnSpacing['2xs'] },
@@ -230,7 +251,7 @@ export function EduAiMarkingScreen({
 
         {error ? (
           <View style={styles.errorBox}>
-            <XCircle size={16} color={EDU_AI_PALETTE.rose.fg} strokeWidth={2} />
+            <XCircle size={ICON_SIZES.md} color={EDU_AI_PALETTE.rose.fg} strokeWidth={2} />
             <Text style={styles.errorText}>{`${t('eduMarking.failed')}: ${error}`}</Text>
           </View>
         ) : null}
@@ -244,7 +265,7 @@ export function EduAiMarkingScreen({
               </View>
               <Text style={styles.cardBody}>{result.comment || t('eduMarking.noComment')}</Text>
               <View style={styles.modelRow}>
-                <Sparkles size={12} color={tk.text.medium} strokeWidth={2} />
+                <Sparkles size={ICON_SIZES.xs} color={tk.text.medium} strokeWidth={2} />
                 <Text style={styles.modelText} numberOfLines={1}>
                   {`${t('eduMarking.modelUsed')}: ${result.model || t('eduMarking.modelAuto')}`}
                 </Text>
@@ -321,7 +342,11 @@ export function EduAiMarkingScreen({
           </>
         ) : (
           <View style={styles.card}>
-            <EmptyState colorScheme={colorScheme} icon={ImagePlus} title={t('eduMarking.emptyHint')} />
+            <EmptyState
+              colorScheme={colorScheme}
+              icon={ImagePlus}
+              title={t('eduMarking.emptyHint')}
+            />
             <View style={styles.photoHintBox}>
               <Text style={styles.sectionLine}>{t('eduMarking.tipOne')}</Text>
               <Text style={styles.sectionLine}>{t('eduMarking.tipTwo')}</Text>

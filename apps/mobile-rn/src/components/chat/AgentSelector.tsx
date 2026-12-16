@@ -9,12 +9,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { ListDialog } from '../common/ListDialog'
 import { Sparkles } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import {
-  FONT_WEIGHTS,
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import AgentList, { type AgentListItem } from '../../components/AgentList'
 
@@ -122,7 +117,7 @@ export function AgentSelector({
       {personaItem && personaText ? (
         <View style={styles.personaWrap}>
           <View style={styles.personaLabelRow}>
-            <Sparkles size={12} color={tokens.brandAccent.deep} />
+            <Sparkles size={ICON_SIZES.xs} color={tokens.brandAccent.deep} />
             <Text style={styles.personaLabel}>{tStatic('uiText.currentPersona')}</Text>
           </View>
           <Text style={styles.personaName} numberOfLines={1}>

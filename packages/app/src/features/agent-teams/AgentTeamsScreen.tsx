@@ -17,6 +17,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { RefreshCw, Send, Users, X } from 'lucide-react-native'
 
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnControlHeight,
   rnRadius,
@@ -32,7 +33,15 @@ import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Button, buttonForeground, cardSurface, cardSurfaceRaised, Input, Loading, Tappable } from '@ihui/ui-native'
+import {
+  Button,
+  buttonForeground,
+  cardSurface,
+  cardSurfaceRaised,
+  Input,
+  Loading,
+  Tappable,
+} from '@ihui/ui-native'
 export type AgentTeamsDirection = 'out' | 'in' | 'system'
 
 export interface AgentTeamsTeamRow {
@@ -210,7 +219,7 @@ export function AgentTeamsScreen({
                 </Text>
               </Button>
               <Button variant="outline" size="sm" onPress={onRefresh} style={styles.ghostBtn}>
-                <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
+                <RefreshCw size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
               </Button>
             </View>
@@ -259,7 +268,7 @@ export function AgentTeamsScreen({
                   onPress={() => onRemoveMember(member)}
                   style={styles.iconBtn}
                 >
-                  <X size={14} color={tk.text.secondary} strokeWidth={2} />
+                  <X size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
                 </Tappable>
               )}
             </View>
@@ -284,7 +293,7 @@ export function AgentTeamsScreen({
                 </Button>
               ) : null}
               <Button variant="outline" size="sm" onPress={onRefreshInbox} style={styles.ghostBtn}>
-                <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
+                <RefreshCw size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
               </Button>
             </View>
@@ -292,14 +301,14 @@ export function AgentTeamsScreen({
 
           {inboxLoading && entries.length === 0 ? (
             <View style={styles.center}>
-              <Loading size={20} color={tk.brand.DEFAULT} />
+              <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
             </View>
           ) : entries.length === 0 ? (
             <EmptyState
-                colorScheme={colorScheme}
-                icon={Users}
-                title={t('agentTeamBoard.inboxEmpty')}
-              />
+              colorScheme={colorScheme}
+              icon={Users}
+              title={t('agentTeamBoard.inboxEmpty')}
+            />
           ) : (
             entries.map((entry) => (
               <View
@@ -363,7 +372,7 @@ export function AgentTeamsScreen({
                     (dispatching || !dispatchText.trim()) && styles.btnDisabled,
                   ]}
                 >
-                  <Send size={14} color={tk.brand.ctaForeground} strokeWidth={2} />
+                  <Send size={ICON_SIZES.sm} color={tk.brand.ctaForeground} strokeWidth={2} />
                   <Text style={styles.primaryBtnText}>
                     {dispatching
                       ? t('agentTeamBoard.dispatching')
@@ -417,14 +426,10 @@ export function AgentTeamsScreen({
 
           {loading && teams.length === 0 ? (
             <View style={styles.center}>
-              <Loading size={20} color={tk.brand.DEFAULT} />
+              <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
             </View>
           ) : teams.length === 0 ? (
-            <EmptyState
-                colorScheme={colorScheme}
-                icon={Users}
-                title={t('agentTeamBoard.empty')}
-              />
+            <EmptyState colorScheme={colorScheme} icon={Users} title={t('agentTeamBoard.empty')} />
           ) : (
             teams.map((team) => (
               <Tappable
@@ -455,7 +460,7 @@ export function AgentTeamsScreen({
           )}
 
           <Button variant="outline" size="sm" onPress={onRefresh} style={styles.ghostBtn}>
-            <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
+            <RefreshCw size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
           </Button>
         </ScrollView>
@@ -505,14 +510,22 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
     },
-    errorText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
+    errorText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
+    },
     noticeBar: {
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
     },
-    noticeText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.medium },
+    noticeText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.medium,
+    },
     sectionRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -528,7 +541,11 @@ function createStyles(tk: AppThemeTokens) {
     ghostBtn: {
       gap: rnSpacing.xs,
     },
-    ghostBtnText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    ghostBtnText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     chip: {
       paddingVertical: rnSpacing.xs,
@@ -539,7 +556,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     chipActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.card },
-    chipText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    chipText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     chipTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     memberRow: {
       flexDirection: 'row',
@@ -548,8 +569,16 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
     },
     memberMeta: { flex: 1, gap: rnSpacing['2xs'] },
-    memberName: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
-    metaText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    memberName: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.primary,
+    },
+    metaText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     iconBtn: { padding: rnSpacing.xs },
     entryRow: {
       paddingVertical: rnSpacing.sm,
@@ -568,8 +597,16 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },
-    failedTag: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.danger.deepText },
-    entryText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
+    failedTag: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.danger.deepText,
+    },
+    entryText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.primary,
+    },
     center: { alignItems: 'center', paddingVertical: rnSpacing.xl },
     createCard: {
       // 2026-12-14 收编:卡面取 cardSurface(卡底 + 卡片圆角,静息无描边)
@@ -635,7 +672,11 @@ function createStyles(tk: AppThemeTokens) {
     dangerBtn: {
       marginTop: rnSpacing.sm,
     },
-    dangerBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
+    dangerBtnText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -35,14 +35,25 @@ import { Lightbulb, Play, Flame, Bot, Clapperboard, Plus } from 'lucide-react-na
 import type { AppIcon, StudyTrackCategory, StudyVideoItem } from '@ihui/types'
 
 import {
+  ICON_SIZES,
   ELEVATION_STEPS,
   rnGeometry,
-  rnSpacing, rnSpacingFor,
+  rnSpacing,
+  rnSpacingFor,
   rnType,
   rnControlHeight,
-  FONT_WEIGHTS, rnRadiusFor
+  FONT_WEIGHTS,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
-import { badgeTextStyle, badgeBox, AppImage, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  badgeTextStyle,
+  badgeBox,
+  AppImage,
+  Loading,
+  Button,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 export type { StudyTrackCategory, StudyVideoItem }
 
 /** 赛道分类 */
@@ -175,7 +186,7 @@ export function StudyIndexScreen({
     return (
       <View style={styles.tipOuter}>
         <View style={styles.tipInner}>
-          <Lightbulb size={20} color={tk.text.medium} style={styles.tipIcon} />
+          <Lightbulb size={ICON_SIZES.xl} color={tk.text.medium} style={styles.tipIcon} />
           <View style={styles.tipScrollContainer}>
             <Animated.View
               style={[styles.tipTextWrapper, { transform: [{ translateX: animTranslateX }] }]}
@@ -184,11 +195,7 @@ export function StudyIndexScreen({
               <Text style={styles.tipText}>{TIP_TEXT}</Text>
             </Animated.View>
           </View>
-          <Button
-            style={styles.tipMyModel}
-            onPress={onPressMyModel}
-            accessibilityLabel="我的合集"
-          >
+          <Button style={styles.tipMyModel} onPress={onPressMyModel} accessibilityLabel="我的合集">
             <Text style={styles.tipMyModelText}>我的合集</Text>
           </Button>
         </View>
@@ -215,10 +222,14 @@ export function StudyIndexScreen({
           <View style={pressed ? styles.gridCardPressed : null}>
             <View style={styles.gridCoverWrap}>
               {item.cover ? (
-                <AppImage source={{ uri: item.cover }} style={styles.gridCover} resizeMode="cover" />
+                <AppImage
+                  source={{ uri: item.cover }}
+                  style={styles.gridCover}
+                  resizeMode="cover"
+                />
               ) : (
                 <View style={styles.gridCoverPlaceholder}>
-                  <Play size={24} color={tk.text.secondary} />
+                  <Play size={ICON_SIZES['2xl']} color={tk.text.secondary} />
                 </View>
               )}
               <View style={styles.gridCoverInfo}>
@@ -288,7 +299,9 @@ export function StudyIndexScreen({
           <View style={styles.previewSection}>
             <SectionHeader
               title="推荐课程合集"
-              leading={<Flame size={20} color={tk.text.medium} style={styles.previewIcon} />}
+              leading={
+                <Flame size={ICON_SIZES.xl} color={tk.text.medium} style={styles.previewIcon} />
+              }
               moreText="更多"
               onMore={onViewMoreModels}
               accessibilityLabel="查看更多模型"
@@ -300,11 +313,11 @@ export function StudyIndexScreen({
                 <View key={m.id} style={styles.previewModelRow}>
                   <View style={styles.previewModelIcon}>
                     {typeof m.icon === 'function' ? (
-                      <m.icon size={28} color={tk.text.primary} />
+                      <m.icon size={ICON_SIZES['3xl']} color={tk.text.primary} />
                     ) : m.icon ? (
                       <Text style={styles.previewModelEmoji}>{m.icon}</Text>
                     ) : (
-                      <Bot size={28} color={tk.text.primary} />
+                      <Bot size={ICON_SIZES['3xl']} color={tk.text.primary} />
                     )}
                   </View>
                   <View style={styles.previewModelBody}>
@@ -341,7 +354,13 @@ export function StudyIndexScreen({
           <View style={styles.previewSection}>
             <SectionHeader
               title="最新课程"
-              leading={<Clapperboard size={20} color={tk.text.medium} style={styles.previewIcon} />}
+              leading={
+                <Clapperboard
+                  size={ICON_SIZES.xl}
+                  color={tk.text.medium}
+                  style={styles.previewIcon}
+                />
+              }
               moreText="更多"
               onMore={onViewMoreCourses}
               accessibilityLabel="查看更多课程"
@@ -350,7 +369,7 @@ export function StudyIndexScreen({
             />
             {initialLoading ? (
               <View style={styles.centerWrap}>
-                <Loading size={20} color={tk.brand.DEFAULT} />
+                <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
                 <Text style={styles.loadingText}>{loadingText}</Text>
               </View>
             ) : previewItems.length > 0 ? (
@@ -402,7 +421,7 @@ export function StudyIndexScreen({
           ListFooterComponent={
             loadingMore ? (
               <View style={styles.footerWrap}>
-                <Loading size={20} color={tk.brand.DEFAULT} />
+                <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
                 <Text style={styles.footerText}>{loadingMoreText}</Text>
               </View>
             ) : items.length > 0 && items.length >= total ? (
@@ -422,7 +441,7 @@ export function StudyIndexScreen({
           accessibilityRole="button"
           accessibilityLabel="发布视频"
         >
-          <Plus size={24} color={tk.brand.ctaForeground} />
+          <Plus size={ICON_SIZES['2xl']} color={tk.brand.ctaForeground} />
         </Tappable>
       ) : null}
     </View>

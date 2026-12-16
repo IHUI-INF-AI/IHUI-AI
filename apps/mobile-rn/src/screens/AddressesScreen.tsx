@@ -16,6 +16,7 @@ import {
   updateAddress,
 } from '@ihui/api-client'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
@@ -248,7 +249,7 @@ export default function AddressesScreen() {
             <Tappable style={styles.checkRow} onPress={() => set('isDefault', !form.isDefault)}>
               <View style={[styles.checkbox, form.isDefault && styles.checkboxOn]}>
                 {form.isDefault ? (
-                  <Check size={12} color={styles.checkboxOnText.color} strokeWidth={3} />
+                  <Check size={ICON_SIZES.xs} color={styles.checkboxOnText.color} strokeWidth={3} />
                 ) : null}
               </View>
               <Text style={styles.checkLabel}>{t('memberAddressFormPage.setDefault')}</Text>
@@ -277,13 +278,13 @@ export default function AddressesScreen() {
           <>
             <Button variant="default" onPress={startCreate}>
               <View style={styles.buttonInner}>
-                <Plus size={16} color={tokens.brand.ctaForeground} />
+                <Plus size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
                 <Text style={styles.buttonText}>{t('addresses.add')}</Text>
               </View>
             </Button>
 
             {loading ? (
-              <Loading size={20} style={styles.stateBox} color={tokens.text.secondary} />
+              <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
             ) : failed ? (
               <View style={styles.stateBox}>
                 <Text style={styles.errorText}>{t('addresses.loadFailed')}</Text>
@@ -293,7 +294,7 @@ export default function AddressesScreen() {
               </View>
             ) : list.length === 0 ? (
               <View style={styles.stateBox}>
-                <MapPin size={28} color={tokens.text.secondary} />
+                <MapPin size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
                 <Text style={styles.muted}>{t('addresses.empty')}</Text>
               </View>
             ) : (

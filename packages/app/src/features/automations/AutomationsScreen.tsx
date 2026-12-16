@@ -5,7 +5,15 @@
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, type RnThemeTokens, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  type RnThemeTokens,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import {
   deriveAutomationTerminalReason,
@@ -78,7 +86,16 @@ export function summarizeLastResult(raw: string | null | undefined, maxLen = 60)
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         const box = parsed as Record<string, unknown>
         /** 正文字段优先(后端给的是给人看的一句话) */
-        const TEXT_KEYS = ['summary', 'message', 'text', 'output', 'result', 'content', 'detail', 'error']
+        const TEXT_KEYS = [
+          'summary',
+          'message',
+          'text',
+          'output',
+          'result',
+          'content',
+          'detail',
+          'error',
+        ]
         /** 列表字段次之:失败诊断里往往只有 diagnosis[0] 是中文人话,reason 是英文枚举 */
         const LIST_KEYS = ['diagnosis', 'issues', 'next_steps', 'steps', 'errors']
         const hit =
@@ -90,11 +107,17 @@ export function summarizeLastResult(raw: string | null | undefined, maxLen = 60)
     } catch {
       // 截断的 JSON 解不开(后端 summary 只存了前若干字符)—— 退化为「只留字符串值」,
       // 至少不把花括号、字段名、引号糊在卡片上:{"status":"failed","reason":"xxx…
-      const values = Array.from(text.matchAll(/:\s*"([^"]*)"/g), (m) => (m[1] ?? '').trim()).filter(Boolean)
+      const values = Array.from(text.matchAll(/:\s*"([^"]*)"/g), (m) => (m[1] ?? '').trim()).filter(
+        Boolean,
+      )
       const tail = /:\s*"([^"]*)$/.exec(text)
       if (tail && (tail[1] ?? '').trim()) values.push((tail[1] ?? '').trim())
       if (values.length > 0) text = values.join(' · ')
-      else text = text.replace(/[{}[\]"]/g, ' ').replace(/\s*[:,]\s*/g, ' ').trim()
+      else
+        text = text
+          .replace(/[{}[\]"]/g, ' ')
+          .replace(/\s*[:,]\s*/g, ' ')
+          .trim()
     }
   }
   if (!text) return null
@@ -206,7 +229,7 @@ export function AutomationsScreen({
     return (
       renderLoading?.(t('common.loading')) ?? (
         <View style={styles.stateWrap}>
-          <Loading size={20} color={tk.brand.DEFAULT} />
+          <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
           <Text style={styles.stateText}>{t('common.loading')}</Text>
         </View>
       )
@@ -263,23 +286,23 @@ export function AutomationsScreen({
       {items.map((item) => {
         const lastSummary = summarizeLastResult(item.lastResultSummary)
         return (
-        <Tappable
-          key={item.id}
-          style={styles.card}
-          onPress={() => onOpen(item.id)}
-          accessibilityRole="button"
-          accessibilityLabel={item.name}
-        >
-          {titleRow(item)}
-          {miniRow(`${t('automations.schedule')}:`, item.scheduleText)}
-          {miniRow(`${t('automations.nextRun')}:`, item.nextRunText)}
-          <Text style={styles.summary} numberOfLines={2}>
-            {lastSummary
-              ? `${t('automations.lastRunAt')}: ${lastSummary}`
-              : t('automations.noResult')}
-          </Text>
-          {cardExtra?.(item)}
-        </Tappable>
+          <Tappable
+            key={item.id}
+            style={styles.card}
+            onPress={() => onOpen(item.id)}
+            accessibilityRole="button"
+            accessibilityLabel={item.name}
+          >
+            {titleRow(item)}
+            {miniRow(`${t('automations.schedule')}:`, item.scheduleText)}
+            {miniRow(`${t('automations.nextRun')}:`, item.nextRunText)}
+            <Text style={styles.summary} numberOfLines={2}>
+              {lastSummary
+                ? `${t('automations.lastRunAt')}: ${lastSummary}`
+                : t('automations.noResult')}
+            </Text>
+            {cardExtra?.(item)}
+          </Tappable>
         )
       })}
     </ScrollView>
@@ -337,31 +360,61 @@ function createStyles(tk: RnThemeTokens) {
       badgeActive: { backgroundColor: tk.success.light },
       badgePaused: { backgroundColor: tk.surface.muted },
       badgeRow: { flexDirection: 'row', alignItems: 'center' },
-      badgeText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
+      badgeText: {
+        fontSize: rnType.label.size,
+        lineHeight: rnType.label.lineHeight,
+        color: tk.text.primary,
+      },
       row: {
         flexDirection: 'row',
         alignItems: 'flex-start',
         gap: rnSpacing.sm,
         marginBottom: rnSpacing.sm,
       },
-      rowLabel: { width: 80, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
-      rowValue: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
+      rowLabel: {
+        width: 80,
+        fontSize: rnType.label.size,
+        lineHeight: rnType.label.lineHeight,
+        color: tk.text.secondary,
+      },
+      rowValue: {
+        flex: 1,
+        fontSize: rnType.label.size,
+        lineHeight: rnType.label.lineHeight,
+        color: tk.text.primary,
+      },
       miniRow: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: rnSpacing.sm,
         marginBottom: rnSpacing.xs,
       },
-      miniLabel: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
-      miniValue: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
+      miniLabel: {
+        fontSize: rnType.label.size,
+        lineHeight: rnType.label.lineHeight,
+        color: tk.text.secondary,
+      },
+      miniValue: {
+        fontSize: rnType.label.size,
+        lineHeight: rnType.label.lineHeight,
+        color: tk.text.primary,
+      },
       block: { marginTop: rnSpacing.sm },
       blockLabel: {
         marginBottom: rnSpacing.xs,
         fontSize: rnType.label.size,
         color: tk.text.secondary,
       },
-      blockValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
-      summary: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+      blockValue: {
+        fontSize: rnType.body.size,
+        lineHeight: rnType.body.lineHeight,
+        color: tk.text.primary,
+      },
+      summary: {
+        fontSize: rnType.label.size,
+        lineHeight: rnType.label.lineHeight,
+        color: tk.text.secondary,
+      },
       stateWrap: {
         alignItems: 'center',
         justifyContent: 'center',
@@ -369,8 +422,16 @@ function createStyles(tk: RnThemeTokens) {
         paddingHorizontal: rnSpacing['2xl'],
         gap: rnSpacing.md,
       },
-      stateText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
-      errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+      stateText: {
+        fontSize: rnType.body.size,
+        lineHeight: rnType.body.lineHeight,
+        color: tk.text.secondary,
+      },
+      errorText: {
+        fontSize: rnType.body.size,
+        lineHeight: rnType.body.lineHeight,
+        color: tk.danger.deepText,
+      },
       outlineBtn: {
         paddingHorizontal: rnSpacing.lg,
         paddingVertical: rnSpacing.sm,
@@ -379,7 +440,11 @@ function createStyles(tk: RnThemeTokens) {
         borderColor: tk.stroke.strong,
         alignItems: 'center',
       },
-      outlineBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+      outlineBtnText: {
+        fontSize: rnType.body.size,
+        lineHeight: rnType.body.lineHeight,
+        color: tk.text.primary,
+      },
     }),
     terminalBadgeBg,
     terminalBadgeText,

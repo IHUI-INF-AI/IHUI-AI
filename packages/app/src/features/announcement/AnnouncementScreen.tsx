@@ -2,7 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { View, Text, FlatList, StyleSheet } from 'react-native'
@@ -106,7 +113,7 @@ export function AnnouncementScreen({
                 <View style={showIcon ? styles.cardRow : null}>
                   {showIcon ? (
                     <View style={styles.iconBox}>
-                      <Icon size={16} color={tone?.color ?? tk.brand.DEFAULT} />
+                      <Icon size={ICON_SIZES.md} color={tone?.color ?? tk.brand.DEFAULT} />
                     </View>
                   ) : null}
                   <View style={showIcon ? styles.cardBody : null}>
@@ -185,7 +192,11 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
-    typeBadgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    typeBadgeText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
     titleRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -195,7 +206,11 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.warning.amberLight,
     },
-    pinnedText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.warning.amberText },
+    pinnedText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.warning.amberText,
+    },
     cardTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,

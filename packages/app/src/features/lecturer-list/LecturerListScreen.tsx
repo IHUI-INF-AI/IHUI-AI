@@ -4,17 +4,40 @@
 
 import { useMemo, useState } from 'react'
 import {
-  FlatList, Pressable, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle, } from 'react-native'
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type ImageStyle,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+  rnRadius,
+} from '@ihui/design-tokens'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeTextStyle, badgeBox, cardSurface, AppImage, Loading, Refreshable } from '@ihui/ui-native'
+import {
+  badgeTextStyle,
+  badgeBox,
+  cardSurface,
+  AppImage,
+  Loading,
+  Refreshable,
+} from '@ihui/ui-native'
 /** 讲师列表条目(平台无关,由 wrapper 从各端数据源映射) */
 export interface LecturerListItem {
   id: string
@@ -115,7 +138,7 @@ export function LecturerListScreen({
               {t('teacher.list.studentCount', { n: item.students })}
             </Text>
           </View>
-          <ChevronRight size={18} color={tk.text.secondary} />
+          <ChevronRight size={ICON_SIZES.lg} color={tk.text.secondary} />
         </View>
       )}
     </Pressable>
@@ -140,13 +163,13 @@ export function LecturerListScreen({
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ListHeaderComponent={
           <SearchInput
-              colorScheme={colorScheme}
-              containerStyle={styles.searchWrap}
-              value={searchText}
-              onChangeText={setSearchText}
-              placeholder={t('teacher.list.searchPlaceholder')}
-              onSubmit={() => onSearch(searchText.trim())}
-            />
+            colorScheme={colorScheme}
+            containerStyle={styles.searchWrap}
+            value={searchText}
+            onChangeText={setSearchText}
+            placeholder={t('teacher.list.searchPlaceholder')}
+            onSubmit={() => onSearch(searchText.trim())}
+          />
         }
         ListEmptyComponent={
           loading ? (
@@ -158,7 +181,7 @@ export function LecturerListScreen({
         ListFooterComponent={
           loadingMore ? (
             <View style={styles.footer}>
-              <Loading size={20} color={tk.text.secondary} />
+              <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
             </View>
           ) : null
         }

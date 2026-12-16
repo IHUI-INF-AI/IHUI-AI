@@ -57,6 +57,8 @@ import {
 } from 'lucide-react-native'
 
 import {
+  rnMotion,
+  ICON_SIZES,
   rnGeometry,
   rnRadius,
   rnRadiusFor,
@@ -274,11 +276,11 @@ function RecordingWave() {
         Animated.sequence([
           Animated.timing(v, {
             toValue: 1,
-            duration: 260,
+            duration: rnMotion.base,
             delay: i * 60,
             useNativeDriver: true,
           }),
-          Animated.timing(v, { toValue: 0.25, duration: 260, useNativeDriver: true }),
+          Animated.timing(v, { toValue: 0.25, duration: rnMotion.base, useNativeDriver: true }),
         ]),
       ),
     )
@@ -389,7 +391,7 @@ function LabelButton({ action }: BottomActionBarItemProps) {
   const disabledStyle: ViewStyle = styles.buttonDisabled
   const labelStyle: TextStyle = isPrimary ? styles.primaryButtonLabel : styles.secondaryButtonLabel
   const content = isLoading ? (
-    <Loading size={20} color={isPrimary ? tokens.surface.light : tokens.text.primary} />
+    <Loading size={ICON_SIZES.xl} color={isPrimary ? tokens.surface.light : tokens.text.primary} />
   ) : (
     <Text style={labelStyle} numberOfLines={1}>
       {action.label}
@@ -442,7 +444,7 @@ function IconButton({ action }: BottomActionBarItemProps) {
       style={[styles.iconButton, (isDisabled || isLoading) && styles.buttonDisabled]}
     >
       {isLoading ? (
-        <Loading size={20} color={tokens.text.primary} />
+        <Loading size={ICON_SIZES.xl} color={tokens.text.primary} />
       ) : (
         <Text style={styles.iconButtonEmoji} allowFontScaling={false}>
           {icon}
@@ -597,7 +599,7 @@ function ChatInputBar(props: BottomActionBarProps) {
               accessibilityRole="button"
               accessibilityLabel={t('bab.modelConfig')}
             >
-              <Settings size={16} color={tokens.text.secondary} />
+              <Settings size={ICON_SIZES.md} color={tokens.text.secondary} />
             </Tappable>
           ) : null}
         </View>
@@ -758,7 +760,7 @@ function ChatInputBar(props: BottomActionBarProps) {
               accessibilityState={{ busy: compactContextLoading }}
             >
               {compactContextLoading ? (
-                <Loading size={20} color={tokens.text.secondary} />
+                <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
               ) : (
                 <Scissors size={rnGeometry.glyphMd} color={tokens.text.secondary} />
               )}
@@ -783,7 +785,7 @@ function ChatInputBar(props: BottomActionBarProps) {
                   key: 'my-creation',
                   label: t('common.myCreation'),
                   subtitle: t('common.myCreationSubtitle'),
-                  icon: <Library size={24} color={tokens.text.secondary} />,
+                  icon: <Library size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
                   onPress: onShowMyCreation,
                 }
               : undefined
@@ -793,7 +795,7 @@ function ChatInputBar(props: BottomActionBarProps) {
               ? ICON_GROUP_ITEMS.map((item) => ({
                   key: item.type,
                   label: item.label,
-                  icon: <item.Icon size={24} color={tokens.text.secondary} />,
+                  icon: <item.Icon size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
                   onPress: () => onIconClick(item.type),
                 }))
               : []

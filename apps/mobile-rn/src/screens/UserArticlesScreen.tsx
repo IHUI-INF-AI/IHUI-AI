@@ -4,12 +4,27 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, buttonAppearance, buttonForeground, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  buttonAppearance,
+  buttonForeground,
+  AppImage,
+  Loading,
+  Tappable,
+} from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, Eye, FileText } from 'lucide-react-native'
 import { listMyArticles } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -106,7 +121,7 @@ export default function UserArticlesScreen() {
 
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
-          <Loading size={20} style={styles.stateBox} color={tokens.text.secondary} />
+          <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('userArticles.loadFailed')}</Text>
@@ -116,7 +131,7 @@ export default function UserArticlesScreen() {
           </View>
         ) : rows.length === 0 ? (
           <View style={styles.stateBox}>
-            <FileText size={28} color={tokens.text.secondary} />
+            <FileText size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
             <Text style={styles.muted}>{t('userArticles.empty')}</Text>
           </View>
         ) : (
@@ -161,7 +176,7 @@ export default function UserArticlesScreen() {
                   ) : null}
                   <View style={styles.metaRow}>
                     <View style={styles.metaItem}>
-                      <Eye size={12} color={tokens.text.secondary} />
+                      <Eye size={ICON_SIZES.xs} color={tokens.text.secondary} />
                       <Text style={styles.metaText}>{a.viewCount ?? 0}</Text>
                     </View>
                     <Text style={styles.metaText}>{fmtDate(a.publishedAt ?? a.createdAt)}</Text>
@@ -176,7 +191,7 @@ export default function UserArticlesScreen() {
                   onPress={() => goPage(page - 1)}
                   disabled={page <= 1}
                 >
-                  <ChevronLeft size={14} color={tokens.text.primary} />
+                  <ChevronLeft size={ICON_SIZES.sm} color={tokens.text.primary} />
                   <Text style={styles.pageBtnText}>{t('user.articles.prevPage')}</Text>
                 </Tappable>
                 <Text style={styles.pageInfo}>
@@ -188,7 +203,7 @@ export default function UserArticlesScreen() {
                   disabled={page >= totalPages}
                 >
                   <Text style={styles.pageBtnText}>{t('user.articles.nextPage')}</Text>
-                  <ChevronRight size={14} color={tokens.text.primary} />
+                  <ChevronRight size={ICON_SIZES.sm} color={tokens.text.primary} />
                 </Tappable>
               </View>
             ) : null}
@@ -270,7 +285,7 @@ function makeStyles() {
       paddingHorizontal: rnSpacing['sm-loose'],
     },
     pageBtnDisabled: { opacity: 0.4 },
-    pageBtnText: { fontSize: rnType.label.size, color: buttonForeground(tokens, 'secondary')},
+    pageBtnText: { fontSize: rnType.label.size, color: buttonForeground(tokens, 'secondary') },
     pageInfo: { fontSize: rnType.label.size, color: tokens.text.secondary },
   })
 }

@@ -8,7 +8,14 @@ import { Check } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AskDetailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
@@ -74,7 +81,7 @@ export function AskDetailScreen({
                 <Text style={styles.author}>{a.author}</Text>
                 {a.isAccepted ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Check size={12} color={tk.success.deepText} strokeWidth={3} />
+                    <Check size={ICON_SIZES.xs} color={tk.success.deepText} strokeWidth={3} />
                     <Text style={styles.acceptedTag}>{t('askDetail.accepted')}</Text>
                   </View>
                 ) : null}
@@ -103,7 +110,12 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
     },
-    muted: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    muted: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     error: {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
@@ -128,7 +140,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    meta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     content: {
       fontSize: rnType.title.size,
       lineHeight: rnType.strong.lineHeight,

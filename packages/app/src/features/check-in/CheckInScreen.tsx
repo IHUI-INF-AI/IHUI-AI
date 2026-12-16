@@ -8,7 +8,7 @@ import { Check } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CheckInDay, CheckInInfo, CheckInScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
@@ -119,7 +119,7 @@ export function CheckInScreen({
                     {day.date.slice(-2)}
                   </Text>
                   {day.signed ? (
-                    <Check size={14} color={tk.surface.light} strokeWidth={3} />
+                    <Check size={ICON_SIZES.sm} color={tk.surface.light} strokeWidth={3} />
                   ) : (
                     <Text style={styles.calendarMarkReward}>+{day.reward}</Text>
                   )}
@@ -140,8 +140,18 @@ export function CheckInScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    title: {
+      fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    subtitle: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     statsCard: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
@@ -153,7 +163,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
     },
-    statsLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.DEFAULT },
+    statsLabel: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.brand.DEFAULT,
+    },
     signBtn: {
       marginTop: rnSpacing['md-loose'],
     },

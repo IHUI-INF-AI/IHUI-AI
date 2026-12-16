@@ -9,7 +9,15 @@ import { ChevronLeft } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentChatMessage, AgentChatScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
@@ -73,7 +81,7 @@ export function AgentChatScreen({
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
-          <ChevronLeft size={16} color={tk.brand.ctaForeground} />
+          <ChevronLeft size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
         </Tappable>
       </View>
     )
@@ -101,7 +109,7 @@ export function AgentChatScreen({
             <View style={[styles.msg, item.role === 'user' ? styles.msgUser : styles.msgAssistant]}>
               {pending && item.content === '' ? (
                 // 首包(delta)到达前的流式加载态;文本到达后立即换成增量内容
-                <Loading size={20} color={tk.text.secondary} />
+                <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
               ) : (
                 <Text
                   style={[
@@ -141,7 +149,8 @@ export function AgentChatScreen({
               <Text style={styles.stopBtnText}>{t('agentChat.stop')}</Text>
             </Tappable>
           ) : (
-            <Button variant="default"
+            <Button
+              variant="default"
               style={[styles.sendBtn, !input.trim() || sending ? styles.sendBtnDisabled : null]}
               onPress={onSend}
               disabled={!input.trim() || sending}
@@ -170,7 +179,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
- list: { flex: 1 },
+    list: { flex: 1 },
     msg: {
       maxWidth: '85%',
       marginBottom: rnSpacing.sm,

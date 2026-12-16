@@ -23,13 +23,21 @@ import {
 import { formatPriceCny } from '@ihui/shared/utils/format'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { PageShell } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-type Target = 'PublishAccounts' | 'Publish' | 'Artifacts' | 'KnowledgeBaseList' | 'Memory' | 'Wallet'
+type Target =
+  'PublishAccounts' | 'Publish' | 'Artifacts' | 'KnowledgeBaseList' | 'Memory' | 'Wallet'
 
 interface AssetCard {
   key: string
@@ -74,7 +82,9 @@ export function AssetsScreen() {
 
       if (accounts.status === 'fulfilled') {
         const list = accountList(accounts.value)
-        const active = list.filter((item) => item.status === 'active' || item.status === 'healthy').length
+        const active = list.filter(
+          (item) => item.status === 'active' || item.status === 'healthy',
+        ).length
         next.push({
           key: 'accounts',
           title: '发布账号',
@@ -157,7 +167,7 @@ export function AssetsScreen() {
     >
       {loading ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.text.primary} />
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在汇总资产…</Text>
         </View>
       ) : (
@@ -166,7 +176,10 @@ export function AssetsScreen() {
             <Tappable
               key={card.key}
               onPress={() => navigation.navigate(card.target as never)}
-              style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+              style={[
+                styles.card,
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+              ]}
             >
               <Text style={[styles.cardTitle, { color: tk.text.secondary }]}>{card.title}</Text>
               <Text style={[styles.value, { color: tk.text.primary }]}>{card.value}</Text>
@@ -190,8 +203,16 @@ async function fetchApiJson<T>(path: string): Promise<T> {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing['xs-loose'] },
-  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  head: {
+    paddingHorizontal: rnSpacing.lg,
+    paddingBottom: rnSpacing.sm,
+    gap: rnSpacing['xs-loose'],
+  },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   subtitle: { fontSize: rnType.bodySm.size },
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
@@ -200,7 +221,11 @@ const styles = StyleSheet.create({
   },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.lg, gap: rnSpacing.xs },
   cardTitle: { fontSize: rnType.bodySm.size },
-  value: { fontSize: rnType.displayXl.size, lineHeight: rnType.displayXl.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  value: {
+    fontSize: rnType.displayXl.size,
+    lineHeight: rnType.displayXl.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   hint: { fontSize: rnType.label.size },
   foot: { ...rnType.label, marginTop: rnSpacing['xs-loose'] },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },

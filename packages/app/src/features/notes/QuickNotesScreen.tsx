@@ -31,6 +31,7 @@ import type { QuickNote } from '@ihui/shared/stores'
 import { PageShell } from '../../components/PageShell'
 
 import { Tappable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 export interface QuickNoteDraft {
   title: string
   content: string
@@ -98,7 +99,7 @@ export function QuickNotesScreen({
             accessibilityRole="button"
             accessibilityLabel={t('quickNotes.new')}
           >
-            <Plus size={16} color={tk.brand.ctaForeground} />
+            <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             <Text style={styles.addBtnText}>{t('quickNotes.new')}</Text>
           </Tappable>
         </PageShell.Header>
@@ -165,7 +166,7 @@ export function QuickNotesScreen({
                 accessibilityRole="button"
                 accessibilityLabel={t('quickNotes.insert')}
               >
-                <CornerDownLeft size={14} color={tk.brand.ctaForeground} />
+                <CornerDownLeft size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
                 <Text style={styles.insertBtnText}>{t('quickNotes.insert')}</Text>
               </Tappable>
               <Tappable
@@ -174,7 +175,7 @@ export function QuickNotesScreen({
                 accessibilityRole="button"
                 accessibilityLabel={t('quickNotes.edit')}
               >
-                <Pencil size={16} color={tk.text.secondary} />
+                <Pencil size={ICON_SIZES.md} color={tk.text.secondary} />
               </Tappable>
               <Tappable
                 style={styles.iconBtn}
@@ -185,9 +186,9 @@ export function QuickNotesScreen({
                 }
               >
                 {item.archived ? (
-                  <ArchiveRestore size={16} color={tk.text.secondary} />
+                  <ArchiveRestore size={ICON_SIZES.md} color={tk.text.secondary} />
                 ) : (
-                  <Archive size={16} color={tk.text.secondary} />
+                  <Archive size={ICON_SIZES.md} color={tk.text.secondary} />
                 )}
               </Tappable>
               <Tappable
@@ -196,7 +197,7 @@ export function QuickNotesScreen({
                 accessibilityRole="button"
                 accessibilityLabel={t('common.delete')}
               >
-                <Trash2 size={16} color={tk.danger.DEFAULT} />
+                <Trash2 size={ICON_SIZES.md} color={tk.danger.DEFAULT} />
               </Tappable>
             </View>
           </View>

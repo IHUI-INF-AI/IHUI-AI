@@ -5,7 +5,16 @@
 import { useMemo } from 'react'
 import { FlatList, Pressable, ScrollView, StyleSheet, Dimensions, Text, View } from 'react-native'
 import { Sparkles, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -14,7 +23,16 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { badgeBox, cardSurface, buttonAppearance, buttonForeground, AppModal, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  buttonAppearance,
+  buttonForeground,
+  AppModal,
+  Button,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 /**
  * ImageGenTemplatesScreen — 跨端共享「提示词模板屏」(门 39 六屏共享化第二批)。
  *
@@ -111,7 +129,7 @@ export function ImageGenTemplatesScreen({
       accessibilityLabel={item.name}
     >
       <View style={styles.cardTitleRow}>
-        <Sparkles size={16} color={tk.text.secondary} />
+        <Sparkles size={ICON_SIZES.md} color={tk.text.secondary} />
         <Text style={styles.cardTitle} numberOfLines={1}>
           {item.name}
         </Text>
@@ -162,7 +180,8 @@ export function ImageGenTemplatesScreen({
             ) : errorText ? (
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{errorText}</Text>
-                <Button variant="outline"
+                <Button
+                  variant="outline"
                   style={styles.retryBtn}
                   onPress={onRetry}
                   accessibilityLabel={t('imageGenTemplates.retry')}
@@ -200,7 +219,7 @@ export function ImageGenTemplatesScreen({
                 accessibilityRole="button"
                 accessibilityLabel={t('common.close')}
               >
-                <X size={20} color={tk.text.secondary} />
+                <X size={ICON_SIZES.xl} color={tk.text.secondary} />
               </Tappable>
             </View>
             {preview?.description ? (
@@ -213,7 +232,8 @@ export function ImageGenTemplatesScreen({
               </Text>
             </ScrollView>
             {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-            <Button variant="default"
+            <Button
+              variant="default"
               style={[styles.button, !preview?.prompt && styles.buttonDisabled]}
               disabled={!preview?.prompt}
               onPress={() => {
@@ -223,7 +243,8 @@ export function ImageGenTemplatesScreen({
             >
               <Text style={styles.buttonText}>{t('imageGenTemplates.copy')}</Text>
             </Button>
-            <Button variant="outline"
+            <Button
+              variant="outline"
               style={[
                 styles.button,
                 styles.secondaryButton,
@@ -268,7 +289,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     column: { gap: rnSpacing['sm-loose'] },
     listHeader: { gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xs'] },
-    subtitle: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
+    subtitle: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
     errorBox: {
       paddingVertical: rnSpacing.lg,
       paddingHorizontal: rnSpacing.md,
@@ -278,7 +303,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
-    errorText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
+    errorText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
+    },
     retryBtn: {
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing['md-loose'],
@@ -287,7 +316,11 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.strong,
     },
-    retryText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
+    retryText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.primary,
+    },
     card: {
       ...cardSurface(tk),
       flex: 1,
@@ -325,7 +358,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       backgroundColor: tk.surface.muted,
     },
-    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    metaText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     overlay: {
       flex: 1,
       justifyContent: 'center',
@@ -352,7 +389,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
-    sheetLabel: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    sheetLabel: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     sheetContentBox: {
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
@@ -364,7 +405,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    notice: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    notice: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     button: {
       ...buttonAppearance(tk, 'primary', 'touch'),
     },

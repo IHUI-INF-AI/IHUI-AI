@@ -11,6 +11,7 @@ import { CreditCard, Eye, EyeOff, Save } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
@@ -329,7 +330,7 @@ export default function BusinessCardEditScreen() {
 
       {loading ? (
         <View style={styles.stateBox}>
-          <Loading size={20} color={tokens.text.secondary} />
+          <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
           <Text style={styles.muted}>{t('businessCardEdit.loading')}</Text>
         </View>
       ) : loadError ? (
@@ -346,7 +347,7 @@ export default function BusinessCardEditScreen() {
           <Text style={styles.subtitle}>{t('businessCardEdit.subtitle')}</Text>
           <View style={styles.card}>
             <View style={styles.cardHead}>
-              <CreditCard size={18} color={tokens.brandAccent.deep} />
+              <CreditCard size={ICON_SIZES.lg} color={tokens.brandAccent.deep} />
               <Text style={styles.cardTitle}>{t('businessCardEdit.cardInfo')}</Text>
             </View>
 
@@ -432,9 +433,9 @@ export default function BusinessCardEditScreen() {
               disabled={saving}
             >
               {saving ? (
-                <Loading size={20} color={tokens.brand.ctaForeground} />
+                <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
               ) : (
-                <Save size={16} color={tokens.brand.ctaForeground} />
+                <Save size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
               )}
               <Text style={styles.primaryBtnText}>
                 {saving ? t('businessCardEdit.submitting') : t('businessCardEdit.submitSave')}

@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Package, ShoppingCart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import {
   cardSurface,
@@ -199,14 +199,14 @@ export function EduShopScreen({
                           disabled={actionPending}
                           style={[styles.buyBtn, actionPending && styles.btnDisabled]}
                         >
-                          <ShoppingCart size={14} color={tk.brand.ctaForeground} />
+                          <ShoppingCart size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
                           <Text style={styles.buyBtnText}>{t('eduShop.buy')}</Text>
                         </Button>
                       </View>
                     </View>
                   </View>
                 ))}
-                {coursesLoading ? <Loading size={20} color={tk.brand.cta} /> : null}
+                {coursesLoading ? <Loading size={ICON_SIZES.xl} color={tk.brand.cta} /> : null}
                 {hasMoreCourses && !coursesLoading ? (
                   <Button
                     variant="ghost"
@@ -262,7 +262,7 @@ export function EduShopScreen({
                   </View>
                 </View>
               ))}
-              {ordersLoading ? <Loading size={20} color={tk.brand.cta} /> : null}
+              {ordersLoading ? <Loading size={ICON_SIZES.xl} color={tk.brand.cta} /> : null}
               {hasMoreOrders && !ordersLoading ? (
                 <Button
                   variant="ghost"
@@ -342,7 +342,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     courseTitle: { flex: 1, ...rnType.title, color: tk.text.primary },
-    meta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    meta: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     priceRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -357,7 +361,11 @@ function createStyles(tk: AppThemeTokens) {
       marginLeft: rnSpacing.sm,
     },
     freeBadge: { ...rnType.body, color: tk.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
-    statusBadge: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    statusBadge: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     buyBtn: {
       gap: rnSpacing.xs,
     },
@@ -369,12 +377,20 @@ function createStyles(tk: AppThemeTokens) {
     moreBtn: {
       ...buttonAppearance(tk, 'tertiary', 'regular'),
     },
-    moreBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: buttonForeground(tk, 'tertiary') },
+    moreBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: buttonForeground(tk, 'tertiary'),
+    },
     minorBtn: {
       ...buttonAppearance(tk, 'tertiary', 'regular'),
       paddingHorizontal: rnSpacing.md,
     },
-    minorBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: buttonForeground(tk, 'tertiary') },
+    minorBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: buttonForeground(tk, 'tertiary'),
+    },
     dangerBtnText: {
       fontSize: rnType.body.size,
       color: buttonForeground(tk, 'danger'),

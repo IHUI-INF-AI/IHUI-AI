@@ -7,12 +7,16 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { NoteCreateScreenProps } from '../../types'
 
-import { FONT_WEIGHTS,
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
   rnType,
   rnControlHeight,
-  rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
@@ -44,7 +48,7 @@ export function NoteCreateScreen({
   if (saving) {
     return (
       <View style={styles.center}>
-        <Loading size={20} />
+        <Loading size={ICON_SIZES.xl} />
         <Text style={styles.muted}>{t('common.loading')}</Text>
       </View>
     )
@@ -129,8 +133,18 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
     },
-    muted: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
-    error: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, marginBottom: rnSpacing.sm },
+    muted: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    error: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      marginBottom: rnSpacing.sm,
+    },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
@@ -138,7 +152,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
     },
-    label: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    label: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     input: {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
@@ -161,7 +180,11 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
     },
-    visibilityLabel: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
+    visibilityLabel: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.primary,
+    },
     switchTrack: {
       width: 44,
       height: rnControlHeight.mini,

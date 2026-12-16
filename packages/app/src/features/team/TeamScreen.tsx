@@ -19,13 +19,14 @@ import type {
 } from '../../types'
 
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnCssLight,
   rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnRadiusFor
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
@@ -43,7 +44,8 @@ import {
   Loading,
   DIALOG_HEIGHT_RATIOS,
   Sheet,
-  Button, Tappable,
+  Button,
+  Tappable,
   Refreshable,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
@@ -264,7 +266,7 @@ export function TeamScreen({
               {sortBar.dateValue || sortBar.dateLabel}
             </Text>
             <ChevronDown
-              size={14}
+              size={ICON_SIZES.sm}
               color={sortBar.active === 'date' ? tk.brand.foreground : tk.text.secondary}
             />
           </Tappable>
@@ -445,7 +447,8 @@ export function TeamScreen({
                       <Text style={styles.metricJoinText} numberOfLines={1}>
                         {memberMetrics.joinTime}: {item.createdAtLabel ?? ''}
                       </Text>
-                      <Button variant="default"
+                      <Button
+                        variant="default"
                         onPress={() => onPressMember?.(item.id)}
                         style={styles.viewSubordinatesBtn}
                       >
@@ -539,7 +542,7 @@ function TeamTreeSection({
       </View>
 
       {treeLoading ? (
-        <Loading size={20} color={styles.treeMeta.color} />
+        <Loading size={ICON_SIZES.xl} color={styles.treeMeta.color} />
       ) : treeFailed ? (
         <View style={styles.treeStateRow}>
           <Text style={styles.treeError}>{t('distribution.treeLoadFailed')}</Text>
@@ -611,9 +614,9 @@ function TreeNodeRow({
             style={styles.treeArrow}
           >
             {expanded ? (
-              <ChevronDown size={14} color={iconColor} />
+              <ChevronDown size={ICON_SIZES.sm} color={iconColor} />
             ) : (
-              <ChevronRight size={14} color={iconColor} />
+              <ChevronRight size={ICON_SIZES.sm} color={iconColor} />
             )}
           </Tappable>
         ) : (
@@ -669,10 +672,24 @@ function TreeNodeRow({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     backBtn: { marginBottom: rnSpacing.sm },
-    title: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    title: {
+      fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    subtitle: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     statsCard: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
@@ -699,7 +716,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       alignItems: 'center',
     },
-    contributionLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    contributionLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     contributionValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
@@ -724,12 +745,20 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     sortPillActive: { backgroundColor: tk.brand.DEFAULT },
-    sortPillText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    sortPillText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     sortPillTextActive: { color: tk.brand.foreground, fontWeight: FONT_WEIGHTS.semibold },
     searchRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     listTitleRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
-    listTitleText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    listTitleText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     footerText: {
       paddingVertical: rnSpacing.lg,
       textAlign: 'center',
@@ -775,7 +804,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       zIndex: 10,
     },
-    rankBadgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+    rankBadgeText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+    },
     metricRow: {
       flexDirection: 'row',
       alignItems: 'baseline',
@@ -783,14 +816,23 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
     },
     metricPair: { flexDirection: 'row', alignItems: 'baseline', gap: rnSpacing.xs },
-    metricLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    metricLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     metricValue: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     metricFooterRow: { flexDirection: 'row', alignItems: 'center', marginTop: rnSpacing.xs },
-    metricJoinText: { flex: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    metricJoinText: {
+      flex: 1,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     viewSubordinatesBtn: {
       marginLeft: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
@@ -798,7 +840,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.DEFAULT,
     },
-    viewSubordinatesText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.brand.foreground },
+    viewSubordinatesText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.brand.foreground,
+    },
     memberInfo: { flex: 1, marginLeft: rnSpacing['sm-loose'], marginRight: rnSpacing.sm },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     memberName: {
@@ -812,8 +858,17 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     relationDirect: { backgroundColor: tk.success.light },
-    relationText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
-    memberMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    relationText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
+    memberMeta: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     memberRight: { alignItems: 'flex-end' },
     contributionText: {
       fontSize: rnType.body.size,
@@ -826,7 +881,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     statusActive: { backgroundColor: tk.success.light },
     statusInactive: { backgroundColor: tk.surface.card },
-    statusText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    statusText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
     treeSection: {
       ...cardSurface(tk),
       marginBottom: rnSpacing.lg,
@@ -844,10 +903,23 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    treeMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    treeMeta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     treeStateRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    treeEmpty: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
-    treeError: { flex: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.danger.deepText },
+    treeEmpty: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    treeError: {
+      flex: 1,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.danger.deepText,
+    },
     treeRetryBtn: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
@@ -885,22 +957,39 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    treeUsername: { marginTop: 1, fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.medium },
+    treeUsername: {
+      marginTop: 1,
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.medium,
+    },
     treeLevelBadge: {
       ...badgeBox,
       backgroundColor: tk.surface.bg,
     },
-    treeLevelText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    treeLevelText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
     modalItem: {
       paddingVertical: rnSpacing.md,
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadius.md,
     },
     modalItemActive: { backgroundColor: tk.surface.muted },
-    modalItemText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    modalItemText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     modalItemTextActive: { fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     modalCancel: { marginTop: rnSpacing.md, paddingVertical: rnSpacing.md, alignItems: 'center' },
-    modalClearText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    modalClearText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

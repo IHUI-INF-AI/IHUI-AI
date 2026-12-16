@@ -21,6 +21,7 @@ import { AGENT_DELETE_COLOR, formatSessionTime } from './master-screen-chrome'
 import type { createMasterStyles } from './master-styles'
 
 import { Tappable, FadeSlideIn } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
 export function MasterMessageRow({
@@ -72,9 +73,9 @@ export function MasterMessageRow({
             accessibilityLabel={speaking ? stopSpeakLabel : speakLabel}
           >
             {speaking ? (
-              <Square size={12} color={tk.text.secondary} />
+              <Square size={ICON_SIZES.xs} color={tk.text.secondary} />
             ) : (
-              <Volume2 size={12} color={tk.text.secondary} />
+              <Volume2 size={ICON_SIZES.xs} color={tk.text.secondary} />
             )}
           </Tappable>
         ) : null}
@@ -130,7 +131,7 @@ export function MasterSessionRow({
           accessibilityRole="button"
           accessibilityLabel={`删除对话:${item.title}`}
         >
-          <Trash2 size={14} color={tk.text.secondary} />
+          <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
         </Tappable>
       ) : null}
     </Tappable>
@@ -230,7 +231,7 @@ export function MasterAgentRow({
                 accessibilityRole="button"
                 accessibilityLabel={`改提示词:${item.name}`}
               >
-                <Pencil size={12} color={tk.text.secondary} />
+                <Pencil size={ICON_SIZES.xs} color={tk.text.secondary} />
                 <Text style={styles.agentActionText}>改提示词</Text>
               </Tappable>
             ) : null}
@@ -249,9 +250,9 @@ export function MasterAgentRow({
           accessibilityLabel={`删除智能体:${item.name}`}
         >
           {busy ? (
-            <LoaderCircle size={14} color={tk.text.secondary} />
+            <LoaderCircle size={ICON_SIZES.sm} color={tk.text.secondary} />
           ) : (
-            <Trash2 size={14} color={AGENT_DELETE_COLOR} />
+            <Trash2 size={ICON_SIZES.sm} color={AGENT_DELETE_COLOR} />
           )}
         </Tappable>
       ) : null}

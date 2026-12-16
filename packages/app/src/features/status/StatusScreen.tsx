@@ -13,6 +13,7 @@ import { PageShell } from '../../components/PageShell'
 
 import { Button, Refreshable } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
+import { ICON_SIZES } from '@ihui/design-tokens'
 export type StatusServiceStatus = 'operational' | 'degraded' | 'outage'
 export type StatusSeverity = 'minor' | 'major' | 'critical'
 
@@ -166,7 +167,11 @@ export function StatusScreen({
     return (
       <PageShell style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
-          <AlertTriangle size={28} color={STATUS_PALETTE.outage.fg} strokeWidth={2} />
+          <AlertTriangle
+            size={ICON_SIZES['3xl']}
+            color={STATUS_PALETTE.outage.fg}
+            strokeWidth={2}
+          />
           <Text style={styles.errorText}>{error}</Text>
           <Text style={styles.errorSub}>{t('statusPage.willAutoRetry')}</Text>
           {onRefresh ? (
@@ -244,12 +249,12 @@ export function StatusScreen({
           </View>
           <View style={styles.metaRow}>
             <View style={styles.metaItem}>
-              <Clock size={14} color={tk.text.secondary} strokeWidth={2} />
+              <Clock size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaLabel}>{t('statusPage.uptimeLabel')}</Text>
               <Text style={styles.metaValue}>{formatUptime(overview.uptime)}</Text>
             </View>
             <View style={styles.metaItem}>
-              <Server size={14} color={tk.text.secondary} strokeWidth={2} />
+              <Server size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaLabel}>{t('statusPage.updatedAtLabel')}</Text>
               <Text style={styles.metaValue}>{formatDateTimeYmdHmRaw(overview.timestamp)}</Text>
             </View>
@@ -295,7 +300,11 @@ export function StatusScreen({
           <Text style={styles.cardTitle}>{t('statusPage.incidents')}</Text>
           {incidentsDegraded ? (
             <View style={styles.noticeBox}>
-              <AlertTriangle size={16} color={STATUS_PALETTE.degraded.fg} strokeWidth={2} />
+              <AlertTriangle
+                size={ICON_SIZES.md}
+                color={STATUS_PALETTE.degraded.fg}
+                strokeWidth={2}
+              />
               <Text style={styles.noticeText}>{t('statusPage.incidentsUnavailable')}</Text>
             </View>
           ) : incidents && incidents.length > 0 ? (

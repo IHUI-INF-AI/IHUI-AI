@@ -9,7 +9,7 @@
  * 报告导出三键(pdf/excel/json,对应 web :71-88 DropdownMenu)、六个快捷入口(:81-88)。
  * 取数/导出/导航由 RN 薄壳注入。
  */
-import { rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { useMemo } from 'react'
 import {
   Award,
@@ -94,7 +94,7 @@ function StatCard({
     <View style={styles.statCard}>
       <View style={styles.statHead}>
         <Text style={styles.statLabel}>{label}</Text>
-        <Icon size={14} color={STUDENT_PALETTE.muted.fg} strokeWidth={2} />
+        <Icon size={ICON_SIZES.sm} color={STUDENT_PALETTE.muted.fg} strokeWidth={2} />
       </View>
       <Text style={valueStyle}>{value}</Text>
     </View>
@@ -172,7 +172,7 @@ export function StudentCenterScreen({
         <View style={styles.card}>
           <View style={styles.cardHead}>
             <Text style={styles.sectionTitle}>{t('studentPage.exportReport')}</Text>
-            {exporting ? <Loading size={20} color={tk.text.secondary} /> : null}
+            {exporting ? <Loading size={ICON_SIZES.xl} color={tk.text.secondary} /> : null}
           </View>
           <View style={styles.exportRow}>
             {EXPORT_FORMATS.map(({ format, icon: Icon, labelKey }) => (
@@ -183,7 +183,7 @@ export function StudentCenterScreen({
                 accessibilityLabel={t(labelKey)}
                 onPress={() => onExport?.(format)}
               >
-                <Icon size={14} color={tk.text.secondary} strokeWidth={2} />
+                <Icon size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.exportBtnText}>{t(labelKey)}</Text>
               </Button>
             ))}
@@ -192,7 +192,7 @@ export function StudentCenterScreen({
 
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <BookOpen size={18} color={tk.brand.DEFAULT} strokeWidth={2} />
+            <BookOpen size={ICON_SIZES.lg} color={tk.brand.DEFAULT} strokeWidth={2} />
             <Text style={styles.sectionTitle}>{t('studentPage.lessons')}</Text>
           </View>
           <View style={styles.statGrid}>
@@ -227,7 +227,7 @@ export function StudentCenterScreen({
 
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <BarChart3 size={18} color={tk.brand.DEFAULT} strokeWidth={2} />
+            <BarChart3 size={ICON_SIZES.lg} color={tk.brand.DEFAULT} strokeWidth={2} />
             <Text style={styles.sectionTitle}>{t('studentPage.exams')}</Text>
           </View>
           <View style={styles.statGrid}>
@@ -255,7 +255,7 @@ export function StudentCenterScreen({
 
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <Award size={18} color={tk.brand.DEFAULT} strokeWidth={2} />
+            <Award size={ICON_SIZES.lg} color={tk.brand.DEFAULT} strokeWidth={2} />
             <Text style={styles.sectionTitle}>{t('studentPage.certificates')}</Text>
           </View>
           <View style={styles.statGrid}>
@@ -270,7 +270,7 @@ export function StudentCenterScreen({
 
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <ScrollText size={18} color={tk.brand.DEFAULT} strokeWidth={2} />
+            <ScrollText size={ICON_SIZES.lg} color={tk.brand.DEFAULT} strokeWidth={2} />
             <Text style={styles.sectionTitle}>{t('studentPage.quickLinks')}</Text>
           </View>
           <View style={styles.quickGrid}>
@@ -283,7 +283,7 @@ export function StudentCenterScreen({
                 onPress={() => onQuickLink?.(key)}
               >
                 <View style={styles.quickIconBox}>
-                  <Icon size={18} color={tk.brandAccent.deep} strokeWidth={2} />
+                  <Icon size={ICON_SIZES.lg} color={tk.brandAccent.deep} strokeWidth={2} />
                 </View>
                 <Text style={styles.quickText}>{t(`studentPage.${key}`)}</Text>
               </Tappable>
@@ -293,7 +293,7 @@ export function StudentCenterScreen({
 
         {loading ? (
           <View style={{ paddingVertical: rnSpacing.sm }}>
-            <Loading size={20} color={tk.text.secondary} />
+            <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
           </View>
         ) : null}
       </ScrollView>

@@ -24,7 +24,15 @@ import type { PlazaItem, PlazaScreenProps, StatusChip } from '@ihui/types'
 
 export type { PlazaScreenProps } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { cardSurface, AppImage, Button, Refreshable } from '@ihui/ui-native'
 import { PlazaIdentitySheet } from './PlazaIdentitySheet'
@@ -203,7 +211,7 @@ export function PlazaScreen({
                   {author.trim() ? (
                     <Text style={styles.avatarText}>{avatarText(author)}</Text>
                   ) : (
-                    <PLACEHOLDER_AVATAR size={14} color={tk.text.medium} />
+                    <PLACEHOLDER_AVATAR size={ICON_SIZES.sm} color={tk.text.medium} />
                   )}
                 </View>
               </View>

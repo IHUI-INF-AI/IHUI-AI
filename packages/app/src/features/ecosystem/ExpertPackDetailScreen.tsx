@@ -4,7 +4,14 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  rnType,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Boxes, ChevronRight, Library, Rocket, Store, Wrench } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 
@@ -97,7 +104,7 @@ export function ExpertPackDetailScreen({
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.header}>
           <View style={styles.iconBox}>
-            <PackIcon size={20} color={tk.text.primary} />
+            <PackIcon size={ICON_SIZES.xl} color={tk.text.primary} />
           </View>
           <View style={styles.headerText}>
             <Text style={styles.h1}>{t(`ecosystem.bundles.${pack.titleKey}.title`)}</Text>
@@ -119,7 +126,7 @@ export function ExpertPackDetailScreen({
               <View style={styles.stepIndex}>
                 <Text style={styles.stepIndexText}>{index + 1}</Text>
               </View>
-              <Icon size={16} color={tk.text.secondary} />
+              <Icon size={ICON_SIZES.md} color={tk.text.secondary} />
               <View style={styles.stepText}>
                 <View style={styles.stepTitleRow}>
                   <Text style={styles.stepTitle}>{t(`ecosystem.cards.${key}.title`)}</Text>
@@ -127,7 +134,7 @@ export function ExpertPackDetailScreen({
                 </View>
                 <Text style={styles.stepDesc}>{t(`ecosystem.cards.${key}.desc`)}</Text>
               </View>
-              <ChevronRight size={16} color={tk.text.medium} />
+              <ChevronRight size={ICON_SIZES.md} color={tk.text.medium} />
             </Tappable>
           )
         })}
@@ -179,7 +186,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.size * 1.6,
       color: tk.text.secondary,
     },
-    stepsHint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    stepsHint: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
 
     stepCard: {
       ...cardSurface(tk),
@@ -213,7 +224,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    stepCount: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    stepCount: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     stepDesc: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.size * 1.6,
@@ -243,7 +258,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       padding: rnSpacing.xl,
     },
-    notFoundText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    notFoundText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

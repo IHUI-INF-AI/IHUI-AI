@@ -20,7 +20,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { Button, Tappable } from '@ihui/ui-native'
 import { Download, FileJson, Upload, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
@@ -252,7 +259,12 @@ export function LlmBulkDialog({
     justifyContent: 'center',
     marginTop: rnSpacing.sm,
   }
-  const labelStyle = { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.tertiary, marginBottom: 4 }
+  const labelStyle = {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tone.text.tertiary,
+    marginBottom: 4,
+  }
 
   const header = (
     <View
@@ -273,9 +285,15 @@ export function LlmBulkDialog({
         style={{ padding: rnSpacing.xs }}
         hitSlop={8}
       >
-        <X size={20} color={tone.text.primary} />
+        <X size={ICON_SIZES.xl} color={tone.text.primary} />
       </Tappable>
-      <Text style={{ fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.semibold }}>
+      <Text
+        style={{
+          fontSize: rnType.title.size,
+          lineHeight: rnType.title.lineHeight,
+          fontWeight: FONT_WEIGHTS.semibold,
+        }}
+      >
         {t(
           tab === 'export' ? 'llmSettings.v2.bulk.exportTitle' : 'llmSettings.v2.bulk.importTitle',
         )}
@@ -298,7 +316,7 @@ export function LlmBulkDialog({
             onPress={() => setTab('export')}
           >
             <Download
-              size={14}
+              size={ICON_SIZES.sm}
               color={tab === 'export' ? tone.brand.ctaForeground : tone.text.secondary}
             />
             <Text style={tabTextStyle(tab === 'export')}>{t('llmSettings.v2.bulk.export')}</Text>
@@ -309,7 +327,7 @@ export function LlmBulkDialog({
             onPress={() => setTab('import')}
           >
             <Upload
-              size={14}
+              size={ICON_SIZES.sm}
               color={tab === 'import' ? tone.brand.ctaForeground : tone.text.secondary}
             />
             <Text style={tabTextStyle(tab === 'import')}>{t('llmSettings.v2.bulk.import')}</Text>
@@ -325,7 +343,13 @@ export function LlmBulkDialog({
               marginBottom: rnSpacing.sm,
             }}
           >
-            <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.secondary }}>
+            <Text
+              style={{
+                fontSize: rnType.caption.size,
+                lineHeight: rnType.caption.lineHeight,
+                color: tone.text.secondary,
+              }}
+            >
               {hint}
             </Text>
           </View>
@@ -365,7 +389,10 @@ export function LlmBulkDialog({
                     backgroundColor: tone.surface.card,
                   }}
                 >
-                  <FileJson size={14} color={format === f ? tone.brand.cta : tone.text.tertiary} />
+                  <FileJson
+                    size={ICON_SIZES.sm}
+                    color={format === f ? tone.brand.cta : tone.text.tertiary}
+                  />
                   <Text
                     style={{
                       fontSize: rnType.bodySm.size,
@@ -423,7 +450,13 @@ export function LlmBulkDialog({
                   marginBottom: rnSpacing.xs,
                 }}
               >
-                <Text style={{ fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tone.text.secondary }}>
+                <Text
+                  style={{
+                    fontSize: rnType.bodySm.size,
+                    lineHeight: rnType.bodySm.lineHeight,
+                    color: tone.text.secondary,
+                  }}
+                >
                   {t('llmSettings.v2.bulk.pickFile')}
                 </Text>
               </Tappable>

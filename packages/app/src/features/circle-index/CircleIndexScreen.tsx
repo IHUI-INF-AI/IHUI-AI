@@ -6,8 +6,22 @@ import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 import { MessageSquare, Plus, Users } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { badgeBox, cardSurfaceRaised, AppImage, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
+import {
+  badgeBox,
+  cardSurfaceRaised,
+  AppImage,
+  Loading,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleListItem, CircleListScreenProps } from '../../types'
 
@@ -68,7 +82,7 @@ export function CircleIndexScreen({
               <AppImage source={{ uri: item.coverImage }} style={styles.coverImage} />
             ) : (
               <View style={styles.coverFallback}>
-                <Users size={28} color={tk.brand.DEFAULT} />
+                <Users size={ICON_SIZES['3xl']} color={tk.brand.DEFAULT} />
               </View>
             )}
           </View>
@@ -90,13 +104,13 @@ export function CircleIndexScreen({
             ) : null}
             <View style={styles.stats}>
               <View style={styles.stat}>
-                <Users size={14} color={tk.text.secondary} />
+                <Users size={ICON_SIZES.sm} color={tk.text.secondary} />
                 <Text style={styles.statText}>
                   {t('circleList.members', { count: item.memberCount })}
                 </Text>
               </View>
               <View style={styles.stat}>
-                <MessageSquare size={14} color={tk.text.secondary} />
+                <MessageSquare size={ICON_SIZES.sm} color={tk.text.secondary} />
                 <Text style={styles.statText}>
                   {t('circleList.posts', { count: item.postCount })}
                 </Text>
@@ -165,7 +179,7 @@ export function CircleIndexScreen({
           )}
           {loadingMore ? (
             <View style={styles.footer}>
-              <Loading size={20} color={tk.text.secondary} />
+              <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
               <Text style={styles.footerText}>{t('circle.index.loading')}</Text>
             </View>
           ) : noMore && items.length > 0 ? (
@@ -183,7 +197,7 @@ export function CircleIndexScreen({
           style={styles.fab}
           pressedStyle={styles.fabPressed}
         >
-          <Plus size={24} color={tk.brand.ctaForeground} />
+          <Plus size={ICON_SIZES['2xl']} color={tk.brand.ctaForeground} />
         </Tappable>
       )}
     </PageShell>

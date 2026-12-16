@@ -11,12 +11,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { ListDialog } from '../common/ListDialog'
 import { Loader2, Mic } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import {
-  FONT_WEIGHTS,
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { buttonAppearance, Tappable } from '@ihui/ui-native'
 
@@ -233,9 +228,9 @@ export function VoicePanel({
               ]}
             >
               {realtimeState === 'connecting' ? (
-                <Loader2 size={18} color={tokens.text.secondary} />
+                <Loader2 size={ICON_SIZES.lg} color={tokens.text.secondary} />
               ) : (
-                <Mic size={18} color={tokens.text.primary} />
+                <Mic size={ICON_SIZES.lg} color={tokens.text.primary} />
               )}
               <Text style={styles.realtimeBtnText}>{realtimeLabel}</Text>
             </View>
@@ -261,9 +256,9 @@ export function VoicePanel({
                   ]}
                 >
                   {turnBusy ? (
-                    <Loader2 size={18} color={tokens.text.secondary} />
+                    <Loader2 size={ICON_SIZES.lg} color={tokens.text.secondary} />
                   ) : (
-                    <Mic size={18} color={tokens.text.primary} />
+                    <Mic size={ICON_SIZES.lg} color={tokens.text.primary} />
                   )}
                   <Text style={styles.realtimeBtnText}>
                     {turnBusy ? t('chat.thinking') : t('voice.holdToTalk')}

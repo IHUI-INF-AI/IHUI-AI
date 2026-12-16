@@ -26,6 +26,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { AlertCircle, QrCode, Trash2 } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
@@ -42,7 +43,15 @@ import { useI18n } from '../i18n'
 import { API_BASE_URL } from '../lib/config'
 import { ensureFreshToken } from '../lib/token'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { cardSurface, Button, buttonAppearance, buttonForeground, Loading, log, Tappable } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Button,
+  buttonAppearance,
+  buttonForeground,
+  Loading,
+  log,
+  Tappable,
+} from '@ihui/ui-native'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 interface PublishAccount {
@@ -320,7 +329,7 @@ export default function PublishAccountsScreen() {
         <Text style={styles.subtitle}>{t('publishAccounts.subtitle')}</Text>
 
         {loading ? (
-          <Loading size={20} style={styles.stateBox} color={tokens.text.secondary} />
+          <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishAccounts.loadFailed')}</Text>
@@ -330,7 +339,7 @@ export default function PublishAccountsScreen() {
           </View>
         ) : accounts.length === 0 ? (
           <View style={styles.stateBox}>
-            <AlertCircle size={28} color={tokens.text.secondary} />
+            <AlertCircle size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
             <Text style={styles.muted}>{t('publishAccounts.empty')}</Text>
             <Text style={styles.hint}>{t('publishAccounts.emptyHint')}</Text>
           </View>
@@ -397,7 +406,7 @@ export default function PublishAccountsScreen() {
                 onError={onQrError}
               />
             ) : (
-              <Loading size={20} color={tokens.text.secondary} />
+              <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
             )}
             <Text style={styles.hint}>{t('publishAccounts.scanHint')}</Text>
             {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
@@ -430,14 +439,14 @@ export default function PublishAccountsScreen() {
               onPress={() => void onStartScan(panel)}
               disabled={starting}
             >
-              <QrCode size={14} color={tokens.brand.ctaForeground} />
+              <QrCode size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
               <Text style={styles.primaryBtnText}>
                 {starting ? t('publishAccounts.scanStarting') : t('publishAccounts.reauth')}
               </Text>
             </Button>
             {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
             <Tappable style={styles.dangerBtn} onPress={() => onUnbind(panel)}>
-              <Trash2 size={14} color={tokens.danger.DEFAULT} />
+              <Trash2 size={ICON_SIZES.sm} color={tokens.danger.DEFAULT} />
               <Text style={styles.dangerText}>{t('publishAccounts.unbind')}</Text>
             </Tappable>
           </View>

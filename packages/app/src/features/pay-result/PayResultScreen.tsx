@@ -8,7 +8,14 @@ import { Check, Clock, X } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
@@ -99,7 +106,9 @@ export function PayResultScreen({
         </View>
         <Text style={styles.statusText}>{t(STATUS_KEY[status])}</Text>
         {amount > 0 && <Text style={styles.amountText}>¥{amount.toFixed(2)}</Text>}
-        {checking && <Loading size={20} style={styles.checking} color={tk.text.secondary} />}
+        {checking && (
+          <Loading size={ICON_SIZES.xl} style={styles.checking} color={tk.text.secondary} />
+        )}
       </View>
       <View style={styles.actions}>
         {status !== 'pending' ? (

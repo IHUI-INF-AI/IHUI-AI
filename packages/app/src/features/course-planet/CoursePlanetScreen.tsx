@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BookOpen } from 'lucide-react-native'
 import { BannerCarousel } from '../_shared/BannerCarousel'
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { CoursePlanetScreenProps } from '@ihui/types'
 import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
@@ -72,7 +72,7 @@ export function CoursePlanetScreen({
         {course.coverImage ? (
           <View style={styles.courseCoverPlaceholder} />
         ) : (
-          <BookOpen size={32} color={tk.text.medium} />
+          <BookOpen size={ICON_SIZES['4xl']} color={tk.text.medium} />
         )}
       </View>
       <View style={styles.courseInfo}>

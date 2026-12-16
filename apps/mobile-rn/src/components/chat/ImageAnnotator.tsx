@@ -10,7 +10,13 @@ import { useI18n, t as tStatic } from '../../i18n'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  PanResponder, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent, } from 'react-native'
+  PanResponder,
+  StyleSheet,
+  Text,
+  View,
+  type GestureResponderEvent,
+  type LayoutChangeEvent,
+} from 'react-native'
 import { AppModal } from '../common/AppModal'
 import Svg, { Path } from 'react-native-svg'
 import { captureRef } from 'react-native-view-shot'
@@ -18,7 +24,14 @@ import { Check, PenLine, Trash2, Type, Undo2, X } from 'lucide-react-native'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import {
-  FONT_WEIGHTS, rnCssLight, rnType, rnRadiusFor, rnSpacing, rnRadius } from '@ihui/design-tokens'
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnCssLight,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+  rnRadius,
+} from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import {
   cardSurface,
@@ -483,7 +496,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
             accessibilityRole="button"
             accessibilityLabel={t('annot.closeA11y')}
           >
-            <X size={20} color={rnCssLight.white95} />
+            <X size={ICON_SIZES.xl} color={rnCssLight.white95} />
           </Tappable>
         </View>
 
@@ -565,7 +578,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
               accessibilityLabel={t('annot.penToolA11y')}
             >
               <PenLine
-                size={16}
+                size={ICON_SIZES.md}
                 color={mode === 'pen' ? tokens.brand.ctaForeground : tokens.text.primary}
               />
               <Text style={[styles.toolBtnText, mode === 'pen' && styles.toolBtnActiveText]}>
@@ -579,7 +592,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
               accessibilityLabel={t('annot.textToolA11y')}
             >
               <Type
-                size={16}
+                size={ICON_SIZES.md}
                 color={mode === 'text' ? tokens.brand.ctaForeground : tokens.text.primary}
               />
               <Text style={[styles.toolBtnText, mode === 'text' && styles.toolBtnActiveText]}>
@@ -593,7 +606,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
               accessibilityRole="button"
               accessibilityLabel={t('annot.undoA11y')}
             >
-              <Undo2 size={16} color={tokens.text.primary} />
+              <Undo2 size={ICON_SIZES.md} color={tokens.text.primary} />
               <Text style={styles.toolBtnText}>{tStatic('devices.revoke')}</Text>
             </Tappable>
             <Tappable
@@ -603,7 +616,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
               accessibilityRole="button"
               accessibilityLabel={t('annot.clearA11y')}
             >
-              <Trash2 size={16} color={tokens.text.primary} />
+              <Trash2 size={ICON_SIZES.md} color={tokens.text.primary} />
               <Text style={styles.toolBtnText}>{tStatic('chat.clearGoBtn')}</Text>
             </Tappable>
           </View>
@@ -678,7 +691,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
                 accessibilityRole="button"
                 accessibilityLabel={t('annot.markAddA11y')}
               >
-                <Check size={18} color={tokens.text.primary} />
+                <Check size={ICON_SIZES.lg} color={tokens.text.primary} />
               </Tappable>
               <Tappable
                 onPress={cancelPendingText}
@@ -686,7 +699,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
                 accessibilityRole="button"
                 accessibilityLabel={t('annot.markDropA11y')}
               >
-                <X size={18} color={tokens.text.primary} />
+                <X size={ICON_SIZES.lg} color={tokens.text.primary} />
               </Tappable>
             </View>
           ) : null}

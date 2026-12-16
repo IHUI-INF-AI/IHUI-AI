@@ -19,13 +19,30 @@ import type {
   DistributionQrSheet,
 } from '../../types'
 
-import { ELEVATION_STEPS, rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  ELEVATION_STEPS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
-import { cardSurface, buttonAppearance, buttonForeground, AppImage, Dialog, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  cardSurface,
+  buttonAppearance,
+  buttonForeground,
+  AppImage,
+  Dialog,
+  Button,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 
 export type {
@@ -259,7 +276,8 @@ export function DistributionScreen({
                 <Text style={styles.earningsLabel}>{t('distribution.pending')}</Text>
               </View>
             </View>
-            <Button variant="default"
+            <Button
+              variant="default"
               style={[styles.withdrawBtn, !canWithdrawNow && styles.withdrawBtnDisabled]}
               onPress={onWithdraw}
               disabled={!canWithdrawNow}
@@ -323,12 +341,13 @@ export function DistributionScreen({
       )}
 
       {serviceFloat ? (
-        <Button variant="default"
+        <Button
+          variant="default"
           style={styles.serviceFloat}
           onPress={serviceFloat.onPress}
           accessibilityLabel={serviceFloat.label}
         >
-          <Wallet size={18} color={tk.brand.ctaForeground} />
+          <Wallet size={ICON_SIZES.lg} color={tk.brand.ctaForeground} />
           <View style={styles.serviceFloatInfo}>
             <Text style={styles.serviceFloatLabel}>{serviceFloat.label}</Text>
             <Text style={styles.serviceFloatAmount}>{formatPrice(serviceFloat.amount)}</Text>
@@ -351,7 +370,7 @@ export function DistributionScreen({
               accessibilityRole="button"
               accessibilityLabel={qrSheet.title}
             >
-              <X size={18} color={tk.text.secondary} />
+              <X size={ICON_SIZES.lg} color={tk.text.secondary} />
             </Tappable>
           }
         >
@@ -377,7 +396,8 @@ export function DistributionScreen({
             </View>
 
             {qrSheet.linkText && qrSheet.onCopy ? (
-              <Button variant="ghost"
+              <Button
+                variant="ghost"
                 style={styles.qrLinkBtn}
                 onPress={qrSheet.onCopy}
                 accessibilityLabel={qrSheet.linkText}
@@ -401,7 +421,8 @@ export function DistributionScreen({
             <View style={styles.qrActions}>
               {qrSheet.shareAction ??
                 (qrSheet.shareLabel && qrSheet.onShare ? (
-                  <Button variant="default"
+                  <Button
+                    variant="default"
                     style={styles.qrActionBtn}
                     onPress={qrSheet.onShare}
                     accessibilityLabel={qrSheet.shareLabel}
@@ -467,13 +488,21 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    functionBlockDesc: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    functionBlockDesc: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     // 弹层容器交给共享 Dialog;本层只留内容间距与卡片内网格
     qrBody: { gap: rnSpacing.sm },
     qrCloseBtn: { padding: rnSpacing.sm },
     qrCodeBox: { alignItems: 'center', justifyContent: 'center', minHeight: 180 },
     qrImage: { width: 180, height: 180 },
-    qrPlaceholder: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    qrPlaceholder: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     qrLinkBtn: {
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
@@ -481,9 +510,23 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       alignItems: 'center',
     },
-    qrLinkText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
-    qrTip: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium, textAlign: 'center' },
-    qrCopyright: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.medium, textAlign: 'center' },
+    qrLinkText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    qrTip: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+      textAlign: 'center',
+    },
+    qrCopyright: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.medium,
+      textAlign: 'center',
+    },
     qrActions: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -545,8 +588,16 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    overviewIdentity: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
-    overviewCompany: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    overviewIdentity: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    overviewCompany: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     earningsTabsCard: {
       marginTop: rnSpacing.sm,
       padding: rnSpacing['md-loose'],
@@ -595,7 +646,11 @@ function createStyles(tk: AppThemeTokens) {
       ...ELEVATION_STEPS.lg,
     },
     serviceFloatInfo: { gap: rnSpacing['2xs'] },
-    serviceFloatLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.ctaForeground },
+    serviceFloatLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.brand.ctaForeground,
+    },
     serviceFloatAmount: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -607,15 +662,29 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       marginTop: rnSpacing.sm,
     },
-    title: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    title: {
+      fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    subtitle: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     levelCard: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.success.light,
     },
     levelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    levelLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.success.deepText },
+    levelLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.success.deepText,
+    },
     levelValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
@@ -623,7 +692,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     },
     commissionBox: { alignItems: 'flex-end' },
-    commissionLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.success.deepText },
+    commissionLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.success.deepText,
+    },
     commissionValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
@@ -686,7 +759,12 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       gap: rnSpacing.sm,
     },
-    rateLevel: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    rateLevel: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     rateValue: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -731,8 +809,16 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.success.deepText,
     },
-    productCommission: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
-    productSales: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    productCommission: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    productSales: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

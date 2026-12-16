@@ -2,7 +2,15 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
@@ -155,13 +163,13 @@ export function ApiSettingsScreen({
           </View>
           {testing === 'success' ? (
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Check size={14} color={tk.success.deepText} strokeWidth={2.5} />
+              <Check size={ICON_SIZES.sm} color={tk.success.deepText} strokeWidth={2.5} />
               <Text style={styles.statusOk}>{testMsg || t('apiSettings.testSuccess')}</Text>
             </View>
           ) : null}
           {testing === 'failed' ? (
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <X size={14} color={tk.danger.deepText} strokeWidth={2.5} />
+              <X size={ICON_SIZES.sm} color={tk.danger.deepText} strokeWidth={2.5} />
               <Text style={styles.statusErr}>{testMsg || t('apiSettings.testFailed')}</Text>
             </View>
           ) : null}
@@ -177,7 +185,12 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     content: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
-    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     card: {
       ...cardSurface(tk),
       paddingVertical: rnSpacing['md-loose'],
@@ -214,7 +227,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
     },
     eyeText: { fontSize: rnType.title.size },
-    hint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium, marginTop: rnSpacing.md },
+    hint: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+      marginTop: rnSpacing.md,
+    },
     btnRow: { flexDirection: 'row', gap: rnSpacing.md, marginBottom: rnSpacing.md },
     btn: {
       flex: 1,
@@ -229,15 +247,29 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-    testLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    testLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
     testBtnRunning: { opacity: 0.6 },
     testBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    statusOk: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText, marginTop: rnSpacing.sm },
-    statusErr: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, marginTop: rnSpacing.sm },
+    statusOk: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.success.deepText,
+      marginTop: rnSpacing.sm,
+    },
+    statusErr: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      marginTop: rnSpacing.sm,
+    },
     toast: {
       fontSize: rnType.body.size,
       color: tk.success.deepText,

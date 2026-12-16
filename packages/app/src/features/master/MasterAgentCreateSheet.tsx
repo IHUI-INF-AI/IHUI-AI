@@ -33,6 +33,7 @@ import {
   Tappable,
   useDialogMaxHeightStyle,
 } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 export interface MasterAgentCreateSheetProps {
   visible: boolean
   colorScheme?: 'light' | 'dark'
@@ -75,7 +76,7 @@ export function MasterAgentCreateSheet({
             accessibilityRole="button"
             accessibilityLabel="关闭新建"
           >
-            <X size={16} color={tk.text.secondary} />
+            <X size={ICON_SIZES.md} color={tk.text.secondary} />
           </Tappable>
         </View>
 
@@ -107,7 +108,7 @@ export function MasterAgentCreateSheet({
             accessibilityLabel="创建"
           >
             {busy ? (
-              <Loading size={20} color={tk.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
             ) : (
               <Text style={styles.confirmButtonDangerText}>创建</Text>
             )}

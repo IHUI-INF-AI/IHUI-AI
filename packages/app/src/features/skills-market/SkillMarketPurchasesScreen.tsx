@@ -5,7 +5,14 @@
 import { useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { ReceiptText, RotateCcw } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens';
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import type {
   SkillMarketPurchasesScreenProps,
   SkillMyPurchaseView,
@@ -145,7 +152,7 @@ export function SkillMarketPurchasesScreen({
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={styles.summaryRow}>
-            <ReceiptText size={16} color={tk.brandAccent.deep} strokeWidth={2} />
+            <ReceiptText size={ICON_SIZES.md} color={tk.brandAccent.deep} strokeWidth={2} />
             <Text style={styles.summaryText}>
               {t('skillsMarket.purchaseCount', { count: items.length })}
             </Text>
@@ -291,7 +298,7 @@ export function SkillMarketPurchasesScreen({
                       setReason('')
                     }}
                   >
-                    <RotateCcw size={14} color={tk.brandAccent.deep} strokeWidth={2} />
+                    <RotateCcw size={ICON_SIZES.sm} color={tk.brandAccent.deep} strokeWidth={2} />
                     <Text style={styles.requestBtnText}>
                       {request?.status === 'rejected'
                         ? t('skillsMarket.requestAgain')
@@ -330,7 +337,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     noticeSuccess: { backgroundColor: tk.success.lighter, borderColor: tk.success.light },
     noticeError: { backgroundColor: tk.danger.light, borderColor: tk.danger.bright },
-    noticeText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
+    noticeText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.primary,
+    },
     noticeTextSuccess: { color: tk.success.deepText },
     noticeTextError: { color: tk.danger.deepText },
     listContent: { paddingBottom: rnSpacingFor.pageBottom },
@@ -340,7 +351,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing.sm,
     },
-    summaryText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    summaryText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     card: {
       ...cardSurface(tk),
       marginBottom: rnSpacing.sm,
@@ -363,20 +378,32 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       flexShrink: 0,
     },
-    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     metaRow: {
       marginTop: rnSpacing.xs,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
     },
-    metaLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    metaLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     metaStrong: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    metaValue: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    metaValue: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     requestBlock: {
       marginTop: rnSpacing.sm,
       paddingTop: rnSpacing.sm,
@@ -400,7 +427,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.primary,
     },
-    reviewNote: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    reviewNote: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     requestBtn: {
       // 2026-12-14 收编:原黑底+品牌强调字+强调描边三色叠在一颗钮上,
       // 与其余次按钮不同脸;形状统一取 secondary/medium(40)。
@@ -423,14 +454,27 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     formFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    reasonHint: { flexShrink: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
-    reasonCount: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    reasonHint: {
+      flexShrink: 1,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    reasonCount: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     secondaryBtn: {
       ...buttonAppearance(tk, 'outline', 'medium'),
       paddingHorizontal: rnSpacing.md,
     },
-    secondaryBtnText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: buttonForeground(tk, 'outline') },
+    secondaryBtnText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: buttonForeground(tk, 'outline'),
+    },
     primaryBtnText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,

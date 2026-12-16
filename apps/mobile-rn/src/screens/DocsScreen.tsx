@@ -20,7 +20,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { ChevronRight } from 'lucide-react-native'
 import { useTheme } from '../context/ThemeContext'
@@ -263,7 +270,7 @@ export function DocsScreen() {
                       {entry.desc}
                     </Text>
                   </View>
-                  <ChevronRight size={14} color={tk.text.tertiary} />
+                  <ChevronRight size={ICON_SIZES.sm} color={tk.text.tertiary} />
                 </Tappable>
               ))}
             </View>

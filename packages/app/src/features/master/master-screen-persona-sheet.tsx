@@ -15,7 +15,7 @@
 import { useEffect, useState } from 'react'
 import { Platform, ScrollView, Text, View } from 'react-native'
 import { Check, X } from 'lucide-react-native'
-import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterPersonaValue } from './master-screen-types'
@@ -134,7 +134,7 @@ export function MasterPersonaSheet({
             accessibilityRole="button"
             accessibilityLabel="关闭"
           >
-            <X size={16} color={tk.text.secondary} />
+            <X size={ICON_SIZES.md} color={tk.text.secondary} />
           </Tappable>
         </View>
 
@@ -235,7 +235,13 @@ export function MasterPersonaSheet({
                 borderColor: tk.stroke.field,
               }}
             >
-              <Text style={{ fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary }}>
+              <Text
+                style={{
+                  fontSize: rnType.bodySm.size,
+                  lineHeight: rnType.bodySm.lineHeight,
+                  color: tk.text.secondary,
+                }}
+              >
                 恢复默认
               </Text>
             </Tappable>
@@ -254,8 +260,14 @@ export function MasterPersonaSheet({
                 backgroundColor: tk.brand.cta,
               }}
             >
-              <Check size={14} color={tk.brand.ctaForeground} />
-              <Text style={{ fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.brand.ctaForeground }}>
+              <Check size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+              <Text
+                style={{
+                  fontSize: rnType.bodySm.size,
+                  lineHeight: rnType.bodySm.lineHeight,
+                  color: tk.brand.ctaForeground,
+                }}
+              >
                 {saving ? '保存中…' : '保存'}
               </Text>
             </Button>

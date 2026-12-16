@@ -15,12 +15,7 @@ import type {
   ToolApprovalReasonCode,
 } from '@ihui/api-client'
 import { postToolApprovalResponse } from '@ihui/api-client'
-import {
-  FONT_WEIGHTS,
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import type { ToolApprovalScope } from '@ihui/types'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
@@ -319,7 +314,7 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
           style={styles.openPill}
           onPress={() => setPanelOpen(true)}
         >
-          <ShieldAlert size={14} color={tokens.brand.ctaForeground} />
+          <ShieldAlert size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
           <Text style={styles.openPillText}>
             {t('toolApproval.openPanel', { count: pending.length })}
           </Text>
@@ -445,7 +440,7 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
                       onPress={() => setGrantRule((v) => !v)}
                     >
                       <ShieldCheck
-                        size={14}
+                        size={ICON_SIZES.sm}
                         color={grantRule ? tokens.text.primary : tokens.text.secondary}
                       />
                       <Text style={grantRule ? styles.scopeTextActive : styles.scopeText}>

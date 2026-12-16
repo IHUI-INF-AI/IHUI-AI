@@ -20,7 +20,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Switch, Button, Tappable } from '@ihui/ui-native'
 import { ChevronDown, Code2, Copy, Settings2, Sparkles, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
@@ -249,7 +256,12 @@ export function LlmModelFormSheet({
     },
   ]
 
-  const labelStyle = { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.tertiary, marginBottom: 4 }
+  const labelStyle = {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tone.text.tertiary,
+    marginBottom: 4,
+  }
   const boxStyle = {
     borderWidth: 1,
     borderColor: tone.stroke.default,
@@ -277,10 +289,14 @@ export function LlmModelFormSheet({
           style={{ padding: rnSpacing.xs }}
           hitSlop={8}
         >
-          <X size={20} color={tone.text.primary} />
+          <X size={ICON_SIZES.xl} color={tone.text.primary} />
         </Tappable>
         <Text
-          style={{ fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.semibold }}
+          style={{
+            fontSize: rnType.title.size,
+            lineHeight: rnType.title.lineHeight,
+            fontWeight: FONT_WEIGHTS.semibold,
+          }}
           numberOfLines={1}
         >
           {t(
@@ -304,7 +320,13 @@ export function LlmModelFormSheet({
               backgroundColor: tone.surface.muted,
             }}
           >
-            <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.secondary }}>
+            <Text
+              style={{
+                fontSize: rnType.caption.size,
+                lineHeight: rnType.caption.lineHeight,
+                color: tone.text.secondary,
+              }}
+            >
               {hint}
             </Text>
           </View>
@@ -375,8 +397,15 @@ export function LlmModelFormSheet({
               marginBottom: rnSpacing.xs,
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'], flexShrink: 1 }}>
-              <Settings2 size={14} color={tone.text.secondary} />
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: rnSpacing['xs-loose'],
+                flexShrink: 1,
+              }}
+            >
+              <Settings2 size={ICON_SIZES.sm} color={tone.text.secondary} />
               <Text
                 style={{
                   fontSize: rnType.body.size,
@@ -396,7 +425,7 @@ export function LlmModelFormSheet({
                 style={{ padding: rnSpacing.xs }}
                 hitSlop={6}
               >
-                <Copy size={14} color={tone.text.secondary} />
+                <Copy size={ICON_SIZES.sm} color={tone.text.secondary} />
               </Tappable>
               <Tappable
                 accessibilityRole="button"
@@ -409,8 +438,14 @@ export function LlmModelFormSheet({
                 }}
                 hitSlop={6}
               >
-                <Code2 size={14} color={tone.text.secondary} />
-                <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.secondary }}>
+                <Code2 size={ICON_SIZES.sm} color={tone.text.secondary} />
+                <Text
+                  style={{
+                    fontSize: rnType.caption.size,
+                    lineHeight: rnType.caption.lineHeight,
+                    color: tone.text.secondary,
+                  }}
+                >
                   {t(
                     showAdvanced
                       ? 'llmSettings.v2.modelParams.hideAdvanced'
@@ -418,7 +453,7 @@ export function LlmModelFormSheet({
                   )}
                 </Text>
                 <ChevronDown
-                  size={12}
+                  size={ICON_SIZES.xs}
                   color={tone.text.secondary}
                   style={{ transform: [{ rotate: showAdvanced ? '180deg' : '0deg' }] }}
                 />
@@ -436,8 +471,14 @@ export function LlmModelFormSheet({
             }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
-              <Sparkles size={12} color={tone.text.tertiary} />
-              <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.tertiary }}>
+              <Sparkles size={ICON_SIZES.xs} color={tone.text.tertiary} />
+              <Text
+                style={{
+                  fontSize: rnType.caption.size,
+                  lineHeight: rnType.caption.lineHeight,
+                  color: tone.text.tertiary,
+                }}
+              >
                 {t('llmSettings.v2.modelParams.presets')}
               </Text>
             </View>
@@ -454,7 +495,13 @@ export function LlmModelFormSheet({
                   borderColor: tone.stroke.default,
                 }}
               >
-                <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.secondary }}>
+                <Text
+                  style={{
+                    fontSize: rnType.caption.size,
+                    lineHeight: rnType.caption.lineHeight,
+                    color: tone.text.secondary,
+                  }}
+                >
                   {t(`llmSettings.v2.modelParams.${p.labelKey}`)}
                 </Text>
               </Tappable>
@@ -472,7 +519,12 @@ export function LlmModelFormSheet({
               />
               {row.help ? (
                 <Text
-                  style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.tertiary, marginTop: 2 }}
+                  style={{
+                    fontSize: rnType.caption.size,
+                    lineHeight: rnType.caption.lineHeight,
+                    color: tone.text.tertiary,
+                    marginTop: 2,
+                  }}
                 >
                   {row.help}
                 </Text>
@@ -519,13 +571,25 @@ export function LlmModelFormSheet({
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
             <Switch checked={form.enabled} onCheckedChange={(v) => patch({ enabled: v })} />
-            <Text style={{ fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tone.text.primary }}>
+            <Text
+              style={{
+                fontSize: rnType.bodySm.size,
+                lineHeight: rnType.bodySm.lineHeight,
+                color: tone.text.primary,
+              }}
+            >
               {t('llmSettings.v2.modelDialog.enabled')}
             </Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
             <Switch checked={form.isDefault} onCheckedChange={(v) => patch({ isDefault: v })} />
-            <Text style={{ fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tone.text.primary }}>
+            <Text
+              style={{
+                fontSize: rnType.bodySm.size,
+                lineHeight: rnType.bodySm.lineHeight,
+                color: tone.text.primary,
+              }}
+            >
               {t('llmSettings.v2.modelDialog.setDefault')}
             </Text>
           </View>

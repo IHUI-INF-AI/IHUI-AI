@@ -14,7 +14,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { eduParentChildBills } from '@ihui/api-client'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import {
   aggregateParentBills,
@@ -106,7 +106,7 @@ export function EduParentBillsView({ colorScheme, childRefs, onOpenChild }: Prop
   if (loading && groups.length === 0) {
     return (
       <View style={styles.center}>
-        <Loading size={20} color={tk.brand.cta} />
+        <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
       </View>
     )
   }

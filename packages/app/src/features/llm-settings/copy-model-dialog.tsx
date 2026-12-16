@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react'
 import { ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { Button, Switch, Tappable } from '@ihui/ui-native'
 import { Copy, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
 
@@ -115,7 +115,12 @@ export function LlmCopyModelDialog({
     borderBottomWidth: 1,
     borderBottomColor: tone.stroke.default,
   }
-  const labelStyle = { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.tertiary, marginBottom: 4 }
+  const labelStyle = {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tone.text.tertiary,
+    marginBottom: 4,
+  }
 
   const body = (
     <>
@@ -137,9 +142,15 @@ export function LlmCopyModelDialog({
           style={{ padding: rnSpacing.xs }}
           hitSlop={8}
         >
-          <X size={20} color={tone.text.primary} />
+          <X size={ICON_SIZES.xl} color={tone.text.primary} />
         </Tappable>
-        <Text style={{ fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.semibold }}>
+        <Text
+          style={{
+            fontSize: rnType.title.size,
+            lineHeight: rnType.title.lineHeight,
+            fontWeight: FONT_WEIGHTS.semibold,
+          }}
+        >
           {t('llmSettings.v2.copyDialog.title')}
         </Text>
         <View style={{ width: 28 }} />
@@ -156,10 +167,23 @@ export function LlmCopyModelDialog({
             marginBottom: rnSpacing.sm,
           }}
         >
-          <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.tertiary }}>
+          <Text
+            style={{
+              fontSize: rnType.caption.size,
+              lineHeight: rnType.caption.lineHeight,
+              color: tone.text.tertiary,
+            }}
+          >
             {t('llmSettings.v2.copyDialog.sourceLabel')}
           </Text>
-          <Text style={{ fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tone.text.primary, marginTop: 2 }}>
+          <Text
+            style={{
+              fontSize: rnType.body.size,
+              lineHeight: rnType.body.lineHeight,
+              color: tone.text.primary,
+              marginTop: 2,
+            }}
+          >
             {sourceModel?.modelId ?? '-'}
             {sourceProviderName ? ` · ${sourceProviderName}` : ''}
           </Text>
@@ -195,8 +219,17 @@ export function LlmCopyModelDialog({
                 marginBottom: rnSpacing.xs,
               }}
             >
-              <Copy size={14} color={targetId === p.id ? tone.text.primary : tone.text.tertiary} />
-              <Text style={{ fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tone.text.primary }}>
+              <Copy
+                size={ICON_SIZES.sm}
+                color={targetId === p.id ? tone.text.primary : tone.text.tertiary}
+              />
+              <Text
+                style={{
+                  fontSize: rnType.bodySm.size,
+                  lineHeight: rnType.bodySm.lineHeight,
+                  color: tone.text.primary,
+                }}
+              >
                 {p.name}
               </Text>
             </Tappable>
@@ -208,7 +241,13 @@ export function LlmCopyModelDialog({
         </Text>
         {FIELD_KEYS.map((f) => (
           <View key={f.key} style={rowStyle}>
-            <Text style={{ fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tone.text.primary }}>
+            <Text
+              style={{
+                fontSize: rnType.bodySm.size,
+                lineHeight: rnType.bodySm.lineHeight,
+                color: tone.text.primary,
+              }}
+            >
               {t(`llmSettings.v2.copyDialog.${f.labelKey}`)}
             </Text>
             <Switch

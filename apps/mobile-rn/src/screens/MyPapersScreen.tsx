@@ -9,7 +9,15 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FileText, Plus } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -209,7 +217,7 @@ export default function MyPapersScreen() {
           renderItem={({ item }) => (
             <View style={styles.card}>
               <View style={styles.cardHead}>
-                <FileText size={16} color={tokens.text.secondary} />
+                <FileText size={ICON_SIZES.md} color={tokens.text.secondary} />
                 <Text style={styles.cardTitle} numberOfLines={2}>
                   {item.paperTitle}
                 </Text>
@@ -258,7 +266,9 @@ function makeStyles() {
       flexShrink: 1,
     },
     formBody: {
-      paddingTop: rnSpacingFor.pagePadTop, paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rnSpacingFor.pageBottom,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing['xs-loose'],
     },
     label: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },

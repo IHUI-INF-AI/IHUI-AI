@@ -32,6 +32,7 @@ import { useMasterScreenUi } from './use-master-screen-ui'
 import type { SharedMasterScreenProps } from './master-screen-types'
 
 import { KeyboardAware, Tappable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 export type {
   MasterAgentSummary,
   MasterChatMessage,
@@ -94,7 +95,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
             accessibilityRole="button"
             accessibilityLabel={newSessionLabel}
           >
-            <Plus size={18} color={tk.text.primary} />
+            <Plus size={ICON_SIZES.lg} color={tk.text.primary} />
             <Text style={styles.headerActionText}>{newSessionLabel}</Text>
           </Tappable>
           <Tappable
@@ -103,14 +104,12 @@ export function MasterScreen(props: SharedMasterScreenProps) {
             accessibilityRole="button"
             accessibilityLabel="更多"
           >
-            <MoreHorizontal size={20} color={tk.text.secondary} />
+            <MoreHorizontal size={ICON_SIZES.xl} color={tk.text.secondary} />
           </Tappable>
         </PageShell.Header>
       }
     >
-      <KeyboardAware
-        style={styles.container}
-      >
+      <KeyboardAware style={styles.container}>
         {messages.length === 0 ? (
           <View style={styles.emptyHost}>
             <MasterEmptyState
@@ -176,13 +175,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           voiceHandsFreeLabel={voiceHandsFreeLabel}
         />
 
-        <MasterScreenOverlays
-          ui={ui}
-          screen={props}
-          styles={styles as never}
-          tk={tk}
-          mode={mode}
-        />
+        <MasterScreenOverlays ui={ui} screen={props} styles={styles as never} tk={tk} mode={mode} />
       </KeyboardAware>
     </PageShell>
   )

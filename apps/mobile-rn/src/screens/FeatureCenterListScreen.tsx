@@ -11,7 +11,14 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { openExternal, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
@@ -83,14 +90,18 @@ export function FeatureCenterListScreen() {
       colorScheme={resolvedTheme}
       header={
         <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label={heading} />
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label={heading}
+          />
           <Text style={[styles.title, { color: tk.text.primary }]}>{heading}</Text>
         </PageShell.Header>
       }
     >
       {loading ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.text.primary} />
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载列表…</Text>
         </View>
       ) : error ? (
@@ -100,20 +111,38 @@ export function FeatureCenterListScreen() {
           data={items}
           keyExtractor={(item, index) => item.id ?? item.name ?? `${index}`}
           contentContainerStyle={styles.list}
-          ListEmptyComponent={<Text style={[styles.hint, { color: tk.text.secondary }]}>这个分区暂时没有内容</Text>}
+          ListEmptyComponent={
+            <Text style={[styles.hint, { color: tk.text.secondary }]}>这个分区暂时没有内容</Text>
+          }
           renderItem={({ item }) => {
             const name = item.name ?? item.title ?? '未命名'
             const detail = item.description ?? item.summary ?? ''
-            const badge = item.language && item.version ? `${item.language} v${item.version}` : item.version ?? item.category
+            const badge =
+              item.language && item.version
+                ? `${item.language} v${item.version}`
+                : (item.version ?? item.category)
             return (
-              <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+              <View
+                style={[
+                  styles.card,
+                  {
+                    borderWidth: 1,
+                    backgroundColor: tk.surface.card,
+                    borderColor: tk.stroke.subtle,
+                  },
+                ]}
+              >
                 <View style={styles.titleRow}>
                   <Text style={[styles.cardTitle, { color: tk.text.primary }]} numberOfLines={1}>
                     {name}
                   </Text>
-                  {badge ? <Text style={[styles.badge, { color: tk.text.secondary }]}>{badge}</Text> : null}
+                  {badge ? (
+                    <Text style={[styles.badge, { color: tk.text.secondary }]}>{badge}</Text>
+                  ) : null}
                 </View>
-                {detail ? <Text style={[styles.desc, { color: tk.text.secondary }]}>{detail}</Text> : null}
+                {detail ? (
+                  <Text style={[styles.desc, { color: tk.text.secondary }]}>{detail}</Text>
+                ) : null}
                 {item.endpoints?.length ? (
                   <View style={styles.tagRow}>
                     {item.endpoints.slice(0, 4).map((endpoint) => (
@@ -149,22 +178,49 @@ export function FeatureCenterListScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
-  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
-  cardTitle: { fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold, flexShrink: 1 },
+  card: {
+    borderRadius: rnRadiusFor.card,
+    padding: rnSpacing['md-loose'],
+    gap: rnSpacing['xs-loose'],
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rnSpacing.sm,
+  },
+  cardTitle: {
+    fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    flexShrink: 1,
+  },
   badge: { fontSize: rnType.caption.size },
   desc: { fontSize: rnType.bodySm.size, lineHeight: 18 },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   tag: { fontSize: rnType.caption.size },
   linkRow: { flexDirection: 'row', gap: rnSpacing.lg },
-  link: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
-  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: rnType.body.lineHeight, paddingHorizontal: rnSpacing['2xl'] },
+  link: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  hint: {
+    fontSize: rnType.body.size,
+    textAlign: 'center',
+    lineHeight: rnType.body.lineHeight,
+    paddingHorizontal: rnSpacing['2xl'],
+  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

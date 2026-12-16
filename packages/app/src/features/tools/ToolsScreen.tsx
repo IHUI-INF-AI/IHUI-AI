@@ -13,6 +13,7 @@ import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 /** 工具分类(与 web /api/tools 的 category 字段同枚举)。 */
 export type ToolCategory = 'ai' | 'dev' | 'efficiency'
 
@@ -102,7 +103,7 @@ export function ToolsScreen({
         header={hideHeader ? null : header}
       >
         <View style={[styles.card, styles.errorBox]}>
-          <AlertTriangle size={28} color={tk.danger.DEFAULT} strokeWidth={2} />
+          <AlertTriangle size={ICON_SIZES['3xl']} color={tk.danger.DEFAULT} strokeWidth={2} />
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
             <Button
@@ -161,7 +162,7 @@ export function ToolsScreen({
           return (
             <View key={key} style={styles.section}>
               <View style={styles.sectionHead}>
-                <Icon size={20} color={tk.brandAccent.deep} strokeWidth={2} />
+                <Icon size={ICON_SIZES.xl} color={tk.brandAccent.deep} strokeWidth={2} />
                 <Text style={styles.sectionTitle}>{t(labelKey)}</Text>
               </View>
               {items.length === 0 ? (
@@ -181,7 +182,11 @@ export function ToolsScreen({
                           onPress={() => onOpenTool(tool)}
                         >
                           <View style={styles.iconChip}>
-                            <Icon size={18} color={tk.brandAccent.deep} strokeWidth={2} />
+                            <Icon
+                              size={ICON_SIZES.lg}
+                              color={tk.brandAccent.deep}
+                              strokeWidth={2}
+                            />
                           </View>
                           <View style={styles.cardMain}>
                             <Text style={styles.cardTitle}>{tool.name}</Text>
@@ -189,7 +194,11 @@ export function ToolsScreen({
                               {tool.description}
                             </Text>
                           </View>
-                          <ArrowRight size={16} color={tk.text.secondary} strokeWidth={2} />
+                          <ArrowRight
+                            size={ICON_SIZES.md}
+                            color={tk.text.secondary}
+                            strokeWidth={2}
+                          />
                         </Tappable>
                       ))}
                       {row.length < numColumns

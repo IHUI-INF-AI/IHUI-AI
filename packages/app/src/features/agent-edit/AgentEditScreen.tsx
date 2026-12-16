@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentEditScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
 import { TextField } from '../../components/TextField'
@@ -50,7 +50,7 @@ export function AgentEditScreen({
   if (loading) {
     return (
       <View style={styles.center}>
-        <Loading size={20} color={tk.brand.DEFAULT} />
+        <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
         <Text style={styles.muted}>{t('common.loading')}</Text>
       </View>
     )
@@ -216,15 +216,29 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.lg,
       backgroundColor: tk.surface.bg,
     },
-    muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    muted: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.error.onBg },
-    label: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    error: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.error.onBg,
+    },
+    label: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     input: {
       marginTop: rnSpacing.sm,
       borderWidth: 1,
@@ -252,7 +266,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       backgroundColor: tk.surface.card,
     },
-    toggleLabel: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
+    toggleLabel: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.primary,
+    },
     toggleValue: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

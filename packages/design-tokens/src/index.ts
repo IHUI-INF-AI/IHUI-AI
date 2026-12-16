@@ -256,6 +256,7 @@ export {
   TYPE_STEPS,
   TYPE_ROLES,
   GLYPH_BOX_SIZES,
+  ICON_SIZES,
   FONT_WEIGHTS,
   FONT_STYLES,
   RN_FONT_FAMILIES,
@@ -266,6 +267,7 @@ export {
   type TypeStep,
   type TypeStepName,
   type TypeRole,
+  type IconSizeName,
   type FontWeightName,
 } from './typography.js'
 // 阴影 / 层级档位唯一真相源(全端共用):RN 取 ELEVATION_STEPS(ShadowStyle 四元组),

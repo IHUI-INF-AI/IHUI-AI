@@ -4,12 +4,28 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, buttonAppearance, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  buttonAppearance,
+  buttonForeground,
+  Loading,
+  Button,
+  Tappable,
+} from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -163,7 +179,7 @@ export default function InvoicesScreen() {
         <View style={styles.headerRow}>
           <Text style={styles.subtitle}>{t('invoices.subtitle')}</Text>
           <Button variant="default" style={styles.applyBtn} onPress={() => setFormOpen((v) => !v)}>
-            <Plus size={14} color={tokens.brand.ctaForeground} />
+            <Plus size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
             <Text style={styles.applyBtnText}>
               {formOpen ? t('common.cancel') : t('invoices.apply')}
             </Text>
@@ -219,7 +235,8 @@ export default function InvoicesScreen() {
               style={styles.input}
               editable={!submitting}
             />
-            <Button variant="default"
+            <Button
+              variant="default"
               style={[styles.submitBtn, submitting && styles.btnDisabled]}
               onPress={() => void onSubmit()}
               disabled={submitting}
@@ -232,7 +249,7 @@ export default function InvoicesScreen() {
         ) : null}
 
         {loading ? (
-          <Loading size={20} style={styles.stateBox} color={tokens.text.secondary} />
+          <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('invoices.loadFailed')}</Text>
@@ -242,7 +259,7 @@ export default function InvoicesScreen() {
           </View>
         ) : rows.length === 0 ? (
           <View style={styles.stateBox}>
-            <FileText size={28} color={tokens.text.secondary} />
+            <FileText size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
             <Text style={styles.muted}>{t('invoices.empty')}</Text>
           </View>
         ) : (
@@ -277,7 +294,7 @@ export default function InvoicesScreen() {
                   onPress={() => goPage(page - 1)}
                   disabled={page <= 1}
                 >
-                  <ChevronLeft size={14} color={tokens.text.primary} />
+                  <ChevronLeft size={ICON_SIZES.sm} color={tokens.text.primary} />
                   <Text style={styles.pageBtnText}>{t('invoices.prev')}</Text>
                 </Tappable>
                 <Text style={styles.pageInfo}>{t('invoices.pageInfo', { page, totalPages })}</Text>
@@ -287,7 +304,7 @@ export default function InvoicesScreen() {
                   disabled={page >= totalPages}
                 >
                   <Text style={styles.pageBtnText}>{t('invoices.next')}</Text>
-                  <ChevronRight size={14} color={tokens.text.primary} />
+                  <ChevronRight size={ICON_SIZES.sm} color={tokens.text.primary} />
                 </Tappable>
               </View>
             ) : null}
@@ -414,7 +431,7 @@ function makeStyles() {
       paddingHorizontal: rnSpacing['sm-loose'],
     },
     pageBtnDisabled: { opacity: 0.4 },
-    pageBtnText: { fontSize: rnType.label.size, color: buttonForeground(tokens, 'secondary')},
+    pageBtnText: { fontSize: rnType.label.size, color: buttonForeground(tokens, 'secondary') },
     pageInfo: { fontSize: rnType.label.size, color: tokens.text.secondary },
   })
 }

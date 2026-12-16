@@ -27,17 +27,17 @@ import { CategoryMenu } from '@ihui/rn-app'
 import Empty from './common/Empty'
 import { useI18n, t as tStatic } from '../i18n'
 import { FileText, Image as ImageIcon, Library, Music, Video, X } from 'lucide-react-native'
-import {
-  FlatList,
- 
-  StyleSheet,
-  Text,
-  View,
-  type ListRenderItem,
-} from 'react-native'
+import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native'
 import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnGeometry,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { AppImage, Button, Tappable } from '@ihui/ui-native'
 
 /** 素材类型(文本/图片/视频/音频;doc 保留向后兼容,供 AigcList/Assistant 屏使用) */
@@ -299,8 +299,6 @@ export default function MaterialList({
         selectedId={activeCategory}
         onSelect={onCategoryChange}
         colorScheme={resolvedTheme}
-
-
       />
 
       {/* 单列列表(对齐原版 scroll-view 单列) */}
@@ -316,7 +314,9 @@ export default function MaterialList({
               bareSize="body"
               bareTone="medium"
               barePadding="3xl"
-              icon={<Library size={32} color={tokens.text.secondary} strokeWidth={1.5} />}
+              icon={
+                <Library size={ICON_SIZES['4xl']} color={tokens.text.secondary} strokeWidth={1.5} />
+              }
               text={emptyText}
             />
           ) : null

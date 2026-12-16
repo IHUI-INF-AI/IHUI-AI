@@ -12,7 +12,14 @@
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ChevronRight, Search } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { cardSurfaceRaised, Input, Tappable } from '@ihui/ui-native'
 import {
   FUNCTION_CATALOG,
@@ -129,7 +136,7 @@ export function FunctionCatalogScreen({
       colorScheme={colorScheme}
     >
       <View style={styles.searchBox}>
-        <Search size={16} color={tk.text.tertiary} />
+        <Search size={ICON_SIZES.md} color={tk.text.tertiary} />
         <Input
           plain
           value={keyword}
@@ -165,7 +172,7 @@ export function FunctionCatalogScreen({
                     <Text style={styles.rowLabel} numberOfLines={1}>
                       {t(item.labelKey)}
                     </Text>
-                    <ChevronRight size={16} color={tk.text.tertiary} />
+                    <ChevronRight size={ICON_SIZES.md} color={tk.text.tertiary} />
                   </Tappable>
                 ))}
               </View>

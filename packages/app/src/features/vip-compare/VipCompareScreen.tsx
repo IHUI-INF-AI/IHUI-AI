@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // origin 合并曾把同一组 import 重复拼接,此处收敛回单组(2026-11-29)。
-import { rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { vipBenefitLabel } from '@ihui/shared/constants'
 
 import { useMemo } from 'react'
@@ -47,7 +47,7 @@ export function VipCompareScreen({
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
-          <ChevronLeft size={16} color={tk.text.medium} />
+          <ChevronLeft size={ICON_SIZES.md} color={tk.text.medium} />
         </Tappable>
       </View>
     )
@@ -62,7 +62,7 @@ export function VipCompareScreen({
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
-          <ChevronLeft size={16} color={tk.text.medium} />
+          <ChevronLeft size={ICON_SIZES.md} color={tk.text.medium} />
         </Tappable>
       </View>
     )
@@ -99,7 +99,12 @@ export function VipCompareScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     tableWrap: { margin: rnSpacing.lg },
     center: {
       flex: 1,
@@ -108,8 +113,18 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       backgroundColor: tk.surface.bg,
     },
-    muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, marginTop: rnSpacing.sm },
-    error: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, textAlign: 'center' },
+    muted: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+      marginTop: rnSpacing.sm,
+    },
+    error: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      textAlign: 'center',
+    },
     backBtn: { marginTop: rnSpacing.md },
   })
 }

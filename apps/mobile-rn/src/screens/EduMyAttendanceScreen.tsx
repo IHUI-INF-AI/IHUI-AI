@@ -25,7 +25,7 @@ import {
 } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
 import { createAttendanceActionStyles } from './edu-attendance-action-styles'
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import { SelfCheckOutAction } from '../components/SelfCheckOutAction'
 import { useAuth } from '../context/AuthContext'
@@ -191,7 +191,7 @@ function EduMyAttendanceScreen() {
         accessibilityRole="button"
         style={action.secondaryBtn}
       >
-        <ScanLine size={16} color={tk.text.primary} />
+        <ScanLine size={ICON_SIZES.md} color={tk.text.primary} />
         <Text style={action.secondaryBtnText}>{t('eduMyAttendance.scanCheckIn')}</Text>
       </Tappable>
       <ConsoleTableScreen

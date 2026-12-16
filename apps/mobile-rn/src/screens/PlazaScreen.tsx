@@ -64,7 +64,14 @@ import { rpx } from '../utils/rpx'
 import { Search, User, LayoutGrid, X } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnType, rnCssLight } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnRadiusFor,
+  rnType,
+  rnCssLight,
+} from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
 
@@ -467,9 +474,9 @@ export function PlazaScreen() {
               accessibilityLabel={t('common.search')}
             >
               {showSearch ? (
-                <X size={20} color={tokens.text.medium} />
+                <X size={ICON_SIZES.xl} color={tokens.text.medium} />
               ) : (
-                <Search size={20} color={tokens.text.medium} />
+                <Search size={ICON_SIZES.xl} color={tokens.text.medium} />
               )}
             </Tappable>
           }
@@ -618,7 +625,11 @@ const styles = StyleSheet.create({
     color: buttonForeground(tokens, 'outline'),
     marginBottom: rpx(8),
   } as TextStyle,
-  identitySubtext: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tokens.text.medium },
+  identitySubtext: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    color: tokens.text.medium,
+  },
   identityButtons: { flexDirection: 'row', gap: rpx(24), width: '100%' },
   identityBtn: {
     ...buttonAppearance(tokens, 'outline', 'touch'),
@@ -647,7 +658,11 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     marginBottom: rpx(4),
   },
-  identityFooterText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.medium },
+  identityFooterText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.medium,
+  },
   noticeList: { width: '100%', marginTop: rpx(24), gap: rpx(24) },
   noticeItem: {
     fontSize: rnType.bodySm.size,

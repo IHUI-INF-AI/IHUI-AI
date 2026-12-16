@@ -5,7 +5,14 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Activity, Link2, Receipt, Settings, Shield, User } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -73,7 +80,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    desc: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    desc: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
   })
 }
 
@@ -117,7 +128,7 @@ export function SettingsHubScreen({
                 style={styles.card}
               >
                 <View style={styles.iconBox}>
-                  <Icon size={16} color={tk.text.primary} />
+                  <Icon size={ICON_SIZES.md} color={tk.text.primary} />
                 </View>
                 <View style={styles.body}>
                   <Text style={styles.entryTitle}>{e.title}</Text>

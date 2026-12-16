@@ -8,7 +8,14 @@ import { Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentDetailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
@@ -78,7 +85,7 @@ export function AgentDetailScreen({
           <Text style={styles.value}>{item.uses}</Text>
           <Text style={styles.label}>{t('agentDetail.rating')}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Star size={14} color={tk.warning.amberText} fill={tk.warning.amberText} />
+            <Star size={ICON_SIZES.sm} color={tk.warning.amberText} fill={tk.warning.amberText} />
             <Text style={styles.value}>
               {(typeof item.rating === 'number' && Number.isFinite(item.rating)
                 ? item.rating
@@ -209,9 +216,23 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
-    editBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: buttonForeground(tk, 'secondary') },
-    name: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    category: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.DEFAULT },
+    editBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: buttonForeground(tk, 'secondary'),
+    },
+    name: {
+      fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    category: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.DEFAULT,
+    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
@@ -250,9 +271,23 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
     },
-    chipText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary },
-    label: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
-    value: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
+    chipText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.primary,
+    },
+    label: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    value: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.primary,
+    },
     price: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,

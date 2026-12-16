@@ -14,20 +14,14 @@
  * - 样式:getRnTokens 语义 token(零 hex,过 check:rn-parity);图标 lucide-react-native(无 emoji)
  */
 import { useCallback, useMemo, useState } from 'react'
-import {
-  FlatList,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { cardSurface, AppImage, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Hash } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
+  ICON_SIZES,
   getRnTokens,
   type RnThemeTokens,
   rnType,
@@ -176,7 +170,7 @@ export function TopicListScreen() {
               </Text>
             </View>
           </View>
-          <ChevronRight size={18} color={tk.text.secondary} />
+          <ChevronRight size={ICON_SIZES.lg} color={tk.text.secondary} />
         </View>
       )}
     </Tappable>
@@ -227,7 +221,7 @@ export function TopicListScreen() {
             // 改接共享 ScreenStates.EmptyState(它此前没从 @ihui/rn-app 出口导出,端内 import
             // 不进来,所以几乎没人用)。外层原 styles.center 随之去掉:该组件自带居中与最小高度。
             <EmptyState
-              icon={<Hash size={18} color={tk.text.secondary} />}
+              icon={<Hash size={ICON_SIZES.lg} color={tk.text.secondary} />}
               title={t('topic.list.empty')}
               colorScheme={resolvedTheme}
             />

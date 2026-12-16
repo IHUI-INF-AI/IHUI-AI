@@ -9,7 +9,15 @@ import type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType } fro
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -157,7 +165,7 @@ export function AigcPublishScreen({
             >
               {uploading ? (
                 <View style={styles.pickerBtnInner}>
-                  <Loading size={20} color={tk.surface.light} />
+                  <Loading size={ICON_SIZES.xl} color={tk.surface.light} />
                   <Text style={styles.pickerBtnTextUploading}>
                     {typeof uploadProgress === 'number'
                       ? t('aigcPublish.uploading', {
@@ -189,7 +197,7 @@ export function AigcPublishScreen({
                     accessibilityLabel={t('common.remove')}
                     onPress={() => onRemoveFile(f.id)}
                   >
-                    <CloseIcon size={14} color={tk.surface.light} />
+                    <CloseIcon size={ICON_SIZES.sm} color={tk.surface.light} />
                   </Tappable>
                 </View>
               ))}
@@ -256,7 +264,7 @@ export function AigcPublishScreen({
           disabled={saving}
         >
           {saving ? (
-            <Loading size={20} color={tk.surface.light} />
+            <Loading size={ICON_SIZES.xl} color={tk.surface.light} />
           ) : (
             <Text style={styles.submitText}>{t('aigcPublish.submitBtn')}</Text>
           )}
@@ -295,7 +303,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       marginBottom: rnSpacing['xs-loose'],
     },
-    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.error.onBg, marginTop: rnSpacing.sm },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.error.onBg,
+      marginTop: rnSpacing.sm,
+    },
     typeRow: { flexDirection: 'row', gap: rnSpacing.sm },
     typeChip: {
       flex: 1,
@@ -312,7 +325,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     typeChipTextActive: { color: tk.surface.light },
-    typeChipDesc: { marginTop: rnSpacing.sm, fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.medium },
+    typeChipDesc: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.medium,
+    },
     typeChipDescActive: { color: tk.surface.light },
     input: {
       paddingHorizontal: rnSpacing.md,

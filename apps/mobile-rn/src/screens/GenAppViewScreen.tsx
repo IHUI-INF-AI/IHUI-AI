@@ -16,8 +16,15 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BackChevron , PageShell } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { BackChevron, PageShell } from '@ihui/rn-app'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -25,7 +32,11 @@ import { GenAppBlocks, type GenAppBlockView } from './GenAppBlocks'
 import Empty from '../components/common/Empty'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-type Route = { key: string; name: string; params?: { appId?: string; code?: string; title?: string; pagePath?: string } }
+type Route = {
+  key: string
+  name: string
+  params?: { appId?: string; code?: string; title?: string; pagePath?: string }
+}
 
 interface AppPage {
   id?: string
@@ -86,7 +97,9 @@ export function GenAppViewScreen() {
     setError('')
     try {
       if (params.code) {
-        const res = await fetchApi<PublicPayload>(`/api/public/gen-apps/${encodeURIComponent(params.code)}`)
+        const res = await fetchApi<PublicPayload>(
+          `/api/public/gen-apps/${encodeURIComponent(params.code)}`,
+        )
         if (!res.success || !res.data?.app) throw new Error(res.error ?? '应用加载失败')
         setPayload(res.data.app)
         setRole(res.data.viewer?.role ?? 'visitor')
@@ -140,16 +153,19 @@ export function GenAppViewScreen() {
           ) : null}
           {role ? (
             <Text style={[styles.role, { color: tk.text.secondary }]}>
-              {role === 'owner' ? '你是应用所有者' : role === 'data_manager' ? '你是数据管理员' : '访客视图'}
+              {role === 'owner'
+                ? '你是应用所有者'
+                : role === 'data_manager'
+                  ? '你是数据管理员'
+                  : '访客视图'}
             </Text>
           ) : null}
         </PageShell.Header>
       }
     >
-
       {loading ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.text.primary} />
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在打开应用…</Text>
         </View>
       ) : error ? (
@@ -168,7 +184,11 @@ export function GenAppViewScreen() {
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
           {pages.length > 1 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pageNav}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.pageNav}
+            >
               {pages.map((page, index) => {
                 const target = normalizePath(page.path)
                 const active = normalizePath(currentPage?.path) === target
@@ -213,7 +233,11 @@ export function GenAppViewScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   subtitle: { ...rnType.bodySm },
   role: { fontSize: rnType.label.size },
   body: {
@@ -222,11 +246,23 @@ const styles = StyleSheet.create({
     gap: rnSpacing['sm-loose'],
   },
   pageNav: { gap: rnSpacing.sm, paddingBottom: rnSpacing['2xs'] },
-  pageChip: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
-  pageTitle: { fontSize: rnType.subtitle.size, lineHeight: rnType.subtitle.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  pageChip: {
+    borderRadius: rnRadiusFor.card,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.sm,
+  },
+  pageTitle: {
+    fontSize: rnType.subtitle.size,
+    lineHeight: rnType.subtitle.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   footer: { ...rnType.label, marginTop: rnSpacing['xs-loose'] },
   hint: { ...rnType.body, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'] },
-  retry: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  retry: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

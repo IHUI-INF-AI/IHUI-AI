@@ -32,6 +32,7 @@ import {
   Tappable,
   useDialogMaxHeightStyle,
 } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 export interface MasterAgentEditorSheetProps {
   visible: boolean
   definitionId: string
@@ -129,13 +130,13 @@ export function MasterAgentEditorSheet({
             accessibilityRole="button"
             accessibilityLabel="关闭编辑"
           >
-            <X size={16} color={tk.text.secondary} />
+            <X size={ICON_SIZES.md} color={tk.text.secondary} />
           </Tappable>
         </View>
 
         {loading ? (
           <View style={styles.editorLoading}>
-            <Loading size={20} color={tk.text.secondary} />
+            <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
             <Text style={styles.sheetHint}>正在读这条定义…</Text>
           </View>
         ) : (
@@ -163,7 +164,7 @@ export function MasterAgentEditorSheet({
             disabled={loading || saving}
             accessibilityLabel="保存"
           >
-            {saving ? <Loading size={20} color={tk.brand.ctaForeground} /> : '保存'}
+            {saving ? <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} /> : '保存'}
           </Button>
         </View>
       </View>

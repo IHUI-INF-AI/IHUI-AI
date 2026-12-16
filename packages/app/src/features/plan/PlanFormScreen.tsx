@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, rnType } from '@ihui/design-tokens'
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
@@ -233,7 +233,7 @@ export function PlanFormScreen({
                   disabled={i === 0}
                   onPress={() => moveStep(i, -1)}
                 >
-                  <ChevronUp size={16} color={tk.text.secondary} strokeWidth={2} />
+                  <ChevronUp size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                 </Tappable>
                 <Tappable
                   style={[styles.iconBtn, i === steps.length - 1 && styles.iconBtnDisabled]}
@@ -242,7 +242,7 @@ export function PlanFormScreen({
                   disabled={i === steps.length - 1}
                   onPress={() => moveStep(i, 1)}
                 >
-                  <ChevronDown size={16} color={tk.text.secondary} strokeWidth={2} />
+                  <ChevronDown size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                 </Tappable>
                 <Tappable
                   style={styles.iconBtn}
@@ -250,7 +250,7 @@ export function PlanFormScreen({
                   accessibilityLabel={t('planPage.removeStep')}
                   onPress={() => removeStep(i)}
                 >
-                  <Trash2 size={16} color={tk.error.onBg} strokeWidth={2} />
+                  <Trash2 size={ICON_SIZES.md} color={tk.error.onBg} strokeWidth={2} />
                 </Tappable>
               </View>
               <TextField
@@ -324,7 +324,7 @@ export function PlanFormScreen({
               style={styles.primaryBtn}
               onPress={handleSubmit}
             >
-              <Plus size={14} color={tk.brand.ctaForeground} strokeWidth={2.4} />
+              <Plus size={ICON_SIZES.sm} color={tk.brand.ctaForeground} strokeWidth={2.4} />
               <Text style={styles.primaryBtnText}>{submitLabel}</Text>
             </Button>
           </View>

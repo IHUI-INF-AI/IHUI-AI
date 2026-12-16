@@ -23,6 +23,7 @@ import { PageShell } from '../../components/PageShell'
 import { Button, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
+import { ICON_SIZES } from '@ihui/design-tokens'
 export interface MyResourceItem {
   id: string
   title: string
@@ -165,11 +166,11 @@ export function MyResourcesScreen({
                     ) : null}
                     <View style={styles.rowMeta}>
                       <View style={styles.metaItem}>
-                        <Eye size={12} color={tk.text.secondary} strokeWidth={2} />
+                        <Eye size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                         <Text style={styles.metaText}>{resource.viewCount}</Text>
                       </View>
                       <View style={styles.metaItem}>
-                        <Download size={12} color={tk.text.secondary} strokeWidth={2} />
+                        <Download size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                         <Text style={styles.metaText}>{resource.downloadCount}</Text>
                       </View>
                       {resource.fileType ? (
@@ -190,7 +191,11 @@ export function MyResourcesScreen({
                     accessibilityLabel={t('studentPage.delete')}
                     onPress={() => onDelete?.(resource)}
                   >
-                    <Trash2 size={16} color={STUDENT_PALETTE.rejected.fg} strokeWidth={2} />
+                    <Trash2
+                      size={ICON_SIZES.md}
+                      color={STUDENT_PALETTE.rejected.fg}
+                      strokeWidth={2}
+                    />
                   </Tappable>
                 </View>
               )

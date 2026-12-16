@@ -9,7 +9,15 @@ import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../them
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import type { StageOption, StudyCategory, StudyPublishScreenProps } from '@ihui/types'
 import { X as CloseIcon } from 'lucide-react-native'
@@ -122,7 +130,7 @@ function CoverPicker({
           >
             {({ pressed }) => (
               <View style={[coverStyles.clearBtn, pressed ? coverStyles.pressed : null]}>
-                <CloseIcon size={18} color={baseTokens.surface.light} />
+                <CloseIcon size={ICON_SIZES.lg} color={baseTokens.surface.light} />
               </View>
             )}
           </Pressable>
@@ -180,7 +188,7 @@ function VideoPicker({
           >
             {({ pressed }) => (
               <View style={[coverStyles.clearBtn, pressed ? coverStyles.pressed : null]}>
-                <CloseIcon size={18} color={baseTokens.surface.light} />
+                <CloseIcon size={ICON_SIZES.lg} color={baseTokens.surface.light} />
               </View>
             )}
           </Pressable>
@@ -233,7 +241,7 @@ function CategoryPicker({
     <View style={fieldStyles.wrap}>
       <Text style={fieldStyles.label}>{title}</Text>
       {loading ? (
-        <Loading size={20} color={tk.brand.DEFAULT} style={chipStyles.loading} />
+        <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} style={chipStyles.loading} />
       ) : options.length === 0 ? (
         <Tappable onPress={onAskAi || undefined} accessibilityRole={onAskAi ? 'button' : undefined}>
           <Text style={chipStyles.empty}>
@@ -593,7 +601,12 @@ const formStyles = StyleSheet.create({
 function createFieldStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     wrap: { gap: rnSpacing['xs-loose'] },
-    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    label: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
     input: {
       borderWidth: 1,
       borderColor: tk.stroke.default,
@@ -650,7 +663,11 @@ function createCoverStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     // 蒙层恒为深色半透明,其上的关闭符两主题都用白色(base=不随主题翻转的浅色档,同 SearchInput 先例)
-    icon: { fontSize: rnType.displayXl.size, lineHeight: rnType.displayXl.lineHeight, color: tk.text.medium },
+    icon: {
+      fontSize: rnType.displayXl.size,
+      lineHeight: rnType.displayXl.lineHeight,
+      color: tk.text.medium,
+    },
     hint: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     pressed: { opacity: 0.6 },
   })
@@ -659,7 +676,12 @@ function createCoverStyles(tk: AppThemeTokens) {
 function createChipStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     loading: { paddingVertical: rnSpacing.sm },
-    empty: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium, paddingVertical: rnSpacing.xs },
+    empty: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+      paddingVertical: rnSpacing.xs,
+    },
   })
 }
 

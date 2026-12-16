@@ -156,6 +156,7 @@ import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarDockSpacer } from '../components/TabBar.styles'
 
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnRadiusFor,
@@ -1781,36 +1782,36 @@ export function HomeScreen() {
           key: 'my-creation',
           label: t('common.myCreation'),
           subtitle: t('common.myCreationSubtitle'),
-          icon: <Library size={24} color={tokens.text.secondary} />,
+          icon: <Library size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
           onPress: handleOpenMaterialList,
         }}
         items={[
           {
             key: 'camera',
             label: t('home.addCamera'),
-            icon: <Camera size={24} color={tokens.text.secondary} />,
+            icon: <Camera size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
             onPress: handlePlusCamera,
           },
           {
             key: 'album',
             label: t('home.addAlbum'),
             icon: plusUploading ? (
-              <Loading size={20} color={tokens.text.secondary} />
+              <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
             ) : (
-              <ImageIcon size={24} color={tokens.text.secondary} />
+              <ImageIcon size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
             ),
             onPress: () => void handlePlusAlbum(),
           },
           {
             key: 'file',
             label: t('home.addLocalFile'),
-            icon: <Folder size={24} color={tokens.text.secondary} />,
+            icon: <Folder size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
             onPress: () => void handlePlusFile(),
           },
           {
             key: 'wxfile',
             label: t('home.addWxFile'),
-            icon: <MessageCircle size={24} color={tokens.text.secondary} />,
+            icon: <MessageCircle size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
             onPress: () => void handlePlusFile(),
           },
         ]}
@@ -1877,7 +1878,7 @@ export function HomeScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t('chat.modelConfig')}
                 >
-                  <SlidersHorizontal size={18} color={tokens.text.secondary} />
+                  <SlidersHorizontal size={ICON_SIZES.lg} color={tokens.text.secondary} />
                 </Tappable>
                 {/* 搜索开关(图标钮,2026-10-15 用户定:最右上一个图标,不带文字) */}
                 <Tappable
@@ -1896,7 +1897,7 @@ export function HomeScreen() {
                   accessibilityState={{ selected: showModelSearch }}
                 >
                   <Search
-                    size={18}
+                    size={ICON_SIZES.lg}
                     color={showModelSearch ? tokens.brand.cta : tokens.text.secondary}
                   />
                 </Tappable>
@@ -1912,7 +1913,7 @@ export function HomeScreen() {
               {/* 搜索框:头部搜索图标开关控制展开/收起(收起即清词);非空时跨全部分类过滤 */}
               {showModelSearch ? (
                 <View style={[shellStyles.modelSearchBox, modelSearchFF.focusBorder]}>
-                  <Search size={16} color={tokens.text.secondary} />
+                  <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
                   {/* input-exempt: 搜索行(描边画在外层容器,由 useWrapFocus 承担,TextField 是输入框级) */}
                   <TextInput
                     style={shellStyles.modelSearchInput}
@@ -1933,7 +1934,7 @@ export function HomeScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={t('home.a11yClearQuery')}
                     >
-                      <CloseIcon size={18} color={tokens.text.medium} />
+                      <CloseIcon size={ICON_SIZES.lg} color={tokens.text.medium} />
                     </Tappable>
                   ) : null}
                 </View>
@@ -1961,7 +1962,7 @@ export function HomeScreen() {
                       accessibilityLabel={mt.label}
                     >
                       <Icon
-                        size={14}
+                        size={ICON_SIZES.sm}
                         color={active ? tokens.brand.ctaForeground : tokens.text.secondary}
                       />
                       <Text
@@ -2059,7 +2060,7 @@ export function HomeScreen() {
       >
         <View style={shellStyles.detailDialogBody}>
           {materialDetailLoading ? (
-            <Loading size={20} color={tokens.brand.DEFAULT} />
+            <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
           ) : materialDetailError ? (
             <View style={shellStyles.detailDialogErrorWrap}>
               <Text style={shellStyles.detailDialogErrorText}>{materialDetailError}</Text>
@@ -2130,7 +2131,7 @@ export function HomeScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('home.closeBtn')}
             >
-              <CloseIcon size={24} color={tokens.text.medium} />
+              <CloseIcon size={ICON_SIZES['2xl']} color={tokens.text.medium} />
             </Tappable>
           </Tappable>
         </Tappable>
@@ -2191,7 +2192,7 @@ export function HomeScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={t('home.a11yRemoveMat')}
                     >
-                      <CloseIcon size={16} color={tokens.text.medium} />
+                      <CloseIcon size={ICON_SIZES.md} color={tokens.text.medium} />
                     </Tappable>
                   </View>
                 ))}

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnGeometry,
   rnRadius,
@@ -179,7 +180,7 @@ export function ChatComposer({
               style={styles.fullscreenBackBtn}
               accessibilityLabel={t('messageInput.fullscreenBack')}
             >
-              <ChevronLeft size={16} color={tk.text.secondary} />
+              <ChevronLeft size={ICON_SIZES.md} color={tk.text.secondary} />
             </Tappable>
           ) : null}
           <Text style={styles.fullscreenHint}>{t('messageInput.fullscreenHint')}</Text>
@@ -243,9 +244,9 @@ export function ChatComposer({
                 ) : (
                   <View style={styles.filePlaceholder}>
                     {f.type === 'video' ? (
-                      <Play size={16} color={tk.text.secondary} />
+                      <Play size={ICON_SIZES.md} color={tk.text.secondary} />
                     ) : (
-                      <FileText size={16} color={tk.text.secondary} />
+                      <FileText size={ICON_SIZES.md} color={tk.text.secondary} />
                     )}
                     <Text style={styles.fileName} numberOfLines={1}>
                       {f.filename ||
@@ -261,7 +262,7 @@ export function ChatComposer({
                     onPress={() => onRemoveFile(f.id)}
                     accessibilityLabel={t('chat.imageDelete')}
                   >
-                    <CloseIcon size={12} color={tk.surface.onBrand} />
+                    <CloseIcon size={ICON_SIZES.xs} color={tk.surface.onBrand} />
                   </Tappable>
                 ) : null}
               </View>
@@ -308,7 +309,7 @@ export function ChatComposer({
               <Text style={styles.modelName} numberOfLines={1}>
                 {currentModelName}
               </Text>
-              <ChevronDown size={12} color={tk.text.secondary} />
+              <ChevronDown size={ICON_SIZES.xs} color={tk.text.secondary} />
             </Tappable>
           ) : (
             <Text style={styles.modelName} numberOfLines={1}>
@@ -323,7 +324,7 @@ export function ChatComposer({
               hitSlop={4}
               accessibilityLabel={t('bab.modelConfig')}
             >
-              <Settings size={16} color={tk.text.secondary} />
+              <Settings size={ICON_SIZES.md} color={tk.text.secondary} />
             </Tappable>
           ) : null}
         </View>
@@ -344,9 +345,9 @@ export function ChatComposer({
             accessibilityLabel={t('messageInput.voiceHint')}
           >
             {voiceMode ? (
-              <Keyboard size={16} color={tk.text.secondary} />
+              <Keyboard size={ICON_SIZES.md} color={tk.text.secondary} />
             ) : (
-              <Mic size={16} color={tk.text.secondary} />
+              <Mic size={ICON_SIZES.md} color={tk.text.secondary} />
             )}
           </Tappable>
         ) : null}
@@ -415,7 +416,7 @@ export function ChatComposer({
               hitSlop={4}
               accessibilityLabel={t('messageInput.addFile')}
             >
-              <Paperclip size={16} color={tk.text.secondary} />
+              <Paperclip size={ICON_SIZES.md} color={tk.text.secondary} />
             </Tappable>
           ) : null}
           {onClear && value.length > 0 && !loading ? (
@@ -426,7 +427,7 @@ export function ChatComposer({
               hitSlop={4}
               accessibilityLabel={t('common.close')}
             >
-              <CloseIcon size={16} color={tk.text.secondary} />
+              <CloseIcon size={ICON_SIZES.md} color={tk.text.secondary} />
             </Tappable>
           ) : null}
           {onPlusToggle ? (

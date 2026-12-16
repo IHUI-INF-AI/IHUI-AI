@@ -11,13 +11,20 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Loading, Tappable, Input } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron , PageShell } from '@ihui/rn-app'
+import { BackChevron, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -154,13 +161,14 @@ export function PublishAiDraftScreen() {
     >
       {loading ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.text.primary} />
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载发布账号…</Text>
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Text style={[styles.label, { color: tk.text.secondary }]}>这次想讲什么 *</Text>
-          <Input plain
+          <Input
+            plain
             value={brief}
             onChangeText={setBrief}
             multiline
@@ -247,7 +255,9 @@ export function PublishAiDraftScreen() {
             </View>
           )}
 
-          {error ? <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text> : null}
+          {error ? (
+            <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text>
+          ) : null}
           <Tappable
             disabled={generating}
             onPress={() => void generate()}
@@ -289,7 +299,10 @@ export function PublishAiDraftScreen() {
                 {result.contentCheck?.blocking ? ` · 阻断 ${result.contentCheck.blocking} 项` : ''}
               </Text>
               {blocking.map((check, index) => (
-                <Text key={`${check.code ?? index}`} style={[styles.detail, { color: tk.danger.deepText }]}>
+                <Text
+                  key={`${check.code ?? index}`}
+                  style={[styles.detail, { color: tk.danger.deepText }]}
+                >
                   {check.message ?? check.code ?? '未通过检查'}
                   {check.detail ? `：${check.detail}` : ''}
                 </Text>
@@ -310,14 +323,22 @@ export function PublishAiDraftScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   subtitle: { fontSize: rnType.label.size },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing.sm,
   },
-  label: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, marginTop: rnSpacing['xs-loose'] },
+  label: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    marginTop: rnSpacing['xs-loose'],
+  },
   textarea: {
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing.md,
@@ -328,12 +349,27 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   chip: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: 7 },
   error: { fontSize: rnType.bodySm.size, lineHeight: 18 },
-  primary: { borderRadius: rnRadiusFor.card, paddingVertical: rnSpacing.md, alignItems: 'center', marginTop: rnSpacing.md },
-  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'], marginTop: rnSpacing.md },
+  primary: {
+    borderRadius: rnRadiusFor.card,
+    paddingVertical: rnSpacing.md,
+    alignItems: 'center',
+    marginTop: rnSpacing.md,
+  },
+  card: {
+    borderRadius: rnRadiusFor.card,
+    padding: rnSpacing['md-loose'],
+    gap: rnSpacing['xs-loose'],
+    marginTop: rnSpacing.md,
+  },
   draftTitle: { fontSize: rnType.titleLg.size, fontWeight: FONT_WEIGHTS.bold, lineHeight: 24 },
   draftBody: { fontSize: rnType.body.size, lineHeight: 22 },
   detail: { fontSize: rnType.label.size, lineHeight: 18 },
-  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 20, paddingTop: rnSpacing['2xl'] },
+  hint: {
+    fontSize: rnType.body.size,
+    textAlign: 'center',
+    lineHeight: 20,
+    paddingTop: rnSpacing['2xl'],
+  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

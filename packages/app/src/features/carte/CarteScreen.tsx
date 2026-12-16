@@ -5,7 +5,15 @@
 import { useMemo, type ReactNode } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
 import { Users } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+  rnRadius,
+} from '@ihui/design-tokens'
 import { CARTE_I18N_KEYS, CARTE_SEGMENTS, type CarteSegment } from '@ihui/shared/constants'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CarteScreenProps } from '../../types'
@@ -67,7 +75,7 @@ export function CarteScreen({
       case 'scan':
         return (
           <View key={seg.id} style={styles.scanRow}>
-            <Users size={14} color={tk.text.secondary} />
+            <Users size={ICON_SIZES.sm} color={tk.text.secondary} />
             {seg.textKeys.map((key) => (
               <Text key={key} style={styles.scanText}>
                 {t(key)}
@@ -151,7 +159,11 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       marginBottom: rnSpacing.lg,
     },
-    scanText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    scanText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

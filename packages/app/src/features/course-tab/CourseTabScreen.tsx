@@ -2,7 +2,16 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnSpacingFor, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 
 import { useMemo } from 'react'
@@ -149,7 +158,7 @@ export function CourseTabScreen({
                           resizeMode="cover"
                         />
                       ) : (
-                        <BookOpen size={32} color={tk.text.medium} />
+                        <BookOpen size={ICON_SIZES['4xl']} color={tk.text.medium} />
                       )}
                     </View>
                     <Text style={styles.pathTitle} numberOfLines={1}>
@@ -176,7 +185,7 @@ export function CourseTabScreen({
                 {typeof cat.icon === 'string' ? (
                   <Text style={styles.categoryIcon}>{cat.icon}</Text>
                 ) : (
-                  <cat.icon size={32} color={tk.text.primary} />
+                  <cat.icon size={ICON_SIZES['4xl']} color={tk.text.primary} />
                 )}
                 <Text style={styles.categoryName}>{cat.name}</Text>
               </Tappable>
@@ -196,7 +205,7 @@ export function CourseTabScreen({
                 onPress={() => onPressCourse(item.id)}
               >
                 <View style={styles.popularCover}>
-                  <BookOpen size={32} color={tk.text.medium} />
+                  <BookOpen size={ICON_SIZES['4xl']} color={tk.text.medium} />
                   {item.isVip && (
                     <View style={styles.vipBadge}>
                       <Text style={styles.vipBadgeText}>VIP</Text>
@@ -263,7 +272,7 @@ export function CourseTabScreen({
                         />
                       ) : (
                         <View style={[styles.courseImage, styles.courseImageFallback]}>
-                          <BookOpen size={32} color={tk.text.medium} />
+                          <BookOpen size={ICON_SIZES['4xl']} color={tk.text.medium} />
                         </View>
                       )}
                       <View style={styles.courseInfo}>
@@ -302,7 +311,7 @@ export function CourseTabScreen({
                     accessibilityLabel={t('common.back')}
                   >
                     <ChevronLeft
-                      size={16}
+                      size={ICON_SIZES.md}
                       color={tk.text.primary}
                       style={page <= 1 ? styles.pageBtnDisabled : null}
                     />

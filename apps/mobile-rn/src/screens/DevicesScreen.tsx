@@ -21,7 +21,7 @@ import { Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, MonitorSmartphone } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 import { DevicesScreen as SharedDevicesScreen } from '@ihui/rn-app/features/devices/DevicesScreen'
 import { appAlert } from '../components/BottomPops'
@@ -72,16 +72,30 @@ export function DevicesScreen() {
         onPress={() => onNavigate('Remote')}
         style={CARD_STYLE}
       >
-        <MonitorSmartphone size={18} color={tokens.text.primary} />
+        <MonitorSmartphone size={ICON_SIZES.lg} color={tokens.text.primary} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary }}>
+          <Text
+            style={{
+              fontSize: rnType.body.size,
+              lineHeight: rnType.body.lineHeight,
+              fontWeight: FONT_WEIGHTS.semibold,
+              color: tokens.text.primary,
+            }}
+          >
             {t('devices.remoteTitle')}
           </Text>
-          <Text style={{ marginTop: 2, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.secondary }}>
+          <Text
+            style={{
+              marginTop: 2,
+              fontSize: rnType.label.size,
+              lineHeight: rnType.label.lineHeight,
+              color: tokens.text.secondary,
+            }}
+          >
             {t('devices.remoteHint')}
           </Text>
         </View>
-        <ChevronRight size={16} color={tokens.text.secondary} />
+        <ChevronRight size={ICON_SIZES.md} color={tokens.text.secondary} />
       </Tappable>
     ),
     [onNavigate, t],

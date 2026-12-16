@@ -16,7 +16,7 @@
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction, VipBenefitCardItem, VipPlansBlock } from '@ihui/types'
 
@@ -49,9 +49,9 @@ export function VipBenefitsSection({
           <View key={item.key} style={styles.benefitCard}>
             <View style={styles.benefitIcon}>
               {Icon ? (
-                <Icon size={16} color={tk.vip.goldText} />
+                <Icon size={ICON_SIZES.md} color={tk.vip.goldText} />
               ) : (
-                <Check size={16} color={tk.success.deepText} />
+                <Check size={ICON_SIZES.md} color={tk.success.deepText} />
               )}
             </View>
             <View style={styles.benefitTextWrap}>
@@ -101,7 +101,7 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
                 <View style={styles.planFeatures}>
                   {option.features.map((f) => (
                     <View key={f} style={styles.planFeatureRow}>
-                      <Check size={12} color={tk.text.secondary} />
+                      <Check size={ICON_SIZES.xs} color={tk.text.secondary} />
                       <Text style={styles.planFeatureText}>{f}</Text>
                     </View>
                   ))}
@@ -118,7 +118,7 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
           onPress={plans.onToggleAutoRenew}
         >
           <View style={[styles.checkbox, plans.autoRenew && styles.checkboxChecked]}>
-            {plans.autoRenew ? <Check size={12} color={tk.surface.light} /> : null}
+            {plans.autoRenew ? <Check size={ICON_SIZES.xs} color={tk.surface.light} /> : null}
           </View>
           <Text style={styles.autoRenewText}>{plans.autoRenewLabel}</Text>
         </Tappable>
@@ -215,7 +215,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       overflow: 'hidden',
     },
-    planName: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    planName: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     planNameActive: { fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     planPrice: {
       marginTop: rnSpacing.xs,
@@ -253,7 +257,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     checkboxChecked: { backgroundColor: baseTokens.vip.gold, borderColor: baseTokens.vip.gold },
-    autoRenewText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    autoRenewText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     manageLink: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.label.size,

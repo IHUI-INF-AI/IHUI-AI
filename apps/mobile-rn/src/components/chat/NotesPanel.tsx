@@ -12,12 +12,7 @@ import { ListDialog } from '../common/ListDialog'
 import { Mic } from 'lucide-react-native'
 import { listVoiceNotes, type VoiceNoteItem } from '@ihui/api-client'
 import { tokens } from '../../theme/active-tokens'
-import {
-  FONT_WEIGHTS,
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { formatShortDateTime } from '../../utils/date-utils'
 import { buttonAppearance, Tappable } from '@ihui/ui-native'
@@ -194,7 +189,7 @@ export function NotesPanel({
       >
         {({ pressed }) => (
           <View style={[styles.newRecordBtn, pressed && styles.panelItemPressed]}>
-            <Mic size={16} color={tokens.text.primary} />
+            <Mic size={ICON_SIZES.md} color={tokens.text.primary} />
             <Text style={styles.newRecordText}>{tStatic('chat.notes.recordNew')}</Text>
           </View>
         )}

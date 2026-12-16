@@ -7,6 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { Globe2, Save } from 'lucide-react-native'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
@@ -122,7 +123,7 @@ export function AiWorldEditScreen({
 
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <Globe2 size={18} color={tk.brandAccent.deep} />
+            <Globe2 size={ICON_SIZES.lg} color={tk.brandAccent.deep} />
             <Text style={styles.cardTitle}>{t('aiWorldEditPage.formTitle')}</Text>
           </View>
 
@@ -154,7 +155,11 @@ export function AiWorldEditScreen({
           <View style={styles.field}>
             <Text style={styles.label}>{t('aiWorldEditPage.categoryLabel')}</Text>
             {categoriesLoading ? (
-              <Loading size={20} style={styles.categoriesLoading} color={tk.text.secondary} />
+              <Loading
+                size={ICON_SIZES.xl}
+                style={styles.categoriesLoading}
+                color={tk.text.secondary}
+              />
             ) : categoriesError ? (
               <View style={styles.inlineError}>
                 <Text style={styles.errorText}>{categoriesError}</Text>
@@ -205,9 +210,9 @@ export function AiWorldEditScreen({
             disabled={saving}
           >
             {saving ? (
-              <Loading size={20} color={tk.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
             ) : (
-              <Save size={16} color={tk.brand.ctaForeground} />
+              <Save size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             )}
             <Text style={styles.primaryBtnText}>
               {saving ? t('aiWorldEditPage.submitting') : t('aiWorldEditPage.save')}
@@ -233,8 +238,16 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing['sm-loose'],
     },
-    subtitle: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
-    muted: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    subtitle: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    muted: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     card: {
       ...cardSurface(tk),
       gap: rnSpacing.md,
@@ -247,7 +260,11 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     field: { gap: rnSpacing['xs-loose'] },
-    label: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    label: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     input: {
       minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
@@ -262,7 +279,11 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
     textarea: { minHeight: 120, lineHeight: 21 },
     categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
     inlineError: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
-    errorText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.danger.deepText },
+    errorText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.danger.deepText,
+    },
     retryText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,

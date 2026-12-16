@@ -15,8 +15,15 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, listCapabilityApps } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BackChevron , PageShell } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { BackChevron, PageShell } from '@ihui/rn-app'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -97,7 +104,11 @@ export function MyAppsScreen() {
       colorScheme={resolvedTheme}
       header={
         <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="我的应用" />
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label="我的应用"
+          />
           <Text style={[styles.title, { color: tk.text.primary }]}>我的应用</Text>
           <Tappable onPress={() => navigation.navigate('AppSquare' as never)}>
             <Text style={[styles.link, { color: tk.text.primary }]}>应用广场</Text>
@@ -110,13 +121,16 @@ export function MyAppsScreen() {
     >
       {loading && items.length === 0 ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.text.primary} />
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载应用…</Text>
         </View>
       ) : error ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-          <Text style={[styles.retry, { color: tk.text.primary }]} onPress={() => void load(1, true)}>
+          <Text
+            style={[styles.retry, { color: tk.text.primary }]}
+            onPress={() => void load(1, true)}
+          >
             重试
           </Text>
         </View>
@@ -137,20 +151,37 @@ export function MyAppsScreen() {
                 <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>
                   能力应用 · {capItems.length}
                 </Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.capRow}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.capRow}
+                >
                   {capItems.map((cap) => (
                     <Tappable
                       key={cap.id}
                       onPress={() =>
-                        navigation.navigate('CapabilityAppView', { appId: cap.id, title: cap.title } as never)
+                        navigation.navigate('CapabilityAppView', {
+                          appId: cap.id,
+                          title: cap.title,
+                        } as never)
                       }
-                      style={[styles.capCard, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+                      style={[
+                        styles.capCard,
+                        {
+                          borderWidth: 1,
+                          backgroundColor: tk.surface.card,
+                          borderColor: tk.stroke.subtle,
+                        },
+                      ]}
                     >
                       <Text style={[styles.capTitle, { color: tk.text.primary }]} numberOfLines={1}>
                         {cap.title}
                       </Text>
                       {cap.description ? (
-                        <Text style={[styles.capDesc, { color: tk.text.secondary }]} numberOfLines={2}>
+                        <Text
+                          style={[styles.capDesc, { color: tk.text.secondary }]}
+                          numberOfLines={2}
+                        >
                           {cap.description}
                         </Text>
                       ) : null}
@@ -166,14 +197,21 @@ export function MyAppsScreen() {
           }}
           renderItem={({ item }) => (
             <View
-              style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+              style={[
+                styles.card,
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+              ]}
             >
               <View style={styles.cardHead}>
                 <Text style={[styles.name, { color: tk.text.primary }]} numberOfLines={1}>
                   {item.name}
                 </Text>
                 <Text style={[styles.badge, { color: tk.text.secondary }]}>
-                  {item.status === 'published' ? '已发布' : item.status === 'draft' ? '草稿' : '已归档'}
+                  {item.status === 'published'
+                    ? '已发布'
+                    : item.status === 'draft'
+                      ? '草稿'
+                      : '已归档'}
                 </Text>
               </View>
               {item.description ? (
@@ -194,9 +232,19 @@ export function MyAppsScreen() {
                   <Text style={{ color: tk.brand.ctaForeground }}>打开</Text>
                 </Tappable>
                 <Tappable
-                  style={[styles.action, { backgroundColor: tk.surface.muted, borderWidth: 1, borderColor: tk.stroke.subtle }]}
+                  style={[
+                    styles.action,
+                    {
+                      backgroundColor: tk.surface.muted,
+                      borderWidth: 1,
+                      borderColor: tk.stroke.subtle,
+                    },
+                  ]}
                   onPress={() =>
-                    navigation.navigate('GenAppSettings', { appId: item.id, title: item.name } as never)
+                    navigation.navigate('GenAppSettings', {
+                      appId: item.id,
+                      title: item.name,
+                    } as never)
                   }
                 >
                   <Text style={{ color: tk.text.primary }}>设置与数据</Text>
@@ -205,7 +253,9 @@ export function MyAppsScreen() {
             </View>
           )}
           ListFooterComponent={
-            loading && items.length > 0 ? <Loading size={20} color={tk.text.secondary} /> : null
+            loading && items.length > 0 ? (
+              <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
+            ) : null
           }
         />
       )}
@@ -215,10 +265,22 @@ export function MyAppsScreen() {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing['xs-loose'] },
+  head: {
+    paddingHorizontal: rnSpacing.lg,
+    paddingBottom: rnSpacing.sm,
+    gap: rnSpacing['xs-loose'],
+  },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
-  link: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
+  link: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   subtitle: { fontSize: rnType.bodySm.size },
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
@@ -226,21 +288,46 @@ const styles = StyleSheet.create({
     gap: rnSpacing['sm-loose'],
   },
   capSection: { gap: rnSpacing.sm, paddingBottom: rnSpacing.xs },
-  sectionTitle: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  sectionTitle: {
+    fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   capRow: { gap: rnSpacing.sm },
   capCard: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, width: 190, gap: rnSpacing.xs },
-  capTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  capTitle: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   capDesc: { ...rnType.label },
-  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  card: {
+    borderRadius: rnRadiusFor.card,
+    padding: rnSpacing['md-loose'],
+    gap: rnSpacing['xs-loose'],
+  },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
-  name: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
+  name: {
+    fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    flex: 1,
+  },
   badge: { fontSize: rnType.label.size },
   desc: { ...rnType.bodySm },
   meta: { fontSize: rnType.label.size },
   actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
-  action: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing['md-loose'], paddingVertical: rnSpacing.sm },
+  action: {
+    borderRadius: rnRadiusFor.card,
+    paddingHorizontal: rnSpacing['md-loose'],
+    paddingVertical: rnSpacing.sm,
+  },
   hint: { ...rnType.body, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'] },
-  retry: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  retry: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

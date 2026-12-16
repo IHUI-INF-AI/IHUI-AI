@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Link2, Link2Off } from 'lucide-react-native'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
@@ -147,7 +148,7 @@ export function ConnectedAccountsScreen({
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.card}>
           <View style={styles.cardTitleRow}>
-            <Link2 size={16} color={tk.text.secondary} />
+            <Link2 size={ICON_SIZES.md} color={tk.text.secondary} />
             <Text style={styles.cardTitle}>{L.title}</Text>
             {L.refresh ? (
               <Tappable
@@ -164,7 +165,7 @@ export function ConnectedAccountsScreen({
           {L.subtitle ? <Text style={styles.muted}>{L.subtitle}</Text> : null}
 
           {loading ? (
-            <Loading size={20} style={styles.loading} color={tk.text.secondary} />
+            <Loading size={ICON_SIZES.xl} style={styles.loading} color={tk.text.secondary} />
           ) : error ? (
             <View style={styles.centerBox}>
               <Text style={styles.error}>{error}</Text>
@@ -194,7 +195,7 @@ export function ConnectedAccountsScreen({
                         accessibilityRole="button"
                         accessibilityLabel={L.unbind}
                       >
-                        <Link2Off size={14} color={tk.danger.deepText} />
+                        <Link2Off size={ICON_SIZES.sm} color={tk.danger.deepText} />
                         <Text style={styles.dangerLink}>{L.unbind}</Text>
                       </Tappable>
                     ) : (
@@ -205,7 +206,7 @@ export function ConnectedAccountsScreen({
                         onPress={() => onBindOnWeb(platform)}
                         accessibilityLabel={L.bind}
                       >
-                        <Link2 size={14} color={tk.brand.ctaForeground} />
+                        <Link2 size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
                         <Text style={styles.buttonText}>{L.bind}</Text>
                       </Button>
                     )}
@@ -227,7 +228,7 @@ export function ConnectedAccountsScreen({
                     accessibilityRole="button"
                     accessibilityLabel={L.unbind}
                   >
-                    <Link2Off size={14} color={tk.danger.deepText} />
+                    <Link2Off size={ICON_SIZES.sm} color={tk.danger.deepText} />
                     <Text style={styles.dangerLink}>{L.unbind}</Text>
                   </Tappable>
                 </View>
@@ -281,7 +282,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: 17,
       marginTop: rnSpacing['2xs'],
     },
-    error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
+    error: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
+    },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
     row: {
@@ -301,7 +306,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    meta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    meta: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     button: {
       gap: rnSpacing.xs,
     },
@@ -327,7 +336,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.danger.deepText,
     },
-    outlineText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    outlineText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

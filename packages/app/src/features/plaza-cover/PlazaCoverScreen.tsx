@@ -9,7 +9,15 @@ import type { PlazaCoverScreenProps } from '../../types'
 import type { AppIcon } from '@ihui/types'
 import { Banknote, Globe, Shield, Target, Zap } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
 import { cardSurfaceRaised, Button } from '@ihui/ui-native'
@@ -62,7 +70,7 @@ export function PlazaCoverScreen({
               {typeof feature.icon === 'string' ? (
                 <Text style={styles.featureIcon}>{feature.icon}</Text>
               ) : (
-                <feature.icon size={32} color={tk.text.primary} />
+                <feature.icon size={ICON_SIZES['4xl']} color={tk.text.primary} />
               )}
               <Text style={styles.featureLabel}>{feature.label}</Text>
               <Text style={styles.featureDesc}>{feature.desc}</Text>

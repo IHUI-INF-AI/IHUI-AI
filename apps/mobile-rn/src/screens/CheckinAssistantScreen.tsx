@@ -9,7 +9,14 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarCheck, Check, Plus, Trash2, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -175,7 +182,7 @@ export default function CheckinAssistantScreen() {
         </View>
 
         {loading ? (
-          <Loading size={20} color={tokens.brand.DEFAULT ?? tokens.text.secondary} />
+          <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT ?? tokens.text.secondary} />
         ) : list.length === 0 ? (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>{t('checkinAssistant.empty')}</Text>
@@ -216,7 +223,7 @@ export default function CheckinAssistantScreen() {
                   onPress={() => void checkin(acc)}
                   accessibilityLabel={t('checkinAssistant.checkin')}
                 >
-                  <CalendarCheck size={18} color={tokens.text.primary} />
+                  <CalendarCheck size={ICON_SIZES.lg} color={tokens.text.primary} />
                 </Button>
                 <Button
                   style={styles.action}
@@ -227,9 +234,9 @@ export default function CheckinAssistantScreen() {
                   }
                 >
                   {acc.enabled ? (
-                    <X size={18} color={tokens.text.primary} />
+                    <X size={ICON_SIZES.lg} color={tokens.text.primary} />
                   ) : (
-                    <Check size={18} color={tokens.text.primary} />
+                    <Check size={ICON_SIZES.lg} color={tokens.text.primary} />
                   )}
                 </Button>
                 <Button
@@ -237,7 +244,7 @@ export default function CheckinAssistantScreen() {
                   onPress={() => remove(acc)}
                   accessibilityLabel={t('checkinAssistant.delete')}
                 >
-                  <Trash2 size={18} color={tokens.text.secondary} />
+                  <Trash2 size={ICON_SIZES.lg} color={tokens.text.secondary} />
                 </Button>
               </View>
             </View>
@@ -250,7 +257,7 @@ export default function CheckinAssistantScreen() {
 
         <View style={styles.card}>
           <View style={styles.rowHead}>
-            <Plus size={16} color={tokens.text.secondary} />
+            <Plus size={ICON_SIZES.md} color={tokens.text.secondary} />
             <Text style={styles.cardTitle}>{t('checkinAssistant.addTitle')}</Text>
           </View>
           {/* 平台选择统一走共享 CategoryMenu(换行平铺) */}

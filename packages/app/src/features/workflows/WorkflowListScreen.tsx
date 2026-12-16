@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { Clock, ListChecks, Plus, Workflow, Zap } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
   rnRadius,
@@ -143,7 +144,7 @@ export function WorkflowListScreen({
         accessibilityLabel={t('workflowsPage.create')}
         onPress={() => setCreateOpen((o) => !o)}
       >
-        <Plus size={14} color={tk.brand.ctaForeground} strokeWidth={2.4} />
+        <Plus size={ICON_SIZES.sm} color={tk.brand.ctaForeground} strokeWidth={2.4} />
         <Text style={styles.createBtnText}>{t('workflowsPage.create')}</Text>
       </Button>
     </PageShell.Header>
@@ -249,7 +250,8 @@ export function WorkflowListScreen({
           </View>
         ) : items.length === 0 ? (
           <View style={styles.emptyBox}>
-            <EmptyState colorScheme={colorScheme}
+            <EmptyState
+              colorScheme={colorScheme}
               bare
               title={t('workflowsPage.empty')}
               barePadding="none"
@@ -291,17 +293,17 @@ export function WorkflowListScreen({
                 <Text style={styles.descText}>{w.description || '-'}</Text>
                 <View style={styles.metaRow}>
                   <View style={styles.metaItem}>
-                    <Zap size={12} color={tk.text.secondary} strokeWidth={2} />
+                    <Zap size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                     <Text style={styles.metaText}>{t(TRIGGER_KEYS[w.triggerType])}</Text>
                   </View>
                   <View style={styles.metaItem}>
-                    <ListChecks size={12} color={tk.text.secondary} strokeWidth={2} />
+                    <ListChecks size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                     <Text style={styles.metaText}>
                       {t('workflowsPage.stepsCount', { count: stepCount })}
                     </Text>
                   </View>
                   <View style={styles.metaItem}>
-                    <Clock size={12} color={tk.text.secondary} strokeWidth={2} />
+                    <Clock size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                     <Text style={styles.metaText}>{formatDateTimeYmdHmRaw(w.createdAt)}</Text>
                   </View>
                 </View>
@@ -343,9 +345,14 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    heroSubtitle: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    heroSubtitle: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurfaceRaised(tk, 'subtle'),
+
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing['sm-loose'],
     },
@@ -373,15 +380,27 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     badge: {
       ...badgeBox,
     },
-    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     badgeActive: { backgroundColor: tk.success.light },
     badgeTextActive: { color: tk.success.deepText },
     badgeInactive: { backgroundColor: tk.surface.muted },
     badgeTextInactive: { color: tk.text.secondary },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['md-loose'] },
     metaItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
-    formDesc: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    metaText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    formDesc: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     fieldLabel: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -416,16 +435,32 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.surface.muted,
     },
     chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    chipText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
-    formErr: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.danger.deepText },
-    errorText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
+    formErr: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.danger.deepText,
+    },
+    errorText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
+    },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     secondaryBtn: {
       alignSelf: 'flex-start',
       backgroundColor: tk.surface.inputBg,
     },
-    secondaryBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.medium },
+    secondaryBtnText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.medium,
+    },
     emptyBox: {
       borderWidth: StyleSheet.hairlineWidth,
       borderStyle: 'dashed',

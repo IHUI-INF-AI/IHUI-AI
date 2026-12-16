@@ -17,7 +17,14 @@ import { Bot, Code2, Cpu, FileText, Package, type LucideIcon } from 'lucide-reac
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -32,12 +39,48 @@ interface FeatureStats {
   sdkCount: number
 }
 
-const ENTRIES: Array<{ section: string; label: string; description: string; countKey: keyof FeatureStats; Icon: LucideIcon }> = [
-  { section: 'apis', label: 'API 市场', description: '对话、图像、音频、视频与工具接口', countKey: 'apiCount', Icon: Package },
-  { section: 'agents', label: '智能体市场', description: '可派活的智能体与工具组合', countKey: 'agentCount', Icon: Bot },
-  { section: 'documents', label: '文档中心', description: '开发文档、使用指南与企业服务资料', countKey: 'documentCount', Icon: FileText },
-  { section: 'models', label: '模型广场', description: '可用模型与能力档位', countKey: 'modelCount', Icon: Cpu },
-  { section: 'sdks', label: 'SDK 中心', description: 'TypeScript / Python / Go 等接入包', countKey: 'sdkCount', Icon: Code2 },
+const ENTRIES: Array<{
+  section: string
+  label: string
+  description: string
+  countKey: keyof FeatureStats
+  Icon: LucideIcon
+}> = [
+  {
+    section: 'apis',
+    label: 'API 市场',
+    description: '对话、图像、音频、视频与工具接口',
+    countKey: 'apiCount',
+    Icon: Package,
+  },
+  {
+    section: 'agents',
+    label: '智能体市场',
+    description: '可派活的智能体与工具组合',
+    countKey: 'agentCount',
+    Icon: Bot,
+  },
+  {
+    section: 'documents',
+    label: '文档中心',
+    description: '开发文档、使用指南与企业服务资料',
+    countKey: 'documentCount',
+    Icon: FileText,
+  },
+  {
+    section: 'models',
+    label: '模型广场',
+    description: '可用模型与能力档位',
+    countKey: 'modelCount',
+    Icon: Cpu,
+  },
+  {
+    section: 'sdks',
+    label: 'SDK 中心',
+    description: 'TypeScript / Python / Go 等接入包',
+    countKey: 'sdkCount',
+    Icon: Code2,
+  },
 ]
 
 export function FeatureCenterScreen() {
@@ -73,7 +116,11 @@ export function FeatureCenterScreen() {
       colorScheme={resolvedTheme}
       header={
         <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="功能中心" />
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label="功能中心"
+          />
           <Text style={[styles.title, { color: tk.text.primary }]}>功能中心</Text>
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             接口、智能体、文档、模型与 SDK，一处看全
@@ -83,7 +130,7 @@ export function FeatureCenterScreen() {
     >
       {loading ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.text.primary} />
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载功能统计…</Text>
         </View>
       ) : error ? (
@@ -97,19 +144,33 @@ export function FeatureCenterScreen() {
               <Tappable
                 key={entry.section}
                 onPress={() =>
-                  navigation.navigate('FeatureCenterList', { section: entry.section, title: entry.label } as never)
+                  navigation.navigate('FeatureCenterList', {
+                    section: entry.section,
+                    title: entry.label,
+                  } as never)
                 }
-                style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+                style={[
+                  styles.card,
+                  {
+                    borderWidth: 1,
+                    backgroundColor: tk.surface.card,
+                    borderColor: tk.stroke.subtle,
+                  },
+                ]}
               >
                 <View style={[styles.iconBox, { backgroundColor: tk.surface.muted }]}>
-                  <Icon size={20} color={tk.text.primary} />
+                  <Icon size={ICON_SIZES.xl} color={tk.text.primary} />
                 </View>
                 <View style={styles.cardBody}>
                   <View style={styles.cardTitleRow}>
-                    <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{entry.label}</Text>
+                    <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
+                      {entry.label}
+                    </Text>
                     <Text style={[styles.count, { color: tk.text.primary }]}>{count}</Text>
                   </View>
-                  <Text style={[styles.cardDesc, { color: tk.text.secondary }]}>{entry.description}</Text>
+                  <Text style={[styles.cardDesc, { color: tk.text.secondary }]}>
+                    {entry.description}
+                  </Text>
                 </View>
               </Tappable>
             )
@@ -123,19 +184,48 @@ export function FeatureCenterScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   subtitle: { ...rnType.bodySm },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
-  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], flexDirection: 'row', gap: rnSpacing.md, alignItems: 'center' },
-  iconBox: { width: 40, height: 40, borderRadius: rnRadiusFor.card, alignItems: 'center', justifyContent: 'center' },
+  card: {
+    borderRadius: rnRadiusFor.card,
+    padding: rnSpacing['md-loose'],
+    flexDirection: 'row',
+    gap: rnSpacing.md,
+    alignItems: 'center',
+  },
+  iconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: rnRadiusFor.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cardBody: { flex: 1, gap: rnSpacing['2xs'] },
-  cardTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.md },
-  cardTitle: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
-  count: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  cardTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rnSpacing.md,
+  },
+  cardTitle: {
+    fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  count: {
+    fontSize: rnType.heading.size,
+    lineHeight: rnType.heading.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   cardDesc: { ...rnType.bodySm },
   hint: { ...rnType.body, textAlign: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },

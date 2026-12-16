@@ -11,6 +11,7 @@ import { Button, Input, Tappable } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { impactLine, shortWhen, type MasterApprovalSummary } from './master-approvals-meta'
 import type { createApprovalStyles } from './master-approvals-styles'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export function MasterApprovalItemCard({
   item,
@@ -52,7 +53,7 @@ export function MasterApprovalItemCard({
   return (
     <View style={styles.card}>
       <View style={styles.cardTop}>
-        <ShieldAlert size={14} color={tk.warning.amberText} />
+        <ShieldAlert size={ICON_SIZES.sm} color={tk.warning.amberText} />
         <Text style={styles.cardTitle} numberOfLines={2}>
           {t('masterApprovals.deleteTitle', { name: item.definitionName })}
         </Text>
@@ -100,7 +101,7 @@ export function MasterApprovalItemCard({
               disabled={busy !== ''}
               style={styles.ghostButton as ViewStyle}
             >
-              <X size={14} color={tk.text.secondary} />
+              <X size={ICON_SIZES.sm} color={tk.text.secondary} />
               <Text style={styles.ghostText}>{t('masterApprovals.reject')}</Text>
             </Button>
             <Button
@@ -110,7 +111,7 @@ export function MasterApprovalItemCard({
               disabled={!matched || busy !== ''}
               style={[styles.dangerButton, !matched || busy !== '' ? styles.disabled : null]}
             >
-              <Check size={14} color="#fff" />
+              <Check size={ICON_SIZES.sm} color="#fff" />
               <Text style={styles.dangerText}>
                 {busy === `${item.id}:approve`
                   ? t('masterApprovals.busy')

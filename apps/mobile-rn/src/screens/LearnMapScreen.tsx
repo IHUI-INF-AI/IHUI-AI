@@ -9,7 +9,14 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BookOpen, ChevronDown, ChevronUp, Map as MapIcon } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -105,7 +112,7 @@ export default function LearnMapScreen() {
 
         {loading ? (
           <View style={styles.stateBox}>
-            <Loading size={20} color={tokens.text.secondary} />
+            <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
             <Text style={styles.muted}>{t('learnMap.loading')}</Text>
           </View>
         ) : error ? (
@@ -117,7 +124,7 @@ export default function LearnMapScreen() {
           </View>
         ) : empty ? (
           <View style={styles.stateBox}>
-            <MapIcon size={32} color={tokens.text.secondary} />
+            <MapIcon size={ICON_SIZES['4xl']} color={tokens.text.secondary} />
             <Text style={styles.muted}>{t('learnMap.empty')}</Text>
           </View>
         ) : (
@@ -152,7 +159,7 @@ export default function LearnMapScreen() {
                         <Text style={styles.cardDesc}>{item.description}</Text>
                       ) : null}
                       <View style={styles.metaRow}>
-                        <BookOpen size={14} color={tokens.text.secondary} />
+                        <BookOpen size={ICON_SIZES.sm} color={tokens.text.secondary} />
                         <Text style={styles.metaText}>
                           {t('learnMap.nodeCount', { count: nodes.length })}
                         </Text>
@@ -160,9 +167,9 @@ export default function LearnMapScreen() {
                     </View>
                     <View style={styles.expandBox}>
                       {expanded ? (
-                        <ChevronUp size={18} color={tokens.text.secondary} />
+                        <ChevronUp size={ICON_SIZES.lg} color={tokens.text.secondary} />
                       ) : (
-                        <ChevronDown size={18} color={tokens.text.secondary} />
+                        <ChevronDown size={ICON_SIZES.lg} color={tokens.text.secondary} />
                       )}
                       <Text style={styles.expandText}>
                         {expanded ? t('learnMap.collapse') : t('learnMap.expand')}
@@ -292,7 +299,11 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
-  cardDesc: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tokens.text.secondary },
+  cardDesc: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    color: tokens.text.secondary,
+  },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   metaText: { fontSize: rnType.caption.size, color: tokens.text.medium },
   expandBox: {

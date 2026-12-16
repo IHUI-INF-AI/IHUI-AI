@@ -4,12 +4,7 @@
 
 import { t as tStatic } from '../i18n'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
-import {
-  FONT_WEIGHTS,
-  rnType,
-  rnControlHeight,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 
 /**
  * ShareScreen 分享页(mobile-rn 端)
@@ -340,7 +335,7 @@ export function ShareScreen() {
                   >
                     {({ pressed }) => (
                       <View style={[styles.clearBtnFace, pressed ? styles.clearBtnPressed : null]}>
-                        <CloseIcon size={16} color={tk.surface.light} />
+                        <CloseIcon size={ICON_SIZES.md} color={tk.surface.light} />
                       </View>
                     )}
                   </Tappable>
@@ -376,7 +371,7 @@ export function ShareScreen() {
               {({ pressed }) => (
                 <View style={[styles.shareBtn, pressed ? styles.shareBtnPressed : null]}>
                   {sharing ? (
-                    <Loading size={20} color={tk.brand.ctaForeground} />
+                    <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
                   ) : (
                     <Text style={styles.shareBtnText}>{t('share.submit')}</Text>
                   )}

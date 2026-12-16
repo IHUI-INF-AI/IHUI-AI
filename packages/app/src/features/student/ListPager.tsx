@@ -12,6 +12,7 @@ import type { TextStyle, ViewStyle } from 'react-native'
 import type { TFunction } from '../../types'
 
 import { Tappable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 /**
  * 分页条只需要这四档。此前它绑死 `ReturnType<typeof createStudentStyles>`,
  * 于是别的域的样式表(同四档、不同表)喂不进来 —— 结构类型即可,不必为复用再造一份学生表。
@@ -46,7 +47,7 @@ export function ListPager({ t, page, totalPages, onPageChange, styles }: ListPag
         onPress={() => onPageChange(Math.max(1, page - 1))}
       >
         <ChevronLeft
-          size={14}
+          size={ICON_SIZES.sm}
           color={prevDisabled ? styles.pagerBtnTextDisabled.color : undefined}
           strokeWidth={2}
         />
@@ -66,7 +67,7 @@ export function ListPager({ t, page, totalPages, onPageChange, styles }: ListPag
           {t('studentPage.next')}
         </Text>
         <ChevronRight
-          size={14}
+          size={ICON_SIZES.sm}
           color={nextDisabled ? styles.pagerBtnTextDisabled.color : undefined}
           strokeWidth={2}
         />

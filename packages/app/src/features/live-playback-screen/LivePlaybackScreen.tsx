@@ -9,13 +9,15 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LivePlaybackScreenItem, LivePlaybackScreenProps } from '../../types'
 
 import {
+  ICON_SIZES,
   GLYPH_BOX_SIZES,
   rnCssLight,
   rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
-  FONT_WEIGHTS, rnRadiusFor
+  FONT_WEIGHTS,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -104,7 +106,8 @@ export function LivePlaybackScreen({
               </Text>
             </View>
             <View style={styles.cardFooter}>
-              <Button variant="default"
+              <Button
+                variant="default"
                 style={[styles.playBtn, !item.playUrl && styles.playBtnDisabled]}
                 onPress={() => onPressItem(item)}
                 disabled={!item.playUrl}
@@ -141,7 +144,7 @@ export function LivePlaybackScreen({
               onPress={onClosePlayer}
               accessibilityLabel={t('common.back')}
             >
-              <ChevronLeft size={16} color={tk.brand.ctaForeground} />
+              <ChevronLeft size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             </Tappable>
           </View>
         </View>
@@ -160,9 +163,19 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
-    userText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
- list: { flex: 1 },
+    subtitle: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    userText: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    list: { flex: 1 },
     card: {
       padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.card,
@@ -186,10 +199,23 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.surface.card,
     },
-    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
-    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    badgeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    cardMeta: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     cardMetaRow: { flexDirection: 'row', gap: rnSpacing.md, marginTop: rnSpacing.sm },
-    cardMetaText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    cardMetaText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     cardFooter: {
       flexDirection: 'row',
       justifyContent: 'flex-end',
@@ -237,7 +263,12 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     playerIcon: { fontSize: GLYPH_BOX_SIZES.lg, color: rnCssLight.white95 },
-    playerHint: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.surface.onBrand },
+    playerHint: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.surface.onBrand,
+    },
     playerUrl: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.badge.size,

@@ -14,6 +14,7 @@ import type { MasterSessionSummary } from './master-screen-types'
 import type { createMasterStyles } from './master-styles'
 
 import { Tappable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 export function MasterHistorySheet({
   open,
   onClose,
@@ -57,7 +58,7 @@ export function MasterHistorySheet({
             accessibilityRole="button"
             accessibilityLabel="关闭"
           >
-            <X size={16} color={tk.text.secondary} />
+            <X size={ICON_SIZES.md} color={tk.text.secondary} />
           </Tappable>
         </View>
         {sessionsLoading && (sessions?.length ?? 0) === 0 ? (

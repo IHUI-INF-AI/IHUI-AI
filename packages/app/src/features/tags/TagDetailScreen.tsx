@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { useMemo } from 'react'
 import {
   AlertTriangle,
@@ -104,7 +104,7 @@ export function TagDetailScreen({
     return (
       <PageShell style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
-          <AlertTriangle size={28} color={tk.error.onBg} strokeWidth={2} />
+          <AlertTriangle size={ICON_SIZES['3xl']} color={tk.error.onBg} strokeWidth={2} />
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? <Text style={styles.refreshHint}>{t('tagsPage.refresh')}</Text> : null}
         </View>
@@ -162,14 +162,20 @@ export function TagDetailScreen({
           {resourcesLoading ? (
             <View style={styles.skeletonRow} />
           ) : list.length === 0 ? (
-            <EmptyState bare bareSize="bodySm" barePadding="none" colorScheme={colorScheme} title={t('tagsPage.emptyResources')} />
+            <EmptyState
+              bare
+              bareSize="bodySm"
+              barePadding="none"
+              colorScheme={colorScheme}
+              title={t('tagsPage.emptyResources')}
+            />
           ) : (
             groups.map(([type, items]) => {
               const Icon = RESOURCE_ICON[type] ?? FileText
               return (
                 <View key={type} style={{ gap: rnSpacing['2xs'] }}>
                   <View style={styles.groupHead}>
-                    <Icon size={14} color={tk.text.secondary} strokeWidth={2} />
+                    <Icon size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
                     <Text style={styles.groupLabel}>
                       {t(GROUP_LABEL_KEYS[type] ?? 'tagsPage.groupOther')}
                     </Text>
@@ -179,7 +185,7 @@ export function TagDetailScreen({
                     {items.map((r) => {
                       const rowInner = (
                         <>
-                          <Icon size={16} color={tk.text.secondary} strokeWidth={2} />
+                          <Icon size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                           <Text style={styles.resourceId} numberOfLines={1}>
                             {r.resourceId.slice(0, 8)}
                           </Text>

@@ -24,6 +24,7 @@ import { PageShell } from '../../../components/PageShell'
 import { SegmentedTabs } from '../../../components/common/SegmentedTabs'
 
 import { Button, Tappable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 /** 三入口（对齐 web /tools/pdf/{merge,split,watermark} 三路由）。 */
 export type PdfToolTab = 'merge' | 'split' | 'watermark'
 
@@ -315,14 +316,14 @@ export function PdfToolsHubScreen({
       accessibilityLabel={label}
       onPress={onPress}
     >
-      <Upload size={28} color={tk.text.secondary} strokeWidth={2} />
+      <Upload size={ICON_SIZES['3xl']} color={tk.text.secondary} strokeWidth={2} />
       <Text style={styles.uploadText}>{label}</Text>
     </Tappable>
   )
 
   const singleFileRow = (file: PdfPickedFile, onRemove: () => void) => (
     <View style={styles.fileRow}>
-      <FileText size={16} color={tk.brand.DEFAULT} strokeWidth={2} />
+      <FileText size={ICON_SIZES.md} color={tk.brand.DEFAULT} strokeWidth={2} />
       <View style={styles.fileMain}>
         <Text style={styles.fileName} numberOfLines={1}>
           {file.name}
@@ -336,7 +337,7 @@ export function PdfToolsHubScreen({
         accessibilityLabel={t('pdfToolsPage.removeFile')}
         onPress={onRemove}
       >
-        <Trash2 size={16} color={tk.text.secondary} strokeWidth={2} />
+        <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
       </Tappable>
     </View>
   )
@@ -352,7 +353,7 @@ export function PdfToolsHubScreen({
     if (state.error) {
       return (
         <View style={styles.noticeBox}>
-          <AlertTriangle size={18} color={tk.warning.amberText} strokeWidth={2} />
+          <AlertTriangle size={ICON_SIZES.lg} color={tk.warning.amberText} strokeWidth={2} />
           <View style={styles.noticeMain}>
             <Text style={styles.noticeTitle}>{t('pdfToolsPage.notAvailableTitle')}</Text>
             <Text style={styles.noticeText}>{t('pdfToolsPage.notAvailableDesc')}</Text>
@@ -370,7 +371,7 @@ export function PdfToolsHubScreen({
             accessibilityLabel={t('pdfToolsPage.download')}
             onPress={() => onDownload(state.taskId as string)}
           >
-            <Download size={16} color={tk.brand.DEFAULT} strokeWidth={2} />
+            <Download size={ICON_SIZES.md} color={tk.brand.DEFAULT} strokeWidth={2} />
             <Text style={styles.downloadText}>{t('pdfToolsPage.download')}</Text>
           </Tappable>
         </View>
@@ -400,7 +401,7 @@ export function PdfToolsHubScreen({
               accessibilityLabel={t('pdfToolsPage.moveUp')}
               onPress={() => moveMergeItem(index, -1)}
             >
-              <ChevronUp size={16} color={tk.text.secondary} strokeWidth={2} />
+              <ChevronUp size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
             </Tappable>
             <Tappable
               style={styles.iconBtn}
@@ -409,7 +410,7 @@ export function PdfToolsHubScreen({
               accessibilityLabel={t('pdfToolsPage.moveDown')}
               onPress={() => moveMergeItem(index, 1)}
             >
-              <ChevronDown size={16} color={tk.text.secondary} strokeWidth={2} />
+              <ChevronDown size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
             </Tappable>
           </View>
           <Tappable
@@ -419,7 +420,7 @@ export function PdfToolsHubScreen({
             accessibilityLabel={t('pdfToolsPage.removeFile')}
             onPress={() => setMergeItems((prev) => prev.filter((x) => x.id !== it.id))}
           >
-            <Trash2 size={16} color={tk.text.secondary} strokeWidth={2} />
+            <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
           </Tappable>
         </View>
       ))}
@@ -671,7 +672,7 @@ export function PdfToolsHubScreen({
             const Icon = TAB_META[kind].Icon
             return (
               <Icon
-                size={14}
+                size={ICON_SIZES.sm}
                 strokeWidth={2}
                 color={active ? tk.brand.ctaForeground : tk.text.secondary}
               />

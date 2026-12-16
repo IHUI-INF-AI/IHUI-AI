@@ -43,6 +43,7 @@ import {
 } from '@ihui/rn-app'
 import type { LoginTab, ThirdPartyLoginOption, ThirdPartyPlatform } from '@ihui/types'
 import {
+  ICON_SIZES,
   ELEVATION_STEPS,
   OAUTH_BRAND_COLORS,
   withAlpha,
@@ -1262,8 +1263,8 @@ export function LoginScreen() {
             onRemoveLoginHistory={removeLoginHistory}
             onClearLoginHistory={clearAllLoginHistory}
             // 密码显示/隐藏图标(对齐 web lucide Eye/EyeOff,解决 emoji 在 Windows 渲染损坏)
-            eyeIconShow={<Eye size={18} color={eyeIconColor} />}
-            eyeIconHide={<EyeOff size={18} color={eyeIconColor} />}
+            eyeIconShow={<Eye size={ICON_SIZES.lg} color={eyeIconColor} />}
+            eyeIconHide={<EyeOff size={ICON_SIZES.lg} color={eyeIconColor} />}
           />
           {/* 访问令牌登录：口令不可得时的唯一合规入口（2026-12-16 立，见 handleTokenLogin 注释） */}
           <View style={styles.tokenLoginWrap}>

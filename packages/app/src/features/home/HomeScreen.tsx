@@ -18,14 +18,30 @@ import { SectionHeader } from '../../components/SectionHeader'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import {
   HOME_CARD_PADDING_PX,
   HOME_PAGE_GUTTER_X_PX,
   HOME_PROGRESS_BAR_HEIGHT_PX,
 } from '@ihui/shared/ui/home-layout-spec'
 
-import { badgeTextStyle, cardSurface, Button, Tappable, Refreshable, FadeSlideIn, PressScale } from '@ihui/ui-native'
+import {
+  badgeTextStyle,
+  cardSurface,
+  Button,
+  Tappable,
+  Refreshable,
+  FadeSlideIn,
+  PressScale,
+} from '@ihui/ui-native'
 export type { HomeRecommendItem, HomeLiveItem, HomeProgressItem, HomeMenuItem, HomeScreenProps }
 
 function getGreetingKey():
@@ -137,7 +153,7 @@ export function HomeScreen({
               style={styles.bellBtn}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Bell size={18} color={tk.text.medium} />
+              <Bell size={ICON_SIZES.lg} color={tk.text.medium} />
               {unreadCount > 0 ? (
                 <View style={styles.badge}>
                   <Text style={styles.badgeText}>

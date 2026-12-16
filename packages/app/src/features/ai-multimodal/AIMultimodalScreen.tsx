@@ -2,7 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -154,7 +161,7 @@ export function AIMultimodalScreen({
           disabled={!canSend}
         >
           {loading ? (
-            <Loading size={20} color={tk.surface.light} />
+            <Loading size={ICON_SIZES.xl} color={tk.surface.light} />
           ) : (
             <Text style={styles.sendText}>{t('aiMultimodal.send')}</Text>
           )}
@@ -177,8 +184,18 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
-    userText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    subtitle: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    userText: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     modeRow: {
       flexDirection: 'row',
       paddingVertical: rnSpacing.sm,
@@ -192,7 +209,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     modeBtnActive: { backgroundColor: tk.brand.cta },
     modeBtnDisabled: { opacity: 0.45 },
-    modeBtnText: { textAlign: 'center', fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    modeBtnText: {
+      textAlign: 'center',
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
     modeBtnTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     modeBtnTextDisabled: { color: tk.text.medium },
     modeDisabledHint: {
@@ -221,9 +243,13 @@ function createStyles(tk: AppThemeTokens) {
       marginRight: rnSpacing.sm,
     },
     modelChipActive: { backgroundColor: tk.brand.cta },
-    modelChipText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    modelChipText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
     modelChipTextActive: { color: tk.brand.ctaForeground },
- list: { flex: 1 },
+    list: { flex: 1 },
     msgBubble: {
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.bubble,
@@ -238,7 +264,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       marginBottom: rnSpacing.sm,
     },
-    msgContent: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
+    msgContent: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.primary,
+    },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,

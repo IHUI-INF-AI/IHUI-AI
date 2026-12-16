@@ -7,7 +7,15 @@ import { ScrollView, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SettingsAccountScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
@@ -85,7 +93,7 @@ export function SettingsAccountScreen({
           disabled={saving}
         >
           {saving ? (
-            <Loading size={20} color={tk.brand.ctaForeground} />
+            <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
           ) : (
             <Text style={styles.saveText}>{t('settingsAccount.save')}</Text>
           )}
@@ -110,7 +118,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       marginBottom: rnSpacing.sm,
     },
-    label: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    label: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     input: {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
@@ -122,8 +135,18 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
-    error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
-    toast: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
+    error: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
+    toast: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.success.deepText,
+    },
     saveBtn: {
       marginTop: rnSpacing.lg,
     },

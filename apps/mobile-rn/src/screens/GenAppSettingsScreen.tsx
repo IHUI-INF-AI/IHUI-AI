@@ -10,13 +10,20 @@
  */
 
 import { useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron , PageShell } from '@ihui/rn-app'
+import { BackChevron, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -108,7 +115,7 @@ export function GenAppSettingsScreen() {
     >
       {loading ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.text.primary} />
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载设置…</Text>
         </View>
       ) : error ? (
@@ -117,7 +124,12 @@ export function GenAppSettingsScreen() {
         </View>
       ) : !app ? null : (
         <ScrollView contentContainerStyle={styles.body}>
-          <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+          <View
+            style={[
+              styles.card,
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+            ]}
+          >
             {[
               ['标识', app.slug],
               ['短码', app.shortCode],
@@ -137,23 +149,29 @@ export function GenAppSettingsScreen() {
 
           <Text style={[styles.section, { color: tk.text.primary }]}>数据表</Text>
           {collections.length === 0 ? (
-            <Text style={[styles.hintLeft, { color: tk.text.secondary }]}>这个应用还没有数据表</Text>
+            <Text style={[styles.hintLeft, { color: tk.text.secondary }]}>
+              这个应用还没有数据表
+            </Text>
           ) : (
             collections.map((item) => (
               <Tappable
                 key={item.key}
                 onPress={() =>
-                  navigation.navigate(
-                    'GenAppData',
-                    {
-                      appId,
-                      collectionKey: item.key,
-                      collectionName: item.name,
-                      title: app.name,
-                    } as never,
-                  )
+                  navigation.navigate('GenAppData', {
+                    appId,
+                    collectionKey: item.key,
+                    collectionName: item.name,
+                    title: app.name,
+                  } as never)
                 }
-                style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+                style={[
+                  styles.card,
+                  {
+                    borderWidth: 1,
+                    backgroundColor: tk.surface.card,
+                    borderColor: tk.stroke.subtle,
+                  },
+                ]}
               >
                 <Text style={[styles.rowValue, { color: tk.text.primary }]}>{item.name}</Text>
                 <Text style={[styles.rowKey, { color: tk.text.secondary }]}>
@@ -163,10 +181,11 @@ export function GenAppSettingsScreen() {
             ))
           )}
           <Tappable
-            onPress={() =>
-              navigation.navigate('GenAppView', { appId, title: app.name } as never)
-            }
-            style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+            onPress={() => navigation.navigate('GenAppView', { appId, title: app.name } as never)}
+            style={[
+              styles.card,
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+            ]}
           >
             <Text style={[styles.rowValue, { color: tk.text.primary }]}>打开应用</Text>
             <Text style={[styles.rowKey, { color: tk.text.secondary }]}>回到原生应用浏览页</Text>
@@ -180,20 +199,38 @@ export function GenAppSettingsScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   subtitle: { fontSize: rnType.bodySm.size },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
-  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  card: {
+    borderRadius: rnRadiusFor.card,
+    padding: rnSpacing['md-loose'],
+    gap: rnSpacing['xs-loose'],
+  },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.md },
   rowKey: { fontSize: rnType.label.size },
   rowValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, flexShrink: 1 },
-  section: { fontSize: rnType.titleLg.size, lineHeight: rnType.titleLg.lineHeight, fontWeight: FONT_WEIGHTS.semibold, marginTop: rnSpacing['xs-loose'] },
+  section: {
+    fontSize: rnType.titleLg.size,
+    lineHeight: rnType.titleLg.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    marginTop: rnSpacing['xs-loose'],
+  },
   hintLeft: { fontSize: rnType.bodySm.size },
-  hint: { fontSize: rnType.body.size, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 20 },
+  hint: {
+    fontSize: rnType.body.size,
+    textAlign: 'center',
+    paddingHorizontal: rnSpacing['2xl'],
+    lineHeight: 20,
+  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

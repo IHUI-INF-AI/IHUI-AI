@@ -30,6 +30,7 @@ import { eduAttendanceQrcode, eduAttendanceQrcodeCheckIn, eduClassList } from '@
 import { getTokens, BackChevron, CategoryMenu, EmptyState, PageShell } from '@ihui/rn-app'
 import { Button, Loading, Tappable, openAppSettings } from '@ihui/ui-native'
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnRadiusFor,
@@ -200,7 +201,7 @@ export function EduAttendanceQrScreen() {
             colorScheme={resolvedTheme}
           />
           <Text>
-            <QrCode size={16} color={tk.text.primary} />
+            <QrCode size={ICON_SIZES.md} color={tk.text.primary} />
             {`  ${t('eduAttendanceQr.title')}`}
           </Text>
         </PageShell.Header>
@@ -208,7 +209,7 @@ export function EduAttendanceQrScreen() {
     >
       {loadingClasses ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.text.secondary} />
+          <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
         </View>
       ) : classes.length === 0 ? (
         // 2026-12-15:空态收编到共享 EmptyState 极简档(键名 emptyBox→emptyPad 说明它只是留白壳)。
@@ -240,7 +241,7 @@ export function EduAttendanceQrScreen() {
 
       <View style={styles.qrArea}>
         {generating ? (
-          <Loading size={20} color={tk.brand.cta} />
+          <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
         ) : qr ? (
           <>
             <View style={styles.qrBox}>
@@ -260,13 +261,13 @@ export function EduAttendanceQrScreen() {
               onPress={() => classId && void fetchQr(classId)}
               style={styles.refreshBtn}
             >
-              <RefreshCw size={14} color={tk.brand.ctaForeground} />
+              <RefreshCw size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
               <Text style={styles.refreshBtnText}>{t('eduAttendanceQr.refresh')}</Text>
             </Button>
           </>
         ) : (
           <View style={styles.errorBox}>
-            <ScanLine size={28} color={tk.text.secondary} />
+            <ScanLine size={ICON_SIZES['3xl']} color={tk.text.secondary} />
             <Text style={styles.errorText}>{qrError ?? t('eduAttendanceQr.pickClassFirst')}</Text>
             {qrError ? (
               <Text style={styles.errorNext}>{t('eduAttendanceQr.nextStepHint')}</Text>
@@ -364,7 +365,7 @@ export function EduAttendanceScanScreen() {
   if (!permission) {
     return (
       <View style={styles.center}>
-        <Loading size={20} color={tk.text.secondary} />
+        <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
       </View>
     )
   }
@@ -451,7 +452,12 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.surface.card,
     },
     classChipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brandAccent.deep },
-    classChipText: { color: tk.text.primary, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, maxWidth: 180 },
+    classChipText: {
+      color: tk.text.primary,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      maxWidth: 180,
+    },
     classChipOnText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     qrArea: {
       flex: 1,
@@ -476,7 +482,12 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       fontVariant: ['tabular-nums'],
     },
     subtitle: { color: tk.text.secondary, fontSize: rnType.caption.size },
-    hint: { color: tk.text.secondary, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, textAlign: 'center' },
+    hint: {
+      color: tk.text.secondary,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      textAlign: 'center',
+    },
     refreshBtn: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -493,7 +504,12 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     },
     emptyPad: { padding: rnSpacing.xl, alignItems: 'center' },
     errorBox: { alignItems: 'center', gap: rnSpacing.sm, paddingHorizontal: rnSpacing.xl },
-    errorText: { color: tk.error.onBg, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, textAlign: 'center' },
+    errorText: {
+      color: tk.error.onBg,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      textAlign: 'center',
+    },
     errorNext: {
       color: tk.text.secondary,
       fontSize: rnType.caption.size,
@@ -515,7 +531,12 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    plainHint: { color: tk.text.secondary, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, textAlign: 'center' },
+    plainHint: {
+      color: tk.text.secondary,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      textAlign: 'center',
+    },
     ctaBtn: {
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,

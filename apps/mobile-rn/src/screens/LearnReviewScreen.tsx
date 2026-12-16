@@ -9,7 +9,15 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Calendar, CheckCircle2 } from 'lucide-react-native'
 import { getDueReviews, getReviewStats, submitReview } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -196,7 +204,7 @@ export default function LearnReviewScreen() {
         <Text style={styles.subtitle}>{t('learnReview.subtitle')}</Text>
         {loading ? (
           <View style={styles.stateBox}>
-            <Loading size={20} color={tokens.text.secondary} />
+            <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
             <Text style={styles.muted}>{t('learnReview.loading')}</Text>
           </View>
         ) : error ? (
@@ -301,7 +309,7 @@ export default function LearnReviewScreen() {
                     </View>
                     {submitting ? (
                       <View style={styles.inlineLoading}>
-                        <Loading size={20} color={tokens.text.secondary} />
+                        <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
                         <Text style={styles.muted}>{t('learnReview.submitting')}</Text>
                       </View>
                     ) : null}
@@ -312,7 +320,7 @@ export default function LearnReviewScreen() {
             )}
 
             <View style={styles.progressLine}>
-              <Calendar size={14} color={tokens.text.secondary} />
+              <Calendar size={ICON_SIZES.sm} color={tokens.text.secondary} />
               <Text style={styles.progressText}>
                 {t('learnReview.progressLine', { done: progressDone, total: reviews.length })}
               </Text>

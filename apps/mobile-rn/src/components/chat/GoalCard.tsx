@@ -29,6 +29,7 @@ import {
 } from 'lucide-react-native'
 import { controlGoalState, resumeSessionGoal } from '@ihui/api-client'
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnControlHeight,
   rnRadiusFor,
@@ -99,7 +100,7 @@ export function GoalBanner({ goal, onPress }: { goal: ChatGoal; onPress: () => v
       accessibilityLabel={t('goalCard.open')}
       accessibilityRole="button"
     >
-      <Target size={14} color={tokens.brand.DEFAULT} />
+      <Target size={ICON_SIZES.sm} color={tokens.brand.DEFAULT} />
       <Text style={s.bannerText} numberOfLines={1}>
         {goal.text}
       </Text>
@@ -107,7 +108,7 @@ export function GoalBanner({ goal, onPress }: { goal: ChatGoal; onPress: () => v
         <Text style={[s.badgeText, { color: tone.fg }]}>{t(statusKey(goal.status))}</Text>
       </View>
       <Text style={s.bannerProgress}>{goal.progress}%</Text>
-      <ChevronRight size={14} color={tokens.text.medium} />
+      <ChevronRight size={ICON_SIZES.sm} color={tokens.text.medium} />
     </Tappable>
   )
 }
@@ -230,16 +231,16 @@ export function GoalCard(props: GoalCardProps) {
       {/* 遮罩/滑入/封顶/键盘避让交底座;标题行自画只为保留品牌色 Target 图标。 */}
       <View style={s.sheet}>
         <View style={s.chrome}>
-          <Target size={16} color={tokens.brand.DEFAULT} />
+          <Target size={ICON_SIZES.md} color={tokens.brand.DEFAULT} />
           <Text style={s.sheetTitle}>{t('goalCard.title')}</Text>
           <Tappable hitSlop={8} onPress={props.onClose} accessibilityLabel={t('goalCard.close')}>
-            <X size={18} color={tokens.text.medium} />
+            <X size={ICON_SIZES.lg} color={tokens.text.medium} />
           </Tappable>
         </View>
 
         {!goal ? (
           <View style={s.empty}>
-            <Target size={28} color={tokens.text.medium} />
+            <Target size={ICON_SIZES['3xl']} color={tokens.text.medium} />
             <Text style={s.emptyTitle}>{t('goalCard.empty')}</Text>
             <Text style={s.emptyHint}>{t('goalCard.emptyHint')}</Text>
             <TextField
@@ -260,7 +261,7 @@ export function GoalCard(props: GoalCardProps) {
                 setBlockerDraft('')
               }}
             >
-              <Plus size={14} color={tokens.brand.ctaForeground} />
+              <Plus size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
               <Text style={[s.actionText, s.primaryActionText]}>{t('goalCard.create')}</Text>
             </Button>
           </View>
@@ -271,7 +272,7 @@ export function GoalCard(props: GoalCardProps) {
             keyboardShouldPersistTaps="handled"
           >
             <View style={s.headRow}>
-              <Target size={16} color={tokens.brand.DEFAULT} />
+              <Target size={ICON_SIZES.md} color={tokens.brand.DEFAULT} />
               {editing ? (
                 <TextField
                   colorScheme={colorScheme}
@@ -295,14 +296,14 @@ export function GoalCard(props: GoalCardProps) {
                     onPress={saveEditing}
                     accessibilityLabel={t('goalCard.editSave')}
                   >
-                    <Check size={16} color={tokens.success.deepText} />
+                    <Check size={ICON_SIZES.md} color={tokens.success.deepText} />
                   </Tappable>
                   <Tappable
                     hitSlop={6}
                     onPress={() => setEditing(false)}
                     accessibilityLabel={t('goalCard.editCancel')}
                   >
-                    <X size={16} color={tokens.text.medium} />
+                    <X size={ICON_SIZES.md} color={tokens.text.medium} />
                   </Tappable>
                 </>
               ) : (
@@ -312,7 +313,7 @@ export function GoalCard(props: GoalCardProps) {
                     onPress={startEditing}
                     accessibilityLabel={t('goalCard.editAriaLabel')}
                   >
-                    <Pencil size={14} color={tokens.text.medium} />
+                    <Pencil size={ICON_SIZES.sm} color={tokens.text.medium} />
                   </Tappable>
                   <Tappable
                     hitSlop={6}
@@ -320,9 +321,9 @@ export function GoalCard(props: GoalCardProps) {
                     accessibilityLabel={expanded ? t('goalCard.collapse') : t('goalCard.expand')}
                   >
                     {expanded ? (
-                      <ChevronUp size={16} color={tokens.text.medium} />
+                      <ChevronUp size={ICON_SIZES.md} color={tokens.text.medium} />
                     ) : (
-                      <ChevronDown size={16} color={tokens.text.medium} />
+                      <ChevronDown size={ICON_SIZES.md} color={tokens.text.medium} />
                     )}
                   </Tappable>
                 </>
@@ -333,7 +334,7 @@ export function GoalCard(props: GoalCardProps) {
               <>
                 {goal.status === 'done' ? (
                   <View style={s.doneBar}>
-                    <CheckCircle2 size={14} color={tokens.brand.DEFAULT} />
+                    <CheckCircle2 size={ICON_SIZES.sm} color={tokens.brand.DEFAULT} />
                     <Text style={s.doneText}>
                       {t('goalCard.achievedInTime', {
                         totalTime: formatDuration(achievedMs),
@@ -385,7 +386,7 @@ export function GoalCard(props: GoalCardProps) {
                         onPress={() => props.onRemoveBlocker(index)}
                         accessibilityLabel={t('goalCard.blockerRemove')}
                       >
-                        <X size={14} color={tokens.text.medium} />
+                        <X size={ICON_SIZES.sm} color={tokens.text.medium} />
                       </Tappable>
                     </View>
                   ))}
@@ -405,7 +406,7 @@ export function GoalCard(props: GoalCardProps) {
                         setBlockerDraft('')
                       }}
                     >
-                      <Plus size={12} color={tokens.text.primary} />
+                      <Plus size={ICON_SIZES.xs} color={tokens.text.primary} />
                       <Text style={s.pillText}>{t('goalCard.blockerAdd')}</Text>
                     </Tappable>
                   </View>
@@ -417,7 +418,7 @@ export function GoalCard(props: GoalCardProps) {
                     style={[s.action, s.primaryAction]}
                     onPress={handleContinue}
                   >
-                    <Zap size={14} color={tokens.brand.ctaForeground} />
+                    <Zap size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
                     <Text style={[s.actionText, s.primaryActionText]}>
                       {t('goalCard.continue')}
                     </Text>
@@ -428,7 +429,7 @@ export function GoalCard(props: GoalCardProps) {
                       disabled={busy !== null}
                       onPress={() => void handleResume()}
                     >
-                      <Play size={14} color={tokens.text.primary} />
+                      <Play size={ICON_SIZES.sm} color={tokens.text.primary} />
                       <Text style={s.actionText}>{t('goalCard.resume')}</Text>
                     </Tappable>
                   ) : (
@@ -437,16 +438,16 @@ export function GoalCard(props: GoalCardProps) {
                       disabled={busy !== null}
                       onPress={() => void handlePause()}
                     >
-                      <Pause size={14} color={tokens.text.primary} />
+                      <Pause size={ICON_SIZES.sm} color={tokens.text.primary} />
                       <Text style={s.actionText}>{t('goalCard.pause')}</Text>
                     </Tappable>
                   )}
                   <Tappable style={s.action} onPress={() => props.onSetStatus('done')}>
-                    <CheckCircle2 size={14} color={tokens.text.primary} />
+                    <CheckCircle2 size={ICON_SIZES.sm} color={tokens.text.primary} />
                     <Text style={s.actionText}>{t('goalCard.done')}</Text>
                   </Tappable>
                   <Tappable style={[s.action, s.clearAction]} onPress={props.onClear}>
-                    <Trash2 size={14} color={tokens.error.onBg} />
+                    <Trash2 size={ICON_SIZES.sm} color={tokens.error.onBg} />
                     <Text style={[s.actionText, s.clearText]}>{t('goalCard.clear')}</Text>
                   </Tappable>
                 </View>
@@ -473,13 +474,26 @@ const s = StyleSheet.create({
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
   },
-  bannerText: { flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tokens.text.primary },
-  bannerProgress: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
+  bannerText: {
+    flex: 1,
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    color: tokens.text.primary,
+  },
+  bannerProgress: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.secondary,
+  },
   badge: {
     ...badgeBox,
     flexShrink: 0,
   },
-  badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.medium },
+  badgeText: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
   // 底座 scroll=false 分支给的是裸 View(无内距、无标题行),内容内距与满高由本件给;
   // 圆角/底色/封顶/遮罩/滑入统一由 BottomPops 提供。
   sheet: {
@@ -528,12 +542,24 @@ const s = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brandAccent.deep,
   },
-  doneText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.brandAccent.deep },
+  doneText: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.brandAccent.deep,
+  },
   section: { gap: rpx(6) },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
+  sectionLabel: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.secondary,
+  },
   muted: { color: tokens.text.medium },
-  progressValue: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
+  progressValue: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.secondary,
+  },
   track: {
     height: rpx(6),
     borderRadius: rnRadiusFor.chip,
@@ -552,7 +578,11 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.stroke.strong,
   },
-  pillText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.primary },
+  pillText: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.primary,
+  },
   blockerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -562,7 +592,12 @@ const s = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.error.bg,
   },
-  blockerText: { flex: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.error.onBg },
+  blockerText: {
+    flex: 1,
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.error.onBg,
+  },
   blockerInputRow: { flexDirection: 'row', alignItems: 'center', gap: rpx(6) },
   blockerInput: {
     flex: 1,
@@ -590,7 +625,11 @@ const s = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   primaryAction: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
-  actionText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.primary },
+  actionText: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.primary,
+  },
   primaryActionText: { color: tokens.brand.ctaForeground, fontWeight: FONT_WEIGHTS.medium },
   clearAction: { marginLeft: 'auto', backgroundColor: tokens.error.bg },
   clearText: { color: tokens.error.onBg },
@@ -598,7 +637,11 @@ const s = StyleSheet.create({
   /* empty-exempt: 卡片内嵌表单空态(Target 28 + 标题 + 提示 + TextField + 新建按钮),不是整屏/列表空态排版族,共享 EmptyState 无此形态 */
   empty: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.xl },
   /* empty-exempt: 同上,表单空态标题(body/primary,共享档无 body 标题档) */
-  emptyTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tokens.text.primary },
+  emptyTitle: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    color: tokens.text.primary,
+  },
   /* empty-exempt: 同上,表单空态提示(caption/行宽内边距,随表单列宽走) */
   emptyHint: {
     fontSize: rnType.caption.size,

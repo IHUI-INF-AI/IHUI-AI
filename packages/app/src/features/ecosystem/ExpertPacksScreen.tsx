@@ -4,7 +4,14 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  rnType,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Boxes, ChevronRight, Library, Rocket, Store, Wrench } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 
@@ -97,7 +104,7 @@ export function ExpertPacksScreen({
             >
               <View style={styles.packHead}>
                 <View style={styles.iconBox}>
-                  <Icon size={18} color={tk.text.primary} />
+                  <Icon size={ICON_SIZES.lg} color={tk.text.primary} />
                 </View>
                 <View style={styles.packHeadText}>
                   <Text style={styles.packTitle}>
@@ -107,7 +114,7 @@ export function ExpertPacksScreen({
                     {t(`ecosystem.bundles.${pack.titleKey}.desc`)}
                   </Text>
                 </View>
-                <ChevronRight size={16} color={tk.text.medium} />
+                <ChevronRight size={ICON_SIZES.md} color={tk.text.medium} />
               </View>
 
               <Text style={styles.packMembers}>
@@ -140,7 +147,7 @@ export function ExpertPacksScreen({
                 style={styles.marketRow}
                 onPress={() => onOpenMarket(key)}
               >
-                <Icon size={16} color={tk.text.secondary} />
+                <Icon size={ICON_SIZES.md} color={tk.text.secondary} />
                 <View style={styles.marketText}>
                   <Text style={styles.marketTitle}>{t(`ecosystem.cards.${key}.title`)}</Text>
                   <Text style={styles.marketDesc}>{t(`ecosystem.cards.${key}.desc`)}</Text>
@@ -204,7 +211,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.size * 1.6,
       color: tk.text.secondary,
     },
-    packMembers: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    packMembers: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     chip: {
       flexDirection: 'row',
@@ -215,13 +226,21 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
-    chipText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    chipText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     chipCount: {
       fontSize: rnType.badge.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },
-    footerHint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    footerHint: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
 
     marketSection: { gap: rnSpacing.xs, marginTop: rnSpacing.sm },
     sectionTitle: {
@@ -247,7 +266,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    marketDesc: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    marketDesc: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     marketCount: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,

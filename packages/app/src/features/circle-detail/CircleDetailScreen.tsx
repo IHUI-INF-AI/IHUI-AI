@@ -8,7 +8,7 @@ import { MessageSquare } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleDetailItem, CircleDetailScreenProps, CirclePostItem } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens';
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
@@ -113,7 +113,7 @@ export function CircleDetailScreen({
           <Text style={styles.postsTitle}>{t('circleDetail.posts')}</Text>
           {postsLoading ? (
             <View style={styles.postsState}>
-              <Loading size={20} color={tk.text.secondary} />
+              <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
               <Text style={styles.postsStateText}>{t('circle.index.loading')}</Text>
             </View>
           ) : postsError ? (
@@ -139,7 +139,7 @@ export function CircleDetailScreen({
                   ) : null}
                   <Text style={styles.postMetaText}>{post.createdAt.slice(0, 10)}</Text>
                   <View style={styles.postMetaStat}>
-                    <MessageSquare size={12} color={tk.text.secondary} />
+                    <MessageSquare size={ICON_SIZES.xs} color={tk.text.secondary} />
                     <Text style={styles.postMetaText}>{post.replyCount}</Text>
                   </View>
                 </View>
@@ -179,7 +179,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    statText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    statText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     description: {
       fontSize: rnType.title.size,
       lineHeight: rnType.strong.lineHeight,

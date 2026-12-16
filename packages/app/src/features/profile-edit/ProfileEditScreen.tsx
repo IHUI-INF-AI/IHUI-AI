@@ -10,9 +10,11 @@ import { SquarePen, User } from 'lucide-react-native'
 import type { AvatarEditorProps, Gender, ProfileEditScreenProps } from '../../types'
 
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
-  rnSpacing, rnSpacingFor,
+  rnSpacing,
+  rnSpacingFor,
   rnType,
   rnControlHeight,
   rnRadiusFor,
@@ -63,7 +65,7 @@ export function AvatarEditor({
           </View>
         )}
         <View style={styles.avatarEditBadge}>
-          <SquarePen size={14} color={tk.brand.ctaForeground} />
+          <SquarePen size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
         </View>
       </Tappable>
       {nickname ? <Text style={styles.avatarNickname}>{nickname}</Text> : null}
@@ -128,7 +130,7 @@ export function AvatarEditor({
 
       {uploading ? (
         <View style={styles.avatarMask} testID="avatar-upload-mask">
-          <Loading size={20} color={tk.surface.light} />
+          <Loading size={ICON_SIZES.xl} color={tk.surface.light} />
           <Text style={styles.avatarMaskText}>{t('user.avatar.uploading')}</Text>
         </View>
       ) : null}
@@ -172,10 +174,22 @@ function createAvatarStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
     },
-    avatarActionPrimaryText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },
-    avatarActionOutlineText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    avatarActionPrimaryText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.ctaForeground,
+    },
+    avatarActionOutlineText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     avatarHint: { alignItems: 'center', gap: rnSpacing['2xs'] },
-    avatarHintText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    avatarHintText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     avatarUrlEntry: { width: '100%', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
     avatarUrlInput: {
       borderWidth: 1,
@@ -187,7 +201,11 @@ function createAvatarStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.primary,
     },
-    avatarError: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.error.onBg },
+    avatarError: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.error.onBg,
+    },
     btnDisabled: { opacity: 0.6 },
     avatarMask: {
       position: 'absolute',
@@ -201,7 +219,11 @@ function createAvatarStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
     },
-    avatarMaskText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.surface.light },
+    avatarMaskText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.surface.light,
+    },
   })
 }
 
@@ -345,7 +367,7 @@ export function ProfileEditScreen({
           disabled={saving}
         >
           {saving ? (
-            <Loading size={20} color={tk.brand.ctaForeground} />
+            <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
           ) : (
             <Text style={styles.saveText}>{t('profileEdit.save')}</Text>
           )}
@@ -400,14 +422,22 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     genderItemActive: { backgroundColor: tk.brand.cta },
-    genderText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    genderText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     genderTextActive: { color: tk.brand.ctaForeground },
     errorBar: {
       backgroundColor: tk.danger.light,
       borderRadius: rnRadiusFor.card,
       padding: rnSpacing.sm,
     },
-    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.error.onBg },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.error.onBg,
+    },
     btnDisabled: { opacity: 0.6 },
     saveText: { color: tk.brand.ctaForeground, ...rnType.title },
   })

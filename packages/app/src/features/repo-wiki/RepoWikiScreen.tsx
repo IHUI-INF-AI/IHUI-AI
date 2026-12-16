@@ -18,6 +18,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Eye, RefreshCw, Trash2 } from 'lucide-react-native'
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -224,7 +225,7 @@ export function RepoWikiScreen({
             </View>
             {loadingDetail ? (
               <View style={styles.stateBox}>
-                <Loading size={20} color={tk.text.secondary} />
+                <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
                 <Text style={styles.muted}>{t('repoWiki.loadingDetail')}</Text>
               </View>
             ) : renderDetail ? (
@@ -258,9 +259,9 @@ export function RepoWikiScreen({
                 }}
               >
                 {loading ? (
-                  <Loading size={20} color={tk.brand.ctaForeground} />
+                  <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
                 ) : (
-                  <RefreshCw size={14} color={tk.brand.ctaForeground} />
+                  <RefreshCw size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
                 )}
                 <Text style={styles.primaryBtnText}>{t('repoWiki.searchBtn')}</Text>
               </Button>
@@ -271,7 +272,7 @@ export function RepoWikiScreen({
 
             {loading && docs.length === 0 ? (
               <View style={styles.stateBox}>
-                <Loading size={20} color={tk.text.secondary} />
+                <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
                 <Text style={styles.muted}>{t('repoWiki.loadingDocs')}</Text>
               </View>
             ) : docs.length === 0 ? (
@@ -323,7 +324,7 @@ export function RepoWikiScreen({
                         }}
                         accessibilityLabel={t('repoWiki.view')}
                       >
-                        <Eye size={18} color={tk.brand.ctaForeground} />
+                        <Eye size={ICON_SIZES.lg} color={tk.brand.ctaForeground} />
                       </Button>
                       <Tappable
                         style={[
@@ -339,9 +340,9 @@ export function RepoWikiScreen({
                         accessibilityLabel={t('repoWiki.delete')}
                       >
                         {busyId === doc.id ? (
-                          <Loading size={20} color={tk.danger.deepText} />
+                          <Loading size={ICON_SIZES.xl} color={tk.danger.deepText} />
                         ) : (
-                          <Trash2 size={18} color={tk.danger.deepText} />
+                          <Trash2 size={ICON_SIZES.lg} color={tk.danger.deepText} />
                         )}
                       </Tappable>
                     </View>
@@ -369,7 +370,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
-    error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
+    error: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
+    },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     input: {
       flex: 1,
@@ -396,7 +401,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       gap: rnSpacing.xs,
     },
-    outlineBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: buttonForeground(tk, 'outline') },
+    outlineBtnText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: buttonForeground(tk, 'outline'),
+    },
     /** 纯图标按钮:沿用所在按钮族的实底/描边,收成 40×40 方形(2026-11-23 用户定档) */
     iconSquare: {
       width: rnSpacing['4xl'],
@@ -427,8 +436,16 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
-    badgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
-    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    badgeText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
+    meta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     actions: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -17,7 +17,15 @@
 
 import { useCallback, useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { ChevronRight } from 'lucide-react-native'
 import type { ConversationHistoryRow, ConversationHistoryScreenProps } from '@ihui/types'
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
@@ -152,7 +160,7 @@ export function ConversationHistoryScreen({
 
       <Tappable style={styles.importRow} onPress={onImport} accessibilityRole="button">
         <Text style={styles.importText}>{tt('conversationImport.pageTitle', '外部会话导入')}</Text>
-        <ChevronRight size={18} color={tk.text.medium} />
+        <ChevronRight size={ICON_SIZES.lg} color={tk.text.medium} />
       </Tappable>
 
       {degraded && !loading ? (
@@ -250,7 +258,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     searchGrow: { flex: 1 },
-    clearAll: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    clearAll: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     importRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -259,7 +271,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       backgroundColor: tk.surface.card,
     },
-    importText: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    importText: {
+      flex: 1,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     noticeRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -269,7 +286,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       backgroundColor: tk.surface.card,
     },
-    noticeText: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    noticeText: {
+      flex: 1,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     retry: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
@@ -332,8 +354,16 @@ function createStyles(tk: AppThemeTokens) {
     pinDotButton: { width: 10, height: 10, borderRadius: rnRadiusFor.full },
     pinDotOn: { backgroundColor: tk.brandAccent.deep },
     rowMetaLine: { flexDirection: 'row', gap: rnSpacing.sm },
-    rowMeta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
-    rowPreview: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    rowMeta: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    rowPreview: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     pinButton: {
       width: 36,
       height: rnControlHeight.regular,
@@ -341,7 +371,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     footer: { paddingVertical: rnSpacing.lg, alignItems: 'center', gap: rnSpacing.xs },
-    footerText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    footerText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

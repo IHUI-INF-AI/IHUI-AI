@@ -5,7 +5,14 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Calendar, ChevronLeft, ChevronRight, Eye } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import type {
   KnowledgeEntryArticle,
   KnowledgeEntryNavItem,
@@ -144,13 +151,13 @@ export function KnowledgeEntryReadingScreen({
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>{t('knowledgeBase.updatedAt')}</Text>
             <View style={styles.metaInline}>
-              <Calendar size={14} color={tk.text.secondary} strokeWidth={2} />
+              <Calendar size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaValue}>{formatDateYmd(article.updatedAt)}</Text>
             </View>
           </View>
           <View style={styles.metaRow}>
             <View style={styles.metaInline}>
-              <Eye size={14} color={tk.text.secondary} strokeWidth={2} />
+              <Eye size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaValue}>
                 {t('knowledgeBase.viewCount', { count: article.viewCount ?? 0 })}
               </Text>
@@ -202,7 +209,7 @@ export function KnowledgeEntryReadingScreen({
                 onPress={() => onPrev(prev)}
                 accessibilityRole="button"
               >
-                <ChevronLeft size={14} color={tk.text.secondary} strokeWidth={2} />
+                <ChevronLeft size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
                 <View style={styles.navTextWrap}>
                   <Text style={styles.navLabel}>{t('knowledgeBase.prevEntry')}</Text>
                   <Text style={styles.navTitle} numberOfLines={1}>
@@ -225,7 +232,7 @@ export function KnowledgeEntryReadingScreen({
                     {next.title}
                   </Text>
                 </View>
-                <ChevronRight size={14} color={tk.text.secondary} strokeWidth={2} />
+                <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
               </Tappable>
             ) : (
               <View style={styles.navBtn} />

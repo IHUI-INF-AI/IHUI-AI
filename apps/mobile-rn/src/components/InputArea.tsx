@@ -76,6 +76,8 @@ import { inferVendor } from '../lib/vendor-infer'
 import { modelChipLabel } from '@ihui/shared/model-vendor'
 
 import {
+  rnMotion,
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
   rnSpacing,
@@ -269,11 +271,11 @@ function VoiceWave() {
         Animated.sequence([
           Animated.timing(v, {
             toValue: 1,
-            duration: 280,
+            duration: rnMotion.slow,
             delay: i * 45,
             useNativeDriver: true,
           }),
-          Animated.timing(v, { toValue: 0, duration: 280, useNativeDriver: true }),
+          Animated.timing(v, { toValue: 0, duration: rnMotion.slow, useNativeDriver: true }),
         ]),
       ),
     )
@@ -447,16 +449,16 @@ export function InputArea({
             ) : (
               <View style={styles.thumbPlaceholder}>
                 {isVideo ? (
-                  <Film size={24} color={tokens.text.secondary} />
+                  <Film size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
                 ) : (
-                  <ImageIcon size={24} color={tokens.text.secondary} />
+                  <ImageIcon size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
                 )}
               </View>
             )}
             {/* 视频封面角标:播放图标(真实播放待接 expo-video) */}
             {isVideo ? (
               <View style={styles.videoBadge}>
-                <Play size={20} color={rnCssLight.white95} />
+                <Play size={ICON_SIZES.xl} color={rnCssLight.white95} />
               </View>
             ) : null}
           </View>
@@ -500,7 +502,7 @@ export function InputArea({
         accessibilityLabel={sendLabel ?? 'send'}
       >
         {loading ? (
-          <Loading size={20} color={tokens.brand.ctaForeground} />
+          <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
         ) : (
           <ArrowUp size={rnGeometry.glyphSm} color={tokens.brand.ctaForeground} />
         )}
@@ -593,7 +595,7 @@ export function InputArea({
                   {voiceTranscribing ? (
                     <View style={styles.transcribingRow}>
                       {/* 2026-10-16 黑白定档:转写 spinner 取中性灰,不用红色 */}
-                      <Loading size={20} color={tokens.text.secondary} />
+                      <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
                       <Text style={styles.voiceAreaText}>{tStatic('uiText.transcribing')}</Text>
                     </View>
                   ) : (
@@ -706,7 +708,7 @@ export function InputArea({
                 accessibilityLabel={t('iaa.holdAsk')}
               >
                 {voiceTranscribing ? (
-                  <Loading size={20} color={tokens.text.secondary} />
+                  <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
                 ) : (
                   <Mic
                     size={INPUT_AREA_GLYPH_MD_PX}
@@ -802,7 +804,7 @@ export function InputArea({
             accessibilityLabel={sendLabel ?? 'send'}
           >
             {loading ? (
-              <Loading size={20} color={tokens.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
             ) : (
               <ArrowUp size={rnGeometry.glyphSm} color={tokens.brand.ctaForeground} />
             )}

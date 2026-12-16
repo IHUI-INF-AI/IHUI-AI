@@ -21,6 +21,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarDays, Clock } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
@@ -231,7 +232,7 @@ export default function PublishCalendarScreen() {
         <Text style={styles.subtitle}>{t('publishCalendar.subtitle')}</Text>
 
         {loading ? (
-          <Loading size={20} style={styles.stateBox} color={tokens.text.secondary} />
+          <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishCalendar.loadFailed')}</Text>
@@ -241,7 +242,7 @@ export default function PublishCalendarScreen() {
           </View>
         ) : tasks.length === 0 ? (
           <View style={styles.stateBox}>
-            <CalendarDays size={28} color={tokens.text.secondary} />
+            <CalendarDays size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
             <Text style={styles.muted}>{t('publishCalendar.empty')}</Text>
             <Text style={styles.hint}>{t('publishCalendar.emptyHint')}</Text>
           </View>

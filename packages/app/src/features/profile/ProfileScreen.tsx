@@ -11,7 +11,15 @@ import { useFontMultiplier } from '../../components/MoreLink'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { isCapabilityOff, resolveOptionalPort } from '../../host/ports'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor, rnRadius } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+  rnRadius,
+} from '@ihui/design-tokens'
 import {
   groupedListCardStyle,
   groupedListRowStyle,
@@ -19,7 +27,14 @@ import {
 } from '../../components/grouped-list/GroupedList'
 import { ErrorToast } from '../../components/ErrorToast'
 
-import { badgeBox, cardSurface, cardSurfaceRaised, Button, AppImage, Tappable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  cardSurfaceRaised,
+  Button,
+  AppImage,
+  Tappable,
+} from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 /**
  * ProfileScreen — 跨端共享「个人资料」页。
@@ -138,7 +153,7 @@ export function ProfileScreen({
               ) : null}
               {user?.email ? (
                 <View style={styles.subTextRow}>
-                  <Mail size={14} color={tk.text.medium} />
+                  <Mail size={ICON_SIZES.sm} color={tk.text.medium} />
                   <Text style={styles.subText} numberOfLines={1} ellipsizeMode="middle">
                     {user.email}
                   </Text>
@@ -146,7 +161,7 @@ export function ProfileScreen({
               ) : null}
               {user?.phone ? (
                 <View style={styles.subTextRow}>
-                  <Phone size={14} color={tk.text.medium} />
+                  <Phone size={ICON_SIZES.sm} color={tk.text.medium} />
                   <Text style={styles.subText} numberOfLines={1}>
                     {formatPhone(user.phone)}
                   </Text>
@@ -230,7 +245,7 @@ export function ProfileScreen({
                   {typeof item.icon === 'string' ? (
                     <Text style={styles.menuIcon}>{item.icon}</Text>
                   ) : item.icon ? (
-                    <item.icon size={20} color={tk.text.primary} />
+                    <item.icon size={ICON_SIZES.xl} color={tk.text.primary} />
                   ) : null}
                   <Text style={styles.menuLabel}>{item.label}</Text>
                   {item.value ? (
@@ -255,7 +270,7 @@ export function ProfileScreen({
             onPress={onLogout}
             accessibilityLabel={t('profile.logout')}
           >
-            <LogOut size={16} color={tk.danger.deepText} />
+            <LogOut size={ICON_SIZES.md} color={tk.danger.deepText} />
             <Text style={styles.logoutText}>{t('profile.logout')}</Text>
           </Button>
         ) : null}
@@ -429,7 +444,11 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.chip,
     },
-    identityTagText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+    identityTagText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     nicknameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     nickname: {
       flexShrink: 1,
@@ -443,11 +462,19 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       gap: rnSpacing.xs,
       marginTop: rnSpacing['2xs'],
     },
-    realnameLabel: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    realnameLabel: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     realnameBadge: {
       ...badgeBox,
     },
-    realnameBadgeText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+    realnameBadgeText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     subTextRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     subText: {
       flexShrink: 1,
@@ -504,8 +531,18 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     menuCard: groupedListCardStyle(),
     menuItem: { ...groupedListRowStyle(tk, colorScheme), gap: rnSpacing['sm-loose'] },
     menuIcon: { fontSize: rnType.title.size },
-    menuLabel: { flex: 1, fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
-    menuValue: { maxWidth: '45%', fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    menuLabel: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.primary,
+    },
+    menuValue: {
+      maxWidth: '45%',
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     logoutBtn: {
       marginTop: rnSpacing.sm,
       gap: rnSpacing.xs,

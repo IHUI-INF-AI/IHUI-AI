@@ -21,6 +21,7 @@ import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 
 import { Tappable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 export function MasterMoreSheet({
   open,
   onClose,
@@ -79,9 +80,9 @@ export function MasterMoreSheet({
             accessibilityRole="button"
             accessibilityLabel={agentsLabel}
           >
-            <Sparkles size={18} color={tk.text.secondary} />
+            <Sparkles size={ICON_SIZES.lg} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{agentsLabel}</Text>
-            <ChevronRight size={16} color={tk.text.secondary} />
+            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
           </Tappable>
         ) : null}
         {onOpenTasks ? (
@@ -94,9 +95,9 @@ export function MasterMoreSheet({
             accessibilityRole="button"
             accessibilityLabel={tasksLabel}
           >
-            <ListTodo size={18} color={tk.text.secondary} />
+            <ListTodo size={ICON_SIZES.lg} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{tasksLabel}</Text>
-            <ChevronRight size={16} color={tk.text.secondary} />
+            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
           </Tappable>
         ) : null}
         {onOpenApprovals ? (
@@ -112,13 +113,13 @@ export function MasterMoreSheet({
             }
           >
             <ShieldAlert
-              size={18}
+              size={ICON_SIZES.lg}
               color={approvalsCount > 0 ? tk.warning.amberText : tk.text.secondary}
             />
             <Text style={styles.moreRowText}>
               {approvalsCount > 0 ? `${approvalsLabel} ${approvalsCount}` : approvalsLabel}
             </Text>
-            <ChevronRight size={16} color={tk.text.secondary} />
+            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
           </Tappable>
         ) : null}
         {onOpenMemory ? (
@@ -131,9 +132,9 @@ export function MasterMoreSheet({
             accessibilityRole="button"
             accessibilityLabel={memoryLabel}
           >
-            <Brain size={18} color={tk.text.secondary} />
+            <Brain size={ICON_SIZES.lg} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{memoryLabel}</Text>
-            <ChevronRight size={16} color={tk.text.secondary} />
+            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
           </Tappable>
         ) : null}
         {onOpenPersona ? (
@@ -146,9 +147,9 @@ export function MasterMoreSheet({
             accessibilityRole="button"
             accessibilityLabel={personaLabel}
           >
-            <SlidersHorizontal size={18} color={tk.text.secondary} />
+            <SlidersHorizontal size={ICON_SIZES.lg} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{personaLabel}</Text>
-            <ChevronRight size={16} color={tk.text.secondary} />
+            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
           </Tappable>
         ) : null}
         {onOpenHistory ? (
@@ -161,9 +162,9 @@ export function MasterMoreSheet({
             accessibilityRole="button"
             accessibilityLabel={historyLabel}
           >
-            <History size={18} color={tk.text.secondary} />
+            <History size={ICON_SIZES.lg} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{historyLabel}</Text>
-            <ChevronRight size={16} color={tk.text.secondary} />
+            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
           </Tappable>
         ) : null}
       </View>

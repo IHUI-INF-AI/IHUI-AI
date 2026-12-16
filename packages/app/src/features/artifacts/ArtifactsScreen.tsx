@@ -15,6 +15,7 @@ import { useMemo } from 'react'
 import { Download, Eye, MessageSquare, PackageOpen, RefreshCw } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnHue,
@@ -110,7 +111,11 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
-    desc: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    desc: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     card: {
       ...cardSurfaceRaised(tk, 'subtle'),
       paddingVertical: rnSpacing.md,
@@ -127,7 +132,12 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['3xl'],
       gap: rnSpacing['xs-loose'],
     },
-    emptyText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary, textAlign: 'center' },
+    emptyText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+      textAlign: 'center',
+    },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -149,18 +159,30 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
       flexWrap: 'wrap',
     },
-    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    metaText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     badge: {
       ...badgeBox,
     },
-    badgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     sessionBtn: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
       marginTop: rnSpacing.xs,
     },
-    sessionText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.DEFAULT },
+    sessionText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.brand.DEFAULT,
+    },
     actionRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexShrink: 0 },
     actionBtn: {
       flexDirection: 'row',
@@ -173,7 +195,11 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
     },
     actionBtnDisabled: { opacity: 0.5 },
-    actionText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
+    actionText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.primary,
+    },
     footerRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -181,7 +207,12 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       flexWrap: 'wrap',
       gap: rnSpacing.sm,
     },
-    countText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary, flexShrink: 1 },
+    countText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+      flexShrink: 1,
+    },
     refreshBtn: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -192,7 +223,11 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing['xs-loose'],
     },
-    refreshText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
+    refreshText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.primary,
+    },
   })
 }
 
@@ -232,9 +267,21 @@ export function ArtifactsScreen({
         paddingHorizontal: rnSpacing['sm-loose'],
         paddingVertical: rnSpacing['xs-loose'],
       },
-      pagerBtnText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
-      pagerBtnTextDisabled: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
-      pageInfo: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+      pagerBtnText: {
+        fontSize: rnType.label.size,
+        lineHeight: rnType.label.lineHeight,
+        color: tk.text.primary,
+      },
+      pagerBtnTextDisabled: {
+        fontSize: rnType.label.size,
+        lineHeight: rnType.label.lineHeight,
+        color: tk.text.medium,
+      },
+      pageInfo: {
+        fontSize: rnType.label.size,
+        lineHeight: rnType.label.lineHeight,
+        color: tk.text.secondary,
+      },
     }),
     [tk],
   )
@@ -243,7 +290,7 @@ export function ArtifactsScreen({
     <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <View style={styles.headerTitleRow}>
-        <PackageOpen size={18} color={tk.text.primary} />
+        <PackageOpen size={ICON_SIZES.lg} color={tk.text.primary} />
         <Text>{t('artifacts.title')}</Text>
       </View>
     </PageShell.Header>
@@ -276,7 +323,7 @@ export function ArtifactsScreen({
               accessibilityLabel={t('artifacts.viewSession')}
               onPress={() => onViewSession(item)}
             >
-              <MessageSquare size={12} color={tk.brand.DEFAULT} />
+              <MessageSquare size={ICON_SIZES.xs} color={tk.brand.DEFAULT} />
               <Text style={styles.sessionText}>{t('artifacts.viewSession')}</Text>
             </Tappable>
           ) : null}
@@ -291,7 +338,7 @@ export function ArtifactsScreen({
             disabled={!canDownload || downloading}
             onPress={() => canDownload && onDownload?.(item)}
           >
-            <Download size={12} color={tk.text.primary} />
+            <Download size={ICON_SIZES.xs} color={tk.text.primary} />
             <Text style={styles.actionText}>{t('artifacts.download')}</Text>
           </Button>
           {item.kind === 'html_report' && onPreview ? (
@@ -303,7 +350,7 @@ export function ArtifactsScreen({
               accessibilityLabel={t('artifacts.preview')}
               onPress={() => onPreview(item)}
             >
-              <Eye size={12} color={tk.text.primary} />
+              <Eye size={ICON_SIZES.xs} color={tk.text.primary} />
               <Text style={styles.actionText}>{t('artifacts.preview')}</Text>
             </Button>
           ) : null}
@@ -357,7 +404,7 @@ export function ArtifactsScreen({
               disabled={loadingMore}
               onPress={onRefresh}
             >
-              <RefreshCw size={12} color={tk.text.primary} />
+              <RefreshCw size={ICON_SIZES.xs} color={tk.text.primary} />
               <Text style={styles.refreshText}>{t('artifacts.refresh')}</Text>
             </Button>
           </View>

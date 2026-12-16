@@ -25,7 +25,14 @@ import { Shield, Lock, Check } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { PRIVACY_POLICY_PARAGRAPHS, PRIVACY_POLICY_TITLE } from '../constants/privacyPolicy'
 
-import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  ELEVATION_STEPS,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { useI18n, t as tStatic } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
@@ -97,17 +104,13 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
 
   // 空函数阻止 Android 返回键关闭(复刻 Uniapp preventClose 不可绕过语义)
   return (
-    <AppModal
-      visible={visible && !selfDismissed}
-      variant="fade"
-      onRequestClose={() => {}}
-    >
+    <AppModal visible={visible && !selfDismissed} variant="fade" onRequestClose={() => {}}>
       <View style={styles.overlay}>
         <View style={[styles.card, cardHeightStyle]}>
           {/* 顶部:shield 图标 + 标题 + 副标题(对齐 web 端) */}
           <View style={styles.header}>
             <View style={styles.shieldWrap}>
-              <Shield size={24} color={AGREE_BUTTON_COLOR} strokeWidth={2} />
+              <Shield size={ICON_SIZES['2xl']} color={AGREE_BUTTON_COLOR} strokeWidth={2} />
             </View>
             <Text style={styles.title}>{PRIVACY_POLICY_TITLE}</Text>
             <Text style={styles.subtitle}>{tStatic('uiText.pleaseReadAndAgree')}</Text>
@@ -115,7 +118,7 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
 
           {/* 安全提示条(对齐 web 端) */}
           <View style={styles.safeBar}>
-            <Lock size={12} color={tokens.text.secondary} strokeWidth={2} />
+            <Lock size={ICON_SIZES.xs} color={tokens.text.secondary} strokeWidth={2} />
             <Text style={styles.safeBarText}>{tStatic('uiText.encryptedInfoNotice')}</Text>
           </View>
 
@@ -148,7 +151,7 @@ export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps
               accessibilityRole="button"
               accessibilityLabel={t('privacy.agreeA11y')}
             >
-              <Check size={14} color={tokens.surface.light} strokeWidth={2.25} />
+              <Check size={ICON_SIZES.sm} color={tokens.surface.light} strokeWidth={2.25} />
               <Text style={styles.agreeText}>{tStatic('auth.agreementNoticeAgree')}</Text>
             </Tappable>
           </View>

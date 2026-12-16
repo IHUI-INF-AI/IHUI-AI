@@ -5,7 +5,14 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
-  FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+  rnRadius,
+} from '@ihui/design-tokens'
 import { Bot, ChevronDown, ChevronRight, Play } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -142,7 +149,7 @@ export function ShareLandingScreen({
                 <AppImage source={{ uri: content.modelIcon }} style={styles.modelIcon} />
               ) : (
                 <View style={[styles.modelIcon, styles.modelIconFallback]}>
-                  <Bot size={18} color={tk.text.secondary} />
+                  <Bot size={ICON_SIZES.lg} color={tk.text.secondary} />
                 </View>
               )}
               <View style={styles.modelBody}>
@@ -190,9 +197,9 @@ export function ShareLandingScreen({
                 >
                   <Text style={styles.thinkingLabel}>{t('share.creation.thinkingProcess')}</Text>
                   {thinkingOpen ? (
-                    <ChevronDown size={14} color={tk.text.secondary} />
+                    <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
                   ) : (
-                    <ChevronRight size={14} color={tk.text.secondary} />
+                    <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />
                   )}
                 </Tappable>
                 {thinkingOpen ? <Text style={styles.thinkingText}>{answer.thinking}</Text> : null}
@@ -309,7 +316,7 @@ function FallbackVideo({
           resizeMode="cover"
         />
       ) : null}
-      <Play size={24} color={tk.text.primary} />
+      <Play size={ICON_SIZES['2xl']} color={tk.text.primary} />
     </View>
   )
 }
@@ -348,7 +355,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    meta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     authorRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     avatar: { width: 24, height: 24, borderRadius: rnRadiusFor.popover },
     questionRow: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: rnSpacing.xs },
@@ -371,7 +382,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
     },
     thinkingHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    thinkingLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    thinkingLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     thinkingText: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.caption.size,
@@ -406,7 +421,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
     },
-    audioLabel: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
+    audioLabel: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.primary,
+    },
     listItem: { marginTop: rnSpacing.xs },
     listImage: { width: '100%', height: 160, borderRadius: rnRadiusFor.popover },
     actions: { flexDirection: 'row', gap: rnSpacing.md, marginTop: rnSpacing.sm },

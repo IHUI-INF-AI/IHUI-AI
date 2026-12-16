@@ -24,6 +24,7 @@ import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 
 import { Loading, Tappable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 export interface CloudRunItem {
   run_id: string
   task: string
@@ -144,7 +145,13 @@ export function CloudRunsScreen({
                 <Text style={styles.outputText}>{detail.output}</Text>
               </View>
             ) : (
-              <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme} title={t('cloudRuns.noOutput')} />
+              <EmptyState
+                bare
+                bareSize="body"
+                barePadding="none"
+                colorScheme={colorScheme}
+                title={t('cloudRuns.noOutput')}
+              />
             )}
           </View>
         </ScrollView>
@@ -169,7 +176,7 @@ export function CloudRunsScreen({
               accessibilityLabel={t('cloudRuns.refresh')}
               onPress={onRefresh}
             >
-              <RefreshCw size={14} color={tk.brand.DEFAULT} strokeWidth={2} />
+              <RefreshCw size={ICON_SIZES.sm} color={tk.brand.DEFAULT} strokeWidth={2} />
               <Text style={styles.headerActionText}>{t('cloudRuns.refresh')}</Text>
             </Tappable>
           </View>
@@ -184,7 +191,7 @@ export function CloudRunsScreen({
 
       {loading && runs.length === 0 ? (
         <View style={styles.loadingBox}>
-          <Loading size={20} color={tk.brand.DEFAULT} />
+          <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
           <Text style={styles.loadingText}>{t('cloudRuns.loading')}</Text>
         </View>
       ) : runs.length === 0 ? (
@@ -193,7 +200,7 @@ export function CloudRunsScreen({
           bareSize="bodySm"
           bareTone="medium"
           barePadding="3xl"
-          icon={<Cloud size={28} color={tk.text.secondary} strokeWidth={1.6} />}
+          icon={<Cloud size={ICON_SIZES['3xl']} color={tk.text.secondary} strokeWidth={1.6} />}
           title={t('cloudRuns.empty')}
           colorScheme={colorScheme}
         />

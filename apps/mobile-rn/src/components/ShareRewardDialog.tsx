@@ -35,7 +35,15 @@ import type { TextStyle, ViewStyle } from 'react-native'
 import { AppModal } from './common/AppModal'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { Gift, Sparkles, UserPlus, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  ELEVATION_STEPS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
@@ -163,7 +171,7 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
           >
             {({ pressed }) => (
               <View style={pressed ? styles.closePressed : undefined}>
-                <X size={18} color={tokens.text.secondary} />
+                <X size={ICON_SIZES.lg} color={tokens.text.secondary} />
               </View>
             )}
           </Tappable>
@@ -224,7 +232,7 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
             </View>
             {/* 金色星芒点缀(右上角,强化"奖励"语义) */}
             <View style={styles.sparkTopRight} pointerEvents="none">
-              <Sparkles size={16} color={tokens.vip.gold} />
+              <Sparkles size={ICON_SIZES.md} color={tokens.vip.gold} />
             </View>
           </View>
 
@@ -237,11 +245,11 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
           {/* 权益行(原整段说明结构化) */}
           <View style={styles.benefits}>
             <BenefitRow
-              icon={<Sparkles size={16} color={tokens.brandAccent.deep} />}
+              icon={<Sparkles size={ICON_SIZES.md} color={tokens.brandAccent.deep} />}
               text={t('sr.firstBonus', { n: reward })}
             />
             <BenefitRow
-              icon={<UserPlus size={16} color={tokens.brandAccent.deep} />}
+              icon={<UserPlus size={ICON_SIZES.md} color={tokens.brandAccent.deep} />}
               text={t('sr.inviteNote')}
             />
           </View>

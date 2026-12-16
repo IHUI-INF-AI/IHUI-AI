@@ -22,6 +22,7 @@ import {
 } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
 import {
+  ICON_SIZES,
   RN_FONT_FAMILIES,
   FONT_WEIGHTS,
   rnRadius,
@@ -401,9 +402,9 @@ export function ChatMessageItem({
         accessibilityLabel={item.pinnedAt ? t('chat.unpin') : t('chat.pin')}
       >
         {item.pinnedAt ? (
-          <PinOff size={16} color={tokens.text.primary} />
+          <PinOff size={ICON_SIZES.md} color={tokens.text.primary} />
         ) : (
-          <Pin size={16} color={tokens.text.secondary} />
+          <Pin size={ICON_SIZES.md} color={tokens.text.secondary} />
         )}
       </Tappable>
       <Tappable
@@ -414,9 +415,9 @@ export function ChatMessageItem({
         accessibilityLabel={item.bookmarkedAt ? t('chat.unbookmark') : t('chat.bookmark')}
       >
         {item.bookmarkedAt ? (
-          <BookmarkCheck size={16} color={tokens.text.primary} />
+          <BookmarkCheck size={ICON_SIZES.md} color={tokens.text.primary} />
         ) : (
-          <Bookmark size={16} color={tokens.text.secondary} />
+          <Bookmark size={ICON_SIZES.md} color={tokens.text.secondary} />
         )}
       </Tappable>
     </>
@@ -474,7 +475,7 @@ export function ChatMessageItem({
             // miniapp 同一形态,跨端一致:失败不产出内容,也不能看起来像一次正常回答。
             <View testID={`message-error-card-${item.id}`} style={styles.msgErrorCard}>
               <View style={styles.msgErrorHeader}>
-                <AlertTriangle size={14} color={tokens.error.onBg} />
+                <AlertTriangle size={ICON_SIZES.sm} color={tokens.error.onBg} />
                 <Text testID={`message-error-title-${item.id}`} style={styles.msgErrorTitle}>
                   {errorView?.title ?? t('chatAlert.errorTitle')}
                 </Text>
@@ -495,7 +496,7 @@ export function ChatMessageItem({
                   accessibilityRole="button"
                   accessibilityLabel={t('chatAlert.errorRetry')}
                 >
-                  <RefreshCw size={14} color={tokens.error.onBg} />
+                  <RefreshCw size={ICON_SIZES.sm} color={tokens.error.onBg} />
                   <Text style={styles.msgErrorRetryText}>{t('chatAlert.errorRetry')}</Text>
                 </Tappable>
               ) : null}
@@ -517,7 +518,7 @@ export function ChatMessageItem({
                 accessibilityLabel={t('chat.msg.thinkingA11y')}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
-                  <MessageSquare size={12} color={tokens.text.secondary} />
+                  <MessageSquare size={ICON_SIZES.xs} color={tokens.text.secondary} />
                   <Text style={styles.thinkingTitle}>
                     {t(`ai.pane.${thinkingView.titleKey}`, thinkingView.values)}
                   </Text>
@@ -593,7 +594,7 @@ export function ChatMessageItem({
                           accessibilityRole="button"
                           accessibilityLabel={t('chat.msg.copyCode')}
                         >
-                          <Copy size={14} color={tokens.gray['200']} />
+                          <Copy size={ICON_SIZES.sm} color={tokens.gray['200']} />
                         </Tappable>
                         <Tappable
                           style={styles.codeBlockBtn}
@@ -693,7 +694,7 @@ export function ChatMessageItem({
               accessibilityRole="button"
               accessibilityLabel={t('chat.msg.copy')}
             >
-              <Copy size={16} color={tokens.text.secondary} />
+              <Copy size={ICON_SIZES.md} color={tokens.text.secondary} />
             </Tappable>
             {flagButtons}
             {/* 失败轮不给"分享"(它不是内容);复制保留 —— 报错排查要用那段文字 */}
@@ -712,7 +713,7 @@ export function ChatMessageItem({
                 accessibilityRole="button"
                 accessibilityLabel={t('chat.msg.share2')}
               >
-                <Share2 size={16} color={tokens.text.secondary} />
+                <Share2 size={ICON_SIZES.md} color={tokens.text.secondary} />
               </Tappable>
             )}
             {isFailed ? null : (
@@ -723,7 +724,7 @@ export function ChatMessageItem({
                 accessibilityRole="button"
                 accessibilityLabel={t('chat.msg.agree')}
               >
-                <ThumbsUp size={16} color={tokens.text.secondary} />
+                <ThumbsUp size={ICON_SIZES.md} color={tokens.text.secondary} />
               </Tappable>
             )}
             {isFailed ? null : (
@@ -734,7 +735,7 @@ export function ChatMessageItem({
                 accessibilityRole="button"
                 accessibilityLabel={t('chat.msg.disagree')}
               >
-                <ThumbsDown size={16} color={tokens.text.secondary} />
+                <ThumbsDown size={ICON_SIZES.md} color={tokens.text.secondary} />
               </Tappable>
             )}
           </View>

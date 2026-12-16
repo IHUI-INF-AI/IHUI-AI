@@ -14,7 +14,7 @@ import type {
   NotificationSettingsScreenProps,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -132,7 +132,7 @@ export function NotificationSettingsScreen({
                     <Text style={styles.label}>{link.label}</Text>
                     {link.desc ? <Text style={styles.linkDesc}>{link.desc}</Text> : null}
                   </View>
-                  <ChevronRight size={14} color={tk.text.secondary} />
+                  <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />
                 </Tappable>
               ))}
             </View>
@@ -246,9 +246,9 @@ function RingtoneRow({
         accessibilityLabel={previewLabel}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
-        <Play size={18} color={tk.text.medium} />
+        <Play size={ICON_SIZES.lg} color={tk.text.medium} />
       </Tappable>
-      {selected ? <Check size={18} color={tk.brand.DEFAULT} strokeWidth={3} /> : null}
+      {selected ? <Check size={ICON_SIZES.lg} color={tk.brand.DEFAULT} strokeWidth={3} /> : null}
     </Tappable>
   )
 }

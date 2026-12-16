@@ -26,7 +26,7 @@ import {
 } from 'react-native'
 import { AppImage, Button, buttonAppearance, Tappable } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
-import { FONT_WEIGHTS, rnCssColor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnCssColor } from '@ihui/design-tokens'
 import { Menu, MessageCircle, Search, X } from 'lucide-react-native'
 import type { AppIcon } from '@ihui/types'
 import { BackChevron } from '@ihui/rn-app'
@@ -239,7 +239,7 @@ export function NavBar({
         accessibilityLabel={t('common.close')}
         style={styles.notificationClose}
       >
-        <X size={16} color={rnCssColor(currentRnTheme(), 'notificationText')} />
+        <X size={ICON_SIZES.md} color={rnCssColor(currentRnTheme(), 'notificationText')} />
       </Tappable>
     </View>
   ) : null

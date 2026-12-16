@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { Text, View, StyleSheet, type ViewStyle } from 'react-native'
 import { Calendar, CreditCard, Tag } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CategoryHeaderProps } from '@ihui/types'
 import { badgeBox } from '@ihui/ui-native'
@@ -36,7 +36,7 @@ export function CategoryHeader({
           {icon ? (
             <Text style={styles.iconText}>{icon}</Text>
           ) : (
-            <Tag size={24} color={tk.brandAccent.deep} />
+            <Tag size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />
           )}
         </View>
         <View style={styles.body}>
@@ -60,13 +60,13 @@ export function CategoryHeader({
             ) : null}
             {isPaid ? (
               <View style={[styles.badge, styles.badgePaid]}>
-                <CreditCard size={12} color={tk.warning.amberText} />
+                <CreditCard size={ICON_SIZES.xs} color={tk.warning.amberText} />
                 <Text style={[styles.badgeText, styles.badgePaidText]}>{paidLabel}</Text>
               </View>
             ) : null}
             {createdAtLabel ? (
               <View style={styles.meta}>
-                <Calendar size={12} color={tk.text.secondary} />
+                <Calendar size={ICON_SIZES.xs} color={tk.text.secondary} />
                 <Text style={styles.metaText}>{createdAtLabel}</Text>
               </View>
             ) : null}
@@ -92,7 +92,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     iconText: { fontSize: rnType.heading.size },
     body: { flex: 1, minWidth: 0, gap: rnSpacing.sm },
-    name: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    name: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.sm },
     badge: {
       ...badgeBox,
@@ -108,7 +113,11 @@ function createStyles(tk: AppThemeTokens) {
     badgeDisabledText: { color: tk.text.secondary },
     badgePaidText: { color: tk.warning.amberText },
     meta: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    metaText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    metaText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     description: {
       fontSize: rnType.body.size,
       lineHeight: rnType.strong.lineHeight,

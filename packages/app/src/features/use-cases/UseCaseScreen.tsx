@@ -22,6 +22,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { iconOfUseCase } from './use-case-icons'
 import { createUseCaseStyles } from './use-case-styles'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export interface UseCaseScreenProps {
   t: TFunction
@@ -122,13 +123,13 @@ function UseCaseDirectory({
               style={styles.listRow}
             >
               <View style={styles.listIcon}>
-                <Icon size={18} color={tk.brandAccent.deep} />
+                <Icon size={ICON_SIZES.lg} color={tk.brandAccent.deep} />
               </View>
               <View style={styles.listBody}>
                 <Text style={styles.listTitle}>{item.title}</Text>
                 <Text style={styles.listBadge}>{item.badge}</Text>
               </View>
-              <ChevronRight size={16} color={tk.text.medium} />
+              <ChevronRight size={ICON_SIZES.md} color={tk.text.medium} />
             </Tappable>
           )
         })}
@@ -158,7 +159,7 @@ function RichCaseDetail({
     <>
       <View style={styles.hero}>
         <View style={styles.badge}>
-          <Icon size={12} color={tk.brandAccent.deep} />
+          <Icon size={ICON_SIZES.xs} color={tk.brandAccent.deep} />
           <Text style={styles.badgeText}>{item.badge}</Text>
         </View>
         <Text style={styles.h1}>{item.title}</Text>
@@ -216,7 +217,7 @@ function RichCaseDetail({
             return (
               <View key={b.title} style={styles.benefitCard}>
                 <View style={styles.benefitIcon}>
-                  <BIcon size={14} color={tk.brandAccent.deep} />
+                  <BIcon size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
                 </View>
                 <Text style={styles.benefitTitle}>{b.title}</Text>
                 <Text style={styles.benefitText}>{b.desc}</Text>
@@ -254,7 +255,7 @@ function SimpleCaseDetail({
     <>
       <View style={styles.hero}>
         <View style={styles.badge}>
-          <Icon size={12} color={tk.brandAccent.deep} />
+          <Icon size={ICON_SIZES.xs} color={tk.brandAccent.deep} />
           <Text style={styles.badgeText}>{config.scenario}</Text>
         </View>
         <Text style={styles.h1}>{config.title}</Text>
@@ -329,7 +330,7 @@ function ExtendedCaseDetail({
     <>
       <View style={styles.hero}>
         <View style={styles.badge}>
-          <Icon size={12} color={tk.brandAccent.deep} />
+          <Icon size={ICON_SIZES.xs} color={tk.brandAccent.deep} />
           <Text style={styles.badgeText}>{config.heroBadge}</Text>
         </View>
         <Text style={styles.h1}>{config.title}</Text>
@@ -412,7 +413,7 @@ function ExtendedCaseDetail({
             const CIcon = iconOfUseCase(c.iconName)
             return (
               <View key={c.label} style={styles.stepRow}>
-                <CIcon size={14} color={tk.brandAccent.deep} />
+                <CIcon size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
                 <Text style={styles.pointText}>{c.label}</Text>
               </View>
             )

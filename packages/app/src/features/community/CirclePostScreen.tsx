@@ -5,7 +5,14 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Plus, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -97,7 +104,7 @@ export function CirclePostScreen({
         <View style={styles.section}>
           <Text style={styles.label}>{t('circlePostPage.selectCircle')}</Text>
           {circlesLoading ? (
-            <Loading size={20} color={tk.brand.DEFAULT} />
+            <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
           ) : (
             /* 选圈统一走共享 CategoryMenu(换行平铺) */
             <CategoryMenu
@@ -151,7 +158,7 @@ export function CirclePostScreen({
                   onPress={() => onRemoveImage(img.key)}
                   hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 >
-                  <X size={14} color={tk.surface.light} />
+                  <X size={ICON_SIZES.sm} color={tk.surface.light} />
                 </Tappable>
               </View>
             ))}
@@ -164,7 +171,7 @@ export function CirclePostScreen({
                 disabled={uploading || images.length >= MAX_IMAGES}
               >
                 {uploading ? (
-                  <Loading size={20} color={tk.text.secondary} />
+                  <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
                 ) : (
                   <Plus size={22} color={tk.text.secondary} />
                 )}
@@ -266,7 +273,12 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
     },
-    error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    error: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     actions: { flexDirection: 'row', gap: rnSpacing.md, marginTop: rnSpacing.lg },
     cancelText: { color: tk.text.primary, fontSize: rnType.body.size },
   })

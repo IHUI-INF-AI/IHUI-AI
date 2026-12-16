@@ -14,7 +14,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Tappable, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -93,7 +100,7 @@ export function ModelsEvalScreen() {
             <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
           </View>
         ) : null}
-        {loading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
+        {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
 
         <View
           style={[
@@ -180,7 +187,11 @@ const styles = StyleSheet.create({
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
-  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   item: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing['2xs'] },
   headRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },

@@ -17,11 +17,16 @@ import { cardSurface, AppImage, Tappable } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LearnDevelopEntry, LearnDevelopScreenProps } from '../../types'
 
-import { FONT_WEIGHTS,
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
   rnSpacing,
   rnType,
-  rnControlHeight, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+  rnControlHeight,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -89,7 +94,7 @@ export function LearnDevelopScreen({
                   {typeof entry.icon === 'string' ? (
                     <Text style={styles.entryIcon}>{entry.icon}</Text>
                   ) : entry.icon ? (
-                    <entry.icon size={32} color={tk.text.primary} />
+                    <entry.icon size={ICON_SIZES['4xl']} color={tk.text.primary} />
                   ) : null}
                   <Text style={styles.entryTitle} numberOfLines={1}>
                     {entry.title}
@@ -265,7 +270,11 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.lg,
       marginBottom: rnSpacing.sm,
     } as TextStyle,
-    entryMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
+    entryMeta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
     entryBar: {
       alignSelf: 'stretch',
       height: 6,
@@ -296,7 +305,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
-    courseMeta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary } as TextStyle,
+    courseMeta: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
     coursePrice: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,

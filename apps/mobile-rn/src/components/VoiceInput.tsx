@@ -37,6 +37,7 @@ import { getToken } from '../lib/token'
 import type { VoiceInputMinimalProps } from '@ihui/types'
 
 import {
+  ICON_SIZES,
   ELEVATION_STEPS,
   RADIUS_FULL,
   rnRadiusFor,
@@ -284,7 +285,7 @@ export function VoiceInput({
           accessibilityRole="button"
           accessibilityLabel={t('voice.clearResult')}
         >
-          <CloseIcon size={16} color={tokens.text.secondary} />
+          <CloseIcon size={ICON_SIZES.md} color={tokens.text.secondary} />
         </Tappable>
       ) : null}
     </View>

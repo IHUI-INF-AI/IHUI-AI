@@ -27,7 +27,7 @@ import BottomPops, { sheetButton } from './BottomPops'
 import { Platform, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { Link2 } from 'lucide-react-native'
-import { OAUTH_BRAND_COLORS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, OAUTH_BRAND_COLORS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { shareWebPageToSession, shareWebPageToTimeline } from '../lib/wechat'
 import { tokens } from '../theme/active-tokens'
 import { WechatFriendIcon, WechatMomentsIcon } from './WechatBrandIcons'
@@ -137,7 +137,7 @@ export function ShareSheet(props: ShareSheetProps): React.JSX.Element | null {
           {({ pressed }) => (
             <View style={[styles.optionFace, pressed ? styles.pressed : null]}>
               <View style={[styles.iconTile, styles.iconTileWechat]}>
-                <WechatFriendIcon size={24} />
+                <WechatFriendIcon size={ICON_SIZES['2xl']} />
               </View>
               <Text style={styles.optionLabel}>{tStatic('businesscard.shareWechat')}</Text>
             </View>
@@ -153,7 +153,7 @@ export function ShareSheet(props: ShareSheetProps): React.JSX.Element | null {
           {({ pressed }) => (
             <View style={[styles.optionFace, pressed ? styles.pressed : null]}>
               <View style={styles.iconTile}>
-                <WechatMomentsIcon size={24} />
+                <WechatMomentsIcon size={ICON_SIZES['2xl']} />
               </View>
               <Text style={styles.optionLabel}>{tStatic('businesscard.shareMoments')}</Text>
             </View>
@@ -169,7 +169,7 @@ export function ShareSheet(props: ShareSheetProps): React.JSX.Element | null {
           {({ pressed }) => (
             <View style={[styles.optionFace, pressed ? styles.pressed : null]}>
               <View style={styles.iconTile}>
-                <Link2 size={24} color={tokens.text.primary} />
+                <Link2 size={ICON_SIZES['2xl']} color={tokens.text.primary} />
               </View>
               <Text style={styles.optionLabel}>{tStatic('promote.copyLink')}</Text>
             </View>

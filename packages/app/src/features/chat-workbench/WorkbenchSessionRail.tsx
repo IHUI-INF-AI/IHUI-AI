@@ -22,6 +22,7 @@ import type { ChatWorkbenchStyles } from './chat-workbench-styles'
 import type { ChatWorkbenchConversationItem } from './chat-workbench-types'
 
 import { Tappable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 export interface WorkbenchSessionRailProps {
   /** 已按 sortPinnedFirst 排好序并过滤过的会话集(排序算式单源,本件不再排第二次) */
   items: readonly ChatWorkbenchConversationItem[]
@@ -82,14 +83,16 @@ export function WorkbenchSessionRail({
             onPress={() => onSelect(item.id)}
           >
             <MessageSquare
-              size={14}
+              size={ICON_SIZES.sm}
               color={active ? tk.brandAccent.deep : tk.text.secondary}
               strokeWidth={2}
             />
             <Text style={styles.rowTitle} numberOfLines={1}>
               {item.title}
             </Text>
-            {item.pinned ? <Pin size={12} color={tk.brandAccent.deep} strokeWidth={2} /> : null}
+            {item.pinned ? (
+              <Pin size={ICON_SIZES.xs} color={tk.brandAccent.deep} strokeWidth={2} />
+            ) : null}
             <Text style={styles.rowTime}>{formatConversationDay(item.lastMessageAt, locale)}</Text>
           </Tappable>
         )

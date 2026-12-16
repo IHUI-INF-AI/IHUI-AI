@@ -10,6 +10,7 @@ import { type createAccountPoolStyles } from './account-pool-styles'
 import type { AccountPoolRow } from './AccountPoolScreen'
 
 import { Tappable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 type Styles = ReturnType<typeof createAccountPoolStyles>
 
 export interface AccountPoolRowProps {
@@ -65,7 +66,7 @@ export function AccountPoolRowCard({
           accessibilityRole="button"
           accessibilityLabel={t('accountPool.checkin')}
         >
-          <CalendarCheck size={18} color={tk.text.primary} />
+          <CalendarCheck size={ICON_SIZES.lg} color={tk.text.primary} />
         </Tappable>
         <Tappable
           style={styles.action}
@@ -75,9 +76,9 @@ export function AccountPoolRowCard({
           accessibilityLabel={row.isEnabled ? t('accountPool.disable') : t('accountPool.enable')}
         >
           {row.isEnabled ? (
-            <X size={18} color={tk.text.primary} />
+            <X size={ICON_SIZES.lg} color={tk.text.primary} />
           ) : (
-            <Check size={18} color={tk.text.primary} />
+            <Check size={ICON_SIZES.lg} color={tk.text.primary} />
           )}
         </Tappable>
         <Tappable
@@ -86,7 +87,7 @@ export function AccountPoolRowCard({
           accessibilityRole="button"
           accessibilityLabel={t('accountPool.delete')}
         >
-          <Trash2 size={18} color={tk.text.secondary} />
+          <Trash2 size={ICON_SIZES.lg} color={tk.text.secondary} />
         </Tappable>
       </View>
     </View>

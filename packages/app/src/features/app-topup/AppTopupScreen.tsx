@@ -9,12 +9,14 @@ import { Check } from 'lucide-react-native'
 import type { AppTopupScreenProps } from '../../types'
 
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
   rnType,
   rnControlHeight,
-  ELEVATION_STEPS, rnRadiusFor
+  ELEVATION_STEPS,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
@@ -28,7 +30,8 @@ import {
   AppModal,
   ModalPanel,
   modalScrim,
-  Button, Tappable,
+  Button,
+  Tappable,
   Refreshable,
 } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
@@ -170,13 +173,16 @@ export function AppTopupScreen({
                 <Text style={[styles.payLabel, payMethod === method.id && styles.payLabelActive]}>
                   {method.label}
                 </Text>
-                {payMethod === method.id ? <Check size={18} color={tk.brand.DEFAULT} /> : null}
+                {payMethod === method.id ? (
+                  <Check size={ICON_SIZES.lg} color={tk.brand.DEFAULT} />
+                ) : null}
               </Tappable>
             ))}
           </View>
         </View>
 
-        <Button variant="default"
+        <Button
+          variant="default"
           style={[styles.submitBtn, (!seg.canSubmit || submitting) && styles.submitBtnDisabled]}
           onPress={onSubmit}
           disabled={!seg.canSubmit || submitting}

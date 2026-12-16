@@ -10,7 +10,7 @@ import { cardSurface, Button, Loading } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as Notifications from 'expo-notifications'
-import { rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { fetchApi } from '@ihui/api-client'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -108,7 +108,7 @@ export function NotificationDiagnosticsScreen() {
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
           <View style={styles.centerBox}>
-            <Loading size={20} color={tokens.brandAccent.deep} />
+            <Loading size={ICON_SIZES.xl} color={tokens.brandAccent.deep} />
           </View>
         ) : (
           <>
@@ -183,13 +183,25 @@ export function NotificationDiagnosticsScreen() {
 
             <View style={styles.card}>
               <Text style={styles.cardTitle}>一键处理</Text>
-              <Button variant="outline" className="mt-2" onPress={() => void openNotificationSystemSettings()}>
+              <Button
+                variant="outline"
+                className="mt-2"
+                onPress={() => void openNotificationSystemSettings()}
+              >
                 打开系统通知设置
               </Button>
-              <Button variant="outline" className="mt-2" onPress={() => void openBatteryOptimizationSettings()}>
+              <Button
+                variant="outline"
+                className="mt-2"
+                onPress={() => void openBatteryOptimizationSettings()}
+              >
                 打开电池优化设置
               </Button>
-              <Button variant="outline" className="mt-2" onPress={() => void openAutoStartSettings()}>
+              <Button
+                variant="outline"
+                className="mt-2"
+                onPress={() => void openAutoStartSettings()}
+              >
                 打开自启动管理
               </Button>
               <Button

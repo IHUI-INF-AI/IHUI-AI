@@ -17,13 +17,17 @@ import { ContextUsagePanel } from './ContextUsagePanel'
 import { ChatHeader } from './ChatHeader'
 import { ChatMessageList } from './ChatMessageList'
 import { ScrollJumpButton } from '../../components/ScrollJumpButton'
-import {
-  scrollJumpCenteredAnchor,
-  scrollJumpInsetPx,
-} from '@ihui/shared/ui/scroll-jump-spec'
+import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import { JUMP_FAR_THRESHOLD, type JumpVisibility, type ScrollJumpReading } from '@ihui/shared/chat'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnCssLight } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnCssLight,
+} from '@ihui/design-tokens'
 import { AppModal, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -155,7 +159,7 @@ export function ChatScreen({
         >
           <Text style={styles.modelText}>
             {t('chatSettingsPage.model')}: {currentModelName}{' '}
-            <ChevronDown size={14} color={tk.text.secondary} />
+            <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
           </Text>
         </Tappable>
       ) : null}
@@ -177,7 +181,8 @@ export function ChatScreen({
       >
         <Tappable
           accessibilityRole="button"
-          style={styles.pickerOverlay}feedback={false}
+          style={styles.pickerOverlay}
+          feedback={false}
           onPress={() => onPickerOpenChange(false)}
           accessibilityViewIsModal
           onAccessibilityEscape={() => onPickerOpenChange(false)}
@@ -335,14 +340,26 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     navRow: { flexDirection: 'row', gap: rnSpacing.md },
-    navText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    navText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     modelBar: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.sm,
     },
-    modelText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    modelText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     errorWrap: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm },
-    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     pickerOverlay: { flex: 1, backgroundColor: rnCssLight.black20 },
     pickerSheet: {
       marginTop: 'auto',
@@ -359,7 +376,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     pickerItem: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.md },
-    pickerItemName: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    pickerItemName: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
     pickerItemNameActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
     pickerItemProvider: {
       marginTop: rnSpacing['2xs'],

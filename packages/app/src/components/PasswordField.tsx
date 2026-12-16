@@ -22,7 +22,7 @@
 import { useState, type ReactNode } from 'react'
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Eye, EyeOff } from 'lucide-react-native'
-import { rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 import { getTokens } from '../theme/tokens'
 import { TextField, type TextFieldProps } from './TextField'
@@ -114,8 +114,8 @@ export function PasswordField({
         testID={toggleTestID}
       >
         {visible
-          ? (visibleIcon ?? <EyeOff size={16} color={tk.text.medium} />)
-          : (hiddenIcon ?? <Eye size={16} color={tk.text.medium} />)}
+          ? (visibleIcon ?? <EyeOff size={ICON_SIZES.md} color={tk.text.medium} />)
+          : (hiddenIcon ?? <Eye size={ICON_SIZES.md} color={tk.text.medium} />)}
       </Tappable>
     </View>
   )

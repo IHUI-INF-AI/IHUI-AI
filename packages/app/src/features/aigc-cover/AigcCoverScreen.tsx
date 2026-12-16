@@ -10,7 +10,15 @@ import type { AigcCoverFilter, AigcCoverOption, AigcCoverScreenProps } from '../
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, AppImage, Button, Tappable } from '@ihui/ui-native'
@@ -107,7 +115,7 @@ export function AigcCoverScreen({
                 </Text>
                 {selectedId === c.id ? (
                   <View style={styles.selectedDot}>
-                    <Check size={14} color={tk.surface.light} strokeWidth={3} />
+                    <Check size={ICON_SIZES.sm} color={tk.surface.light} strokeWidth={3} />
                   </View>
                 ) : null}
               </Tappable>
@@ -145,7 +153,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    subtitle: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     scroll: { flex: 1 },
     scrollContent: { paddingBottom: rnSpacingFor.pageBottom },
     previewWrap: {
@@ -162,7 +175,11 @@ function createStyles(tk: AppThemeTokens) {
       left: 8,
       backgroundColor: 'rgba(0,0,0,0.55)',
     },
-    previewBadgeText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.surface.light },
+    previewBadgeText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.surface.light,
+    },
     /* 页签:外观由 SegmentedTabs 自带,这里只留与网格之间的间距 */
     filterSwitch: { marginBottom: rnSpacing.md },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },

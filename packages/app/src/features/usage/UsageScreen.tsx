@@ -5,7 +5,14 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { BarChart3, Gauge, Zap } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -128,7 +135,7 @@ export function UsageScreen({
           <>
             <View style={styles.card}>
               <View style={styles.cardTitleRow}>
-                <Gauge size={16} color={tk.text.secondary} />
+                <Gauge size={ICON_SIZES.md} color={tk.text.secondary} />
                 <Text style={styles.cardTitle}>{t('usage.quotaTitle')}</Text>
               </View>
               <Text style={styles.meta}>{t('usage.periodMonth')}</Text>
@@ -171,7 +178,7 @@ export function UsageScreen({
               <>
                 <View style={styles.card}>
                   <View style={styles.cardTitleRow}>
-                    <Zap size={16} color={tk.text.secondary} />
+                    <Zap size={ICON_SIZES.md} color={tk.text.secondary} />
                     <Text style={styles.cardTitle}>{t('usage.statsTitle')}</Text>
                   </View>
                   <View style={styles.statsGrid}>
@@ -196,7 +203,7 @@ export function UsageScreen({
 
                 <View style={styles.card}>
                   <View style={styles.cardTitleRow}>
-                    <BarChart3 size={16} color={tk.text.secondary} />
+                    <BarChart3 size={ICON_SIZES.md} color={tk.text.secondary} />
                     <Text style={styles.cardTitle}>{t('usage.dailyTitle')}</Text>
                   </View>
                   {dailyEntries.length === 0 ? (
@@ -223,7 +230,7 @@ export function UsageScreen({
 
                 <View style={styles.card}>
                   <View style={styles.cardTitleRow}>
-                    <BarChart3 size={16} color={tk.text.secondary} />
+                    <BarChart3 size={ICON_SIZES.md} color={tk.text.secondary} />
                     <Text style={styles.cardTitle}>{t('usage.modelTitle')}</Text>
                   </View>
                   {modelEntries.length === 0 ? (
@@ -286,7 +293,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    meta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    meta: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
     quotaRow: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
     quotaCell: { flex: 1, gap: rnSpacing['2xs'] },
@@ -306,7 +317,12 @@ function createStyles(tk: AppThemeTokens) {
     statsGrid: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
     statCell: { flex: 1, gap: rnSpacing['2xs'] },
     barRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    barLabel: { width: 38, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    barLabel: {
+      width: 38,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     barTrack: {
       flex: 1,
       height: 6,
@@ -328,7 +344,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     modelRow: { gap: rnSpacing.xs },
     modelHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    modelName: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
+    modelName: {
+      flex: 1,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.primary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

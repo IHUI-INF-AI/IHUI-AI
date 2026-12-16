@@ -23,7 +23,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 import { ChevronRight } from 'lucide-react-native'
@@ -256,7 +263,10 @@ const STATUS_FILTERS = ['all', '2xx', '4xx', '5xx'] as const
  * 等于永远落概览；公司能力库改接原生后必须真正读到 route.params.section。改法同 AdminConsoleScreen。
  */
 export function DeveloperConsoleScreen() {
-  const route = useRoute<RouteProp<Record<'DeveloperConsole', { section?: DeveloperSection }>, 'DeveloperConsole'>>()
+  const route =
+    useRoute<
+      RouteProp<Record<'DeveloperConsole', { section?: DeveloperSection }>, 'DeveloperConsole'>
+    >()
   const section: DeveloperSection = route.params?.section ?? 'overview'
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
@@ -492,7 +502,7 @@ export function DeveloperConsoleScreen() {
                   <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>{a.title}</Text>
                   <Text style={caption}>{a.desc}</Text>
                 </View>
-                <ChevronRight size={14} color={tk.text.tertiary} />
+                <ChevronRight size={ICON_SIZES.sm} color={tk.text.tertiary} />
               </Tappable>
             ))}
           </View>
@@ -677,9 +687,7 @@ export function DeveloperConsoleScreen() {
                 </View>
               ))}
             </View>
-            <Text style={caption}>
-              密钥明文只在创建时显示一次；轮换与大额配置请在桌面端完成。
-            </Text>
+            <Text style={caption}>密钥明文只在创建时显示一次；轮换与大额配置请在桌面端完成。</Text>
           </>
         ) : null}
 
@@ -689,9 +697,7 @@ export function DeveloperConsoleScreen() {
               <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>沙箱环境快照</Text>
               <Text style={caption}>
                 环境 {sandbox?.environment ?? '—'} · 生成于{' '}
-                {sandbox?.generatedAt
-                  ? new Date(sandbox.generatedAt).toLocaleString('zh-CN')
-                  : '—'}
+                {sandbox?.generatedAt ? new Date(sandbox.generatedAt).toLocaleString('zh-CN') : '—'}
               </Text>
               <Text style={caption}>
                 密钥 {sandbox?.keys?.active ?? 0} / {sandbox?.keys?.total ?? 0} 启用 · Webhook{' '}
@@ -712,7 +718,9 @@ export function DeveloperConsoleScreen() {
                 {sandbox?.developerSubscription
                   ? (sandbox.developerSubscription.period ?? '—') +
                     ' · 到期 ' +
-                    new Date(sandbox.developerSubscription.endTime ?? '').toLocaleDateString('zh-CN')
+                    new Date(sandbox.developerSubscription.endTime ?? '').toLocaleDateString(
+                      'zh-CN',
+                    )
                   : '未订阅'}
               </Text>
               <Text style={caption}>
@@ -755,7 +763,9 @@ export function DeveloperConsoleScreen() {
                   <Text style={body}>{plan.name ?? plan.id}</Text>
                   <Text style={caption}>
                     {plan.price !== undefined ? formatPriceCny(plan.price) : '—'}
-                    {plan.originalPrice ? '（原价 ' + formatPriceCny(plan.originalPrice) + '）' : ''}
+                    {plan.originalPrice
+                      ? '（原价 ' + formatPriceCny(plan.originalPrice) + '）'
+                      : ''}
                     {' · '}
                     {plan.validityDays ? plan.validityDays + ' 天' : '不过期'}
                     {' · 日限额 '}

@@ -18,7 +18,7 @@ import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { appAlert } from '../components/BottomPops'
 import { eduParentChildren } from '@ihui/api-client'
 import { getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
-import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -134,7 +134,7 @@ function EduParentScreen() {
     if (loading && children.length === 0) {
       return (
         <View style={styles.center}>
-          <Loading size={20} color={tk.brand.cta} />
+          <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
         </View>
       )
     }

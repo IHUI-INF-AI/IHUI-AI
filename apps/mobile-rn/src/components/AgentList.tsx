@@ -31,7 +31,7 @@ import { badgeBox, cardSurfaceRaised, AppImage, Tappable } from '@ihui/ui-native
 import { tokens } from '../theme/active-tokens'
 import { Check } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { rnMotion, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import Empty from './common/Empty'
 
@@ -192,8 +192,8 @@ export default function AgentList({
   useEffect(() => {
     // slideUp 动画(对齐 Uniapp slideUp 0.8s ease forwards)
     Animated.parallel([
-      Animated.timing(slide, { toValue: 0, duration: 400, useNativeDriver: true }),
-      Animated.timing(opacity, { toValue: 1, duration: 300, useNativeDriver: true }),
+      Animated.timing(slide, { toValue: 0, duration: rnMotion.emphasis, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: rnMotion.slow, useNativeDriver: true }),
     ]).start()
   }, [slide, opacity])
 
@@ -231,9 +231,7 @@ export default function AgentList({
           {!hasMore && items.length > 0 ? (
             <Text style={styles.noMoreText}>{t('order.noMore')}</Text>
           ) : null}
-          {items.length === 0 && !isLoading ? (
-            <Empty bare text={emptyText} />
-          ) : null}
+          {items.length === 0 && !isLoading ? <Empty bare text={emptyText} /> : null}
         </ScrollView>
       </View>
     </Animated.View>

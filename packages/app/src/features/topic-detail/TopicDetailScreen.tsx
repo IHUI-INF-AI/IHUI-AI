@@ -21,6 +21,7 @@ import { PageShell } from '../../components/PageShell'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createTopicDetailStyles } from './topic-detail-styles'
 import { AppImage, Button, Refreshable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export interface TopicDetailPostView {
   id: string | number
@@ -138,11 +139,11 @@ export function TopicDetailScreen({
           ) : null}
           <View style={styles.postFooter}>
             <View style={styles.stat}>
-              <Heart size={14} color={tk.text.secondary} />
+              <Heart size={ICON_SIZES.sm} color={tk.text.secondary} />
               <Text style={styles.statNum}>{item.likes ?? 0}</Text>
             </View>
             <View style={styles.stat}>
-              <MessageCircle size={14} color={tk.text.secondary} />
+              <MessageCircle size={ICON_SIZES.sm} color={tk.text.secondary} />
               <Text style={styles.statNum}>{item.comments ?? 0}</Text>
             </View>
           </View>
@@ -186,7 +187,7 @@ export function TopicDetailScreen({
         <Pressable onPress={onPublish} accessibilityRole="button">
           {({ pressed }) => (
             <View style={[styles.publishBar, pressed ? styles.cardPressed : null]}>
-              <PenLine size={16} color={tk.text.secondary} />
+              <PenLine size={ICON_SIZES.md} color={tk.text.secondary} />
               <Text style={styles.publishText} numberOfLines={1}>
                 {t('topic.detail.publishPlaceholder')}
               </Text>

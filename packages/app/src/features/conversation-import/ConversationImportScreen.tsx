@@ -16,6 +16,7 @@ import {
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -334,9 +335,9 @@ export function ConversationImportScreen({
           disabled={picking || committing}
         >
           {picking ? (
-            <Loading size={20} color={tk.brand.ctaForeground} />
+            <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
           ) : (
-            <FileUp size={16} color={tk.brand.ctaForeground} />
+            <FileUp size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
           )}
           <Text style={styles.pickButtonText}>
             {picking ? t('conversationImport.parsing') : t('conversationImport.pickFile')}
@@ -372,13 +373,13 @@ export function ConversationImportScreen({
 
             {truncated ? (
               <View style={styles.warningBox}>
-                <AlertTriangle size={14} color={tk.warning.amberText} />
+                <AlertTriangle size={ICON_SIZES.sm} color={tk.warning.amberText} />
                 <Text style={styles.warningText}>{t('conversationImport.truncatedWarning')}</Text>
               </View>
             ) : null}
             {warnings.map((w, i) => (
               <View key={`${i}-${w}`} style={styles.warningBox}>
-                <AlertTriangle size={14} color={tk.warning.amberText} />
+                <AlertTriangle size={ICON_SIZES.sm} color={tk.warning.amberText} />
                 <Text style={styles.warningText}>{w}</Text>
               </View>
             ))}
@@ -397,7 +398,9 @@ export function ConversationImportScreen({
                     <Text style={styles.rowTitle} numberOfLines={1}>
                       {row.title || t('conversationImport.conversationUntitled')}
                     </Text>
-                    {checked ? <CheckCircle2 size={16} color={tk.brand.DEFAULT} /> : null}
+                    {checked ? (
+                      <CheckCircle2 size={ICON_SIZES.md} color={tk.brand.DEFAULT} />
+                    ) : null}
                   </View>
                   <Text style={styles.rowMeta} numberOfLines={2}>
                     {t('conversationImport.messagesCount', { count: row.messageCount })}
@@ -416,7 +419,7 @@ export function ConversationImportScreen({
               onPress={() => void commit()}
               disabled={selected.size === 0 || committing}
             >
-              <ListChecks size={16} color={tk.brand.ctaForeground} />
+              <ListChecks size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               <Text style={styles.commitButtonText}>
                 {committing
                   ? t('conversationImport.committing', {
@@ -435,7 +438,7 @@ export function ConversationImportScreen({
         {committed.length > 0 && (
           <View style={styles.card}>
             <View style={styles.cardHead}>
-              <CheckCircle2 size={16} color={tk.success.deep} />
+              <CheckCircle2 size={ICON_SIZES.md} color={tk.success.deep} />
               <Text style={styles.sectionTitle}>
                 {t('conversationImport.resultTitle', { count: committed.length })}
               </Text>
@@ -469,7 +472,7 @@ export function ConversationImportScreen({
                       style={styles.resultBtn}
                       onPress={() => setAnalysisTarget(c)}
                     >
-                      <Sparkles size={14} color={tk.brand.ctaForeground} />
+                      <Sparkles size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
                       <Text style={styles.resultBtnText}>
                         {t('conversationImport.analysisOpen')}
                       </Text>
@@ -484,7 +487,7 @@ export function ConversationImportScreen({
         {/* Step 4:导入历史 */}
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <History size={16} color={tk.text.secondary} />
+            <History size={ICON_SIZES.md} color={tk.text.secondary} />
             <Text style={styles.sectionTitle}>{t('conversationImport.historyTitle')}</Text>
           </View>
           {historyLoading ? (
@@ -588,9 +591,21 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
-    fileLine: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
-    errorText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.danger.deepText },
-    doneText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.success.deepText },
+    fileLine: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    errorText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.danger.deepText,
+    },
+    doneText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.success.deepText,
+    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
@@ -626,7 +641,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
-    linkText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.success.deepText },
+    linkText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.success.deepText,
+    },
     rowCard: {
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],
@@ -691,7 +710,11 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.strong,
     },
-    resultBtnOutlineText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    resultBtnOutlineText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     historyMain: { flex: 1, gap: rnSpacing['2xs'] },
     historyFile: {
       fontSize: rnType.label.size,

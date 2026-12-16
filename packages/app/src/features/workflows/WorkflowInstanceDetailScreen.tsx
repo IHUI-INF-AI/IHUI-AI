@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, ListChecks, ScrollText } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
@@ -194,11 +195,12 @@ export function WorkflowInstanceDetailScreen({
 
         <View style={styles.card}>
           <View style={styles.sectionHead}>
-            <ListChecks size={16} color={tk.brandAccent.deep} strokeWidth={2} />
+            <ListChecks size={ICON_SIZES.md} color={tk.brandAccent.deep} strokeWidth={2} />
             <Text style={styles.sectionTitle}>{t('workflowsPage.tasks')}</Text>
           </View>
           {tasks.length === 0 ? (
-            <EmptyState colorScheme={colorScheme}
+            <EmptyState
+              colorScheme={colorScheme}
               bare
               title={t('workflowsPage.noTasks')}
               bareSize="body"
@@ -216,9 +218,13 @@ export function WorkflowInstanceDetailScreen({
                     onPress={() => setOpenTasks((prev) => ({ ...prev, [task.id]: !open }))}
                   >
                     {open ? (
-                      <ChevronDown size={14} color={tk.text.secondary} strokeWidth={2} />
+                      <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
                     ) : (
-                      <ChevronRight size={14} color={tk.text.secondary} strokeWidth={2} />
+                      <ChevronRight
+                        size={ICON_SIZES.sm}
+                        color={tk.text.secondary}
+                        strokeWidth={2}
+                      />
                     )}
                     <Text style={styles.taskStep}>{`#${task.step}`}</Text>
                     <Text style={styles.taskName} numberOfLines={1}>
@@ -259,7 +265,7 @@ export function WorkflowInstanceDetailScreen({
 
         <View style={styles.card}>
           <View style={styles.sectionHead}>
-            <ScrollText size={16} color={tk.brandAccent.deep} strokeWidth={2} />
+            <ScrollText size={ICON_SIZES.md} color={tk.brandAccent.deep} strokeWidth={2} />
             <Text style={styles.sectionTitle}>{t('workflowsPage.logs')}</Text>
           </View>
           <View style={styles.chipRow}>
@@ -277,7 +283,8 @@ export function WorkflowInstanceDetailScreen({
             ))}
           </View>
           {filteredLogs.length === 0 ? (
-            <EmptyState colorScheme={colorScheme}
+            <EmptyState
+              colorScheme={colorScheme}
               bare
               title={t('workflowsPage.noLogs')}
               bareSize="body"
@@ -322,11 +329,19 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       color: tk.text.primary,
     },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['md-loose'] },
-    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    metaText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     badge: {
       ...badgeBox,
     },
-    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     errorText: { fontSize: rnType.label.size, color: tk.danger.deepText, lineHeight: 16 },
     errorBox: {
       flex: 1,
@@ -344,7 +359,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.inputBg,
     },
-    secondaryBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.medium },
+    secondaryBtnText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.medium,
+    },
     skeletonRow: { height: 44, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted },
     sectionHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     sectionTitle: {
@@ -366,7 +385,12 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: 9,
     },
-    taskStep: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium, width: 28 },
+    taskStep: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+      width: 28,
+    },
     taskName: {
       flex: 1,
       fontSize: rnType.bodySm.size,
@@ -379,7 +403,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
     },
-    typeTagText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    typeTagText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
     taskBody: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing['sm-loose'],
@@ -411,7 +439,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.surface.inputBg,
     },
     chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    chipText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     logRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
     logTime: {
@@ -419,7 +451,12 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       color: tk.text.medium,
       fontFamily: RN_FONT_FAMILIES.mono,
     },
-    logLevel: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, fontWeight: FONT_WEIGHTS.bold, width: 44 },
+    logLevel: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      width: 44,
+    },
     logMsg: {
       flex: 1,
       fontSize: rnType.caption.size,

@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useMemo } from 'react'
 import { FileText, Plus } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
@@ -159,7 +159,7 @@ export function PlanListScreen({
         accessibilityLabel={t('planPage.create')}
         onPress={onCreate}
       >
-        <Plus size={14} color={tk.brand.ctaForeground} strokeWidth={2.4} />
+        <Plus size={ICON_SIZES.sm} color={tk.brand.ctaForeground} strokeWidth={2.4} />
         <Text style={[styles.primaryBtnText, { fontSize: rnType.bodySm.size }]}>
           {t('planPage.create')}
         </Text>
@@ -261,14 +261,14 @@ export function PlanListScreen({
           <View style={styles.card}>
             {/* 2026-12-15:空态收编 EmptyState 完整档(图标砖 + 标题 + 描述 + 主按钮),
                   原先手搓的 emptyBox/emptyTitle/emptyDesc + 图标按钮一并下线,与全站空态同源。 */}
-              <EmptyState
-                colorScheme={colorScheme}
-                icon={FileText}
-                title={rows.length === 0 ? t('planPage.emptyTitle') : t('planPage.filterEmptyTitle')}
-                desc={rows.length === 0 ? t('planPage.emptyDesc') : t('planPage.filterEmptyDesc')}
-                actionLabel={rows.length === 0 ? t('planPage.create') : undefined}
-                onAction={rows.length === 0 ? onCreate : undefined}
-              />
+            <EmptyState
+              colorScheme={colorScheme}
+              icon={FileText}
+              title={rows.length === 0 ? t('planPage.emptyTitle') : t('planPage.filterEmptyTitle')}
+              desc={rows.length === 0 ? t('planPage.emptyDesc') : t('planPage.filterEmptyDesc')}
+              actionLabel={rows.length === 0 ? t('planPage.create') : undefined}
+              onAction={rows.length === 0 ? onCreate : undefined}
+            />
           </View>
         )}
       </ScrollView>

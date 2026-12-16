@@ -26,6 +26,7 @@ import {
   type GdprPortabilityData as PortabilityData,
 } from '@ihui/api-client'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
@@ -251,7 +252,7 @@ export default function DataRightsScreen() {
             {/* 数据导出包:对齐 web /settings/data-export 的 GET 上次任务 + POST 生成 + 下载 */}
             <View style={styles.card}>
               <View style={styles.cardTitleRow}>
-                <FileJson size={16} color={tokens.text.secondary} />
+                <FileJson size={ICON_SIZES.md} color={tokens.text.secondary} />
                 <Text style={styles.cardTitle}>{t('dataRights.exportPackageTitle')}</Text>
               </View>
               <Text style={styles.muted}>{t('dataRights.exportPackageDesc')}</Text>
@@ -314,7 +315,7 @@ export default function DataRightsScreen() {
             </View>
             <View style={styles.card}>
               <View style={styles.cardTitleRow}>
-                <Download size={16} color={tokens.text.secondary} />
+                <Download size={ICON_SIZES.md} color={tokens.text.secondary} />
                 <Text style={styles.cardTitle}>{t('dataRights.exportCard')}</Text>
               </View>
               <Text style={styles.muted}>{t('dataRights.exportDesc')}</Text>
@@ -350,7 +351,7 @@ export default function DataRightsScreen() {
             </View>
             <View style={styles.card}>
               <View style={styles.cardTitleRow}>
-                <Share2 size={16} color={tokens.text.secondary} />
+                <Share2 size={ICON_SIZES.md} color={tokens.text.secondary} />
                 <Text style={styles.cardTitle}>{t('dataRights.portabilityCard')}</Text>
               </View>
               <Text style={styles.muted}>{t('dataRights.portabilityDesc')}</Text>
@@ -396,7 +397,7 @@ export default function DataRightsScreen() {
             </View>
             <View style={styles.card}>
               <View style={styles.cardTitleRow}>
-                <Trash2 size={16} color={tokens.danger.DEFAULT} />
+                <Trash2 size={ICON_SIZES.md} color={tokens.danger.DEFAULT} />
                 <Text style={styles.dangerTitle}>{t('dataRights.eraseCard')}</Text>
               </View>
               <Text style={styles.muted}>{t('dataRights.eraseDesc')}</Text>

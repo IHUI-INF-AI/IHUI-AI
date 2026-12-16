@@ -11,7 +11,14 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { Check, Sparkles, ArrowRight } from 'lucide-react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, rnType, rnSpacing, rnSpacingFor, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnType,
+  rnSpacing,
+  rnSpacingFor,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { AiPlanCard, type AiPlanCardLabels } from './AiPlanCard'
@@ -63,12 +70,12 @@ export function AiAssistButton({
       testID={testID}
     >
       {state === 'pending' ? (
-        <Loading size={20} color={tk.text.primary} />
+        <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
       ) : (
         <Sparkles size={rnType.bodySm.size} color={tk.text.primary} />
       )}
       <Text style={styles.buttonText}>{label}</Text>
-      <ArrowRight size={14} color={tk.text.secondary} />
+      <ArrowRight size={ICON_SIZES.sm} color={tk.text.secondary} />
     </Button>
   )
 }
@@ -145,7 +152,7 @@ export function AiDiagnosisCard({
   if (state === 'loading') {
     return (
       <View style={[styles.card, styles.loadingRow]} testID={testID}>
-        <Loading size={20} color={tk.text.secondary} />
+        <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
         <Text style={styles.mutedText}>{labels.loading}</Text>
       </View>
     )
@@ -281,7 +288,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    sourceText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    sourceText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     fieldLabel: {
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
@@ -298,7 +309,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     hintText: { fontSize: rnType.label.size, lineHeight: 18, color: tk.text.secondary },
-    mutedText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    mutedText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     actionRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -319,9 +334,17 @@ function createStyles(tk: AppThemeTokens) {
     ghostBtn: {
       paddingHorizontal: rnSpacing.md,
     },
-    ghostBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: buttonForeground(tk, 'outline') },
+    ghostBtnText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: buttonForeground(tk, 'outline'),
+    },
     settledRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    settledText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    settledText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     srOnly: { height: 0, opacity: 0 },
   })
 }

@@ -8,7 +8,15 @@ import { Check, Heart, Share2, Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VideoPlayerProgress, VideoPlayerScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 // G-815966:百分比裁剪走具名唯一出口,不在屏内手搓钳位
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { usePublishShareIntent } from '@ihui/shared/share'
@@ -231,7 +239,7 @@ export function VideoPlayerScreen({
                       onPress={info.onPressShare}
                       accessibilityRole="button"
                     >
-                      <Share2 size={18} color={tk.text.secondary} strokeWidth={2} />
+                      <Share2 size={ICON_SIZES.lg} color={tk.text.secondary} strokeWidth={2} />
                     </Tappable>
                   ) : null}
                 </View>
@@ -260,7 +268,7 @@ export function VideoPlayerScreen({
                   accessibilityState={{ selected: actions.liked }}
                 >
                   <Heart
-                    size={20}
+                    size={ICON_SIZES.xl}
                     strokeWidth={2}
                     color={actions.liked ? tk.brand.DEFAULT : tk.text.secondary}
                   />
@@ -275,7 +283,7 @@ export function VideoPlayerScreen({
                   accessibilityState={{ selected: actions.favorited }}
                 >
                   <Star
-                    size={20}
+                    size={ICON_SIZES.xl}
                     strokeWidth={2}
                     color={actions.favorited ? tk.brand.DEFAULT : tk.text.secondary}
                   />
@@ -288,7 +296,7 @@ export function VideoPlayerScreen({
                   accessibilityRole="button"
                   accessibilityLabel={t('ai.video.share')}
                 >
-                  <Share2 size={20} strokeWidth={2} color={tk.text.secondary} />
+                  <Share2 size={ICON_SIZES.xl} strokeWidth={2} color={tk.text.secondary} />
                   {renderActionText(actions.shareCount)}
                 </Tappable>
               </View>
@@ -320,7 +328,7 @@ export function VideoPlayerScreen({
                 {isCompleted ? (
                   <View style={styles.completedBox}>
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                      <Check size={16} color={tk.success.deepText} strokeWidth={2.5} />
+                      <Check size={ICON_SIZES.md} color={tk.success.deepText} strokeWidth={2.5} />
                       <Text style={styles.completedText}>{t('course.completed')}</Text>
                     </View>
                   </View>
@@ -414,8 +422,17 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.gray[900],
     },
-    noUrlText: { fontSize: rnType.subtitle.size, lineHeight: rnType.subtitle.lineHeight, color: tk.gray[400] },
-    playerHint: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.gray[500] },
+    noUrlText: {
+      fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
+      color: tk.gray[400],
+    },
+    playerHint: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.gray[500],
+    },
     body: {
       flex: 1,
       backgroundColor: tk.surface.bg,
@@ -449,7 +466,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
     },
-    tagText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    tagText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     infoDesc: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -486,7 +507,11 @@ function createStyles(tk: AppThemeTokens) {
       borderBottomColor: tk.stroke.default,
     },
     tabItem: { flex: 1, alignItems: 'center', paddingVertical: rnSpacing.md },
-    tabLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    tabLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     tabLabelActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     tabBody: { padding: rnSpacing.sm },
     sheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: tk.overlay.modal },
@@ -538,15 +563,29 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.success.DEFAULT,
     },
-    progressText: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
-    errorText: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    progressText: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
+    errorText: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     completeWrap: { marginTop: rnSpacing['2xl'] },
     completedBox: {
       padding: rnSpacing.lg,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.success.light,
     },
-    completedText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.success.deepText },
+    completedText: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.success.deepText,
+    },
     completeBtn: { backgroundColor: tk.success.DEFAULT },
     completeBtnDisabled: { backgroundColor: tk.text.secondary },
     completeBtnText: {

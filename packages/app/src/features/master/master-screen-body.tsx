@@ -14,6 +14,7 @@ import { getTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 
 import { FadeSlideIn, Input, PressScale, Tappable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
 export function MasterEmptyState({
@@ -104,11 +105,11 @@ export function MasterNoticeBars({
           accessibilityRole="button"
           accessibilityLabel={`看本次对话的${artifactsCount}个产物`}
         >
-          <FileText size={14} color={tk.brandAccent.deep} />
+          <FileText size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
           <Text style={styles.artifactsBarText} numberOfLines={1}>
             {artifactsLabel} {artifactsCount}
           </Text>
-          <ChevronRight size={14} color={tk.text.secondary} />
+          <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />
         </Tappable>
       ) : null}
 
@@ -179,9 +180,12 @@ export function MasterComposer({
           }
         >
           {voiceBusy ? (
-            <LoaderCircle size={16} color={tk.text.secondary} />
+            <LoaderCircle size={ICON_SIZES.md} color={tk.text.secondary} />
           ) : (
-            <Mic size={16} color={voiceRecording ? tk.brand.ctaForeground : tk.text.secondary} />
+            <Mic
+              size={ICON_SIZES.md}
+              color={voiceRecording ? tk.brand.ctaForeground : tk.text.secondary}
+            />
           )}
         </PressScale>
       ) : null}
@@ -194,7 +198,10 @@ export function MasterComposer({
           accessibilityState={{ selected: voiceHandsFree }}
           accessibilityLabel={voiceHandsFree ? `退出${voiceHandsFreeLabel}` : voiceHandsFreeLabel}
         >
-          <Repeat size={16} color={voiceHandsFree ? tk.brand.ctaForeground : tk.text.secondary} />
+          <Repeat
+            size={ICON_SIZES.md}
+            color={voiceHandsFree ? tk.brand.ctaForeground : tk.text.secondary}
+          />
         </PressScale>
       ) : null}
       <Input
@@ -218,7 +225,7 @@ export function MasterComposer({
         accessibilityRole="button"
         accessibilityLabel={sendLabel}
       >
-        <Send size={16} color={tk.brand.ctaForeground} />
+        <Send size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
       </PressScale>
     </View>
   )

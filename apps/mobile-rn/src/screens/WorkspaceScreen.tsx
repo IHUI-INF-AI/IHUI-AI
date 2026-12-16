@@ -25,7 +25,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight } from 'lucide-react-native'
 import { CategoryMenu, SegmentedTabs, TextField } from '@ihui/rn-app'
-import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import Loading from '../components/common/Loading'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -395,15 +395,17 @@ export function WorkspaceScreen() {
                   >
                     <View className="flex-1">
                       {item.description ? (
-                        <Text className="text-xs text-muted-foreground">
-                          {item.description}
-                        </Text>
+                        <Text className="text-xs text-muted-foreground">{item.description}</Text>
                       ) : null}
                       <Text className="mt-1 text-xs text-muted-foreground">
                         {t('workspace.files', { count: item.fileCount })}
                       </Text>
                     </View>
-                    <ChevronRight size={16} color={tokens.text.secondary} strokeWidth={2} />
+                    <ChevronRight
+                      size={ICON_SIZES.md}
+                      color={tokens.text.secondary}
+                      strokeWidth={2}
+                    />
                   </Tappable>
                   <Button
                     variant="outline"

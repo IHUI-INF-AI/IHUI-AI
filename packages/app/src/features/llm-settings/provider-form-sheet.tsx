@@ -20,7 +20,14 @@ import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, DIALOG_HEIGHT_RATIOS, Sheet, Switch, Tappable } from '@ihui/ui-native'
 import { Check, ChevronDown, ClipboardPaste, FileText, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
@@ -137,7 +144,7 @@ function PickerSheet({
           onPress={onClose}
           hitSlop={8}
         >
-          <X size={18} color={tone.text.secondary} />
+          <X size={ICON_SIZES.lg} color={tone.text.secondary} />
         </Tappable>
       }
     >
@@ -156,8 +163,16 @@ function PickerSheet({
             minHeight: rnControlHeight.touch,
           }}
         >
-          <Text style={{ fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tone.text.primary }}>{o.label}</Text>
-          {o.value === selected ? <Check size={16} color={tone.brand.cta} /> : null}
+          <Text
+            style={{
+              fontSize: rnType.body.size,
+              lineHeight: rnType.body.lineHeight,
+              color: tone.text.primary,
+            }}
+          >
+            {o.label}
+          </Text>
+          {o.value === selected ? <Check size={ICON_SIZES.md} color={tone.brand.cta} /> : null}
         </Tappable>
       ))}
     </Sheet>
@@ -295,9 +310,15 @@ export function LlmProviderFormSheet({
           style={{ padding: rnSpacing.xs }}
           hitSlop={8}
         >
-          <X size={20} color={tone.text.primary} />
+          <X size={ICON_SIZES.xl} color={tone.text.primary} />
         </Tappable>
-        <Text style={{ fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.semibold }}>
+        <Text
+          style={{
+            fontSize: rnType.title.size,
+            lineHeight: rnType.title.lineHeight,
+            fontWeight: FONT_WEIGHTS.semibold,
+          }}
+        >
           {isEdit
             ? t('llmSettings.v2.providerDialog.titleEdit')
             : t('llmSettings.v2.providerDialog.title')}
@@ -324,10 +345,16 @@ export function LlmProviderFormSheet({
               opacity: isEdit ? 0.6 : 1,
             }}
           >
-            <Text style={{ fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tone.text.primary }}>
+            <Text
+              style={{
+                fontSize: rnType.body.size,
+                lineHeight: rnType.body.lineHeight,
+                color: tone.text.primary,
+              }}
+            >
               {currentTpl?.name || t('llmSettings.v2.providerDialog.platformPlaceholder')}
             </Text>
-            {isEdit ? null : <ChevronDown size={16} color={tone.text.secondary} />}
+            {isEdit ? null : <ChevronDown size={ICON_SIZES.md} color={tone.text.secondary} />}
           </Tappable>
           {currentTpl?.docsUrl && onOpenDocs ? (
             <Tappable
@@ -340,8 +367,14 @@ export function LlmProviderFormSheet({
                 marginTop: 6,
               }}
             >
-              <FileText size={14} color={tone.text.primary} />
-              <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.primary }}>
+              <FileText size={ICON_SIZES.sm} color={tone.text.primary} />
+              <Text
+                style={{
+                  fontSize: rnType.caption.size,
+                  lineHeight: rnType.caption.lineHeight,
+                  color: tone.text.primary,
+                }}
+              >
                 {t('llmSettings.v2.providerDialog.docs')}
               </Text>
             </Tappable>
@@ -392,16 +425,28 @@ export function LlmProviderFormSheet({
                   justifyContent: 'center',
                 }}
               >
-                <ClipboardPaste size={16} color={tone.text.primary} />
+                <ClipboardPaste size={ICON_SIZES.md} color={tone.text.primary} />
               </Tappable>
             ) : null}
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-            <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.secondary }}>
+            <Text
+              style={{
+                fontSize: rnType.caption.size,
+                lineHeight: rnType.caption.lineHeight,
+                color: tone.text.secondary,
+              }}
+            >
               {isEdit ? t('llmSettings.v2.providerDialog.keyKeepEmpty') : ''}
             </Text>
             <Tappable accessibilityRole="button" onPress={() => setShowKey((s) => !s)} hitSlop={8}>
-              <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.secondary }}>
+              <Text
+                style={{
+                  fontSize: rnType.caption.size,
+                  lineHeight: rnType.caption.lineHeight,
+                  color: tone.text.secondary,
+                }}
+              >
                 {showKey
                   ? t('llmSettings.v2.providerDialog.hideKey')
                   : t('llmSettings.v2.providerDialog.showKey')}
@@ -444,10 +489,16 @@ export function LlmProviderFormSheet({
               minHeight: rnControlHeight.regular,
             }}
           >
-            <Text style={{ fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tone.text.primary }}>
+            <Text
+              style={{
+                fontSize: rnType.body.size,
+                lineHeight: rnType.body.lineHeight,
+                color: tone.text.primary,
+              }}
+            >
               {draft.groupLabel || draft.providerGroup}
             </Text>
-            <ChevronDown size={16} color={tone.text.secondary} />
+            <ChevronDown size={ICON_SIZES.md} color={tone.text.secondary} />
           </Tappable>
         </View>
 
@@ -465,10 +516,16 @@ export function LlmProviderFormSheet({
               minHeight: rnControlHeight.regular,
             }}
           >
-            <Text style={{ fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tone.text.primary }}>
+            <Text
+              style={{
+                fontSize: rnType.body.size,
+                lineHeight: rnType.body.lineHeight,
+                color: tone.text.primary,
+              }}
+            >
               {FORMAT_LABEL[draft.apiFormat] ?? draft.apiFormat}
             </Text>
-            <ChevronDown size={16} color={tone.text.secondary} />
+            <ChevronDown size={ICON_SIZES.md} color={tone.text.secondary} />
           </Tappable>
         </View>
 
@@ -491,7 +548,13 @@ export function LlmProviderFormSheet({
             paddingVertical: rnSpacing.sm,
           }}
         >
-          <Text style={{ fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tone.text.primary }}>
+          <Text
+            style={{
+              fontSize: rnType.body.size,
+              lineHeight: rnType.body.lineHeight,
+              color: tone.text.primary,
+            }}
+          >
             {t('llmSettings.v2.providerDialog.enabled')}
           </Text>
           <Switch checked={draft.enabled} onCheckedChange={(v) => patch({ enabled: v })} />

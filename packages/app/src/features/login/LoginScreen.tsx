@@ -10,6 +10,7 @@ import { PasswordField } from '../../components/PasswordField'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { TextField } from '../../components/TextField'
 import {
+  ICON_SIZES,
   ELEVATION_STEPS,
   OAUTH_BRAND_COLORS,
   OAUTH_BUTTON_FOREGROUND,
@@ -20,7 +21,8 @@ import {
   withAlpha,
   rnControlHeight,
   GLYPH_BOX_SIZES,
-  FONT_WEIGHTS, rnRadiusFor,
+  FONT_WEIGHTS,
+  rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import type { LoginScreenProps, TFunction } from '../../types'
@@ -36,7 +38,14 @@ import type {
   ThirdPartyLoginOption,
   ThirdPartyPlatform,
 } from '@ihui/types'
-import { buttonAppearance, buttonForeground, Loading, Button, Tappable, openExternal } from '@ihui/ui-native'
+import {
+  buttonAppearance,
+  buttonForeground,
+  Loading,
+  Button,
+  Tappable,
+  openExternal,
+} from '@ihui/ui-native'
 /**
  * 登录共享屏 — RN 端 4-tab 完整版(2026-07-30 重做)。
  *
@@ -353,7 +362,8 @@ function AgreementRow({
 /** 主登录按钮(对齐 web h-10 Button bg-primary) */
 function PrimaryLoginButton({ t, styles, loading, onPress }: PrimaryLoginButtonProps) {
   return (
-    <Button variant="default"
+    <Button
+      variant="default"
       style={[styles.loginBtn, loading && styles.btnDisabled]}
       onPress={onPress}
       disabled={loading}
@@ -382,7 +392,7 @@ function ThirdPartyLoginArea({
   const restOptions = options.filter((o) => o.platform !== 'wechat')
   const renderThirdPartyIcon = (opt: ThirdPartyLoginOption, isLoading: boolean) => {
     if (isLoading) {
-      return <Loading size={20} color={tk.brand.DEFAULT} />
+      return <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
     }
     if (opt.iconNode) {
       /* svg-transformer 组件节点(36×36 大号容器,对齐图标网格) */
@@ -489,7 +499,7 @@ function WeChatLoginButton({
       accessibilityLabel={t('auth.wechatLoginBtn')}
     >
       {loading ? (
-        <Loading size={20} color={tk.surface.light} />
+        <Loading size={ICON_SIZES.xl} color={tk.surface.light} />
       ) : (
         <>
           {opt.iconNode ? (
@@ -558,7 +568,7 @@ function HistoryDropdown({
               accessibilityRole="button"
               accessibilityLabel={t('auth.removeAccount')}
             >
-              <X size={14} color={tk.text.secondary} />
+              <X size={ICON_SIZES.sm} color={tk.text.secondary} />
             </Tappable>
           ) : null}
         </View>
@@ -658,14 +668,15 @@ function EmailTabContent({
             maxLength={6}
             textContentType="oneTimeCode"
           />
-          <Button variant="outline"
+          <Button
+            variant="outline"
             style={[styles.sendCodeBtn, sendDisabled && styles.btnDisabled]}
             onPress={onSendCode}
             disabled={sendDisabled}
             accessibilityLabel={t('auth.getVerificationCode')}
           >
             {sending ? (
-              <Loading size={20} color={tk.text.primary} />
+              <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
             ) : (
               <Text style={styles.sendCodeBtnText}>
                 {countdown > 0
@@ -858,14 +869,15 @@ function PhoneTabContent({
             maxLength={6}
             textContentType="oneTimeCode"
           />
-          <Button variant="outline"
+          <Button
+            variant="outline"
             style={[styles.sendCodeBtn, sendDisabled && styles.btnDisabled]}
             onPress={onSendCode}
             disabled={sendDisabled}
             accessibilityLabel={t('auth.getVerificationCode')}
           >
             {sending ? (
-              <Loading size={20} color={tk.text.primary} />
+              <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
             ) : (
               <Text style={styles.sendCodeBtnText}>
                 {countdown > 0
@@ -1158,7 +1170,8 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
             </Button>
           ) : null}
           {currentPlatform?.webUrl ? (
-            <Button variant="default"
+            <Button
+              variant="default"
               style={styles.qrOpenWebBtn}
               onPress={handleOpenWeb}
               accessibilityLabel={t('auth.qrOpenWeb')}
@@ -1361,7 +1374,7 @@ export function LoginScreen(props: LoginScreenProps) {
         {/* 错误提示(对齐 web ErrorAlert) */}
         {error ? (
           <View style={styles.errorAlert}>
-            <AlertTriangle size={14} color={tk.danger.DEFAULT} />
+            <AlertTriangle size={ICON_SIZES.sm} color={tk.danger.DEFAULT} />
             <Text style={styles.errorText}>{error}</Text>
           </View>
         ) : null}
@@ -1497,7 +1510,8 @@ export function LoginScreen(props: LoginScreenProps) {
 
         {/* SSO 按钮(对齐 web outline 按钮);无回跳通道的平台不传 onSsoLogin,不渲染 */}
         {onSsoLogin ? (
-          <Button variant="outline"
+          <Button
+            variant="outline"
             style={[styles.ssoBtn, disabled && styles.btnDisabled]}
             onPress={onSsoLogin}
             disabled={disabled}
@@ -1917,8 +1931,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 深色档案下 = #262626,压在恒定的品牌绿上就成了"绿底深灰字"(2026-09-29 真机实拍),
     // 而同枚按钮的图标(wx-white.svg)是白的。品牌底恒定 ⇒ 其上前景也必须恒定。
     // button-exempt: 微信品牌绿是第三方登录的身份色(OAUTH_BRAND_COLORS.wechat),
-  // 六变体里没有也不该有品牌位;高度已走 rnControlHeight.medium(40)。
-        wechatLoginBtn: {
+    // 六变体里没有也不该有品牌位;高度已走 rnControlHeight.medium(40)。
+    wechatLoginBtn: {
       flexDirection: 'row',
       height: rnControlHeight.medium,
       borderRadius: rnRadius.md,

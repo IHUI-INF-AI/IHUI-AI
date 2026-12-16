@@ -7,7 +7,7 @@
  */
 import { FlatList, Text, View } from 'react-native'
 import { Plus, X } from 'lucide-react-native'
-import { rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { MasterAgentRow } from './master-screen-items'
@@ -78,7 +78,7 @@ export function MasterAgentsSheet({
                 accessibilityRole="button"
                 accessibilityLabel={createAgentLabel}
               >
-                <Plus size={14} color={tk.text.secondary} />
+                <Plus size={ICON_SIZES.sm} color={tk.text.secondary} />
                 <Text style={styles.headerActionText}>{createAgentLabel}</Text>
               </Tappable>
             ) : null}
@@ -88,7 +88,7 @@ export function MasterAgentsSheet({
               accessibilityRole="button"
               accessibilityLabel="关闭"
             >
-              <X size={16} color={tk.text.secondary} />
+              <X size={ICON_SIZES.md} color={tk.text.secondary} />
             </Tappable>
           </View>
         </View>

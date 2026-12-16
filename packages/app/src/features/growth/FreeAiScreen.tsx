@@ -4,7 +4,14 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  rnType,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import {
   Cloud,
   Cpu,
@@ -66,7 +73,7 @@ export function FreeAiScreen({
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
           <View style={styles.badge}>
-            <Rocket size={12} color={tk.text.secondary} />
+            <Rocket size={ICON_SIZES.xs} color={tk.text.secondary} />
             <Text style={styles.badgeText}>{t('freeAi.heroBadge')}</Text>
           </View>
           <Text style={styles.h1}>{t('freeAi.heroTitle')}</Text>
@@ -79,7 +86,7 @@ export function FreeAiScreen({
             <View key={path.key} style={styles.card}>
               <View style={styles.cardHead}>
                 <View style={styles.iconBox}>
-                  <Icon size={18} color={tk.text.primary} />
+                  <Icon size={ICON_SIZES.lg} color={tk.text.primary} />
                 </View>
                 <Text style={styles.cardTitle}>{t(`freeAi.${path.titleKey}`)}</Text>
               </View>
@@ -100,11 +107,11 @@ export function FreeAiScreen({
                 onPress={() => onOpenUrl(path.linkUrl)}
               >
                 <Text style={styles.linkText}>{t(`freeAi.${path.linkLabelKey}`)}</Text>
-                <ExternalLink size={12} color={tk.brand.cta} />
+                <ExternalLink size={ICON_SIZES.xs} color={tk.brand.cta} />
               </Tappable>
 
               <View style={styles.afterRow}>
-                <KeyRound size={12} color={tk.text.medium} />
+                <KeyRound size={ICON_SIZES.xs} color={tk.text.medium} />
                 <Text style={styles.afterText}>{t(`freeAi.${path.afterKey}`)}</Text>
                 <Tappable
                   accessibilityRole="button"
@@ -119,17 +126,17 @@ export function FreeAiScreen({
         })}
 
         <View style={styles.note}>
-          <ShieldCheck size={16} color={tk.success.deepText} />
+          <ShieldCheck size={ICON_SIZES.md} color={tk.success.deepText} />
           <Text style={styles.noteText}>{t('freeAi.securityNote')}</Text>
         </View>
 
         <Tappable accessibilityRole="button" style={styles.cta} onPress={onStartChat}>
-          <Rocket size={16} color={tk.brand.ctaForeground} />
+          <Rocket size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
           <Text style={styles.ctaText}>{t('freeAi.startChat')}</Text>
         </Tappable>
 
         <Tappable accessibilityRole="link" style={styles.radarLink} onPress={onOpenSettings}>
-          <Settings size={14} color={tk.text.medium} />
+          <Settings size={ICON_SIZES.sm} color={tk.text.medium} />
           <Text style={styles.radarLinkText}>{t('freeAi.radarTitle')}</Text>
         </Tappable>
       </ScrollView>
@@ -158,7 +165,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       backgroundColor: tk.surface.muted,
     },
-    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    badgeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     h1: {
       fontSize: rnType.headline.size,
       lineHeight: rnType.headline.lineHeight,
@@ -244,7 +255,11 @@ function createStyles(tk: AppThemeTokens) {
       flexWrap: 'wrap',
       gap: rnSpacing['2xs'],
     },
-    afterText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    afterText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     inlineLink: { minHeight: 32, justifyContent: 'center' },
     inlineLinkText: {
       fontSize: rnType.label.size,
@@ -289,7 +304,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       minHeight: 36,
     },
-    radarLinkText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    radarLinkText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

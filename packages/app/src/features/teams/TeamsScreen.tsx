@@ -9,6 +9,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -190,7 +191,7 @@ export function TeamsScreen({
 
       {loading && teams.length === 0 ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.brand.DEFAULT} />
+          <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
           <Text style={styles.emptyText}>{t('teamsPage.loading')}</Text>
         </View>
       ) : (
@@ -206,9 +207,12 @@ export function TeamsScreen({
           ListEmptyComponent={
             !loading ? (
               <View style={styles.emptyBox}>
-                <EmptyState colorScheme={colorScheme}
+                <EmptyState
+                  colorScheme={colorScheme}
                   bare
-                  icon={<Users size={32} color={tk.text.secondary} strokeWidth={2} />}
+                  icon={
+                    <Users size={ICON_SIZES['4xl']} color={tk.text.secondary} strokeWidth={2} />
+                  }
                   title={t('teamsPage.empty')}
                   bareSize="body"
                   bareTone="medium"
@@ -254,8 +258,18 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     /* 宿主自带底色时透出宿主底(Web 承载器白底,2026-12-07 逐像素收尾) */
     bgTransparent: { backgroundColor: 'transparent' },
-    title: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    title: {
+      fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    subtitle: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     actionRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     newBtn: { alignSelf: 'flex-end' },
     formCard: {
@@ -264,7 +278,11 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
     },
-    formTitle: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
+    formTitle: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
     fieldLabel: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -300,7 +318,11 @@ function createStyles(tk: AppThemeTokens) {
       ...buttonAppearance(tk, 'secondary', 'touch'),
       flex: 1,
     },
-    cancelBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: buttonForeground(tk, 'secondary') },
+    cancelBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: buttonForeground(tk, 'secondary'),
+    },
     submitBtn: {
       flex: 1,
     },
@@ -311,14 +333,22 @@ function createStyles(tk: AppThemeTokens) {
     },
     btnDisabled: { opacity: 0.6 },
     errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
-    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     center: {
       alignItems: 'center',
       paddingVertical: rnSpacing['3xl'],
       justifyContent: 'center',
       gap: rnSpacing.sm,
     },
-    emptyText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    emptyText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
     /* 空态:对齐 web 原版虚线框 + 32px 图标 + 14px 文(2026-12-07 逐像素收尾) */
     emptyBox: {
       alignItems: 'center',
@@ -353,8 +383,16 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardDesc: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
-    cardMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    cardDesc: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
+    cardMeta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     cardFoot: {
       flexDirection: 'row',
       alignItems: 'center',

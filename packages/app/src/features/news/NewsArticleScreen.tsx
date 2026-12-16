@@ -5,7 +5,14 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Bookmark, Calendar, Eye, Heart, MessageSquare } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import type { NewsArticleItem, NewsArticleScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -131,14 +138,14 @@ export function NewsArticleScreen({
           {article.authorName ? <Text style={styles.author}>{article.authorName}</Text> : null}
           {article.publishedAt ? (
             <View style={styles.metaInline}>
-              <Calendar size={12} color={tk.text.secondary} strokeWidth={2} />
+              <Calendar size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaText}>
                 {t('news.publishedAt', { date: formatDateYmd(article.publishedAt) })}
               </Text>
             </View>
           ) : null}
           <View style={styles.metaInline}>
-            <Eye size={12} color={tk.text.secondary} strokeWidth={2} />
+            <Eye size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.metaText}>
               {t('news.viewCount', { count: article.viewCount ?? 0 })}
             </Text>
@@ -149,19 +156,19 @@ export function NewsArticleScreen({
           <View style={styles.statRow}>
             {typeof article.favoriteCount === 'number' ? (
               <View style={styles.statInline}>
-                <Bookmark size={12} color={tk.text.secondary} strokeWidth={2} />
+                <Bookmark size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.statText}>{article.favoriteCount}</Text>
               </View>
             ) : null}
             {typeof article.likeCount === 'number' ? (
               <View style={styles.statInline}>
-                <Heart size={12} color={tk.text.secondary} strokeWidth={2} />
+                <Heart size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.statText}>{article.likeCount}</Text>
               </View>
             ) : null}
             {typeof article.commentCount === 'number' ? (
               <View style={styles.statInline}>
-                <MessageSquare size={12} color={tk.text.secondary} strokeWidth={2} />
+                <MessageSquare size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.statText}>{article.commentCount}</Text>
               </View>
             ) : null}

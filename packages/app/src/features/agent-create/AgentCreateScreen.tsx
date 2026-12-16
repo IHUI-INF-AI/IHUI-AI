@@ -8,7 +8,15 @@ import { ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentCreateScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
@@ -45,7 +53,7 @@ export function AgentCreateScreen({
   if (saving) {
     return (
       <View style={styles.center}>
-        <Loading size={20} color={tk.brand.DEFAULT} />
+        <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
         <Text style={styles.muted}>{t('common.loading')}</Text>
       </View>
     )
@@ -113,7 +121,7 @@ export function AgentCreateScreen({
               <Text style={styles.rowValue} numberOfLines={1}>
                 {modelLabel || t('agentCreate.modelDefault')}
               </Text>
-              <ChevronRight size={16} color={tk.text.secondary} strokeWidth={2} />
+              <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
             </View>
           </Tappable>
         ) : null}
@@ -152,7 +160,12 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.lg,
       backgroundColor: tk.surface.bg,
     },
-    muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, marginTop: rnSpacing.sm },
+    muted: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+      marginTop: rnSpacing.sm,
+    },
     title: {
       marginTop: rnSpacing.sm,
       marginBottom: rnSpacing.md,
@@ -160,8 +173,18 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    error: { marginBottom: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.error.onBg },
-    label: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    error: {
+      marginBottom: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.error.onBg,
+    },
+    label: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     input: {
       marginTop: rnSpacing.sm,
       borderWidth: 1,
@@ -185,7 +208,11 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       backgroundColor: tk.surface.card,
     },
-    rowLabel: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
+    rowLabel: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.primary,
+    },
     rowValueWrap: {
       flexDirection: 'row',
       alignItems: 'center',

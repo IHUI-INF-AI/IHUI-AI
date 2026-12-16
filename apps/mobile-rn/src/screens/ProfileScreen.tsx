@@ -22,6 +22,7 @@ import { BottomPops, appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
+  ICON_SIZES,
   rnRadius,
   rnType,
   rnCssLight,
@@ -697,9 +698,7 @@ export function ProfileScreen() {
                 realnameStatus={user ? realnameBadge : undefined}
                 onToast={onToast}
                 onRetryStats={
-                  statsExpired
-                    ? () => rootNav?.navigate('Login')
-                    : () => void loadProfileStats()
+                  statsExpired ? () => rootNav?.navigate('Login') : () => void loadProfileStats()
                 }
                 retryLabel={statsExpired ? t('profile.reloginAction') : undefined}
                 identityTags={
@@ -723,7 +722,7 @@ export function ProfileScreen() {
                       >
                         <View style={styles.remoteIcon}>
                           <MonitorSmartphone
-                            size={20}
+                            size={ICON_SIZES.xl}
                             color={tokens.text.primary}
                             strokeWidth={1.8}
                           />
@@ -734,7 +733,7 @@ export function ProfileScreen() {
                             手机接管同账号在线电脑，远程办公、取文件
                           </Text>
                         </View>
-                        <ChevronRight size={16} color={tokens.text.secondary} />
+                        <ChevronRight size={ICON_SIZES.md} color={tokens.text.secondary} />
                       </PressScale>
                       <View style={styles.quickGrid}>
                         {quickActions.map((action) => (
@@ -748,7 +747,7 @@ export function ProfileScreen() {
                           >
                             <View style={styles.quickIcon}>
                               <action.icon
-                                size={18}
+                                size={ICON_SIZES.lg}
                                 color={tokens.text.primary}
                                 strokeWidth={1.8}
                               />
@@ -768,7 +767,7 @@ export function ProfileScreen() {
                         >
                           <LayoutGrid size={17} color={tokens.text.secondary} />
                           <Text style={styles.quickAllText}>{t('profile.allFunctions')}</Text>
-                          <ChevronRight size={14} color={tokens.text.secondary} />
+                          <ChevronRight size={ICON_SIZES.sm} color={tokens.text.secondary} />
                         </PressScale>
                       </View>
                     </View>
@@ -788,7 +787,7 @@ export function ProfileScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={t('profile.editProfile')}
                       >
-                        <Pencil size={16} color={tokens.text.secondary} />
+                        <Pencil size={ICON_SIZES.md} color={tokens.text.secondary} />
                         <Text style={styles.accountActionText}>{t('profile.editProfile')}</Text>
                       </Tappable>
                       {user.isVip === 1 ? (
@@ -799,7 +798,7 @@ export function ProfileScreen() {
                             onPress={() => rootNav?.navigate('Wallet')}
                             accessibilityLabel={t('wallet.recharge')}
                           >
-                            <Wallet size={16} color={tokens.brand.ctaForeground} />
+                            <Wallet size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
                             <Text style={styles.accountActionTextPrimary}>
                               {t('wallet.recharge')}
                             </Text>
@@ -821,7 +820,7 @@ export function ProfileScreen() {
                             accessibilityRole="button"
                             accessibilityLabel={t('wallet.recharge')}
                           >
-                            <Wallet size={16} color={tokens.text.primary} />
+                            <Wallet size={ICON_SIZES.md} color={tokens.text.primary} />
                             <Text style={styles.accountActionTextStrong}>
                               {t('wallet.recharge')}
                             </Text>
@@ -832,7 +831,7 @@ export function ProfileScreen() {
                             onPress={() => rootNav?.navigate('Vip')}
                             accessibilityLabel={t('vipTrader.openTitle')}
                           >
-                            <Crown size={16} color={tokens.brand.ctaForeground} />
+                            <Crown size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
                             <Text style={styles.accountActionTextPrimary}>
                               {t('vipTrader.openTitle')}
                             </Text>
@@ -869,7 +868,7 @@ export function ProfileScreen() {
                           showMembershipBenefits ? styles.membershipArrowExpanded : null,
                         ]}
                       >
-                        <ChevronDown size={20} color={tokens.text.secondary} />
+                        <ChevronDown size={ICON_SIZES.xl} color={tokens.text.secondary} />
                       </View>
                     </Tappable>
                     <Tappable
@@ -879,7 +878,7 @@ export function ProfileScreen() {
                       accessibilityLabel={t('profile.levelIntro')}
                     >
                       <Text style={styles.levelIntroText}>{t('profile.levelIntro')}</Text>
-                      <ChevronRight size={14} color={tokens.text.secondary} />
+                      <ChevronRight size={ICON_SIZES.sm} color={tokens.text.secondary} />
                     </Tappable>
                   </View>
                   {showMembershipBenefits ? (
@@ -887,7 +886,7 @@ export function ProfileScreen() {
                       <View style={styles.membershipLevelRow}>
                         <View style={styles.membershipLevelBadge}>
                           <Crown
-                            size={16}
+                            size={ICON_SIZES.md}
                             color={user?.isVip === 1 ? tokens.vip.goldText : tokens.text.secondary}
                           />
                           <Text
@@ -914,7 +913,7 @@ export function ProfileScreen() {
                           <Text style={styles.membershipUpgradeText}>
                             {t(user?.isVip === 1 ? 'menu.vip' : 'vipTrader.openTitle')}
                           </Text>
-                          <ChevronRight size={14} color={tokens.text.secondary} />
+                          <ChevronRight size={ICON_SIZES.sm} color={tokens.text.secondary} />
                         </Tappable>
                       </View>
                       <View style={styles.membershipBenefitList}>
@@ -923,7 +922,7 @@ export function ProfileScreen() {
                           return (
                             <View key={benefit.id} style={styles.membershipBenefitRow}>
                               <View style={styles.membershipBenefitIcon}>
-                                <Icon size={16} color={tokens.brand.DEFAULT} />
+                                <Icon size={ICON_SIZES.md} color={tokens.brand.DEFAULT} />
                               </View>
                               <View style={styles.membershipBenefitCopy}>
                                 <Text style={styles.membershipBenefitTitle}>
@@ -933,7 +932,7 @@ export function ProfileScreen() {
                                   {t(benefit.descKey)}
                                 </Text>
                               </View>
-                              <Check size={16} color={tokens.success.deepText} />
+                              <Check size={ICON_SIZES.md} color={tokens.success.deepText} />
                             </View>
                           )
                         })}
@@ -1394,7 +1393,7 @@ function UnsubscribeModal({
     >
       <View style={styles.unsubscribeBody}>
         <View style={styles.unsubscribeIconWrap}>
-          <TriangleAlert size={28} color={tokens.danger.DEFAULT} />
+          <TriangleAlert size={ICON_SIZES['3xl']} color={tokens.danger.DEFAULT} />
         </View>
         <Text style={styles.unsubscribeDesc}>{t('profile.unsubDesc')}</Text>
       </View>
@@ -1609,7 +1608,7 @@ function ProfileContentSection(): React.JSX.Element {
                 expanded ? styles.membershipArrowExpanded : undefined,
               ]}
             >
-              <ChevronDown size={14} color={tokens.text.secondary} />
+              <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
             </View>
           </Tappable>
         ) : null}
@@ -1818,7 +1817,7 @@ function VideoTabContent({ list, onPlay }: VideoTabProps): React.JSX.Element {
                 )}
                 <View style={styles.videoPlayIcon}>
                   <Play
-                    size={24}
+                    size={ICON_SIZES['2xl']}
                     color={tokens.surface.light}
                     style={{ marginLeft: rnSpacing.xs }}
                   />
@@ -1938,13 +1937,13 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
             >
               {status.playing ? (
                 <Pause
-                  size={16}
+                  size={ICON_SIZES.md}
                   color={tokens.brand.foreground}
                   style={{ marginLeft: rnSpacing['2xs'] }}
                 />
               ) : (
                 <Play
-                  size={16}
+                  size={ICON_SIZES.md}
                   color={tokens.brand.foreground}
                   style={{ marginLeft: rnSpacing['2xs'] }}
                 />
@@ -1972,9 +1971,9 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
               disabled={downloading}
             >
               {downloading ? (
-                <MoreHorizontal size={16} color={tokens.text.secondary} />
+                <MoreHorizontal size={ICON_SIZES.md} color={tokens.text.secondary} />
               ) : (
-                <Download size={16} color={tokens.text.secondary} />
+                <Download size={ICON_SIZES.md} color={tokens.text.secondary} />
               )}
             </Tappable>
           </View>
@@ -2039,7 +2038,7 @@ function ImagePreviewModal({
           accessibilityRole="button"
           accessibilityLabel={t('common.close')}
         >
-          <X size={20} color={tokens.surface.light} />
+          <X size={ICON_SIZES.xl} color={tokens.surface.light} />
         </Tappable>
         {images.length > 0 ? (
           <FlatList
@@ -2234,7 +2233,7 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
                 accessibilityRole="button"
                 accessibilityLabel={t('common.close')}
               >
-                <X size={20} color={tokens.surface.light} />
+                <X size={ICON_SIZES.xl} color={tokens.surface.light} />
               </Tappable>
             </View>
           </TouchableWithoutFeedback>

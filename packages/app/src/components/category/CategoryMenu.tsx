@@ -3,10 +3,29 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Animated, BackHandler, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native'
+import {
+  Animated,
+  BackHandler,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
 import { ChevronDown } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { ELEVATION_STEPS, FONT_WEIGHTS, rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  ELEVATION_STEPS,
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import type { CategoryItem, ColorSchemeName } from './types'
 import { AppModal, Tappable } from '@ihui/ui-native'
 import { CategoryItemContent, categoryItemA11yLabel } from './category-bar-core'
@@ -89,9 +108,7 @@ export function computePanelStyle({
   panelWidth: number
   panelMaxHeight: number
 }): ViewStyle {
-  const left = anchor
-    ? Math.min(Math.max(16, anchor.x), screenWidth - 16 - panelWidth)
-    : 16
+  const left = anchor ? Math.min(Math.max(16, anchor.x), screenWidth - 16 - panelWidth) : 16
   if (!anchor) {
     return { top: 96, left, width: screenWidth - 32, maxHeight: panelMaxHeight }
   }
@@ -180,9 +197,22 @@ export function CategoryMenu({
 
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(fade, { toValue: open ? 1 : 0, duration: open ? 150 : 120, useNativeDriver: true }),
-      Animated.timing(scale, { toValue: open ? 1 : 0.96, duration: open ? 150 : 120, useNativeDriver: true }),
-      Animated.spring(spin, { toValue: open ? 1 : 0, friction: 7, tension: 120, useNativeDriver: true }),
+      Animated.timing(fade, {
+        toValue: open ? 1 : 0,
+        duration: open ? 150 : 120,
+        useNativeDriver: true,
+      }),
+      Animated.timing(scale, {
+        toValue: open ? 1 : 0.96,
+        duration: open ? 150 : 120,
+        useNativeDriver: true,
+      }),
+      Animated.spring(spin, {
+        toValue: open ? 1 : 0,
+        friction: 7,
+        tension: 120,
+        useNativeDriver: true,
+      }),
     ]).start()
   }, [open, fade, scale, spin])
 
@@ -262,7 +292,10 @@ export function CategoryMenu({
                 </View>
               ) : null}
               <Animated.View style={{ transform: [{ rotate }] }}>
-                <ChevronDown size={14} color={activated ? tk.stroke.selected : tk.text.secondary} />
+                <ChevronDown
+                  size={ICON_SIZES.sm}
+                  color={activated ? tk.stroke.selected : tk.text.secondary}
+                />
               </Animated.View>
             </View>
           )}
@@ -283,7 +316,10 @@ export function CategoryMenu({
         >
           <ScrollView
             accessibilityRole="menu"
-            contentContainerStyle={[styles.panelGrid, { paddingHorizontal: contentPaddingHorizontal }]}
+            contentContainerStyle={[
+              styles.panelGrid,
+              { paddingHorizontal: contentPaddingHorizontal },
+            ]}
             showsVerticalScrollIndicator={false}
           >
             {panelTitle ? (
@@ -326,8 +362,15 @@ export function CategoryMenu({
                           imageStyle={styles.chipImage}
                           trailing={
                             typeof item.count === 'number' ? (
-                              <View style={[styles.chipCount, active ? styles.chipCountActive : null]}>
-                                <Text style={[styles.chipCountText, active ? styles.chipCountTextActive : null]}>
+                              <View
+                                style={[styles.chipCount, active ? styles.chipCountActive : null]}
+                              >
+                                <Text
+                                  style={[
+                                    styles.chipCountText,
+                                    active ? styles.chipCountTextActive : null,
+                                  ]}
+                                >
                                   {item.count}
                                 </Text>
                               </View>
@@ -431,9 +474,17 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipActivePressed: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected, opacity: 0.6 },
+    chipActivePressed: {
+      backgroundColor: tk.brand.cta,
+      borderColor: tk.stroke.selected,
+      opacity: 0.6,
+    },
     chipPressed: { backgroundColor: tk.surface.muted },
-    chipText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
+    chipText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.primary,
+    },
     chipTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     chipImage: { width: 14, height: 14 },
     chipCount: {

@@ -60,6 +60,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 // 状态档三枚出口已提到端内单源(屏与统计面板共用,互相 import 会成环)——
 // 三屏(本人/孩子)仍从本文件取,实现只有一份,这里只 re-export。
@@ -477,7 +478,7 @@ function EduAttendanceScreen() {
         accessibilityRole="button"
         style={action.secondaryBtn}
       >
-        <QrCode size={16} color={tk.text.primary} />
+        <QrCode size={ICON_SIZES.md} color={tk.text.primary} />
         <Text style={action.secondaryBtnText}>{t('eduAttendance.qrEntry')}</Text>
       </Tappable>
       {/* 请假审批入口:与 web 考勤页「请假」Tab 同一端点族(列表/通过/驳回/删除) */}

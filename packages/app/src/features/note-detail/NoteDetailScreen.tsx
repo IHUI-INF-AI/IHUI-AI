@@ -8,7 +8,14 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Heart } from 'lucide-react-native'
 import type { NoteDetailItem, NoteDetailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
@@ -91,7 +98,7 @@ export function NoteDetailScreen({
         {item.likes !== null && item.likes !== undefined ? (
           <View style={styles.statRow}>
             <View style={styles.stat}>
-              <Heart size={12} color={tk.text.medium} />
+              <Heart size={ICON_SIZES.xs} color={tk.text.medium} />
               <Text style={styles.statText}>{item.likes}</Text>
             </View>
           </View>
@@ -128,7 +135,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    meta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     tagRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',

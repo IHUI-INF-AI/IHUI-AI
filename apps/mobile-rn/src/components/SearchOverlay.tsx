@@ -35,7 +35,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Clock, Flame, Search } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  ELEVATION_STEPS,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { POPULAR_SEARCHES } from '@ihui/shared/utils/search-suggestions'
 import { SearchInput, type SearchScreenItem } from '@ihui/rn-app'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -340,7 +347,7 @@ export const SearchOverlay = memo(function SearchOverlay({
                 </View>
                 {loading ? (
                   <View style={styles.stateBox}>
-                    <Loading size={20} color={tokens.brand.DEFAULT} />
+                    <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
                     <Text style={styles.stateText}>{t('common.loading')}</Text>
                   </View>
                 ) : null}

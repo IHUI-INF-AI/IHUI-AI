@@ -3,15 +3,28 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { TOPUP_QUICK_AMOUNTS as QUICK_AMOUNTS, TOPUP_MIN_YUAN as MIN_YUAN, TOPUP_MAX_YUAN as MAX_YUAN, TOPUP_DEFAULT_YUAN as DEFAULT_YUAN } from '@ihui/shared/constants/topup'
+import {
+  TOPUP_QUICK_AMOUNTS as QUICK_AMOUNTS,
+  TOPUP_MIN_YUAN as MIN_YUAN,
+  TOPUP_MAX_YUAN as MAX_YUAN,
+  TOPUP_DEFAULT_YUAN as DEFAULT_YUAN,
+} from '@ihui/shared/constants/topup'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, buttonAppearance, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
+import {
+  cardSurface,
+  buttonAppearance,
+  buttonForeground,
+  Loading,
+  Button,
+  Tappable,
+} from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, Crown, Wallet } from 'lucide-react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { fetchApi } from '@ihui/api-client'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnLightTokens,
@@ -254,7 +267,7 @@ export default function PurchaseScreen() {
 
         {tab === 'subscribe' ? (
           subLoading ? (
-            <Loading size={20} style={styles.stateBox} color={tokens.text.secondary} />
+            <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
           ) : subFailed ? (
             <View style={styles.stateBox}>
               <Text style={styles.errorText}>{t('purchase.loadFailed')}</Text>
@@ -266,7 +279,7 @@ export default function PurchaseScreen() {
             <>
               <View style={styles.card}>
                 <View style={styles.cardHead}>
-                  <Crown size={16} color={tokens.text.secondary} />
+                  <Crown size={ICON_SIZES.md} color={tokens.text.secondary} />
                   <Text style={styles.cardTitle}>{t('purchase.currentSubscription')}</Text>
                 </View>
                 {status?.subscription ? (
@@ -307,7 +320,7 @@ export default function PurchaseScreen() {
                       </Text>
                       {plan.features.slice(0, 3).map((f) => (
                         <View key={f} style={styles.featureRow}>
-                          <Check size={12} color={tokens.success.deepText} />
+                          <Check size={ICON_SIZES.xs} color={tokens.success.deepText} />
                           <Text style={styles.featureText}>{f}</Text>
                         </View>
                       ))}
@@ -316,7 +329,8 @@ export default function PurchaseScreen() {
                           ? t('purchase.modelWhitelist', { count: plan.modelWhitelist.length })
                           : t('purchase.allModels')}
                       </Text>
-                      <Button variant="default"
+                      <Button
+                        variant="default"
                         style={[
                           styles.payBtn,
                           (current || subscribingId !== null) && styles.btnDisabled,
@@ -382,11 +396,12 @@ export default function PurchaseScreen() {
             </View>
 
             <View style={styles.noteBox}>
-              <Wallet size={14} color={tokens.text.secondary} />
+              <Wallet size={ICON_SIZES.sm} color={tokens.text.secondary} />
               <Text style={styles.noteText}>{t('purchase.topupNote')}</Text>
             </View>
 
-            <Button variant="default"
+            <Button
+              variant="default"
               style={[styles.payBtn, paying && styles.btnDisabled]}
               onPress={() => void onTopup()}
               disabled={paying}

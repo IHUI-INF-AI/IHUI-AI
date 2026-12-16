@@ -15,7 +15,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { CategoryMenu, PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Button, Loading, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -148,7 +155,7 @@ export function AgentKanbanScreen() {
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
-        {loading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
+        {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
         {!loading && tasks.length === 0 ? (
           <Text style={{ color: tk.text.secondary }}>这个状态下还没有任务。</Text>
         ) : null}
@@ -162,7 +169,11 @@ export function AgentKanbanScreen() {
               key={task.id}
               style={[
                 styles.card,
-                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                {
+                  borderWidth: 1,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
+                },
               ]}
             >
               <View style={styles.headRow}>
@@ -210,7 +221,11 @@ export function AgentKanbanScreen() {
                       onPress={() => void move(task.id, s)}
                       style={[
                         styles.chip,
-                        { borderWidth: 1, backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field },
+                        {
+                          borderWidth: 1,
+                          backgroundColor: tk.surface.inputBg,
+                          borderColor: tk.stroke.field,
+                        },
                       ]}
                     >
                       <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>

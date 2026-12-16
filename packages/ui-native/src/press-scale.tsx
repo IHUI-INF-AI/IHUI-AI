@@ -23,6 +23,7 @@
 import { forwardRef, useRef } from 'react'
 import { Animated, Pressable, type PressableProps, type StyleProp, type ViewStyle } from './rn'
 import { triggerHaptic, type HapticKind } from './haptics'
+import { rnMotionSpring } from '@ihui/design-tokens'
 
 export interface PressScaleProps extends Omit<PressableProps, 'style'> {
   style?: StyleProp<ViewStyle>
@@ -66,7 +67,7 @@ export const PressScale = forwardRef<unknown, PressScaleProps>(function PressSca
           Animated.spring(scale, {
             toValue: scaleTo,
             useNativeDriver: true,
-            speed: 50,
+            speed: rnMotionSpring.press,
             bounciness: 0,
           }).start()
           if (haptic) triggerHaptic(haptic)
@@ -76,7 +77,7 @@ export const PressScale = forwardRef<unknown, PressScaleProps>(function PressSca
           Animated.spring(scale, {
             toValue: 1,
             useNativeDriver: true,
-            speed: 40,
+            speed: rnMotionSpring.release,
             bounciness: 6,
           }).start()
           onPressOut?.(e)

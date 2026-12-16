@@ -5,7 +5,14 @@
 import { useMemo } from 'react'
 import { Check, Rocket, Terminal } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { cardSurface, Tappable } from '@ihui/ui-native'
 
 import { OPENCLAW_CLI_LINES, OPENCLAW_FEATURE_KEYS, OPENCLAW_STEPS } from '@ihui/shared/data/models'
@@ -61,11 +68,11 @@ export function OpenClawScreen({
           <Text style={styles.subtitle}>{t('models.openclaw.hero.desc')}</Text>
           <View style={styles.ctaRow}>
             <Tappable accessibilityRole="button" style={styles.cta} onPress={onDeploy}>
-              <Rocket size={14} color={tk.brand.ctaForeground} />
+              <Rocket size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
               <Text style={styles.ctaText}>{t('models.openclaw.hero.deploy')}</Text>
             </Tappable>
             <Tappable accessibilityRole="link" style={styles.ghost} onPress={onOpenDocs}>
-              <Terminal size={14} color={tk.text.primary} />
+              <Terminal size={ICON_SIZES.sm} color={tk.text.primary} />
               <Text style={styles.ghostText}>{t('models.openclaw.hero.docs')}</Text>
             </Tappable>
           </View>
@@ -74,7 +81,7 @@ export function OpenClawScreen({
         <Text style={styles.sectionTitle}>{t('models.openclaw.featuresTitle')}</Text>
         {OPENCLAW_FEATURE_KEYS.map((key) => (
           <View key={key} style={styles.featureRow}>
-            <Check size={14} color={tk.text.primary} />
+            <Check size={ICON_SIZES.sm} color={tk.text.primary} />
             <Text style={styles.featureText}>{t(`models.openclaw.features.${key}`)}</Text>
           </View>
         ))}
@@ -90,7 +97,7 @@ export function OpenClawScreen({
 
         <View style={styles.card}>
           <View style={styles.cliHead}>
-            <Terminal size={14} color={tk.text.primary} />
+            <Terminal size={ICON_SIZES.sm} color={tk.text.primary} />
             <Text style={styles.stepTitle}>{t('models.openclaw.cli.title')}</Text>
           </View>
           <View style={styles.code}>
@@ -177,7 +184,11 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
     },
-    ghostText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
+    ghostText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.primary,
+    },
 
     sectionTitle: {
       fontSize: rnType.strong.size,
@@ -194,7 +205,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
     },
-    featureText: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
+    featureText: {
+      flex: 1,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.primary,
+    },
 
     card: {
       ...cardSurface(tk),
@@ -223,7 +239,12 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.sm,
       gap: rnSpacing['2xs'],
     },
-    codeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary, fontFamily: 'monospace' },
+    codeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.primary,
+      fontFamily: 'monospace',
+    },
     codeComment: {
       fontSize: rnType.caption.size,
       color: tk.text.medium,

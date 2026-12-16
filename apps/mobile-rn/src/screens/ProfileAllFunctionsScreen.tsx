@@ -8,7 +8,14 @@ import { cardSurface, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PageShell, SearchInput } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnType, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnType,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import {
   BadgeCheck,
   BookOpen,
@@ -151,7 +158,11 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
                   accessibilityState={{ disabled: normalizedQuery.length > 0 }}
                 >
                   <View style={styles.sectionIcon}>
-                    <SectionIcon size={18} color={tokens.text.primary} strokeWidth={1.7} />
+                    <SectionIcon
+                      size={ICON_SIZES.lg}
+                      color={tokens.text.primary}
+                      strokeWidth={1.7}
+                    />
                   </View>
                   <Text style={styles.sectionTitle}>{section.title}</Text>
                   <View style={styles.sectionMeta}>
@@ -159,7 +170,7 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
                       <Text style={styles.sectionCount}>{section.items.length}</Text>
                     </View>
                     <View style={[styles.chevronBox, isOpen ? styles.chevronOpen : undefined]}>
-                      <ChevronDown size={18} color={tokens.text.secondary} />
+                      <ChevronDown size={ICON_SIZES.lg} color={tokens.text.secondary} />
                     </View>
                   </View>
                 </Tappable>
@@ -183,7 +194,7 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
                           <Text style={styles.menuLabel} numberOfLines={1}>
                             {item.label}
                           </Text>
-                          <ChevronRight size={16} color={tokens.text.medium} />
+                          <ChevronRight size={ICON_SIZES.md} color={tokens.text.medium} />
                         </Tappable>
                       )
                     })}

@@ -39,6 +39,7 @@
  */
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import {
+  ICON_SIZES,
   ELEVATION_STEPS,
   rnGeometry,
   rnRadiusFor,
@@ -117,7 +118,14 @@ import { archiveConversation, unarchiveConversation, updateConversation } from '
 // 与 web ThemeLogo 共用同一份矢量源,避免 PNG 多倍图在 Android 资源表里的解析差异。
 import LOGO_WORDMARK_LIGHT from '../../assets/images/logo-wordmark.svg' // icon-bitmap-exempt: 品牌多色字标(web logo.svg 同源,非线形 UI 图标) until 2027-01-15
 import LOGO_WORDMARK_DARK from '../../assets/images/logo-wordmark-dark.svg'
-import { cardSurface, cardSurfaceRaised, Button, KeyboardAware, AppImage, Tappable } from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
+import {
+  cardSurface,
+  cardSurfaceRaised,
+  Button,
+  KeyboardAware,
+  AppImage,
+  Tappable,
+} from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
 import { TextField } from '@ihui/rn-app'
 // 多端一致聊天滚动淡出(2026-11-10,与 Web 端同规格:视口上下沿各一条 24px 纯渐变)
 import { ChatScrollFades, useChatScrollFades } from './chat/ChatScrollFades'
@@ -1376,9 +1384,9 @@ export function Drawer(props: DrawerProps) {
                             style={styles.historyHeaderIcon}
                           >
                             {historySearchOpen ? (
-                              <X size={12} color={tokens.text.secondary} />
+                              <X size={ICON_SIZES.xs} color={tokens.text.secondary} />
                             ) : (
-                              <Search size={12} color={tokens.text.secondary} />
+                              <Search size={ICON_SIZES.xs} color={tokens.text.secondary} />
                             )}
                           </Tappable>
                           <Tappable
@@ -1393,7 +1401,7 @@ export function Drawer(props: DrawerProps) {
                             style={styles.historyHeaderIcon}
                           >
                             <ListChecks
-                              size={12}
+                              size={ICON_SIZES.xs}
                               color={batchMode ? tokens.brand.DEFAULT : tokens.text.secondary}
                             />
                           </Tappable>
@@ -1412,7 +1420,7 @@ export function Drawer(props: DrawerProps) {
                             style={styles.historyHeaderIcon}
                           >
                             <ArrowUpDown
-                              size={12}
+                              size={ICON_SIZES.xs}
                               color={
                                 historyNewestFirst ? tokens.text.secondary : tokens.brand.DEFAULT
                               }
@@ -1626,9 +1634,9 @@ export function Drawer(props: DrawerProps) {
                           rotate:-180 在原生端渲染不出来(收起态可见、展开态整枚消失),
                           改为换图标组件,形状与 web rotate-180 一致。 */}
                       {moreExpanded ? (
-                        <ChevronUp size={14} color={tokens.text.secondary} />
+                        <ChevronUp size={ICON_SIZES.sm} color={tokens.text.secondary} />
                       ) : (
-                        <ChevronDown size={14} color={tokens.text.secondary} />
+                        <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
                       )}
                       <Text
                         numberOfLines={1}
@@ -1690,9 +1698,9 @@ export function Drawer(props: DrawerProps) {
                           </Text>
                           <View style={{ marginLeft: 'auto' }}>
                             {customOpen ? (
-                              <ChevronDown size={16} color={tokens.text.medium} />
+                              <ChevronDown size={ICON_SIZES.md} color={tokens.text.medium} />
                             ) : (
-                              <ChevronRight size={16} color={tokens.text.medium} />
+                              <ChevronRight size={ICON_SIZES.md} color={tokens.text.medium} />
                             )}
                           </View>
                         </Pressable>
@@ -1703,7 +1711,7 @@ export function Drawer(props: DrawerProps) {
                           hitSlop={8}
                           style={styles.historyHeaderIcon}
                         >
-                          <Plus size={16} color={tokens.text.secondary} />
+                          <Plus size={ICON_SIZES.md} color={tokens.text.secondary} />
                         </Tappable>
                       </View>
                       {customOpen ? (
@@ -1718,7 +1726,7 @@ export function Drawer(props: DrawerProps) {
                             borderRadius: rnRadiusFor.control,
                           }}
                         >
-                          <Plus size={20} color={tokens.text.secondary} />
+                          <Plus size={ICON_SIZES.xl} color={tokens.text.secondary} />
                           <Text
                             numberOfLines={1}
                             style={{

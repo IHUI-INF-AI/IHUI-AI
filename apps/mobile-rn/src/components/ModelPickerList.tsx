@@ -45,7 +45,14 @@ import ModelList, { type ModelListItem, type ModelListGroup } from './ModelList'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 
-import { FONT_WEIGHTS, rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { EmptyState, SearchInput } from '@ihui/rn-app'
 
 // 调用方需要用它自己组装条目(category / modelTier 是 ModelListItem 的字段),此处转出
@@ -205,26 +212,26 @@ export default function ModelPickerList({
             accessibilityState={{ expanded: showArchive }}
             accessibilityLabel={`${t('chat.modelHistoryToggle')} (${archived.length})`}
           >
-            <History size={16} color={tokens.text.secondary} />
+            <History size={ICON_SIZES.md} color={tokens.text.secondary} />
             <Text
               style={styles.toggleText}
             >{`${t('chat.modelHistoryToggle')} (${archived.length})`}</Text>
             {showArchive ? (
-              <ChevronUp size={16} color={tokens.text.secondary} />
+              <ChevronUp size={ICON_SIZES.md} color={tokens.text.secondary} />
             ) : (
-              <ChevronDown size={16} color={tokens.text.secondary} />
+              <ChevronDown size={ICON_SIZES.md} color={tokens.text.secondary} />
             )}
           </Tappable>
 
           {showArchive ? (
             <View style={styles.archiveWrap}>
               <SearchInput
-                  colorScheme={currentRnTheme()}
-                  containerStyle={styles.searchRow}
-                  value={keyword}
-                  onChangeText={setKeyword}
-                  placeholder={t('chat.modelHistorySearch')}
-                />
+                colorScheme={currentRnTheme()}
+                containerStyle={styles.searchRow}
+                value={keyword}
+                onChangeText={setKeyword}
+                placeholder={t('chat.modelHistorySearch')}
+              />
               {archiveGroups.length > 0 ? (
                 <ModelList
                   style={styles.list}

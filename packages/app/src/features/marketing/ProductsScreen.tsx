@@ -14,6 +14,7 @@ import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { iconOfMarketing } from './marketing-icons'
 import { createMarketingStyles } from './marketing-styles'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export interface ProductsScreenProps {
   t: TFunction
@@ -45,7 +46,7 @@ export function ProductsScreen({ t, colorScheme, onBack, onOpenUrl }: ProductsSc
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
           <View style={styles.badge}>
-            <ShoppingBag size={12} color={tk.text.secondary} />
+            <ShoppingBag size={ICON_SIZES.xs} color={tk.text.secondary} />
             <Text style={styles.badgeText}>{t('products.heroBadge')}</Text>
           </View>
           <Text style={styles.h1}>{t('products.heroTitle')}</Text>
@@ -59,7 +60,7 @@ export function ProductsScreen({ t, colorScheme, onBack, onOpenUrl }: ProductsSc
             <View key={id} style={styles.card}>
               <View style={styles.cardHead}>
                 <View style={styles.iconBox}>
-                  <Icon size={18} color={tk.text.primary} />
+                  <Icon size={ICON_SIZES.lg} color={tk.text.primary} />
                 </View>
                 <Text style={styles.cardTitle}>{title}</Text>
                 {popular ? (
@@ -74,7 +75,7 @@ export function ProductsScreen({ t, colorScheme, onBack, onOpenUrl }: ProductsSc
 
               {[1, 2, 3].map((n) => (
                 <View key={n} style={styles.featureRow}>
-                  <Check size={14} color={tk.text.medium} />
+                  <Check size={ICON_SIZES.sm} color={tk.text.medium} />
                   <Text style={styles.featureText}>{t(`products.cards.${id}.feature${n}`)}</Text>
                 </View>
               ))}
@@ -93,7 +94,7 @@ export function ProductsScreen({ t, colorScheme, onBack, onOpenUrl }: ProductsSc
         <View style={styles.card}>
           <View style={styles.cardHead}>
             <View style={styles.iconBox}>
-              <Sparkles size={18} color={tk.text.primary} />
+              <Sparkles size={ICON_SIZES.lg} color={tk.text.primary} />
             </View>
             <Text style={styles.cardTitle}>{t('products.ctaTitle')}</Text>
           </View>

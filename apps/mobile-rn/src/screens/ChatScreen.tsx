@@ -40,7 +40,16 @@ import { useAudioPlayer } from '@/platform/audio'
 import * as DocumentPicker from '@/platform/document-picker'
 import { File, Paths } from '@/platform/fs'
 import {
-  Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, } from 'react-native'
+  Keyboard,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { ListDialog } from '../components/common/ListDialog'
 import type { FlatList } from 'react-native'
@@ -58,10 +67,65 @@ import { getAiStyleDirective, warmAiStyleConfig } from '../lib/ai-style'
 import { dialogContentHeightStyle } from '../lib/dialog-geometry'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import {
-  BookOpen, Bot, Clapperboard, Cpu, Download, Image as ImageIcon, Link, type LucideIcon, MessageCircle, MessageSquare, Mic, MonitorSmartphone, Music, Paperclip, PenLine, QrCode, RefreshCw, Search, Share2, Star, Trash2, Video, Volume2, X, } from 'lucide-react-native'
+  BookOpen,
+  Bot,
+  Clapperboard,
+  Cpu,
+  Download,
+  Image as ImageIcon,
+  Link,
+  type LucideIcon,
+  MessageCircle,
+  MessageSquare,
+  Mic,
+  MonitorSmartphone,
+  Music,
+  Paperclip,
+  PenLine,
+  QrCode,
+  RefreshCw,
+  Search,
+  Share2,
+  Star,
+  Trash2,
+  Video,
+  Volume2,
+  X,
+} from 'lucide-react-native'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import {
-  batchOperateConversations, claimShareFirstReward, compactConversation, createChatSessionHandoff, deleteAgent, deleteConversation, fetchChatModels, fetchTextToSpeechAudio, formatSSEError, getAgents, getMessages, getModelContextCapacity, getMyCreation, getMyCreationDetail, getShareFirstStatus, getTokenBalance, getWorkspacePermissionDefault, groupChatModelsByScope, hasPersonalPoolModels, listConversations, poolScopeForModelId, postSessionGoal, rateChatMessage, resolveFileUrl, setMessageFlags, streamChat, uploadFileMultipart, type Agent, type LlmModel, type MessageRating, type MyCreationType, } from '@ihui/api-client'
+  batchOperateConversations,
+  claimShareFirstReward,
+  compactConversation,
+  createChatSessionHandoff,
+  deleteAgent,
+  deleteConversation,
+  fetchChatModels,
+  fetchTextToSpeechAudio,
+  formatSSEError,
+  getAgents,
+  getMessages,
+  getModelContextCapacity,
+  getMyCreation,
+  getMyCreationDetail,
+  getShareFirstStatus,
+  getTokenBalance,
+  getWorkspacePermissionDefault,
+  groupChatModelsByScope,
+  hasPersonalPoolModels,
+  listConversations,
+  poolScopeForModelId,
+  postSessionGoal,
+  rateChatMessage,
+  resolveFileUrl,
+  setMessageFlags,
+  streamChat,
+  uploadFileMultipart,
+  type Agent,
+  type LlmModel,
+  type MessageRating,
+  type MyCreationType,
+} from '@ihui/api-client'
 // D136(2026-10-01 立, 承 V4 #94/D84):高危工具审批 —— 面板 + 常驻待审批胶囊, // 三档 once/session/always 逐档对齐 web(tool-approval-dialog.tsx), 默认 once 最小特权。
 import { useToolApprovalQueue } from '../components/ai/ToolApprovalSheet'
 // D77(承 G-106):业务表单卡 RN 腿 —— 投影与判定全部走 @ihui/shared, 端内只负责 RN 形态。
@@ -72,18 +136,28 @@ import { useBusinessFormQueue } from '../components/ai/BusinessFormSheet'
 // 组件形态对齐 web queue-interaction-bar.tsx(hover → 按压态, 拖拽 → ↑/↓ 重排)。
 import { QueueInteractionBar } from '../components/ai/QueueInteractionBar'
 import {
-  applyQueueEdit, effectiveMode, interruptPlan, reorderQueue, type FollowUpMode, } from '@ihui/shared/chat/queue-interactions'
+  applyQueueEdit,
+  effectiveMode,
+  interruptPlan,
+  reorderQueue,
+  type FollowUpMode,
+} from '@ihui/shared/chat/queue-interactions'
 // 差距①第 ① 腿:发送准入回执的稳定输入 ID —— 生成的唯一实现在共享层, 端内不造第二源。
 import { createInputId } from '@ihui/shared/chat/send-admission'
 import {
-  HOOK_FAILURES_NAMESPACE, hookFailureView, readHookFailureEvent, } from '@ihui/shared/chat/hook-failures'
+  HOOK_FAILURES_NAMESPACE,
+  hookFailureView,
+  readHookFailureEvent,
+} from '@ihui/shared/chat/hook-failures'
 // 2026-11-13:提问答复闭环 —— 传输走 api-client 统一封装(RN 无原生 fetch, 必须经 transport), // 判据走共享层三档归宿(与 web / miniapp / extension / cli 同一份)。
 import { postQuestionAnswerResponse } from '@ihui/api-client'
 import {
-  buildLegacyAnswerText, interpretQuestionResponse, toggleOptionSelection, } from '@ihui/shared/chat/question-response'
+  buildLegacyAnswerText,
+  interpretQuestionResponse,
+  toggleOptionSelection,
+} from '@ihui/shared/chat/question-response'
 
-import {
-  apiFailureToText, logger, toFriendlyOr, UPLOAD_DOCUMENT_MIMES, } from '@ihui/shared/utils'
+import { apiFailureToText, logger, toFriendlyOr, UPLOAD_DOCUMENT_MIMES } from '@ihui/shared/utils'
 import { FALLBACK_MODELS as SHARED_FALLBACK_MODELS, toUserFriendlyMessage } from '@ihui/shared'
 // 按子路径取:RN 的 vitest 把 `@ihui/shared/utils` 父别名指向测试替身, 父入口取不到本模块
 import { isMaxTokensTruncatedFinishReason } from '@ihui/shared/utils/finish-reason'
@@ -93,11 +167,21 @@ import { createSmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batche
 import type { SmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batcher'
 import type { ChatMessage, CompactBoundary, ContextLedger } from '@ihui/shared'
 import {
-  applyStreamError, isErrorTurn, resendTargetText, conversationMetaLedger, } from '@ihui/shared/chat'
+  applyStreamError,
+  isErrorTurn,
+  resendTargetText,
+  conversationMetaLedger,
+} from '@ihui/shared/chat'
 import { badgeTextStyle, cardSurface, cardSurfaceRaised } from '@ihui/ui-native'
 import type { ModelConfigType } from '@ihui/ui-native'
 import {
-  ChatScreen as SharedChatScreen, ChatCollapsibleCard, ChatCompactionBanner, ContextUsagePanel, type ChatScreenMessage, type ChatScreenModel, } from '@ihui/rn-app'
+  ChatScreen as SharedChatScreen,
+  ChatCollapsibleCard,
+  ChatCompactionBanner,
+  ContextUsagePanel,
+  type ChatScreenMessage,
+  type ChatScreenModel,
+} from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
 import { AgentSelector } from '../components/chat/AgentSelector'
 import { ChatSearchModal } from '../components/chat/ChatSearchModal'
@@ -113,10 +197,17 @@ import useVoiceRecorder from '../hooks/use-voice-recorder'
 import { ImageAnnotator } from '../components/chat/ImageAnnotator'
 import { VoicePanel } from '../components/chat/VoicePanel'
 import {
-  ChatMessageItem, type ChatScreenMessageWithReasoning, } from '../components/chat/ChatMessageList'
+  ChatMessageItem,
+  type ChatScreenMessageWithReasoning,
+} from '../components/chat/ChatMessageList'
 // 多端一致聊天滚动淡出(2026-11-10, 与 Web 端同规格:视口上下沿各一条 24px 纯渐变)
 import {
-  ChatScrollFades, attachScrollFadesToFlatList, readFlatListScrollMetrics, useChatScrollFades, type ScrollFadeMetrics, } from '../components/chat/ChatScrollFades'
+  ChatScrollFades,
+  attachScrollFadesToFlatList,
+  readFlatListScrollMetrics,
+  useChatScrollFades,
+  type ScrollFadeMetrics,
+} from '../components/chat/ChatScrollFades'
 import { ShareRewardDialog } from '../components/ShareRewardDialog'
 import { NavChrome } from '../components/NavChrome'
 // 会话失效出口唯一实现:401 流与 SSE auth 错误都必须走它(不落登出标记), 见 stores/auth-store.ts
@@ -126,7 +217,19 @@ import { navigateTo } from '../navigation/navigation-ref'
 // D135(承 V4 #93):任务进度状态条 —— 执行帧折叠结果的可读出口, 与 AI 助手聊天页同一组件
 import { TaskStatusBar } from '../components/ai/TaskStatusBar'
 import {
-  appendCitationFrames, applyAssistantExecutionFrame, applyInjectionFrame, appendSteerFrames, buildAssistantExecutionViz, foldElementPackFrames, readAssistantExecutionVizFromMetadata, readSteerAppliedFromMetadata, type AssistantExecutionFrame, type AssistantExecutionViz, type SteerNotice, type SubagentReplayItem, } from '../utils/chat-render-model'
+  appendCitationFrames,
+  applyAssistantExecutionFrame,
+  applyInjectionFrame,
+  appendSteerFrames,
+  buildAssistantExecutionViz,
+  foldElementPackFrames,
+  readAssistantExecutionVizFromMetadata,
+  readSteerAppliedFromMetadata,
+  type AssistantExecutionFrame,
+  type AssistantExecutionViz,
+  type SteerNotice,
+  type SubagentReplayItem,
+} from '../utils/chat-render-model'
 import { parseElementPackFrames } from '@ihui/shared/chat/element-pack-history'
 import { type BottomActionBarIconType } from '../components/BottomActionBar'
 import { ChatInputBar } from '../components/chat/ChatInputBar'
@@ -149,7 +252,13 @@ import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 import { NoticeLog, appendNotice, type ChatNotice } from '../components/chat/NoticeLog'
 // 留痕的持久化编解码在 shared(与 web 同一份契约), 存储落到本端 AsyncStorage
 import {
-  clearNoticeLog, loadNoticeLog, mergeNotices, noticeLogStorageKey, placeNotices, saveNoticeLog, } from '@ihui/shared/chat/notice-log'
+  clearNoticeLog,
+  loadNoticeLog,
+  mergeNotices,
+  noticeLogStorageKey,
+  placeNotices,
+  saveNoticeLog,
+} from '@ihui/shared/chat/notice-log'
 import { noticeLogStorage } from '../lib/notice-log-storage'
 import { useAuth } from '../context/AuthContext'
 import { useChatInput } from '../hooks/useChatInput'
@@ -171,13 +280,20 @@ import { budgetNoteText, nextBudgetLevel } from '../utils/budget-note'
 // 批次 3(2026-11-06):预算硬停止 / 七类上下文账本 / 压缩边界的展示与回填。
 // 查询面统一走 api-client 的 fetchApi(见 api/chat-ledger);失败静默, 不阻断聊天。
 import {
-  fetchLatestBudgetStop, fetchLatestCompactionBoundary, fetchLatestContextLedger, type ChatBudgetStopRow, } from '../api/chat-ledger'
+  fetchLatestBudgetStop,
+  fetchLatestCompactionBoundary,
+  fetchLatestContextLedger,
+  type ChatBudgetStopRow,
+} from '../api/chat-ledger'
 import { BudgetStopNotice } from '../components/chat/BudgetStopNotice'
 import { ContextLedgerPanel } from '../components/chat/ContextLedgerPanel'
 import { CompactionBoundaryNote } from '../components/chat/CompactionBoundaryNote'
 import { useI18n, t as tStatic } from '../i18n'
 import {
-  resolveRoundModel, shouldTerminateForModelSwitch, terminateActiveStream, } from '../lib/model-switch'
+  resolveRoundModel,
+  shouldTerminateForModelSwitch,
+  terminateActiveStream,
+} from '../lib/model-switch'
 import { addAnnotation, rehydrateSelectionAnnotations } from '../lib/selection-annotations-store'
 import { formatSlashHelp } from '../lib/slash-commands'
 import { rpx } from '../utils/rpx'
@@ -185,7 +301,16 @@ import { parseMessageContent } from '../utils/message-parse'
 import { API_BASE_URL } from '../lib/config'
 
 import {
-  rnControlHeight, rnGeometry, rnSpacing, rnType, FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+  ICON_SIZES,
+  rnControlHeight,
+  rnGeometry,
+  rnSpacing,
+  rnType,
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadiusFor,
+  rnRadius,
+} from '@ihui/design-tokens'
 import { ELEVATION_STEPS } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
 import {
@@ -3182,7 +3307,7 @@ export function ChatScreen() {
                 style={styles.materialCardClose}
                 accessibilityLabel={t('chat.matDeleteA11y')}
               >
-                <X size={12} color={tokens.surface.light} />
+                <X size={ICON_SIZES.xs} color={tokens.surface.light} />
               </Tappable>
               <Text style={styles.materialCardTitle} numberOfLines={1}>
                 {card.title}
@@ -3256,7 +3381,10 @@ export function ChatScreen() {
               style={[styles.modelTypeBtn, active ? styles.modelTypeBtnActive : null]}
               accessibilityLabel={labelTxt}
             >
-              <Icon size={24} color={active ? tokens.brand.DEFAULT : tokens.text.secondary} />
+              <Icon
+                size={ICON_SIZES['2xl']}
+                color={active ? tokens.brand.DEFAULT : tokens.text.secondary}
+              />
               <Text style={[styles.modelTypeLabel, active ? styles.modelTypeLabelActive : null]}>
                 {labelTxt}
               </Text>
@@ -4251,7 +4379,7 @@ export function ChatScreen() {
       >
         <View style={styles.detailDialogBody}>
           {materialDetailLoading ? (
-            <Loading size={20} color={tokens.brand.DEFAULT} />
+            <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
           ) : materialDetailError ? (
             <View style={styles.detailDialogErrorWrap}>
               <Text style={styles.detailDialogErrorText}>{materialDetailError}</Text>
@@ -4890,7 +5018,12 @@ const styles = StyleSheet.create({
     borderRadius: rpx(3),
     backgroundColor: tokens.brand.cta,
   },
-  questionDockStatus: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.medium, flexShrink: 1 },
+  questionDockStatus: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.medium,
+    flexShrink: 1,
+  },
   questionDockHeader: {
     fontSize: rnType.caption.size,
     color: tokens.text.medium,
@@ -4899,7 +5032,11 @@ const styles = StyleSheet.create({
   questionDockScroll: { maxHeight: rpx(320) },
   questionDockBody: { gap: rpx(12) },
   questionSubBlock: { gap: rpx(6) },
-  questionIndex: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tokens.text.medium },
+  questionIndex: {
+    fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
+    color: tokens.text.medium,
+  },
   questionPrompt: {
     fontSize: rnType.body.size,
     color: tokens.text.primary,
@@ -4918,7 +5055,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: rpx(8),
   },
-  questionOptionText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.primary, flexShrink: 1 },
+  questionOptionText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.primary,
+    flexShrink: 1,
+  },
   questionOptionDesc: {
     fontSize: rnType.caption.size,
     color: tokens.text.medium,
@@ -4934,7 +5076,11 @@ const styles = StyleSheet.create({
     ...badgeTextStyle,
     color: tokens.brand.ctaForeground,
   },
-  questionHint: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tokens.text.medium },
+  questionHint: {
+    fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
+    color: tokens.text.medium,
+  },
   questionCustom: {
     minHeight: rpx(38),
     maxHeight: rpx(96),
@@ -4949,7 +5095,12 @@ const styles = StyleSheet.create({
     lineHeight: rnType.label.lineHeight,
   },
   questionBtnOff: { opacity: 0.45 },
-  questionCountdown: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tokens.text.medium, marginLeft: 'auto' },
+  questionCountdown: {
+    fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
+    color: tokens.text.medium,
+    marginLeft: 'auto',
+  },
   interactionRow: {
     gap: rpx(4),
   },

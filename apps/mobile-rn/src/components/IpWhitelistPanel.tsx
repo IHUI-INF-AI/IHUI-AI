@@ -9,6 +9,7 @@ import { fetchApi } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import { ShieldCheck } from 'lucide-react-native'
 import {
+  ICON_SIZES,
   rnType,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
@@ -111,7 +112,7 @@ export function IpWhitelistPanel() {
 
       {loading ? (
         <View style={styles.center}>
-          <Loading size={20} color={tokens.text.secondary} />
+          <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
         </View>
       ) : loadError ? (
         <Tappable onPress={() => void load()} accessibilityRole="button">
@@ -206,7 +207,11 @@ const styles = StyleSheet.create({
     fontFamily: RN_FONT_FAMILIES.mono,
   },
   removeBtn: { paddingHorizontal: rnSpacing['xs-loose'], paddingVertical: rpx(6) },
-  removeText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.danger.deepText },
+  removeText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.danger.deepText,
+  },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: rpx(12) },
   input: { flex: 1 },
   addBtn: {
@@ -222,6 +227,10 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
-  errorText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.danger.deepText },
+  errorText: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.danger.deepText,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

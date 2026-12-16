@@ -18,6 +18,7 @@
 import { useMemo, useState } from 'react'
 import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
   RADIUS_FULL,
@@ -454,7 +455,7 @@ export function CommunityHomeScreen({
               ]}
               onPress={onPressPosts}
             >
-              <Plus size={16} color={txt.primary} />
+              <Plus size={ICON_SIZES.md} color={txt.primary} />
               <Text
                 style={{
                   fontSize: rnType.body.size,
@@ -488,7 +489,7 @@ export function CommunityHomeScreen({
                       accessibilityRole="button"
                       accessibilityLabel={labels.voiceHint}
                     >
-                      <Mic size={16} color={txt.secondary} />
+                      <Mic size={ICON_SIZES.md} color={txt.secondary} />
                     </Tappable>
                   ) : null}
                   {onImageHint ? (
@@ -498,7 +499,7 @@ export function CommunityHomeScreen({
                       accessibilityRole="button"
                       accessibilityLabel={labels.imageHint}
                     >
-                      <ImageIcon size={16} color={txt.secondary} />
+                      <ImageIcon size={ICON_SIZES.md} color={txt.secondary} />
                     </Tappable>
                   ) : null}
                 </View>
@@ -607,7 +608,7 @@ export function CommunityHomeScreen({
           {onPressMore ? (
             <Tappable onPress={onPressMore} accessibilityRole="button" style={styles.moreRow}>
               <Text style={[styles.more, { color: txt.secondary }]}>{labels.more}</Text>
-              <ChevronRight size={16} color={txt.secondary} />
+              <ChevronRight size={ICON_SIZES.md} color={txt.secondary} />
             </Tappable>
           ) : null}
         </View>
@@ -634,7 +635,7 @@ export function CommunityHomeScreen({
                     {a.name}
                   </Text>
                   <View style={styles.recentHintRow}>
-                    <Clock size={12} color={txt.secondary} />
+                    <Clock size={ICON_SIZES.xs} color={txt.secondary} />
                     <Text style={[styles.recentHint, { color: txt.secondary }]}>
                       {labels.recentHint}
                     </Text>
@@ -666,7 +667,7 @@ export function CommunityHomeScreen({
                 style={styles.moreRow}
               >
                 <Text style={[styles.more, { color: txt.secondary }]}>{labels.more}</Text>
-                <ChevronRight size={16} color={txt.secondary} />
+                <ChevronRight size={ICON_SIZES.md} color={txt.secondary} />
               </Tappable>
             ) : null}
           </View>
@@ -708,7 +709,7 @@ export function CommunityHomeScreen({
           {onPressMore ? (
             <Tappable onPress={onPressMore} accessibilityRole="button" style={styles.moreRow}>
               <Text style={[styles.more, { color: txt.secondary }]}>{labels.more}</Text>
-              <ChevronRight size={16} color={txt.secondary} />
+              <ChevronRight size={ICON_SIZES.md} color={txt.secondary} />
             </Tappable>
           ) : null}
         </View>

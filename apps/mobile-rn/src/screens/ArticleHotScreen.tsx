@@ -10,7 +10,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Eye, Flame, Newspaper } from 'lucide-react-native'
 import { listHotArticles, resolveFileUrl } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -85,7 +92,7 @@ export default function ArticleHotScreen() {
 
       {loading ? (
         <View style={styles.stateBox}>
-          <Loading size={20} color={tokens.text.secondary} />
+          <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
           <Text style={styles.muted}>{t('articleHot.loading')}</Text>
         </View>
       ) : error ? (
@@ -99,7 +106,7 @@ export default function ArticleHotScreen() {
         </View>
       ) : items.length === 0 ? (
         <View style={styles.stateBox}>
-          <Flame size={32} color={tokens.text.secondary} />
+          <Flame size={ICON_SIZES['4xl']} color={tokens.text.secondary} />
           <Text style={styles.muted}>{t('articleHot.empty')}</Text>
           <Tappable style={styles.retryBtn} onPress={() => void load(true)}>
             <Text style={styles.retryText}>{t('articleHot.refresh')}</Text>
@@ -135,7 +142,7 @@ export default function ArticleHotScreen() {
                     {t('articleHot.publishedAt', { date: fmtDate(item.publishedAt) })}
                   </Text>
                   <View style={styles.viewMeta}>
-                    <Eye size={12} color={tokens.text.secondary} />
+                    <Eye size={ICON_SIZES.xs} color={tokens.text.secondary} />
                     <Text style={styles.meta}>
                       {t('articleHot.viewCount', { count: item.viewCount })}
                     </Text>
@@ -152,7 +159,7 @@ export default function ArticleHotScreen() {
             </Tappable>
           ))}
           <View style={styles.footer}>
-            <Newspaper size={14} color={tokens.text.secondary} />
+            <Newspaper size={ICON_SIZES.sm} color={tokens.text.secondary} />
             <Text style={styles.meta}>{t('articleHot.footer')}</Text>
           </View>
         </ScrollView>

@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Clock, History, Search, Trash2 } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -68,7 +68,7 @@ export function SearchHistoryScreen({
           />
           <View style={styles.titleBox}>
             <View style={styles.titleRow}>
-              <History size={20} color={tk.brand.DEFAULT} />
+              <History size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
               <Text style={styles.title}>{t('searchHistoryPage.title')}</Text>
             </View>
             <Text style={styles.subtitle}>{t('searchHistoryPage.subtitle')}</Text>
@@ -80,7 +80,7 @@ export function SearchHistoryScreen({
               onPress={onClearAll}
               disabled={clearPending}
             >
-              <Trash2 size={14} color={tk.text.primary} />
+              <Trash2 size={ICON_SIZES.sm} color={tk.text.primary} />
               <Text style={styles.clearText}>{t('searchHistoryPage.clearAll')}</Text>
             </Button>
           ) : null}
@@ -92,7 +92,7 @@ export function SearchHistoryScreen({
           <Text style={styles.loginHint}>{loginRequiredText}</Text>
         ) : loading ? (
           <View style={styles.centerBlock}>
-            <Loading size={20} color={tk.brand.DEFAULT} />
+            <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
             <Text style={styles.muted}>{t('searchHistoryPage.loading')}</Text>
           </View>
         ) : error ? (
@@ -106,7 +106,7 @@ export function SearchHistoryScreen({
           <View style={styles.listCard}>
             {rows.map((item) => (
               <View key={item.id} style={styles.row}>
-                <Clock size={16} color={tk.text.secondary} />
+                <Clock size={ICON_SIZES.md} color={tk.text.secondary} />
                 <Tappable
                   accessibilityRole="button"
                   disabled={!onSelect}
@@ -124,9 +124,9 @@ export function SearchHistoryScreen({
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
                   {deletingId === item.id ? (
-                    <Loading size={20} color={tk.text.secondary} />
+                    <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
                   ) : (
-                    <Trash2 size={16} color={tk.text.secondary} />
+                    <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
                   )}
                 </Tappable>
               </View>
@@ -140,7 +140,7 @@ export function SearchHistoryScreen({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
- container: { flex: 1, backgroundColor: tk.surface.bg },
+    container: { flex: 1, backgroundColor: tk.surface.bg },
     titleBox: { flex: 1 },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     title: {
@@ -165,7 +165,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    loginHint: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    loginHint: {
+      marginTop: rnSpacing.xl,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     centerBlock: {
       flexDirection: 'column',
       alignItems: 'center',
@@ -173,8 +178,17 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['2xl'],
     },
-    muted: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
-    error: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    muted: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    error: {
+      marginTop: rnSpacing.xl,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     listCard: {
       marginTop: rnSpacing.lg,
       borderRadius: rnRadiusFor.card,
@@ -197,7 +211,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    rowMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    rowMeta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     deleteBtn: { padding: rnSpacing.xs },
   })
 }

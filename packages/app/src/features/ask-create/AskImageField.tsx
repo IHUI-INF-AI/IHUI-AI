@@ -15,7 +15,7 @@
  */
 
 import { StyleSheet, Text, View } from 'react-native'
-import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { assertRequiredPort, isPortErrorState } from '../../host/ports'
 import type { MediaPort, OnToast } from '../../host/ports'
@@ -132,7 +132,7 @@ export function AskImageField({
             // 补 (44-18)/2 = 13,实得 18+26=44,视觉不变;36 只够旧下限,44 才是拇指可靠命中区。
             hitSlop={13}
           >
-            <CloseIcon size={12} color={tk.surface.onBrand} />
+            <CloseIcon size={ICON_SIZES.xs} color={tk.surface.onBrand} />
           </Tappable>
         </View>
       ))}
@@ -164,7 +164,12 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     tileWrap: { width: 80, height: 80 },
-    tile: { width: 80, height: 80, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.card },
+    tile: {
+      width: 80,
+      height: 80,
+      borderRadius: rnRadiusFor.card,
+      backgroundColor: tk.surface.card,
+    },
     del: {
       position: 'absolute',
       top: -5,

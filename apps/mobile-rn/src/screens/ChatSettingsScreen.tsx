@@ -10,13 +10,20 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Button, Loading, Input } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron , PageShell } from '@ihui/rn-app'
+import { BackChevron, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -105,7 +112,12 @@ export function ChatSettingsScreen() {
   const tk = tokens
   const fieldStyle = [
     styles.input,
-    { borderWidth: 1, color: tk.text.primary, borderColor: tk.stroke.subtle, backgroundColor: tk.surface.inputBg },
+    {
+      borderWidth: 1,
+      color: tk.text.primary,
+      borderColor: tk.stroke.subtle,
+      backgroundColor: tk.surface.inputBg,
+    },
   ]
 
   return (
@@ -125,7 +137,7 @@ export function ChatSettingsScreen() {
     >
       {loading ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.text.primary} />
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载聊天设置…</Text>
         </View>
       ) : (
@@ -166,7 +178,9 @@ export function ChatSettingsScreen() {
             placeholderTextColor={tk.text.medium}
             style={[fieldStyle, styles.textarea]}
           />
-          {error ? <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text> : null}
+          {error ? (
+            <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text>
+          ) : null}
           {saved ? <Text style={[styles.hint, { color: tk.text.secondary }]}>已保存</Text> : null}
           <Button onPress={() => void save()} disabled={saving} style={{ marginTop: rnSpacing.sm }}>
             {saving ? '保存中…' : '保存设置'}
@@ -180,13 +194,21 @@ export function ChatSettingsScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing.sm,
   },
-  label: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, marginTop: rnSpacing.xs },
+  label: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    marginTop: rnSpacing.xs,
+  },
   input: {
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing['sm-loose'],

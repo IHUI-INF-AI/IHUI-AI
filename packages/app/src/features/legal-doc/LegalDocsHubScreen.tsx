@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { BookOpen, FileText, Globe, Shield } from 'lucide-react-native'
 import { StyleSheet } from 'react-native'
-import { rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { LegalDocScreen, type LegalDocSection, type LegalDocTagGroup } from './LegalDocScreen'
@@ -156,7 +156,11 @@ export function LegalDocsHubScreen({
           renderIcon: ({ active }) => {
             const Icon = DOC_ICONS[kind]
             return (
-              <Icon size={14} strokeWidth={2} color={active ? tk.brand.ctaForeground : tk.text.secondary} />
+              <Icon
+                size={ICON_SIZES.sm}
+                strokeWidth={2}
+                color={active ? tk.brand.ctaForeground : tk.text.secondary}
+              />
             )
           },
         }))}

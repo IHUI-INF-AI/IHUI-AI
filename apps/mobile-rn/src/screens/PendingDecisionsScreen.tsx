@@ -13,12 +13,27 @@
 // 落点说明:共享通知屏(packages/app)无头部插槽且本车道禁改,故收件箱落独立屏 + 设置入口。
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeTextStyle, badgeBox, cardSurface, buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  badgeTextStyle,
+  badgeBox,
+  cardSurface,
+  buttonAppearance,
+  Loading,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ListTodo } from 'lucide-react-native'
 import { listPendingDecisions, type PendingDecisionItem } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -123,7 +138,7 @@ export default function PendingDecisionsScreen() {
       >
         <View style={styles.card}>
           <View style={styles.cardTitleRow}>
-            <ListTodo size={16} color={tokens.text.secondary} />
+            <ListTodo size={ICON_SIZES.md} color={tokens.text.secondary} />
             <Text style={styles.cardTitle}>{t('pendingDecisions.sectionTitle')}</Text>
             {items.length > 0 ? (
               <View style={styles.countBadge}>
@@ -134,7 +149,7 @@ export default function PendingDecisionsScreen() {
           <Text style={styles.muted}>{t('pendingDecisions.hint')}</Text>
 
           {loading ? (
-            <Loading size={20} style={styles.loading} color={tokens.text.secondary} />
+            <Loading size={ICON_SIZES.xl} style={styles.loading} color={tokens.text.secondary} />
           ) : error ? (
             <View style={styles.centerBox}>
               <Text style={styles.error}>{error}</Text>

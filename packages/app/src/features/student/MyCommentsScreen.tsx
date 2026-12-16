@@ -8,7 +8,7 @@
  * 纯展示:评论正文 + 目标类型(article/news/resource/lesson/ask 图标与本地化标签)+ 日期,
  * 分页(page/pageSize=20)、删除入口(确认弹窗由薄壳负责)。
  */
-import { rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { useMemo } from 'react'
 import { BookOpen, FileText, MessageSquare, Newspaper, Trash2 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
@@ -124,7 +124,11 @@ export function MyCommentsScreen({
             <View style={styles.skeletonRow} />
           </View>
         ) : items.length === 0 ? (
-          <EmptyState colorScheme={colorScheme} icon={MessageSquare} title={t('studentPage.empty')} />
+          <EmptyState
+            colorScheme={colorScheme}
+            icon={MessageSquare}
+            title={t('studentPage.empty')}
+          />
         ) : (
           <View style={styles.card}>
             {items.map((comment, idx) => {
@@ -152,7 +156,7 @@ export function MyCommentsScreen({
                         gap: rnSpacing['xs-loose'],
                       }}
                     >
-                      <Icon size={14} color={tk.text.secondary} strokeWidth={2} />
+                      <Icon size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
                       <Text style={styles.rowTitle} numberOfLines={1}>
                         {comment.targetTitle ?? typeLabel}
                       </Text>
@@ -174,7 +178,11 @@ export function MyCommentsScreen({
                     accessibilityLabel={t('studentPage.delete')}
                     onPress={() => onDelete?.(comment)}
                   >
-                    <Trash2 size={16} color={STUDENT_PALETTE.rejected.fg} strokeWidth={2} />
+                    <Trash2
+                      size={ICON_SIZES.md}
+                      color={STUDENT_PALETTE.rejected.fg}
+                      strokeWidth={2}
+                    />
                   </Tappable>
                 </View>
               )

@@ -6,7 +6,14 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { MessageCircle, User, UserCheck, UserPlus } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadius } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadius,
+} from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { cardSurface, Button, buttonForeground, AppImage, Loading } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
@@ -91,7 +98,7 @@ export function UserPublicScreen({
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
           <View style={styles.center}>
-            <Loading size={20} color={tk.brand.cta} />
+            <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
           </View>
         ) : error ? (
           <ErrorState
@@ -158,18 +165,18 @@ export function UserPublicScreen({
                   ]}
                 >
                   {followPending ? (
-                    <Loading size={20} color={tk.brand.ctaForeground} />
+                    <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
                   ) : following ? (
-                    <UserCheck size={16} color={tk.text.secondary} />
+                    <UserCheck size={ICON_SIZES.md} color={tk.text.secondary} />
                   ) : (
-                    <UserPlus size={16} color={tk.brand.ctaForeground} />
+                    <UserPlus size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                   )}
                   <Text style={following ? styles.followBtnTextOn : styles.followBtnText}>
                     {following ? t('userPublic.following') : t('userPublic.follow')}
                   </Text>
                 </Button>
                 <Button variant="ghost" size="lg" onPress={onMessage} style={styles.messageBtn}>
-                  <MessageCircle size={16} color={tk.text.primary} />
+                  <MessageCircle size={ICON_SIZES.md} color={tk.text.primary} />
                   <Text style={styles.messageBtnText}>{t('userPublic.message')}</Text>
                 </Button>
               </View>
@@ -208,7 +215,11 @@ function createStyles(tk: AppThemeTokens) {
     profileMeta: { flex: 1, minWidth: 0, gap: rnSpacing.xs },
     nickname: { ...rnType.heading, color: tk.text.primary },
     bio: { ...rnType.body, color: tk.text.secondary },
-    joined: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    joined: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     statsRow: { flexDirection: 'row', gap: rnSpacing.md },
     statCard: {
       ...cardSurface(tk),
@@ -219,7 +230,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     statValue: { ...rnType.title, color: tk.text.primary },
-    statLabel: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    statLabel: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     actions: {
       flexDirection: 'row',
       gap: rnSpacing.sm,

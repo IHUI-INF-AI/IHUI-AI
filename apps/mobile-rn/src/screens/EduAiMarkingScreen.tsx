@@ -21,7 +21,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Camera, Check, Images, Sparkles } from 'lucide-react-native'
 import { fetchApi, resolveFileUrl, uploadFileBase64, uploadFileMultipart } from '@ihui/api-client'
-import { rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
 import {
   EduAiMarkingScreen as SharedEduAiMarkingScreen,
   type EduAiMarkingResult,
@@ -258,7 +258,7 @@ export function EduAiMarkingScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('eduMarking.camera')}
               >
-                <Camera size={18} color={tokens.text.primary} />
+                <Camera size={ICON_SIZES.lg} color={tokens.text.primary} />
                 <Text style={styles.quickPickLabel}>{t('eduMarking.camera')}</Text>
               </Tappable>
               <Tappable
@@ -267,7 +267,7 @@ export function EduAiMarkingScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('eduMarking.album')}
               >
-                <Images size={18} color={tokens.text.primary} />
+                <Images size={ICON_SIZES.lg} color={tokens.text.primary} />
                 <Text style={styles.quickPickLabel}>{t('eduMarking.album')}</Text>
               </Tappable>
             </View>
@@ -302,13 +302,13 @@ export function EduAiMarkingScreen() {
           {
             key: 'camera',
             label: t('eduMarking.camera'),
-            icon: <Camera size={24} color={tokens.text.secondary} />,
+            icon: <Camera size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
             onPress: () => void pickPhoto('camera'),
           },
           {
             key: 'album',
             label: t('eduMarking.album'),
-            icon: <Images size={24} color={tokens.text.secondary} />,
+            icon: <Images size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
             onPress: () => void pickPhoto('album'),
           },
         ]}
@@ -364,7 +364,10 @@ function ModelRow({
       accessibilityRole="button"
       accessibilityState={{ selected }}
     >
-      <Sparkles size={14} color={selected ? tokens.brand.ctaForeground : tokens.text.secondary} />
+      <Sparkles
+        size={ICON_SIZES.sm}
+        color={selected ? tokens.brand.ctaForeground : tokens.text.secondary}
+      />
       <Text
         style={[
           styles.modelLabel,
@@ -375,7 +378,7 @@ function ModelRow({
       >
         {label}
       </Text>
-      {selected ? <Check size={16} color={tokens.brand.ctaForeground} /> : null}
+      {selected ? <Check size={ICON_SIZES.md} color={tokens.brand.ctaForeground} /> : null}
     </Tappable>
   )
 }
@@ -415,7 +418,12 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
   },
   modelRowSelected: { backgroundColor: tokens.brand.cta },
-  modelLabel: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.primary },
+  modelLabel: {
+    flex: 1,
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.primary,
+  },
   modelLabelAuto: { color: tokens.text.secondary },
   modelLabelSelected: { color: tokens.brand.ctaForeground },
 })

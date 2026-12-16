@@ -15,7 +15,7 @@ import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
-import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'PostCreate'>
@@ -73,7 +73,7 @@ export function PostCreateScreen() {
       <Tappable style={styles.pickBtnSlot} onPress={pickTopic} accessibilityRole="button">
         {({ pressed }) => (
           <View style={[styles.pickBtn, pressed ? styles.pickBtnPressed : null]}>
-            <Hash size={14} color={tokens.brand.DEFAULT} />
+            <Hash size={ICON_SIZES.sm} color={tokens.brand.DEFAULT} />
             <Text style={styles.pickBtnText}>{t('postCreate.pickTopic')}</Text>
           </View>
         )}

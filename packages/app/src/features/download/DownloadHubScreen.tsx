@@ -13,7 +13,14 @@ import {
   Terminal,
 } from 'lucide-react-native'
 import { StyleSheet, Text, View, ScrollView } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { cardSurface, Tappable } from '@ihui/ui-native'
 
 import {
@@ -125,7 +132,7 @@ export function DownloadHubScreen({
                 onPress={() => setOpenKey(open ? null : entry.key)}
               >
                 <View style={styles.iconBox}>
-                  <Icon size={18} color={tk.text.primary} />
+                  <Icon size={ICON_SIZES.lg} color={tk.text.primary} />
                 </View>
                 <View style={styles.headText}>
                   <Text style={styles.cardTitle}>{t(entry.labelKey)}</Text>
@@ -155,7 +162,7 @@ export function DownloadHubScreen({
                         style={styles.assetRow}
                         onPress={() => onOpenUrl(asset.href)}
                       >
-                        <DownloadIcon size={14} color={tk.brand.cta} />
+                        <DownloadIcon size={ICON_SIZES.sm} color={tk.brand.cta} />
                         <Text style={styles.assetText} numberOfLines={1}>
                           {asset.label ?? fileNameOf(asset.href)}
                         </Text>
@@ -202,7 +209,12 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.size * 1.6,
       color: tk.text.secondary,
     },
-    hint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium, paddingVertical: rnSpacing.xs },
+    hint: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+      paddingVertical: rnSpacing.xs,
+    },
     errorBar: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -213,7 +225,12 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
       minHeight: 40,
     },
-    errorText: { flex: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    errorText: {
+      flex: 1,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     errorAction: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -241,7 +258,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardDesc: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    cardDesc: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     badge: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing['2xs'],
@@ -249,7 +270,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgeOn: { backgroundColor: tk.surface.muted },
     badgeOff: { backgroundColor: 'transparent' },
-    badgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    badgeText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
 
     detail: { gap: rnSpacing['2xs'], paddingTop: rnSpacing['2xs'] },
     sectionLabel: {
@@ -270,8 +295,17 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 36,
       paddingVertical: rnSpacing['2xs'],
     },
-    assetText: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
-    assetHint: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.medium },
+    assetText: {
+      flex: 1,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.primary,
+    },
+    assetHint: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.medium,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -26,11 +26,13 @@ import {
   X,
 } from 'lucide-react-native'
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnControlHeight,
   rnSpacing,
   rnTokens,
-  rnType, rnRadiusFor
+  rnType,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { formatPrice } from '@ihui/shared/utils/format'
@@ -293,10 +295,10 @@ export function LlmCompareDialog({
           style={{ padding: rnSpacing.xs }}
           hitSlop={8}
         >
-          <X size={20} color={tone.text.primary} />
+          <X size={ICON_SIZES.xl} color={tone.text.primary} />
         </Tappable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] }}>
-          <ArrowLeftRight size={16} color={tone.text.primary} />
+          <ArrowLeftRight size={ICON_SIZES.md} color={tone.text.primary} />
           <Text
             style={{
               fontSize: rnType.title.size,
@@ -316,7 +318,13 @@ export function LlmCompareDialog({
                 backgroundColor: tone.surface.muted,
               }}
             >
-              <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.secondary }}>
+              <Text
+                style={{
+                  fontSize: rnType.caption.size,
+                  lineHeight: rnType.caption.lineHeight,
+                  color: tone.text.secondary,
+                }}
+              >
                 {t('llmSettings.v2.compareDialog.selectedCount', {
                   count: compared.length,
                   max: MAX_COMPARE,
@@ -352,7 +360,13 @@ export function LlmCompareDialog({
             {t('llmSettings.v2.compareDialog.pickHint', { max: MAX_COMPARE })}
           </Text>
           {options.length === 0 ? (
-            <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.tertiary }}>
+            <Text
+              style={{
+                fontSize: rnType.caption.size,
+                lineHeight: rnType.caption.lineHeight,
+                color: tone.text.tertiary,
+              }}
+            >
               {t('llmSettings.v2.compareDialog.noModels')}
             </Text>
           ) : (
@@ -371,17 +385,27 @@ export function LlmCompareDialog({
                     }}
                   >
                     {checked ? (
-                      <CheckCircle2 size={12} color={tone.text.primary} />
+                      <CheckCircle2 size={ICON_SIZES.xs} color={tone.text.primary} />
                     ) : (
-                      <Circle size={12} color={tone.text.tertiary} />
+                      <Circle size={ICON_SIZES.xs} color={tone.text.tertiary} />
                     )}
                     <Text
-                      style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.primary }}
+                      style={{
+                        fontSize: rnType.caption.size,
+                        lineHeight: rnType.caption.lineHeight,
+                        color: tone.text.primary,
+                      }}
                       numberOfLines={1}
                     >
                       {o.model.displayName || o.model.modelId}
                     </Text>
-                    <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.tertiary }}>
+                    <Text
+                      style={{
+                        fontSize: rnType.caption.size,
+                        lineHeight: rnType.caption.lineHeight,
+                        color: tone.text.tertiary,
+                      }}
+                    >
                       · {o.provider.name}
                     </Text>
                     {/* 默认模型皇冠:金色走单一色源 rnTokens.warning.amberText(#f59e0b 亮/#fbbf24 暗),
@@ -398,7 +422,7 @@ export function LlmCompareDialog({
 
         {compared.length === 0 ? (
           <View style={{ alignItems: 'center', paddingVertical: rnSpacing['3xl'] }}>
-            <Sparkles size={24} color={tone.text.tertiary} />
+            <Sparkles size={ICON_SIZES['2xl']} color={tone.text.tertiary} />
             <Text
               style={{
                 fontSize: rnType.bodySm.size,
@@ -459,10 +483,21 @@ export function LlmCompareDialog({
                   <Tappable
                     accessibilityRole="button"
                     onPress={() => toggle(o.model.id)}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs, marginTop: 4 }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: rnSpacing.xs,
+                      marginTop: 4,
+                    }}
                   >
                     <X size={10} color={tone.text.tertiary} />
-                    <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.tertiary }}>
+                    <Text
+                      style={{
+                        fontSize: rnType.caption.size,
+                        lineHeight: rnType.caption.lineHeight,
+                        color: tone.text.tertiary,
+                      }}
+                    >
                       {t('llmSettings.v2.compareDialog.remove')}
                     </Text>
                   </Tappable>
@@ -480,7 +515,13 @@ export function LlmCompareDialog({
                         backgroundColor: v.best ? hiBg : 'transparent',
                       }}
                     >
-                      <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.tertiary }}>
+                      <Text
+                        style={{
+                          fontSize: rnType.caption.size,
+                          lineHeight: rnType.caption.lineHeight,
+                          color: tone.text.tertiary,
+                        }}
+                      >
                         {row.label}
                       </Text>
                       {v.icon ? (
@@ -492,9 +533,13 @@ export function LlmCompareDialog({
                           }}
                         >
                           {v.icon === 'check' ? (
-                            <Check size={14} color={tone.success.deepText} strokeWidth={2.5} />
+                            <Check
+                              size={ICON_SIZES.sm}
+                              color={tone.success.deepText}
+                              strokeWidth={2.5}
+                            />
                           ) : (
-                            <Star size={14} color={tone.warning.amberText} />
+                            <Star size={ICON_SIZES.sm} color={tone.warning.amberText} />
                           )}
                         </View>
                       ) : (
@@ -541,7 +586,13 @@ export function LlmCompareDialog({
             justifyContent: 'center',
           }}
         >
-          <Text style={{ fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tone.text.primary }}>
+          <Text
+            style={{
+              fontSize: rnType.bodySm.size,
+              lineHeight: rnType.bodySm.lineHeight,
+              color: tone.text.primary,
+            }}
+          >
             {t('llmSettings.v2.compareDialog.close')}
           </Text>
         </Tappable>

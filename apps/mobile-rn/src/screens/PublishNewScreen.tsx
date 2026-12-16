@@ -17,13 +17,21 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Button, buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Button,
+  buttonAppearance,
+  buttonForeground,
+  Loading,
+  Tappable,
+} from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
 import { Check, Paperclip, Send, Upload } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
@@ -262,7 +270,7 @@ export default function PublishNewScreen() {
         <Text style={styles.subtitle}>{t('publishNew.subtitle')}</Text>
 
         {loading ? (
-          <Loading size={20} style={styles.stateBox} color={tokens.text.secondary} />
+          <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishNew.accountLoadFailed')}</Text>
@@ -314,14 +322,14 @@ export default function PublishNewScreen() {
                     onPress={() => void pickFile()}
                     disabled={uploading}
                   >
-                    <Upload size={14} color={tokens.text.primary} />
+                    <Upload size={ICON_SIZES.sm} color={tokens.text.primary} />
                     <Text style={styles.outlineBtnText}>
                       {uploading ? t('publishNew.uploading') : t('publishNew.pickFile')}
                     </Text>
                   </Tappable>
                   {file ? (
                     <View style={styles.fileRow}>
-                      <Paperclip size={12} color={tokens.text.secondary} />
+                      <Paperclip size={ICON_SIZES.xs} color={tokens.text.secondary} />
                       <Text style={styles.fileName} numberOfLines={1}>
                         {file.filename}
                       </Text>
@@ -350,7 +358,7 @@ export default function PublishNewScreen() {
                     onPress={() => toggleAccount(a.id)}
                   >
                     <View style={[styles.check, on && styles.checkOn]}>
-                      {on ? <Check size={12} color={styles.checkOn.color} /> : null}
+                      {on ? <Check size={ICON_SIZES.xs} color={styles.checkOn.color} /> : null}
                     </View>
                     <View style={styles.accountMain}>
                       <Text style={styles.accountName} numberOfLines={1}>
@@ -400,9 +408,9 @@ export default function PublishNewScreen() {
               disabled={submitting || accounts.length === 0}
             >
               {submitting ? (
-                <Loading size={20} color={tokens.brand.ctaForeground} />
+                <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
               ) : (
-                <Send size={16} color={tokens.brand.ctaForeground} />
+                <Send size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
               )}
               <Text style={styles.primaryBtnText}>
                 {submitting ? t('publishNew.submitting') : t('publishNew.submit')}

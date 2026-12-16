@@ -8,6 +8,7 @@ import type { FeedbackScreenProps, FeedbackType } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -203,7 +204,7 @@ export function FeedbackScreen({
                       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                       accessibilityLabel={t('common.remove')}
                     >
-                      <CloseIcon size={14} color={tk.surface.light} />
+                      <CloseIcon size={ICON_SIZES.sm} color={tk.surface.light} />
                     </Tappable>
                   </View>
                 ))}
@@ -243,7 +244,12 @@ export function FeedbackScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
@@ -253,7 +259,12 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
     },
-    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, marginTop: rnSpacing.sm },
+    label: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+      marginTop: rnSpacing.sm,
+    },
     typeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
     typeBtn: {
       paddingHorizontal: rnSpacing.md,
@@ -262,7 +273,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     typeBtnActive: { backgroundColor: tk.brand.cta },
-    typeText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    typeText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     typeTextActive: { color: tk.brand.ctaForeground },
     textarea: {
       marginTop: rnSpacing.sm,
@@ -318,8 +333,17 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    imageAddText: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, color: tk.text.medium },
-    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, marginTop: rnSpacing.sm },
+    imageAddText: {
+      fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
+      color: tk.text.medium,
+    },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      marginTop: rnSpacing.sm,
+    },
     successText: {
       fontSize: rnType.body.size,
       color: tk.success.deepText,

@@ -29,7 +29,7 @@ import type {
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { useHostPorts } from '../host/use-host-ports'
-import { rnDarkTokens, rnLightTokens, rnSpacingFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnDarkTokens, rnLightTokens, rnSpacingFor } from '@ihui/design-tokens'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 import Loading from '../components/common/Loading'
 
@@ -204,15 +204,14 @@ export function CliImportPanel() {
   }, [allSelected, preview])
 
   return (
-    <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: rnSpacingFor.pageBottom }}>
-      {error ? (
-        <Text className="mx-4 mb-2 text-xs text-danger-text">{error}</Text>
-      ) : null}
+    <ScrollView
+      className="flex-1"
+      contentContainerStyle={{ paddingBottom: rnSpacingFor.pageBottom }}
+    >
+      {error ? <Text className="mx-4 mb-2 text-xs text-danger-text">{error}</Text> : null}
 
       <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
-        <Text className="text-sm font-semibold text-foreground">
-          {t('cliImport.sourceTitle')}
-        </Text>
+        <Text className="text-sm font-semibold text-foreground">{t('cliImport.sourceTitle')}</Text>
         <Text className="mt-1 text-xs text-muted-foreground">{t('cliImport.sourceHint')}</Text>
         {loading ? (
           <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
@@ -236,9 +235,7 @@ export function CliImportPanel() {
       </View>
 
       <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
-        <Text className="text-sm font-semibold text-foreground">
-          {t('cliImport.fileTitle')}
-        </Text>
+        <Text className="text-sm font-semibold text-foreground">{t('cliImport.fileTitle')}</Text>
         <Tappable
           onPress={() => void onPickFile()}
           className="mt-3 items-center rounded-md border border-dashed border-stroke-default py-3"
@@ -293,16 +290,14 @@ export function CliImportPanel() {
                   })
                 }
                 className={`mt-2 rounded-md border p-3 ${
-                  checked
-                    ? 'border-cta bg-muted'
-                    : 'border-stroke-default'
+                  checked ? 'border-cta bg-muted' : 'border-stroke-default'
                 }`}
               >
                 <View className="flex-row items-center justify-between">
                   <Text className="mr-2 flex-1 text-xs font-medium text-foreground">
                     {provider.name}
                   </Text>
-                  {checked ? <Check size={14} color={checkColor} /> : null}
+                  {checked ? <Check size={ICON_SIZES.sm} color={checkColor} /> : null}
                 </View>
                 <Text className="mt-1 text-xs text-muted-foreground" numberOfLines={1}>
                   {provider.baseUrl || provider.providerCode}
@@ -344,22 +339,14 @@ export function CliImportPanel() {
       ) : null}
 
       <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
-        <Text className="text-sm font-semibold text-foreground">
-          {t('cliImport.historyTitle')}
-        </Text>
+        <Text className="text-sm font-semibold text-foreground">{t('cliImport.historyTitle')}</Text>
         {history.length === 0 ? (
           <Text className="mt-2 text-xs text-muted-foreground">{t('cliImport.historyEmpty')}</Text>
         ) : (
           history.slice(0, 20).map((item) => (
-            <View
-              key={item.id}
-              className="mt-2 rounded-md bg-muted px-3 py-2"
-            >
+            <View key={item.id} className="mt-2 rounded-md bg-muted px-3 py-2">
               <View className="flex-row items-center justify-between">
-                <Text
-                  className="mr-2 flex-1 text-xs text-foreground"
-                  numberOfLines={1}
-                >
+                <Text className="mr-2 flex-1 text-xs text-foreground" numberOfLines={1}>
                   {item.sourcePath || item.source}
                 </Text>
                 <Text className="text-xs text-muted-foreground">
@@ -379,7 +366,9 @@ export function CliImportPanel() {
         )}
       </View>
 
-      <Text className={`mx-4 text-xs ${isDark ? 'text-muted-foreground' : 'text-muted-foreground'}`}>
+      <Text
+        className={`mx-4 text-xs ${isDark ? 'text-muted-foreground' : 'text-muted-foreground'}`}
+      >
         {t('cliImport.securityHint')}
       </Text>
     </ScrollView>

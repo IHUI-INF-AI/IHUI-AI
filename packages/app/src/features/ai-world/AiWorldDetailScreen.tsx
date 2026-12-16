@@ -15,6 +15,7 @@ import { PageShell } from '../../components/PageShell'
 
 import { Tappable, openExternal } from '@ihui/ui-native'
 import { formatDateTimeYmdHm } from '@ihui/shared/utils/date-utils'
+import { ICON_SIZES } from '@ihui/design-tokens'
 /** 条目详情展示数据 — 由 wrapper 从 GET /api/ai-world/:id 的 world DTO 映射 */
 export interface AiWorldDetailData {
   id: string
@@ -149,7 +150,7 @@ export function AiWorldDetailScreen({
                 onPress={onToggleFavorite}
               >
                 <Star
-                  size={14}
+                  size={ICON_SIZES.sm}
                   color={favorited ? tk.brand.ctaForeground : tk.text.secondary}
                   strokeWidth={2}
                 />
@@ -175,18 +176,18 @@ export function AiWorldDetailScreen({
           <View style={styles.metaRow}>
             {world.categoryName ? (
               <View style={styles.metaChip}>
-                <Tag size={12} color={tk.text.secondary} strokeWidth={2} />
+                <Tag size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.metaText}>{world.categoryName}</Text>
               </View>
             ) : null}
             <View style={styles.metaItem}>
-              <Eye size={12} color={tk.text.secondary} strokeWidth={2} />
+              <Eye size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaText}>
                 {world.viewCount} {t('aiWorld.viewCount')}
               </Text>
             </View>
             <View style={styles.metaItem}>
-              <Calendar size={12} color={tk.text.secondary} strokeWidth={2} />
+              <Calendar size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaText}>
                 {t('aiWorldDetailPage.createdLabel')} {formatDateTime(world.createdAt)}
               </Text>

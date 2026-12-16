@@ -15,6 +15,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
 import { Button, Tappable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 /**
  * 「关于我们」跨端共享屏 —— RN 端与小程序端的唯一渲染真相源。
  *
@@ -67,7 +68,7 @@ function Chip({
   const Icon = tone === 'accent' ? Sparkles : BookOpen
   return (
     <View style={styles.chip}>
-      <Icon size={12} color={color} strokeWidth={2} />
+      <Icon size={ICON_SIZES.xs} color={color} strokeWidth={2} />
       <Text style={styles.chipText}>{label}</Text>
     </View>
   )
@@ -91,7 +92,7 @@ function FeatureCard({
     <View style={styles.card}>
       <View style={styles.cardHead}>
         <View style={styles.iconBox}>
-          <Icon size={18} color={color} strokeWidth={2} />
+          <Icon size={ICON_SIZES.lg} color={color} strokeWidth={2} />
         </View>
         <Text style={styles.cardTitle}>{title}</Text>
       </View>
@@ -235,7 +236,7 @@ export function AboutScreen({
                   onPress={entry.onPress}
                 >
                   <Text style={styles.itemLabel}>{entry.label}</Text>
-                  <ChevronRight size={16} color={tk.text.secondary} strokeWidth={2} />
+                  <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                 </Tappable>
               ))}
             </View>
@@ -256,7 +257,7 @@ export function AboutScreen({
                   onPress={entry.onPress}
                 >
                   <Text style={styles.itemLabel}>{entry.label}</Text>
-                  <ChevronRight size={16} color={tk.text.secondary} strokeWidth={2} />
+                  <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                 </Tappable>
               ))}
             </View>

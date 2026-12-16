@@ -21,6 +21,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
+import { ICON_SIZES } from '@ihui/design-tokens'
 /** 工单状态/优先级(与后端 /api/customer-service 同域;共享层不依赖 api-client,独立声明)。 */
 export type SupportTicketStatus = 'pending' | 'open' | 'resolved' | 'closed' | 'rejected'
 export type SupportTicketPriority = 'low' | 'medium' | 'high' | 'urgent'
@@ -407,8 +408,9 @@ export function SupportScreen({
                   placeholderTextColor={tk.text.secondary}
                 />
                 <View style={styles.formActions}>
-                  <Button variant="default"
-                    style={(!reply.trim() || replying) ? styles.btnDisabled : undefined}
+                  <Button
+                    variant="default"
+                    style={!reply.trim() || replying ? styles.btnDisabled : undefined}
                     disabled={replying || !reply.trim()}
                     onPress={() => void handleSendReply()}
                   >
@@ -439,7 +441,8 @@ export function SupportScreen({
                     placeholderTextColor={tk.text.secondary}
                   />
                   <View style={styles.formActions}>
-                    <Button variant="default"
+                    <Button
+                      variant="default"
                       style={ratingBusy ? styles.btnDisabled : undefined}
                       disabled={ratingBusy}
                       onPress={() => void handleSubmitRating()}
@@ -545,7 +548,8 @@ export function SupportScreen({
               >
                 <Text style={styles.secondaryBtnText}>{t('supportPage.cancel')}</Text>
               </Button>
-              <Button variant="default"
+              <Button
+                variant="default"
                 style={submitting ? styles.btnDisabled : undefined}
                 disabled={submitting}
                 onPress={() => void handleSubmit()}
@@ -569,16 +573,21 @@ export function SupportScreen({
         ) : tickets.length === 0 ? (
           <View style={styles.emptyBox}>
             {/* 图标对齐 web 原版 h-8 w-8 text-muted-foreground/40(32px·40% 淡灰·线宽 2) */}
-            <Ticket size={32} color={tk.text.secondary} strokeWidth={2} opacity={0.4} />
+            <Ticket
+              size={ICON_SIZES['4xl']}
+              color={tk.text.secondary}
+              strokeWidth={2}
+              opacity={0.4}
+            />
             <Text style={styles.emptyText}>{t('supportPage.empty')}</Text>
             {emptyAssistLabel && onEmptyAssist ? (
               <Button
                 style={[styles.secondaryBtn, styles.emptyBtn, styles.assistBtn]}
                 onPress={onEmptyAssist}
               >
-                <Sparkles size={14} color={tk.text.medium} strokeWidth={2} />
+                <Sparkles size={ICON_SIZES.sm} color={tk.text.medium} strokeWidth={2} />
                 <Text style={styles.secondaryBtnText}>{emptyAssistLabel}</Text>
-                <ArrowRight size={14} color={tk.text.medium} strokeWidth={2} />
+                <ArrowRight size={ICON_SIZES.sm} color={tk.text.medium} strokeWidth={2} />
               </Button>
             ) : null}
             <Button

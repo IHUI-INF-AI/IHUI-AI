@@ -3,7 +3,15 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { FlatList, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native'
+import {
+  FlatList,
+  StyleSheet,
+  Text,
+  View,
+  type ImageStyle,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
 import { FileText, Music, Video, X } from 'lucide-react-native'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState } from '../../components/ScreenStates'
@@ -13,6 +21,7 @@ import { PageShell } from '../../components/PageShell'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import {
+  ICON_SIZES,
   rnCssLight,
   rnGeometry,
   rnRadius,
@@ -189,7 +198,7 @@ export function ChatRoomScreen({
                 style={styles.mediaRow}
                 onPress={() => onOpenUrl(mediaUrl)}
               >
-                <Video size={16} color={tk.text.secondary} />
+                <Video size={ICON_SIZES.md} color={tk.text.secondary} />
                 <Text style={styles.mediaLink}>视频消息,点击播放</Text>
               </Tappable>
             ) : media === 'audio' && mediaUrl ? (
@@ -198,7 +207,7 @@ export function ChatRoomScreen({
                 style={styles.mediaRow}
                 onPress={() => onOpenUrl(mediaUrl)}
               >
-                <Music size={16} color={tk.text.secondary} />
+                <Music size={ICON_SIZES.md} color={tk.text.secondary} />
                 <Text style={styles.mediaLink}>音频消息,点击播放</Text>
               </Tappable>
             ) : media === 'file' && mediaUrl ? (
@@ -207,7 +216,7 @@ export function ChatRoomScreen({
                 style={styles.mediaRow}
                 onPress={() => onOpenUrl(mediaUrl)}
               >
-                <FileText size={16} color={tk.text.secondary} />
+                <FileText size={ICON_SIZES.md} color={tk.text.secondary} />
                 <Text style={styles.mediaLink}>文件消息,点击查看</Text>
               </Tappable>
             ) : (
@@ -260,7 +269,7 @@ export function ChatRoomScreen({
               accessibilityLabel="关闭图片预览"
               onPress={() => setPreviewUrl(null)}
             >
-              <X size={20} color={rnCssLight.white95} />
+              <X size={ICON_SIZES.xl} color={rnCssLight.white95} />
             </Tappable>
             {previewUrl ? (
               <AppImage

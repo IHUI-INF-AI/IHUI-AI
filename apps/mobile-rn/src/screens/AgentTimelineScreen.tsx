@@ -14,7 +14,15 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Tappable, Loading, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -102,9 +110,15 @@ export function AgentTimelineScreen() {
           填会话 ID 拉取整条活动链：步骤、上下文压缩、检查点、成本与注入。
         </Text>
 
-        <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+        <View
+          style={[
+            styles.card,
+            { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+          ]}
+        >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>会话 ID</Text>
-          <Input plain
+          <Input
+            plain
             value={sessionId}
             onChangeText={setSessionId}
             placeholder="session_id"
@@ -123,7 +137,10 @@ export function AgentTimelineScreen() {
           />
           <Tappable
             onPress={() => void load()}
-            style={[styles.action, { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
+            style={[
+              styles.action,
+              { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+            ]}
           >
             <Text style={{ color: tk.brand.ctaForeground }}>
               {loading ? '加载中…' : '拉取时间线'}
@@ -132,21 +149,27 @@ export function AgentTimelineScreen() {
         </View>
 
         {error ? (
-          <View style={[styles.banner, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
+          <View
+            style={[
+              styles.banner,
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+            ]}
+          >
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
-        {loading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
+        {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
 
         {data ? (
-          <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+          <View
+            style={[
+              styles.card,
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            ]}
+          >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>汇总</Text>
             <Row label="事件总数" value={String(events.length)} tk={tk} />
-            <Row
-              label="总 Token"
-              value={String(data.summary.total_tokens ?? 0)}
-              tk={tk}
-            />
+            <Row label="总 Token" value={String(data.summary.total_tokens ?? 0)} tk={tk} />
             <Row
               label="总成本"
               value={`$${(data.summary.total_cost_usd ?? 0).toFixed(4)}`}
@@ -168,7 +191,14 @@ export function AgentTimelineScreen() {
           return (
             <View
               key={`${event.kind}-${event.at}-${index}`}
-              style={[styles.event, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
+              style={[
+                styles.event,
+                {
+                  borderWidth: 1,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
+                },
+              ]}
             >
               <View style={styles.headRow}>
                 <Text style={{ color: tone.DEFAULT, fontSize: rnType.caption.size }}>
@@ -226,7 +256,11 @@ const styles = StyleSheet.create({
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
-  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   input: {
     borderRadius: rnRadiusFor.control,
     fontSize: rnType.bodySm.size,

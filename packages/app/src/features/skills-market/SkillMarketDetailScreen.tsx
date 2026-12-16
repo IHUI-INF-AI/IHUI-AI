@@ -6,7 +6,14 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Calendar, Download, Star, User } from 'lucide-react-native'
 import { semanticIconComponent } from '../../lib/generated/semantic-icons'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import type { SkillMarketDetailScreenProps, SkillMarketEntryView } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -34,7 +41,7 @@ function RatingStars({ score, colorScheme }: { score: number; colorScheme: 'ligh
       {[1, 2, 3, 4, 5].map((i) => (
         <Star
           key={i}
-          size={12}
+          size={ICON_SIZES.xs}
           color={i <= filled ? tk.warning.amberText : tk.text.secondary}
           fill={i <= filled ? tk.warning.DEFAULT : 'transparent'}
           strokeWidth={2}
@@ -136,7 +143,7 @@ export function SkillMarketDetailScreen({
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.titleRow}>
           <View style={styles.iconBox}>
-            <SkillIcon size={20} color={tk.brandAccent.deep} strokeWidth={2} />
+            <SkillIcon size={ICON_SIZES.xl} color={tk.brandAccent.deep} strokeWidth={2} />
           </View>
           <View style={styles.titleMain}>
             <Text style={styles.name}>{entry.name}</Text>
@@ -166,21 +173,21 @@ export function SkillMarketDetailScreen({
             </Text>
           </View>
           <View style={styles.metaRow}>
-            <Download size={14} color={tk.text.secondary} strokeWidth={2} />
+            <Download size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.meta}>
               {t('skillsMarket.installs', { count: entry.installCount })}
             </Text>
           </View>
           {entry.author ? (
             <View style={styles.metaRow}>
-              <User size={14} color={tk.text.secondary} strokeWidth={2} />
+              <User size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaLabel}>{t('skillsMarket.author')}</Text>
               <Text style={styles.metaValue}>{entry.author}</Text>
             </View>
           ) : null}
           {updated ? (
             <View style={styles.metaRow}>
-              <Calendar size={14} color={tk.text.secondary} strokeWidth={2} />
+              <Calendar size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaLabel}>{t('skillsMarket.updatedAt')}</Text>
               <Text style={styles.metaValue}>{updated}</Text>
             </View>

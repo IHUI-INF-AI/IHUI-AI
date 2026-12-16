@@ -13,6 +13,7 @@ import { createAgreementStyles } from './agreement-styles'
 import { htmlToBlocks } from './agreement-type'
 import { PageShell } from '../../components/PageShell'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 /** 按类型取当前协议时注入的视图模型(字段对齐 web agreement/[type] 渲染的 Agreement)。 */
 export interface AgreementContentView {
@@ -119,14 +120,14 @@ export function AgreementScreen({
             <View style={styles.card}>
               {agreement.version ? (
                 <View style={styles.metaItem}>
-                  <Tag size={14} color={tk.text.secondary} strokeWidth={2} />
+                  <Tag size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
                   <Text style={styles.metaLabel}>{t('agreement.version')}</Text>
                   <Text style={styles.metaValue}>{agreement.version}</Text>
                 </View>
               ) : null}
               {agreement.effectiveDate ? (
                 <View style={styles.metaItem}>
-                  <Calendar size={14} color={tk.text.secondary} strokeWidth={2} />
+                  <Calendar size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
                   <Text style={styles.metaLabel}>{t('agreement.effectiveDate')}</Text>
                   <Text style={styles.metaValue}>
                     {formatEffectiveDate(agreement.effectiveDate)}

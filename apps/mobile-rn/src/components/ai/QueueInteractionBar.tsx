@@ -20,12 +20,7 @@ import {
   type QueueDeniedAction,
   type QueueDenyReason,
 } from '@ihui/shared/chat/input-notices'
-import {
-  FONT_WEIGHTS,
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
@@ -216,7 +211,7 @@ export function QueueInteractionBar({
                 onReorder?.(index, index - 1)
               }}
             >
-              <ChevronUp size={14} color={tokens.text.secondary} />
+              <ChevronUp size={ICON_SIZES.sm} color={tokens.text.secondary} />
             </Tappable>
             <Tappable
               accessibilityRole="button"
@@ -239,7 +234,7 @@ export function QueueInteractionBar({
                 onReorder?.(index, index + 1)
               }}
             >
-              <ChevronDown size={14} color={tokens.text.secondary} />
+              <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
             </Tappable>
             {editing ? (
               <>

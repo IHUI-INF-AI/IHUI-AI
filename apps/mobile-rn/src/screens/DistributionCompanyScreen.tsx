@@ -9,7 +9,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Building2, Coins, RefreshCw, Users } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -104,7 +104,7 @@ export default function DistributionCompanyScreen() {
         ) : summary ? (
           <View style={styles.card}>
             <View style={styles.cardHead}>
-              <Coins size={16} color={tokens.text.secondary} />
+              <Coins size={ICON_SIZES.md} color={tokens.text.secondary} />
               <Text style={styles.cardTitle}>{t('distributionCompany.windowTitle')}</Text>
             </View>
             <Text style={styles.windowHint}>
@@ -127,7 +127,7 @@ export default function DistributionCompanyScreen() {
 
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <Users size={16} color={tokens.text.secondary} />
+            <Users size={ICON_SIZES.md} color={tokens.text.secondary} />
             <Text style={styles.cardTitle}>{t('distributionCompany.subordinates')}</Text>
           </View>
           {subs.length === 0 ? (
@@ -137,7 +137,7 @@ export default function DistributionCompanyScreen() {
           ) : (
             subs.map((s, i) => (
               <View key={`${s.userId ?? i}`} style={styles.row}>
-                <Building2 size={14} color={tokens.text.secondary} />
+                <Building2 size={ICON_SIZES.sm} color={tokens.text.secondary} />
                 <Text style={styles.rowText} numberOfLines={1}>
                   {s.nickname ?? t('distributionCompany.anonymousUser')}
                 </Text>
@@ -149,16 +149,10 @@ export default function DistributionCompanyScreen() {
           )}
         </View>
 
-        <Tappable
-          style={styles.linkRow}
-          onPress={() => navigation.navigate('Distribution')}
-        >
+        <Tappable style={styles.linkRow} onPress={() => navigation.navigate('Distribution')}>
           <Text style={styles.linkText}>{t('distributionCompany.openDistribution')}</Text>
         </Tappable>
-        <Tappable
-          style={styles.linkRow}
-          onPress={() => navigation.navigate('Withdraw')}
-        >
+        <Tappable style={styles.linkRow} onPress={() => navigation.navigate('Withdraw')}>
           <Text style={styles.linkText}>{t('distributionCompany.openWithdraw')}</Text>
         </Tappable>
       </ScrollView>
@@ -181,11 +175,19 @@ function makeStyles() {
       gap: rnSpacing.sm,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     windowHint: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
     statRow: { flexDirection: 'row', gap: rnSpacing.md, marginTop: rnSpacing['xs-loose'] },
     statCell: { flex: 1, gap: rnSpacing['2xs'] },
-    statValue: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tokens.brand.DEFAULT },
+    statValue: {
+      fontSize: rnType.display.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tokens.brand.DEFAULT,
+    },
     statLabel: { fontSize: rnType.label.size, color: tokens.text.medium },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
     row: {
@@ -195,7 +197,11 @@ function makeStyles() {
       paddingVertical: rnSpacing['sm-loose'],
     },
     rowText: { flex: 1, fontSize: rnType.body.size, color: tokens.text.primary },
-    rowCount: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, fontWeight: FONT_WEIGHTS.semibold },
+    rowCount: {
+      fontSize: rnType.bodySm.size,
+      color: tokens.text.secondary,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     linkRow: {
       ...cardSurface(tokens),
       paddingVertical: rnSpacing['md-loose'],

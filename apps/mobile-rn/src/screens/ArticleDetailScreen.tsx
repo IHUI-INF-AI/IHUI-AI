@@ -35,7 +35,15 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 import { Heart, MessageCircle, Share2 } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { Loading, Tappable, shareContent } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'ArticleDetail'>
@@ -191,7 +199,7 @@ export function ArticleDetailScreen() {
             accessibilityState={{ selected: liked }}
           >
             <Heart
-              size={18}
+              size={ICON_SIZES.lg}
               color={liked ? tokens.danger.deepText : tokens.text.secondary}
               fill={liked ? tokens.danger.bright : 'transparent'}
             />
@@ -203,7 +211,7 @@ export function ArticleDetailScreen() {
             accessibilityRole="button"
             accessibilityLabel={tStatic('tagsPage.groupComment')}
           >
-            <MessageCircle size={18} color={tokens.text.secondary} />
+            <MessageCircle size={ICON_SIZES.lg} color={tokens.text.secondary} />
             {/* 评论数:原 article.comments 字段未在后端 ArticleDetailItem 契约中,暂展示 0 */}
             <Text style={styles.actionCount}>0</Text>
           </Tappable>
@@ -213,7 +221,7 @@ export function ArticleDetailScreen() {
             accessibilityRole="button"
             accessibilityLabel={tStatic('chat.msg.share2')}
           >
-            <Share2 size={18} color={tokens.text.secondary} />
+            <Share2 size={ICON_SIZES.lg} color={tokens.text.secondary} />
           </Tappable>
         </View>
       ) : null}
@@ -228,7 +236,11 @@ export function ArticleDetailScreen() {
         scroll={false}
       >
         {commentLoading ? (
-          <Loading size={20} style={styles.commentLoading} color={tokens.text.secondary} />
+          <Loading
+            size={ICON_SIZES.xl}
+            style={styles.commentLoading}
+            color={tokens.text.secondary}
+          />
         ) : (
           <FlatList
             data={comments}

@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { createUserFansStyles } from './user-fans-styles'
 import { AppImage, Button, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 /**
  * 粉丝列表跨端共享屏 —— RN 端(及后续任何承载端)的唯一渲染真相源。
@@ -116,7 +117,7 @@ export function UserFansScreen({
                 </View>
                 {fan.followed ? (
                   <View style={styles.followedTag}>
-                    <UserCheck size={14} color={tk.success.deepText} />
+                    <UserCheck size={ICON_SIZES.sm} color={tk.success.deepText} />
                     <Text style={styles.followedText}>{t('userFans.followed')}</Text>
                   </View>
                 ) : (
@@ -131,7 +132,7 @@ export function UserFansScreen({
                     disabled={pendingUserId !== null}
                     accessibilityLabel={t('userFans.follow')}
                   >
-                    <UserPlus size={14} color={tk.brand.ctaForeground} />
+                    <UserPlus size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
                     <Text style={styles.followBtnText}>{t('userFans.follow')}</Text>
                   </Button>
                 )}

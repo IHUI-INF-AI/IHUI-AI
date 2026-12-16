@@ -15,8 +15,15 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading } from '@ihui/ui-native'
-import { BackChevron , PageShell } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { BackChevron, PageShell } from '@ihui/rn-app'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -84,7 +91,7 @@ export function RecruitmentDetailScreen() {
     >
       {loading ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.text.primary} />
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载计划…</Text>
         </View>
       ) : error ? (
@@ -137,7 +144,17 @@ export function RecruitmentDetailScreen() {
             <View style={styles.section}>
               <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>岗位要求</Text>
               {plan.requirements.map((item, index) => (
-                <View key={`req-${index}`} style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+                <View
+                  key={`req-${index}`}
+                  style={[
+                    styles.card,
+                    {
+                      borderWidth: 1,
+                      backgroundColor: tk.surface.card,
+                      borderColor: tk.stroke.subtle,
+                    },
+                  ]}
+                >
                   <Text style={[styles.itemTitle, { color: tk.text.primary }]}>{item.title}</Text>
                   <Text style={[styles.bodyText, { color: tk.text.secondary }]}>{item.detail}</Text>
                 </View>
@@ -149,7 +166,17 @@ export function RecruitmentDetailScreen() {
             <View style={styles.section}>
               <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>我们提供</Text>
               {plan.benefits.map((item, index) => (
-                <View key={`ben-${index}`} style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+                <View
+                  key={`ben-${index}`}
+                  style={[
+                    styles.card,
+                    {
+                      borderWidth: 1,
+                      backgroundColor: tk.surface.card,
+                      borderColor: tk.stroke.subtle,
+                    },
+                  ]}
+                >
                   <Text style={[styles.itemTitle, { color: tk.text.primary }]}>{item.title}</Text>
                   <Text style={[styles.bodyText, { color: tk.text.secondary }]}>{item.detail}</Text>
                 </View>
@@ -170,15 +197,37 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
-  title: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  title: {
+    fontSize: rnType.display.size,
+    lineHeight: rnType.display.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   subtitle: { fontSize: rnType.body.size },
   bodyText: { ...rnType.body },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm, marginVertical: rnSpacing.xs },
-  stat: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, minWidth: 100, gap: rnSpacing['2xs'] },
+  stats: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: rnSpacing.sm,
+    marginVertical: rnSpacing.xs,
+  },
+  stat: {
+    borderRadius: rnRadiusFor.card,
+    padding: rnSpacing.md,
+    minWidth: 100,
+    gap: rnSpacing['2xs'],
+  },
   section: { gap: rnSpacing.sm, marginTop: rnSpacing.sm },
-  sectionTitle: { fontSize: rnType.subtitle.size, lineHeight: rnType.subtitle.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  sectionTitle: {
+    fontSize: rnType.subtitle.size,
+    lineHeight: rnType.subtitle.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing.xs },
-  itemTitle: { fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  itemTitle: {
+    fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   hint: { ...rnType.body, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'] },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })

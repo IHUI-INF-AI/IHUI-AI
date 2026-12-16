@@ -24,7 +24,14 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CreditCard, Sparkles, Tag } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -137,7 +144,7 @@ export default function AgentCategoriesScreen() {
         <Text style={styles.subtitle}>{t('agentCategories.subtitle')}</Text>
 
         {loading ? (
-          <Loading size={20} style={styles.stateBox} color={tokens.text.secondary} />
+          <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('agentCategories.loadFailed')}</Text>
@@ -147,7 +154,7 @@ export default function AgentCategoriesScreen() {
           </View>
         ) : categories.length === 0 ? (
           <View style={styles.stateBox}>
-            <Tag size={28} color={tokens.text.secondary} />
+            <Tag size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
             <Text style={styles.muted}>{t('agentCategories.empty')}</Text>
             <Text style={styles.hint}>{t('agentCategories.emptyHint')}</Text>
           </View>
@@ -163,7 +170,7 @@ export default function AgentCategoriesScreen() {
                       resizeMode="cover"
                     />
                   ) : (
-                    <Tag size={18} color={tokens.text.secondary} />
+                    <Tag size={ICON_SIZES.lg} color={tokens.text.secondary} />
                   )}
                 </View>
                 <View style={styles.cardMain}>
@@ -227,7 +234,7 @@ export default function AgentCategoriesScreen() {
             </View>
 
             {agentsLoading ? (
-              <Loading size={20} color={tokens.text.secondary} />
+              <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
             ) : agentsFailed ? (
               <Text style={styles.errorText}>{t('agentCategories.agentsLoadFailed')}</Text>
             ) : agents.length === 0 ? (
@@ -253,7 +260,7 @@ export default function AgentCategoriesScreen() {
                     />
                   ) : (
                     <View style={styles.agentAvatar}>
-                      <Sparkles size={16} color={tokens.text.secondary} />
+                      <Sparkles size={ICON_SIZES.md} color={tokens.text.secondary} />
                     </View>
                   )}
                   <View style={styles.agentMain}>

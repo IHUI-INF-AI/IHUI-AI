@@ -15,6 +15,7 @@ import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 /** 号池可选平台:与 apps/api 的 RELAY_PROVIDERS 同集(codearts 无每日签到引擎,如实列出) */
 export const ACCOUNT_POOL_PROVIDERS = ['trae', 'workbuddy', 'qoder', 'codearts'] as const
 
@@ -104,7 +105,7 @@ export function AccountPoolScreen({
       >
         <View style={styles.card}>
           <View style={styles.rowHead}>
-            <Wallet size={16} color={tk.text.secondary} />
+            <Wallet size={ICON_SIZES.md} color={tk.text.secondary} />
             <Text style={styles.summary}>
               {t('accountPool.summary', { total: rows.length, enabled: enabledCount })}
             </Text>
@@ -142,7 +143,7 @@ export function AccountPoolScreen({
 
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <Plus size={16} color={tk.text.secondary} />
+            <Plus size={ICON_SIZES.md} color={tk.text.secondary} />
             <Text style={styles.cardTitle}>{t('accountPool.add')}</Text>
           </View>
           {/* 平台选择统一走共享 CategoryMenu(换行平铺) */}

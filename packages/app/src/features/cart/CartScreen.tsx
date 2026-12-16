@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { createCartStyles } from './cart-styles'
 import { AppImage, Button, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 /**
  * 购物车跨端共享屏 —— RN 端与小程序端的唯一渲染真相源。
@@ -95,7 +96,9 @@ export function CartScreen({
         accessibilityState={{ checked: item.selected }}
         accessibilityLabel={item.title}
       >
-        {item.selected ? <Check size={12} color={tk.surface.light} strokeWidth={3} /> : null}
+        {item.selected ? (
+          <Check size={ICON_SIZES.xs} color={tk.surface.light} strokeWidth={3} />
+        ) : null}
       </Tappable>
       {item.coverUrl ? (
         <AppImage source={{ uri: item.coverUrl }} style={styles.cover} />
@@ -117,7 +120,10 @@ export function CartScreen({
             accessibilityRole="button"
             accessibilityLabel="-"
           >
-            <Minus size={14} color={item.quantity <= 1 ? tk.text.secondary : tk.text.secondary} />
+            <Minus
+              size={ICON_SIZES.sm}
+              color={item.quantity <= 1 ? tk.text.secondary : tk.text.secondary}
+            />
           </Tappable>
           <Text style={styles.qtyValue}>{item.quantity}</Text>
           <Tappable
@@ -126,7 +132,7 @@ export function CartScreen({
             accessibilityRole="button"
             accessibilityLabel="+"
           >
-            <Plus size={14} color={tk.text.secondary} />
+            <Plus size={ICON_SIZES.sm} color={tk.text.secondary} />
           </Tappable>
         </View>
       </View>
@@ -136,7 +142,7 @@ export function CartScreen({
         accessibilityRole="button"
         accessibilityLabel={t('common.delete')}
       >
-        <Trash2 size={18} color={tk.danger.DEFAULT} strokeWidth={2} />
+        <Trash2 size={ICON_SIZES.lg} color={tk.danger.DEFAULT} strokeWidth={2} />
       </Tappable>
     </View>
   )
@@ -180,7 +186,9 @@ export function CartScreen({
             accessibilityState={{ checked: allSelected }}
             accessibilityLabel={t('cart.selectAll')}
           >
-            {allSelected ? <Check size={12} color={tk.surface.light} strokeWidth={3} /> : null}
+            {allSelected ? (
+              <Check size={ICON_SIZES.xs} color={tk.surface.light} strokeWidth={3} />
+            ) : null}
           </Tappable>
           <Text style={styles.selectAll} onPress={onToggleAll}>
             {t('cart.selectAll')}

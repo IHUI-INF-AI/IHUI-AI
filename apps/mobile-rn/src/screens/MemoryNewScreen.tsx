@@ -10,6 +10,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Brain } from 'lucide-react-native'
 import { createMemoryEntry } from '@ihui/api-client'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
@@ -109,7 +110,7 @@ export default function MemoryNewScreen() {
 
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <Brain size={18} color={tokens.brandAccent.deep} />
+            <Brain size={ICON_SIZES.lg} color={tokens.brandAccent.deep} />
             <Text style={styles.cardTitle}>{t('memoryNew.formTitle')}</Text>
           </View>
 
@@ -212,7 +213,7 @@ export default function MemoryNewScreen() {
             onPress={() => void submit()}
             disabled={saving}
           >
-            {saving ? <Loading size={20} color={tokens.brand.ctaForeground} /> : null}
+            {saving ? <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} /> : null}
             <Text style={styles.primaryBtnText}>
               {saving ? t('memoryNew.submitting') : t('memoryNew.submit')}
             </Text>

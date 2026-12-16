@@ -2,7 +2,16 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnCssLight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnCssLight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -88,7 +97,7 @@ export function VipBenefitScreen({
         {header ? (
           <View style={styles.levelHeader}>
             <View style={styles.levelRow}>
-              <Star size={24} color={VIP_GOLD} />
+              <Star size={ICON_SIZES['2xl']} color={VIP_GOLD} />
               <View style={[styles.levelPill, !header.isOpened && styles.levelBadgeClosed]}>
                 <Text style={styles.levelBadgeText}>{header.levelName}</Text>
               </View>
@@ -111,7 +120,7 @@ export function VipBenefitScreen({
                   style={styles.entry}
                   onPress={entry.onPress}
                 >
-                  <EntryIcon size={28} color={VIP_GOLD} />
+                  <EntryIcon size={ICON_SIZES['3xl']} color={VIP_GOLD} />
                   <Text style={styles.entryLabel}>{entry.label}</Text>
                 </Tappable>
               )
@@ -158,12 +167,12 @@ export function VipBenefitScreen({
           {TIERS.map((tier) => (
             <View key={tier.nameKey} style={styles.tierCard}>
               <View style={styles.tierHead}>
-                <tier.icon size={20} color={tk.text.primary} />
+                <tier.icon size={ICON_SIZES.xl} color={tk.text.primary} />
                 <Text style={styles.tierName}>{t(tier.nameKey)}</Text>
               </View>
               {tier.benefits.map((benefit) => (
                 <View key={benefit.descKey} style={styles.benefitRow}>
-                  <benefit.icon size={16} color={tk.text.secondary} />
+                  <benefit.icon size={ICON_SIZES.md} color={tk.text.secondary} />
                   <View style={styles.benefitText}>
                     <Text style={styles.benefitTitle}>{t(benefit.titleKey)}</Text>
                     <Text style={styles.benefitDesc}>{t(benefit.descKey)}</Text>
@@ -193,7 +202,7 @@ export function VipBenefitScreen({
                 onPress={popup.onClose}
                 accessibilityLabel={t('common.close')}
               >
-                <CloseIcon size={24} color={tk.text.secondary} />
+                <CloseIcon size={ICON_SIZES['2xl']} color={tk.text.secondary} />
               </Tappable>
             </View>
             <ScrollView style={styles.popupBody} contentContainerStyle={styles.popupBodyInner}>
@@ -212,7 +221,7 @@ export function VipBenefitScreen({
                   {popup.intro ? <Text style={styles.popupIntro}>{popup.intro}</Text> : null}
                   {popup.items.map((item) => (
                     <View key={item} style={styles.popupBenefitRow}>
-                      <Check size={16} color={VIP_GOLD} />
+                      <Check size={ICON_SIZES.md} color={VIP_GOLD} />
                       <Text style={styles.popupBenefitText}>{item}</Text>
                     </View>
                   ))}
@@ -352,7 +361,12 @@ function createStyles(tk: AppThemeTokens) {
       borderBottomWidth: 1,
       borderBottomColor: tk.stroke.default,
     },
-    popupBenefitText: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    popupBenefitText: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     popupAction: {
       marginTop: rnSpacing.md,
       height: 48,
@@ -390,7 +404,11 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
-    levelText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
+    levelText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.primary,
+    },
     cardDesc: { marginTop: rnSpacing.sm, ...rnType.body, color: tk.text.secondary },
     sectionTitle: {
       ...rnType.title,

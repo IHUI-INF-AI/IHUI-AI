@@ -12,6 +12,7 @@ import {
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnGeometry,
   rnRadiusFor,
@@ -156,7 +157,9 @@ export function ChatActionBar({
             <Text style={styles.modelName} numberOfLines={1}>
               {modelLabel}
             </Text>
-            {onShowModelList ? <ChevronDown size={12} color={tk.text.secondary} /> : null}
+            {onShowModelList ? (
+              <ChevronDown size={ICON_SIZES.xs} color={tk.text.secondary} />
+            ) : null}
           </Tappable>
           {onShowModelConfig ? (
             <Tappable
@@ -166,7 +169,7 @@ export function ChatActionBar({
               hitSlop={4}
               accessibilityLabel={t('bab.modelConfig')}
             >
-              <Settings size={14} color={tk.text.secondary} />
+              <Settings size={ICON_SIZES.sm} color={tk.text.secondary} />
             </Tappable>
           ) : null}
         </View>
@@ -247,7 +250,7 @@ export function ChatActionBar({
             onPress={onCompactContext}
             accessibilityLabel={t('messageInput.compactButton')}
           >
-            <Scissors size={16} color={tk.text.secondary} />
+            <Scissors size={ICON_SIZES.md} color={tk.text.secondary} />
             <Text style={styles.actionText} numberOfLines={1}>
               {t('messageInput.compactButton')}
             </Text>
@@ -285,7 +288,7 @@ export function ChatActionBar({
               onPress={onFangda}
               accessibilityLabel={t('bab.enlarge')}
             >
-              <Maximize2 size={16} color={tk.text.secondary} />
+              <Maximize2 size={ICON_SIZES.md} color={tk.text.secondary} />
             </Tappable>
           ) : null}
           {onShowMyCreation ? (
@@ -295,7 +298,7 @@ export function ChatActionBar({
               onPress={onShowMyCreation}
               accessibilityLabel={t('common.myCreation')}
             >
-              <Sparkles size={16} color={tk.text.secondary} />
+              <Sparkles size={ICON_SIZES.md} color={tk.text.secondary} />
             </Tappable>
           ) : null}
         </View>

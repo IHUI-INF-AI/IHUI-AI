@@ -14,7 +14,14 @@ import {
   Users,
   X,
 } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens';
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import type {
   AiWorkspaceConvertResult,
   AiWorkspaceFile,
@@ -28,7 +35,14 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, cardSurface, buttonAppearance, buttonForeground, Button, Tappable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  buttonAppearance,
+  buttonForeground,
+  Button,
+  Tappable,
+} from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 export type {
@@ -151,19 +165,19 @@ export function AiWorkspaceProjectScreen({
           </Text>
           <View style={styles.metaRow}>
             <View style={styles.metaInline}>
-              <FileText size={14} color={tk.text.secondary} strokeWidth={2} />
+              <FileText size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaText}>
                 {t('aiWorkspace.fileCount', { count: fileCount })}
               </Text>
             </View>
             <View style={styles.metaInline}>
-              <Users size={14} color={tk.text.secondary} strokeWidth={2} />
+              <Users size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaText}>
                 {t('aiWorkspace.memberCount', { count: memberCount })}
               </Text>
             </View>
             <View style={styles.metaInline}>
-              <Calendar size={14} color={tk.text.secondary} strokeWidth={2} />
+              <Calendar size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaText}>{formatDateYmd(project.updatedAt)}</Text>
             </View>
           </View>
@@ -172,12 +186,18 @@ export function AiWorkspaceProjectScreen({
         {/* 成员 —— 后端无端点，空数组即空态；不编造成员 */}
         <View style={styles.sectionCard}>
           <View style={styles.sectionHead}>
-            <Users size={16} color={tk.text.secondary} strokeWidth={2} />
+            <Users size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.sectionTitle}>{t('aiWorkspace.members')}</Text>
             <Text style={styles.sectionCount}>({members.length})</Text>
           </View>
           {members.length === 0 ? (
-            <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme} title={t('aiWorkspace.emptyMembers')} />
+            <EmptyState
+              bare
+              bareSize="body"
+              barePadding="none"
+              colorScheme={colorScheme}
+              title={t('aiWorkspace.emptyMembers')}
+            />
           ) : (
             members.map((member: AiWorkspaceMember) => (
               <View key={member.id} style={styles.row}>
@@ -193,12 +213,18 @@ export function AiWorkspaceProjectScreen({
         {/* 任务 —— 同上，web 的任务清单是页面内 mock，这里只认宿主注入的真数据 */}
         <View style={styles.sectionCard}>
           <View style={styles.sectionHead}>
-            <CheckCircle2 size={16} color={tk.text.secondary} strokeWidth={2} />
+            <CheckCircle2 size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.sectionTitle}>{t('aiWorkspace.tasks')}</Text>
             <Text style={styles.sectionCount}>({tasks.length})</Text>
           </View>
           {tasks.length === 0 ? (
-            <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme} title={t('aiWorkspace.emptyTasks')} />
+            <EmptyState
+              bare
+              bareSize="body"
+              barePadding="none"
+              colorScheme={colorScheme}
+              title={t('aiWorkspace.emptyTasks')}
+            />
           ) : (
             tasks.map((task: AiWorkspaceTask) => (
               <View key={task.id} style={styles.row}>
@@ -218,18 +244,19 @@ export function AiWorkspaceProjectScreen({
         {/* 文件 —— web FilesSection：上传区 + 错误行 + 文件列表（转 Markdown / 删除） */}
         <View style={styles.sectionCard}>
           <View style={styles.sectionHead}>
-            <FileText size={16} color={tk.text.secondary} strokeWidth={2} />
+            <FileText size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.sectionTitle}>{t('aiWorkspace.files')}</Text>
             <Text style={styles.sectionCount}>({files.length})</Text>
           </View>
 
           {onUpload ? (
-            <Button variant="default"
+            <Button
+              variant="default"
               style={[styles.uploadBtn, uploading ? styles.btnDisabled : null]}
               onPress={onUpload}
               disabled={uploading}
             >
-              <Upload size={16} color={tk.brand.ctaForeground} strokeWidth={2} />
+              <Upload size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
               <Text style={styles.uploadBtnText}>
                 {uploading ? t('aiWorkspace.uploading') : t('aiWorkspace.upload')}
               </Text>
@@ -253,7 +280,13 @@ export function AiWorkspaceProjectScreen({
           ) : filesLoading ? (
             <Text style={styles.loadingText}>{t('common.loading')}</Text>
           ) : files.length === 0 ? (
-            <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme} title={t('aiWorkspace.emptyFiles')} />
+            <EmptyState
+              bare
+              bareSize="body"
+              barePadding="none"
+              colorScheme={colorScheme}
+              title={t('aiWorkspace.emptyFiles')}
+            />
           ) : (
             files.map((file: AiWorkspaceFile) => {
               const converting = convertingFileId === file.id
@@ -269,12 +302,13 @@ export function AiWorkspaceProjectScreen({
                   </Text>
                   <View style={styles.fileActions}>
                     {onConvert ? (
-                      <Button variant="outline"
+                      <Button
+                        variant="outline"
                         style={[styles.actionBtn, busy ? styles.btnDisabled : null]}
                         onPress={() => onConvert(file)}
                         disabled={busy}
                       >
-                        <Sparkles size={14} color={tk.text.secondary} strokeWidth={2} />
+                        <Sparkles size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
                         <Text style={styles.actionBtnText}>
                           {converting
                             ? t('aiWorkspace.converting')
@@ -283,12 +317,13 @@ export function AiWorkspaceProjectScreen({
                       </Button>
                     ) : null}
                     {onRemove ? (
-                      <Button variant="outline"
+                      <Button
+                        variant="outline"
                         style={[styles.actionBtn, busy ? styles.btnDisabled : null]}
                         onPress={() => onRemove(file)}
                         disabled={busy}
                       >
-                        <Trash2 size={14} color={tk.error.onBg} strokeWidth={2} />
+                        <Trash2 size={ICON_SIZES.sm} color={tk.error.onBg} strokeWidth={2} />
                         <Text style={[styles.actionBtnText, styles.actionBtnDanger]}>
                           {removing ? t('aiWorkspace.removing') : t('common.delete')}
                         </Text>
@@ -305,7 +340,7 @@ export function AiWorkspaceProjectScreen({
         {convertResult ? (
           <View style={styles.sectionCard}>
             <View style={styles.sectionHead}>
-              <Sparkles size={16} color={tk.text.secondary} strokeWidth={2} />
+              <Sparkles size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.sectionTitle} numberOfLines={1}>
                 {t('aiWorkspace.convertResult')}
               </Text>
@@ -316,7 +351,7 @@ export function AiWorkspaceProjectScreen({
                   accessibilityRole="button"
                   accessibilityLabel={t('common.close')}
                 >
-                  <X size={16} color={tk.text.secondary} strokeWidth={2} />
+                  <X size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                 </Tappable>
               ) : null}
             </View>
@@ -417,9 +452,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     loadingText: {
-        fontSize: rnType.label.size,
-        color: tk.text.medium,
-      },
+      fontSize: rnType.label.size,
+      color: tk.text.medium,
+    },
     row: {
       gap: rnSpacing.xs,
       /* 行间分隔靠间距,不用单边描边(AGENTS §4 禁分割线) */

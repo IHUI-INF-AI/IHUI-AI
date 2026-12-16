@@ -16,6 +16,7 @@ import type {
 } from '../../types'
 
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnCssLight,
   rnRadius,
@@ -162,7 +163,7 @@ export function LiveDetailScreen({
           renderVideo(live)
         ) : (
           <>
-            <Play size={24} color={rnCssLight.white95} />
+            <Play size={ICON_SIZES['2xl']} color={rnCssLight.white95} />
             <Text style={styles.videoHint}>{t('liveDetail.title')}</Text>
             {live?.playUrl ? (
               <Text style={styles.videoUrl} numberOfLines={1}>
@@ -184,7 +185,7 @@ export function LiveDetailScreen({
           {subscribed ? (
             <View style={styles.subscribedBox}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Check size={14} color={tk.success.deepText} strokeWidth={2.5} />
+                <Check size={ICON_SIZES.sm} color={tk.success.deepText} strokeWidth={2.5} />
                 <Text style={styles.subscribedText}>{t('liveDetail.subscribed')}</Text>
               </View>
             </View>
@@ -299,20 +300,37 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgeLive: { backgroundColor: tk.danger.DEFAULT },
     badgeUpcoming: { backgroundColor: tk.warning.amber },
-    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.surface.light },
+    badgeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.surface.light,
+    },
     badgeMuted: {
       ...badgeBox,
       backgroundColor: tk.surface.card,
     },
-    badgeMutedText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    badgeMutedText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     videoArea: {
       aspectRatio: 16 / 9,
       backgroundColor: tk.gray.black,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    videoIcon: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, color: rnCssLight.white95 },
-    videoHint: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.surface.onBrand },
+    videoIcon: {
+      fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
+      color: rnCssLight.white95,
+    },
+    videoHint: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.surface.onBrand,
+    },
     videoUrl: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.badge.size,
@@ -325,7 +343,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.success.lighter,
     },
-    subscribedText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
+    subscribedText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.success.deepText,
+    },
     introSection: { paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rnSpacing.sm },
     actionRow: { paddingHorizontal: rnSpacingFor.pagePadX, paddingVertical: rnSpacing.sm },
     sectionTitle: {
@@ -347,7 +369,11 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     statusDot: { width: 8, height: 8, borderRadius: rnRadiusFor.tiny },
-    chatStatusText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    chatStatusText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     chatListWrap: {
       flex: 1,
       padding: rnSpacing.sm,
@@ -375,8 +401,17 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
       marginRight: rnSpacing.sm,
     },
-    chatTime: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.medium },
-    chatContent: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    chatTime: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.medium,
+    },
+    chatContent: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     chatErrorText: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.badge.size,

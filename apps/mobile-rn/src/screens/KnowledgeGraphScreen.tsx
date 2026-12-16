@@ -11,13 +11,20 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Loading, Tappable, Input } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron , PageShell } from '@ihui/rn-app'
+import { BackChevron, PageShell } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -150,12 +157,13 @@ export function KnowledgeGraphScreen() {
     >
       {loading ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.text.primary} />
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载知识图谱…</Text>
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <Input plain
+          <Input
+            plain
             value={text}
             onChangeText={setText}
             multiline
@@ -208,7 +216,11 @@ export function KnowledgeGraphScreen() {
                 key={item.id}
                 style={[
                   styles.card,
-                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                  {
+                    borderWidth: 1,
+                    backgroundColor: tk.surface.card,
+                    borderColor: tk.stroke.subtle,
+                  },
                 ]}
               >
                 <View style={styles.row}>
@@ -237,7 +249,11 @@ export function KnowledgeGraphScreen() {
                 key={item.id}
                 style={[
                   styles.card,
-                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                  {
+                    borderWidth: 1,
+                    backgroundColor: tk.surface.card,
+                    borderColor: tk.stroke.subtle,
+                  },
                 ]}
               >
                 <Text style={[styles.detail, { color: tk.text.primary }]}>
@@ -259,7 +275,11 @@ export function KnowledgeGraphScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   subtitle: { fontSize: rnType.label.size },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
@@ -275,12 +295,31 @@ const styles = StyleSheet.create({
   },
   actions: { flexDirection: 'row', gap: rnSpacing['sm-loose'], alignItems: 'center' },
   primary: { flex: 1, borderRadius: rnRadiusFor.card, paddingVertical: 11, alignItems: 'center' },
-  secondary: { borderRadius: rnRadiusFor.card, paddingVertical: 11, paddingHorizontal: rnSpacing.lg },
+  secondary: {
+    borderRadius: rnRadiusFor.card,
+    paddingVertical: 11,
+    paddingHorizontal: rnSpacing.lg,
+  },
   message: { fontSize: rnType.bodySm.size, lineHeight: 18 },
-  section: { fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.bold, marginTop: rnSpacing['sm-loose'] },
+  section: {
+    fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+    marginTop: rnSpacing['sm-loose'],
+  },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, gap: rnSpacing.xs },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
-  name: { flex: 1, fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rnSpacing.sm,
+  },
+  name: {
+    flex: 1,
+    fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   badge: { fontSize: rnType.caption.size },
   detail: { fontSize: rnType.label.size, lineHeight: 18 },
   hint: { fontSize: rnType.bodySm.size, lineHeight: 18 },

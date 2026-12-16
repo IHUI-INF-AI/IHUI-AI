@@ -18,7 +18,14 @@ import { Star, ThumbsUp } from 'lucide-react-native'
 import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native'
 
 import { cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
-import { FONT_WEIGHTS, ELEVATION_STEPS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  ELEVATION_STEPS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import Empty from './common/Empty'
 
@@ -139,7 +146,7 @@ function ShopRow({
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <ThumbsUp
-                    size={12}
+                    size={ICON_SIZES.xs}
                     color={item.isThumbs ? tokens.brand.DEFAULT : tokens.text.secondary}
                   />
                   <Text
@@ -159,7 +166,7 @@ function ShopRow({
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <Star
-                    size={12}
+                    size={ICON_SIZES.xs}
                     color={item.isCollect ? tokens.brand.DEFAULT : tokens.text.secondary}
                   />
                   <Text

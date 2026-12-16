@@ -2,7 +2,7 @@
 // Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
@@ -185,12 +185,12 @@ export function PlanDetailScreen({
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
             <EmptyState
-                colorScheme={colorScheme}
-                title={t('planPage.notFoundTitle')}
-                desc={t('planPage.notFoundDesc')}
-                actionLabel={t('planPage.backToList')}
-                onAction={onBack}
-              />
+              colorScheme={colorScheme}
+              title={t('planPage.notFoundTitle')}
+              desc={t('planPage.notFoundDesc')}
+              actionLabel={t('planPage.backToList')}
+              onAction={onBack}
+            />
           </View>
         </ScrollView>
       </PageShell>
@@ -570,7 +570,7 @@ export function PlanDetailScreen({
                 accessibilityLabel={t('planPage.addStep')}
                 onPress={onAddStep}
               >
-                <Plus size={14} color={tk.text.secondary} strokeWidth={2.2} />
+                <Plus size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2.2} />
                 <Text style={styles.secondaryBtnText}>{t('planPage.addStep')}</Text>
               </Button>
             ) : null}
@@ -598,7 +598,11 @@ export function PlanDetailScreen({
                           disabled={i === 0}
                           onPress={() => onMoveStep(step.id, -1)}
                         >
-                          <ChevronUp size={16} color={tk.text.secondary} strokeWidth={2} />
+                          <ChevronUp
+                            size={ICON_SIZES.md}
+                            color={tk.text.secondary}
+                            strokeWidth={2}
+                          />
                         </Tappable>
                         <Tappable
                           style={[
@@ -610,7 +614,11 @@ export function PlanDetailScreen({
                           disabled={i === displaySteps.length - 1}
                           onPress={() => onMoveStep(step.id, 1)}
                         >
-                          <ChevronDown size={16} color={tk.text.secondary} strokeWidth={2} />
+                          <ChevronDown
+                            size={ICON_SIZES.md}
+                            color={tk.text.secondary}
+                            strokeWidth={2}
+                          />
                         </Tappable>
                         <Tappable
                           style={styles.iconBtn}
@@ -618,7 +626,7 @@ export function PlanDetailScreen({
                           accessibilityLabel={t('planPage.removeStep')}
                           onPress={() => onRemoveStep(step.id)}
                         >
-                          <Trash2 size={14} color={tk.error.onBg} strokeWidth={2} />
+                          <Trash2 size={ICON_SIZES.sm} color={tk.error.onBg} strokeWidth={2} />
                         </Tappable>
                       </View>
                     ) : null}

@@ -12,7 +12,15 @@ import { useNotificationStore } from '../stores/notification'
 import { formatShortDateTime } from '../utils/date-utils'
 import { Bell, X } from 'lucide-react-native'
 import { useI18n, t as tStatic } from '../i18n'
-import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  ELEVATION_STEPS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { Button, Tappable } from '@ihui/ui-native'
 
 /**
@@ -52,9 +60,7 @@ export default function NotificationPanel() {
         data={notifications}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <View
-            className={`px-3 py-2.5 rounded-lg mb-1 ${!item.isRead ? 'bg-muted' : ''}`}
-          >
+          <View className={`px-3 py-2.5 rounded-lg mb-1 ${!item.isRead ? 'bg-muted' : ''}`}>
             <Text
               className="font-medium text-foreground mb-0.5"
               style={{ fontSize: rnType.bodySm.size }}
@@ -62,14 +68,9 @@ export default function NotificationPanel() {
               {item.title}
             </Text>
             {item.content ? (
-              <Text className="text-xs text-muted-foreground mb-1">
-                {item.content}
-              </Text>
+              <Text className="text-xs text-muted-foreground mb-1">{item.content}</Text>
             ) : null}
-            <Text
-              className="text-muted-foreground"
-              style={{ fontSize: rnType.caption.size }}
-            >
+            <Text className="text-muted-foreground" style={{ fontSize: rnType.caption.size }}>
               {formatShortDateTime(item.createdAt)}
             </Text>
           </View>
@@ -176,7 +177,7 @@ export function PushBanner({
             <View style={[styles.cardFace, styles.card, pressed ? styles.pressed : null]}>
               <View style={styles.header}>
                 <View style={styles.icon}>
-                  <Bell size={16} color={tokens.text.secondary} />
+                  <Bell size={ICON_SIZES.md} color={tokens.text.secondary} />
                 </View>
                 <View style={styles.info}>
                   <Text style={styles.title} numberOfLines={1}>
@@ -196,7 +197,7 @@ export function PushBanner({
                   accessibilityRole="button"
                   accessibilityLabel={t('common.close')}
                 >
-                  <X size={14} color={tokens.text.secondary} />
+                  <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
                 </Tappable>
               </View>
               {content ? (
@@ -261,7 +262,11 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     marginBottom: rnSpacing['2xs'],
   } as TextStyle,
-  time: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.secondary } as TextStyle,
+  time: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.secondary,
+  } as TextStyle,
   close: {
     width: 24,
     height: 24,
@@ -271,7 +276,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginLeft: rnSpacing.sm,
   } as ViewStyle,
-  closeText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tokens.text.medium } as TextStyle,
+  closeText: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    color: tokens.text.medium,
+  } as TextStyle,
   body: { paddingLeft: rnSpacing['4xl'] } as ViewStyle,
   message: {
     fontSize: rnType.body.size,

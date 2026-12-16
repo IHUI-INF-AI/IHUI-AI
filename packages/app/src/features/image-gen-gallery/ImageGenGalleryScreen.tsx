@@ -5,7 +5,14 @@
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { ImageOff, Images } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -104,7 +111,7 @@ export function ImageGenGalleryScreen({
     <View style={styles.header}>
       <Text style={styles.subtitle}>{t('imageGenGallery.subtitle')}</Text>
       {loading ? (
-        <Loading size={20} style={styles.loading} color={tk.text.secondary} />
+        <Loading size={ICON_SIZES.xl} style={styles.loading} color={tk.text.secondary} />
       ) : error ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{error}</Text>
@@ -120,9 +127,10 @@ export function ImageGenGalleryScreen({
         </View>
       ) : items.length === 0 ? (
         // 2026-12-14 收编到共享 EmptyState 裸图标档:原「32 图标 + 一行灰字」与 bare 档逐项等形(居中/gap sm/4xl 留白)。
-        <EmptyState colorScheme={colorScheme}
+        <EmptyState
+          colorScheme={colorScheme}
           bare
-          icon={<Images size={32} color={tk.text.secondary} />}
+          icon={<Images size={ICON_SIZES['4xl']} color={tk.text.secondary} />}
           title={t('imageGenGallery.empty')}
           barePadding="4xl"
           bareTone="secondary"
@@ -156,7 +164,7 @@ export function ImageGenGalleryScreen({
                 <AppImage source={{ uri: item.imageUrl }} style={styles.image} resizeMode="cover" />
               ) : (
                 <View style={styles.placeholder}>
-                  <ImageOff size={24} color={tk.text.secondary} />
+                  <ImageOff size={ICON_SIZES['2xl']} color={tk.text.secondary} />
                   <Text style={styles.placeholderText}>{t('imageGenGallery.noImage')}</Text>
                 </View>
               )}
@@ -178,7 +186,7 @@ export function ImageGenGalleryScreen({
         onEndReachedThreshold={0.3}
         ListFooterComponent={
           error ? null : loadingMore ? (
-            <Loading size={20} style={styles.footerLoading} color={tk.text.secondary} />
+            <Loading size={ICON_SIZES.xl} style={styles.footerLoading} color={tk.text.secondary} />
           ) : items.length > 0 && items.length >= total ? (
             <Text style={styles.footerText}>{t('imageGenGallery.noMore')}</Text>
           ) : null
@@ -206,7 +214,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     column: { gap: rnSpacing['sm-loose'] },
     header: { gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xs'] },
-    subtitle: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
+    subtitle: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
     loading: { paddingVertical: rnSpacing['2xl'] },
     errorBox: {
       paddingVertical: rnSpacing.lg,
@@ -217,7 +229,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
-    errorText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
+    errorText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
+    },
     retryBtn: {
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing['md-loose'],
@@ -226,7 +242,11 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.strong,
     },
-    retryText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
+    retryText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.primary,
+    },
     // 空态样式已收编到共享 EmptyState bare 档(2026-12-14),本屏不再自建 emptyBox/emptyText。
     card: {
       ...cardSurface(tk),
@@ -253,7 +273,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardBody: { padding: rnSpacing.lg, gap: rnSpacing.xs },
     prompt: { fontSize: rnType.label.size, lineHeight: 16, color: tk.text.primary },
-    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    metaText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     footerLoading: { paddingVertical: rnSpacing.lg },
     footerText: {
       paddingVertical: rnSpacing.lg,

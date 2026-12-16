@@ -25,7 +25,14 @@ import {
   listKnowledgeDocs,
   type KnowledgeDocSummary,
 } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { SearchInput } from '@ihui/rn-app'
 import Empty from '../components/common/Empty'
 import { tokens } from '../theme/active-tokens'
@@ -212,7 +219,7 @@ export default function KnowledgeRagManageScreen() {
           accessibilityState={{ checked }}
         >
           <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-            {checked ? <Check size={14} color={styles.checkboxChecked.color} /> : null}
+            {checked ? <Check size={ICON_SIZES.sm} color={styles.checkboxChecked.color} /> : null}
           </View>
         </Tappable>
         <View style={styles.rowMain}>
@@ -238,7 +245,7 @@ export default function KnowledgeRagManageScreen() {
           accessibilityRole="button"
           accessibilityLabel={t('knowledgeRagManage.delete')}
         >
-          <Trash2 size={18} color={tokens.danger.DEFAULT} />
+          <Trash2 size={ICON_SIZES.lg} color={tokens.danger.DEFAULT} />
         </Tappable>
       </View>
     )
@@ -307,7 +314,9 @@ export default function KnowledgeRagManageScreen() {
                   accessibilityState={{ checked: allSelected }}
                 >
                   <View style={[styles.checkbox, allSelected && styles.checkboxChecked]}>
-                    {allSelected ? <Check size={14} color={styles.checkboxChecked.color} /> : null}
+                    {allSelected ? (
+                      <Check size={ICON_SIZES.sm} color={styles.checkboxChecked.color} />
+                    ) : null}
                   </View>
                   <Text style={styles.selectAllText}>
                     {t('knowledgeRagManage.selectAll')} {selected.size}/{docs.length}
@@ -321,13 +330,13 @@ export default function KnowledgeRagManageScreen() {
                   onPress={onBatchDelete}
                   disabled={selected.size === 0 || busy}
                 >
-                  <Trash2 size={14} color={tokens.danger.DEFAULT} />
+                  <Trash2 size={ICON_SIZES.sm} color={tokens.danger.DEFAULT} />
                   <Text style={styles.dangerButtonText}>{t('knowledgeRagManage.batchDelete')}</Text>
                 </Tappable>
               </View>
             ) : null}
             {loading ? (
-              <Loading size={20} style={styles.loading} color={tokens.text.secondary} />
+              <Loading size={ICON_SIZES.xl} style={styles.loading} color={tokens.text.secondary} />
             ) : error ? (
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{error}</Text>
@@ -347,8 +356,10 @@ export default function KnowledgeRagManageScreen() {
                 bareSize="bodySm"
                 bareTone="secondary"
                 barePadding="4xl"
-                icon={<FileText size={32} color={tokens.text.secondary} />}
-                text={isFiltered ? t('knowledgeRagManage.emptySearch') : t('knowledgeRagManage.empty')}
+                icon={<FileText size={ICON_SIZES['4xl']} color={tokens.text.secondary} />}
+                text={
+                  isFiltered ? t('knowledgeRagManage.emptySearch') : t('knowledgeRagManage.empty')
+                }
               />
             ) : null}
           </View>

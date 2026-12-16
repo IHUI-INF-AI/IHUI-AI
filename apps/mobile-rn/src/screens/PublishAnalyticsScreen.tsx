@@ -22,7 +22,14 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BarChart3 } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { CategoryMenu } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
@@ -138,7 +145,7 @@ export default function PublishAnalyticsScreen() {
         />
 
         {loading ? (
-          <Loading size={20} style={styles.stateBox} color={tokens.text.secondary} />
+          <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishAnalytics.loadFailed')}</Text>
@@ -148,7 +155,7 @@ export default function PublishAnalyticsScreen() {
           </View>
         ) : !hasData ? (
           <View style={styles.stateBox}>
-            <BarChart3 size={28} color={tokens.text.secondary} />
+            <BarChart3 size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
             <Text style={styles.muted}>{t('publishAnalytics.empty')}</Text>
             <Text style={styles.hint}>{t('publishAnalytics.emptyHint')}</Text>
           </View>

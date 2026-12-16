@@ -13,7 +13,7 @@ import {
   companyPlanPageCount,
 } from '@ihui/shared/data/company'
 import { Tappable } from '@ihui/ui-native'
-import { rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -69,7 +69,13 @@ export function CompanyDepartmentScreen({
       >
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>{t('company.notFoundTitle')}</Text>
-          <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme ?? 'light'} title={t('company.notFoundHint')} />
+          <EmptyState
+            bare
+            bareSize="body"
+            barePadding="none"
+            colorScheme={colorScheme ?? 'light'}
+            title={t('company.notFoundHint')}
+          />
           <Tappable onPress={onBack} accessibilityRole="button" style={styles.cta}>
             <Text style={styles.ctaText}>{t('company.backToHub')}</Text>
           </Tappable>
@@ -111,7 +117,7 @@ export function CompanyDepartmentScreen({
         <View style={styles.hero}>
           <View style={styles.cardHead}>
             <View style={styles.cardIcon}>
-              <DeptIcon size={18} color={tk.text.secondary} />
+              <DeptIcon size={ICON_SIZES.lg} color={tk.text.secondary} />
             </View>
             <Text style={styles.heroTitle}>{dept.name}</Text>
             <Text style={styles.cardCount}>{dept.codename}</Text>
@@ -165,7 +171,7 @@ export function CompanyDepartmentScreen({
               >
                 <View style={styles.cardHead}>
                   <Text style={styles.cardTitle}>{cap.name}</Text>
-                  <ChevronRight size={16} color={tk.text.tertiary} />
+                  <ChevronRight size={ICON_SIZES.md} color={tk.text.tertiary} />
                 </View>
                 <Text style={styles.cardDesc}>{cap.summary}</Text>
                 {(cap.pages ?? []).length > 0 ? (

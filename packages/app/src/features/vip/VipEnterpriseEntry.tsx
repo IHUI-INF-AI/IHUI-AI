@@ -13,7 +13,7 @@
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { ArrowRight, Building2 } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
@@ -32,7 +32,7 @@ export function VipEnterpriseEntry({ t, onPress, colorScheme = 'light' }: VipEnt
     <View style={styles.card}>
       <View style={styles.head}>
         <View style={styles.iconWrap}>
-          <Building2 size={18} color={tk.vip.goldText} />
+          <Building2 size={ICON_SIZES.lg} color={tk.vip.goldText} />
         </View>
         <View style={styles.headText}>
           <Text style={styles.title}>{t('vip.enterprise.title')}</Text>
@@ -42,7 +42,7 @@ export function VipEnterpriseEntry({ t, onPress, colorScheme = 'light' }: VipEnt
       <Text style={styles.points}>{t('vip.enterprise.points')}</Text>
       <Button variant="outline" onPress={onPress} style={styles.btn}>
         <Text style={styles.btnText}>{t('vip.enterprise.action')}</Text>
-        <ArrowRight size={14} color={tk.vip.goldText} />
+        <ArrowRight size={ICON_SIZES.sm} color={tk.vip.goldText} />
       </Button>
     </View>
   )

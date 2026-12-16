@@ -15,7 +15,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Tappable, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -184,7 +191,7 @@ export function McpProjectsScreen() {
             <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
           </View>
         ) : null}
-        {loading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
+        {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
 
         {tab === 'servers' ? (
           <View style={styles.list}>
@@ -198,7 +205,11 @@ export function McpProjectsScreen() {
                   key={server.id}
                   style={[
                     styles.card,
-                    { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                    {
+                      borderWidth: 1,
+                      backgroundColor: tk.surface.card,
+                      borderColor: tk.stroke.default,
+                    },
                   ]}
                 >
                   <View style={styles.headRow}>
@@ -277,7 +288,11 @@ export function McpProjectsScreen() {
                 key={tool.name}
                 style={[
                   styles.card,
-                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                  {
+                    borderWidth: 1,
+                    backgroundColor: tk.surface.card,
+                    borderColor: tk.stroke.default,
+                  },
                 ]}
               >
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{tool.name}</Text>
@@ -304,7 +319,11 @@ export function McpProjectsScreen() {
                 key={prompt.name}
                 style={[
                   styles.card,
-                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                  {
+                    borderWidth: 1,
+                    backgroundColor: tk.surface.card,
+                    borderColor: tk.stroke.default,
+                  },
                 ]}
               >
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{prompt.name}</Text>
@@ -354,7 +373,11 @@ const styles = StyleSheet.create({
   },
   list: { gap: rnSpacing.sm },
   card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
-  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   headRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   meta: { fontSize: rnType.bodySm.size },
   actionRow: { flexDirection: 'row', gap: rnSpacing.xs, marginTop: rnSpacing['2xs'] },

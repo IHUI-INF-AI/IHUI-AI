@@ -23,6 +23,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { MasterApprovalItemCard } from './master-approvals-card'
 import { createApprovalStyles } from './master-approvals-styles'
 import type { MasterApprovalSummary } from './master-approvals-meta'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export type { MasterApprovalFinding, MasterApprovalSummary } from './master-approvals-meta'
 
@@ -99,7 +100,13 @@ export function MasterApprovalsScreen({
   if (error && items.length === 0) {
     return (
       <View style={styles.container} testID={testID}>
-        <ErrorState message={error} onRetry={() => { onRefresh?.() }} colorScheme={colorScheme} />
+        <ErrorState
+          message={error}
+          onRetry={() => {
+            onRefresh?.()
+          }}
+          colorScheme={colorScheme}
+        />
       </View>
     )
   }
@@ -116,7 +123,7 @@ export function MasterApprovalsScreen({
             accessibilityRole="button"
             accessibilityLabel={t('masterApprovals.refresh')}
           >
-            <RefreshCw size={14} color={tk.text.secondary} />
+            <RefreshCw size={ICON_SIZES.sm} color={tk.text.secondary} />
             <Text style={styles.headerActionText}>{t('masterApprovals.refresh')}</Text>
           </Tappable>
         ) : null}

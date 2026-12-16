@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { View, Text, ScrollView } from 'react-native'
-import { rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { Check, X } from 'lucide-react-native'
 import { useAgentRuntime, toolDisplayKey, permissionDecisionWord } from '@ihui/shared'
@@ -65,8 +65,8 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
           </Text>
         ) : null}
         {status === 'running' ? <Loading size="sm" className="ml-2" /> : null}
-        {status === 'completed' ? <Check size={12} color={tokens.success.deep} /> : null}
-        {status === 'failed' ? <X size={12} color={tokens.danger.deepText} /> : null}
+        {status === 'completed' ? <Check size={ICON_SIZES.xs} color={tokens.success.deep} /> : null}
+        {status === 'failed' ? <X size={ICON_SIZES.xs} color={tokens.danger.deepText} /> : null}
         <View className="flex-1" />
         <Tappable
           onPress={handleClear}
@@ -83,7 +83,10 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
       {/* minHeight 与小程序同档(120):短内容时面板不塌成一条,两端同形 */}
       <ScrollView className="flex-1 px-3 py-3" style={{ minHeight: 120 }}>
         {plan ? (
-          <View className="mb-3 rounded-md border p-3" style={{ borderColor: tokens.stroke.default }}>
+          <View
+            className="mb-3 rounded-md border p-3"
+            style={{ borderColor: tokens.stroke.default }}
+          >
             <Text className="mb-1.5 text-xs font-medium" style={{ color: tokens.text.medium }}>
               {t('agent.runtimePlan')}
             </Text>
@@ -163,21 +166,11 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
             }}
           />
           {status === 'running' ? (
-            <Button
-              variant="destructive"
-              size="sm"
-              className="ml-2"
-              onPress={handleStop}
-            >
+            <Button variant="destructive" size="sm" className="ml-2" onPress={handleStop}>
               {t('agent.runtimeStop')}
             </Button>
           ) : (
-            <Button
-              size="sm"
-              className="ml-2"
-              onPress={handleSend}
-              disabled={!input.trim()}
-            >
+            <Button size="sm" className="ml-2" onPress={handleSend} disabled={!input.trim()}>
               {t('agent.runtimeSend')}
             </Button>
           )}

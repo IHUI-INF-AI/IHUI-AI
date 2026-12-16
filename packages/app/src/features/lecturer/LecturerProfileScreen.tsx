@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Eye, PlayCircle } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens';
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import type { LecturerProfileScreenProps, LiveLecturerChannelItem } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -178,7 +178,7 @@ function ChannelCard({
           <AppImage source={{ uri: channel.coverImage }} style={styles.cover} resizeMode="cover" />
         ) : (
           <View style={[styles.cover, styles.coverPlaceholder]}>
-            <PlayCircle size={32} color={tk.text.secondary} strokeWidth={1.5} />
+            <PlayCircle size={ICON_SIZES['4xl']} color={tk.text.secondary} strokeWidth={1.5} />
           </View>
         )}
         {channel.isLive ? (
@@ -196,7 +196,7 @@ function ChannelCard({
           {channel.lecturerName ?? t('lecturer.unknownLecturer')}
         </Text>
         <View style={styles.channelMetaRow}>
-          <Eye size={14} color={tk.text.secondary} strokeWidth={2} />
+          <Eye size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
           <Text style={styles.channelMeta}>
             {t('lecturer.viewCount', { count: channel.viewCount })}
           </Text>

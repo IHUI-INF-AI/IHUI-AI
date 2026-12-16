@@ -18,7 +18,15 @@
  */
 import { useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -27,7 +35,8 @@ import {
   buttonAppearance,
   AppModal,
   DIALOG_HEIGHT_RATIOS,
-  Button, Tappable,
+  Button,
+  Tappable,
   useDialogMaxHeightStyle,
 } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
@@ -227,7 +236,7 @@ export function ChatVoicePanel({
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
             >
-              <CloseIcon size={16} color={tokens.text.medium} />
+              <CloseIcon size={ICON_SIZES.md} color={tokens.text.medium} />
             </Tappable>
           </View>
 

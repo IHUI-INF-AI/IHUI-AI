@@ -2,7 +2,15 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 // 行/结果类型直接取 @ihui/types(app 的 types.ts barrel 尚未增列这两枚,不在本票允许改动面内)
 import type { ModelRecordItem, ModelRecordScreenProps } from '@ihui/types'
 
@@ -144,25 +152,25 @@ export function ModelRecordScreen({
         key: 'total',
         label: t('modelRecord.statsTotal'),
         value: totalAll,
-        icon: <Database size={14} color={tk.text.secondary} />,
+        icon: <Database size={ICON_SIZES.sm} color={tk.text.secondary} />,
       },
       {
         key: 'deep',
         label: t('modelRecord.statsDeep'),
         value: deepCount,
-        icon: <Cpu size={14} color={tk.text.secondary} />,
+        icon: <Cpu size={ICON_SIZES.sm} color={tk.text.secondary} />,
       },
       {
         key: 'recommend',
         label: t('modelRecord.statsRecommend'),
         value: recommendCount,
-        icon: <ShieldCheck size={14} color={tk.text.secondary} />,
+        icon: <ShieldCheck size={ICON_SIZES.sm} color={tk.text.secondary} />,
       },
       {
         key: 'updated',
         label: t('modelRecord.updatedAt'),
         value: updatedAt,
-        icon: <Clock size={14} color={tk.text.secondary} />,
+        icon: <Clock size={ICON_SIZES.sm} color={tk.text.secondary} />,
       },
     ],
     [t, totalAll, deepCount, recommendCount, updatedAt, tk.text.secondary],
@@ -252,7 +260,7 @@ export function ModelRecordScreen({
             >
               {({ pressed }) => (
                 <View style={[styles.cta, pressed ? styles.ctaPressed : null]}>
-                  <Search size={14} color={tk.brand.ctaForeground} />
+                  <Search size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
                   <Text style={styles.ctaText}>{t('modelRecord.search')}</Text>
                 </View>
               )}
@@ -282,7 +290,7 @@ export function ModelRecordScreen({
 
         {loading ? (
           <View style={styles.stateBox}>
-            <Loading size={20} color={tk.brand.DEFAULT} />
+            <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
             <Text style={styles.stateText}>{t('modelRecord.loading')}</Text>
           </View>
         ) : error ? (
@@ -341,9 +349,9 @@ export function ModelRecordScreen({
                         {({ pressed }) => (
                           <View style={[styles.copyBtn, pressed ? styles.pressedSoft : null]}>
                             {copied ? (
-                              <Check size={14} color={tk.success.deep} />
+                              <Check size={ICON_SIZES.sm} color={tk.success.deep} />
                             ) : (
-                              <Copy size={14} color={tk.text.medium} />
+                              <Copy size={ICON_SIZES.sm} color={tk.text.medium} />
                             )}
                             <Text style={[styles.copyText, copied ? styles.copyTextDone : null]}>
                               {copied ? t('modelRecord.copied') : t('modelRecord.copy')}
@@ -363,7 +371,7 @@ export function ModelRecordScreen({
                         >
                           {({ pressed }) => (
                             <View style={[styles.sourceBtn, pressed ? styles.pressedSoft : null]}>
-                              <ExternalLink size={14} color={tk.text.medium} />
+                              <ExternalLink size={ICON_SIZES.sm} color={tk.text.medium} />
                               <Text style={styles.sourceText}>{t('modelRecord.source')}</Text>
                             </View>
                           )}
@@ -395,7 +403,7 @@ export function ModelRecordScreen({
                   ]}
                 >
                   <ChevronLeft
-                    size={14}
+                    size={ICON_SIZES.sm}
                     color={prevDisabled ? tk.text.secondary : tk.text.medium}
                   />
                   <Text style={[styles.pagerText, prevDisabled ? styles.pagerTextDisabled : null]}>
@@ -423,7 +431,7 @@ export function ModelRecordScreen({
                     {t('modelRecord.next')}
                   </Text>
                   <ChevronRight
-                    size={14}
+                    size={ICON_SIZES.sm}
                     color={nextDisabled ? tk.text.secondary : tk.text.medium}
                   />
                 </View>
@@ -468,7 +476,7 @@ export function ModelRecordScreen({
 
         {/* 底部公告 */}
         <View style={styles.noticeCard}>
-          <ShieldCheck size={14} color={tk.text.medium} />
+          <ShieldCheck size={ICON_SIZES.sm} color={tk.text.medium} />
           <Text style={styles.noticeText}>{t('modelRecord.notice')}</Text>
         </View>
       </ScrollView>
@@ -507,7 +515,7 @@ function SelectField({ label, value, options, onChange, styles, tk }: SelectFiel
             <Text style={styles.selectValue} numberOfLines={1}>
               {currentLabel}
             </Text>
-            <ChevronDown size={14} color={tk.text.secondary} />
+            <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
           </View>
         )}
       </Pressable>
@@ -548,7 +556,9 @@ function SelectField({ label, value, options, onChange, styles, tk }: SelectFiel
                     >
                       {opt.label}
                     </Text>
-                    {selected ? <Check size={14} color={tk.brand.ctaForeground} /> : null}
+                    {selected ? (
+                      <Check size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+                    ) : null}
                   </View>
                 )}
               </Pressable>
@@ -566,8 +576,17 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     headerText: { flexShrink: 1, gap: rnSpacing['2xs'] },
-    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    subtitle: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    title: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    subtitle: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     content: {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
@@ -584,7 +603,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
     },
     statLabelRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    statLabel: { flexShrink: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    statLabel: {
+      flexShrink: 1,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     statValue: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -624,7 +648,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
     selectWrap: { flex: 1, gap: rnSpacing.xs },
-    fieldLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    fieldLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     selectBox: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -637,9 +665,18 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.card,
     },
-    selectValue: { flexShrink: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    selectValue: {
+      flexShrink: 1,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     pressedSoft: { backgroundColor: tk.surface.muted },
-    countLine: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    countLine: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     stateBox: {
       ...cardSurface(tk),
       alignItems: 'center',
@@ -647,8 +684,17 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['3xl'],
     },
-    stateText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
-    stateError: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, textAlign: 'center' },
+    stateText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
+    stateError: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      textAlign: 'center',
+    },
     listBody: { gap: rnSpacing.md },
     // 记录卡片
     recordCard: {
@@ -678,8 +724,18 @@ function createStyles(tk: AppThemeTokens) {
     },
     recordRows: { gap: rnSpacing['xs-loose'] },
     metaRow: { flexDirection: 'row', gap: rnSpacing.sm },
-    metaLabel: { width: 72, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
-    metaValue: { flexShrink: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    metaLabel: {
+      width: 72,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    metaValue: {
+      flexShrink: 1,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     recordFooter: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     recordNo: {
       flexShrink: 1,
@@ -696,7 +752,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
     },
-    copyText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    copyText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     copyTextDone: { color: tk.success.deepText },
     sourceBtn: {
       flexDirection: 'row',
@@ -706,7 +766,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
     },
-    sourceText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    sourceText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     // 分页
     pager: {
       flexDirection: 'row',
@@ -726,9 +790,17 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     pagerBtnDisabled: { borderColor: tk.stroke.default, backgroundColor: tk.surface.muted },
-    pagerText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    pagerText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     pagerTextDisabled: { color: tk.text.medium },
-    pagerInfo: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    pagerInfo: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     // 备案公示图片
     imageCard: {
       ...cardSurface(tk),
@@ -765,7 +837,12 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
     },
     sheetItemActive: { backgroundColor: tk.brand.cta },
-    sheetItemText: { flexShrink: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    sheetItemText: {
+      flexShrink: 1,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     sheetItemActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
   })
 }

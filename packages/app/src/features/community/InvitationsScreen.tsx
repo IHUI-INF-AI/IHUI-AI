@@ -5,7 +5,15 @@
 import { useMemo, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Clock, Gift, Users } from 'lucide-react-native'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -107,9 +115,9 @@ export function InvitationsScreen({
             disabled={generating}
           >
             {generating ? (
-              <Loading size={20} color={tk.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
             ) : (
-              <Gift size={16} color={tk.brand.ctaForeground} />
+              <Gift size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             )}
             <Text style={styles.generateText}>{t('invitationsPage.generate')}</Text>
           </Button>
@@ -118,14 +126,14 @@ export function InvitationsScreen({
           <Text style={styles.sectionTitle}>{t('invitationsPage.myCodes')}</Text>
           {codesLoading ? (
             <View style={styles.centerRow}>
-              <Loading size={20} color={tk.brand.DEFAULT} />
+              <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
               <Text style={styles.muted}>{t('invitationsPage.loading')}</Text>
             </View>
           ) : codesError ? (
             <Text style={styles.error}>{codesError}</Text>
           ) : codes.length === 0 ? (
             <EmptyBlock
-              icon={<Gift size={28} color={tk.text.secondary} />}
+              icon={<Gift size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
               text={t('invitationsPage.emptyCodes')}
               colorScheme={colorScheme}
             />
@@ -149,7 +157,7 @@ export function InvitationsScreen({
                   </View>
                   <Text style={styles.metaRow}>{c.rewardText}</Text>
                   <View style={styles.metaIconRow}>
-                    <Clock size={14} color={tk.text.secondary} />
+                    <Clock size={ICON_SIZES.sm} color={tk.text.secondary} />
                     <Text style={styles.metaRow}>{c.expiresText}</Text>
                   </View>
                   <Button
@@ -172,19 +180,19 @@ export function InvitationsScreen({
           )}
 
           <View style={styles.inviteeHeader}>
-            <Users size={16} color={tk.text.secondary} />
+            <Users size={ICON_SIZES.md} color={tk.text.secondary} />
             <Text style={styles.sectionTitle}>{t('invitationsPage.invitees')}</Text>
           </View>
           {inviteesLoading ? (
             <View style={styles.centerRow}>
-              <Loading size={20} color={tk.brand.DEFAULT} />
+              <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
               <Text style={styles.muted}>{t('invitationsPage.loading')}</Text>
             </View>
           ) : inviteesError ? (
             <Text style={styles.error}>{inviteesError}</Text>
           ) : invitees.length === 0 ? (
             <EmptyBlock
-              icon={<Users size={28} color={tk.text.secondary} />}
+              icon={<Users size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
               text={t('invitationsPage.emptyInvitees')}
               colorScheme={colorScheme}
             />
@@ -247,8 +255,18 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
-    loginHint: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    subtitle: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    loginHint: {
+      marginTop: rnSpacing.xl,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     scroll: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     generateBtn: {
       flexDirection: 'row',
@@ -265,7 +283,12 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    error: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     sectionTitle: {
       marginTop: rnSpacing.xl,
       marginBottom: rnSpacing.sm,
@@ -280,7 +303,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xl,
       justifyContent: 'center',
     },
-    muted: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    muted: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     codeGrid: { gap: rnSpacing.md },
     codeCard: {
       ...cardSurface(tk),
@@ -326,14 +353,22 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     metaIconRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    metaRow: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    metaRow: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     copyBtn: { marginTop: rnSpacing.sm },
     copyBtnText: {
       fontSize: rnType.label.size,
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    copyBtnTextDisabled: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    copyBtnTextDisabled: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     inviteeHeader: {
       flexDirection: 'row',
       alignItems: 'center',

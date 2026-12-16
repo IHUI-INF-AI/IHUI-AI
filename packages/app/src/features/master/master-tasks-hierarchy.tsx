@@ -20,6 +20,7 @@ import {
 import type { AppThemeTokens } from '../../theme/tokens'
 import { runAgentName, shortTime, taskTitle, toneBg, toneColor } from './master-tasks-meta'
 import type { createTaskStyles } from './master-tasks-styles'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 /**
  * 一条子任务都没拆出来时说什么（2026-12-15）。
@@ -56,7 +57,7 @@ export function MasterTaskHierarchy({
   return (
     <View style={styles.hierarchy}>
       <View style={styles.hierarchyHead}>
-        <GitBranchPlus size={14} color={tk.text.secondary} />
+        <GitBranchPlus size={ICON_SIZES.sm} color={tk.text.secondary} />
         <Text style={styles.hierarchyTitle}>{t('masterTasks.hierarchyTitle')}</Text>
         <Text style={styles.hierarchyMeta}>
           {t('masterTasks.taskCount', { count: children.length })}

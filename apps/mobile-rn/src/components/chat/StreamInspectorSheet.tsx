@@ -16,7 +16,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import BottomPops from '../BottomPops'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   clearStreamFrames,
   countStreamFrames,
@@ -170,20 +170,20 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
                   accessibilityRole="button"
                 >
                   {on ? (
-                    <Square size={14} color={tokens.danger.deepText} />
+                    <Square size={ICON_SIZES.sm} color={tokens.danger.deepText} />
                   ) : (
-                    <Play size={14} color={tokens.text.primary} />
+                    <Play size={ICON_SIZES.sm} color={tokens.text.primary} />
                   )}
                   <Text style={[styles.actionText, on && styles.actionStopText]}>
                     {t(on ? 'chat.streamInspectorStop' : 'chat.streamInspectorStart')}
                   </Text>
                 </Tappable>
                 <Tappable style={styles.action} onPress={handleExport} accessibilityRole="button">
-                  <Download size={14} color={tokens.text.primary} />
+                  <Download size={ICON_SIZES.sm} color={tokens.text.primary} />
                   <Text style={styles.actionText}>{t('chat.streamInspectorExport')}</Text>
                 </Tappable>
                 <Tappable style={styles.action} onPress={handleClear} accessibilityRole="button">
-                  <Trash2 size={14} color={tokens.text.primary} />
+                  <Trash2 size={ICON_SIZES.sm} color={tokens.text.primary} />
                   <Text style={styles.actionText}>{t('chat.streamInspectorClear')}</Text>
                 </Tappable>
               </View>
@@ -282,7 +282,7 @@ function FrameRow({
           accessibilityRole="button"
           accessibilityLabel={t('chat.streamInspectorCopyOne')}
         >
-          <Copy size={12} color={tokens.text.secondary} />
+          <Copy size={ICON_SIZES.xs} color={tokens.text.secondary} />
         </Tappable>
       </Tappable>
       {expanded ? (

@@ -16,7 +16,14 @@ import type {
   MessageTab,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { badgeTextStyle, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
@@ -120,7 +127,7 @@ export function MessageCenterScreen({
               accessibilityRole="button"
               accessibilityLabel={t('messageCenter.settings')}
             >
-              <Settings size={20} color={tk.text.secondary} />
+              <Settings size={ICON_SIZES.xl} color={tk.text.secondary} />
             </Tappable>
           ) : null}
         </PageShell.Header>
@@ -135,14 +142,14 @@ export function MessageCenterScreen({
             accessibilityRole="button"
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
-            <Bell size={16} color={tk.text.secondary} />
+            <Bell size={ICON_SIZES.md} color={tk.text.secondary} />
             <Text style={styles.bannerText} numberOfLines={2}>
               {notification.text}
             </Text>
           </Tappable>
         ) : (
           <View style={styles.banner}>
-            <Bell size={16} color={tk.text.secondary} />
+            <Bell size={ICON_SIZES.md} color={tk.text.secondary} />
             <Text style={styles.bannerText} numberOfLines={2}>
               {notification.text}
             </Text>
@@ -250,7 +257,7 @@ export function MessageCenterScreen({
                           accessibilityLabel={t('messageCenter.deleteConv')}
                           onPress={() => onDeleteConversation(conv)}
                         >
-                          <Trash2 size={16} color={tk.text.secondary} />
+                          <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
                         </Tappable>
                       ) : null}
                       {/* 置顶切换(D20 G-11 端内接线):图标即动作,与 web 菜单同形;
@@ -264,9 +271,9 @@ export function MessageCenterScreen({
                           onPress={() => onTogglePin(conv)}
                         >
                           {conv.pinned ? (
-                            <PinOff size={16} color={tk.text.primary} />
+                            <PinOff size={ICON_SIZES.md} color={tk.text.primary} />
                           ) : (
-                            <Pin size={16} color={tk.text.secondary} />
+                            <Pin size={ICON_SIZES.md} color={tk.text.secondary} />
                           )}
                         </Tappable>
                       ) : null}

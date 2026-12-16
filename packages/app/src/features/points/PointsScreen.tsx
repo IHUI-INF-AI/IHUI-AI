@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Award, Gift, ListChecks, Stamp } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -215,7 +215,7 @@ export function PointsScreen({
 
             <View style={styles.card}>
               <View style={styles.cardHead}>
-                <Award size={16} color={tk.text.secondary} />
+                <Award size={ICON_SIZES.md} color={tk.text.secondary} />
                 <Text style={styles.cardTitle}>
                   {level?.current?.name ?? t('points.levelLabel')}
                 </Text>
@@ -232,7 +232,7 @@ export function PointsScreen({
 
             <View style={styles.card}>
               <View style={styles.cardHead}>
-                <Stamp size={16} color={tk.text.secondary} />
+                <Stamp size={ICON_SIZES.md} color={tk.text.secondary} />
                 <Text style={styles.cardTitle}>{t('points.signIn.title')}</Text>
                 <Text style={styles.cardMuted}>
                   {today?.signedIn ? t('points.signIn.signedIn') : t('points.signIn.notSignedIn')}
@@ -263,7 +263,7 @@ export function PointsScreen({
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>{t('points.signIn.history')}</Text>
                 {history.loading ? (
-                  <Loading size={20} style={styles.txState} color={tk.text.secondary} />
+                  <Loading size={ICON_SIZES.xl} style={styles.txState} color={tk.text.secondary} />
                 ) : history.failed ? (
                   <View style={styles.txState}>
                     <Text style={styles.errorText}>{t('points.signIn.historyLoadFailed')}</Text>
@@ -319,7 +319,7 @@ export function PointsScreen({
                 onPress={onOpenTasks}
                 accessibilityLabel={t('points.tasks.title')}
               >
-                <ListChecks size={16} color={tk.text.primary} />
+                <ListChecks size={ICON_SIZES.md} color={tk.text.primary} />
                 <Text style={styles.entryText}>{t('points.tasks.title')}</Text>
               </Button>
               <Button
@@ -329,7 +329,7 @@ export function PointsScreen({
                 onPress={onOpenRules}
                 accessibilityLabel={t('points.ruleLink')}
               >
-                <Gift size={16} color={tk.text.primary} />
+                <Gift size={ICON_SIZES.md} color={tk.text.primary} />
                 <Text style={styles.entryText}>{t('points.ruleLink')}</Text>
               </Button>
             </View>
@@ -337,7 +337,7 @@ export function PointsScreen({
             <View style={styles.card}>
               <Text style={styles.cardTitle}>{t('points.txTitle')}</Text>
               {txLoading ? (
-                <Loading size={20} style={styles.txState} color={tk.text.secondary} />
+                <Loading size={ICON_SIZES.xl} style={styles.txState} color={tk.text.secondary} />
               ) : txFailed ? (
                 <View style={styles.txState}>
                   <Text style={styles.errorText}>{t('points.loadFailed')}</Text>
@@ -408,8 +408,16 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    subtitle: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
-    errorText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
+    subtitle: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    errorText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
+    },
     retry: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -426,7 +434,11 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       gap: rnSpacing['2xs'],
     },
-    statLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    statLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     statValue: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -463,7 +475,11 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
     },
-    entryText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
+    entryText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.primary,
+    },
     txState: { paddingVertical: rnSpacing.lg, gap: rnSpacing['xs-loose'] },
     txRow: {
       flexDirection: 'row',
@@ -472,12 +488,24 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
     },
     txMain: { flex: 1, gap: rnSpacing['2xs'] },
-    txSource: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
+    txSource: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.primary,
+    },
     txRight: { alignItems: 'flex-end', gap: rnSpacing['2xs'] },
-    txAmount: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+    txAmount: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+    },
     txIn: { color: tk.success.deepText },
     txOut: { color: tk.danger.deepText },
-    moreText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
+    moreText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.primary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

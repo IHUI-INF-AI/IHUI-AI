@@ -9,7 +9,7 @@ import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { NotificationSettingsScreen as SharedNotificationSettingsScreen } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -219,7 +219,7 @@ export function NotificationSettingsScreen() {
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {loading ? (
           <View style={styles.centerBox}>
-            <Loading size={20} color={tokens.brandAccent.deep} />
+            <Loading size={ICON_SIZES.xl} color={tokens.brandAccent.deep} />
           </View>
         ) : error ? (
           <View style={styles.centerBox}>

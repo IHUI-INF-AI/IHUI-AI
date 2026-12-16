@@ -29,6 +29,7 @@ import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } fro
 import { AppModal } from './common/AppModal'
 
 import {
+  ICON_SIZES,
   ELEVATION_STEPS,
   FONT_WEIGHTS,
   rnRadius,
@@ -196,7 +197,7 @@ export function ConfirmPurchasePopUp({
         />
         <View style={[styles.card, modalSurface(dark)]}>
           <View style={styles.iconWrap}>
-            <Check size={28} color={tokens.success.deepText} />
+            <Check size={ICON_SIZES['3xl']} color={tokens.success.deepText} />
           </View>
 
           <Text style={styles.title} numberOfLines={2}>
@@ -210,9 +211,9 @@ export function ConfirmPurchasePopUp({
                   {product.icon}
                 </Text>
               ) : product.icon ? (
-                <product.icon size={24} color={tokens.text.secondary} />
+                <product.icon size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
               ) : (
-                <ShoppingCart size={24} color={tokens.text.secondary} />
+                <ShoppingCart size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
               )}
             </View>
             <View style={styles.productInfo}>
@@ -241,7 +242,7 @@ export function ConfirmPurchasePopUp({
                 const isLast = i === benefits.length - 1
                 return (
                   <View key={`${b}-${i}`} style={styles.benefitItem}>
-                    <Check size={14} color={tokens.success.deep} />
+                    <Check size={ICON_SIZES.sm} color={tokens.success.deep} />
                     <Text style={[styles.benefitText, isLast ? styles.benefitTextHighlight : null]}>
                       {b}
                     </Text>
@@ -308,7 +309,7 @@ export function ConfirmPurchasePopUp({
                   ]}
                 >
                   {loading ? (
-                    <Loading size={20} color={tokens.surface.light} />
+                    <Loading size={ICON_SIZES.xl} color={tokens.surface.light} />
                   ) : (
                     <Text style={styles.confirmButtonText}>{payButtonLabel}</Text>
                   )}

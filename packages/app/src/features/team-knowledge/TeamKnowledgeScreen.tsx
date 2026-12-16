@@ -18,17 +18,29 @@
 import { useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Archive, Plus, Search, Send } from 'lucide-react-native'
-import { FONT_WEIGHTS,
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight, rnSpacingFor } from '@ihui/design-tokens'
+  rnControlHeight,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { badgeBox, cardSurface, Button, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  Button,
+  buttonForeground,
+  Loading,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 export type TeamKnowledgeRole = 'viewer' | 'editor' | 'owner'
 export type TeamKnowledgeKind = 'memory' | 'wiki' | 'card'
 export type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'
@@ -302,9 +314,9 @@ export function TeamKnowledgeScreen({
             }}
           >
             {loading ? (
-              <Loading size={20} color={tk.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
             ) : (
-              <Search size={14} color={tk.brand.ctaForeground} />
+              <Search size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
             )}
             <Text style={styles.primaryBtnText}>{t('teamKnowledge.searchBtn')}</Text>
           </Button>
@@ -316,7 +328,7 @@ export function TeamKnowledgeScreen({
           disabled={!canOperate}
           onPress={() => setSpaceForm((open) => !open)}
         >
-          <Plus size={14} color={tk.text.primary} />
+          <Plus size={ICON_SIZES.sm} color={tk.text.primary} />
           <Text style={styles.outlineBtnText}>{t('teamKnowledge.newSpaceBtn')}</Text>
         </Button>
 
@@ -363,7 +375,9 @@ export function TeamKnowledgeScreen({
                   void handleCreateSpace()
                 }}
               >
-                {savingSpace ? <Loading size={20} color={tk.brand.ctaForeground} /> : null}
+                {savingSpace ? (
+                  <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                ) : null}
                 <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
               </Button>
               <Button
@@ -385,7 +399,7 @@ export function TeamKnowledgeScreen({
           <>
             <View style={styles.sectionHead}>
               <Text style={styles.sectionTitle}>{t('teamKnowledge.spaceListTitle')}</Text>
-              {loading ? <Loading size={20} color={tk.text.secondary} /> : null}
+              {loading ? <Loading size={ICON_SIZES.xl} color={tk.text.secondary} /> : null}
             </View>
 
             {loading && spaces.length === 0 ? (
@@ -454,7 +468,7 @@ export function TeamKnowledgeScreen({
                       disabled={!canEdit || loading}
                       onPress={() => setItemForm((open) => !open)}
                     >
-                      <Plus size={14} color={tk.text.primary} />
+                      <Plus size={ICON_SIZES.sm} color={tk.text.primary} />
                       <Text style={styles.outlineBtnText}>{t('teamKnowledge.newItemBtn')}</Text>
                     </Button>
                   ) : null}
@@ -491,7 +505,9 @@ export function TeamKnowledgeScreen({
                           void handleCreateItem()
                         }}
                       >
-                        {savingItem ? <Loading size={20} color={tk.brand.ctaForeground} /> : null}
+                        {savingItem ? (
+                          <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                        ) : null}
                         <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
                       </Button>
                       <Button
@@ -572,9 +588,9 @@ export function TeamKnowledgeScreen({
                             }}
                           >
                             {busyId === item.id ? (
-                              <Loading size={20} color={tk.brand.ctaForeground} />
+                              <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
                             ) : (
-                              <Send size={14} color={tk.brand.ctaForeground} />
+                              <Send size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
                             )}
                             <Text style={styles.primaryBtnText}>
                               {t('teamKnowledge.publishBtn')}
@@ -591,7 +607,7 @@ export function TeamKnowledgeScreen({
                               void handleStatus(item, 'archived')
                             }}
                           >
-                            <Archive size={14} color={tk.danger.deepText} />
+                            <Archive size={ICON_SIZES.sm} color={tk.danger.deepText} />
                             <Text style={styles.dangerText}>{t('teamKnowledge.archiveBtn')}</Text>
                           </Button>
                         </View>
@@ -619,7 +635,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
-    error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
+    error: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.danger.deepText,
+    },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     input: {
       flex: 1,
@@ -646,7 +666,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       gap: rnSpacing.xs,
     },
-    outlineBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: buttonForeground(tk, 'outline') },
+    outlineBtnText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: buttonForeground(tk, 'outline'),
+    },
     dangerText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -684,8 +708,16 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
-    badgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
-    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    badgeText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
+    meta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     itemBody: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 21 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     chip: {
@@ -697,8 +729,16 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
     },
-    chipText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
-    chipRole: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.medium },
+    chipText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
+    chipRole: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.medium,
+    },
     toggleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     toggle: {
       height: rnControlHeight.compact,
@@ -713,7 +753,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.brandAccent.deep,
       backgroundColor: tk.surface.muted,
     },
-    toggleText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    toggleText: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.secondary,
+    },
     toggleTextActive: {
       fontSize: rnType.badge.size,
       color: tk.text.primary,

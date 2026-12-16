@@ -15,8 +15,15 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BackChevron , PageShell } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { BackChevron, PageShell } from '@ihui/rn-app'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -149,13 +156,16 @@ export function GenAppDataScreen() {
     >
       {loading && items.length === 0 ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.text.primary} />
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载记录…</Text>
         </View>
       ) : error ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-          <Text style={[styles.retry, { color: tk.text.primary }]} onPress={() => void load(1, true)}>
+          <Text
+            style={[styles.retry, { color: tk.text.primary }]}
+            onPress={() => void load(1, true)}
+          >
             重试
           </Text>
         </View>
@@ -173,7 +183,12 @@ export function GenAppDataScreen() {
             if (!loading && items.length < total) void load(page + 1, false)
           }}
           renderItem={({ item }) => (
-            <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+            <View
+              style={[
+                styles.card,
+                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+              ]}
+            >
               <View style={styles.cardHead}>
                 <Text style={[styles.recordId, { color: tk.text.secondary }]} numberOfLines={1}>
                   {item.id}
@@ -210,7 +225,14 @@ export function GenAppDataScreen() {
                   <Tappable
                     disabled={acting === item.id}
                     onPress={() => void review(item, 'rejected')}
-                    style={[styles.action, { backgroundColor: tk.surface.muted, borderWidth: 1, borderColor: tk.stroke.subtle }]}
+                    style={[
+                      styles.action,
+                      {
+                        backgroundColor: tk.surface.muted,
+                        borderWidth: 1,
+                        borderColor: tk.stroke.subtle,
+                      },
+                    ]}
                   >
                     <Text style={{ color: tk.text.primary }}>驳回</Text>
                   </Tappable>
@@ -219,7 +241,9 @@ export function GenAppDataScreen() {
             </View>
           )}
           ListFooterComponent={
-            loading && items.length > 0 ? <Loading size={20} color={tk.text.secondary} /> : null
+            loading && items.length > 0 ? (
+              <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
+            ) : null
           }
         />
       )}
@@ -230,14 +254,22 @@ export function GenAppDataScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   subtitle: { fontSize: rnType.bodySm.size },
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
-  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  card: {
+    borderRadius: rnRadiusFor.card,
+    padding: rnSpacing['md-loose'],
+    gap: rnSpacing['xs-loose'],
+  },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
   recordId: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, flex: 1 },
   status: { fontSize: rnType.label.size },
@@ -245,9 +277,17 @@ const styles = StyleSheet.create({
   fieldKey: { fontSize: rnType.caption.size },
   fieldValue: { fontSize: rnType.body.size },
   actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
-  action: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing['md-loose'], paddingVertical: rnSpacing.sm },
+  action: {
+    borderRadius: rnRadiusFor.card,
+    paddingHorizontal: rnSpacing['md-loose'],
+    paddingVertical: rnSpacing.sm,
+  },
   hint: { ...rnType.body, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'] },
-  retry: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  retry: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

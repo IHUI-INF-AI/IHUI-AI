@@ -28,7 +28,14 @@ import { Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { ChevronDown, ListChecks } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { CheckinSchedulerStatusResponse, CheckinWbSweepSummary } from '@ihui/types'
 import {
   composeWbSweepText,
@@ -282,11 +289,11 @@ export function WorkbuddyTaskSection({
         accessibilityLabel={t('checkinAssistant.taskTitle')}
       >
         <View style={styles.headLeft}>
-          <ListChecks size={16} color={tokens.brand.DEFAULT ?? tokens.text.primary} />
+          <ListChecks size={ICON_SIZES.md} color={tokens.brand.DEFAULT ?? tokens.text.primary} />
           <Text style={styles.cardTitle}>{t('checkinAssistant.taskTitle')}</Text>
         </View>
         <ChevronDown
-          size={16}
+          size={ICON_SIZES.md}
           color={tokens.text.secondary}
           style={open ? styles.chevronOpen : undefined}
         />
@@ -443,7 +450,11 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
     fontVariant: ['tabular-nums'],
   },
-  warn: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.warning.amberText },
+  warn: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.warning.amberText,
+  },
   error: {
     fontSize: rnType.label.size,
     color: tokens.error.onBg,
@@ -468,7 +479,11 @@ const styles = StyleSheet.create({
   sweepOnText: { color: tokens.success.deepText },
   sweepWarnText: { color: tokens.warning.amberText },
   sweepIdleText: { color: tokens.text.secondary },
-  label: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.secondary },
+  label: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.secondary,
+  },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   action: {
     paddingHorizontal: rnSpacing['sm-loose'],
@@ -477,7 +492,11 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   },
   actionOff: { opacity: 0.5 },
-  actionText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.primary },
+  actionText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.primary,
+  },
   actionPrimary: { backgroundColor: tokens.brand.cta },
   actionPrimaryText: {
     fontSize: rnType.label.size,
@@ -498,9 +517,22 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: rnSpacing.sm,
   },
-  taskTitle: { flexShrink: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.primary },
-  taskCode: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.medium },
-  taskMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
+  taskTitle: {
+    flexShrink: 1,
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.primary,
+  },
+  taskCode: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.medium,
+  },
+  taskMeta: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.secondary,
+  },
   result: {
     borderRadius: rnRadiusFor.popover,
     borderWidth: StyleSheet.hairlineWidth,
@@ -514,7 +546,11 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
-  claimed: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.success.deepText },
+  claimed: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.success.deepText,
+  },
 })
 
 /**

@@ -14,7 +14,15 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Tappable, Loading, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -33,8 +41,16 @@ interface SchemaProperty {
 }
 
 interface PersonaDetail extends Persona {
-  input_schema?: { properties?: Record<string, SchemaProperty>; required?: string[]; description?: string }
-  output_schema?: { properties?: Record<string, SchemaProperty>; required?: string[]; description?: string }
+  input_schema?: {
+    properties?: Record<string, SchemaProperty>
+    required?: string[]
+    description?: string
+  }
+  output_schema?: {
+    properties?: Record<string, SchemaProperty>
+    required?: string[]
+    description?: string
+  }
 }
 
 async function requestJson<T>(path: string): Promise<T> {
@@ -122,25 +138,38 @@ export function AiPersonasScreen() {
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
           每种人设就是一套固定的输入/输出契约，选对人设，AI 才知道该按什么格式交付。
         </Text>
-        <Input plain
+        <Input
+          plain
           value={search}
           onChangeText={setSearch}
           placeholder="搜索名称或说明"
           placeholderTextColor={tk.text.tertiary}
           style={[
             styles.search,
-            { borderWidth: 1, backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.default, color: tk.text.primary },
+            {
+              borderWidth: 1,
+              backgroundColor: tk.surface.inputBg,
+              borderColor: tk.stroke.default,
+              color: tk.text.primary,
+            },
           ]}
         />
 
         {error ? (
-          <View style={[styles.banner, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
+          <View
+            style={[
+              styles.banner,
+              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+            ]}
+          >
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
-        {loading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
+        {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
         {!loading && filtered.length === 0 ? (
-          <Text style={{ color: tk.text.secondary }}>{query ? '没有匹配的人设。' : '还没有登记人设。'}</Text>
+          <Text style={{ color: tk.text.secondary }}>
+            {query ? '没有匹配的人设。' : '还没有登记人设。'}
+          </Text>
         ) : null}
 
         {filtered.map((persona) => {
@@ -165,8 +194,17 @@ export function AiPersonasScreen() {
                 <Text style={{ color: tk.text.secondary }}>{persona.description || '—'}</Text>
               </Tappable>
               {isSelected ? (
-                <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
-                  {detailLoading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
+                <View
+                  style={[
+                    styles.card,
+                    {
+                      borderWidth: 1,
+                      backgroundColor: tk.surface.card,
+                      borderColor: tk.stroke.default,
+                    },
+                  ]}
+                >
+                  {detailLoading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
                   {detail ? (
                     <>
                       <SchemaView title="输入契约" schema={detail.input_schema} tk={tk} />
@@ -181,7 +219,10 @@ export function AiPersonasScreen() {
 
         <Tappable
           onPress={() => void load()}
-          style={[styles.action, { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]}
+          style={[
+            styles.action,
+            { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+          ]}
         >
           <Text style={{ color: tk.text.primary }}>刷新列表</Text>
         </Tappable>
@@ -210,17 +251,24 @@ function SchemaView({
   return (
     <View style={{ gap: rnSpacing.xs }}>
       <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{title}</Text>
-      {schema.description ? <Text style={{ color: tk.text.secondary }}>{schema.description}</Text> : null}
+      {schema.description ? (
+        <Text style={{ color: tk.text.secondary }}>{schema.description}</Text>
+      ) : null}
       {Object.entries(schema.properties).map(([name, prop]) => {
         const required = schema.required?.includes(name)
-        const type = prop.type === 'array' && prop.items?.type ? `array<${prop.items.type}>` : prop.type ?? 'unknown'
+        const type =
+          prop.type === 'array' && prop.items?.type
+            ? `array<${prop.items.type}>`
+            : (prop.type ?? 'unknown')
         return (
           <View key={name} style={styles.field}>
             <Text style={[styles.fieldName, { color: tk.text.primary }]}>
               {name} · {type} {required ? '（必填）' : '（可选）'}
             </Text>
             {prop.description ? (
-              <Text style={{ color: tk.text.secondary, fontSize: rnType.bodySm.size }}>{prop.description}</Text>
+              <Text style={{ color: tk.text.secondary, fontSize: rnType.bodySm.size }}>
+                {prop.description}
+              </Text>
             ) : null}
           </View>
         )
@@ -236,13 +284,26 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  search: { borderRadius: rnRadiusFor.control, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, padding: rnSpacing.sm },
+  search: {
+    borderRadius: rnRadiusFor.control,
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    padding: rnSpacing.sm,
+  },
   section: { gap: rnSpacing.xs },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   field: { gap: rnSpacing['2xs'], paddingTop: rnSpacing.xs },
-  fieldName: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.medium },
+  fieldName: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
   banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
   action: { alignItems: 'center', borderRadius: rnRadiusFor.control, padding: rnSpacing.sm },
 })

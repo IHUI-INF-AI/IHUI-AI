@@ -10,7 +10,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
 import { FileAudio, Mic, Upload, X } from 'lucide-react-native'
 import { voiceSttFromFileUri } from '../lib/voice-stt'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { CategoryMenu } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
@@ -142,7 +149,7 @@ export default function VoiceSttScreen() {
           {file ? (
             <View style={styles.fileBox}>
               <View style={styles.fileHead}>
-                <FileAudio size={20} color={tokens.brandAccent.deep} />
+                <FileAudio size={ICON_SIZES.xl} color={tokens.brandAccent.deep} />
                 <View style={styles.fileMain}>
                   <Text style={styles.fileName} numberOfLines={1}>
                     {file.name}
@@ -156,7 +163,7 @@ export default function VoiceSttScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t('voiceStt.clear')}
                 >
-                  <X size={18} color={tokens.text.secondary} />
+                  <X size={ICON_SIZES.lg} color={tokens.text.secondary} />
                 </Tappable>
               </View>
             </View>
@@ -194,9 +201,9 @@ export default function VoiceSttScreen() {
             disabled={!file || busy}
           >
             {busy ? (
-              <Loading size={20} color={tokens.brand.ctaForeground} />
+              <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
             ) : (
-              <Mic size={16} color={tokens.brand.ctaForeground} />
+              <Mic size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
             )}
             <Text style={styles.primaryBtnText}>
               {busy ? t('voiceStt.transcribing') : t('voiceStt.transcribe')}
@@ -217,7 +224,7 @@ export default function VoiceSttScreen() {
 
         {busy ? (
           <View style={styles.stateBox}>
-            <Loading size={20} color={tokens.text.secondary} />
+            <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
             <Text style={styles.muted}>{t('voiceStt.transcribing')}</Text>
           </View>
         ) : result !== null ? (

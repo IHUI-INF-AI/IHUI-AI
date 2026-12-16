@@ -12,7 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { User } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { AppImage, Dialog, Tappable } from '@ihui/ui-native'
@@ -71,7 +71,7 @@ export function PlazaIdentitySheet({
             <AppImage source={{ uri: user.avatar }} style={styles.avatarImage} />
           ) : (
             <View style={[styles.avatarBox, styles.avatarFallback]}>
-              <User size={28} color={tk.text.secondary} />
+              <User size={ICON_SIZES['3xl']} color={tk.text.secondary} />
             </View>
           )}
           <View style={styles.userInfo}>

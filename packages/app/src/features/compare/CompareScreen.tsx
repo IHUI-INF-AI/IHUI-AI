@@ -19,6 +19,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { Tappable } from '@ihui/ui-native'
 import { createCompareStyles } from './compare-styles'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export interface CompareScreenProps {
   t: TFunction
@@ -114,7 +115,7 @@ function CompareDetail({
     <>
       <View style={styles.hero}>
         <View style={styles.badge}>
-          <Sparkles size={12} color={tk.brandAccent.deep} />
+          <Sparkles size={ICON_SIZES.xs} color={tk.brandAccent.deep} />
           <Text style={styles.badgeText}>{t('comparePage.deepCompare')}</Text>
         </View>
         <Text style={styles.title}>IHUI AI vs {config.name}</Text>
@@ -149,7 +150,9 @@ function CompareDetail({
               <Text
                 style={[
                   styles.vsValue,
-                  isSupported(row.ihui) ? { color: tk.brandAccent.deep } : { color: tk.text.medium },
+                  isSupported(row.ihui)
+                    ? { color: tk.brandAccent.deep }
+                    : { color: tk.text.medium },
                 ]}
               >
                 {valueText(row.ihui, t)}
@@ -180,7 +183,7 @@ function CompareDetail({
       <Text style={styles.footnote}>{t('comparePage.footnote')}</Text>
 
       <View style={styles.verdictCard}>
-        <Rocket size={20} color={tk.brandAccent.deep} />
+        <Rocket size={ICON_SIZES.xl} color={tk.brandAccent.deep} />
         <View style={styles.verdictMain}>
           <Text style={styles.verdictTitle}>{t('comparePage.verdict')}</Text>
           <Text style={styles.verdictText}>{config.verdict}</Text>
@@ -188,7 +191,7 @@ function CompareDetail({
       </View>
 
       <Tappable style={styles.backLink} onPress={onPickOther}>
-        <ChevronLeft size={14} color={tk.brandAccent.deep} />
+        <ChevronLeft size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
         <Text style={styles.backText}>{t('comparePage.pickOther')}</Text>
       </Tappable>
     </>
@@ -224,7 +227,7 @@ function CompareDirectory({
                       {cfg.tagline}
                     </Text>
                   </View>
-                  <ChevronRight size={16} color={tk.text.medium} />
+                  <ChevronRight size={ICON_SIZES.md} color={tk.text.medium} />
                 </Tappable>
               )
             })}

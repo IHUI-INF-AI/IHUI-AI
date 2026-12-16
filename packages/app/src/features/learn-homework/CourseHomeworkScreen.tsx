@@ -5,7 +5,15 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { ClipboardList, Clock, Upload } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import type { CourseHomeworkItem, CourseHomeworkScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -13,7 +21,15 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeTextStyle, badgeBox, cardSurface, Button, buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import {
+  badgeTextStyle,
+  badgeBox,
+  cardSurface,
+  Button,
+  buttonAppearance,
+  Loading,
+  Tappable,
+} from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { CourseHomeworkItem, CourseHomeworkScreenProps }
 
@@ -108,8 +124,9 @@ export function CourseHomeworkScreen({
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {items.length === 0 ? (
           <View style={styles.emptyCard}>
-            <ClipboardList size={28} color={tk.text.secondary} strokeWidth={1.6} />
-            <EmptyState colorScheme={colorScheme}
+            <ClipboardList size={ICON_SIZES['3xl']} color={tk.text.secondary} strokeWidth={1.6} />
+            <EmptyState
+              colorScheme={colorScheme}
               bare
               title={t('learnHomework.empty')}
               barePadding="none"
@@ -141,7 +158,7 @@ export function CourseHomeworkScreen({
                     <View style={styles.metaRow}>
                       {due ? (
                         <View style={styles.metaInline}>
-                          <Clock size={12} color={tk.text.secondary} strokeWidth={2} />
+                          <Clock size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                           <Text style={styles.metaText}>
                             {t('learnHomework.deadlineLabel', { deadline: due })}
                           </Text>
@@ -168,7 +185,7 @@ export function CourseHomeworkScreen({
                   </View>
                   {!selected ? (
                     <View style={styles.answerEntry}>
-                      <Upload size={14} color={tk.brand.DEFAULT} strokeWidth={2} />
+                      <Upload size={ICON_SIZES.sm} color={tk.brand.DEFAULT} strokeWidth={2} />
                       <Text style={styles.answerEntryText}>{t('learnHomework.answerAction')}</Text>
                     </View>
                   ) : null}
@@ -212,9 +229,13 @@ export function CourseHomeworkScreen({
                         accessibilityState={{ disabled: submitting }}
                       >
                         {submitting ? (
-                          <Loading size={20} color={tk.brand.ctaForeground} />
+                          <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
                         ) : (
-                          <Upload size={14} color={tk.brand.ctaForeground} strokeWidth={2} />
+                          <Upload
+                            size={ICON_SIZES.sm}
+                            color={tk.brand.ctaForeground}
+                            strokeWidth={2}
+                          />
                         )}
                         <Text style={styles.submitText}>
                           {submitting ? t('common.submitting') : t('learnHomework.submit')}

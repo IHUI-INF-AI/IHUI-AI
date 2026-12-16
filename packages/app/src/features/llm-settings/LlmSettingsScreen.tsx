@@ -40,17 +40,30 @@ import {
 import { semanticIconComponent } from '../../lib/generated/semantic-icons'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
   rnRadius,
-  rnSpacing, rnSpacingFor,
+  rnSpacing,
+  rnSpacingFor,
   rnType,
-  rnControlHeight, rnRadiusFor
+  rnControlHeight,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { badgeBox, cardSurfaceRaised, buttonAppearance, buttonForeground, AppModal, Loading, Switch, Button, Tappable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurfaceRaised,
+  buttonAppearance,
+  buttonForeground,
+  AppModal,
+  Loading,
+  Switch,
+  Button,
+  Tappable,
+} from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { formatPrice } from '@ihui/shared/utils/format'
 
@@ -281,12 +294,13 @@ export function LlmSettingsScreen({
           {/* BYOK 向导入口按厂商清单存在与否决定:Web 端不用四步向导(用表单弹窗),
               传空清单 ⇒ 此处不渲染,避免出现点了没反应的入口 */}
           {wizardProviders.length > 0 ? (
-            <Button variant="default"
+            <Button
+              variant="default"
               onPress={onWizardOpen}
               style={styles.fab}
               pressedStyle={styles.btnPressed}
             >
-              <MagicIcon size={16} color={tk.brand.ctaForeground} />
+              <MagicIcon size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               <Text style={styles.fabText}>{t('byok.fab')}</Text>
             </Button>
           ) : null}
@@ -345,7 +359,7 @@ export function LlmSettingsScreen({
 
         {loading ? (
           <View style={styles.center}>
-            <Loading size={20} color={tk.brand.cta} />
+            <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
           </View>
         ) : error ? (
           <ErrorState
@@ -477,7 +491,7 @@ export function LlmSettingsScreen({
                           pressedStyle={styles.btnPressed}
                           accessibilityRole="button"
                         >
-                          <Plus size={12} color={tk.brand.cta} />
+                          <Plus size={ICON_SIZES.xs} color={tk.brand.cta} />
                           <Text style={styles.linkText}>{t('llmSettings.v2.addModel')}</Text>
                         </Tappable>
                       ) : null}
@@ -509,7 +523,11 @@ export function LlmSettingsScreen({
                             >
                               <View style={styles.modelMain}>
                                 {m.isDefault ? (
-                                  <Star size={12} color={tk.vip.goldText} fill={tk.vip.goldText} />
+                                  <Star
+                                    size={ICON_SIZES.xs}
+                                    color={tk.vip.goldText}
+                                    fill={tk.vip.goldText}
+                                  />
                                 ) : null}
                                 <Text style={styles.modelName} numberOfLines={1}>
                                   {m.displayName || m.modelId}
@@ -537,9 +555,9 @@ export function LlmSettingsScreen({
                                       accessibilityLabel={t('llmSettings.v2.test')}
                                     >
                                       {isPend(`test-model:${p.id}:${m.id}`) ? (
-                                        <Loading size={20} color={tk.text.secondary} />
+                                        <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
                                       ) : (
-                                        <Zap size={14} color={tk.text.medium} />
+                                        <Zap size={ICON_SIZES.sm} color={tk.text.medium} />
                                       )}
                                     </Tappable>
                                   ) : null}
@@ -552,7 +570,7 @@ export function LlmSettingsScreen({
                                       accessibilityRole="button"
                                       accessibilityLabel={t('llmSettings.v2.compare')}
                                     >
-                                      <ArrowLeftRight size={14} color={tk.text.medium} />
+                                      <ArrowLeftRight size={ICON_SIZES.sm} color={tk.text.medium} />
                                     </Tappable>
                                   ) : null}
                                   {onCopyModel ? (
@@ -564,7 +582,7 @@ export function LlmSettingsScreen({
                                       accessibilityRole="button"
                                       accessibilityLabel={t('llmSettings.v2.copyToProvider')}
                                     >
-                                      <Copy size={14} color={tk.text.medium} />
+                                      <Copy size={ICON_SIZES.sm} color={tk.text.medium} />
                                     </Tappable>
                                   ) : null}
                                   {onEditModel ? (
@@ -576,7 +594,7 @@ export function LlmSettingsScreen({
                                       accessibilityRole="button"
                                       accessibilityLabel={t('llmSettings.v2.edit')}
                                     >
-                                      <Edit3 size={14} color={tk.text.medium} />
+                                      <Edit3 size={ICON_SIZES.sm} color={tk.text.medium} />
                                     </Tappable>
                                   ) : null}
                                   {onDeleteModel ? (
@@ -590,9 +608,9 @@ export function LlmSettingsScreen({
                                       accessibilityLabel={t('llmSettings.v2.delete')}
                                     >
                                       {isPend(`del-model:${p.id}:${m.id}`) ? (
-                                        <Loading size={20} color={tk.text.secondary} />
+                                        <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
                                       ) : (
-                                        <Trash2 size={14} color={tk.text.secondary} />
+                                        <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
                                       )}
                                     </Tappable>
                                   ) : null}
@@ -640,31 +658,33 @@ export function LlmSettingsScreen({
                       <View style={styles.cardActions}>
                         <View style={styles.cardActionsLeft}>
                           {onTestProvider ? (
-                            <Button variant="ghost"
+                            <Button
+                              variant="ghost"
                               onPress={() => onTestProvider(p)}
                               style={styles.minorBtn}
                               pressedStyle={styles.btnPressed}
                               disabled={isPend(`test:${p.id}`) || p.hasApiKey === false}
                             >
                               {isPend(`test:${p.id}`) ? (
-                                <Loading size={20} color={tk.text.medium} />
+                                <Loading size={ICON_SIZES.xl} color={tk.text.medium} />
                               ) : (
-                                <ShieldCheck size={12} color={tk.text.medium} />
+                                <ShieldCheck size={ICON_SIZES.xs} color={tk.text.medium} />
                               )}
                               <Text style={styles.minorBtnText}>{t('llmSettings.v2.test')}</Text>
                             </Button>
                           ) : null}
                           {onFetchUpstream ? (
-                            <Button variant="ghost"
+                            <Button
+                              variant="ghost"
                               onPress={() => onFetchUpstream(p)}
                               style={styles.minorBtn}
                               pressedStyle={styles.btnPressed}
                               disabled={isPend(`fetch:${p.id}`)}
                             >
                               {isPend(`fetch:${p.id}`) ? (
-                                <Loading size={20} color={tk.text.medium} />
+                                <Loading size={ICON_SIZES.xl} color={tk.text.medium} />
                               ) : (
-                                <Sparkles size={12} color={tk.text.medium} />
+                                <Sparkles size={ICON_SIZES.xs} color={tk.text.medium} />
                               )}
                               <Text style={styles.minorBtnText}>
                                 {t('llmSettings.v2.fetchModels')}
@@ -672,12 +692,13 @@ export function LlmSettingsScreen({
                             </Button>
                           ) : null}
                           {onEditProvider ? (
-                            <Button variant="ghost"
+                            <Button
+                              variant="ghost"
                               onPress={() => onEditProvider(p)}
                               style={styles.minorBtn}
                               pressedStyle={styles.btnPressed}
                             >
-                              <Edit3 size={12} color={tk.text.medium} />
+                              <Edit3 size={ICON_SIZES.xs} color={tk.text.medium} />
                               <Text style={styles.minorBtnText}>{t('llmSettings.v2.edit')}</Text>
                             </Button>
                           ) : null}
@@ -693,9 +714,9 @@ export function LlmSettingsScreen({
                             accessibilityLabel={t('llmSettings.v2.delete')}
                           >
                             {isPend(`del-provider:${p.id}`) ? (
-                              <Loading size={20} color={tk.text.secondary} />
+                              <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
                             ) : (
-                              <Trash2 size={14} color={tk.text.secondary} />
+                              <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
                             )}
                           </Tappable>
                         ) : null}
@@ -727,7 +748,7 @@ export function LlmSettingsScreen({
               pressedStyle={styles.btnPressed}
               accessibilityRole="button"
             >
-              <X size={16} color={tk.text.primary} />
+              <X size={ICON_SIZES.md} color={tk.text.primary} />
             </Tappable>
           </View>
           <View style={styles.stepRow}>
@@ -788,13 +809,13 @@ export function LlmSettingsScreen({
                 ) : null}
                 {verifyState === 'verifying' ? (
                   <View style={styles.centerRow}>
-                    <Loading size={20} color={tk.brand.cta} />
+                    <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
                     <Text style={styles.label}>{t('byok.verifying')}</Text>
                   </View>
                 ) : null}
                 {verifyState === 'success' ? (
                   <View style={styles.centerRow}>
-                    <Check size={16} color={tk.success.deepText} />
+                    <Check size={ICON_SIZES.md} color={tk.success.deepText} />
                     <Text style={[styles.label, { color: tk.success.deepText }]}>
                       {t('byok.verifySuccess')}
                     </Text>
@@ -802,7 +823,7 @@ export function LlmSettingsScreen({
                 ) : null}
                 {verifyState === 'failed' || verifyState === 'unavailable' ? (
                   <View style={styles.centerRow}>
-                    <X size={16} color={tk.danger.deepText} />
+                    <X size={ICON_SIZES.md} color={tk.danger.deepText} />
                     <Text style={[styles.label, { color: tk.danger.deepText }]}>
                       {verifyMsg || t('byok.verifyFailed')}
                     </Text>
@@ -813,7 +834,7 @@ export function LlmSettingsScreen({
 
             {wizardStep === 3 ? (
               <View style={styles.formCard}>
-                <Check size={24} color={tk.success.deepText} />
+                <Check size={ICON_SIZES['2xl']} color={tk.success.deepText} />
                 <Text style={styles.cardName}>{t('byok.doneTitle')}</Text>
                 <Text style={styles.label}>{t('byok.doneDesc')}</Text>
               </View>
@@ -821,7 +842,8 @@ export function LlmSettingsScreen({
           </ScrollView>
 
           <View style={styles.wizardFooter}>
-            <Button variant="default"
+            <Button
+              variant="default"
               onPress={
                 wizardStep === 3
                   ? onWizardClose
@@ -841,7 +863,7 @@ export function LlmSettingsScreen({
               pressedStyle={styles.btnPressed}
             >
               {actionPending ? (
-                <Loading size={20} color={tk.brand.ctaForeground} />
+                <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
               ) : (
                 <Text style={styles.primaryBtnText}>
                   {t(
@@ -907,7 +929,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
     },
     chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    chipText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     chipOnText: {
       fontSize: rnType.label.size,
       color: tk.brand.ctaForeground,
@@ -923,7 +949,11 @@ function createStyles(tk: AppThemeTokens) {
     },
 
     list: { gap: rnSpacing.sm },
-    countLine: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    countLine: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     card: {
       ...cardSurfaceRaised(tk),
@@ -943,8 +973,16 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    badgeOff: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
-    badgeWarn: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.warning.amberText },
+    badgeOff: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    badgeWarn: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.warning.amberText,
+    },
     badgeHealth: {
       ...badgeBox,
       fontSize: rnType.label.size,
@@ -954,8 +992,16 @@ function createStyles(tk: AppThemeTokens) {
     badgeHealthWarn: { color: tk.warning.amberText, backgroundColor: tk.warning.amberLight },
     badgeHealthDown: { color: tk.danger.deepText, backgroundColor: tk.danger.light },
     badgeHealthUnknown: { color: tk.text.secondary, backgroundColor: tk.surface.muted },
-    cardSub: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
-    cardUrl: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    cardSub: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    cardUrl: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     cardMeta: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 16 },
     metaOk: { color: tk.success.deepText },
     metaBad: { color: tk.danger.deepText },
@@ -1006,7 +1052,11 @@ function createStyles(tk: AppThemeTokens) {
       fontFamily: RN_FONT_FAMILIES.mono,
       flexShrink: 1,
     },
-    modelCtx: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    modelCtx: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     modelOps: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
     modelEmpty: {
       flexDirection: 'row',
@@ -1019,7 +1069,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       paddingVertical: rnSpacing.md,
     },
-    modelEmptyText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    modelEmptyText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
 
     upstreamBox: {
       borderRadius: rnRadius.md,
@@ -1035,7 +1089,11 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       minWidth: 0,
     },
-    upstreamCtx: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    upstreamCtx: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     upstreamEmpty: {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
@@ -1059,7 +1117,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
     },
-    minorBtnText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    minorBtnText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     iconBtn: {
       width: 28,
       height: 28,
@@ -1082,7 +1144,12 @@ function createStyles(tk: AppThemeTokens) {
 
     wizardContainer: { flex: 1, backgroundColor: tk.surface.bg, paddingTop: rnSpacing.xl },
     stepRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingHorizontal: rnSpacing.lg },
-    stepDot: { flex: 1, height: 4, borderRadius: rnRadiusFor.tiny, backgroundColor: tk.surface.muted },
+    stepDot: {
+      flex: 1,
+      height: 4,
+      borderRadius: rnRadiusFor.tiny,
+      backgroundColor: tk.surface.muted,
+    },
     stepDotOn: { backgroundColor: tk.brandAccent.deep },
     wizardBody: {
       paddingTop: rnSpacingFor.pagePadTop,

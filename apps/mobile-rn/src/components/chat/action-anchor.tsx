@@ -9,12 +9,7 @@ import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import { MousePointerClick } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import {
-  FONT_WEIGHTS,
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { useI18n } from '../../i18n'
 
@@ -212,7 +207,7 @@ export function ActionAnchorChip({
       accessibilityRole="button"
       accessibilityLabel={t('chat.actionRunA11y', { label: anchor.label })}
     >
-      <MousePointerClick size={14} color={ink} />
+      <MousePointerClick size={ICON_SIZES.sm} color={ink} />
       <Text style={[textStyle, styles.anchorChipLabel, isUser ? styles.anchorChipLabelUser : null]}>
         {anchor.label}
       </Text>

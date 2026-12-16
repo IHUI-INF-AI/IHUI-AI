@@ -16,7 +16,14 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Globe, Newspaper, Users } from 'lucide-react-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import type { KnowledgePlanetScreenProps } from '@ihui/types'
 import { PageShell } from '../../components/PageShell'
 
@@ -51,7 +58,7 @@ export function KnowledgePlanetScreen({
       {planet ? (
         <View style={styles.planetCard}>
           <View style={styles.planetIcon}>
-            <Globe size={24} color={tk.text.primary} />
+            <Globe size={ICON_SIZES['2xl']} color={tk.text.primary} />
           </View>
           <View style={styles.planetBody}>
             <Text style={styles.planetName} numberOfLines={1}>
@@ -63,7 +70,7 @@ export function KnowledgePlanetScreen({
               </Text>
             ) : null}
             <View style={styles.planetMeta}>
-              <Users size={14} color={tk.text.secondary} />
+              <Users size={ICON_SIZES.sm} color={tk.text.secondary} />
               <Text style={styles.planetMembers}>
                 {t('knowledgePlanet.memberCount', { count: planet.memberCount })}
               </Text>
@@ -100,7 +107,7 @@ export function KnowledgePlanetScreen({
                         resizeMode="cover"
                       />
                     ) : (
-                      <Newspaper size={32} color={tk.text.medium} />
+                      <Newspaper size={ICON_SIZES['4xl']} color={tk.text.medium} />
                     )}
                   </View>
                   <View style={styles.itemBody}>
@@ -171,8 +178,16 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     } as TextStyle,
-    itemSummary: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary } as TextStyle,
-    itemDate: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium } as TextStyle,
+    itemSummary: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
+    itemDate: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    } as TextStyle,
     planetCard: {
       ...cardSurface(tk),
       flexDirection: 'row',
@@ -199,13 +214,21 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     } as TextStyle,
-    planetDesc: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary } as TextStyle,
+    planetDesc: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
     planetMeta: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
     } as ViewStyle,
-    planetMembers: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium } as TextStyle,
+    planetMembers: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    } as TextStyle,
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

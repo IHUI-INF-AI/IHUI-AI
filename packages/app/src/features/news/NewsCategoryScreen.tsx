@@ -6,7 +6,14 @@ import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { badgeBox, cardSurface, AppImage, Loading, Refreshable, Tappable } from '@ihui/ui-native'
 import { Eye, Newspaper, Pin } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import type { NewsCategoryArticle, NewsCategoryScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -166,7 +173,7 @@ export function NewsCategoryScreen({
         ListFooterComponent={
           loadingMore || total > 0 || pager ? (
             <View style={styles.footer}>
-              {loadingMore ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
+              {loadingMore ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
               {total > 0 ? (
                 <Text style={styles.footerText}>{t('news.categoryTotal', { total })}</Text>
               ) : null}
@@ -219,7 +226,7 @@ export function NewsCategoryScreen({
                     {t('news.categoryPublishedAt', { date: formatDateYmd(item.publishedAt) })}
                   </Text>
                   <View style={styles.metaInline}>
-                    <Eye size={12} color={tk.text.secondary} strokeWidth={2} />
+                    <Eye size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                     <Text style={styles.meta}>
                       {t('news.categoryViewCount', { count: item.viewCount ?? 0 })}
                     </Text>

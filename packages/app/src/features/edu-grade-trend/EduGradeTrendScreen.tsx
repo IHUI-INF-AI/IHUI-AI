@@ -5,7 +5,21 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { AlertTriangle, BookOpen, TrendingUp } from 'lucide-react-native'
-import { CHART_AMBER, CHART_CYAN, CHART_GREEN, CHART_ORANGE, CHART_PINK, CHART_RED, CHART_VIOLET, rnRadiusFor, rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  CHART_AMBER,
+  CHART_CYAN,
+  CHART_GREEN,
+  CHART_ORANGE,
+  CHART_PINK,
+  CHART_RED,
+  CHART_VIOLET,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  FONT_WEIGHTS,
+} from '@ihui/design-tokens'
 import type {
   EduGradeTrendEntry,
   EduGradeTrendScreenProps,
@@ -201,7 +215,7 @@ export function EduGradeTrendScreen({
         {/* 成绩趋势(web 折线图) */}
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <TrendingUp size={14} color={tk.text.secondary} strokeWidth={2} />
+            <TrendingUp size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.cardTitle}>{t('eduGradeTrend.scoreTrend')}</Text>
           </View>
           {groups.length === 0 ? (
@@ -251,7 +265,7 @@ export function EduGradeTrendScreen({
         {/* 科目成绩分布(web 雷达图) */}
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <BookOpen size={14} color={tk.text.secondary} strokeWidth={2} />
+            <BookOpen size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.cardTitle}>{t('eduGradeTrend.subjectScoreDistribution')}</Text>
           </View>
           {subjectStats.length === 0 ? (
@@ -284,7 +298,7 @@ export function EduGradeTrendScreen({
         {/* 薄弱环节(web 列表) */}
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <AlertTriangle size={14} color={tk.text.secondary} strokeWidth={2} />
+            <AlertTriangle size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.cardTitle}>{t('eduGradeTrend.weaknesses')}</Text>
           </View>
           {weaknesses.length === 0 ? (

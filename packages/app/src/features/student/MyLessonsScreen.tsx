@@ -20,6 +20,7 @@ import { ListPager } from './ListPager'
 import { PageShell } from '../../components/PageShell'
 
 import { AppImage, Button, Tappable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 export interface MyLessonItem {
   id: string
   lessonId: string
@@ -132,7 +133,7 @@ export function MyLessonsScreen({
                     />
                   ) : (
                     <View style={styles.thumbPlaceholder}>
-                      <BookOpen size={18} color={tk.text.secondary} strokeWidth={2} />
+                      <BookOpen size={ICON_SIZES.lg} color={tk.text.secondary} strokeWidth={2} />
                     </View>
                   )}
                   <Tappable

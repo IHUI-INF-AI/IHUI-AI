@@ -15,6 +15,7 @@
 import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -155,7 +156,7 @@ export function ChatPickers({
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
             >
-              <CloseIcon size={16} color={tokens.text.medium} />
+              <CloseIcon size={ICON_SIZES.md} color={tokens.text.medium} />
             </Tappable>
           </View>
 
@@ -233,7 +234,7 @@ export function ChatPickers({
                         </Text>
                       ) : null}
                     </View>
-                    <Check size={14} color={tokens.brand.DEFAULT} />
+                    <Check size={ICON_SIZES.sm} color={tokens.brand.DEFAULT} />
                   </Tappable>
                 )
               })}

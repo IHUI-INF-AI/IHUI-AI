@@ -19,7 +19,14 @@ import { BookOpen } from 'lucide-react-native'
 import type { MoreCourseScreenProps } from '../../types'
 import { BannerCarousel } from '../_shared/BannerCarousel'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { formatYuanOrFree } from '@ihui/shared/utils/format'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -120,7 +127,7 @@ export function MoreCourseScreen({
           <AppImage source={{ uri: item.cover }} style={styles.planetCover} resizeMode="cover" />
         ) : (
           <View style={[styles.planetCover, styles.planetCoverFallback]}>
-            <BookOpen size={20} color={tk.text.medium} />
+            <BookOpen size={ICON_SIZES.xl} color={tk.text.medium} />
           </View>
         )}
         <View style={styles.planetBody}>
@@ -261,16 +268,33 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       alignItems: 'center',
     } as ViewStyle,
-    instructor: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium, flex: 1 } as TextStyle,
-    lessonCount: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium } as TextStyle,
+    instructor: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+      flex: 1,
+    } as TextStyle,
+    lessonCount: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    } as TextStyle,
     price: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
     } as TextStyle,
-    studentCount: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium } as TextStyle,
+    studentCount: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    } as TextStyle,
     footerLoading: { paddingVertical: rnSpacing.md, alignItems: 'center' } as ViewStyle,
-    footerText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary } as TextStyle,
+    footerText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
     planetSection: {
       ...cardSurface(tk),
       marginTop: rnSpacing.lg,
@@ -288,7 +312,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
-    planetEnter: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.DEFAULT } as TextStyle,
+    planetEnter: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.DEFAULT,
+    } as TextStyle,
     planetRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -309,7 +337,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
-    planetSummary: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary } as TextStyle,
+    planetSummary: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

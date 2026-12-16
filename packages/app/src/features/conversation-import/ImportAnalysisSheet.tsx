@@ -10,14 +10,28 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { AlertTriangle, Sparkles } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { buildAnalysisPrompt, type ImportSource } from '@ihui/shared/import-analysis'
 import type {
   ImportAnalysisCategory,
   ImportAnalysisScenario,
 } from '@ihui/shared/import-analysis/scenarios'
 
-import { cardSurfaceRaised, Button, DIALOG_HEIGHT_RATIOS, Loading, Sheet, Tappable } from '@ihui/ui-native'
+import {
+  cardSurfaceRaised,
+  Button,
+  DIALOG_HEIGHT_RATIOS,
+  Loading,
+  Sheet,
+  Tappable,
+} from '@ihui/ui-native'
 /**
  * 导入会话「用场景分析」弹层(RN 端,2026-10-03)
  *
@@ -160,14 +174,14 @@ export function ImportAnalysisSheet({
 
       {catalog.phase === 'loading' && (
         <View style={styles.stateRow}>
-          <Loading size={20} color={tk.brand.cta} />
+          <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
           <Text style={styles.hint}>{t('conversationImport.analysisLoading')}</Text>
         </View>
       )}
 
       {catalog.phase === 'error' && (
         <View style={styles.errorBox}>
-          <AlertTriangle size={14} color={tk.danger.DEFAULT} />
+          <AlertTriangle size={ICON_SIZES.sm} color={tk.danger.DEFAULT} />
           <Text style={styles.errorText}>
             {t('conversationImport.analysisLoadFailed', { error: catalog.message })}
           </Text>
@@ -288,7 +302,7 @@ export function ImportAnalysisSheet({
             onPress={handleSubmit}
             disabled={!selected || !preview}
           >
-            <Sparkles size={16} color={tk.brand.ctaForeground} />
+            <Sparkles size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             {t('conversationImport.analysisSubmit')}
           </Button>
         </View>
@@ -331,7 +345,11 @@ function ScenarioRow({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    close: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
+    close: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
     desc: {
       fontSize: rnType.label.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -392,9 +410,17 @@ function createStyles(tk: AppThemeTokens) {
     categoryRow: {
       paddingVertical: rnSpacing.xs,
     },
-    linkText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.success.deepText },
+    linkText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.success.deepText,
+    },
     field: { gap: rnSpacing['2xs'], marginBottom: rnSpacing['xs-loose'] },
-    fieldLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    fieldLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     input: {
       minHeight: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.sm,
@@ -412,7 +438,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingTop: rnSpacing.sm,
     },
-    footerHint: { flex: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    footerHint: {
+      flex: 1,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

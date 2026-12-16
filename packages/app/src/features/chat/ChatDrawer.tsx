@@ -15,6 +15,7 @@
 import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
+  ICON_SIZES,
   rnGeometry,
   rnRadius,
   rnRadiusFor,
@@ -120,7 +121,7 @@ export function ChatDrawer({
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
             >
-              <CloseIcon size={16} color={tokens.text.medium} />
+              <CloseIcon size={ICON_SIZES.md} color={tokens.text.medium} />
             </Tappable>
           </View>
 
@@ -142,7 +143,8 @@ export function ChatDrawer({
             />
           ) : null}
 
-          <Button variant="ghost"
+          <Button
+            variant="ghost"
             style={styles.newChat}
             accessibilityLabel={t('drawer.newChat')}
             onPress={onCreateNewChat}
@@ -191,7 +193,8 @@ export function ChatDrawer({
                   </Tappable>
 
                   {onToggleFavorite ? (
-                    <Button variant="ghost"
+                    <Button
+                      variant="ghost"
                       style={styles.actionButton}
                       onPress={() => onToggleFavorite(conversation.id, !conversation.favorited)}
                     >
@@ -202,7 +205,8 @@ export function ChatDrawer({
                   ) : null}
 
                   {onDeleteConversation ? (
-                    <Button variant="ghost"
+                    <Button
+                      variant="ghost"
                       style={styles.actionButton}
                       onPress={() => onDeleteConversation(conversation.id)}
                     >
@@ -216,26 +220,17 @@ export function ChatDrawer({
 
           <View style={styles.footer}>
             {onHandoffToDevice ? (
-              <Button variant="ghost"
-                style={styles.footerButton}
-                onPress={onHandoffToDevice}
-              >
+              <Button variant="ghost" style={styles.footerButton} onPress={onHandoffToDevice}>
                 <Text style={styles.footerText}>{t('drawer.handoffToDevice')}</Text>
               </Button>
             ) : null}
             {onOpenSettings ? (
-              <Button variant="ghost"
-                style={styles.footerButton}
-                onPress={onOpenSettings}
-              >
+              <Button variant="ghost" style={styles.footerButton} onPress={onOpenSettings}>
                 <Text style={styles.footerText}>{t('menu.settings')}</Text>
               </Button>
             ) : null}
             {onOpenMessages ? (
-              <Button variant="ghost"
-                style={styles.footerButton}
-                onPress={onOpenMessages}
-              >
+              <Button variant="ghost" style={styles.footerButton} onPress={onOpenMessages}>
                 <Text style={styles.footerText}>{t('menu.messageCenter')}</Text>
               </Button>
             ) : null}

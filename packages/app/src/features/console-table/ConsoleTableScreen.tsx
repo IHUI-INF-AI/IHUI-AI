@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import {
   cardSurface,
@@ -101,7 +101,7 @@ export function ConsoleTableScreen({
       >
         {loading && rows.length === 0 ? (
           <View style={styles.center}>
-            <Loading size={20} color={tk.brand.cta} />
+            <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
           </View>
         ) : error && rows.length === 0 ? (
           <ErrorState
@@ -180,7 +180,12 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    cellLabel: { flexShrink: 0, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    cellLabel: {
+      flexShrink: 0,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     cellValue: { flexShrink: 1, ...rnType.body, color: tk.text.primary, textAlign: 'right' },
     cellMono: { fontVariant: ['tabular-nums'] },
     cellBadge: {
@@ -192,7 +197,11 @@ function createStyles(tk: AppThemeTokens) {
     moreBtn: {
       ...buttonAppearance(tk, 'tertiary', 'regular'),
     },
-    moreBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: buttonForeground(tk, 'tertiary') },
+    moreBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: buttonForeground(tk, 'tertiary'),
+    },
     btnPressed: { opacity: 0.6 },
   })
 }

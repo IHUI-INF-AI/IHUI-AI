@@ -9,7 +9,14 @@ import { appAlert, BottomPops } from '../components/BottomPops'
 import { useRefreshOnFocus } from '../hooks'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { RN_FONT_FAMILIES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  RN_FONT_FAMILIES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import {
   importAiSkill,
   listAiSkills,
@@ -210,7 +217,9 @@ export function AiSkillScreen() {
               onPress={() => void handleImport()}
               disabled={importing}
             >
-              {importing ? <Loading size={20} color={tokens.brand.ctaForeground} /> : null}
+              {importing ? (
+                <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
+              ) : null}
               <Text style={styles.successText}>
                 {importing ? t('aiSkill.importing') : t('aiSkillDetail.importBtn')}
               </Text>
@@ -242,7 +251,11 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     fontFamily: RN_FONT_FAMILIES.mono,
   },
-  importError: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.danger.deepText },
+  importError: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.danger.deepText,
+  },
   importActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
@@ -255,7 +268,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.stroke.strong,
   },
-  cancelText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tokens.text.primary },
+  cancelText: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    color: tokens.text.primary,
+  },
   successButton: {
     flexDirection: 'row',
     alignItems: 'center',

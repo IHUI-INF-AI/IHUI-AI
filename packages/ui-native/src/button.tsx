@@ -9,6 +9,7 @@ import type { StyleProp, ViewStyle } from 'react-native'
 import { Loading } from './loading'
 import { cva, type VariantProps } from 'class-variance-authority'
 import {
+  ICON_SIZES,
   cn,
   SHARED_BUTTON_BASE_CLASS,
   SHARED_BUTTON_SIZE_CLASSES,
@@ -200,7 +201,11 @@ export function Button({
       onPress={onPress}
       {...props}
     >
-      {loading ? <Loading size={20} /> : renderButtonLabel(children, variant ?? 'default')}
+      {loading ? (
+        <Loading size={ICON_SIZES.xl} />
+      ) : (
+        renderButtonLabel(children, variant ?? 'default')
+      )}
     </Pressable>
   )
 }

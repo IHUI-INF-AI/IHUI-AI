@@ -25,7 +25,15 @@ import { Animated, Image, StyleSheet, Text, View, type ViewStyle } from 'react-n
 import { ChevronsLeft, ChevronsRight } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 
-import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import {
+  rnMotion,
+  ICON_SIZES,
+  rnType,
+  FONT_WEIGHTS,
+  ELEVATION_STEPS,
+  rnRadius,
+  rnSpacing,
+} from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
@@ -78,7 +86,7 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
   useEffect(() => {
     Animated.timing(translateX, {
       toValue: isOpen ? 0 : COLLAPSE_DISTANCE,
-      duration: 350,
+      duration: rnMotion.slow,
       useNativeDriver: true,
     }).start()
   }, [isOpen, translateX])
@@ -115,9 +123,19 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
         accessibilityLabel={isOpen ? t('globalBox.collapse') : t('globalBox.expand')}
       >
         {isOpen ? (
-          <ChevronsRight size={24} strokeWidth={2} color={ARROW_GRAY} style={styles.arrowIcon} />
+          <ChevronsRight
+            size={ICON_SIZES['2xl']}
+            strokeWidth={2}
+            color={ARROW_GRAY}
+            style={styles.arrowIcon}
+          />
         ) : (
-          <ChevronsLeft size={24} strokeWidth={2} color={ARROW_GRAY} style={styles.arrowIcon} />
+          <ChevronsLeft
+            size={ICON_SIZES['2xl']}
+            strokeWidth={2}
+            color={ARROW_GRAY}
+            style={styles.arrowIcon}
+          />
         )}
         <View style={styles.arrowBar} />
       </Tappable>

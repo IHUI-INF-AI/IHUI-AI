@@ -25,12 +25,13 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { LayoutTemplate, Sparkles } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
   rnSpacing,
   rnType,
-  rnRadiusFor
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { CategoryMenu, SearchInput } from '@ihui/rn-app'
 import Empty from '../components/common/Empty'
@@ -42,7 +43,15 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { useClipboard } from '../hooks/use-clipboard'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { badgeBox, cardSurface, buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  buttonAppearance,
+  buttonForeground,
+  Loading,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -189,7 +198,7 @@ export default function ChatTemplatesScreen() {
   const renderCard = ({ item }: { item: ChatTemplate }) => (
     <Tappable style={styles.card} onPress={() => openPreview(item)}>
       <View style={styles.cardTitleRow}>
-        <Sparkles size={16} color={tokens.text.secondary} />
+        <Sparkles size={ICON_SIZES.md} color={tokens.text.secondary} />
         <Text style={styles.cardTitle} numberOfLines={1}>
           {item.title}
         </Text>
@@ -252,7 +261,7 @@ export default function ChatTemplatesScreen() {
             />
             {renderChips()}
             {loading ? (
-              <Loading size={20} style={styles.loading} color={tokens.text.secondary} />
+              <Loading size={ICON_SIZES.xl} style={styles.loading} color={tokens.text.secondary} />
             ) : error ? (
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{error}</Text>
@@ -272,7 +281,7 @@ export default function ChatTemplatesScreen() {
                 bareSize="bodySm"
                 bareTone="secondary"
                 barePadding="4xl"
-                icon={<LayoutTemplate size={32} color={tokens.text.secondary} />}
+                icon={<LayoutTemplate size={ICON_SIZES['4xl']} color={tokens.text.secondary} />}
                 text={emptyText}
               />
             ) : null}

@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import {
+  ICON_SIZES,
   rnRadius,
   rnRadiusFor,
   rnGeometry,
@@ -184,7 +185,7 @@ export function SettingsScreen({
               <Text style={styles.nickname}>{user.nickname || t('profile.nickname')}</Text>
               <Text style={styles.subText}>{t('profile.editProfile')}</Text>
             </View>
-            <ChevronRight size={20} color={tk.text.secondary} />
+            <ChevronRight size={ICON_SIZES.xl} color={tk.text.secondary} />
           </PressableCard>
         ) : null}
 
@@ -243,7 +244,7 @@ export function SettingsScreen({
             {sectionIndex === 0 && !menuItems.some((m) => m.key === 'ChangePwd') ? (
               <Tappable accessibilityRole="button" style={styles.plainRow} onPress={openPwdModal}>
                 <Text style={styles.rowLabel}>{t('settings.changePassword')}</Text>
-                <ChevronRight size={20} color={tk.text.secondary} />
+                <ChevronRight size={ICON_SIZES.xl} color={tk.text.secondary} />
               </Tappable>
             ) : null}
             {section.items.map((item) => (
@@ -254,7 +255,7 @@ export function SettingsScreen({
                 onPress={() => onMenuPress(item.key)}
               >
                 <Text style={styles.rowLabel}>{item.label}</Text>
-                <ChevronRight size={20} color={tk.text.secondary} />
+                <ChevronRight size={ICON_SIZES.xl} color={tk.text.secondary} />
               </Tappable>
             ))}
           </Section>
@@ -318,7 +319,8 @@ export function SettingsScreen({
               >
                 <Text style={styles.modalBtnSecondaryText}>{t('common.cancel')}</Text>
               </Button>
-              <Button variant="default"
+              <Button
+                variant="default"
                 style={[styles.modalBtn, styles.modalBtnPrimary]}
                 onPress={submitChangePassword}
                 disabled={changingPwd}
@@ -542,7 +544,11 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    subText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     section: { gap: rnSpacing.sm },
     // 分组标题口径与「我的」页同源:字号/颜色只由 group 工厂给(改一处两屏同变)
     sectionTitle: groupedListSectionTitle(tk),

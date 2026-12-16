@@ -6,11 +6,15 @@ import { useMemo } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Download, ShoppingBag, Star } from 'lucide-react-native'
 import { semanticIconComponent } from '../../lib/generated/semantic-icons'
-import { FONT_WEIGHTS,
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
   rnRadius,
   rnRadiusFor,
   rnSpacing,
-  rnType, rnSpacingFor } from '@ihui/design-tokens'
+  rnType,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import type { SkillMarketEntryView, SkillMarketListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -77,7 +81,7 @@ export function SkillMarketListScreen({
       <View style={styles.head}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <View style={styles.titleRow}>
-          <SkillIcon size={20} color={tk.text.primary} strokeWidth={2} />
+          <SkillIcon size={ICON_SIZES.xl} color={tk.text.primary} strokeWidth={2} />
           <Text style={styles.title} numberOfLines={1}>
             {t('skillsMarket.title')}
           </Text>
@@ -93,7 +97,7 @@ export function SkillMarketListScreen({
               onPress={onOpenPurchases}
               accessibilityRole="button"
             >
-              <ShoppingBag size={14} color={tk.brandAccent.deep} strokeWidth={2} />
+              <ShoppingBag size={ICON_SIZES.sm} color={tk.brandAccent.deep} strokeWidth={2} />
               <Text style={styles.purchasesLinkText}>{t('skillsMarket.myPurchases')}</Text>
             </Button>
           ) : null}
@@ -198,7 +202,7 @@ export function SkillMarketListScreen({
             >
               <View style={styles.cardHead}>
                 <View style={styles.cardIcon}>
-                  <SkillIcon size={16} color={tk.brandAccent.deep} strokeWidth={2} />
+                  <SkillIcon size={ICON_SIZES.md} color={tk.brandAccent.deep} strokeWidth={2} />
                 </View>
                 <Text style={styles.cardTitle} numberOfLines={1}>
                   {item.name}
@@ -222,7 +226,7 @@ export function SkillMarketListScreen({
                     ? t('skillsMarket.ratingCount', { count: item.ratingCount })
                     : t('skillsMarket.noRatings')}
                 </Text>
-                <Download size={12} color={tk.text.secondary} strokeWidth={2} />
+                <Download size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.meta}>
                   {t('skillsMarket.installs', { count: item.installCount })}
                 </Text>

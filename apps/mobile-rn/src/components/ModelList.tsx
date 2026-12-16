@@ -41,7 +41,14 @@ import {
   type ViewStyle,
 } from 'react-native'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  rnMotion,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { badgeTextStyle, badgeBox, Loading, Tappable } from '@ihui/ui-native'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
@@ -202,8 +209,18 @@ function Row({
     // 反向 stagger(对齐 Uniapp animationDelay: (list.length - 1 - index) * 0.1s),封顶 8 步
     const delay = Math.max(0, Math.min(total - 1 - index, 8)) * 60
     Animated.parallel([
-      Animated.timing(translateY, { toValue: 0, duration: 350, delay, useNativeDriver: true }),
-      Animated.timing(opacity, { toValue: 1, duration: 350, delay, useNativeDriver: true }),
+      Animated.timing(translateY, {
+        toValue: 0,
+        duration: rnMotion.slow,
+        delay,
+        useNativeDriver: true,
+      }),
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: rnMotion.slow,
+        delay,
+        useNativeDriver: true,
+      }),
     ]).start()
   }, [animate, index, total, translateY, opacity])
 
@@ -220,11 +237,11 @@ function Row({
       >
         <View style={styles.iconWrap}>
           {item.vendor ? (
-            <BrandIcon vendor={item.vendor} size={20} color={tokens.text.secondary} />
+            <BrandIcon vendor={item.vendor} size={ICON_SIZES.xl} color={tokens.text.secondary} />
           ) : typeof item.icon === 'string' ? (
             <Text style={styles.iconEmoji}>{item.icon}</Text>
           ) : (
-            <item.icon size={20} color={tokens.text.secondary} />
+            <item.icon size={ICON_SIZES.xl} color={tokens.text.secondary} />
           )}
         </View>
         <View style={styles.body}>

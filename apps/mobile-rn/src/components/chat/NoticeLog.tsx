@@ -30,7 +30,7 @@ import { groupNoticesForDisplay } from '@ihui/shared/chat/notice-log'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { tokens } from '../../theme/active-tokens'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 // 记录模型与纯逻辑的**唯一真相源**在 shared;此处转出只为让既有 importer 不必改路径。
 export {
   appendNotice,
@@ -70,7 +70,7 @@ export function NoticeLog({ notices }: { notices: readonly ChatNotice[] }): Reac
         const Icon = ICONS[n.kind]
         return (
           <View key={n.id} style={styles.bar}>
-            <Icon size={12} color={COLORS[n.kind]} />
+            <Icon size={ICON_SIZES.xs} color={COLORS[n.kind]} />
             <Text style={styles.time}>{fmtTime(n.ts)}</Text>
             <Text style={styles.text} selectable>
               {n.text}

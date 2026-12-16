@@ -14,7 +14,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Button, Tappable, Loading, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -247,7 +254,7 @@ export function A2AConsoleScreen() {
 
         {tab === 'agents' ? (
           <View style={styles.section}>
-            {loading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
+            {loading ? <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} /> : null}
             {agents.length === 0 && !loading ? (
               <Text style={{ color: tk.text.secondary }}>还没有登记智能体。</Text>
             ) : null}
@@ -256,7 +263,11 @@ export function A2AConsoleScreen() {
                 key={agent.agent_id}
                 style={[
                   styles.card,
-                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                  {
+                    borderWidth: 1,
+                    backgroundColor: tk.surface.card,
+                    borderColor: tk.stroke.default,
+                  },
                 ]}
               >
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{agent.name}</Text>
@@ -278,7 +289,11 @@ export function A2AConsoleScreen() {
               onPress={() => void loadAgents()}
               style={[
                 styles.action,
-                { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+                {
+                  borderWidth: 1,
+                  backgroundColor: tk.surface.muted,
+                  borderColor: tk.stroke.default,
+                },
               ]}
             >
               <Text style={{ color: tk.text.primary }}>刷新列表</Text>
@@ -344,7 +359,10 @@ export function A2AConsoleScreen() {
             <Tappable
               onPress={() => void sendTask()}
               disabled={submitting}
-              style={[styles.action, { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
+              style={[
+                styles.action,
+                { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+              ]}
             >
               <Text style={{ color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold }}>
                 {submitting ? '发送中…' : '发送任务'}
@@ -354,7 +372,11 @@ export function A2AConsoleScreen() {
               <View
                 style={[
                   styles.card,
-                  { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                  {
+                    borderWidth: 1,
+                    backgroundColor: tk.surface.card,
+                    borderColor: tk.stroke.default,
+                  },
                 ]}
               >
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
@@ -376,7 +398,11 @@ export function A2AConsoleScreen() {
                   onPress={() => void refreshTask()}
                   style={[
                     styles.action,
-                    { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+                    {
+                      borderWidth: 1,
+                      backgroundColor: tk.surface.muted,
+                      borderColor: tk.stroke.default,
+                    },
                   ]}
                 >
                   <Text style={{ color: tk.text.primary }}>刷新状态</Text>
@@ -446,7 +472,11 @@ const styles = StyleSheet.create({
   tabText: { fontSize: rnType.bodySm.size },
   section: { gap: rnSpacing.sm },
   card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
-  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   meta: { fontSize: rnType.caption.size },
   mono: { fontFamily: 'monospace', fontSize: rnType.caption.size, lineHeight: 18 },
   banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },

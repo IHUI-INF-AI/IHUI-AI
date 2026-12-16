@@ -57,7 +57,7 @@ import {
   setVoiceNoteArchived,
   updateVoiceNote,
 } from '@ihui/api-client'
-import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { VoiceNoteGroupFacet } from '@ihui/types'
 import {
   formatVoiceNoteDuration,
@@ -362,7 +362,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
       >
         {/* 触发图标用 AudioLines 而非 Mic(2026-11-23):输入条已有长按麦克风(发语音消息),
             同排再放一枚 Mic 会被读成同一个功能;语音笔记是独立入口,图标必须可区分。 */}
-        <AudioLines size={16} color={tokens.text.secondary} />
+        <AudioLines size={ICON_SIZES.md} color={tokens.text.secondary} />
       </Tappable>
 
       <BottomPops
@@ -413,7 +413,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 onPress={startRecording}
                 testID="voice-note-start"
               >
-                <Mic size={14} color={tokens.brand.ctaForeground} />
+                <Mic size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
                 <Text style={styles.primaryBtnText}>{t('chat.voiceNote.action.start')}</Text>
               </Button>
             )}
@@ -426,9 +426,9 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 testID="voice-note-stop"
               >
                 {transcribing ? (
-                  <Loading size={20} color={tokens.brand.ctaForeground} />
+                  <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
                 ) : (
-                  <Square size={12} color={tokens.brand.ctaForeground} />
+                  <Square size={ICON_SIZES.xs} color={tokens.brand.ctaForeground} />
                 )}
                 <Text style={styles.primaryBtnText}>{t('chat.voiceNote.action.stop')}</Text>
               </Tappable>
@@ -467,7 +467,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 accessibilityLabel={t('chat.voiceNote.action.insertToInput')}
                 testID="voice-note-insert-current"
               >
-                <ClipboardPaste size={12} color={tokens.text.secondary} />
+                <ClipboardPaste size={ICON_SIZES.xs} color={tokens.text.secondary} />
                 <Text style={styles.outlineBtnText}>
                   {t('chat.voiceNote.action.insertToInput')}
                 </Text>
@@ -575,7 +575,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                       accessibilityLabel={t('quickNotes.groupPlaceholder')}
                       testID="voice-note-group-set"
                     >
-                      <Tag size={14} color={tokens.text.secondary} />
+                      <Tag size={ICON_SIZES.sm} color={tokens.text.secondary} />
                     </Tappable>
                     {/* 归档/恢复:方向由当前分区决定 */}
                     {partition === 'active' ? (
@@ -586,7 +586,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                         accessibilityLabel={t('quickNotes.archive')}
                         testID="voice-note-archive-action"
                       >
-                        <Archive size={14} color={tokens.text.secondary} />
+                        <Archive size={ICON_SIZES.sm} color={tokens.text.secondary} />
                       </Tappable>
                     ) : (
                       <Tappable
@@ -596,7 +596,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                         accessibilityLabel={t('quickNotes.unarchive')}
                         testID="voice-note-unarchive-action"
                       >
-                        <ArchiveRestore size={14} color={tokens.text.secondary} />
+                        <ArchiveRestore size={ICON_SIZES.sm} color={tokens.text.secondary} />
                       </Tappable>
                     )}
                     <Tappable
@@ -606,7 +606,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                       accessibilityLabel={t('chat.voiceNote.action.dismiss')}
                       testID="voice-note-archive-delete"
                     >
-                      <Trash2 size={14} color={tokens.text.secondary} />
+                      <Trash2 size={ICON_SIZES.sm} color={tokens.text.secondary} />
                     </Tappable>
                   </View>
                   {groupEditing === note.id && (
@@ -627,7 +627,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                         accessibilityLabel={t('quickNotes.edit')}
                         testID="voice-note-group-submit"
                       >
-                        <Check size={14} color={tokens.text.secondary} />
+                        <Check size={ICON_SIZES.sm} color={tokens.text.secondary} />
                       </Tappable>
                     </View>
                   )}
@@ -655,7 +655,11 @@ const styles = StyleSheet.create({
     borderColor: tokens.stroke.strong,
     marginBottom: rnSpacing.sm,
   },
-  phaseText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.secondary },
+  phaseText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.secondary,
+  },
   phaseDuration: {
     marginLeft: rnSpacing.sm,
     fontSize: rnType.label.size,
@@ -680,7 +684,11 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.sm,
     maxHeight: 128,
   },
-  transcriptText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.primary },
+  transcriptText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.primary,
+  },
   actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -705,7 +713,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing['xs-loose'],
   },
-  primaryBtnText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.brand.ctaForeground },
+  primaryBtnText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.brand.ctaForeground,
+  },
   outlineBtn: {
     borderWidth: 1,
     borderColor: tokens.stroke.strong,
@@ -713,7 +725,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing['xs-loose'],
   },
-  outlineBtnText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.secondary },
+  outlineBtnText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.secondary,
+  },
   searchWrap: {
     marginBottom: rnSpacing.sm,
   },
@@ -734,7 +750,11 @@ const styles = StyleSheet.create({
   // ctaForeground 字,两态自适应;不得用 surface.light(两态恒白 ⇒ 白卡上选中态不可见)
   chipActive: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
   chipActiveText: { color: tokens.brand.ctaForeground },
-  chipText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
+  chipText: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.secondary,
+  },
   archiveList: { maxHeight: 220 },
   archiveItem: {
     flexDirection: 'row',
@@ -743,9 +763,22 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
     paddingHorizontal: rnSpacing['2xs'],
   },
-  archiveDuration: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.medium },
-  archiveText: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.primary },
-  archiveAction: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
+  archiveDuration: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.medium,
+  },
+  archiveText: {
+    flex: 1,
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.primary,
+  },
+  archiveAction: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.secondary,
+  },
   groupEditor: {
     flexDirection: 'row',
     alignItems: 'center',

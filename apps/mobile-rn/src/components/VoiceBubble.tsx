@@ -17,7 +17,14 @@ import { useCallback } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Pause, Play } from 'lucide-react-native'
 import { useAudioPlayer, useAudioPlayerStatus } from '@/platform/audio'
-import { FONT_WEIGHTS, rnRadiusFor, rnType, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnType,
+  rnSpacing,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { formatShortDuration } from '@ihui/shared/utils'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
@@ -74,9 +81,9 @@ export function VoiceBubble({
         accessibilityLabel={status.playing ? t('chat.voicePause') : t('chat.voicePlay')}
       >
         {status.playing ? (
-          <Pause size={14} color={btnFg} fill={btnFg} />
+          <Pause size={ICON_SIZES.sm} color={btnFg} fill={btnFg} />
         ) : (
-          <Play size={14} color={btnFg} fill={btnFg} />
+          <Play size={ICON_SIZES.sm} color={btnFg} fill={btnFg} />
         )}
       </Tappable>
       <View style={styles.bars}>

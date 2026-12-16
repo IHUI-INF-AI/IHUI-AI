@@ -22,6 +22,7 @@ import {
 } from 'lucide-react-native'
 
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnGeometry,
   rnRadius,
@@ -156,14 +157,14 @@ export function MessageInput({
                   <AppImage source={{ uri: f.url }} style={styles.fileImage} resizeMode="cover" />
                 ) : f.type === 'video' ? (
                   <View style={styles.fileVideoPlaceholder}>
-                    <Play size={16} color={tk.text.secondary} />
+                    <Play size={ICON_SIZES.md} color={tk.text.secondary} />
                     <Text style={styles.fileVideoText} numberOfLines={1}>
                       {f.filename || t('messageInput.video')}
                     </Text>
                   </View>
                 ) : (
                   <View style={styles.fileDocPlaceholder}>
-                    <FileText size={20} color={tk.text.secondary} />
+                    <FileText size={ICON_SIZES.xl} color={tk.text.secondary} />
                     <Text style={styles.fileDocText} numberOfLines={1}>
                       {f.filename || t('messageInput.document')}
                     </Text>
@@ -176,7 +177,7 @@ export function MessageInput({
                   accessibilityLabel={t('common.remove')}
                   onPress={() => onRemoveFile(f.id)}
                 >
-                  <CloseIcon size={12} color={tk.surface.onBrand} />
+                  <CloseIcon size={ICON_SIZES.xs} color={tk.surface.onBrand} />
                 </Tappable>
               </View>
             ))}
@@ -195,9 +196,9 @@ export function MessageInput({
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
         >
           {isVoiceMode ? (
-            <Keyboard size={20} color={tk.text.secondary} />
+            <Keyboard size={ICON_SIZES.xl} color={tk.text.secondary} />
           ) : (
-            <Mic size={20} color={tk.text.secondary} />
+            <Mic size={ICON_SIZES.xl} color={tk.text.secondary} />
           )}
         </Tappable>
 
@@ -259,9 +260,9 @@ export function MessageInput({
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
               {isFullscreen ? (
-                <Minimize size={20} color={tk.text.secondary} />
+                <Minimize size={ICON_SIZES.xl} color={tk.text.secondary} />
               ) : (
-                <Maximize size={20} color={tk.text.secondary} />
+                <Maximize size={ICON_SIZES.xl} color={tk.text.secondary} />
               )}
             </Tappable>
           ) : null}
@@ -273,7 +274,7 @@ export function MessageInput({
               onPress={onAddImage}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
-              <Plus size={20} color={tk.text.secondary} />
+              <Plus size={ICON_SIZES.xl} color={tk.text.secondary} />
             </Tappable>
           ) : null}
           {showAddFileBtn && isFocused ? (
@@ -284,7 +285,7 @@ export function MessageInput({
               onPress={onAddFile}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
-              <Paperclip size={20} color={tk.text.secondary} />
+              <Paperclip size={ICON_SIZES.xl} color={tk.text.secondary} />
             </Tappable>
           ) : null}
           {text.length > 0 && !isStreaming ? (
@@ -295,7 +296,7 @@ export function MessageInput({
               onPress={onClear}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
-              <X size={20} color={tk.text.secondary} />
+              <X size={ICON_SIZES.xl} color={tk.text.secondary} />
             </Tappable>
           ) : null}
           {isStreaming ? (
@@ -309,7 +310,7 @@ export function MessageInput({
             </PressScale>
           ) : isSending ? (
             <View style={[styles.sendBtn, styles.sendBtnDisabled]}>
-              <Loading size={20} color={tk.surface.light} />
+              <Loading size={ICON_SIZES.xl} color={tk.surface.light} />
             </View>
           ) : (
             <PressScale
@@ -351,7 +352,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
     },
     fullscreenBackBtn: { flexDirection: 'row', alignItems: 'center' },
-    fullscreenHint: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    fullscreenHint: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     agentVarsContainer: {
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.xs,
@@ -385,7 +390,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     agentVarImage: { width: '100%', height: '100%' },
-    agentVarImageText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    agentVarImageText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     filesWrap: { paddingVertical: rnSpacing.sm },
     filesRow: { gap: rnSpacing.sm, paddingHorizontal: rnSpacing.xs },
     fileItem: {
@@ -424,7 +433,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       padding: rnSpacing.xs,
     },
-    fileDocIcon: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, marginBottom: rnSpacing['2xs'] },
+    fileDocIcon: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      marginBottom: rnSpacing['2xs'],
+    },
     fileDocText: {
       fontSize: rnType.badge.size,
       color: tk.text.secondary,
@@ -461,7 +474,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    iconBtnText: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, color: tk.text.secondary },
+    iconBtnText: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      color: tk.text.secondary,
+    },
     input: {
       flex: 1,
       paddingHorizontal: rnSpacing.sm,
@@ -478,7 +495,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    voiceBarHint: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    voiceBarHint: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     voiceBar: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -508,7 +529,12 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    errorText: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    errorText: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

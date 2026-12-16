@@ -23,7 +23,15 @@ import type {
   LecturerDetailScreenProps,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { formatCompactCount } from '@ihui/shared/utils/format'
 import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
@@ -264,7 +272,7 @@ export function LecturerDetailScreen({
                       {Array.from({ length: 5 }).map((_, i) => (
                         <Star
                           key={i}
-                          size={14}
+                          size={ICON_SIZES.sm}
                           color={i < stars ? tk.vip.goldText : tk.stroke.default}
                           fill={i < stars ? tk.vip.gold : undefined}
                         />

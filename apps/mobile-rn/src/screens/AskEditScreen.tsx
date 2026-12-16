@@ -11,6 +11,7 @@ import { Check, HelpCircle } from 'lucide-react-native'
 import { createAsk, getAskById, updateAsk } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
@@ -171,7 +172,7 @@ export default function AskEditScreen() {
 
       {loading ? (
         <View style={styles.stateBox}>
-          <Loading size={20} color={tokens.text.secondary} />
+          <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
           <Text style={styles.muted}>{t('askEdit.loading')}</Text>
         </View>
       ) : loadError ? (
@@ -188,7 +189,7 @@ export default function AskEditScreen() {
           <Text style={styles.subtitle}>{t('askEdit.subtitle')}</Text>
           <View style={styles.card}>
             <View style={styles.cardHead}>
-              <HelpCircle size={18} color={tokens.brandAccent.deep} />
+              <HelpCircle size={ICON_SIZES.lg} color={tokens.brandAccent.deep} />
               <Text style={styles.cardTitle}>
                 {editingId ? t('askEdit.titleEdit') : t('askEdit.titleCreate')}
               </Text>
@@ -241,9 +242,9 @@ export default function AskEditScreen() {
               disabled={saving}
             >
               {saving ? (
-                <Loading size={20} color={tokens.brand.ctaForeground} />
+                <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
               ) : (
-                <Check size={16} color={tokens.brand.ctaForeground} />
+                <Check size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
               )}
               <Text style={styles.primaryBtnText}>
                 {saving

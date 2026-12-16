@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { AlertTriangle, Hash, Tag } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
-import { FONT_WEIGHTS, withAlpha, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, withAlpha, rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
@@ -98,7 +98,7 @@ export function TagsScreen({
     return (
       <PageShell style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
-          <AlertTriangle size={28} color={tk.error.onBg} strokeWidth={2} />
+          <AlertTriangle size={ICON_SIZES['3xl']} color={tk.error.onBg} strokeWidth={2} />
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
             <Button
@@ -147,8 +147,8 @@ export function TagsScreen({
 
         {list.length === 0 ? (
           <View style={styles.card}>
-              <EmptyState colorScheme={colorScheme} icon={Tag} title={L.empty} />
-            </View>
+            <EmptyState colorScheme={colorScheme} icon={Tag} title={L.empty} />
+          </View>
         ) : (
           <>
             <View style={styles.card}>
@@ -190,7 +190,7 @@ export function TagsScreen({
                   { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
                 ]}
               >
-                <Hash size={16} color={TAG_CHIP_COLORS[0]} strokeWidth={2} />
+                <Hash size={ICON_SIZES.md} color={TAG_CHIP_COLORS[0]} strokeWidth={2} />
                 {L.popular}
               </Text>
               <View style={styles.popularRow}>

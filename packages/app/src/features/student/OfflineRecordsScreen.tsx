@@ -9,7 +9,7 @@
  * 与内联新建/编辑表单(type/title/description/hours/occurredAt)。
  * 附件上传为 web 端对话框能力(RN 薄壳展示附件数并原样回传已有附件,不提供新增上传)。
  */
-import { rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { useMemo } from 'react'
 import { CalendarClock, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
@@ -111,7 +111,7 @@ export function OfflineRecordsScreen({
           accessibilityLabel={t('offlineRecordsPage.create')}
           onPress={() => onCreate?.()}
         >
-          <Plus size={14} color={tk.text.primary} strokeWidth={2} />
+          <Plus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
           <Text style={styles.pagerBtnText}>{t('offlineRecordsPage.create')}</Text>
         </Button>
       </View>
@@ -239,7 +239,11 @@ export function OfflineRecordsScreen({
             <View style={styles.skeletonRow} />
           </View>
         ) : records.length === 0 ? (
-          <EmptyState colorScheme={colorScheme} icon={CalendarClock} title={t('studentPage.empty')} />
+          <EmptyState
+            colorScheme={colorScheme}
+            icon={CalendarClock}
+            title={t('studentPage.empty')}
+          />
         ) : (
           <View style={styles.card}>
             {records.map((record, idx) => (
@@ -270,7 +274,7 @@ export function OfflineRecordsScreen({
                     <Text style={styles.rowSub}>{formatDate(record.occurredAt)}</Text>
                     {record.attachments.length > 0 ? (
                       <View style={styles.metaItem}>
-                        <Paperclip size={12} color={tk.text.secondary} strokeWidth={2} />
+                        <Paperclip size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                         <Text style={styles.metaText}>
                           {t('offlineRecordsPage.attachmentsCount', {
                             count: record.attachments.length,
@@ -286,7 +290,7 @@ export function OfflineRecordsScreen({
                   accessibilityLabel={t('offlineRecordsPage.edit')}
                   onPress={() => onEdit?.(record)}
                 >
-                  <Pencil size={16} color={tk.text.secondary} strokeWidth={2} />
+                  <Pencil size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                 </Tappable>
                 <Tappable
                   style={styles.iconBtn}
@@ -294,7 +298,11 @@ export function OfflineRecordsScreen({
                   accessibilityLabel={t('studentPage.delete')}
                   onPress={() => onDelete?.(record)}
                 >
-                  <Trash2 size={16} color={STUDENT_PALETTE.rejected.fg} strokeWidth={2} />
+                  <Trash2
+                    size={ICON_SIZES.md}
+                    color={STUDENT_PALETTE.rejected.fg}
+                    strokeWidth={2}
+                  />
                 </Tappable>
               </View>
             ))}

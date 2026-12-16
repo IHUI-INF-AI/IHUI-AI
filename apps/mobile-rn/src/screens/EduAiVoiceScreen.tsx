@@ -11,14 +11,21 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { Button, Input, Tappable } from '@ihui/ui-native'
 import { Phone, PhoneOff } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron , PageShell } from '@ihui/rn-app'
+import { BackChevron, PageShell } from '@ihui/rn-app'
 import { mediaDevices, RTCPeerConnection, type MediaStream } from 'react-native-webrtc'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -182,7 +189,7 @@ export function EduAiVoiceScreen() {
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <View style={styles.titleRow}>
-          <Phone size={24} color={tk.brand.cta} />
+          <Phone size={ICON_SIZES['2xl']} color={tk.brand.cta} />
           <Text style={[styles.title, { color: tk.text.primary }]}>实时语音通话</Text>
         </View>
         <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
@@ -190,7 +197,10 @@ export function EduAiVoiceScreen() {
         </Text>
 
         <View
-          style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+          style={[
+            styles.card,
+            { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+          ]}
         >
           <Text style={[styles.label, { color: tk.text.secondary }]}>对方用户 ID</Text>
           <Input
@@ -218,7 +228,7 @@ export function EduAiVoiceScreen() {
                 },
               ]}
             >
-              <Phone size={16} color={tk.brand.ctaForeground} />
+              <Phone size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               <Text style={[styles.buttonText, { color: tk.brand.ctaForeground }]}>
                 {starting ? '正在呼叫…' : '发起通话'}
               </Text>
@@ -245,7 +255,7 @@ export function EduAiVoiceScreen() {
                 disabled={ending}
                 style={[styles.primaryButton, styles.dangerButton, { opacity: ending ? 0.55 : 1 }]}
               >
-                <PhoneOff size={16} color={tk.surface.onBrand} />
+                <PhoneOff size={ICON_SIZES.md} color={tk.surface.onBrand} />
                 <Text style={[styles.buttonText, { color: tk.surface.onBrand }]}>
                   {ending ? '正在挂断…' : '挂断'}
                 </Text>
@@ -267,14 +277,22 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   subtitle: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   card: {
     borderRadius: rnRadiusFor.panel,
     paddingVertical: rnSpacing.lg,
     gap: rnSpacing.sm,
   },
-  cardTitle: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: {
+    fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   label: { fontSize: rnType.label.size },
   input: {
     borderRadius: rnRadiusFor.card,
@@ -293,7 +311,11 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.xs,
   },
   dangerButton: { backgroundColor: tokens.danger.DEFAULT },
-  buttonText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  buttonText: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   error: { color: tokens.danger.deepText, fontSize: rnType.bodySm.size, lineHeight: 18 },
   hint: { fontSize: rnType.bodySm.size, lineHeight: 20 },
 })

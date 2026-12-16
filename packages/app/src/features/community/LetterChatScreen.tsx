@@ -5,7 +5,14 @@
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { MessageSquare, Trash2 } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -83,7 +90,7 @@ export function LetterChatScreen({
     >
       {loading ? (
         <View style={styles.centerBlock}>
-          <Loading size={20} color={tk.brand.DEFAULT} />
+          <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
           <Text style={styles.muted}>{t('lettersPage.loading')}</Text>
         </View>
       ) : error ? (
@@ -111,7 +118,7 @@ export function LetterChatScreen({
                   disabled={isDeleting}
                   hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 >
-                  <Trash2 size={14} color={tk.text.secondary} />
+                  <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
                 </Tappable>
                 <View style={item.mine ? styles.bubbleMine : styles.bubbleTheirs}>
                   <Text style={item.mine ? styles.bubbleMineText : styles.bubbleTextTheirs}>
@@ -187,7 +194,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xl'],
       paddingHorizontal: rnSpacing.md,
     },
-    muted: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    muted: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     error: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
@@ -224,8 +235,16 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       backgroundColor: tk.surface.muted,
     },
-    bubbleMineText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },
-    bubbleTextTheirs: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    bubbleMineText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.ctaForeground,
+    },
+    bubbleTextTheirs: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     bubbleTimeMine: {
       marginTop: rnSpacing['2xs'],
       textAlign: 'right',

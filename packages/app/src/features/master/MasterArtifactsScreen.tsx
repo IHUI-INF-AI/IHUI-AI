@@ -12,6 +12,7 @@ import { getTokens } from '../../theme/tokens'
 import { MasterArtifactCard } from './master-artifacts-card'
 import type { MasterArtifactView } from './use-master-artifacts'
 import { createArtifactStyles } from './master-artifacts-styles'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 /**
  * AI 总管 ·「这次对话的产物」共享屏（2026-12-09 立）。
@@ -91,7 +92,7 @@ export function MasterArtifactsScreen({
             accessibilityLabel={t('masterArtifacts.refresh')}
             hitSlop={8}
           >
-            <RefreshCw size={16} color={tk.text.secondary} />
+            <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
           </Tappable>
         ) : undefined
       }
@@ -104,7 +105,9 @@ export function MasterArtifactsScreen({
         {showError ? (
           <ErrorState
             message={error === 'load-failed' ? t('masterArtifacts.loadFailed') : error}
-            onRetry={() => { onRefresh?.() }}
+            onRetry={() => {
+              onRefresh?.()
+            }}
             colorScheme={colorScheme}
           />
         ) : null}

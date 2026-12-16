@@ -19,6 +19,7 @@ import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { iconOfMarketing } from './marketing-icons'
 import { createMarketingStyles } from './marketing-styles'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export interface SponsorScreenProps {
   t: TFunction
@@ -50,7 +51,7 @@ export function SponsorScreen({ t, colorScheme, onBack, onOpenUrl }: SponsorScre
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
           <View style={styles.badge}>
-            <Heart size={12} color={tk.text.secondary} />
+            <Heart size={ICON_SIZES.xs} color={tk.text.secondary} />
             <Text style={styles.badgeText}>{t('sponsor.heroBadge')}</Text>
           </View>
           <Text style={styles.h1}>{t('sponsor.heroTitle')}</Text>
@@ -72,7 +73,7 @@ export function SponsorScreen({ t, colorScheme, onBack, onOpenUrl }: SponsorScre
               <View key={key} style={styles.card}>
                 <View style={styles.cardHead}>
                   <View style={styles.iconBox}>
-                    <Icon size={18} color={tk.text.primary} />
+                    <Icon size={ICON_SIZES.lg} color={tk.text.primary} />
                   </View>
                   <Text style={styles.cardTitle}>{t(`sponsor.${key}Title`)}</Text>
                 </View>
@@ -90,14 +91,14 @@ export function SponsorScreen({ t, colorScheme, onBack, onOpenUrl }: SponsorScre
               <View key={id} style={styles.card}>
                 <View style={styles.cardHead}>
                   <View style={styles.iconBox}>
-                    <Icon size={18} color={tk.text.primary} />
+                    <Icon size={ICON_SIZES.lg} color={tk.text.primary} />
                   </View>
                   <Text style={styles.cardTitle}>{t(`sponsor.tiers.${id}.name`)}</Text>
                 </View>
                 <Text style={styles.cardPrice}>{t(`sponsor.tiers.${id}.price`)}</Text>
                 {[1, 2, 3].map((n) => (
                   <View key={n} style={styles.featureRow}>
-                    <Check size={14} color={tk.text.medium} />
+                    <Check size={ICON_SIZES.sm} color={tk.text.medium} />
                     <Text style={styles.featureText}>{t(`sponsor.tiers.${id}.feature${n}`)}</Text>
                   </View>
                 ))}

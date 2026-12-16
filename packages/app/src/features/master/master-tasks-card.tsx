@@ -24,6 +24,7 @@ import {
 import type { AppThemeTokens } from '../../theme/tokens'
 import { fmtDuration, runAgentName, shortTime, toneBg, toneColor } from './master-tasks-meta'
 import type { createTaskStyles } from './master-tasks-styles'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 export function MasterTaskCard({
   run,
@@ -77,7 +78,9 @@ export function MasterTaskCard({
             {masterStatusLabel(run.status)}
           </Text>
         </View>
-        {active ? <Activity size={14} color={toneColor(tk, tone)} style={styles.pulse} /> : null}
+        {active ? (
+          <Activity size={ICON_SIZES.sm} color={toneColor(tk, tone)} style={styles.pulse} />
+        ) : null}
         <Text style={styles.time}>{shortTime(run.createdAt, locale)}</Text>
       </View>
 
@@ -112,12 +115,12 @@ export function MasterTaskCard({
       {expanded ? (
         <View style={styles.steps}>
           <View style={styles.stepsHead}>
-            <GitBranchPlus size={12} color={tk.text.secondary} />
+            <GitBranchPlus size={ICON_SIZES.xs} color={tk.text.secondary} />
             <Text style={styles.stepsTitle}>{t('masterTasks.steps')}</Text>
           </View>
           {stepsLoading === run.id ? (
             <View style={styles.stepRow}>
-              <Loading size={20} color={tk.text.secondary} />
+              <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
               <Text style={styles.stepText}>{t('masterTasks.loadingSteps')}</Text>
             </View>
           ) : mine.length === 0 ? (
@@ -125,7 +128,7 @@ export function MasterTaskCard({
           ) : (
             mine.slice(0, 24).map((step, idx) => (
               <View key={`${run.id}-${idx}`} style={styles.stepRow}>
-                <ChevronRight size={12} color={tk.text.secondary} />
+                <ChevronRight size={ICON_SIZES.xs} color={tk.text.secondary} />
                 <Text style={styles.stepText} numberOfLines={1}>
                   {readableAgentName(step.agent) || t('masterTasks.agentFallback')}
                 </Text>
@@ -193,7 +196,7 @@ export function MasterTaskCard({
             accessibilityRole="button"
           >
             <ChevronDown
-              size={14}
+              size={ICON_SIZES.sm}
               color={tk.text.secondary}
               style={expanded ? styles.rotated : undefined}
             />

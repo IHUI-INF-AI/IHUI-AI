@@ -14,7 +14,16 @@ import {
   Zap,
 } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { INST_STATUS_KEYS, instBadgeBg, instBadgeFg } from './instance-status'
@@ -219,14 +228,14 @@ export function WorkflowDetailScreen({
         <View style={styles.card}>
           <View style={styles.cardHead}>
             <View style={styles.iconBox}>
-              <Workflow size={18} color={tk.brandAccent.deep} strokeWidth={2} />
+              <Workflow size={ICON_SIZES.lg} color={tk.brandAccent.deep} strokeWidth={2} />
             </View>
             <View style={styles.headTexts}>
               <Text style={styles.wfTitle}>{wf.name}</Text>
               <Text style={styles.wfDesc}>{wf.description || '-'}</Text>
               <View style={styles.metaRow}>
                 <View style={styles.metaItem}>
-                  <Zap size={12} color={tk.text.secondary} strokeWidth={2} />
+                  <Zap size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={2} />
                   <Text style={styles.metaText}>{t(TRIGGER_KEYS[wf.triggerType])}</Text>
                 </View>
                 <View
@@ -284,14 +293,16 @@ export function WorkflowDetailScreen({
                 ))}
               </View>
               <View style={styles.formActions}>
-                <Button variant="ghost"
+                <Button
+                  variant="ghost"
                   style={styles.secondaryBtn}
                   disabled={busy}
                   onPress={() => setEditInfoMode(false)}
                 >
                   <Text style={styles.secondaryBtnText}>{t('workflowsPage.cancelAction')}</Text>
                 </Button>
-                <Button variant="default"
+                <Button
+                  variant="default"
                   style={[styles.primaryBtn, busy && styles.btnDisabled]}
                   disabled={busy}
                   onPress={() => void handleSaveInfo()}
@@ -302,15 +313,17 @@ export function WorkflowDetailScreen({
             </View>
           ) : (
             <View style={styles.actionRow}>
-              <Button variant="ghost"
+              <Button
+                variant="ghost"
                 style={styles.outlineBtn}
                 disabled={busy}
                 onPress={startEditInfo}
               >
-                <Info size={14} color={tk.text.medium} strokeWidth={2} />
+                <Info size={ICON_SIZES.sm} color={tk.text.medium} strokeWidth={2} />
                 <Text style={styles.outlineBtnText}>{t('workflowsPage.editInfo')}</Text>
               </Button>
-              <Button variant="ghost"
+              <Button
+                variant="ghost"
                 style={styles.outlineBtn}
                 disabled={busy}
                 onPress={() => void runAction(() => onToggleActive(!wf.isActive))}
@@ -319,12 +332,13 @@ export function WorkflowDetailScreen({
                   {wf.isActive ? t('workflowsPage.deactivate') : t('workflowsPage.activate')}
                 </Text>
               </Button>
-              <Button variant="default"
+              <Button
+                variant="default"
                 style={[styles.primaryBtn, (busy || !wf.isActive) && styles.btnDisabled]}
                 disabled={busy || !wf.isActive}
                 onPress={() => void runAction(onTrigger)}
               >
-                <Play size={14} color={tk.brand.ctaForeground} strokeWidth={2.4} />
+                <Play size={ICON_SIZES.sm} color={tk.brand.ctaForeground} strokeWidth={2.4} />
                 <Text style={styles.primaryBtnText}>{t('workflowsPage.triggerNow')}</Text>
               </Button>
               <Tappable
@@ -337,7 +351,7 @@ export function WorkflowDetailScreen({
                   setActionErr(null)
                 }}
               >
-                <Trash2 size={18} color={tk.danger.deepText} strokeWidth={2} />
+                <Trash2 size={ICON_SIZES.lg} color={tk.danger.deepText} strokeWidth={2} />
               </Tappable>
             </View>
           )}
@@ -348,7 +362,8 @@ export function WorkflowDetailScreen({
                 {t('workflowsPage.deleteConfirmText', { name: wf.name })}
               </Text>
               <View style={styles.formActions}>
-                <Button variant="ghost"
+                <Button
+                  variant="ghost"
                   style={styles.secondaryBtn}
                   onPress={() => setDeleteConfirm(false)}
                 >
@@ -388,7 +403,8 @@ export function WorkflowDetailScreen({
         {tab === 'instances' ? (
           <View style={styles.card}>
             {instances.length === 0 ? (
-              <EmptyState colorScheme={colorScheme}
+              <EmptyState
+                colorScheme={colorScheme}
                 bare
                 title={t('workflowsPage.noInstances')}
                 bareSize="body"
@@ -431,7 +447,7 @@ export function WorkflowDetailScreen({
                         disabled={busy}
                         onPress={() => void runAction(() => onCancelInstance(i.id))}
                       >
-                        <Square size={12} color={tk.warning.amberText} strokeWidth={2} />
+                        <Square size={ICON_SIZES.xs} color={tk.warning.amberText} strokeWidth={2} />
                         <Text style={[styles.linkBtnText, { color: tk.warning.amberText }]}>
                           {t('workflowsPage.cancelAction')}
                         </Text>
@@ -460,7 +476,7 @@ export function WorkflowDetailScreen({
                   onPress={() => onPage(Math.max(1, instPage - 1))}
                 >
                   <ChevronLeft
-                    size={14}
+                    size={ICON_SIZES.sm}
                     color={instPage <= 1 ? tk.text.secondary : tk.text.medium}
                     strokeWidth={2.4}
                   />
@@ -481,7 +497,7 @@ export function WorkflowDetailScreen({
                     {t('workflowsPage.next')}
                   </Text>
                   <ChevronRight
-                    size={14}
+                    size={ICON_SIZES.sm}
                     color={instPage >= totalPages ? tk.text.secondary : tk.text.medium}
                     strokeWidth={2.4}
                   />
@@ -499,14 +515,16 @@ export function WorkflowDetailScreen({
               </Text>
               {editStepsMode ? (
                 <View style={styles.formActions}>
-                  <Button variant="ghost"
+                  <Button
+                    variant="ghost"
                     style={styles.secondaryBtn}
                     disabled={busy}
                     onPress={() => setEditStepsMode(false)}
                   >
                     <Text style={styles.secondaryBtnText}>{t('workflowsPage.cancelAction')}</Text>
                   </Button>
-                  <Button variant="default"
+                  <Button
+                    variant="default"
                     style={[styles.primaryBtn, busy && styles.btnDisabled]}
                     disabled={busy}
                     onPress={() => void handleSaveSteps()}
@@ -515,10 +533,7 @@ export function WorkflowDetailScreen({
                   </Button>
                 </View>
               ) : (
-                <Button variant="ghost"
-                  style={styles.outlineBtn}
-                  onPress={startEditSteps}
-                >
+                <Button variant="ghost" style={styles.outlineBtn} onPress={startEditSteps}>
                   <Text style={styles.outlineBtnText}>{t('workflowsPage.editSteps')}</Text>
                 </Button>
               )}
@@ -534,7 +549,8 @@ export function WorkflowDetailScreen({
                 placeholderTextColor={tk.text.secondary}
               />
             ) : steps.length === 0 ? (
-              <EmptyState colorScheme={colorScheme}
+              <EmptyState
+                colorScheme={colorScheme}
                 bare
                 title={t('workflowsPage.noSteps')}
                 bareSize="body"
@@ -588,7 +604,12 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.surface.muted,
     },
     headTexts: { flex: 1, gap: rnSpacing.xs },
-    wfTitle: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    wfTitle: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     wfDesc: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 16 },
     metaRow: {
       flexDirection: 'row',
@@ -597,9 +618,17 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing['sm-loose'],
     },
     metaItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    metaText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     badge: { paddingHorizontal: rnSpacing.sm, paddingVertical: 3, borderRadius: rnRadius.md },
-    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     badgeActive: { backgroundColor: tk.success.light },
     badgeTextActive: { color: tk.success.deepText },
     badgeInactive: { backgroundColor: tk.surface.muted },
@@ -631,7 +660,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.inputBg,
     },
-    outlineBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.medium },
+    outlineBtnText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.medium,
+    },
     dangerBtn: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -680,7 +713,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.inputBg,
     },
-    secondaryBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.medium },
+    secondaryBtnText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.medium,
+    },
     skeletonRow: { height: 44, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted },
     formBlock: { gap: rnSpacing['xs-loose'] },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
@@ -718,7 +755,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.surface.inputBg,
     },
     chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    chipText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     tabsSwitch: { marginBottom: rnSpacing['sm-loose'] },
     instRow: {
@@ -749,9 +790,17 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingTop: rnSpacing.sm,
     },
     pageBtn: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
-    pageBtnText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    pageBtnText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     pageBtnDisabled: { color: tk.text.medium },
-    pageInfo: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    pageInfo: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     sectionHead: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -771,7 +820,12 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: tk.stroke.default,
     },
-    stepIndex: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium, width: 26 },
+    stepIndex: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+      width: 26,
+    },
     stepBody: { flex: 1, gap: rnSpacing['2xs'] },
     stepName: {
       fontSize: rnType.bodySm.size,

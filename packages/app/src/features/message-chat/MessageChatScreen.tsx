@@ -10,12 +10,14 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnCssLight,
   rnSpacing,
   rnType,
-  rnControlHeight, rnRadiusFor
+  rnControlHeight,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -98,7 +100,7 @@ export function MessageChatScreen({
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
-          <ChevronLeft size={16} color={tk.brand.ctaForeground} />
+          <ChevronLeft size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
         </Tappable>
       </View>
     )
@@ -140,7 +142,8 @@ export function MessageChatScreen({
           placeholder={t('messageChat.placeholder')}
           placeholderTextColor={tk.text.secondary}
         />
-        <Button variant="default"
+        <Button
+          variant="default"
           style={[styles.sendBtn, (!input.trim() || sending) && styles.sendDisabled]}
           onPress={onSend}
           disabled={!input.trim() || sending}
@@ -187,8 +190,17 @@ function createStyles(tk: AppThemeTokens) {
     },
     msgMine: { alignSelf: 'flex-end', backgroundColor: tk.brand.cta },
     msgPeer: { alignSelf: 'flex-start', backgroundColor: tk.surface.card },
-    content: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.surface.light },
-    meta: { marginTop: rnSpacing.sm, fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: rnCssLight.white70 },
+    content: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.surface.light,
+    },
+    meta: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: rnCssLight.white70,
+    },
     inputRow: {
       flexDirection: 'row',
       alignItems: 'center',

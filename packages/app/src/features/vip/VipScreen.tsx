@@ -19,6 +19,7 @@ import type { AppIcon } from '@ihui/types'
 import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../types'
 
 import {
+  ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -39,7 +40,8 @@ import { ErrorToast } from '../../components/ErrorToast'
 import {
   cardSurface,
   DIALOG_HEIGHT_RATIOS,
-  Button, Tappable,
+  Button,
+  Tappable,
   Refreshable,
   useDialogMaxHeightStyle,
 } from '@ihui/ui-native'
@@ -180,7 +182,7 @@ export function VipScreen({
               return (
                 <View key={feature.id} style={styles.featureRow}>
                   <View style={styles.featureIconWrap}>
-                    <FeatureIcon size={18} color={tk.vip.goldText} />
+                    <FeatureIcon size={ICON_SIZES.lg} color={tk.vip.goldText} />
                   </View>
                   <View style={styles.featureTextWrap}>
                     <Text style={styles.featureTitle}>{feature.title}</Text>
@@ -248,7 +250,7 @@ export function VipScreen({
                   accessibilityLabel={t('common.close')}
                   onPress={overlay.onClose}
                 >
-                  <CloseIcon size={24} color={tk.text.secondary} />
+                  <CloseIcon size={ICON_SIZES['2xl']} color={tk.text.secondary} />
                 </Tappable>
               ) : null}
             </View>
@@ -281,7 +283,7 @@ export function VipScreen({
             ) : null}
             {overlay.benefits?.map((benefit) => (
               <View key={benefit.key} style={styles.overlayBenefitRow}>
-                <Check size={16} color={tk.success.deepText} />
+                <Check size={ICON_SIZES.md} color={tk.success.deepText} />
                 <View style={styles.overlayBenefitTextWrap}>
                   <Text style={styles.overlayBenefitTitle}>{benefit.title}</Text>
                   {benefit.desc ? (
@@ -297,7 +299,9 @@ export function VipScreen({
                 onPress={overlay.agree.onToggle}
               >
                 <View style={[styles.checkbox, overlay.agree.checked && styles.checkboxChecked]}>
-                  {overlay.agree.checked ? <Check size={12} color={tk.surface.light} /> : null}
+                  {overlay.agree.checked ? (
+                    <Check size={ICON_SIZES.xs} color={tk.surface.light} />
+                  ) : null}
                 </View>
                 <Text style={styles.agreeText}>{overlay.agree.label}</Text>
               </Tappable>
@@ -319,10 +323,7 @@ export function VipScreen({
                 ))}
               </View>
             ) : null}
-            <Button
-              style={styles.overlayPrimary}
-              onPress={overlay.onPrimary}
-            >
+            <Button style={styles.overlayPrimary} onPress={overlay.onPrimary}>
               <Text style={styles.overlayPrimaryText}>{overlay.primaryLabel}</Text>
             </Button>
           </View>
@@ -511,7 +512,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.vip.goldText,
     },
-    overlayPlanMeta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    overlayPlanMeta: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     overlayPlanStrike: {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
@@ -541,7 +546,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.md,
     },
-    agreeText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    agreeText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     methods: { gap: rnSpacing.sm, marginTop: rnSpacing.md },
     methodCard: {
       flexDirection: 'row',
@@ -568,7 +577,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     methodBadgeActive: { backgroundColor: baseTokens.vip.gold, color: tk.text.primary },
-    methodLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    methodLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     overlayPrimary: {
       marginTop: rnSpacing.md,
       height: 46,
@@ -590,11 +603,24 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    subtitle: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     errorBar: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.sm },
-    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     toastBar: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.sm },
-    toastText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.success.deepText },
+    toastText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.success.deepText,
+    },
     membershipCard: {
       marginTop: rnSpacing.lg,
       padding: rnSpacing['md-loose'],
@@ -602,7 +628,11 @@ function createStyles(tk: AppThemeTokens) {
       // 对齐 uniapp vip/index.vue .vip-page 深色渐变(#0F1623→#1F2937),用纯色 #1F2937 近似
       backgroundColor: VIP_GOLD_TEXT,
     },
-    membershipLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: rnCssLight.white80 },
+    membershipLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: rnCssLight.white80,
+    },
     membershipLevel: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.heading.size,
@@ -614,7 +644,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginTop: rnSpacing.sm,
     },
-    membershipMetaText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: rnCssLight.white70 },
+    membershipMetaText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: rnCssLight.white70,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

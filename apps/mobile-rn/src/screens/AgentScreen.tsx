@@ -79,6 +79,7 @@ import {
 } from 'lucide-react-native'
 
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
   rnCssLight,
@@ -697,7 +698,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
                 {t('nav.masterHint')}
               </Text>
             </View>
-            <ChevronRight size={20} color={tokens.text.medium} />
+            <ChevronRight size={ICON_SIZES.xl} color={tokens.text.medium} />
           </Tappable>
           {banners.length > 0 ? (
             <View style={styles.carouselWrap}>

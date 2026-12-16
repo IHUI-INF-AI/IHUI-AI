@@ -1,12 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-import {
-  rnType,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, rnType, FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { rpx } from '../utils/rpx'
 
@@ -227,7 +222,7 @@ export default function AiModelCard({
                 accessibilityLabel={t(action.label)}
               >
                 <action.glyph
-                  size={16}
+                  size={ICON_SIZES.md}
                   color={
                     action.key === 'favorite' && favorited
                       ? tokens.brand.DEFAULT
@@ -249,13 +244,13 @@ export default function AiModelCard({
                 <Text style={styles.payDetailText}>{tStatic('uiText.purchaseDetails')}</Text>
                 {details ? (
                   <ChevronUp
-                    size={12}
+                    size={ICON_SIZES.xs}
                     color={tokens.brand.DEFAULT}
                     style={{ marginLeft: rnSpacing['2xs'] }}
                   />
                 ) : (
                   <ChevronDown
-                    size={12}
+                    size={ICON_SIZES.xs}
                     color={tokens.brand.DEFAULT}
                     style={{ marginLeft: rnSpacing['2xs'] }}
                   />

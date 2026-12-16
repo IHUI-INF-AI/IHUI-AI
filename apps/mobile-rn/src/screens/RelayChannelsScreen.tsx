@@ -11,7 +11,14 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Loading } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -130,10 +137,9 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
         </PageShell.Header>
       }
     >
-
       {loading ? (
         <View style={styles.center}>
-          <Loading size={20} color={tk.text.primary} />
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载…</Text>
         </View>
       ) : error ? (
@@ -144,22 +150,38 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
             ? available.map((row) => (
                 <View
                   key={row.providerCode}
-                  style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+                  style={[
+                    styles.card,
+                    {
+                      borderWidth: 1,
+                      backgroundColor: tk.surface.card,
+                      borderColor: tk.stroke.subtle,
+                    },
+                  ]}
                 >
                   <Text style={[styles.name, { color: tk.text.primary }]}>{row.channelName}</Text>
                   <Text style={[styles.line, { color: tk.text.secondary }]}>
-                    {row.modelCount} 个模型{row.models?.length ? `：${row.models.slice(0, 4).join('、')}` : ''}
+                    {row.modelCount} 个模型
+                    {row.models?.length ? `：${row.models.slice(0, 4).join('、')}` : ''}
                   </Text>
                   <Text style={[styles.line, { color: tk.text.primary }]}>
                     输入 {money(row.minInputPricePer1k)} ~ {money(row.maxInputPricePer1k)}
-                    {'  '}倍率 ×{row.minMultiplier?.toFixed?.(2) ?? '-'} ~ ×{row.maxMultiplier?.toFixed?.(2) ?? '-'}
+                    {'  '}倍率 ×{row.minMultiplier?.toFixed?.(2) ?? '-'} ~ ×
+                    {row.maxMultiplier?.toFixed?.(2) ?? '-'}
                   </Text>
                 </View>
               ))
             : status.map((row) => (
                 <View
                   key={row.providerCode}
-                  style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+                  style={[
+                    styles.card,
+                    {
+                      borderWidth: 1,
+                      backgroundColor: tk.surface.card,
+                      borderColor: tk.stroke.subtle,
+                    },
+                  ]}
                 >
                   <View style={styles.rowHead}>
                     <Text style={[styles.name, { color: tk.text.primary }]}>{row.displayName}</Text>
@@ -185,13 +207,35 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
-  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   subtitle: { fontSize: rnType.bodySm.size },
   list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
-  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
-  rowHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rnSpacing.sm },
-  name: { fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
-  badge: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  card: {
+    borderRadius: rnRadiusFor.card,
+    padding: rnSpacing['md-loose'],
+    gap: rnSpacing['xs-loose'],
+  },
+  rowHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: rnSpacing.sm,
+  },
+  name: {
+    fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    flex: 1,
+  },
+  badge: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   line: { fontSize: rnType.bodySm.size, lineHeight: 18 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
   hint: { fontSize: rnType.body.size },

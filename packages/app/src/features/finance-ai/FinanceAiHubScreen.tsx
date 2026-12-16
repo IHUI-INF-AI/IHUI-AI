@@ -22,6 +22,7 @@ import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 
 import { Button, Tappable } from '@ihui/ui-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 /**
  * 财务部板块共享屏(RP-46 miniapp-taro/RN 镜像,2026-11-12 立)。
  *
@@ -140,7 +141,7 @@ export function FinanceAiHubScreen({
   }
 
   const cardIcon = (Icon: typeof Wallet) => (
-    <Icon size={18} color={tk.brandAccent.deep} strokeWidth={2} />
+    <Icon size={ICON_SIZES.lg} color={tk.brandAccent.deep} strokeWidth={2} />
   )
 
   return (
@@ -193,7 +194,7 @@ export function FinanceAiHubScreen({
             disabled={busy !== null}
             onPress={onBookkeepingLaunch}
           >
-            <MessageSquare size={16} color={tk.brand.ctaForeground} strokeWidth={2} />
+            <MessageSquare size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
             <Text style={styles.ctaText}>{ctaLabel('bookkeeping', t(k('bookkeepingCta')))}</Text>
           </Button>
           <Text style={styles.note}>{t(k('pluginHint'))}</Text>
@@ -234,7 +235,11 @@ export function FinanceAiHubScreen({
                   onPress={() => onTaxChange({ general: opt.general })}
                 >
                   {active ? (
-                    <Check size={14} color={FINANCE_AI_PALETTE.emerald.fg} strokeWidth={2.5} />
+                    <Check
+                      size={ICON_SIZES.sm}
+                      color={FINANCE_AI_PALETTE.emerald.fg}
+                      strokeWidth={2.5}
+                    />
                   ) : null}
                   <Text
                     style={[styles.targetChipText, active ? styles.targetChipTextActive : null]}
@@ -307,7 +312,7 @@ export function FinanceAiHubScreen({
             disabled={busy !== null}
             onPress={onTaxLaunch}
           >
-            <MessageSquare size={16} color={tk.brand.ctaForeground} strokeWidth={2} />
+            <MessageSquare size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
             <Text style={styles.ctaText}>{ctaLabel('taxFiling', t(k('taxCta')))}</Text>
           </Button>
           <Text style={styles.note}>{t(k('draftNote'))}</Text>
@@ -332,7 +337,11 @@ export function FinanceAiHubScreen({
                   onPress={() => toggleTarget(id)}
                 >
                   {active ? (
-                    <Check size={14} color={FINANCE_AI_PALETTE.emerald.fg} strokeWidth={2.5} />
+                    <Check
+                      size={ICON_SIZES.sm}
+                      color={FINANCE_AI_PALETTE.emerald.fg}
+                      strokeWidth={2.5}
+                    />
                   ) : null}
                   <Text
                     style={[styles.targetChipText, active ? styles.targetChipTextActive : null]}
@@ -359,7 +368,11 @@ export function FinanceAiHubScreen({
                   onPress={() => onAutomationChange({ submitMode: opt.mode })}
                 >
                   {active ? (
-                    <Check size={14} color={FINANCE_AI_PALETTE.emerald.fg} strokeWidth={2.5} />
+                    <Check
+                      size={ICON_SIZES.sm}
+                      color={FINANCE_AI_PALETTE.emerald.fg}
+                      strokeWidth={2.5}
+                    />
                   ) : null}
                   <Text
                     style={[styles.targetChipText, active ? styles.targetChipTextActive : null]}
@@ -402,7 +415,7 @@ export function FinanceAiHubScreen({
             disabled={busy !== null || automation.selected.length === 0}
             onPress={onAutomationLaunch}
           >
-            <MessageSquare size={16} color={tk.brand.ctaForeground} strokeWidth={2} />
+            <MessageSquare size={ICON_SIZES.md} color={tk.brand.ctaForeground} strokeWidth={2} />
             <Text style={styles.ctaText}>{ctaLabel('automation', t(k('automationCta')))}</Text>
           </Button>
           <Text style={styles.note}>{t(k('browserPrereq'))}</Text>
