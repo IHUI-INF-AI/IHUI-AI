@@ -13610,6 +13610,11 @@
         "label": "예약 작업",
         "description": "마스터의 예약 알림과 자동 파견을 확인하고 관리",
         "keywords": ["예약", "알림", "스케줄", "자동 파견", "master"]
+      },
+      "masterLedger": {
+        "label": "경영 장부",
+        "description": "최근 7일의 산출과 비용을 확인: 실행 횟수, 성공률, 소모된 포인트와 토큰, 어떤 직원이 성과를 내는지",
+        "keywords": ["장부", "비용", "포인트", "산출", "지출", "ledger", "token", "master"]
       }
     },
     "keyboardHint": "↑↓ 선택 · Enter 실행",

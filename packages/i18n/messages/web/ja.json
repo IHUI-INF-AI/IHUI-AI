@@ -13610,6 +13610,11 @@
         "label": "定期タスク",
         "description": "マスターの定期リマインダーと自動派遣を確認・管理",
         "keywords": ["定期", "リマインダー", "スケジュール", "自動派遣", "master"]
+      },
+      "masterLedger": {
+        "label": "経営台帳",
+        "description": "直近7日間の成果とコストを確認：実行回数、成功率、消費ポイントとToken、どのエージェントが成果を出しているか",
+        "keywords": ["台帳", "コスト", "ポイント", "成果", "支出", "ledger", "token", "master"]
       }
     },
     "keyboardHint": "↑↓ 選択 · Enter 実行",

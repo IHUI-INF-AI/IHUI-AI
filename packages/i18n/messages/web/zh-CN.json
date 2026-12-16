@@ -13590,6 +13590,11 @@
         "label": "定时任务",
         "description": "查看与管理总管的定时提醒和自动派活：到点提醒你，或按时让智能体干活",
         "keywords": ["定时", "提醒", "计划", "自动派活", "schedule", "master"]
+      },
+      "masterLedger": {
+        "label": "经营账本",
+        "description": "看近 7 天的产出与成本：派了多少活、成功率、消耗的积分与 Token、每个员工谁在产出",
+        "keywords": ["账本", "成本", "积分", "产出", "花费", "ledger", "token", "master"]
       }
     },
     "keyboardHint": "↑↓ 选择 · Enter 执行",

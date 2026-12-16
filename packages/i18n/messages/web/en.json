@@ -13590,6 +13590,11 @@
         "label": "Scheduled tasks",
         "description": "View and manage the master's scheduled reminders and auto-dispatches",
         "keywords": ["schedule", "reminder", "cron", "dispatch", "master"]
+      },
+      "masterLedger": {
+        "label": "Business ledger",
+        "description": "See output and cost over the last 7 days: runs, success rate, points and tokens spent, and which agent delivers",
+        "keywords": ["ledger", "cost", "points", "output", "spend", "token", "master"]
       }
     },
     "keyboardHint": "↑↓ Navigate · Enter Execute",

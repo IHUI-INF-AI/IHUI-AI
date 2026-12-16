@@ -24,6 +24,7 @@ import { X } from 'lucide-react'
 
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterHealthBoard } from './MasterHealthBoard'
+import { MasterLedgerBoard } from './MasterLedgerBoard'
 import { MasterPulseRail } from './MasterPulseRail'
 import { MasterScheduleDialog } from './MasterScheduleDialog'
 import type { MasterTaskStatusGroup } from '@ihui/rn-app'
@@ -51,8 +52,10 @@ const COCKPIT_WIDE_MIN_WIDTH = 1536
  * `ConsoleView` 是注册台那几个视图；`health` 是全员体检——它只读账本、
  * 不需要注册台的侧栏与定义抽屉，所以单独一档，不塞进 ConsoleView。
  * `schedule`（2026-12-17）是定时任务深链：不占抽屉，直接弹「待办」弹层。
+ * `ledger`（2026-12-17）是经营账本：只读一屏（总账 + 按活种 + 员工产出与成本），
+ * 与体检同档、同样不进注册台。
  */
-type CockpitOverlay = ConsoleView | 'health' | 'schedule'
+type CockpitOverlay = ConsoleView | 'health' | 'schedule' | 'ledger'
 
 /** 工作区抽屉在浮层层栈里的身份（Esc 互斥用）。 */
 const OPS_OVERLAY_ID = 'master-cockpit-ops'
@@ -232,6 +235,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
               setOpsView(view)
             }}
             onOpenHealth={() => setOpsView('health')}
+            onOpenLedger={() => setOpsView('ledger')}
           />
         </aside>
       </div>
@@ -246,11 +250,15 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
           />
           {/* 宽度从 760 提到 960：任务表、审批历史、协作团队都要放表格，
               760 下多一列就横向挤压；960 在 1280 屏上仍留出左侧驾驶舱的轮廓。 */}
-          {/* 体检不需要注册台那套侧栏与定义抽屉，所以不进 ConsoleView：偶发只读，
-                独立一层，窄一点（720）刚好放下四档数字 + 一行一agent。 */}
-          {opsView === 'health' ? (
+          {/* 体检与经营账本都不需要注册台那套侧栏与定义抽屉，所以不进 ConsoleView：偶发只读，
+                独立一层，窄一点（720）刚好放下四档数字 + 一行一员工。 */}
+          {opsView === 'health' || opsView === 'ledger' ? (
             <div className="flex h-full w-[min(720px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
-              <MasterHealthBoard onClose={closeOps} />
+              {opsView === 'ledger' ? (
+                <MasterLedgerBoard onClose={closeOps} />
+              ) : (
+                <MasterHealthBoard onClose={closeOps} />
+              )}
             </div>
           ) : (
             <div className="flex h-full w-[min(960px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
