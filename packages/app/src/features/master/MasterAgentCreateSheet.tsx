@@ -17,7 +17,7 @@
  * 机器名（name）由 @ihui/shared 的 masterAgentSlug 生成，组件与端内都不自算。
  */
 
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Text, View } from 'react-native'
 import { X } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
@@ -66,6 +66,7 @@ export function MasterAgentCreateSheet({
     localError,
     oneLiner,
     patch,
+    reset,
     setFocusedField,
     setOneLiner,
     submit,
@@ -73,6 +74,10 @@ export function MasterAgentCreateSheet({
     busy,
     onSubmit,
   })
+
+  useEffect(() => {
+    if (!visible) reset()
+  }, [visible, reset])
 
   if (!visible) return null
   return (

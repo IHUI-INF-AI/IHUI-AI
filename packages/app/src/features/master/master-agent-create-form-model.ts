@@ -7,7 +7,7 @@
  *
  * 字段形状、空表单、逗号/顿号拆词与提交校验从抽屉原样搬出。
  */
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { AgentDraftSeed } from '@ihui/shared'
 import type { MasterAgentCreateInput } from './use-master-agents'
 
@@ -56,6 +56,15 @@ export function useMasterAgentCreateForm({
   const patch = <K extends keyof CreateForm>(key: K, value: CreateForm[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }))
 
+  /** 抽屉关闭后复位：新建成功或取消再打开时不能把上一只智能体的内容带进来。 */
+  const reset = useCallback(() => {
+    setForm(EMPTY_FORM)
+    setLocalError('')
+    setOneLiner('')
+    setDraftNote('')
+    setFocusedField(null)
+  }, [])
+
   /** 把「一句话起草」结果落到表单：不碰用户已填的工具/模型，描述与技能跟随草案。 */
   const applySeed = (seed: AgentDraftSeed) => {
     setForm((prev) => ({
@@ -97,6 +106,7 @@ export function useMasterAgentCreateForm({
     setOneLiner,
     draftNote,
     patch,
+    reset,
     setFocusedField,
     submit,
   }

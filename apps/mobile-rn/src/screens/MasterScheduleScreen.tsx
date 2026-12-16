@@ -77,8 +77,30 @@ export function MasterScheduleScreen() {
   const navigation = useNavigation()
   const { resolvedTheme } = useTheme()
   const [items, setItems] = useState<MasterScheduleItem[]>([])
+  const [agentNames, setAgentNames] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  // 指派建议（2026-12-17）：与 Web 的 MasterScheduleComposer 同一个
+  // `/api/agent-registry/definitions?mine=1&limit=100` 来源；拉不到就退化成自由输入，不挡建任务。
+  const loadAgentNames = useCallback(async () => {
+    try {
+      const res = await fetchApi<{ items?: Array<{ name?: string; displayName?: string }> }>(
+        `${WEB_BASE_URL}/api/agent-registry/definitions`,
+        { params: { mine: 1, limit: 100 } },
+      )
+      if (!res.success || !Array.isArray(res.data?.items)) {
+        setAgentNames([])
+        return
+      }
+      const names = res.data.items
+        .map((item) => (item.displayName || item.name || '').trim())
+        .filter(Boolean)
+      setAgentNames(Array.from(new Set(names)))
+    } catch {
+      setAgentNames([])
+    }
+  }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -100,7 +122,8 @@ export function MasterScheduleScreen() {
   useFocusEffect(
     useCallback(() => {
       void load()
-    }, [load]),
+      void loadAgentNames()
+    }, [load, loadAgentNames]),
   )
 
   const mutate = useCallback(
@@ -130,6 +153,7 @@ export function MasterScheduleScreen() {
     <SharedMasterScheduleScreen
       colorScheme={resolvedTheme}
       items={items}
+      agentNames={agentNames}
       loading={loading}
       error={error}
       onBack={() => navigation.goBack()}

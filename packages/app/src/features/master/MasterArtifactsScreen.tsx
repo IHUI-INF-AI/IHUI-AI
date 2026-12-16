@@ -13,6 +13,7 @@ import { MasterArtifactCard } from './master-artifacts-card'
 import type { MasterArtifactView } from './use-master-artifacts'
 import { createArtifactStyles } from './master-artifacts-styles'
 import { ICON_SIZES } from '@ihui/design-tokens'
+import { Refreshable } from '@ihui/ui-native'
 
 /**
  * AI 总管 ·「这次对话的产物」共享屏（2026-12-09 立）。
@@ -131,7 +132,15 @@ export function MasterArtifactsScreen({
         ) : null}
 
         {items.length > 0 ? (
-          <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
+          <ScrollView
+            style={styles.list}
+            contentContainerStyle={styles.listContent}
+            refreshControl={
+              onRefresh ? (
+                <Refreshable refreshing={loading} onRefresh={() => void onRefresh()} />
+              ) : undefined
+            }
+          >
             {summary ? <Text style={styles.summary}>{summary}</Text> : null}
             {openError ? <Text style={styles.openError}>{openError}</Text> : null}
             {items.map((item) => (
