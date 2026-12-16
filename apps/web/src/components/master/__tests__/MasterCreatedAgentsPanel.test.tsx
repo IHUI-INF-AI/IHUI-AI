@@ -444,6 +444,20 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.getByText('审稿人')).toBeTruthy()
   })
 
+  it('搜索词跨页签保留：在「在用的」搜过的词，切到「全部（三套）」仍然生效', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.change(screen.getByLabelText('搜索智能体'), { target: { value: '拆选题' } })
+    await waitFor(() => expect(screen.queryByText('数据复盘助手')).toBeNull())
+
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    const search = (await screen.findByLabelText('搜索全部智能体')) as HTMLInputElement
+    expect(search.value).toBe('拆选题')
+    expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0)
+    expect(screen.queryByText('审稿人')).toBeNull()
+    expect(screen.getByText('筛出 1/3 个')).toBeTruthy()
+  })
+
   it('工作台条目先显示 24 条，点「再显示」继续展开', async () => {
     const base = baseUnifiedItems[1]!
     unifiedPayload = {
@@ -1020,6 +1034,13 @@ describe('MasterCreatedAgentsPanel', () => {
     // 清空恢复全量。
     fireEvent.change(input, { target: { value: '' } })
     await waitFor(() => expect(screen.getByText('内容策划助手')).toBeTruthy())
+
+    // Escape 一键清空（与「全部（三套）」的搜索框同一手感）。
+    fireEvent.change(input, { target: { value: '复盘' } })
+    await waitFor(() => expect(screen.queryByText('内容策划助手')).toBeNull())
+    fireEvent.keyDown(input, { key: 'Escape' })
+    await waitFor(() => expect((input as HTMLInputElement).value).toBe(''))
+    expect(screen.getByText('内容策划助手')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -111,6 +111,9 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                     type="search"
                     value={keyword}
                     onChange={(event) => setKeyword(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') setKeyword('')
+                    }}
                     placeholder="搜名字、描述或能力"
                     aria-label="搜索智能体"
                     className="ml-auto h-8 w-full max-w-[220px] rounded-md border border-master-line bg-master-surface px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint focus:border-master-line-2 focus:outline-none"

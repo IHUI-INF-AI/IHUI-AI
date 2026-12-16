@@ -30,8 +30,10 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   const unified = ctx.unified
   const unifiedLoading = ctx.unifiedLoading
   const unifiedError = ctx.unifiedError
-  // 全部清单跨三套来源，条目会越攒越多；本地搜索只筛当前清单，不改任何接口口径。
-  const [keyword, setKeyword] = useState('')
+  // 搜索词与「在用的 / 回收站」共用 ctx.keyword（2026-12-16）：在另一个页签打好的词，
+  // 切过来不该丢失；它只筛当前清单，不改任何接口口径。
+  const keyword = ctx.keyword
+  const setKeyword = ctx.setKeyword
   // 工作台动辄上百条，一次全量铺开会把页面拉到两万像素；每组先给 24 条，按需再加。
   const [extraPages, setExtraPages] = useState<Record<string, number>>({})
   /**
@@ -63,7 +65,13 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   )
   const shownItems = keywordLc
     ? matchedByStatus.filter((item) =>
-        [item.displayName, item.name, item.description, item.sourceLabel]
+        [
+          item.displayName,
+          item.name,
+          item.description,
+          item.sourceLabel,
+          (item.tools ?? []).join(' '),
+        ]
           .filter(Boolean)
           .join(' ')
           .toLowerCase()
