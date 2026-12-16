@@ -23,6 +23,17 @@ import { cardSurface } from '@ihui/ui-native'
  *
  * 平台特定(导航 / API 调用)由 wrapper 通过 props 注入。
  */
+/**
+ * 订单状态枚举 → 中文字样。唯一真源是 `order.status.<枚举>` 词条(订单列表同一套),
+ * 认不出的枚举回退原始值而不是硬编码一份映射表 —— 2026-12-16 真机实测详情页曾裸显
+ * `cancelled`(列表却是「已取消」),同一份数据两处不一致。
+ */
+function resolveStatusLabel(t: (key: string) => string, status: string): string {
+  const key = `order.status.${status}`
+  const label = t(key)
+  return label && label !== key ? label : status
+}
+
 export function OrderDetailScreen({
   t,
   item,
@@ -67,7 +78,7 @@ export function OrderDetailScreen({
             <Text style={styles.label}>{t('orderDetail.amount')}</Text>
             <Text style={styles.price}>¥{item.amount.toFixed(2)}</Text>
             <Text style={styles.label}>{t('orderDetail.status')}</Text>
-            <Text style={styles.value}>{item.status}</Text>
+            <Text style={styles.value}>{resolveStatusLabel(t, item.status)}</Text>
             <Text style={styles.label}>{t('orderDetail.createdAt')}</Text>
             <Text style={styles.value}>{item.createdAt}</Text>
             {item.paidAt ? (
