@@ -17,7 +17,7 @@ import {
 import { useI18n } from '../i18n'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { useTheme } from '../context/ThemeContext'
-import { formatDateByTemplate } from '../utils/date-utils'
+import { formatOrderTime } from '../utils/order-time'
 import { useWechatPayment } from '../hooks/useWechatPayment'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { resolveOrderTitle } from '../utils/order-title'
@@ -62,11 +62,6 @@ function tabToStatus(tab: OrderTab): OrderStatus | undefined {
   if (tab === 'all') return undefined
   if (tab === 'shipped') return 'paid'
   return tab as OrderStatus
-}
-
-/** 对齐 Uniapp formatTimestamp:`YYYY-MM-DD HH:mm` */
-function formatOrderTime(input: string | null | undefined): string {
-  return formatDateByTemplate(input, 'YYYY-MM-DD HH:mm')
 }
 
 export function OrderScreen() {

@@ -22,7 +22,6 @@ import {
   type RouteProp,
 } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import AsyncStorage from '@react-native-async-storage/async-storage'
 
 import { fetchApi } from '@ihui/api-client'
 import { countTodaySchedules, MASTER_STARTER_PROMPTS, type TodayScheduleLite } from '@ihui/shared'
@@ -33,8 +32,6 @@ import {
   useMasterArtifacts,
   useMasterChat,
   type MasterArtifactApiPayload,
-  type MasterChatStorage,
-  type MasterRequest,
 } from '@ihui/rn-app'
 import { RN_ORIGIN_ROUTES, originFromRoute } from '@ihui/rn-app/features/master/master-origin'
 import { useMasterPulse } from '@ihui/rn-app/features/master/use-master-pulse'
@@ -48,22 +45,16 @@ import { useMasterNudge } from '@ihui/rn-app/features/master/use-master-nudge'
 
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
+import {
+  masterChatStorage as storage,
+  masterChatRequest as request,
+} from '../utils/master-chat-bridge'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { masterStream } from '../api/master-stream'
 import { useMasterVoiceLoop } from '../hooks/use-master-voice-loop'
 import { WEB_BASE_URL } from '../lib/config'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Master'>
-
-/** AsyncStorage 本身就是 Promise 口径,这里只做形状对齐,不加一层无意义的包装逻辑。 */
-const storage: MasterChatStorage = {
-  getItem: (key) => AsyncStorage.getItem(key),
-  setItem: (key, value) => AsyncStorage.setItem(key, value),
-  removeItem: (key) => AsyncStorage.removeItem(key),
-}
-
-/** 两端共用同一个请求实现(@ihui/api-client),所以这里没有平台分支。 */
-const request: MasterRequest = (url, init) => fetchApi(url, init)
 
 export function MasterScreen() {
   const navigation = useNavigation<Nav>()

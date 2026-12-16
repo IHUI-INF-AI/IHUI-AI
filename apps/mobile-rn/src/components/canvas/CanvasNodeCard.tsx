@@ -16,6 +16,7 @@ import type { CanvasStore } from '@ihui/shared/canvas'
 import { getCanvasNodeSpec, isAiPanelNodeType, worldToScreen } from '@ihui/shared/canvas'
 import type { CanvasNode, CanvasViewport } from '@ihui/shared/canvas'
 import { useTheme } from '../../context/ThemeContext'
+import { textOf } from '../../utils/text-of'
 
 type AppTokens = ReturnType<typeof getTokens>
 
@@ -25,10 +26,6 @@ export interface CanvasNodeCardProps {
   selected: boolean
   store: CanvasStore
   onTap: (nodeId: string) => void
-}
-
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value : ''
 }
 
 function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasNodeCardProps) {

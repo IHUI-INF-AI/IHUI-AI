@@ -26,19 +26,15 @@ import {
 
 import { useTheme } from '../context/ThemeContext'
 import { masterStream } from '../api/master-stream'
+import {
+  masterChatStorage as storage,
+  masterChatRequest as request,
+} from '../utils/master-chat-bridge'
 import { WEB_BASE_URL } from '../lib/config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'MasterAgentChat'>
 type ChatRoute = RouteProp<RootStackParamList, 'MasterAgentChat'>
-
-const storage: MasterChatStorage = {
-  getItem: (key) => AsyncStorage.getItem(key),
-  setItem: (key, value) => AsyncStorage.setItem(key, value),
-  removeItem: (key) => AsyncStorage.removeItem(key),
-}
-
-const request: MasterRequest = (url, init) => fetchApi(url, init)
 
 export function MasterAgentChatScreen() {
   const navigation = useNavigation<Nav>()

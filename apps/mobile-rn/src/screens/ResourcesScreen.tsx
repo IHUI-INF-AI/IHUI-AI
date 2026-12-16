@@ -26,6 +26,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Button, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
 import { CategoryMenu, SearchInput } from '@ihui/rn-app'
 import Loading from '../components/common/Loading'
+import { textOf } from '../utils/text-of'
 import { appAlert } from '../components/BottomPops'
 import {
   downloadResource,
@@ -59,11 +60,6 @@ function formatFileSize(bytes?: number | null): string {
 /** 日期只取到日,时区差异不在本屏处理 */
 function formatDay(value?: string | null): string {
   return value ? String(value).slice(0, 10) : '-'
-}
-
-/** Resource 类型带索引签名,未声明字段取出来是 unknown,渲染前必须收窄 */
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value : ''
 }
 
 export function ResourcesScreen() {
@@ -228,14 +224,9 @@ export function ResourcesScreen() {
         {list.items.map((item) => (
           <Tappable key={item.id} onPress={() => void openDetail(item)}>
             <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
-              <Text className="text-sm font-semibold text-foreground">
-                {item.title}
-              </Text>
+              <Text className="text-sm font-semibold text-foreground">{item.title}</Text>
               {item.intro ? (
-                <Text
-                  className="mt-1 text-xs text-muted-foreground"
-                  numberOfLines={2}
-                >
+                <Text className="mt-1 text-xs text-muted-foreground" numberOfLines={2}>
                   {item.intro}
                 </Text>
               ) : null}
@@ -286,13 +277,9 @@ export function ResourcesScreen() {
         }
       >
         <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
-          <Text className="text-base font-semibold text-foreground">
-            {resource.title}
-          </Text>
+          <Text className="text-base font-semibold text-foreground">{resource.title}</Text>
           {resource.intro ? (
-            <Text className="mt-1 text-xs text-muted-foreground">
-              {resource.intro}
-            </Text>
+            <Text className="mt-1 text-xs text-muted-foreground">{resource.intro}</Text>
           ) : null}
 
           <View className="mt-3 flex-row flex- items-center">
@@ -334,9 +321,7 @@ export function ResourcesScreen() {
         </View>
 
         <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
-          <Text className="text-sm font-semibold text-foreground">
-            {t('resources.introTitle')}
-          </Text>
+          <Text className="text-sm font-semibold text-foreground">{t('resources.introTitle')}</Text>
           <Text className="mt-2 text-sm text-foreground">
             {introduction ? introduction : t('resources.noIntro')}
           </Text>
@@ -353,10 +338,7 @@ export function ResourcesScreen() {
                 onPress={() => void openDetail(related)}
                 className="mt-2 flex-row items-center justify-between rounded-md bg-muted px-3 py-2"
               >
-                <Text
-                  className="mr-3 flex-1 text-xs text-foreground"
-                  numberOfLines={1}
-                >
+                <Text className="mr-3 flex-1 text-xs text-foreground" numberOfLines={1}>
                   {related.title}
                 </Text>
                 <Text className="text-xs text-muted-foreground">
@@ -368,11 +350,7 @@ export function ResourcesScreen() {
         ) : null}
 
         {canDownload ? (
-          <Button
-            disabled={downloading}
-            onPress={() => onDownload(resource)}
-            className="mx-4 mb-6"
-          >
+          <Button disabled={downloading} onPress={() => onDownload(resource)} className="mx-4 mb-6">
             {t('resources.download')}
           </Button>
         ) : (
