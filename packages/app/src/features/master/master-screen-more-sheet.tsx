@@ -10,7 +10,7 @@
  * 待确认、体检红灯、今日定时只显示真实读数，0 或读不到不画数字。
  */
 import type { ReactNode } from 'react'
-import { Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import {
   Brain,
   ChevronRight,
@@ -228,25 +228,30 @@ export function MasterMoreSheet({
         accessibilityLabel="关闭更多菜单"
       />
       <View style={styles.moreSheet}>
-        <Text style={styles.moreSheetTitle}>更多</Text>
-        {sections.map((section) => (
-          <View key={section.key}>
-            <Text style={styles.moreSectionTitle}>{section.title}</Text>
-            {section.rows.map((item) => (
-              <Tappable
-                key={item.key}
-                style={styles.moreRow}
-                onPress={item.onPress}
-                accessibilityRole="button"
-                accessibilityLabel={item.label}
-              >
-                {item.icon}
-                <Text style={styles.moreRowText}>{item.label}</Text>
-                <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
-              </Tappable>
-            ))}
-          </View>
-        ))}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.moreSheetScrollContent}
+        >
+          <Text style={styles.moreSheetTitle}>更多</Text>
+          {sections.map((section) => (
+            <View key={section.key}>
+              <Text style={styles.moreSectionTitle}>{section.title}</Text>
+              {section.rows.map((item) => (
+                <Tappable
+                  key={item.key}
+                  style={styles.moreRow}
+                  onPress={item.onPress}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.label}
+                >
+                  {item.icon}
+                  <Text style={styles.moreRowText}>{item.label}</Text>
+                  <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
+                </Tappable>
+              ))}
+            </View>
+          ))}
+        </ScrollView>
       </View>
     </>
   )

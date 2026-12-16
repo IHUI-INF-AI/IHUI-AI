@@ -26,8 +26,10 @@ export function createMasterMenuStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing['3xl'],
-      gap: rnSpacing.xs,
+      // 入口分组后行数变多：极小屏/横屏最多占 88% 高度，内容在抽屉内滚动，不顶出屏幕。
+      maxHeight: '88%',
     },
+    moreSheetScrollContent: { gap: rnSpacing.xs },
     moreSheetTitle: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

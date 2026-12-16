@@ -18,7 +18,7 @@
  */
 
 import { useMemo } from 'react'
-import { FlatList, Text, View } from 'react-native'
+import { FlatList, ScrollView, Text, View } from 'react-native'
 import { MoreHorizontal, Plus } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
@@ -127,7 +127,12 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     >
       <KeyboardAware style={styles.container}>
         {messages.length === 0 ? (
-          <View style={styles.emptyHost}>
+          <ScrollView
+            style={styles.emptyHost}
+            contentContainerStyle={styles.emptyScrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
             <MasterEmptyState
               styles={styles}
               restoring={restoring}
@@ -142,7 +147,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
               onRefreshTodayBoard={onRefreshTodayBoard}
               todayBoardRefreshing={todayBoardRefreshing}
             />
-          </View>
+          </ScrollView>
         ) : (
           <FlatList
             style={styles.list}
