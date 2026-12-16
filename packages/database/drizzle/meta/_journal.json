@@ -3707,6 +3707,13 @@
       "when": 1797300000000,
       "tag": "20261215100000_tax_session_vault",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 532,
+      "when": 1797405600000,
+      "tag": "20261216142000_system_admin_2fa_rotation",
+      "breakpoints": true
     }
   ]
 }
