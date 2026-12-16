@@ -58,11 +58,21 @@ export function MasterAgentCreateSheet({
   const styles = useMemo(() => createMasterStyles(tk), [tk])
   // 编辑器限高走统一比例档,不在样式表里写裸百分比
   const cardMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
-  const { focusedField, form, localError, patch, setFocusedField, submit } =
-    useMasterAgentCreateForm({
-      busy,
-      onSubmit,
-    })
+  const {
+    applySeed,
+    draftNote,
+    focusedField,
+    form,
+    localError,
+    oneLiner,
+    patch,
+    setFocusedField,
+    setOneLiner,
+    submit,
+  } = useMasterAgentCreateForm({
+    busy,
+    onSubmit,
+  })
 
   if (!visible) return null
   return (
@@ -85,6 +95,10 @@ export function MasterAgentCreateSheet({
           patch={patch}
           focusedField={focusedField}
           setFocusedField={setFocusedField}
+          oneLiner={oneLiner}
+          setOneLiner={setOneLiner}
+          applySeed={applySeed}
+          draftNote={draftNote}
           styles={styles}
           tk={tk}
           error={localError || error}

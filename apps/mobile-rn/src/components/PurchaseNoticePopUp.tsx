@@ -6,8 +6,8 @@ import { rnType, FONT_WEIGHTS, rnSpacing } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useI18n } from '../i18n'
-import { Tappable } from '@ihui/ui-native'
-import BottomPops, { sheetButton } from './BottomPops'
+import { Button } from '@ihui/ui-native'
+import BottomPops from './BottomPops'
 
 /**
  * PurchaseNoticePopUp 购买通知 / 赚取佣金弹窗 (mobile-rn 端)
@@ -18,7 +18,7 @@ import BottomPops, { sheetButton } from './BottomPops'
  * 2026-12-12 收编:此前是自绘「AppModal fade + 遮罩 + 抓手 + sheet」的第二套底部弹层
  * (抓手 36×4 / 遮罩色 / 上滑动画各写一份,与 BottomPops 并存)。现委托 BottomPops 承载:
  * 抓手、遮罩、300ms 滑入、下拉关闭、键盘避让、高度封顶全部由底座一条出口提供;
- * 主按钮改走 sheetButton 唯一档(原自搓的 primaryButton 第三份按钮档已删)。
+ * 主按钮改走共享 Button 唯一档(原自搓的 primaryButton 第三份按钮档已删)。
  * 视觉差异:标题由居中改为底座统一的左对齐标题栏(带关闭 X),与全端底部弹层同脸。
  */
 export interface PurchaseNoticePopUpProps {
@@ -70,21 +70,16 @@ export function PurchaseNoticePopUp({
           ))}
         </View>
       ) : null}
-      {/* 守门 131 那一型:函数形态 style 落在 Pressable 上会被 cssInterop 展开成空对象。
-          此处 style 是静态数组(sheetButton 档),按压态只把透明度落到子 View。 */}
-      <View style={[sheetButton.row, styles.actionRow]}>
-        <Tappable
-          style={[sheetButton.base, sheetButton.primary]}
+      <View style={styles.actionRow}>
+        <Button
+          style={{ flex: 1 }}
+          variant="default"
+          size="touch"
           onPress={onPrimary}
-          accessibilityRole="button"
           accessibilityLabel={primaryLabel}
         >
-          {({ pressed }) => (
-            <View style={pressed ? sheetButton.pressDim : null}>
-              <Text style={sheetButton.primaryText}>{primaryLabel}</Text>
-            </View>
-          )}
-        </Tappable>
+          {primaryLabel}
+        </Button>
       </View>
     </BottomPops>
   )
@@ -120,6 +115,8 @@ const styles = StyleSheet.create({
   } as TextStyle,
   actionRow: {
     marginTop: ACTION_MARGIN_TOP,
+    flexDirection: 'row',
+    gap: rnSpacing.md,
   } as ViewStyle,
 })
 

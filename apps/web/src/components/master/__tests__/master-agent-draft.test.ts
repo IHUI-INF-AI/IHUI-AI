@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
+import { AGENT_ROLE_VALUES } from '@ihui/shared'
 
 import { AGENT_TEMPLATES, seedAgentDraft } from '../master-agent-draft'
 
@@ -11,7 +12,7 @@ describe('seedAgentDraft', () => {
     const seed = seedAgentDraft('帮我把一周的群消息整理成周报')
 
     expect(seed.displayName).toBe('周报整理员')
-    expect(seed.role).toBe('writer')
+    expect(seed.role).toBe('custom')
     expect(seed.description).toContain('一周的群消息')
     expect(seed.note).toContain('周报整理')
     expect(seed.systemPrompt).toContain('本周完成')
@@ -34,6 +35,7 @@ describe('seedAgentDraft', () => {
       expect(template.oneLiner.length).toBeGreaterThan(0)
       expect(template.seed.systemPrompt.length).toBeGreaterThan(20)
       expect(template.keywords.length).toBeGreaterThan(0)
+      expect(AGENT_ROLE_VALUES).toContain(template.seed.role)
     }
   })
 })

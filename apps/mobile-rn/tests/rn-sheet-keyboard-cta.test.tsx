@@ -82,9 +82,11 @@ describe('提现 2FA 弹层的色值与档位同源', () => {
     expect(rnLightTokens.brand.cta).not.toBe(rnLightTokens.brand.ctaForeground)
   })
 
-  it('按钮复用弹层唯一档,屏内不再自定高度与圆角', () => {
-    expect(WITHDRAW_SRC).toContain('sheetButton.primary')
-    expect(WITHDRAW_SRC).toContain('sheetButton.primaryText')
+  it('按钮复用共享 Button 档,屏内不再自定高度与圆角,也不再导出手搓 sheetButton', () => {
+    expect(SHEET_SRC).not.toContain('export const sheetButton')
+    expect(SHEET_SRC).toContain('<Button')
+    expect(WITHDRAW_SRC).toContain('<Button')
+    expect(WITHDRAW_SRC).not.toContain('sheetButton')
     expect(WITHDRAW_SRC).not.toMatch(/height:\s*46/)
     expect(WITHDRAW_SRC).not.toMatch(/borderRadius:\s*10\b/)
   })

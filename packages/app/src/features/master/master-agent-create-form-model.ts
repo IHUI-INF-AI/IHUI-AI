@@ -8,6 +8,7 @@
  * 字段形状、空表单、逗号/顿号拆词与提交校验从抽屉原样搬出。
  */
 import { useState } from 'react'
+import type { AgentDraftSeed } from '@ihui/shared'
 import type { MasterAgentCreateInput } from './use-master-agents'
 
 export interface CreateForm {
@@ -47,11 +48,27 @@ export function useMasterAgentCreateForm({
 }) {
   const [form, setForm] = useState<CreateForm>(EMPTY_FORM)
   const [localError, setLocalError] = useState('')
+  const [oneLiner, setOneLiner] = useState('')
+  const [draftNote, setDraftNote] = useState('')
   // 裸 TextInput 必须给出可见聚焦反馈(G-978007 普查锁):记录当前聚焦字段,换品牌色描边。
   const [focusedField, setFocusedField] = useState<string | null>(null)
 
   const patch = <K extends keyof CreateForm>(key: K, value: CreateForm[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }))
+
+  /** 把「一句话起草」结果落到表单：不碰用户已填的工具/模型，描述与技能跟随草案。 */
+  const applySeed = (seed: AgentDraftSeed) => {
+    setForm((prev) => ({
+      ...prev,
+      displayName: seed.displayName,
+      role: seed.role,
+      description: seed.description,
+      systemPrompt: seed.systemPrompt,
+      skills: seed.skills.join(', '),
+    }))
+    setDraftNote(seed.note)
+    setLocalError('')
+  }
 
   const submit = async () => {
     if (busy) return
@@ -71,5 +88,16 @@ export function useMasterAgentCreateForm({
     })
   }
 
-  return { focusedField, form, localError, patch, setFocusedField, submit }
+  return {
+    applySeed,
+    focusedField,
+    form,
+    localError,
+    oneLiner,
+    setOneLiner,
+    draftNote,
+    patch,
+    setFocusedField,
+    submit,
+  }
 }

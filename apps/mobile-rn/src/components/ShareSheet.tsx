@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useI18n, t as tStatic } from '../i18n'
-import BottomPops, { sheetButton } from './BottomPops'
+import BottomPops from './BottomPops'
 
 /**
  * ShareSheet 分享面板弹窗(微信好友 / 朋友圈 / 复制链接,底部滑出)
@@ -22,7 +22,7 @@ import BottomPops, { sheetButton } from './BottomPops'
  *
  * 2026-12-12 收编:此前是自绘「AppModal slide + 自写 mask/sheet/居中标题」的第二套底部弹层。
  * 现委托 BottomPops 承载(抓手/遮罩/300ms 滑入/下拉关闭/高度封顶一条出口);
- * 「分享到」由内容区居中标题改为底座统一标题栏;底部取消按钮改走 sheetButton.cancel 唯一档。
+ * 「分享到」由内容区居中标题改为底座统一标题栏;底部取消按钮改走共享 Button 唯一档。
  */
 import { Platform, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
@@ -31,7 +31,7 @@ import { ICON_SIZES, OAUTH_BRAND_COLORS, rnSpacing, rnType, rnRadiusFor } from '
 import { shareWebPageToSession, shareWebPageToTimeline } from '../lib/wechat'
 import { tokens } from '../theme/active-tokens'
 import { WechatFriendIcon, WechatMomentsIcon } from './WechatBrandIcons'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
 /** 图标块边长 */
@@ -176,21 +176,15 @@ export function ShareSheet(props: ShareSheetProps): React.JSX.Element | null {
           )}
         </Tappable>
       </View>
-      {/* 取消:走 sheetButton.cancel 唯一档(原自搓 muted 按钮档已删) */}
-      <View style={sheetButton.row}>
-        <Tappable
-          style={[sheetButton.base, sheetButton.cancel]}
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel={t('share.cancelA11y')}
-        >
-          {({ pressed }) => (
-            <View style={pressed ? sheetButton.pressDim : null}>
-              <Text style={sheetButton.cancelText}>{tStatic('auth.twoFactorCancel')}</Text>
-            </View>
-          )}
-        </Tappable>
-      </View>
+      {/* 取消:走共享 Button 唯一档(原自搓 muted 按钮档与 sheetButton 已删) */}
+      <Button
+        variant="tertiary"
+        size="touch"
+        onPress={onClose}
+        accessibilityLabel={t('share.cancelA11y')}
+      >
+        {tStatic('auth.twoFactorCancel')}
+      </Button>
     </BottomPops>
   )
 }
