@@ -70,21 +70,38 @@ try {
   }
 
   function Start-Web8801 {
-    $psi = New-Object System.Diagnostics.ProcessStartInfo
-    $psi.FileName = "$env:ComSpec"
-    $psi.Arguments = '/d /c start "" /b "C:\Program Files\PowerShell\7\pwsh.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + (Join-Path $PSScriptRoot 'run-web-prod-auth.ps1') + '" 1>>"' + (Join-Path $LogDir 'web-prod.out.log') + '" 2>>"' + (Join-Path $LogDir 'web-prod.err.log') + '"'
-    $psi.WorkingDirectory = $Web
-    $psi.UseShellExecute = $false
-    $psi.CreateNoWindow = $true
-    [void][System.Diagnostics.Process]::Start($psi)
-    Write-Log '已拉起 8801'
+    # 2026-12-16 修（与 build-web-safely.ps1 同源）：旧写法
+    #   cmd /c start "" /b pwsh ... 1>>out 2>>err   （CreateNoWindow 下）
+    # 在无控制台的 cmd 里 start /b 没有可依附的控制台，子进程 stdout 句柄失效 ——
+    # 14:35 实测：日志写了「已拉起 8801」，8801 端口却始终没人监听。
+    # 改为 Start-Process 直启 pwsh（-WindowStyle Hidden，零弹窗铁律），
+    # 输出由 run-web-prod.ps1 自己开句柄落盘，不依赖外部重定向。
+    $pwshExe = 'C:\Program Files\PowerShell\7\pwsh.exe'
+    if (-not (Test-Path -LiteralPath $pwshExe)) { $pwshExe = 'pwsh.exe' }
+    $auth = Join-Path $PSScriptRoot 'run-web-prod-auth.ps1'
+    if (-not (Test-Path -LiteralPath $auth)) { Write-Log "启动器不存在: $auth"; return }
+    $p = Start-Process -FilePath $pwshExe -WindowStyle Hidden -PassThru -ArgumentList @(
+      '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $auth
+    )
+    Write-Log "已拉起 8801（启动器 PID $($p.Id)）"
   }
 
   function Test-Web8801Http {
     try {
-      $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8801/login' -UseBasicParsing -TimeoutSec 6
+      # -NoProxy：开机自启的进程可能带系统代理环境，127.0.0.1 走代理会拿到非 200 误判。
+      $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8801/login' -UseBasicParsing -TimeoutSec 6 -NoProxy
       return ($r.StatusCode -eq 200)
     } catch { return $false }
+  }
+
+  # 拉起后等它真能应答（冷启动 10~40 秒）；不等就退出会把「起没起来」留给下一轮猜。
+  function Wait-Web8801Http([int]$Seconds = 45) {
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ((Get-Date) -lt $deadline) {
+      if (Test-Web8801Http) { return $true }
+      Start-Sleep -Seconds 1
+    }
+    return $false
   }
 
   $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -95,8 +112,16 @@ try {
     if (-not $pid8801) {
       Write-Log '.next 完整但 8801 未监听，拉起'
       Start-Web8801
+      if (Wait-Web8801Http 45) { Write-Log '拉起成功：8801 /login 200' } else { Write-Log '已拉起 8801，45 秒内 /login 未返回 200（下一轮继续观察）' }
     } else {
-      Write-Log 'ok'
+      # 2026-12-16：守护改为 60 秒循环（ensure-web-guard-loop.ps1）后，ok 不再每分钟落一行；
+      # 末行已是 ok 且不足 10 分钟就跳过，日志不膨胀，但每 10 分钟仍留一条「还活着」的痕。
+      $okSkip = $false
+      try {
+        $last = Get-Content -LiteralPath (Join-Path $LogDir 'web-prod-ensure.log') -Tail 1 -ErrorAction Stop
+        if ($last -match ' ok$' -and ((Get-Date) - [datetime]::Parse(($last -split ' ')[0])).TotalMinutes -lt 10) { $okSkip = $true }
+      } catch { }
+      if (-not $okSkip) { Write-Log 'ok' }
     }
     exit 0
   }
@@ -128,7 +153,7 @@ try {
     exit 2
   }
   Start-Web8801
-  if (Test-Web8801Http) { Write-Log '恢复成功，8801 /login 200' } else { Write-Log '已换产物但 8801 尚未响应（下一轮继续等）' }
+  if (Wait-Web8801Http 45) { Write-Log '恢复成功，8801 /login 200' } else { Write-Log '已换产物但 8801 尚未响应（下一轮继续等）' }
 } finally {
   if ($Mutex) {
     if ($Held) { try { [void]$Mutex.ReleaseMutex() } catch { } }

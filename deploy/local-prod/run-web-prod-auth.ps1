@@ -11,14 +11,11 @@ $env:IHUI_PROD_ROOT = $Root
 # 2026-12-15 立：调用方只负责拉起本脚本，不再替我们做流重定向。
 $logDir = Join-Path $Root 'logs'
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-$errLog = Join-Path $logDir 'web-prod.err.log'
-# 2026-12-15：与 run-web-prod.ps1 的 out 日志同一个坑 —— 上个实例没退干净时
-# `2>> $errLog` 打开句柄就抛，启动器还没拉起 node 就死。占用则退到带时间戳的名字。
-try {
-  $probe = [System.IO.File]::Open($errLog, 'OpenOrCreate', 'Write', 'None')
-  $probe.Close()
-} catch {
-  $errLog = Join-Path $logDir (('web-prod-{0}.err.log') -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
-}
+# 2026-12-16 改：每次拉起都落带时间戳的 err 日志，不再探「空闲就复用 web-prod.err.log」。
+# 旧写法在 web-prod.err.log 空闲时会一直复用它（没输出时 mtime 停在旧日期），
+# build-web-safely.ps1 的冒烟步按 mtime 找「最新 web-prod-*.err.log」就挑到旧日志
+# —— 判据读错文件等于没判（同源问题：ensure-prod-stack 与 build 脚本都靠名字找日志）。
+# 固定时间戳名后，本次拉起的这一份永远是 mtime 最新的一份，冒烟读到的才是新进程的 stderr。
+$errLog = Join-Path $logDir (('web-prod-{0}.err.log') -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
 & 'C:\Program Files\PowerShell\7\pwsh.exe' -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $Root 'deploy\local-prod\run-web-prod.ps1') 2>> $errLog
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
