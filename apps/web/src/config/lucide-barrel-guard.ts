@@ -39,11 +39,11 @@ const WEBPACK_RAW_PLAIN_RE = /export '([^']+)' was not found in '__barrel_optimi
 /** 从一条 webpack warning 的 message 里取出桶优化失败的图标名；不是这类消息返回 null。 */
 export function lucideBarrelLostNameOf(message: string): string | null {
   const formatted = NEXT_FORMATTED_RE.exec(message)
-  if (formatted) return formatted[1]
+  if (formatted) return formatted[1] ?? null
   const rawWithAs = WEBPACK_RAW_AS_RE.exec(message)
-  if (rawWithAs) return rawWithAs[1]
+  if (rawWithAs) return rawWithAs[1] ?? null
   const rawPlain = WEBPACK_RAW_PLAIN_RE.exec(message)
-  if (rawPlain) return rawPlain[1]
+  if (rawPlain) return rawPlain[1] ?? null
   return null
 }
 
