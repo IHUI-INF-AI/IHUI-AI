@@ -342,6 +342,7 @@ function missingTierDecisions(tierRows) {
     5: '半步档规模未过 Phase 3 准入线(RN 25+ 处,web 同值在用),spacing.ts 头注已明写"不得借本表顺手补入"。',
     7: '7px 落在档 6/8 之间(Δ=1px):RN 11 处 / web 2 处(ml-[7px]),两端都在准入线外 ⇒ 不补表;落最近档要逐处裁量(改 1px 观感),不批量落。',
     9: '9px 落在档 8/10 之间(Δ=1px):RN 8 处 / web 2 处(pl-[9px]),同上 —— 规模不到准入线,补表只会造出无派生消费方的散档。',
+    18: '18px 落在档 16/20 正中(Δ=2px):RN 1 处(ExamSignUpScreen actions row gap) / web 1 处(master-context-capsule pl-[18px]),两端各自远低于准入线 100 且不是同一属性/元素,不补表;按「平手取小」理论落点 16,已在 style-tier-fork-decisions 登记在期决策,不改端内源码。',
     26: '字号 26 无对应 TYPE_STEPS 档;本阶段硬约束"不新增类型档",最近档 24/30 的 Δ=2px > 1px ⇒ 落档会改观感。',
     28: '布局专用值(marginTop/padding 各 1-2 处),非间距刻度;未过准入线,补表会把局部布局值升成公共档。',
     36: '36px = Web `pl-9` 与 RN 输入框左内衬同值(为放大镜留位),两端一致;它是 Tailwind 9 档/局部布局值而非公共间距档,补表会造出无派生消费方的档。',

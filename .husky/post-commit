@@ -18,7 +18,18 @@ export PATH="${_ihui_sysroot}/System32:${_ihui_sysroot}/System32/Wbem:${PATH}"
 # push-guard / pollution / tag-sync / plan-heal / plan-state-heal 各段,日志 label
 # 与段编号与迁入前逐字一致)。
 # 失败语义:commit 已落地,钩子失败只回显日志末 40 行,不静默、不阻断提交。
+# 2026-12-16: --no-verify 只跳过 pre-commit/commit-msg,post-commit 必跑 —— 同步补注本次提交
+# 改动文件缺失/损坏的溯源水印(门 47 的兜底),避免新文件未注水进 HEAD 后整面回红。
+# 隔离提交的私有索引在下面 unset 前留档,自愈脚本据此对齐对应索引而非共享主索引。
+IHUI_POST_COMMIT_ORIG_INDEX="${GIT_INDEX_FILE:-}"
+export IHUI_POST_COMMIT_ORIG_INDEX
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_QUARANTINE_PATH
+# 同步跑,确保 commit 返回前 HEAD 已是带水印形态;输出落 hook 日志,不阻塞提交结果(commit 已落地)。
+"${SYSTEMROOT:-C:/Windows}/System32/wscript.exe" //nologo scripts/hook-run-hidden.vbs post-commit-watermark scripts/post-commit-watermark-heal.mjs
+_ihui_wm_rc=$?
+if [ "$_ihui_wm_rc" -ne 0 ]; then
+  printf '%s\n' "⚠️ post-commit 水印自愈未完成(rc=$_ihui_wm_rc;详见 .ihui-agent/state/hook-logs/post-commit-watermark.log)" >&2
+fi
 # ─── 后台执行(2026-10-21,机主要求"提交整体 ≤1 分钟")────────────────────────────
 # 本钩子的语义本来就是"失败不阻断提交"(commit 已落地),但它此前**同步**跑完整条链
 # (push-guard / pollution / tag-sync / plan-heal),实测 64s 全部计入用户的提交等待时间。

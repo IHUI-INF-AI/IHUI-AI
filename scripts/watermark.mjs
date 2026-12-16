@@ -1177,6 +1177,7 @@ export const __test__ = {
   tailFor,
   tailIsSeated,
   injectableRel,
+  underSkipDir,
   // G-04:文本级注入出口(对象空间落地器复用同一份构造;镜像测试直接用生产实现,不复制判据)
   injectText,
   WATERMARK_TEXT,

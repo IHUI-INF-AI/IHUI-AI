@@ -3,17 +3,17 @@
   "note": "非色档分叉的元素级归类(2026-11-02 Phase 4)。只读台账:不改任何取值、不新增类型档。rn-only-* 是 RN 单侧渲染,必须在 cross-end-allowed-diffs.json 有 styleTier 条目(到期回红);web-align 是两端同一元素,差值进「待 web 同步对齐」清单,不登记成允许差异;undetermined 必须由人定语义,本器对非零 undetermined 判红。",
   "face": "staged",
   "summary": {
-    "elements": 140,
+    "elements": 61,
     "fontSize": 0,
     "classes": {
-      "rn-only-hairline": 38,
-      "web-align": 92,
-      "rn-only-shape": 10
+      "rn-only-hairline": 14,
+      "web-align": 46,
+      "rn-only-shape": 1
     },
-    "forkRows": 12,
-    "forkOccurrences": 21,
-    "missingTierRows": 16,
-    "missingTierOccurrences": 119
+    "forkRows": 7,
+    "forkOccurrences": 13,
+    "missingTierRows": 14,
+    "missingTierOccurrences": 48
   },
   "fontSizeElements": [],
   "forkRows": [
@@ -21,9 +21,21 @@
       "kind": "spacing",
       "prop": "paddingVertical",
       "value": 7,
-      "occurrences": 7,
+      "occurrences": 5,
       "classes": {
-        "web-align": 7
+        "web-align": 5
+      },
+      "decision": "pending-decision",
+      "changeSide": "rn",
+      "evidenceNeeded": "web 侧同元素当前取值 + 两端截图对照 + owner 签字;改 RN 侧向 web 现用档收敛,不得在本表内直接改值"
+    },
+    {
+      "kind": "spacing",
+      "prop": "paddingVertical",
+      "value": 11,
+      "occurrences": 3,
+      "classes": {
+        "web-align": 3
       },
       "decision": "pending-decision",
       "changeSide": "rn",
@@ -53,8 +65,8 @@
     },
     {
       "kind": "spacing",
-      "prop": "gap",
-      "value": 7,
+      "prop": "paddingBottom",
+      "value": 72,
       "occurrences": 1,
       "classes": {
         "web-align": 1
@@ -66,77 +78,19 @@
     {
       "kind": "spacing",
       "prop": "marginRight",
-      "value": 7.8,
+      "value": 1.2,
       "occurrences": 1,
       "classes": {
-        "rn-only-hairline": 1
+        "web-align": 1
       },
-      "decision": "allowance"
-    },
-    {
-      "kind": "radius",
-      "prop": "borderRadius",
-      "value": 10,
-      "occurrences": 2,
-      "classes": {
-        "rn-only-shape": 2
-      },
-      "decision": "allowance"
-    },
-    {
-      "kind": "radius",
-      "prop": "borderRadius",
-      "value": 18,
-      "occurrences": 1,
-      "classes": {
-        "rn-only-shape": 1
-      },
-      "decision": "allowance"
-    },
-    {
-      "kind": "radius",
-      "prop": "borderRadius",
-      "value": 24,
-      "occurrences": 2,
-      "classes": {
-        "rn-only-shape": 2
-      },
-      "decision": "allowance"
+      "decision": "pending-decision",
+      "changeSide": "rn",
+      "evidenceNeeded": "web 侧同元素当前取值 + 两端截图对照 + owner 签字;改 RN 侧向 web 现用档收敛,不得在本表内直接改值"
     },
     {
       "kind": "radius",
       "prop": "borderRadius",
       "value": 3,
-      "occurrences": 2,
-      "classes": {
-        "rn-only-shape": 2
-      },
-      "decision": "allowance"
-    },
-    {
-      "kind": "radius",
-      "prop": "borderRadius",
-      "value": 5,
-      "occurrences": 1,
-      "classes": {
-        "rn-only-shape": 1
-      },
-      "decision": "allowance"
-    },
-    {
-      "kind": "radius",
-      "prop": "borderRadius",
-      "value": 7.5,
-      "occurrences": 1,
-      "classes": {
-        "rn-only-shape": 1
-      },
-      "decision": "allowance"
-    },
-    {
-      "kind": "radius",
-      "prop": "borderRadius",
-      "value": 20,
       "occurrences": 1,
       "classes": {
         "rn-only-shape": 1
@@ -149,14 +103,14 @@
       "kind": "spacing",
       "prop": "marginTop",
       "value": 1,
-      "occurrences": 3,
+      "occurrences": 5,
       "verdict": "decision-table",
       "reject": [
         "补表",
         "落最近档"
       ],
       "reason": "1px 是 RN 逻辑像素的细线/贴边值(RN 30 处,其中 paddingVertical:1 25 处;web 侧仅 mt-[1px] 2 处),不是间距刻度;两端都远低于准入线,且 1 < 最小档 2 ⇒ 补表会造出 web 无规模取用的档。",
-      "evidence": "档位尺 --json: marginTop=1px×3(missingTier:对端同值在用但不在档表)"
+      "evidence": "档位尺 --json: marginTop=1px×5(missingTier:对端同值在用但不在档表)"
     },
     {
       "kind": "spacing",
@@ -170,6 +124,19 @@
       ],
       "reason": "半步档规模未过 Phase 3 准入线(RN 20 处),且 spacing.ts 头注已把 3 留给决策表;补表会扩张公开档而无派生收益。",
       "evidence": "档位尺 --json: marginTop=3px×2(missingTier:对端同值在用但不在档表)"
+    },
+    {
+      "kind": "spacing",
+      "prop": "marginTop",
+      "value": 5,
+      "occurrences": 1,
+      "verdict": "decision-table",
+      "reject": [
+        "补表",
+        "落最近档"
+      ],
+      "reason": "半步档规模未过 Phase 3 准入线(RN 25+ 处,web 同值在用),spacing.ts 头注已明写\"不得借本表顺手补入\"。",
+      "evidence": "档位尺 --json: marginTop=5px×1(missingTier:对端同值在用但不在档表)"
     },
     {
       "kind": "spacing",
@@ -188,53 +155,53 @@
       "kind": "spacing",
       "prop": "paddingVertical",
       "value": 5,
-      "occurrences": 6,
+      "occurrences": 5,
       "verdict": "decision-table",
       "reject": [
         "补表",
         "落最近档"
       ],
       "reason": "半步档规模未过 Phase 3 准入线(RN 25+ 处,web 同值在用),spacing.ts 头注已明写\"不得借本表顺手补入\"。",
-      "evidence": "档位尺 --json: paddingVertical=5px×6(missingTier:对端同值在用但不在档表)"
-    },
-    {
-      "kind": "spacing",
-      "prop": "paddingVertical",
-      "value": 1,
-      "occurrences": 31,
-      "verdict": "decision-table",
-      "reject": [
-        "补表",
-        "落最近档"
-      ],
-      "reason": "1px 是 RN 逻辑像素的细线/贴边值(RN 30 处,其中 paddingVertical:1 25 处;web 侧仅 mt-[1px] 2 处),不是间距刻度;两端都远低于准入线,且 1 < 最小档 2 ⇒ 补表会造出 web 无规模取用的档。",
-      "evidence": "档位尺 --json: paddingVertical=1px×31(missingTier:对端同值在用但不在档表)"
-    },
-    {
-      "kind": "spacing",
-      "prop": "paddingVertical",
-      "value": 9,
-      "occurrences": 6,
-      "verdict": "decision-table",
-      "reject": [
-        "补表",
-        "落最近档"
-      ],
-      "reason": "9px 落在档 8/10 之间(Δ=1px):RN 8 处 / web 2 处(pl-[9px]),同上 —— 规模不到准入线,补表只会造出无派生消费方的散档。",
-      "evidence": "档位尺 --json: paddingVertical=9px×6(missingTier:对端同值在用但不在档表)"
+      "evidence": "档位尺 --json: paddingVertical=5px×5(missingTier:对端同值在用但不在档表)"
     },
     {
       "kind": "spacing",
       "prop": "paddingVertical",
       "value": 3,
-      "occurrences": 21,
+      "occurrences": 12,
       "verdict": "decision-table",
       "reject": [
         "补表",
         "落最近档"
       ],
       "reason": "半步档规模未过 Phase 3 准入线(RN 20 处),且 spacing.ts 头注已把 3 留给决策表;补表会扩张公开档而无派生收益。",
-      "evidence": "档位尺 --json: paddingVertical=3px×21(missingTier:对端同值在用但不在档表)"
+      "evidence": "档位尺 --json: paddingVertical=3px×12(missingTier:对端同值在用但不在档表)"
+    },
+    {
+      "kind": "spacing",
+      "prop": "paddingVertical",
+      "value": 9,
+      "occurrences": 7,
+      "verdict": "decision-table",
+      "reject": [
+        "补表",
+        "落最近档"
+      ],
+      "reason": "9px 落在档 8/10 之间(Δ=1px):RN 8 处 / web 2 处(pl-[9px]),同上 —— 规模不到准入线,补表只会造出无派生消费方的散档。",
+      "evidence": "档位尺 --json: paddingVertical=9px×7(missingTier:对端同值在用但不在档表)"
+    },
+    {
+      "kind": "spacing",
+      "prop": "paddingVertical",
+      "value": 1,
+      "occurrences": 8,
+      "verdict": "decision-table",
+      "reject": [
+        "补表",
+        "落最近档"
+      ],
+      "reason": "1px 是 RN 逻辑像素的细线/贴边值(RN 30 处,其中 paddingVertical:1 25 处;web 侧仅 mt-[1px] 2 处),不是间距刻度;两端都远低于准入线,且 1 < 最小档 2 ⇒ 补表会造出 web 无规模取用的档。",
+      "evidence": "档位尺 --json: paddingVertical=1px×8(missingTier:对端同值在用但不在档表)"
     },
     {
       "kind": "spacing",
@@ -251,55 +218,29 @@
     },
     {
       "kind": "spacing",
-      "prop": "gap",
-      "value": 3,
-      "occurrences": 15,
-      "verdict": "decision-table",
-      "reject": [
-        "补表",
-        "落最近档"
-      ],
-      "reason": "半步档规模未过 Phase 3 准入线(RN 20 处),且 spacing.ts 头注已把 3 留给决策表;补表会扩张公开档而无派生收益。",
-      "evidence": "档位尺 --json: gap=3px×15(missingTier:对端同值在用但不在档表)"
-    },
-    {
-      "kind": "spacing",
-      "prop": "gap",
+      "prop": "paddingTop",
       "value": 5,
-      "occurrences": 25,
-      "verdict": "decision-table",
-      "reject": [
-        "补表",
-        "落最近档"
-      ],
-      "reason": "半步档规模未过 Phase 3 准入线(RN 25+ 处,web 同值在用),spacing.ts 头注已明写\"不得借本表顺手补入\"。",
-      "evidence": "档位尺 --json: gap=5px×25(missingTier:对端同值在用但不在档表)"
-    },
-    {
-      "kind": "spacing",
-      "prop": "gap",
-      "value": 1,
-      "occurrences": 2,
-      "verdict": "decision-table",
-      "reject": [
-        "补表",
-        "落最近档"
-      ],
-      "reason": "1px 是 RN 逻辑像素的细线/贴边值(RN 30 处,其中 paddingVertical:1 25 处;web 侧仅 mt-[1px] 2 处),不是间距刻度;两端都远低于准入线,且 1 < 最小档 2 ⇒ 补表会造出 web 无规模取用的档。",
-      "evidence": "档位尺 --json: gap=1px×2(missingTier:对端同值在用但不在档表)"
-    },
-    {
-      "kind": "spacing",
-      "prop": "marginBottom",
-      "value": 3,
       "occurrences": 1,
       "verdict": "decision-table",
       "reject": [
         "补表",
         "落最近档"
       ],
+      "reason": "半步档规模未过 Phase 3 准入线(RN 25+ 处,web 同值在用),spacing.ts 头注已明写\"不得借本表顺手补入\"。",
+      "evidence": "档位尺 --json: paddingTop=5px×1(missingTier:对端同值在用但不在档表)"
+    },
+    {
+      "kind": "spacing",
+      "prop": "marginBottom",
+      "value": 3,
+      "occurrences": 2,
+      "verdict": "decision-table",
+      "reject": [
+        "补表",
+        "落最近档"
+      ],
       "reason": "半步档规模未过 Phase 3 准入线(RN 20 处),且 spacing.ts 头注已把 3 留给决策表;补表会扩张公开档而无派生收益。",
-      "evidence": "档位尺 --json: marginBottom=3px×1(missingTier:对端同值在用但不在档表)"
+      "evidence": "档位尺 --json: marginBottom=3px×2(missingTier:对端同值在用但不在档表)"
     },
     {
       "kind": "spacing",
@@ -316,7 +257,20 @@
     },
     {
       "kind": "spacing",
-      "prop": "paddingTop",
+      "prop": "gap",
+      "value": 18,
+      "occurrences": 1,
+      "verdict": "decision-table",
+      "reject": [
+        "补表",
+        "落最近档"
+      ],
+      "reason": "18px 落在档 16/20 正中(Δ=2px):RN 1 处(ExamSignUpScreen actions row gap) / web 1 处(master-context-capsule pl-[18px]),两端各自远低于准入线 100 且不是同一属性/元素,不补表;按「平手取小」理论落点 16,已在 style-tier-fork-decisions 登记在期决策,不改端内源码。",
+      "evidence": "档位尺 --json: gap=18px×1(missingTier:对端同值在用但不在档表)"
+    },
+    {
+      "kind": "spacing",
+      "prop": "marginLeft",
       "value": 5,
       "occurrences": 1,
       "verdict": "decision-table",
@@ -325,33 +279,7 @@
         "落最近档"
       ],
       "reason": "半步档规模未过 Phase 3 准入线(RN 25+ 处,web 同值在用),spacing.ts 头注已明写\"不得借本表顺手补入\"。",
-      "evidence": "档位尺 --json: paddingTop=5px×1(missingTier:对端同值在用但不在档表)"
-    },
-    {
-      "kind": "spacing",
-      "prop": "paddingBottom",
-      "value": 80,
-      "occurrences": 1,
-      "verdict": "decision-table",
-      "reject": [
-        "补表",
-        "落最近档"
-      ],
-      "reason": "屏级留白(paddingBottom 1 处),远离现有档表上界 64,不具备跨端复用规模。",
-      "evidence": "档位尺 --json: paddingBottom=80px×1(missingTier:对端同值在用但不在档表)"
-    },
-    {
-      "kind": "spacing",
-      "prop": "paddingBottom",
-      "value": 96,
-      "occurrences": 2,
-      "verdict": "decision-table",
-      "reject": [
-        "补表",
-        "落最近档"
-      ],
-      "reason": "屏级留底(paddingBottom 2 处),同上;补表会新增无派生消费方的档。",
-      "evidence": "档位尺 --json: paddingBottom=96px×2(missingTier:对端同值在用但不在档表)"
+      "evidence": "档位尺 --json: marginLeft=5px×1(missingTier:对端同值在用但不在档表)"
     }
   ],
   "allowanceCoverage": {
