@@ -12,6 +12,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  ACTIVE_RUN_STATUSES,
   cleanRunErrorText,
   pickFinishedRunsSince,
   pickRecentFailedRun,
@@ -34,6 +35,13 @@ export interface MasterNudgeView {
   tone: 'green' | 'red' | 'gold'
   title: string
   detail: string
+}
+
+/** 本会话任务坞摘要（2026-12-17 对齐 Web 的 MasterSessionTasks 折叠条）。 */
+export interface MasterSessionTaskDock {
+  total: number
+  active: number
+  latestStatus: string | null
 }
 
 export interface UseMasterNudgeOptions {
@@ -137,7 +145,7 @@ export function useMasterNudge({
     const load = async () => {
       try {
         const res = await request<{ items?: MasterNudgeRun[] }>(
-          `/api/agent-registry/runs?sessionId=${encodeURIComponent(sessionId)}&limit=10&excludeHidden=1`,
+          `/api/agent-registry/runs?sessionId=${encodeURIComponent(sessionId)}&limit=50&excludeHidden=1`,
         )
         if (alive && res.success && Array.isArray(res.data?.items)) setRuns(res.data.items)
       } catch {
@@ -200,10 +208,25 @@ export function useMasterNudge({
     return null
   }, [dismissed, report, pendingCount, runs])
 
+  const taskDock = useMemo<MasterSessionTaskDock | null>(() => {
+    if (!runs) return null
+    const top = runs
+      .filter((run) => !run.parentRunId)
+      .slice()
+      .sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
+    if (top.length === 0) return null
+    const activeSet: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
+    return {
+      total: top.length,
+      active: top.filter((run) => activeSet.has(String(run.status))).length,
+      latestStatus: top[0]?.status ?? null,
+    }
+  }, [runs])
+
   const dismiss = useCallback(() => {
     setReport(null)
     setDismissed(true)
   }, [])
 
-  return { nudge, dismiss }
+  return { nudge, dismiss, taskDock }
 }

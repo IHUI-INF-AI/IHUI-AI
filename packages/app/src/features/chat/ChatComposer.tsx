@@ -300,8 +300,9 @@ export function ChatComposer({
       {models.length > 0 || currentModelName ? (
         <View style={styles.modelRow}>
           {onModelSelectOpen ? (
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="ghost"
+              size="mini"
               style={styles.modelBtn}
               onPress={onModelSelectOpen}
               hitSlop={4}
@@ -310,7 +311,7 @@ export function ChatComposer({
                 {currentModelName}
               </Text>
               <ChevronDown size={ICON_SIZES.xs} color={tk.text.secondary} />
-            </Tappable>
+            </Button>
           ) : (
             <Text style={styles.modelName} numberOfLines={1}>
               {currentModelName}

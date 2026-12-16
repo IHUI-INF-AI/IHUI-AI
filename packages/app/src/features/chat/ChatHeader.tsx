@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { useMemo, type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
@@ -89,7 +89,9 @@ export function ChatHeader({
     <View style={styles.header}>
       <View style={styles.left}>
         {hasModel ? (
-          <Tappable
+          <Button
+            variant="ghost"
+            size="mini"
             onPress={onModelPress}
             disabled={onModelPress === undefined}
             style={styles.modelRow}
@@ -99,14 +101,13 @@ export function ChatHeader({
               left: rnSpacing.xs,
               right: rnSpacing.xs,
             }}
-            accessibilityRole="button"
           >
             {modelLabel ? <Text style={styles.modelLabel}>{modelLabel}:</Text> : null}
             <Text style={styles.modelName} numberOfLines={1}>
               {modelName}
             </Text>
             <Text style={styles.chevron}>{'\u2304'}</Text>
-          </Tappable>
+          </Button>
         ) : null}
       </View>
 
@@ -120,8 +121,10 @@ export function ChatHeader({
         ) : (
           <>
             {navItems?.map((item) => (
-              <Tappable
+              <Button
                 key={item.key}
+                variant="ghost"
+                size="mini"
                 onPress={item.onPress}
                 disabled={item.onPress === undefined}
                 hitSlop={{
@@ -130,7 +133,6 @@ export function ChatHeader({
                   left: rnSpacing.xs,
                   right: rnSpacing.xs,
                 }}
-                accessibilityRole="button"
                 accessibilityLabel={item.label}
                 style={styles.navItem}
               >
@@ -138,10 +140,12 @@ export function ChatHeader({
                 <Text style={styles.navText} numberOfLines={1}>
                   {item.label}
                 </Text>
-              </Tappable>
+              </Button>
             ))}
             {agentName ? (
-              <Tappable
+              <Button
+                variant="ghost"
+                size="mini"
                 onPress={onAgentPress}
                 disabled={onAgentPress === undefined}
                 hitSlop={{
@@ -150,15 +154,16 @@ export function ChatHeader({
                   left: rnSpacing.xs,
                   right: rnSpacing.xs,
                 }}
-                accessibilityRole="button"
               >
                 <Text style={styles.agentText} numberOfLines={1}>
                   {agentName}
                 </Text>
-              </Tappable>
+              </Button>
             ) : null}
             {onHelpPress ? (
-              <Tappable
+              <Button
+                variant="ghost"
+                size="mini"
                 onPress={onHelpPress}
                 hitSlop={{
                   top: rnSpacing.sm,
@@ -166,14 +171,15 @@ export function ChatHeader({
                   left: rnSpacing.xs,
                   right: rnSpacing.xs,
                 }}
-                accessibilityRole="button"
                 accessibilityLabel={t('ai.chatMessageItem.thinkingProcess')}
               >
                 <Text style={styles.helpText}>?</Text>
-              </Tappable>
+              </Button>
             ) : null}
             {onHistoryPress ? (
-              <Tappable
+              <Button
+                variant="ghost"
+                size="mini"
                 onPress={onHistoryPress}
                 hitSlop={{
                   top: rnSpacing.sm,
@@ -181,13 +187,14 @@ export function ChatHeader({
                   left: rnSpacing.xs,
                   right: rnSpacing.xs,
                 }}
-                accessibilityRole="button"
               >
                 <Text style={styles.navText}>{t('ai.history.title')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
             {showClear && onClearPress ? (
-              <Tappable
+              <Button
+                variant="ghost"
+                size="mini"
                 onPress={onClearPress}
                 hitSlop={{
                   top: rnSpacing.sm,
@@ -195,10 +202,9 @@ export function ChatHeader({
                   left: rnSpacing.xs,
                   right: rnSpacing.xs,
                 }}
-                accessibilityRole="button"
               >
                 <Text style={styles.navText}>{clearLabel ?? t('ai.clear')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
           </>
         )}

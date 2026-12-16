@@ -43,7 +43,7 @@ import {
   Loading,
   Button,
   Tappable,
-  openExternal
+  openExternal,
 } from '@ihui/ui-native'
 /**
  * 登录共享屏 — RN 端 4-tab 完整版(2026-07-30 重做)。
@@ -354,7 +354,10 @@ function AgreementRow({
 /** 主登录按钮(对齐 web h-10 Button bg-primary) */
 function PrimaryLoginButton({ t, styles, loading, onPress }: PrimaryLoginButtonProps) {
   return (
-    <Button variant="default" size="md" style={[loading && styles.btnDisabled]}
+    <Button
+      variant="default"
+      size="md"
+      style={[loading && styles.btnDisabled]}
       onPress={onPress}
       disabled={loading}
     >
@@ -564,17 +567,18 @@ function HistoryDropdown({
         </View>
       ))}
       {onClear ? (
-        <Tappable
+        <Button
+          variant="ghost"
+          size="sm"
           style={styles.historyClear}
           onPress={() => {
             onClear()
             onClose()
           }}
-          accessibilityRole="button"
           accessibilityLabel={t('auth.clearHistory')}
         >
           <Text style={styles.historyClearText}>{t('auth.clearHistory')}</Text>
-        </Tappable>
+        </Button>
       ) : null}
     </View>
   )
@@ -658,7 +662,9 @@ function EmailTabContent({
             maxLength={6}
             textContentType="oneTimeCode"
           />
-          <Button variant="outline" size="md"
+          <Button
+            variant="outline"
+            size="md"
             style={[styles.sendCodeBtn, sendDisabled && styles.btnDisabled]}
             onPress={onSendCode}
             disabled={sendDisabled}
@@ -858,7 +864,9 @@ function PhoneTabContent({
             maxLength={6}
             textContentType="oneTimeCode"
           />
-          <Button variant="outline" size="md"
+          <Button
+            variant="outline"
+            size="md"
             style={[styles.sendCodeBtn, sendDisabled && styles.btnDisabled]}
             onPress={onSendCode}
             disabled={sendDisabled}
@@ -960,13 +968,15 @@ function PasswordTabContent({
         <View style={styles.labelRow}>
           <Text style={styles.label}>{t('auth.password')}</Text>
           {onForgotPassword ? (
-            <Tappable
+            <Button
+              variant="ghost"
+              size="mini"
               onPress={onForgotPassword}
               accessibilityRole="link"
               accessibilityLabel={t('auth.forgotPassword')}
             >
               <Text style={styles.forgotLink}>{t('auth.forgotPassword')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
         <PasswordField
@@ -1137,7 +1147,9 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
         {/* 操作行:刷新 + 打开网页 */}
         <View style={styles.qrActionRow}>
           {showRefresh ? (
-            <Button variant="outline" size="regular"
+            <Button
+              variant="outline"
+              size="regular"
               style={styles.qrRefreshBtn}
               onPress={() => {
                 setRefreshKey((k) => k + 1)
@@ -1149,7 +1161,9 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
             </Button>
           ) : null}
           {currentPlatform?.webUrl ? (
-            <Button variant="default" size="regular"
+            <Button
+              variant="default"
+              size="regular"
               style={styles.qrOpenWebBtn}
               onPress={handleOpenWeb}
               accessibilityLabel={t('auth.qrOpenWeb')}
@@ -1176,7 +1190,9 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
       </View>
       <Text style={styles.qrStatusText}>{qrStatusText(status, t, qrConfig)}</Text>
       {showRefresh && qrConfig?.onRefresh ? (
-        <Button variant="outline" size="regular"
+        <Button
+          variant="outline"
+          size="regular"
           style={styles.qrRefreshBtn}
           onPress={qrConfig.onRefresh}
           accessibilityLabel={t('auth.qrRefresh')}
@@ -1488,7 +1504,9 @@ export function LoginScreen(props: LoginScreenProps) {
 
         {/* SSO 按钮(对齐 web outline 按钮);无回跳通道的平台不传 onSsoLogin,不渲染 */}
         {onSsoLogin ? (
-          <Button variant="outline" size="regular"
+          <Button
+            variant="outline"
+            size="regular"
             style={[styles.ssoBtn, disabled && styles.btnDisabled]}
             onPress={onSsoLogin}
             disabled={disabled}
@@ -1503,13 +1521,15 @@ export function LoginScreen(props: LoginScreenProps) {
         {onRegister ? (
           <View style={styles.registerRow}>
             <Text style={styles.registerText}>{t('auth.noAccount')}</Text>
-            <Tappable
+            <Button
+              variant="ghost"
+              size="mini"
               onPress={onRegister}
               accessibilityRole="link"
               accessibilityLabel={t('auth.registerNow')}
             >
               <Text style={styles.registerLink}>{t('auth.registerNow')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : null}
       </View>

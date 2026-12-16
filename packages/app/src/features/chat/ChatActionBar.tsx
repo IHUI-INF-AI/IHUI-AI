@@ -141,10 +141,10 @@ export function ChatActionBar({
       {/* 模型条:名称可点开列表,长按回传配置变更 */}
       {showModelBar ? (
         <View style={styles.modelBar}>
-          <Tappable
+          <Button
             // 模型名是本条最常点的单一入口,按下必须立刻有回执(2026-11-13)。
-            // 按压态由 Tappable 内部持有(2026-11-14):函数形态 style 会被 cssInterop 吃掉。
-            // 注意:长按回传配置变更已在下方,按压态不覆盖 disabled(压缩中不可点)。
+            variant="ghost"
+            size="mini"
             style={styles.modelNameBtn}
             onPress={onShowModelList}
             onLongPress={
@@ -160,7 +160,7 @@ export function ChatActionBar({
             {onShowModelList ? (
               <ChevronDown size={ICON_SIZES.xs} color={tk.text.secondary} />
             ) : null}
-          </Tappable>
+          </Button>
           {onShowModelConfig ? (
             <Tappable
               accessibilityRole="button"

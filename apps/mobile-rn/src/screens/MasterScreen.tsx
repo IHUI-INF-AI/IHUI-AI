@@ -282,6 +282,7 @@ export function MasterScreen() {
       onDismissMorningBrief={morningBrief.dismiss}
       nudge={masterNudge.nudge}
       onDismissNudge={masterNudge.dismiss}
+      sessionTasks={masterNudge.taskDock}
       onVoiceToggle={() => {
         if (voice.recording) void voice.stop()
         else voice.start()
