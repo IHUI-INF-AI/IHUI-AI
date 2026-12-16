@@ -13590,6 +13590,11 @@
         "label": "擴編團隊",
         "description": "按現成業務班組補齊缺的崗位：內容創作、電商帶貨、市場調研、軟體交付、老闆辦公室，一鍵建成可派活的數位員工",
         "keywords": ["擴編", "招聘", "崗位", "班組", "套件", "團隊", "員工", "expand", "hire", "master"]
+      },
+      "masterMonetize": {
+        "label": "變現路徑",
+        "description": "把手裡的產出變成錢：盤點交付物與上架記錄，讓總管寫變現方案，再去對應頁面落地",
+        "keywords": ["變現", "賺錢", "上架", "報價", "收款", "收入", "monetize", "money", "sell", "master"]
       }
     },
     "keyboardHint": "↑↓ 選擇 · Enter 執行",

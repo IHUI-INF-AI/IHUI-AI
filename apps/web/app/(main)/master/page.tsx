@@ -35,6 +35,8 @@ export const metadata: Metadata = {
  * 让命令面板和外部链接都能直接指到这屏。
  *
  * 2026-12-17 再补 `expand`：扩编（现成班组套件一键补岗），与 `ledger`/`health` 同档。
+ *
+ * 2026-12-17 再补 `monetize`：变现路径（盘点产出与上架 → 让总管写变现方案 → 去页面落地），同档。
  */
 const DEEP_LINK_VIEWS: ReadonlySet<string> = new Set([
   'artifacts',
@@ -44,6 +46,7 @@ const DEEP_LINK_VIEWS: ReadonlySet<string> = new Set([
   'schedule',
   'ledger',
   'expand',
+  'monetize',
 ])
 
 export default async function Page({
@@ -56,7 +59,15 @@ export default async function Page({
   const view = Array.isArray(raw) ? raw[0] : raw
   const initialView =
     view && DEEP_LINK_VIEWS.has(view)
-      ? (view as 'artifacts' | 'tasks' | 'collab' | 'health' | 'schedule' | 'ledger' | 'expand')
+      ? (view as
+          | 'artifacts'
+          | 'tasks'
+          | 'collab'
+          | 'health'
+          | 'schedule'
+          | 'ledger'
+          | 'expand'
+          | 'monetize')
       : undefined
   return <MasterCockpit initialView={initialView} />
 }

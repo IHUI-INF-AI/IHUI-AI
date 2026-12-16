@@ -26,6 +26,8 @@ import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterExpandBoard } from './MasterExpandBoard'
 import { MasterHealthBoard } from './MasterHealthBoard'
 import { MasterLedgerBoard } from './MasterLedgerBoard'
+import { MasterMonetizeBoard } from './MasterMonetizeBoard'
+import { MasterOpsTabs } from './MasterOpsTabs'
 import { MasterPulseRail } from './MasterPulseRail'
 import { MasterScheduleDialog } from './MasterScheduleDialog'
 import type { MasterTaskStatusGroup } from '@ihui/rn-app'
@@ -56,8 +58,10 @@ const COCKPIT_WIDE_MIN_WIDTH = 1536
  * `ledger`（2026-12-17）是经营账本：只读一屏（总账 + 按活种 + 员工产出与成本），
  * 与体检同档、同样不进注册台。
  * `expand`（2026-12-17）是扩编：现成班组套件一键补齐缺的岗位，同体检/账本一档（720px 抽屉）。
+ * `monetize`（2026-12-17）是变现路径：盘点产出与上架、让总管写变现方案、去对应页面落地，同档。
+ * 这四屏（health / ledger / expand / monetize）共用顶部 MasterOpsTabs 页签原地切换。
  */
-type CockpitOverlay = ConsoleView | 'health' | 'schedule' | 'ledger' | 'expand'
+type CockpitOverlay = ConsoleView | 'health' | 'schedule' | 'ledger' | 'expand' | 'monetize'
 
 /** 工作区抽屉在浮层层栈里的身份（Esc 互斥用）。 */
 const OPS_OVERLAY_ID = 'master-cockpit-ops'
@@ -254,15 +258,27 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
               760 下多一列就横向挤压；960 在 1280 屏上仍留出左侧驾驶舱的轮廓。 */}
           {/* 体检 / 经营账本 / 扩编 都不需要注册台那套侧栏与定义抽屉，所以不进 ConsoleView：偶发只读，
                 独立一层，窄一点（720）刚好放下四档数字 + 一行一员工。 */}
-          {opsView === 'health' || opsView === 'ledger' || opsView === 'expand' ? (
+          {opsView === 'health' ||
+          opsView === 'ledger' ||
+          opsView === 'expand' ||
+          opsView === 'monetize' ? (
             <div className="flex h-full w-[min(720px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
-              {opsView === 'expand' ? (
-                <MasterExpandBoard onClose={closeOps} />
-              ) : opsView === 'ledger' ? (
-                <MasterLedgerBoard onClose={closeOps} onOpenExpand={() => setOpsView('expand')} />
-              ) : (
-                <MasterHealthBoard onClose={closeOps} />
-              )}
+              <MasterOpsTabs active={opsView} onChange={(key) => setOpsView(key)} />
+              <div className="min-h-0 flex-1">
+                {opsView === 'expand' ? (
+                  <MasterExpandBoard onClose={closeOps} />
+                ) : opsView === 'ledger' ? (
+                  <MasterLedgerBoard
+                    onClose={closeOps}
+                    onOpenExpand={() => setOpsView('expand')}
+                    onOpenMonetize={() => setOpsView('monetize')}
+                  />
+                ) : opsView === 'monetize' ? (
+                  <MasterMonetizeBoard onClose={closeOps} />
+                ) : (
+                  <MasterHealthBoard onClose={closeOps} />
+                )}
+              </div>
             </div>
           ) : (
             <div className="flex h-full w-[min(960px,94vw)] flex-col bg-master-surface shadow-elevation-lg">

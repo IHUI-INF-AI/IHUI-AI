@@ -13600,6 +13600,11 @@
         "label": "Expand team",
         "description": "Fill missing roles from ready-made business crews: content studio, e-commerce, market research, software delivery, boss office — create dispatchable digital employees in one click",
         "keywords": ["expand", "hire", "recruit", "team", "crew", "roles", "employees", "master"]
+      },
+      "masterMonetize": {
+        "label": "Monetize path",
+        "description": "Turn deliverables into money: take stock of outputs and listings, have the master draft a monetization plan, then land it on the right page",
+        "keywords": ["monetize", "money", "sell", "listing", "price", "revenue", "earnings", "master"]
       }
     },
     "keyboardHint": "↑↓ Navigate · Enter Execute",

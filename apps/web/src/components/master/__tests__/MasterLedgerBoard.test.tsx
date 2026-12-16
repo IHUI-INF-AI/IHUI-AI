@@ -215,5 +215,18 @@ describe('MasterLedgerBoard', () => {
     render(<MasterLedgerBoard onClose={() => {}} />)
     expect(screen.queryByRole('button', { name: /打开扩编套件/ })).toBeNull()
   })
+
+  it('传了 onOpenMonetize 才出「变现路径」入口，点了交给驾驶舱切到变现面板', () => {
+    const onOpenMonetize = vi.fn()
+    render(<MasterLedgerBoard onClose={() => {}} onOpenMonetize={onOpenMonetize} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '打开变现路径：把手里的产出变成钱' }))
+    expect(onOpenMonetize).toHaveBeenCalledTimes(1)
+  })
+
+  it('没传 onOpenMonetize 时不出「变现路径」按钮', () => {
+    render(<MasterLedgerBoard onClose={() => {}} />)
+    expect(screen.queryByRole('button', { name: /打开变现路径/ })).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

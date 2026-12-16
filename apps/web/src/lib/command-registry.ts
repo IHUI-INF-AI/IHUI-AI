@@ -33,6 +33,7 @@ import {
   ListChecks,
   ShieldCheck,
   UserPlus,
+  Coins,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import type { IDETabType } from '@ihui/types'
@@ -143,6 +144,14 @@ export const BUILTIN_COMMANDS: CommandDef[] = [
     group: 'navigate',
     icon: UserPlus,
     action: { type: 'navigate', href: '/master?view=expand' },
+  },
+  // 2026-12-17 补「变现路径」：盘点产出 → 让总管写变现方案 → 去页面落地（/master?view=monetize），
+  // 搜「变现 / 赚钱 / 上架 / 报价 / 收款 / 收入」都能一步到位。
+  {
+    id: 'masterMonetize',
+    group: 'navigate',
+    icon: Coins,
+    action: { type: 'navigate', href: '/master?view=monetize' },
   },
   {
     id: 'search',
