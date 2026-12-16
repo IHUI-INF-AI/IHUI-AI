@@ -121,8 +121,12 @@ export function createCardStyles(tk: AppThemeTokens) {
       minWidth: 0,
     },
     unread: {
-      borderColor: tk.success.DEFAULT,
-      backgroundColor: tk.success.light,
+      // 2026-12-15:未读此前铺 success(成功绿)浅底 + 绿描边,整屏四张全绿,
+      // 读起来像"成功/已通过",与"未读"语义无关,也让卡片像禁用态。
+      // 对齐 Web 通知流(NotificationFeed):整卡保持中性,未读只由红点 + 标题加粗识别,
+      // 描边从 subtle 提一档到 default,与已读拉开极轻的一阶。
+      borderColor: tk.stroke.default,
+      backgroundColor: tk.surface.card,
     },
     cardHead: {
       flexDirection: 'row',
@@ -131,6 +135,7 @@ export function createCardStyles(tk: AppThemeTokens) {
     },
     type: {
       fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
       color: tk.text.secondary,
       backgroundColor: tk.surface.card,
       paddingHorizontal: rnSpacing['xs-loose'],
@@ -151,6 +156,7 @@ export function createCardStyles(tk: AppThemeTokens) {
     meta: {
       marginLeft: 'auto',
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     cardTitle: {
@@ -162,6 +168,7 @@ export function createCardStyles(tk: AppThemeTokens) {
     cardContent: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.medium,
     },
     rowWrap: {
@@ -180,6 +187,7 @@ export function createCardStyles(tk: AppThemeTokens) {
     status: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     statusDestructive: {
@@ -200,6 +208,7 @@ export function createCardStyles(tk: AppThemeTokens) {
     },
     actionText: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
   })
