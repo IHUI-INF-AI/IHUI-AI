@@ -18,6 +18,7 @@ import { ensureFreshToken } from '../lib/token'
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import { tokens } from '../theme/active-tokens'
 import Loading from '../components/common/Loading'
 
 interface DouyinVideo {
@@ -336,6 +337,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: rnRadiusFor.card,
     borderWidth: StyleSheet.hairlineWidth,
+    borderColor: tokens.stroke.default,
     gap: rnSpacing.sm,
     padding: rnSpacing.md,
     width: '100%',
