@@ -27,6 +27,7 @@ import { useTranslations } from 'next-intl'
 
 import { MessageInput } from '@/components/chat/message-input'
 import { MessageList } from '@/components/chat/message-list/MessageList'
+import { ChatFlowCanvas } from '@/components/chat/chat-flow-canvas'
 import { cn } from '@/lib/utils'
 
 type MessageListProps = React.ComponentProps<typeof MessageList>
@@ -46,8 +47,10 @@ type MessageInputExtras = Omit<
   | 'modelLabel'
 >
 
-export interface ChatStreamPanelProps
-  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> {
+export interface ChatStreamPanelProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  'children'
+> {
   /** 当前会话消息(宿主数据源,本件不改写) */
   messages: MessageListProps['messages']
   /** 是否正在流式生成 */
@@ -80,6 +83,8 @@ export interface ChatStreamPanelProps
   model: MessageInputProps['model']
   onModelChange: MessageInputProps['onModelChange']
   modelLabel?: MessageInputProps['modelLabel']
+  /** 是否把消息展示区换成「无限流式画布」(AI 面板默认开启;其余宿主保持消息列表) */
+  flowCanvas?: boolean
   /** MessageList 的其余透传项(空态文案、历史分页、diff、模板等) */
   messageListProps?: Partial<MessageListExtras>
   /** MessageInput 的其余透传项(紧凑态、浮窗头、附件限制等) */
@@ -105,6 +110,7 @@ export function ChatStreamPanel({
   model,
   onModelChange,
   modelLabel,
+  flowCanvas,
   messageListProps,
   inputProps,
   className,
@@ -118,14 +124,29 @@ export function ChatStreamPanel({
   const resolvedModelLabel = modelLabel ?? t('model')
 
   return (
-    <div
-      {...rootProps}
-      className={cn('flex h-full min-h-0 w-full flex-col', className)}
-    >
-      <div className={cn('min-h-0 flex-1', contentClassName)}>
+    <div {...rootProps} className={cn('flex h-full min-h-0 w-full flex-col', className)}>
+      <div className={cn('min-h-0 flex-1', flowCanvas && 'flex flex-col', contentClassName)}>
         {messageListBefore}
         {showEmpty ? (
           empty
+        ) : flowCanvas ? (
+          <ChatFlowCanvas
+            className="min-h-0 flex-1"
+            messages={messages}
+            isStreaming={isStreaming}
+            isLoading={messageListProps?.isLoading}
+            loadingLabel={messageListProps?.loadingLabel}
+            emptyTitle={messageListProps?.emptyTitle}
+            emptyHint={messageListProps?.emptyHint}
+            emptyExtra={messageListProps?.emptyExtra}
+            emptyKind={messageListProps?.emptyKind}
+            onTemplateSelect={messageListProps?.onTemplateSelect}
+            hasMoreHistory={messageListProps?.hasMoreHistory}
+            loadingMoreHistory={messageListProps?.loadingMoreHistory}
+            onLoadMoreHistory={messageListProps?.onLoadMoreHistory}
+            onApplyDiff={messageListProps?.onApplyDiff}
+            onRejectDiff={messageListProps?.onRejectDiff}
+          />
         ) : (
           <MessageList
             messages={messages}

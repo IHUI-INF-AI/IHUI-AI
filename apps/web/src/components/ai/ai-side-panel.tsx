@@ -3291,6 +3291,7 @@ export function AISidePanel() {
     <ChatStreamPanel
       className={cn('overflow-hidden', inPane ? 'h-full' : 'flex-1')}
       contentClassName="relative"
+      flowCanvas
       messages={messages}
       isStreaming={isStreaming}
       onSend={sendMessageWithAttachments}

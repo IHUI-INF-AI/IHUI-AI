@@ -31,6 +31,16 @@ vi.mock('@/components/chat/message-list/MessageList', () => ({
   ),
 }))
 
+vi.mock('@/components/chat/chat-flow-canvas', () => ({
+  ChatFlowCanvas: (props: { messages: unknown[]; isStreaming?: boolean }) => (
+    <div
+      data-testid="chat-flow-canvas-mock"
+      data-count={props.messages.length}
+      data-streaming={props.isStreaming ? '1' : '0'}
+    />
+  ),
+}))
+
 vi.mock('@/components/chat/message-input', () => ({
   MessageInput: (props: {
     placeholder?: string
@@ -99,6 +109,23 @@ describe('ChatStreamPanel · 唯一共享壳', () => {
 
     expect(screen.queryByTestId('chat-stream-empty')).toBeNull()
     expect(screen.getByTestId('chat-stream-message-list').getAttribute('data-count')).toBe('1')
+  })
+
+  it('flowCanvas 开启时消息区换成流式无限画布,输入框仍保留', () => {
+    render(
+      <ChatStreamPanel
+        {...baseProps}
+        flowCanvas
+        messages={[{ id: 'm1', role: 'user', content: 'hi' } as never]}
+        isStreaming
+      />,
+    )
+
+    const canvas = screen.getByTestId('chat-flow-canvas-mock')
+    expect(canvas.getAttribute('data-count')).toBe('1')
+    expect(canvas.getAttribute('data-streaming')).toBe('1')
+    expect(screen.queryByTestId('chat-stream-message-list')).toBeNull()
+    expect(screen.getByTestId('chat-stream-message-input')).toBeTruthy()
   })
 
   it('floatingAboveInput 浮在输入区上方且不占布局,与 beforeInput 并存', () => {
