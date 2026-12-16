@@ -432,9 +432,7 @@ const styles = StyleSheet.create({
     color: buttonForeground(tokens, 'primary'),
   },
   secondaryButton: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
+    ...buttonAppearance(tokens, 'outline', 'touch'),
   },
   secondaryButtonText: {
     fontSize: rnType.strong.size,

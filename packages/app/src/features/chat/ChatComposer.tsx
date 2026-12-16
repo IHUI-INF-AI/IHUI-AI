@@ -720,9 +720,7 @@ function createStyles(tk: AppThemeTokens) {
       minWidth: 50,
     },
     stopBtn: {
-      backgroundColor: tk.surface.muted,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
+      ...buttonAppearance(tk, 'secondary', 'regular'),
     },
     stopBtnText: {
       fontSize: rnType.body.size,

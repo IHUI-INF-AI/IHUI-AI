@@ -185,6 +185,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     overflowTag: { backgroundColor: 'transparent', borderWidth: 1, borderColor: tk.stroke.default },
     benefitText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    // button-exempt: 会员金标购买钮(VIP_GOLD 身份色),非通用六档语义
+
     purchaseBtn: {
       alignSelf: 'flex-start',
       backgroundColor: tk.warning.DEFAULT,

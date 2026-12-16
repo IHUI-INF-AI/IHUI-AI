@@ -9,6 +9,7 @@
  * 平台只注入两个动作:onCopy(剪贴板) / onOpenSession(深链导航),其余三端同源。
  * 小程序经 rn-compat 直渲本组件(Modal 已在 Taro 侧有 Portal 实现)。
  */
+import { buttonAppearance } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useMemo, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -182,10 +183,8 @@ function createStyles(tk: AppThemeTokens) {
     dangerBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     secondaryBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     primaryBtn: {
+      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.brand.cta,
     },
     primaryBtnText: {
       fontSize: rnType.body.size,

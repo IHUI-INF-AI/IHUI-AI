@@ -448,10 +448,8 @@ const createStyles = (tk: AppThemeTokens) =>
     },
     fileName: { flex: 1, color: tk.text.primary, fontSize: rnType.bodySm.size },
     smallBtn: {
-      borderRadius: rnRadiusFor.chip,
+      ...buttonAppearance(tk, 'tertiary', 'mini'),
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      backgroundColor: tk.surface.muted,
     },
     smallBtnText: { color: tk.text.secondary, fontSize: rnType.caption.size },
     dashBtn: {

@@ -659,6 +659,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.medium,
     },
+    // button-exempt: 浅红底危险次操作(tk.danger.light),与实心红 danger 主危险档区分
     dangerBtn: {
       flexDirection: 'row',
       alignItems: 'center',

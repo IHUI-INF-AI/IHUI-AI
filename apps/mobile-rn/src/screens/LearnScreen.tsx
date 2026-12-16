@@ -15,7 +15,8 @@
  * 低于成本与运行时风险 —— route name 是字符串,漏改一处即崩。
  * 改用本头注 + 台账 note 消除误读,行为零变化。
  */
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { buttonAppearance } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -170,11 +171,7 @@ const styles = StyleSheet.create({
     // 不得在这里写 flex: —— 等分宽度由外层 entryBtnHit 承担。
     // 整份样式原先挂在横向行里的 Pressable 上(flex 指宽度),搬到子 View 后同一份 flex 落在
     // 列方向上会把内容高度压成 0 ⇒ 按钮盒在、文字被裁掉(真机 VC53 实拍)。
-    paddingVertical: rnSpacing['sm-loose'],
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
+    ...buttonAppearance(tokens, 'primary', 'medium'),
   },
   entryBtnPressed: {
     opacity: 0.6,

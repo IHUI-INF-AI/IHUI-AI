@@ -306,6 +306,7 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
+  // button-exempt: 深色登录页反色描边按钮,使用 rnCssLight 半透明黑底/白描边,不属浅色页六档
   cancelButton: {
     paddingHorizontal: rnSpacing.xl,
     paddingVertical: rnSpacing.sm,

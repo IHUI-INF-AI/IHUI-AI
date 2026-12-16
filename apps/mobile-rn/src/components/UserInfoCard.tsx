@@ -381,6 +381,7 @@ const newStyles = StyleSheet.create({
     marginTop: rnSpacing.sm,
     alignItems: 'center',
   },
+  // button-exempt: 登录钮内边距由 user-info-card-spec 的 USER_INFO_CARD_LOGIN_PADDING_Y_PX 与小程序同形钉死,2px 同色描边为胶囊加厚
   loginBtn: {
     backgroundColor: tokens.brand.cta,
     borderWidth: 2,
@@ -517,6 +518,7 @@ const newStyles = StyleSheet.create({
     color: tokens.brandAccent.deep,
     marginLeft: rnSpacing.xs,
   },
+  // button-exempt: 充值次钮内边距由 user-info-card-spec 的 USER_INFO_CARD_ACTION_PADDING_Y_PX 与小程序同形钉死
   rechargeBtn: {
     paddingHorizontal: USER_INFO_CARD_ACTION_PADDING_X_PX,
     paddingVertical: USER_INFO_CARD_ACTION_PADDING_Y_PX,
@@ -534,6 +536,7 @@ const newStyles = StyleSheet.create({
     color: tokens.text.medium,
     fontWeight: FONT_WEIGHTS.medium,
   },
+  // button-exempt: 叠加在 rechargeBtn 基座之上只切换品牌实底与同色描边,几何继承基座
   openVipBtn: {
     alignSelf: 'flex-end',
     marginTop: USER_INFO_CARD_ROW_MARGIN_TOP_PX,
@@ -677,12 +680,8 @@ const newStyles = StyleSheet.create({
     color: tokens.text.primary,
   },
   modalCloseBtn: {
+    ...buttonAppearance(tokens, 'primary', 'regular'),
     paddingHorizontal: rnSpacing['2xl'],
-    paddingVertical: rnSpacing.sm,
-    backgroundColor: tokens.brand.cta,
-    // 角色档 control(按钮)→ sm(4):弹窗本体是 panel(xl),但弹窗里的关闭钮仍是按钮,
-    // 不得随容器继承 xl —— 同文件 tokenRow / growthRow 那几档 md 是行容器,不是按钮。
-    borderRadius: rnRadius.md,
   },
   modalCloseBtnText: {
     fontSize: rnType.body.size,

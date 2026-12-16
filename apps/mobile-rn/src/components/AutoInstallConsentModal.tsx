@@ -144,6 +144,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
   },
   ghostText: { color: tokens.text.secondary, fontSize: rnType.bodySm.size },
+  // button-exempt: 弹窗主按钮叠加描边+柔和投影装饰,底色仍走品牌 CTA,描边投影不属六档基础外观
   actionBtn: {
     minWidth: 88,
     alignItems: 'center',

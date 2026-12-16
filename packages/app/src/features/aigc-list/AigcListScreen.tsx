@@ -397,6 +397,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
+    // button-exempt: 音频播放入口用成功态浅绿底(tk.success.light),属状态色操作钮
     audioPlayBtn: {
       marginTop: rnSpacing.sm,
       alignSelf: 'flex-start',

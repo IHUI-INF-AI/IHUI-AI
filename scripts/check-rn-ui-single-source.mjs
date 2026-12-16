@@ -390,7 +390,7 @@ const RULES = [
   // 存量按 HEAD 逐文件差值棘轮只拦新增(收编前约 400 块在本档基线里),新文件一律从 0 起判。
   {
     id: 'R26',
-    label: '手写按钮外观块(底色 + 高度 + 圆角三件套,未经 buttonAppearance)',
+    label: '手写按钮外观块(底色 + 圆角 + 高度或上下内边距,未经 buttonAppearance)',
     count: countHandRolledButtonBlocks,
     fix: '按钮容器一律展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size):变体只有 primary / secondary / tertiary / ghost / outline / danger,尺寸取 rnControlHeight 的 mini / compact / regular / medium / touch;方形图标钮与状态叠加(Pressed/Disabled/Active/Hover/Face)不在此档,原文件行内留痕 button-exempt: 原因',
   },
@@ -488,8 +488,11 @@ function countDirectAlert(text, rel, raw) {
 }
 
 /**
- * R26 专用计数:手写按钮外观块 —— 样式块同时带「底色 + 高度 + 圆角」三件套,
+ * R26 专用计数:手写按钮外观块 —— 样式块同时带「底色 + 圆角 + 高度(或上下内边距)」,
  * 却没有展开 buttonAppearance 的,就是"每屏自己搓一套按钮"。
+ *
+ * 2026-12-16 补词缝:此前只认显式 height/minHeight,大量用 paddingVertical 撑高的按钮
+ * (如 6/8/10/12 的 py 档)逃出判据;补认 paddingVertical 后与显式高度同尺。
  *
  * 判据边界(与 scripts 里的收编口径一致):
  * - 键名必须是按钮族(*Btn / *Button / btn / button),`submitBtnText` 这类文字键不算;
@@ -532,12 +535,13 @@ function countHandRolledButtonBlocks(text, rel, original) {
           .some((l) => /button-exempt:/.test(l))
         const hasBg = /backgroundColor\s*:/.test(b)
         const hasHeight = /(?:^|\n)\s*(?:minHeight|height)\s*:/.test(b)
+        const hasPaddingV = /(?:^|\n)\s*paddingVertical\s*:/.test(b)
         const hasRadius = /borderRadius\s*:/.test(b)
         const migrated = /buttonAppearance\s*\(/.test(b)
         const width = (b.match(/^\s*width\s*:\s*([^,\n]+)/m) || [])[1]
         const fullWidth = width ? /100%|auto|flex/.test(width) : false
         const squareIcon = width && !fullWidth
-        if (!exempt && !migrated && hasBg && hasHeight && hasRadius && !squareIcon) n += 1
+        if (!exempt && !migrated && hasBg && (hasHeight || hasPaddingV) && hasRadius && !squareIcon) n += 1
       }
       key = null
     }
@@ -2350,6 +2354,25 @@ function selfTest() {
       // 2026-12-16:带类型断言的块也能认领 button-exempt 留痕
       text:
         '// button-exempt: 会员金标身份色\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    } as ViewStyle,',
+      id: 'R26',
+      want: 0,
+    },
+    {
+      // 2026-12-16:补认 paddingVertical 撑高的手写按钮(原只认显式 height/minHeight)
+      text:
+        "    submitBtn: {\n      paddingVertical: rnSpacing.md,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.brand.cta,\n      alignItems: 'center',\n    },",
+      id: 'R26',
+      want: 1,
+    },
+    {
+      text:
+        "    submitBtn: {\n      ...buttonAppearance(tk, 'primary', 'regular'),\n      paddingHorizontal: rnSpacing.md,\n    },",
+      id: 'R26',
+      want: 0,
+    },
+    {
+      text:
+        '// button-exempt: 跨端几何契约常量钉死\n    submitBtn: {\n      paddingVertical: rnSpacing.md,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.brand.cta,\n    },',
       id: 'R26',
       want: 0,
     },

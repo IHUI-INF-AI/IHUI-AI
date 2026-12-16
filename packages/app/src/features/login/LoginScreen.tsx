@@ -2066,12 +2066,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       textAlign: 'center',
     },
     qrRefreshBtn: {
+      ...buttonAppearance(tk, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: surface,
     },
     qrRefreshText: {
       fontSize: rnType.bodySm.size,
@@ -2146,12 +2142,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       gap: rnSpacing.md,
     },
     qrOpenWebBtn: {
+      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.brand.cta,
     },
     qrOpenWebText: {
       fontSize: rnType.bodySm.size,

@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { buttonForeground } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -2820,19 +2821,14 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   sharePopupShareBtn: {
+    ...buttonAppearance(tokens, 'primary', 'touch'),
     flex: 1,
-    borderRadius: rnRadius.md,
-    paddingVertical: rpx(24),
-    alignItems: 'center',
-    justifyContent: 'center',
-    // 对齐 Uniapp popup-share-btn 黑底白字
-    backgroundColor: tokens.gray.black,
   },
   sharePopupShareBtnText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: rnCssLight.white95,
+    color: buttonForeground(tokens, 'primary'),
   },
   // ── 4 Tab 加载/错误状态(对齐 Uniapp loadContentByTab 加载体验) ──
   tabLoaderWrap: {
@@ -2940,19 +2936,14 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   editProfileSaveBtn: {
+    ...buttonAppearance(tokens, 'primary', 'touch'),
     flex: 1,
-    backgroundColor: tokens.brand.DEFAULT,
-    color: tokens.brand.foreground,
-    borderRadius: rnRadius.md,
-    paddingVertical: rpx(24),
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   editProfileSaveBtnText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brand.foreground,
+    color: buttonForeground(tokens, 'primary'),
   },
   editProfileSaveBtnDisabled: {
     opacity: 0.6,
@@ -2999,20 +2990,14 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
   },
   levelIntroCloseBtn: {
-    backgroundColor: tokens.brand.DEFAULT,
-    color: tokens.brand.foreground,
-    borderRadius: rnRadius.md,
-    paddingVertical: rpx(24),
-    alignItems: 'center',
-    justifyContent: 'center',
-    // 固定 chrome 不被压缩:唯一弹性块 = levelIntroScroll(sheet-flex 契约)
+    ...buttonAppearance(tokens, 'primary', 'touch'),
     flexShrink: 0,
   },
   levelIntroCloseBtnText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brand.foreground,
+    color: buttonForeground(tokens, 'primary'),
   },
   // ── 退订确认 Modal:容器/遮罩/标题栏已交 ListDialog,这里只留内容段 ──
   unsubscribeBody: {

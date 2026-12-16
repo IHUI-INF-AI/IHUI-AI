@@ -226,6 +226,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
     },
     editBtnText: { color: tk.text.medium, fontSize: rnType.body.size },
+    // button-exempt: 浅红底危险次操作(tk.danger.light),与实心红 danger 主危险档区分
     deleteBtn: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['xs-loose'],

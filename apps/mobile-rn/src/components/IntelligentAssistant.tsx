@@ -208,6 +208,7 @@ const styles = StyleSheet.create({
     // (机制差异,非取值分叉 —— 依据见 IA_RECHARGE_GAP_PX)
     marginLeft: IA_RECHARGE_GAP_PX,
   },
+  // button-exempt: 充能胶囊内衬由 intelligent-assistant-spec 的 IA_RECHARGE_CAPSULE_PAD_* 钉死,小程序端为纯文字链无胶囊本体
   tokenButton: {
     backgroundColor: tokens.brand.cta,
     // 胶囊可见内衬:小程序是纯文字链、无胶囊本体,单端档(依据见 IA_RECHARGE_CAPSULE_PAD_*)

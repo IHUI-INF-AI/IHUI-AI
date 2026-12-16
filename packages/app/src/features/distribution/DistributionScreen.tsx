@@ -22,7 +22,6 @@ import type {
 import {
   ICON_SIZES,
   ELEVATION_STEPS,
-  rnRadius,
   rnSpacing,
   rnType,
   FONT_WEIGHTS,
@@ -504,11 +503,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     qrLinkBtn: {
-      paddingVertical: rnSpacing.sm,
+      ...buttonAppearance(tk, 'tertiary', 'regular'),
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.bg,
-      alignItems: 'center',
     },
     qrLinkText: {
       fontSize: rnType.caption.size,

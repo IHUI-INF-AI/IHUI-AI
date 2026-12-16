@@ -889,7 +889,6 @@ export function VipScreen() {
 }
 
 // ── 样式常量(圆角守门:仅 2/4/6/8/12/16,无 rounded-full) ──
-const ENTRY_BUTTON_PADDING_V = 10
 const ENTRY_TITLE_FONT_SIZE = rnType.bodySm.size
 const ENTRY_BUTTON_FONT_SIZE = rnType.bodySm.size
 
@@ -980,13 +979,9 @@ const styles = StyleSheet.create({
     flex: 1,
   } as ViewStyle,
   entryButton: {
+    ...buttonAppearance(tokens, 'tertiary', 'medium'),
     flex: 1,
-    paddingVertical: ENTRY_BUTTON_PADDING_V,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
+  }as ViewStyle,
   entryButtonPressed: {
     opacity: 0.6,
   } as ViewStyle,

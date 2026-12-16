@@ -35,6 +35,7 @@
  * unarchive 出口)与行内改分组,两跳都只经 `@ihui/api-client`(setVoiceNoteArchived /
  * updateVoiceNote),端内零裸 fetch、零本地桶;查询条件(partition/groupKey/q)交给服务端。
  */
+import { buttonAppearance } from '@ihui/ui-native'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native'
 import BottomPops from '../BottomPops'
@@ -696,22 +697,14 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.sm,
   },
   primaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    ...buttonAppearance(tokens, 'primary', 'compact'),
     gap: rnSpacing.xs,
-    backgroundColor: tokens.brand.cta,
-    borderRadius: rnRadiusFor.control, // control 档 sm(4)
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
   },
   stopBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    ...buttonAppearance(tokens, 'danger', 'compact'),
     gap: rnSpacing.xs,
-    backgroundColor: tokens.danger.DEFAULT,
-    borderRadius: rnRadiusFor.control, // control 档 sm(4)
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
   },
   primaryBtnText: {
     fontSize: rnType.label.size,

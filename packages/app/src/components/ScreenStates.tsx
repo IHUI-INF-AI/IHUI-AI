@@ -615,6 +615,8 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       lineHeight: rnType[EMPTY_DESC_TIER].lineHeight,
     },
+    // button-exempt: 空态/错误态主钮受三端同脸几何契约(门128 18/9 与 web/小程序同值)钉死,不套通用档
+
     stateBtn: {
       marginTop: rnSpacing['xs-loose'],
       // 2026-11-25 三端同脸(真落地,门 128 几何维):小程序 `.ihui-state-btn` 是 `padding: 18 36 设计单位`

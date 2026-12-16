@@ -420,9 +420,7 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
     },
     secondaryButton: {
-      backgroundColor: 'transparent',
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
+      ...buttonAppearance(tk, 'outline', 'touch'),
     },
     secondaryButtonText: {
       fontSize: rnType.strong.size,
