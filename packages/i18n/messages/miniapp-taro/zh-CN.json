@@ -31,18 +31,18 @@
     "parseEmpty": "未在文件中解析出任何会话",
     "errorNoSource": "请先选择会话来源",
     "errorNoFile": "未选择到文件,请重新选择该来源的导出文件",
-    "errorFileType": "所选文件类型不支持,请选择该来源的导出文件",
-    "fileTooLarge": "文件超过 20MB 限制,请拆分后重试",
+    "errorFileType": "所选文件类型不支持，请选择该来源的导出文件",
+    "fileTooLarge": "文件超过 20MB 限制，请拆分后重试",
     "previewTitle": "解析预览",
     "selectAll": "全选",
     "deselectAll": "全不选",
     "selected": "已选 {count}/{total}",
     "messagesCount": "{count} 条消息",
     "conversationUntitled": "未命名会话",
-    "truncatedWarning": "文件过大,仅解析出部分会话,请拆分导出文件后重试",
+    "truncatedWarning": "文件过大，仅解析出部分会话，请拆分导出文件后重试",
     "commit": "导入所选",
     "committing": "导入中...({done}/{total})",
-    "commitDone": "导入完成:成功 {imported},失败 {failed}",
+    "commitDone": "导入完成:成功 {imported}，失败 {failed}",
     "commitFailed": "导入失败:{error}",
     "noValidContent": "无可导入的有效内容",
     "historyTitle": "导入历史",
@@ -83,7 +83,7 @@
   },
   "taskCenter": {
     "title": "任务中心",
-    "subtitle": "做任务,拿奖励",
+    "subtitle": "做任务，拿奖励",
     "retry": "重试",
     "empty": "暂无可做的任务",
     "claimed": "已领取",
@@ -132,7 +132,7 @@
     "forgotPassword": "忘记密码",
     "cancelAuth": "取消授权",
     "getPhoneFail": "获取手机号失败",
-    "loginFailed": "登录失败,请重试",
+    "loginFailed": "登录失败，请重试",
     "wechatOneClick": "微信一键登录",
     "webAuthLogin": "网页授权登录",
     "agreement": "登录即代表同意《用户协议》和《隐私政策》",
@@ -196,7 +196,7 @@
     "guest": "游客",
     "learningProgress": "学习进度",
     "progressLessons": "已学 {completed}/{total} 节",
-    "progressEmpty": "还没有开始学习,去挑一门课吧",
+    "progressEmpty": "还没有开始学习，去挑一门课吧",
     "recommend": "为你推荐"
   },
   "course": {
@@ -532,9 +532,9 @@
     "network": "网络错误"
   },
   "network": {
-    "offline": "网络已断开,部分功能不可用",
-    "slow": "网络较慢,响应可能延迟",
-    "serverUnreachable": "暂时连不上服务器,您的网络正常",
+    "offline": "网络已断开，部分功能不可用",
+    "slow": "网络较慢，响应可能延迟",
+    "serverUnreachable": "暂时连不上服务器，您的网络正常",
     "probeUnavailable": "暂时无法确认网络状态"
   },
   "success": {
@@ -1188,8 +1188,8 @@
     "title": "智汇社社群",
     "founder": "AI智汇社 | 私董会创始人 | 李总",
     "recommend": "为您推荐",
-    "inviteHint": "扫描下方二维码,可免费进入智汇社社群,群内定期免费分享AI信息并有专属客服为您服务",
-    "scanHint": "扫码加入,和 1000+ 同行一起交流 AI",
+    "inviteHint": "扫描下方二维码，可免费进入智汇社社群，群内定期免费分享AI信息并有专属客服为您服务",
+    "scanHint": "扫码加入，和 1000+ 同行一起交流 AI",
     "introLabel": "简介"
   },
   "exam": {
@@ -1205,11 +1205,11 @@
       "durationValue": "{n} 分钟",
       "passScore": "及格分数",
       "passScoreValue": "{n} 分",
-      "notice1": "请仔细阅读题目,在规定时间内完成作答",
-      "notice2": "每道题作答后可修改,提交后不可更改",
+      "notice1": "请仔细阅读题目，在规定时间内完成作答",
+      "notice2": "每道题作答后可修改，提交后不可更改",
       "start": "开始考试",
       "startFailed": "开始考试失败",
-      "rule3": "禁止切屏,切屏超过 5 次将自动交卷",
+      "rule3": "禁止切屏，切屏超过 5 次将自动交卷",
       "pageTitle": "考试详情",
       "participants": "参与人数",
       "passedCount": "已通过",
@@ -1222,7 +1222,7 @@
       "historyTime": "考试时间 {time}",
       "loading": "加载中…",
       "retry": "点击重试",
-      "rule1": "考试限时,请合理分配答题时间",
+      "rule1": "考试限时，请合理分配答题时间",
       "rule2": "退出考试超过 3 次将自动交卷",
       "rulesTitle": "考试规则",
       "totalScore": "总分",
@@ -1335,7 +1335,7 @@
     "columnTitle": "分销订单",
     "retry": "重试",
     "empty": "暂无数据",
-    "subtitle": "推广商品,赚取佣金",
+    "subtitle": "推广商品，赚取佣金",
     "level": "分销等级",
     "commissionRate": "佣金比例",
     "totalEarnings": "累计收益",
@@ -1346,26 +1346,26 @@
     "navFailed": "页面未配置"
   },
   "about": {
-    "ctaDesc": "注册即得 1000 积分,全模型免费试用,无需信用卡。",
+    "ctaDesc": "注册即得 1000 积分，全模型免费试用，无需信用卡。",
     "ctaPrimary": "免费注册",
     "ctaSecondary": "查看文档",
     "ctaTitle": "30 分钟开始你的 AI 之旅",
     "heroBadge": "关于智汇 AI",
-    "heroSubtitle": "智汇 AI(IHUI AI)是开源的全栈 AI 操作系统,把 Agent 设计、知识库、多模型调度、跨端协作和团队运营装进同一个平台。",
-    "heroTitle": "一码六端,一站 AI",
+    "heroSubtitle": "智汇 AI(IHUI AI)是开源的全栈 AI 操作系统，把 Agent 设计、知识库、多模型调度、跨端协作和团队运营装进同一个平台。",
+    "heroTitle": "一码六端，一站 AI",
     "numbersTitle": "数字见证",
-    "platformAgentsDesc": "可视化拖拽搭建 AI Agent,200+ 模板,插件/MCP 工具,一键发布到任意端。",
+    "platformAgentsDesc": "可视化拖拽搭建 AI Agent,200+ 模板，插件/MCP 工具，一键发布到任意端。",
     "platformAgentsTitle": "Agent 市场与编排",
-    "platformCollabDesc": "多租户工作区,角色权限,积分共享,审计日志,SSO/OAuth。",
+    "platformCollabDesc": "多租户工作区，角色权限，积分共享，审计日志，SSO/OAuth。",
     "platformCollabTitle": "团队协作",
-    "platformMcpDesc": "原生 Model Context Protocol 支持,接入任意 MCP Server,工具市场 100+ 预置。",
+    "platformMcpDesc": "原生 Model Context Protocol 支持，接入任意 MCP Server,工具市场 100+ 预置。",
     "platformMcpTitle": "MCP 工具协议",
-    "platformModelsDesc": "OpenAI/Claude/通义/DeepSeek/智谱/文心/豆包/Kimi/Ollama 一键切换,自动 fallback,成本路由。",
+    "platformModelsDesc": "OpenAI/Claude/通义/DeepSeek/智谱/文心/豆包/Kimi/Ollama 一键切换，自动 fallback,成本路由。",
     "platformModelsTitle": "多模型统一调度",
-    "platformRagDesc": "PDF/Word/Markdown/网页解析,向量+BM25 混合检索,中文友好,知识图谱。",
+    "platformRagDesc": "PDF/Word/Markdown/网页解析，向量+BM25 混合检索，中文友好，知识图谱。",
     "platformRagTitle": "知识库 RAG",
     "platformTitle": "全栈 AI 操作系统",
-    "platformWorkflowDesc": "可视化节点画布,触发器+LLM+工具+条件分支+人机协同。",
+    "platformWorkflowDesc": "可视化节点画布，触发器+LLM+工具+条件分支+人机协同。",
     "platformWorkflowTitle": "工作流编排",
     "statAgents": "200+",
     "statAgentsDesc": "Agent 模板",
@@ -1376,16 +1376,16 @@
     "statUsers": "25+",
     "statUsersDesc": "企业用户",
     "storyBadge": "我们的故事",
-    "storyP1": "2024 年,我们发现企业在落地 AI 时普遍面临\"四件套难题\":选模型难、接知识库难、跨端分发难、协作计费难。市面上的产品要么只解决一件,要么闭源锁死,要么贵到用不起。",
-    "storyP2": "于是我们做了智汇 AI:开源、统一、跨端、可私有化。把 12-18 个月的自研时间,压缩到 30 分钟开通账号。",
+    "storyP1": "2024 年，我们发现企业在落地 AI 时普遍面临\"四件套难题\":选模型难、接知识库难、跨端分发难、协作计费难。市面上的产品要么只解决一件，要么闭源锁死，要么贵到用不起。",
+    "storyP2": "于是我们做了智汇 AI:开源、统一、跨端、可私有化。把 12-18 个月的自研时间，压缩到 30 分钟开通账号。",
     "storyTitle": "为什么做智汇 AI?",
-    "valueCrossDesc": "Web / 桌面 / 小程序 / 浏览器插件 / React Native / CLI,一套代码,一次发布,全端触达。",
+    "valueCrossDesc": "Web / 桌面 / 小程序 / 浏览器插件 / React Native / CLI,一套代码，一次发布，全端触达。",
     "valueCrossTitle": "六端同源",
-    "valueEnterpriseDesc": "SSO/OAuth、审计日志、角色权限、私有化部署,服务多家上市公司。",
+    "valueEnterpriseDesc": "SSO/OAuth、审计日志、角色权限、私有化部署，服务多家上市公司。",
     "valueEnterpriseTitle": "企业级安全",
-    "valueFreeDesc": "每月 1000 积分,全模型可用,六端同发。Pro 版 ¥49/月起,企业版支持私有化。",
+    "valueFreeDesc": "每月 1000 积分，全模型可用，六端同发。Pro 版 ¥49/月起，企业版支持私有化。",
     "valueFreeTitle": "个人版永久免费",
-    "valueOpenDesc": "Apache 2.0 协议,核心代码公开,商业可用,Self-host 零成本。",
+    "valueOpenDesc": "Apache 2.0 协议，核心代码公开，商业可用，Self-host 零成本。",
     "valueOpenTitle": "完全开源",
     "complianceTitle": "法律与合规信息",
     "version": "版本 {version}",
@@ -1669,15 +1669,15 @@
     "entryMyAgents": "我的智能体",
     "entryAgentIncome": "智能体收入",
     "entryBusinessCard": "创客名片",
-    "faqHeading": "相关开发者的一系列问题解答?",
+    "faqHeading": "相关开发者的一系列问题解答？",
     "faqIncentiveTitle": "开发者激励计划",
-    "faqIncentiveDesc": "发布 AI 智能体,获取分成收益",
+    "faqIncentiveDesc": "发布 AI 智能体，获取分成收益",
     "faqIncentiveBtn": "查看详情",
     "faqGuideTitle": "上架指南",
     "faqGuideDesc": "创建智能体、配置模型、提交审核",
     "faqGuideBtn": "去了解",
-    "contactHeading": "其他问题?",
-    "contactDesc": "咨询客服,获得多对一在线答疑",
+    "contactHeading": "其他问题？",
+    "contactDesc": "咨询客服，获得多对一在线答疑",
     "copy": "复制"
   },
   "developer": {
@@ -1897,7 +1897,7 @@
       "loadFailed": "获取详情"
     },
     "noData": "暂无排行数据",
-    "subtitle": "学习排行榜,看看你排第几",
+    "subtitle": "学习排行榜，看看你排第几",
     "retry": "重试",
     "me": "我",
     "studyHours": "学习 {count} 小时",
@@ -1927,7 +1927,7 @@
     "pwdLength": "密码长度需为 6-20 位",
     "pageMissing": "页面未注册",
     "codePlaceholder": "请输入验证码",
-    "sendCodeFailed": "验证码发送失败,请重试",
+    "sendCodeFailed": "验证码发送失败，请重试",
     "registering": "注册中...",
     "confirmPassword": "确认密码",
     "confirmPasswordPlaceholder": "请再次输入密码"
@@ -2164,7 +2164,7 @@
       "pageTitle": "话题详情",
       "publishPlaceholder": "分享你对这个话题的看法…",
       "anonymous": "匿名用户",
-      "empty": "暂无帖子,快来发布第一条吧",
+      "empty": "暂无帖子，快来发布第一条吧",
       "follow": "关注",
       "followers": "{n} 人关注",
       "following": "已关注",
@@ -2327,7 +2327,7 @@
     "title": "VIP 操盘手",
     "subtitle": "尊享操盘手专属权益",
     "badge": "操盘手专属",
-    "heroDesc": "¥{price} 开通年付,赠送 {points} 点算力,尊享大额分销与专属定制权益",
+    "heroDesc": "¥{price} 开通年付，赠送 {points} 点算力，尊享大额分销与专属定制权益",
     "entryTeam": "我的团队",
     "entryStats": "收益统计",
     "entryWithdraw": "去提现",
@@ -2503,7 +2503,7 @@
   },
   "comment": {
     "loading": "加载中...",
-    "empty": "暂无评论,快来抢沙发",
+    "empty": "暂无评论，快来抢沙发",
     "reply": "回复",
     "placeholder": "写评论...",
     "send": "发送",
@@ -2636,7 +2636,7 @@
     "forgotPassword": "忘记密码",
     "getVerificationCode": "获取验证码",
     "loginBtn": "登录",
-    "noAccount": "还没有账号?",
+    "noAccount": "还没有账号？",
     "password": "密码",
     "passwordPlaceholder": "请输入密码",
     "phone": "手机号",
@@ -2649,8 +2649,8 @@
   },
   "chat": {
     "approvalExpiredNotice": "工具 {toolName} 的审批已因连接中断失效,该操作未执行;如需继续请重新发起",
-    "modelSwitchStopped": "已切换到 {model},本轮回答已终止",
-    "partialDoneTitle": "回答被中断,以下内容可能不完整",
+    "modelSwitchStopped": "已切换到 {model}，本轮回答已终止",
+    "partialDoneTitle": "回答被中断，以下内容可能不完整",
     "truncation": {
       "maxLengthNotice": "本条回答在达到最大输出长度时被截断，内容不完整；发送“继续”可接着生成。"
     },
@@ -2901,7 +2901,7 @@
     "d3": "质量问题",
     "d4": "与描述不符",
     "d5": "其他原因",
-    "subtitle": "选择订单,提交退款申请",
+    "subtitle": "选择订单，提交退款申请",
     "retry": "重试",
     "empty": "暂无可退款的订单",
     "reasonPlaceholder": "请填写退款原因"
@@ -3116,23 +3116,23 @@
     "mode": {
       "default": {
         "title": "默认模式",
-        "desc": "全部操作需人工确认,最安全"
+        "desc": "全部操作需人工确认，最安全"
       },
       "plan": {
         "title": "只读计划",
-        "desc": "仅允许读取与检索,写文件与执行命令一律拒绝"
+        "desc": "仅允许读取与检索，写文件与执行命令一律拒绝"
       },
       "accept-edits": {
         "title": "接受编辑",
-        "desc": "白名单内的操作自动放行,其他需确认"
+        "desc": "白名单内的操作自动放行，其他需确认"
       },
       "bypass-permissions": {
         "title": "绕过权限",
-        "desc": "完全访问,无任何确认(高风险)"
+        "desc": "完全访问，无任何确认(高风险)"
       },
       "unknown": {
         "title": "未知模式",
-        "desc": "未识别的权限模式,已按默认档处理"
+        "desc": "未识别的权限模式，已按默认档处理"
       }
     }
   },
@@ -3280,7 +3280,7 @@
     "notification": "通知偏好",
     "privacy": "隐私偏好",
     "saving": "保存中",
-    "hint": "开关即保存,失败会自动回滚",
+    "hint": "开关即保存，失败会自动回滚",
     "loadFailed": "加载失败",
     "saveFailed": "保存失败",
     "orderUpdates": "订单动态",
@@ -3637,7 +3637,7 @@
   "llmSettings": {
     "title": "模型服务商",
     "empty": "还没有配置服务商",
-    "emptyDesc": "点击右上角向导,4 步配置 API Key",
+    "emptyDesc": "点击右上角向导，4 步配置 API Key",
     "enabled": "已启用",
     "disabled": "已停用"
   },
@@ -3655,7 +3655,7 @@
     "verifying": "正在验证…",
     "verifySuccess": "验证通过",
     "verifyFailed": "验证未通过",
-    "doneDesc": "服务商已创建,平台抽成已按规则激活"
+    "doneDesc": "服务商已创建，平台抽成已按规则激活"
   },
   "eduParent": {
     "title": "家长端",
@@ -3752,14 +3752,14 @@
   },
   "agreementSections": {
     "sectionTerms": "服务条款",
-    "sectionTermsBody": "本协议是您与智汇 AI 之间就使用本平台服务所订立的协议。请在使用前仔细阅读,一旦使用即视为同意并接受本协议所有条款。",
+    "sectionTermsBody": "本协议是您与智汇 AI 之间就使用本平台服务所订立的协议。请在使用前仔细阅读，一旦使用即视为同意并接受本协议所有条款。",
     "sectionRights": "用户权利",
     "sectionRightsBody": "您享有依法获取服务、对个人信息进行管理、对违规内容举报等权利。",
     "sectionObligations": "用户义务",
-    "sectionObligationsBody": "您应遵守相关法律法规,不得发布违法、违规、有害信息,不得侵犯他人合法权益。"
+    "sectionObligationsBody": "您应遵守相关法律法规，不得发布违法、违规、有害信息，不得侵犯他人合法权益。"
   },
   "connectors": {
-    "notConfigured": "未配置,请先完成配置",
+    "notConfigured": "未配置，请先完成配置",
     "sync": "同步",
     "title": "连接器",
     "configured": "已配置",
@@ -3785,7 +3785,7 @@
     "empty": "暂无 MCP Server"
   },
   "agentChat": {
-    "empty": "暂无消息,发送第一条开始对话吧",
+    "empty": "暂无消息，发送第一条开始对话吧",
     "placeholder": "输入消息...",
     "send": "发送"
   },
@@ -3913,7 +3913,7 @@
     "placeholder": "请输入真实信息",
     "idCard": "身份证号",
     "submit": "提交认证",
-    "success": "提交成功,请等待审核"
+    "success": "提交成功，请等待审核"
   },
   "certDetail": {
     "certNo": "证书编号",
@@ -3999,7 +3999,7 @@
   },
   "courseEnroll": {
     "title": "报名课程",
-    "subtitle": "选课报名,开启学习之旅",
+    "subtitle": "选课报名，开启学习之旅",
     "searchPlaceholder": "搜索课程",
     "empty": "暂无课程",
     "enrolled": "已报名",
@@ -4029,7 +4029,7 @@
   "courseQAAsk": {
     "title": "课程提问",
     "question": "问题描述",
-    "placeholder": "输入你的疑问,讲师会尽快解答",
+    "placeholder": "输入你的疑问，讲师会尽快解答",
     "success": "提交成功",
     "submit": "提交问题"
   },
@@ -4145,7 +4145,7 @@
     "titlePlaceholder": "输入文档标题",
     "textLabel": "正文",
     "textPlaceholder": "粘贴或输入文本内容",
-    "hint": "内容将自动切片入库,支持语义检索"
+    "hint": "内容将自动切片入库，支持语义检索"
   },
   "knowledgeDoc": {
     "retry": "重试",
@@ -4156,7 +4156,7 @@
   },
   "liveChat": {
     "title": "直播间互动",
-    "empty": "暂无互动,来抢个沙发吧",
+    "empty": "暂无互动，来抢个沙发吧",
     "placeholder": "说点什么...",
     "send": "发送"
   },
@@ -4199,7 +4199,7 @@
     "searchPlaceholder": "搜索记忆内容 / 分类…",
     "create": "新建",
     "createTitle": "新建记忆",
-    "textPlaceholder": "输入记忆内容(必填,最多 2000 字)…",
+    "textPlaceholder": "输入记忆内容(必填，最多 2000 字)…",
     "categoryPlaceholder": "分类(如 UI 偏好)",
     "typeLabel": "类型",
     "scopeLabel": "作用域",
@@ -4254,7 +4254,7 @@
   "note": {
     "title": "我的笔记",
     "subtitle": "好记性不如烂笔头",
-    "empty": "暂无笔记,点击新增开始记录",
+    "empty": "暂无笔记，点击新增开始记录",
     "add": "新增笔记",
     "edit": "编辑",
     "updatedAt": "更新于",
@@ -4359,7 +4359,7 @@
   },
   "promote": {
     "title": "推广中心",
-    "subtitle": "分享专属链接,邀请好友加入",
+    "subtitle": "分享专属链接，邀请好友加入",
     "retry": "重试",
     "inviteCount": "邀请人数",
     "activeCount": "活跃人数",
@@ -4382,7 +4382,7 @@
   },
   "qrCode": {
     "title": "我的二维码",
-    "scanTip": "扫一扫上面的二维码,一起学习成长",
+    "scanTip": "扫一扫上面的二维码，一起学习成长",
     "share": "分享",
     "loading": "二维码加载中",
     "from": "来自:{name}",
@@ -4394,7 +4394,7 @@
     "title": "实名认证",
     "status": "认证状态",
     "verifiedDesc": "已完成实名认证",
-    "unverifiedDesc": "完成实名认证,解锁更多服务",
+    "unverifiedDesc": "完成实名认证，解锁更多服务",
     "name": "真实姓名",
     "namePlaceholder": "请输入真实姓名",
     "submit": "提交认证",
@@ -4405,14 +4405,14 @@
     "uploadBack": "上传身份证国徽面",
     "uploadSelfie": "上传手持身份证照片",
     "title": "身份认证",
-    "subtitle": "完成身份认证,保障账户安全",
+    "subtitle": "完成身份认证，保障账户安全",
     "submitting": "提交中...",
     "submit": "提交认证"
   },
   "referrer": {
     "title": "推荐人",
     "current": "当前推荐人",
-    "desc": "绑定推荐人后,双方均可获得奖励",
+    "desc": "绑定推荐人后，双方均可获得奖励",
     "codeLabel": "推荐码",
     "codePlaceholder": "请输入推荐码",
     "submitting": "绑定中..."
@@ -4770,7 +4770,7 @@
     "aigcProvider": "提供商",
     "aigcRating": "评分",
     "aigcSearch": "搜索工具...",
-    "aigcSubtitle": "精选 AI 生成内容工具,助力教学与创作",
+    "aigcSubtitle": "精选 AI 生成内容工具，助力教学与创作",
     "aigcTips": "使用技巧",
     "aigcTitle": "AIGC 工具库",
     "aigcTotal": "共 {n} 个工具",
@@ -4783,7 +4783,7 @@
     "certLevel": "等级",
     "certRequirements": "认证要求",
     "certSearch": "搜索认证项目...",
-    "certSubtitle": "AI 师资培训与认证项目,助力教师掌握 AI 教学能力",
+    "certSubtitle": "AI 师资培训与认证项目，助力教师掌握 AI 教学能力",
     "certTargetTeachers": "面向教师",
     "certTitle": "教师 AI 认证",
     "certTrainingContent": "培训内容",
@@ -4812,7 +4812,7 @@
     "coursesSenior": "高中",
     "coursesSkillRequirements": "技能要求",
     "coursesStage": "学段",
-    "coursesSubtitle": "K12 与高校 AI 课程体系,覆盖全学段",
+    "coursesSubtitle": "K12 与高校 AI 课程体系，覆盖全学段",
     "coursesTabK12": "K12 AI 课程",
     "coursesTabUniversity": "高校 AI 课程",
     "coursesTargetMajor": "面向专业",
@@ -4871,7 +4871,7 @@
     "deleteConfirmTitle": "确认删除计划「{name}」?此操作不可撤销。",
     "confirmAction": "删除",
     "notFoundTitle": "计划不存在",
-    "notFoundDesc": "该计划可能已被删除,或链接有误",
+    "notFoundDesc": "该计划可能已被删除，或链接有误",
     "backToList": "返回计划列表",
     "planStatusLabel": "计划状态",
     "stepStatusLabel": "步骤状态",
@@ -4909,13 +4909,13 @@
     "formConstraintsLabel": "约束边界",
     "formConstraintsPlaceholder": "边界与约束(可选)",
     "formTagsLabel": "标签",
-    "formTagsPlaceholder": "逗号分隔,如:重构,后端",
+    "formTagsPlaceholder": "逗号分隔，如:重构，后端",
     "formStepsLabel": "步骤",
     "errTitleRequired": "标题不能为空",
     "errGoalRequired": "目标不能为空",
     "stepTitlePlaceholder": "步骤标题",
     "stepDescPlaceholder": "步骤描述(可选)",
-    "subtitle": "以目标驱动的计划,数据保存在本机",
+    "subtitle": "以目标驱动的计划，数据保存在本机",
     "create": "新建计划",
     "statCompleted": "已完成",
     "statInProgress": "进行中",
@@ -4935,11 +4935,11 @@
     "targetLabel": "对象"
   },
   "studentPage": {
-    "fetchFailed": "数据加载失败,请稍后重试",
+    "fetchFailed": "数据加载失败，请稍后重试",
     "retry": "重试",
     "empty": "暂无数据",
     "delete": "删除",
-    "deleteConfirmTitle": "确定要删除吗?",
+    "deleteConfirmTitle": "确定要删除吗？",
     "deleteFailed": "删除失败",
     "cancel": "取消",
     "save": "保存",
@@ -5095,12 +5095,12 @@
     "modeRange": "按范围",
     "modeEvery": "每页",
     "modeBookmarks": "按书签",
-    "rangesLabel": "页码范围(用逗号分隔,例如 1-3,5,7-10)",
+    "rangesLabel": "页码范围(用逗号分隔，例如 1-3,5,7-10)",
     "everyLabel": "每份页数",
     "bookmarksHint": "将按 PDF 内置书签(一级)自动拆分为多个文件。",
     "splitSubmit": "拆分",
     "splitting": "拆分中...",
-    "wmDesc": "为 PDF 添加文字水印,自定义文本、位置、颜色与旋转角度",
+    "wmDesc": "为 PDF 添加文字水印，自定义文本、位置、颜色与旋转角度",
     "wmUploadLabel": "点击选择一个 PDF 文件",
     "wmText": "水印文本",
     "defaultText": "机密",
@@ -5122,9 +5122,9 @@
     "wmPlaceholder": "水印",
     "wmSubmit": "添加水印",
     "wmSubmitting": "添加中...",
-    "resultHint": "处理完成,可下载结果文件。",
+    "resultHint": "处理完成，可下载结果文件。",
     "notAvailableTitle": "功能开发中",
-    "notAvailableDesc": "该工具的后端服务尚未实现,暂时无法使用,请稍后再试。",
+    "notAvailableDesc": "该工具的后端服务尚未实现，暂时无法使用，请稍后再试。",
     "download": "下载结果"
   },
   "toolsPage": {
@@ -5150,7 +5150,7 @@
     "editInfo": "编辑基本信息",
     "saveInfo": "保存基本信息",
     "deleteWorkflow": "删除",
-    "deleteConfirmText": "确定要删除工作流 \"{name}\" 吗?该操作不可撤销。",
+    "deleteConfirmText": "确定要删除工作流 \"{name}\" 吗？该操作不可撤销。",
     "cancelAction": "取消",
     "save": "保存",
     "editSteps": "编辑步骤",
@@ -5384,7 +5384,7 @@
     "tagsLabel": "标签",
     "installs": "{count} 次安装",
     "ratingCount": "{count} 条评价",
-    "notFoundHint": "未找到「{name}」,请返回列表重试",
+    "notFoundHint": "未找到「{name}」，请返回列表重试",
     "searchPlaceholder": "搜索技能...",
     "allTags": "全部标签",
     "empty": "暂无技能",
@@ -5496,7 +5496,7 @@
     "endTime": "结束时间",
     "task": "任务描述",
     "output": "最终输出",
-    "runningHint": "仍在运行,暂无最终输出",
+    "runningHint": "仍在运行，暂无最终输出",
     "noOutput": "暂无输出",
     "noTask": "无任务描述"
   },
@@ -5552,7 +5552,7 @@
     "testFailed": "连接失败"
   },
   "appPermission": {
-    "intro": "本 APP 严格遵循最小必要原则申请系统权限,所有权限均由您主动授权,您可随时在手机系统「设置 - 权限管理」中查看、调整或撤回授权。撤回非必要权限不影响 APP 其他功能的正常使用。"
+    "intro": "本 APP 严格遵循最小必要原则申请系统权限，所有权限均由您主动授权，您可随时在手机系统「设置 - 权限管理」中查看、调整或撤回授权。撤回非必要权限不影响 APP 其他功能的正常使用。"
   },
   "courseDetail": {
     "loadFailed": "加载课程详情失败",
@@ -5576,8 +5576,8 @@
     "copy": "复制",
     "copied": "已复制",
     "title": "分佣计划",
-    "introTitle": "邀请好友,赚取佣金",
-    "introDesc": "加入分佣计划,邀请好友注册成为会员,即可获得会员费 20% 的佣金收益",
+    "introTitle": "邀请好友，赚取佣金",
+    "introDesc": "加入分佣计划，邀请好友注册成为会员，即可获得会员费 20% 的佣金收益",
     "totalEarnings": "累计收益",
     "invitedCount": "邀请人数",
     "rules": "分佣规则",
@@ -5627,7 +5627,7 @@
     "email": "邮件通知",
     "sms": "短信通知",
     "marketing": "营销通知",
-    "desc": "按需开启通知渠道,重要消息不错过",
+    "desc": "按需开启通知渠道，重要消息不错过",
     "save": "保存",
     "saving": "保存中...",
     "saved": "已保存"
@@ -5701,8 +5701,8 @@
     "pwdTooShort": "新密码至少 6 位",
     "pwdNotMatch": "两次输入的密码不一致",
     "pwdChanged": "密码修改成功",
-    "pwdChangeFailed": "密码修改失败,请重试",
-    "logoutConfirm": "确认退出当前账号?",
+    "pwdChangeFailed": "密码修改失败，请重试",
+    "logoutConfirm": "确认退出当前账号？",
     "notifPush": "推送通知",
     "notifMessage": "站内消息",
     "notifEmail": "邮件通知",
@@ -5723,7 +5723,7 @@
     "accountDeletionConsequence7": "存在未结清交易或违规记录的账号，申请可能被拒"
   },
   "liveList": {
-    "subtitle": "精彩直播,不见不散",
+    "subtitle": "精彩直播，不见不散",
     "retry": "重试",
     "lecturer": "讲师",
     "startAt": "开始时间",
@@ -5810,7 +5810,7 @@
   },
   "liveDetail": {
     "chat": "互动",
-    "chatEmpty": "暂无互动,来抢个沙发吧",
+    "chatEmpty": "暂无互动，来抢个沙发吧",
     "chatPlaceholder": "说点什么...",
     "chatSend": "发送",
     "empty": "直播不存在或已结束",
@@ -5873,11 +5873,11 @@
   },
   "privacy": {
     "sectionCookie": "Cookie 使用",
-    "sectionCookieBody": "我们使用 Cookie 来记住您的偏好和登录状态,以提供更好的浏览体验。您可以在浏览器设置中禁用 Cookie,但部分功能可能无法正常使用。",
+    "sectionCookieBody": "我们使用 Cookie 来记住您的偏好和登录状态，以提供更好的浏览体验。您可以在浏览器设置中禁用 Cookie,但部分功能可能无法正常使用。",
     "sectionData": "数据收集",
-    "sectionDataBody": "我们收集您在使用本平台过程中主动提供的信息,包括账号信息、学习记录、互动内容等,用于为您提供个性化服务和改进产品体验。",
+    "sectionDataBody": "我们收集您在使用本平台过程中主动提供的信息，包括账号信息、学习记录、互动内容等，用于为您提供个性化服务和改进产品体验。",
     "sectionThirdParty": "第三方共享",
-    "sectionThirdPartyBody": "我们不会出售您的个人信息。在法律要求或为您提供服务所必需的情况下,我们可能与可信合作伙伴共享必要的信息,但我们会确保其遵守同等严格的数据保护标准。",
+    "sectionThirdPartyBody": "我们不会出售您的个人信息。在法律要求或为您提供服务所必需的情况下，我们可能与可信合作伙伴共享必要的信息，但我们会确保其遵守同等严格的数据保护标准。",
     "subtitle": "我们重视您的隐私"
   },
   "studyPlan": {
@@ -6089,22 +6089,22 @@
   "devices": {
     "title": "设备管理",
     "pairTitle": "配对码",
-    "pairHint": "只给没有登录态的机器用(纯命令行 / 服务器):在目标机器执行 ihui device pair 「码」。本机桌面端不需要配对码,点上方「一键启用」即可。",
+    "pairHint": "只给没有登录态的机器用(纯命令行 / 服务器):在目标机器执行 ihui device pair 「码」。本机桌面端不需要配对码，点上方「一键启用」即可。",
     "pairGenerate": "生成配对码",
     "pairRegenerate": "重新生成",
     "pairFailed": "配对码生成失败",
     "pairExpiresIn": "剩余有效期 {time}",
-    "pairExpired": "已过期,请重新生成",
+    "pairExpired": "已过期，请重新生成",
     "listTitle": "我的设备",
     "emptyTitle": "还没有已连接的设备",
-    "emptyHint": "生成配对码后,在新设备上输入即可接入。",
+    "emptyHint": "生成配对码后，在新设备上输入即可接入。",
     "loadFailed": "加载失败",
     "retry": "重试",
     "online": "在线",
     "offline": "离线",
     "lastSeen": "最后在线",
     "revoke": "撤销",
-    "revokeConfirm": "确定撤销「{name}」吗?该设备将立即失去访问权限。",
+    "revokeConfirm": "确定撤销「{name}」吗？该设备将立即失去访问权限。",
     "revokeFailed": "撤销失败",
     "delegate": "委派会话",
     "delegatePickHint": "选择要委派到「{name}」的会话",
@@ -6133,16 +6133,16 @@
     "approvalReject": "拒绝",
     "approvalEmpty": "执行端没有留下计划正文",
     "reviewDiffToggle": "改动先审(跑完逐文件确认)",
-    "reviewDiffHint": "开启后执行端跑完会把文件级 diff 推到这里,你收下前的改动可回退",
+    "reviewDiffHint": "开启后执行端跑完会把文件级 diff 推到这里，你收下前的改动可回退",
     "diffTitle": "改动审查",
-    "diffHint": "勾选要收下的文件;未勾选的可回退文件会被还原到执行前",
+    "diffHint": "勾选要收下的文件；未勾选的可回退文件会被还原到执行前",
     "diffReviewOpen": "审阅改动",
     "diffAcceptSelected": "收下选中({count})",
     "diffRejectAll": "全部退回",
     "diffShowPatch": "查看 diff",
     "diffHidePatch": "收起 diff",
     "diffNotRevertable": "不可回退(执行前已有改动)",
-    "diffTruncated": "文件较多,仅显示前 80 个",
+    "diffTruncated": "文件较多，仅显示前 80 个",
     "diffStatus_modified": "修改",
     "diffStatus_added": "新增",
     "diffStatus_deleted": "删除",

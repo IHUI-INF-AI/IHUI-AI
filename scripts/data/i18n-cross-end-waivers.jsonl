@@ -43,3 +43,6 @@
 {"key":"messageCenter.type.social","kind":"pending-product","reason":"小程序消息中心分类叫「社交」、RN 叫「互动」,分类口径尚未统一,待消息中心信息架构定稿后统一命名","expires":"2027-01-31"}
 {"key":"uiText.nicknameLengthHint","kind":"semantic-split-needed","reason":"两端昵称长度规则本身不同(小程序 2-16 字符,RN 最多 3 汉字或 6 字母数字),同名键承载不同校验语义,需拆成端内独立键","expires":"2027-01-31"}
 {"key":"securitySettings.readOnlyHint","kind":"platform-adaptation","reason":"小程序路由表无 SecurityCenter 页,RN 壳按 hostRouteNames 自动把两步验证行降级为只读,故端内文案不点名安全中心;RN 有该页故点名,待小程序补页后回归统一","expires":"2027-06-30"}
+{"key":"chat.mcp.mobileSettingsHint","kind":"platform-adaptation","reason":"小程序无 MCP 商店(McpStore 仅 RN 有),MCP 状态失败条只能引导到桌面端/网页端管理;RN 引导端内 MCP 商店,属平台能力差异","expires":"2027-06-30"}
+{"key":"connectedAccounts.bindOnWeb","kind":"platform-adaptation","reason":"小程序 rn-compat 无应用内认证会话(native-extras.openAuthSessionAsync 恒按取消返回),绑定只能在网页端完成;RN 端内可走系统授权页","expires":"2027-06-30"}
+{"key":"connectedAccounts.webBindHint","kind":"platform-adaptation","reason":"同上:小程序绑定需在网页端完成后返回本页刷新,RN 端内授权成功自动绑定到当前账号","expires":"2027-06-30"}

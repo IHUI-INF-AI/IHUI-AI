@@ -3835,7 +3835,7 @@
     "viewNow": "立即查看",
     "balancePaid": "余额支付成功，订单 {orderNo}",
     "balancePay": "余额支付",
-    "viewEnterprise": "查看企业版"
+    "viewEnterprise": "查看企业版方案"
   },
   "vipBenefit": {
     "title": "会员权益"
@@ -5130,7 +5130,6 @@
     "knowledgeBase": "知识库",
     "settingsBilling": "账单管理",
     "title": "Web 功能门户",
-    "hint": "当前能力已由 App 原生承载",
     "masterChat": "AI 总管",
     "sections": {
       "master": "AI 总管",
