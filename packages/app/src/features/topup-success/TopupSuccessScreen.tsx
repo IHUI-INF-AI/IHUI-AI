@@ -101,13 +101,9 @@ export function TopupSuccessScreen({
             <Text style={styles.primaryText}>{primaryLabel ?? '返回首页'}</Text>
           </Button>
           {faqItems && faqItems.length > 0 && onFaqVisibleChange && (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.faqLink}
-              onPress={() => onFaqVisibleChange(true)}
-            >
-              <Text style={styles.faqText}>常见问题 ?</Text>
-            </Tappable>
+            <Button variant="ghost" size="sm" onPress={() => onFaqVisibleChange(true)}>
+              常见问题 ?
+            </Button>
           )}
         </View>
         {footerLink ? (
@@ -226,12 +222,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
-    },
-    faqLink: { paddingVertical: rnSpacing['xs-loose'], alignSelf: 'center' },
-    faqText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
     },
     footer: {
       ...cardSurface(tk),

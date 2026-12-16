@@ -218,7 +218,9 @@ export function MasterAgentEditorSheet({
               accessibilityRole="button"
               accessibilityLabel="编辑"
             >
-              <Text style={[styles.editorTabText, tab === 'edit' ? styles.editorTabTextActive : null]}>
+              <Text
+                style={[styles.editorTabText, tab === 'edit' ? styles.editorTabTextActive : null]}
+              >
                 编辑
               </Text>
             </Tappable>
@@ -229,7 +231,10 @@ export function MasterAgentEditorSheet({
               accessibilityLabel="版本"
             >
               <Text
-                style={[styles.editorTabText, tab === 'versions' ? styles.editorTabTextActive : null]}
+                style={[
+                  styles.editorTabText,
+                  tab === 'versions' ? styles.editorTabTextActive : null,
+                ]}
               >
                 版本
               </Text>
@@ -285,14 +290,14 @@ export function MasterAgentEditorSheet({
                       <Text style={styles.versionMeta}>{formatVersionTime(item.createdAt)}</Text>
                     </View>
                     {!current && rollbackDraft ? (
-                      <Tappable
-                        style={styles.versionAction}
+                      <Button
+                        variant="outline"
+                        size="mini"
                         onPress={() => setRollbackTarget(item)}
-                        accessibilityRole="button"
                         accessibilityLabel={`回到 v${item.version}`}
                       >
-                        <Text style={styles.versionActionText}>回到这版</Text>
-                      </Tappable>
+                        回到这版
+                      </Button>
                     ) : null}
                   </View>
                 )
@@ -305,14 +310,15 @@ export function MasterAgentEditorSheet({
         <View style={styles.editorFooter}>
           {tab === 'versions' && rollbackTarget ? (
             <>
-              <Tappable
+              <Button
+                variant="secondary"
+                size="regular"
                 style={styles.confirmButton}
                 onPress={() => setRollbackTarget(null)}
-                accessibilityRole="button"
                 accessibilityLabel="取消回滚"
               >
-                <Text style={styles.confirmButtonText}>取消</Text>
-              </Tappable>
+                取消
+              </Button>
               <Button
                 onPress={() => void confirmRollback()}
                 disabled={rollingBack}
@@ -327,14 +333,15 @@ export function MasterAgentEditorSheet({
             </>
           ) : tab === 'edit' ? (
             <>
-              <Tappable
+              <Button
+                variant="secondary"
+                size="regular"
                 style={styles.confirmButton}
                 onPress={onClose}
-                accessibilityRole="button"
                 accessibilityLabel="取消"
               >
-                <Text style={styles.confirmButtonText}>取消</Text>
-              </Tappable>
+                取消
+              </Button>
               <Button
                 onPress={() => void submit()}
                 disabled={loading || saving}

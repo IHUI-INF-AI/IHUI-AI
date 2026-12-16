@@ -8,7 +8,7 @@
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { buttonAppearance, buttonForeground, cardSurfaceRaised } from '@ihui/ui-native'
+import { cardSurfaceRaised } from '@ihui/ui-native'
 
 export function createMasterEditorStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -51,13 +51,6 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
     },
     seedRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     seedInput: { flex: 1 },
-    seedApply: { ...buttonAppearance(tk, 'primary', 'mini'), paddingHorizontal: rnSpacing.sm },
-    seedApplyText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: buttonForeground(tk, 'primary'),
-    },
     seedNote: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
@@ -163,16 +156,6 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
-    },
-    versionAction: {
-      ...buttonAppearance(tk, 'outline', 'mini'),
-      paddingHorizontal: rnSpacing.sm,
-    },
-    versionActionText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: buttonForeground(tk, 'outline'),
     },
     editorEmptyText: {
       paddingVertical: rnSpacing.xl,

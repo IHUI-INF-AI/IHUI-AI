@@ -8,7 +8,7 @@
 # 幂等: 未通过不写、值未变不重启。计划任务每小时跑一次。
 $ErrorActionPreference = 'Stop'
 $repo  = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$devenv = if ($env:IHUI_DEVENV_ROOT) { $env:IHUI_DEVENV_ROOT } elseif (Test-Path 'D:\DevEnv') { 'D:\DevEnv' } else { Split-Path -Parent $repo }
+$devenv = if ($env:IHUI_DEVENV_ROOT) { $env:IHUI_DEVENV_ROOT } elseif ([IO.Directory]::Exists('D:\DevEnv')) { 'D:\DevEnv' } else { Split-Path -Parent $repo }
 $node  = Join-Path $devenv 'runtimes\node22-lts\node.exe'
 $sync  = Join-Path $repo 'scripts\ops\sync-tencent-templates.mjs'
 $log   = Join-Path $repo 'ops\sms-sync\tencent-sync.log'

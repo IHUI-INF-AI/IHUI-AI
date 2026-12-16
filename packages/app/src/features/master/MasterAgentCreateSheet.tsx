@@ -109,15 +109,16 @@ export function MasterAgentCreateSheet({
           error={localError || error}
         />
         <View style={styles.editorFooter}>
-          <Tappable
+          <Button
+            variant="secondary"
+            size="regular"
             style={styles.confirmButton}
             onPress={onClose}
             disabled={busy}
-            accessibilityRole="button"
             accessibilityLabel="取消新建"
           >
-            <Text style={styles.confirmButtonText}>取消</Text>
-          </Tappable>
+            取消
+          </Button>
           <Button
             variant="default"
             className="h-auto px-0"

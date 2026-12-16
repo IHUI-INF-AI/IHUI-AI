@@ -989,17 +989,6 @@ const styles = StyleSheet.create({
   },
   searchRow: { flexDirection: 'row', gap: rnSpacing['2xs'] },
   flex1: { flex: 1 },
-  searchBtn: {
-    borderRadius: rnRadiusFor.control,
-    justifyContent: 'center',
-    paddingHorizontal: rnSpacing.md,
-  },
-  errorAction: {
-    alignSelf: 'flex-start',
-    borderRadius: rnRadiusFor.control,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.xs,
-  },
   input: {
     borderRadius: rnRadiusFor.control,
     fontSize: rnType.bodySm.size,
