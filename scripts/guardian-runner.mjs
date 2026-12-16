@@ -7385,6 +7385,36 @@ const checks = [
       '',
     ].join('\n'),
   },
+  // 354 lucide 危险图标回潮闸(2026-12-16):Next 16.4.6 的 optimizePackageImports 把 lucide-react
+  //  里 13 个名字(AlertCircle/ArrowUpDown/ArrowUpRight/ChevronDown/ChevronUp/ExternalLink/Eye/EyeOff/
+  //  Flame/Link/ListTree/Maximize2/Minimize2)解析成 undefined,生产曾整页 Element type is invalid
+  //  (见 apps/web/src/components/icons/lucide-safe.tsx 头部)。pre-commit 的 15d 只挡走钩子的提交,
+  //  --no-verify 可绕;本门把同一判据接进 guardian 全量档。判据单一真相源 = check-lucide-safe-icons.mjs
+  //  (差值棘轮:只拦新增,存量进 scripts/data/lucide-safe-icons-baseline.json)。
+  //  判面:脚本缺省判 HEAD blob(--staged ⇒ 索引 blob),与 gate-face-declarations 的 auto 对齐。
+  {
+    id: '354',
+    label: '🧩 lucide 危险图标回潮闸(再从 lucide-react 具名导入 13 个黑洞名字即红)',
+    script: 'check-lucide-safe-icons.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/web/',
+      'packages/ui-react/',
+      'scripts/check-lucide-safe-icons.mjs',
+      'scripts/data/lucide-safe-icons-baseline.json',
+    ],
+    skipEnv: 'HUSKY_SKIP_LUCIDE_SAFE_ICONS',
+    onFailHint: [
+      '',
+      '  💡 红 = 有人又把 13 个桶优化黑洞图标(AlertCircle/ChevronDown/ExternalLink/Eye/EyeOff/Flame/Link/... )',
+      '     从 lucide-react 具名导入了;这些名字在生产构建里会变成 undefined 导致整页白屏。',
+      "     改法:改从 '@/components/icons/lucide-safe' 导入(内联 SVG,绕开桶优化)。",
+      '     单独复验:node scripts/check-lucide-safe-icons.mjs',
+      '     紧急跳过(不推荐):HUSKY_SKIP_LUCIDE_SAFE_ICONS=1 git commit ...',
+      '',
+    ].join('\n'),
+  },
 ]
 
 // === push 门检查集(2026-08-31 新增) ===

@@ -8,15 +8,17 @@
  * 背景:生产构建稳定报 29 条
  *   `Attempted import error: 'X' is not exported from '__barrel_optimize__?names=X!=!lucide-react'`
  * 涉及 13 个图标(AlertCircle/ArrowUpDown/ArrowUpRight/ChevronDown/ChevronUp/ExternalLink/
- * Eye/EyeOff/Flame/Link/ListTree/Maximize2/Minimize2)。2026-12-15 实测辨析结论:
- *   ① 这 13 个名字全部真实存在于 lucide-react(require 后共 6137 个导出,typeof 均为组件);
- *   ② 真实浏览器 6 个页面 561 个 lucide SVG,空 SVG 数为 0,ChevronDown(11)/ExternalLink(29)/
- *      ArrowUpDown(7)/Eye(2)/Flame(1) 全部正常渲染;
- *   ⇒ 该批告警是 `__barrel_optimize__` 虚拟模块没静态扫到、webpack 回退真实模块的**误报**,
- *     不影响运行时。但它与真事故长得一样(见 auth-gate-prompt 的 LogIn undefined 致 6 页崩),
- *     肉眼无法区分,所以必须用「名字是否真的存在」这把尺子一刀切开。
+ * Eye/EyeOff/Flame/Link/ListTree/Maximize2/Minimize2)。
+ *   ① 这 13 个名字确实存在于 lucide-react 源码导出表(require 后共 6137 个导出)⇒ 本脚本 R1
+ *      拦的是「拼错名字 / 压根不存在的名字」;
+ *   ② 2026-12-15 曾据「6 页浏览器实测 SVG 正常」把它们判成误报无害 —— **该结论已被 2026-12-16
+ *      的生产产物 t13 推翻**:经过 Next 16.4.6 的 `__barrel_optimize__` 后这 13 个名字运行时就是
+ *      undefined,ListTree / EyeOff 致 /settings/appearance、/settings/gateway 整页
+ *      `Element type is invalid`(证据见 apps/web/src/components/icons/lucide-safe.tsx 头部)。
+ *      「危险名字不得再从 lucide-react 具名导入」由 scripts/check-lucide-safe-icons.mjs
+ *      (guardian 门 354 差值棘轮)与构建期 LucideBarrelGuard 判,不在本脚本射程内。
  *
- * 判据:
+ * 判据(只判「名字是否真实存在」):
  *   R1 每个 `import { A, B as C } from 'lucide-react'` 的原名都必须在真实导出集合里;
  *      有不存在的名字 ⇒ 必然是 undefined 组件,判红(这是唯一能静态证死的形态)
  *   R2 命名空间导入(`import * as X`)无法静态判定,只计数不判红
@@ -127,12 +129,12 @@ for (const file of files) {
   if (touched) filesWithImport += 1
 }
 
-// 2026-12-15 构建日志里被桶优化器点名的 13 个(全部经核验真实存在 ⇒ 误报清单)
-const KNOWN_FALSE_POSITIVE = [
+// 2026-12-15 构建日志里被桶优化器点名的 13 个 —— 名字真实存在,但经桶优化后运行时为 undefined(危险名单,不是误报)
+const BARREL_DANGEROUS_ICONS = [
   'AlertCircle', 'ArrowUpDown', 'ArrowUpRight', 'ChevronDown', 'ChevronUp',
   'ExternalLink', 'Eye', 'EyeOff', 'Flame', 'Link', 'ListTree', 'Maximize2', 'Minimize2',
 ]
-const warned = KNOWN_FALSE_POSITIVE.filter((n) => usage.has(n))
+const warned = BARREL_DANGEROUS_ICONS.filter((n) => usage.has(n))
 
 const summary = {
   scannedFiles: files.length,
@@ -143,20 +145,21 @@ const summary = {
   typeImports,
   exportedTotal: exported.size,
   missingCount: missing.length,
-  barrelWarnedIcons: warned.length,
-  barrelWarnedUsage: warned.reduce((acc, n) => acc + (usage.get(n) ?? 0), 0),
+  dangerousIconsPresent: warned.length,
+  dangerousUsage: warned.reduce((acc, n) => acc + (usage.get(n) ?? 0), 0),
 }
 
 if (asJson) {
-  console.log(JSON.stringify({ summary, missing, warned }, null, 2))
+  console.log(JSON.stringify({ summary, missing, dangerous: warned }, null, 2))
 } else {
   console.log(
     `[lucide-exports] 导出清单 ${summary.exportedTotal} 个 · 扫描 ${summary.scannedFiles} 个文件 · ` +
       `含导入 ${summary.filesWithImport} 个 · 具名导入 ${summary.totalNames} 处 / ${summary.uniqueIcons} 个唯一图标`,
   )
   console.log(
-    `[lucide-exports] 桶优化器误报名单命中 ${summary.barrelWarnedIcons}/${KNOWN_FALSE_POSITIVE.length} 个图标、` +
-      `源码 ${summary.barrelWarnedUsage} 处 — 名字全部真实存在,属回退无害`,
+    `[lucide-exports] 桶优化黑洞名单(危险名单)命中 ${summary.dangerousIconsPresent}/${BARREL_DANGEROUS_ICONS.length} 个图标、` +
+      `源码 ${summary.dangerousUsage} 处 — 名字在 lucide-react 存在,但经桶优化后运行时为 undefined;` +
+      `回潮由 check-lucide-safe-icons.mjs 拦`,
   )
   console.log(
     `[lucide-exports] 类型导入 ${summary.typeImports} 处 · 命名空间导入 ${summary.namespaceImports} 处(无法静态判定,仅计数)`,

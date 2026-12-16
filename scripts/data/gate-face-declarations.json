@@ -1440,6 +1440,10 @@
     "scripts/validate-i18n-integrity.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+    },
+    "scripts/check-lucide-safe-icons.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree 仅供人工复核;差值棘轮对基线 lucide-safe-icons-baseline.json 只拦新增(13 个桶优化黑洞图标);2026-12-16 接入全量档(门 354)时补登记,此前只在 pre-commit 15d 的 --staged 面生效"
     }
   }
 }

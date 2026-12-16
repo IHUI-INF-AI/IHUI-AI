@@ -33,8 +33,10 @@
  * 存量收敛后把基线条目删掉即可（删完就变成零容忍）。
  *
  * 用法：
- *   node scripts/check-lucide-safe-icons.mjs            # 默认判工作树
+ *   node scripts/check-lucide-safe-icons.mjs            # 默认判 HEAD（守门取面规范：全量判 HEAD blob）
+ *   node scripts/check-lucide-safe-icons.mjs --head     # 显式 HEAD 面
  *   node scripts/check-lucide-safe-icons.mjs --staged   # 判索引面（pre-commit 用）
+ *   node scripts/check-lucide-safe-icons.mjs --worktree # 判工作树（人工复核用，含未提交改动）
  *   node scripts/check-lucide-safe-icons.mjs --list     # 打印全部命中明细
  *   node scripts/check-lucide-safe-icons.mjs --write-baseline  # 重写基线（人工确认后用）
  * 应急：HUSKY_SKIP_LUCIDE_SAFE_ICONS=1（须在提交信息写定向说明）
@@ -71,6 +73,7 @@ function git(args) {
 
 /**
  * 待扫文件清单。
+ * - head 面：`git grep -l` 在 HEAD 树里定位含 lucide-react 的文件，再用 `git cat-file --batch` 一次读回 blob
  * - worktree 面：全部已跟踪文件里筛出 apps/web 与 packages/ui-react 的 ts/tsx
  * - staged 面：只列本次暂存变更。踩过的坑：对每个已跟踪文件都起一次
  *   `git show :file` 会起 2000+ 个子进程，实测 3 分钟还没跑完，pre-commit 直接不可用；
@@ -93,20 +96,72 @@ function listFiles(face) {
   const raw =
     face === 'staged'
       ? git(['diff', '--cached', '--name-only', '--diff-filter=AMR'])
-      : git(['ls-files'])
+      : face === 'head'
+        ? git(['ls-tree', '-r', '--name-only', 'HEAD'])
+        : git(['ls-files'])
   return raw
     .split('\n')
     .map((s) => s.trim())
     .filter((f) => f.length > 0 && inScope(f))
 }
 
-/** 读文件内容：staged 走索引 blob，默认走工作树 */
+/**
+ * HEAD 面候选文件：先用 `git grep -l` 在 HEAD 树里找含 "lucide-react" 字样的文件，
+ * 只对这些文件读 blob。踩过的坑：对全部在册文件逐个 `git show HEAD:<file>` 会起 2000+
+ * 个子进程，实测 >3 分钟；改批量 `git cat-file --batch` 一次取回。
+ */
+function headCandidateFiles() {
+  try {
+    const raw = git(['grep', '-l', '-F', '-e', 'lucide-react', 'HEAD', '--', 'apps/web', 'packages/ui-react'])
+    return raw
+      .split('\n')
+      .map((s) => s.trim().replace(/^HEAD:/, ''))
+      .filter((f) => f.length > 0 && inScope(f))
+  } catch {
+    return [] // 没有命中时 git grep 返回 1
+  }
+}
+
+/** 用单个 `git cat-file --batch` 进程读回一批 HEAD blob（返回 file → 文本） */
+function readHeadBlobs(files) {
+  const map = new Map()
+  if (!files.length) return map
+  const input = files.map((f) => `HEAD:${f}`).join('\n') + '\n'
+  const buf = execFileSync('git', ['cat-file', '--batch'], {
+    cwd: ROOT,
+    input,
+    maxBuffer: 512 * 1024 * 1024,
+    windowsHide: true,
+  })
+  let pos = 0
+  for (const f of files) {
+    const nl = buf.indexOf(0x0a, pos)
+    if (nl < 0) break
+    const header = buf.toString('utf8', pos, nl)
+    pos = nl + 1
+    if (header.endsWith(' missing')) continue
+    const size = Number(header.split(' ')[2])
+    if (!Number.isFinite(size)) continue
+    map.set(f, buf.toString('utf8', pos, pos + size))
+    pos += size + 1 // 每个对象后面跟一个换行
+  }
+  return map
+}
+
+/** 读文件内容：staged 走索引 blob，head 走 HEAD blob，worktree 走工作树 */
 function readSource(file, face) {
   if (face === 'staged') {
     try {
       return git(['show', `:${file}`])
     } catch {
       return null // 新增未暂存的路径不在索引里
+    }
+  }
+  if (face === 'head') {
+    try {
+      return git(['show', `HEAD:${file}`])
+    } catch {
+      return null // HEAD 里已不存在的旧路径
     }
   }
   const abs = resolve(ROOT, file)
@@ -132,6 +187,13 @@ function hitsOf(source) {
 
 function scan(face) {
   const pairs = []
+  if (face === 'head') {
+    const blobs = readHeadBlobs(headCandidateFiles())
+    for (const [file, src] of blobs) {
+      for (const icon of hitsOf(src)) pairs.push(`${file}::${icon}`)
+    }
+    return pairs.sort()
+  }
   for (const file of listFiles(face)) {
     const src = readSource(file, face)
     if (!src) continue
@@ -146,7 +208,8 @@ function loadBaseline() {
 }
 
 const argv = new Set(process.argv.slice(2))
-const face = argv.has('--staged') ? 'staged' : 'worktree'
+// 判面：--staged ⇒ 索引 blob；--worktree ⇒ 工作树（人工复核）；否则（含 --head）⇒ HEAD blob。
+const face = argv.has('--staged') ? 'staged' : argv.has('--worktree') ? 'worktree' : 'head'
 
 if (argv.has('--write-baseline')) {
   const pairs = scan(face)

@@ -43,7 +43,7 @@ import * as React from 'react'
 
 type SafeIconProps = Omit<React.SVGProps<SVGSVGElement>, 'ref'> & {
   className?: string
-  /** 与 lucide-react 的 size 简写对齐：同时设 width/height。批量迁移 309 个文件时靠它保持调用方写法不变。 */
+  /** 与 lucide-react 的 size 简写对齐：同时设 width/height，调用方写法与 lucide-react 完全一致。 */
   size?: string | number
   /** 与 lucide-react 对齐：描边按 24/实际尺寸等比缩放，保证小尺寸下线条不显粗。 */
   absoluteStrokeWidth?: boolean
