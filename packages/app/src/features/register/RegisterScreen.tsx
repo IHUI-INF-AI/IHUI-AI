@@ -9,21 +9,19 @@ import type { RegisterScreenProps } from '../../types'
 
 import {
   FONT_WEIGHTS,
-  rnGeometry,
   rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, Checkbox } from '@ihui/ui-native'
 /** 注册共享屏 — props 注入式跨端组件(wrapper 负责 register API 调用 + 自动登录) */
 export type { RegisterScreenProps }
 
@@ -89,8 +87,7 @@ export function RegisterScreen({
 
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  const onBrandText = tk.text.primary
-
+  
   // ===== 验证码内部兜底状态(外部注入 prop 时优先使用注入值) =====
   const [codeState, setCodeState] = useState('')
   const [countdownState, setCountdownState] = useState(0)
@@ -222,20 +219,13 @@ export function RegisterScreen({
           {enableAgreement ? (
             <View style={styles.agreementRow}>
               <View style={styles.agreementRowMain}>
-                <Tappable
-                  hitSlop={14}
-                  style={[
-                    styles.checkbox,
-                    agreed ? styles.checkboxChecked : styles.checkboxUnchecked,
-                    showAgreeErr && !agreed ? styles.checkboxError : null,
-                  ]}
-                  onPress={() => onAgreedChange?.(!agreed)}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: agreed }}
+                <Checkbox
+                  checked={agreed}
+                  error={showAgreeErr}
+                  onCheckedChange={() => onAgreedChange?.(!agreed)}
                   accessibilityLabel={t('auth.agreePrefix')}
-                >
-                  {agreed ? <Check size={rnGeometry.controlGlyph} color={onBrandText} /> : null}
-                </Tappable>
+                  style={styles.agreementCheckbox}
+                />
                 <Text style={styles.agreementText}>
                   {t('auth.agreePrefix')}
                   <Text
@@ -352,30 +342,7 @@ function createStyles(tk: AppThemeTokens) {
     // ===== 协议同意行(对齐 LoginScreen AgreementRow 样式) =====
     agreementRow: { marginTop: rnSpacing.lg },
     agreementRowMain: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
-    checkbox: {
-      width: 16,
-      height: 16,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
-      marginTop: rnSpacing.sm,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    checkboxUnchecked: {
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
-    },
-    checkboxChecked: {
-      borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.brand.cta,
-    },
-    checkboxError: { borderColor: tk.danger.DEFAULT },
-    checkmark: {
-      fontSize: rnType.caption.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      lineHeight: rnType.caption.lineHeight,
-    },
+    agreementCheckbox: { marginTop: rnSpacing.sm },
     agreementText: {
       flex: 1,
       fontSize: rnType.body.size,

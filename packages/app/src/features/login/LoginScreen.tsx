@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Image, PixelRatio, StyleSheet, Text, View } from 'react-native'
-import { AlertTriangle, Check, ChevronDown, QrCode, X } from 'lucide-react-native'
+import { AlertTriangle, ChevronDown, QrCode, X } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { PasswordField } from '../../components/PasswordField'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -14,7 +14,6 @@ import {
   ELEVATION_STEPS,
   OAUTH_BRAND_COLORS,
   OAUTH_BUTTON_FOREGROUND,
-  rnGeometry,
   rnRadius,
   rnSpacing,
   rnType,
@@ -40,6 +39,7 @@ import type {
 } from '@ihui/types'
 import {
   buttonForeground,
+  Checkbox,
   Loading,
   Button,
   Tappable,
@@ -315,20 +315,13 @@ function AgreementRow({
   return (
     <View style={styles.agreementRow}>
       <View style={styles.agreementRowMain}>
-        <Tappable
-          hitSlop={14}
-          style={[
-            styles.checkbox,
-            agreed ? styles.checkboxChecked : styles.checkboxUnchecked,
-            showAgreeErr && !agreed ? styles.checkboxError : null,
-          ]}
-          onPress={() => onAgreedChange(!agreed)}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: agreed }}
+        <Checkbox
+          checked={agreed}
+          error={showAgreeErr}
+          onCheckedChange={() => onAgreedChange(!agreed)}
           accessibilityLabel={t('auth.agreeTermsCheckbox')}
-        >
-          {agreed ? <Check size={rnGeometry.controlGlyph} color={styles.checkmark.color} /> : null}
-        </Tappable>
+          style={styles.agreementCheckbox}
+        />
         <Text style={styles.agreementText}>
           {t('auth.agreePrefix')}
           <Text
@@ -1006,25 +999,16 @@ function PasswordTabContent({
         showAgreeErr={showAgreeErr}
         rightNode={
           // 自动登录复选框(对齐 web 密码登录;勾选后登录成功记住凭据 + 下次启动静默登录)
-          <Tappable
-            style={styles.autoLoginRow}
-            onPress={() => onAutoLoginChange(!autoLogin)}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: autoLogin }}
-            accessibilityLabel={t('auth.autoLogin')}
-          >
-            <View
-              style={[
-                styles.checkbox,
-                autoLogin ? styles.checkboxChecked : styles.checkboxUnchecked,
-              ]}
-            >
-              {autoLogin ? (
-                <Check size={rnGeometry.controlGlyph} color={styles.checkmark.color} />
-              ) : null}
-            </View>
-            <Text style={styles.autoLoginText}>{t('auth.autoLogin')}</Text>
-          </Tappable>
+          <View style={styles.autoLoginRow}>
+            <Checkbox
+              checked={autoLogin}
+              onCheckedChange={(value) => onAutoLoginChange(value)}
+              accessibilityLabel={t('auth.autoLogin')}
+            />
+            <Text style={styles.autoLoginText} onPress={() => onAutoLoginChange(!autoLogin)}>
+              {t('auth.autoLogin')}
+            </Text>
+          </View>
         }
       />
       <PrimaryLoginButton t={t} styles={styles} loading={loading} onPress={onLogin} />
@@ -1564,7 +1548,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 移动端登录页应为全屏表单,非 web 端"居中悬浮卡片":无 maxWidth/圆角/边框/阴影
     card: {
       width: '100%',
-      paddingVertical: 28,
+      paddingVertical: rnSpacing['3xl'],
       backgroundColor: surface,
     },
     // 移动端一行并排(2026-09-04 按 sqlogo 原图 1433×399 等比:logo 高 ≈ 1.24× 文字块高):
@@ -1807,33 +1791,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       alignItems: 'flex-start',
       gap: rnSpacing.sm,
     },
-    checkbox: {
-      width: 16,
-      height: 16,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
-      marginTop: rnSpacing['2xs'],
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    checkboxUnchecked: {
-      borderColor: tk.stroke.default,
-      backgroundColor: surface,
-    },
-    checkboxChecked: {
-      borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.brand.cta,
-    },
-    checkboxError: {
-      borderColor: tk.danger.DEFAULT,
-    },
-    checkmark: {
-      color: onBrandText,
-      fontSize: rnType.caption.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      lineHeight: rnType.caption.lineHeight,
-    },
+    agreementCheckbox: { marginTop: rnSpacing['2xs'] },
     agreementText: {
       flex: 1,
       fontSize: rnType.label.size,

@@ -9,13 +9,12 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BankCardInput, BankCardItem, BankCardScreenProps } from '../../types'
 
 import { rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS, rnCssLight, rnRadiusFor } from '@ihui/design-tokens'
-import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, cardSurfaceRaised, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, Button, Checkbox, Tappable, Refreshable } from '@ihui/ui-native'
 /** 银行卡列表共享屏 — props 注入式跨端组件 */
 export type { BankCardInput, BankCardItem, BankCardScreenProps }
 
@@ -199,24 +198,17 @@ export function BankCardScreen({
             />
           </View>
 
-          <Tappable
-            style={styles.toggleRow}
-            onPress={() => setFormDefault((value) => !value)}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: formDefault }}
-            testID="bank-card-form-default"
-          >
-            <View style={[styles.toggleBox, formDefault ? styles.toggleBoxOn : null]}>
-              {formDefault ? (
-                <Check
-                  size={rnType.badge.size}
-                  color={styles.toggleBoxOnText.color}
-                  strokeWidth={3}
-                />
-              ) : null}
-            </View>
-            <Text style={styles.toggleLabel}>{t('bankCard.formDefault')}</Text>
-          </Tappable>
+          <View style={styles.toggleRow}>
+            <Checkbox
+              checked={formDefault}
+              onCheckedChange={(value) => setFormDefault(value)}
+              accessibilityLabel={t('bankCard.formDefault')}
+              testID="bank-card-form-default"
+            />
+            <Text style={styles.toggleLabel} onPress={() => setFormDefault((value) => !value)}>
+              {t('bankCard.formDefault')}
+            </Text>
+          </View>
 
           {formError ? <Text style={styles.formError}>{formError}</Text> : null}
 
@@ -384,19 +376,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
     },
-    toggleBox: {
-      width: 20,
-      height: 20,
-      borderRadius: rnRadiusFor.tiny,
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: 'transparent',
-    },
-    toggleBoxOn: { borderColor: tk.brand.cta, backgroundColor: tk.brand.cta },
-    // R3 配对成文:toggleBoxOn 的前景档(Check 图标 color 从此条目取值)
-    toggleBoxOnText: { color: tk.brand.ctaForeground },
     toggleLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     formError: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     formActions: {
@@ -411,7 +390,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    separator: { height: 12 },
+    separator: { height: rnSpacingFor.cardGap},
     card: {
       padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.card,

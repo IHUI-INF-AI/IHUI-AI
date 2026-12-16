@@ -41,7 +41,6 @@ import {
   LOGIN_POPUP_CARD_PADDING_BOTTOM_PX,
   LOGIN_POPUP_CARD_PADDING_X_PX,
   LOGIN_POPUP_CHANGE_HINT_FONT_PX,
-  LOGIN_POPUP_CHECKBOX_SIZE_PX,
   LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX,
   LOGIN_POPUP_CLOSE_ICON_FONT_PX,
   LOGIN_POPUP_CLOSE_INSET_PX,
@@ -56,7 +55,6 @@ import {
   LOGIN_POPUP_ICON_GLYPH_FONT_PX,
   LOGIN_POPUP_AGREEMENT_FONT_PX,
   LOGIN_POPUP_AGREEMENT_GAP_PX,
-  LOGIN_POPUP_AGREEMENT_MARK_PX,
   LOGIN_POPUP_NOTE_FONT_PX,
   LOGIN_POPUP_NOTE_MARGIN_TOP_PX,
   LOGIN_POPUP_PILL_FONT_PX,
@@ -71,12 +69,12 @@ import {
   LOGIN_POPUP_TITLE_FONT_PX,
   LOGIN_POPUP_TITLE_MARGIN_BOTTOM_PX,
 } from '@ihui/shared/ui/login-popup-spec'
-import { BadgeCheck, Check, Phone, User, X as CloseIcon } from 'lucide-react-native'
+import { BadgeCheck, Phone, User, X as CloseIcon } from 'lucide-react-native'
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
 import { PasswordField, TextField } from '@ihui/rn-app'
-import { AppImage, Button, Loading as Spinner, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Checkbox, Loading as Spinner, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 export type LoginPopUpRole = 'normal' | 'vip' | 'trader'
@@ -359,21 +357,19 @@ export function LoginPopUp({
             ) : null}
             {loginError ? <Text style={styles.loginErrorText}>{loginError}</Text> : null}
             {showAgreementRow ? (
-              <Tappable style={styles.agreementRow} onPress={handleAgreeToggle}>
-                <View style={[styles.checkbox, agreeChecked ? styles.checkboxChecked : null]}>
-                  {agreeChecked ? (
-                    <Check
-                      size={LOGIN_POPUP_AGREEMENT_MARK_PX}
-                      color={tokens.brand.ctaForeground}
-                    />
-                  ) : null}
-                </View>
-                <Text style={styles.agreementText}>
+              <View style={styles.agreementRow}>
+                <Checkbox
+                  checked={agreeChecked}
+                  onCheckedChange={() => handleAgreeToggle()}
+                  accessibilityLabel={tStatic('uiText.userAgreementTitle')}
+                  style={styles.agreementCheckbox}
+                />
+                <Text style={styles.agreementText} onPress={handleAgreeToggle}>
                   <Text style={styles.agreementLink}>{tStatic('uiText.userAgreementTitle')}</Text>
                   <Text style={styles.agreementSeparator}> {tStatic('uiText.and')} </Text>
                   <Text style={styles.agreementLink}>{tStatic('uiText.privacyPolicyTitle')}</Text>
                 </Text>
-              </Tappable>
+              </View>
             ) : null}
           </>
         )}
@@ -707,26 +703,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
   },
-  checkbox: {
-    width: LOGIN_POPUP_CHECKBOX_SIZE_PX,
-    height: LOGIN_POPUP_CHECKBOX_SIZE_PX,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.stroke.default,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: LOGIN_POPUP_AGREEMENT_GAP_PX,
-  },
-  checkboxChecked: {
-    backgroundColor: tokens.brand.cta,
-    borderColor: tokens.brandAccent.deep,
-  },
-  checkboxMark: {
-    fontSize: LOGIN_POPUP_AGREEMENT_MARK_PX,
-    lineHeight: LOGIN_POPUP_AGREEMENT_MARK_PX,
-    color: tokens.brand.ctaForeground,
-    fontWeight: FONT_WEIGHTS.bold,
-  },
+  agreementCheckbox: { marginRight: LOGIN_POPUP_AGREEMENT_GAP_PX },
   agreementText: {
     fontSize: LOGIN_POPUP_AGREEMENT_FONT_PX,
     color: tokens.text.secondary,

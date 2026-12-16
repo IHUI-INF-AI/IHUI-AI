@@ -41,6 +41,7 @@ import {
   cardSurface,
   DIALOG_HEIGHT_RATIOS,
   Button,
+  Checkbox,
   Tappable,
   Refreshable,
   useDialogMaxHeightStyle,
@@ -293,18 +294,18 @@ export function VipScreen({
               </View>
             ))}
             {overlay.agree ? (
-              <Tappable
-                accessibilityRole="button"
-                style={styles.agreeRow}
-                onPress={overlay.agree.onToggle}
-              >
-                <View style={[styles.checkbox, overlay.agree.checked && styles.checkboxChecked]}>
-                  {overlay.agree.checked ? (
-                    <Check size={ICON_SIZES.xs} color={tk.surface.light} />
-                  ) : null}
-                </View>
-                <Text style={styles.agreeText}>{overlay.agree.label}</Text>
-              </Tappable>
+              <View style={styles.agreeRow}>
+                <Checkbox
+                  checked={overlay.agree.checked}
+                  onCheckedChange={overlay.agree.onToggle}
+                  checkedColor={baseTokens.vip.gold}
+                  checkColor={tk.surface.light}
+                  accessibilityLabel={overlay.agree.label}
+                />
+                <Text style={styles.agreeText} onPress={overlay.agree.onToggle}>
+                  {overlay.agree.label}
+                </Text>
+              </View>
             ) : null}
             {overlay.methods && overlay.methods.length > 0 ? (
               <View style={styles.methods}>
@@ -410,16 +411,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.vip.goldText,
     },
-    checkbox: {
-      width: 18,
-      height: 18,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    checkboxChecked: { backgroundColor: baseTokens.vip.gold, borderColor: baseTokens.vip.gold },
     buyBar: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -567,7 +558,7 @@ function createStyles(tk: AppThemeTokens) {
       minWidth: 26,
       minHeight: 26,
       paddingHorizontal: rnSpacing.xs,
-      paddingVertical: 3,
+      paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.full,
       textAlign: 'center',
       textAlignVertical: 'center',

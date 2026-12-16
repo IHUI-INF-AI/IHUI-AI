@@ -20,7 +20,7 @@ import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction, VipBenefitCardItem, VipPlansBlock } from '@ihui/types'
 
-import { badgeBox, cardSurface, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Checkbox, Tappable } from '@ihui/ui-native'
 export interface VipBenefitsSectionProps {
   t: TFunction
   /** 权益条目;空数组 ⇒ 整段不渲染(调用方无需自己判空) */
@@ -112,16 +112,18 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
         })}
       </View>
       {plans.autoRenewLabel ? (
-        <Tappable
-          accessibilityRole="button"
-          style={styles.autoRenewRow}
-          onPress={plans.onToggleAutoRenew}
-        >
-          <View style={[styles.checkbox, plans.autoRenew && styles.checkboxChecked]}>
-            {plans.autoRenew ? <Check size={ICON_SIZES.xs} color={tk.surface.light} /> : null}
-          </View>
-          <Text style={styles.autoRenewText}>{plans.autoRenewLabel}</Text>
-        </Tappable>
+        <View style={styles.autoRenewRow}>
+          <Checkbox
+            checked={plans.autoRenew}
+            onCheckedChange={() => plans.onToggleAutoRenew?.()}
+            checkedColor={baseTokens.vip.gold}
+            checkColor={tk.surface.light}
+            accessibilityLabel={plans.autoRenewLabel}
+          />
+          <Text style={styles.autoRenewText} onPress={plans.onToggleAutoRenew}>
+            {plans.autoRenewLabel}
+          </Text>
+        </View>
       ) : null}
       {plans.manageLabel && plans.onManage ? (
         <Tappable accessibilityRole="button" onPress={plans.onManage}>
@@ -247,16 +249,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.md,
     },
-    checkbox: {
-      width: 18,
-      height: 18,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    checkboxChecked: { backgroundColor: baseTokens.vip.gold, borderColor: baseTokens.vip.gold },
     autoRenewText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

@@ -4,10 +4,10 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, badgeTextStyle, cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface, Button, buttonForeground, Checkbox, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { Check, MapPin, Plus } from 'lucide-react-native'
+import { MapPin, Plus } from 'lucide-react-native'
 import {
   createAddress,
   deleteAddress,
@@ -246,14 +246,16 @@ export default function AddressesScreen() {
                 />
               </View>
             ))}
-            <Tappable style={styles.checkRow} onPress={() => set('isDefault', !form.isDefault)}>
-              <View style={[styles.checkbox, form.isDefault && styles.checkboxOn]}>
-                {form.isDefault ? (
-                  <Check size={ICON_SIZES.xs} color={styles.checkboxOnText.color} strokeWidth={3} />
-                ) : null}
-              </View>
-              <Text style={styles.checkLabel}>{t('memberAddressFormPage.setDefault')}</Text>
-            </Tappable>
+            <View style={styles.checkRow}>
+              <Checkbox
+                checked={form.isDefault}
+                onCheckedChange={(value) => set('isDefault', value)}
+                accessibilityLabel={t('memberAddressFormPage.setDefault')}
+              />
+              <Text style={styles.checkLabel} onPress={() => set('isDefault', !form.isDefault)}>
+                {t('memberAddressFormPage.setDefault')}
+              </Text>
+            </View>
             <Button
               variant="default"
               style={[saving && styles.buttonDisabled]}
@@ -373,17 +375,6 @@ function makeStyles() {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
     },
-    checkbox: {
-      width: 18,
-      height: 18,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tokens.stroke.strong,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    checkboxOn: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
-    checkboxOnText: { color: tokens.brand.ctaForeground },
     checkLabel: { fontSize: rnType.body.size, color: tokens.text.primary },
     buttonInner: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     buttonDisabled: { opacity: 0.5 },

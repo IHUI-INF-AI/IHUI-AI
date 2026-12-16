@@ -4,11 +4,11 @@
 
 import { useMemo } from 'react'
 import { FlatList, Text, View } from 'react-native'
-import { Check, Minus, Package, Plus, Trash2 } from 'lucide-react-native'
+import { Minus, Package, Plus, Trash2 } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createCartStyles } from './cart-styles'
-import { AppImage, Button, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Checkbox, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { ICON_SIZES } from '@ihui/design-tokens'
 
@@ -89,17 +89,11 @@ export function CartScreen({
 
   const renderItem = ({ item }: { item: CartItemView }) => (
     <View style={styles.card}>
-      <Tappable
-        style={[styles.checkbox, item.selected ? styles.checkboxChecked : null]}
-        onPress={() => onToggleItem(item.id)}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: item.selected }}
+      <Checkbox
+        checked={item.selected}
+        onCheckedChange={() => onToggleItem(item.id)}
         accessibilityLabel={item.title}
-      >
-        {item.selected ? (
-          <Check size={ICON_SIZES.xs} color={tk.surface.light} strokeWidth={3} />
-        ) : null}
-      </Tappable>
+      />
       {item.coverUrl ? (
         <AppImage source={{ uri: item.coverUrl }} style={styles.cover} />
       ) : (
@@ -179,17 +173,11 @@ export function CartScreen({
       />
       {items.length > 0 ? (
         <View style={styles.footer}>
-          <Tappable
-            style={[styles.checkbox, allSelected ? styles.checkboxChecked : null]}
-            onPress={onToggleAll}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: allSelected }}
+          <Checkbox
+            checked={allSelected}
+            onCheckedChange={onToggleAll}
             accessibilityLabel={t('cart.selectAll')}
-          >
-            {allSelected ? (
-              <Check size={ICON_SIZES.xs} color={tk.surface.light} strokeWidth={3} />
-            ) : null}
-          </Tappable>
+          />
           <Text style={styles.selectAll} onPress={onToggleAll}>
             {t('cart.selectAll')}
           </Text>

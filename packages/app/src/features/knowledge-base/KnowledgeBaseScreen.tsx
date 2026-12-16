@@ -2,25 +2,17 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { Check } from 'lucide-react-native'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, Checkbox, Tappable, Refreshable } from '@ihui/ui-native'
 /**
  * 列表项(结构对齐 @ihui/api-client KnowledgeDocSummary,wrapper 直接传其值)。
  */
@@ -118,18 +110,12 @@ export function KnowledgeBaseScreen({
       <View style={styles.card}>
         <View style={styles.cardRow}>
           {selectionMode ? (
-            <Tappable
-              onPress={() => onToggleSelect?.(item.id)}
-              hitSlop={11}
-              style={[styles.checkBox, selected && styles.checkBoxOn]}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: selected }}
+            <Checkbox
+              checked={selected}
+              onCheckedChange={() => onToggleSelect?.(item.id)}
               accessibilityLabel={item.title}
-            >
-              {selected ? (
-                <Check size={ICON_SIZES.sm} color={styles.checkBoxOnText.color} strokeWidth={3} />
-              ) : null}
-            </Tappable>
+              style={styles.checkBox}
+            />
           ) : null}
           <Tappable accessibilityRole="button" style={styles.cardBody} onPress={onPress}>
             <Text style={styles.cardTitle} numberOfLines={1}>
@@ -340,19 +326,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
     cardBody: { flex: 1 },
-    checkBox: {
-      width: 22,
-      height: 22,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: rnSpacing['2xs'],
-    },
-    checkBoxOn: { borderColor: tk.brandAccent.deep, backgroundColor: tk.brand.cta },
-    // 选中态品牌底的配对前景(§4 底字同档):Check 图标取它,名字与 checkBoxOn 成 R4 兄弟。
-    checkBoxOnText: { color: tk.brand.ctaForeground },
+    checkBox: { marginTop: rnSpacing['2xs'] },
     card: {
       ...cardSurface(tk),
       marginBottom: rnSpacing.md,

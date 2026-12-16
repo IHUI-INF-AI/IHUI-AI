@@ -84,6 +84,7 @@ export { Badge, badgeVariants, type BadgeProps } from './badge'
 // 颜色仍由调用方按语义叠加 —— 导出缺了这一行,全端 30+ 处 import 会整片 TS2305。
 export { badgeBox, badgeTextStyle, BADGE_PADDING_X, BADGE_PADDING_Y, BADGE_RADIUS } from './badge-appearance'
 export { Switch, type SwitchProps } from './switch'
+export { Checkbox, type CheckboxProps } from './checkbox'
 export { AppColorSchemeContext, AppColorSchemeProvider, useAppColorScheme } from './color-scheme'
 export {
   openAppSettings,

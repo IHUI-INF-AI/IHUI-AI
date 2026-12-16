@@ -77,11 +77,12 @@ vi.mock('lucide-react-native', () => {
 vi.mock('@ihui/ui-native', () => ({
   // 2026-12-15:徽标单源(badgeBox/badgeTextStyle + 三档几何)同属 ui-native 公共出口。
   // 整包 mock 后缺一枚,徽标一渲染就抛「No "badgeBox" export」。
-  badgeBox: { alignSelf: 'flex-start', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
-  badgeTextStyle: { fontSize: 11, fontWeight: '500' },
-  BADGE_PADDING_X: 6,
+  badgeBox: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 2, borderRadius: 6 },
+  badgeTextStyle: { fontSize: 12, fontWeight: '600' },
+  BADGE_PADDING_X: 10,
   BADGE_PADDING_Y: 2,
   BADGE_RADIUS: 6,
+  Checkbox: () => null,
   // 2026-12-14:buttonAppearance/buttonForeground 是按钮单一档新增的纯函数出口。
   // 整包 mock 后必须给符号,否则 StyleSheet 里一展开就抛
   // 「No "buttonAppearance" export is defined on the "@ihui/ui-native" mock」。

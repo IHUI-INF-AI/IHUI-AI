@@ -4,7 +4,6 @@
 
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { Check } from 'lucide-react-native'
 import {
   ICON_SIZES,
   rnSpacingFor,
@@ -34,6 +33,7 @@ import {
   cardSurface,
   Button,
   buttonForeground,
+  Checkbox,
   KeyboardAware,
   AppModal,
   DIALOG_HEIGHT_RATIOS,
@@ -533,15 +533,7 @@ export function EduTeacherStudyPlanScreen({
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: item.completed }}
                     >
-                      <View style={[styles.checkbox, item.completed ? styles.checkboxOn : null]}>
-                        {item.completed ? (
-                          <Check
-                            size={ICON_SIZES.xs}
-                            color={styles.checkboxOnText.color}
-                            strokeWidth={3}
-                          />
-                        ) : null}
-                      </View>
+                      <Checkbox checked={item.completed} style={styles.checkboxAlign} />
                       <View style={styles.itemMain}>
                         <Text
                           style={[styles.itemText, item.completed ? styles.itemTextDone : null]}
@@ -571,21 +563,7 @@ export function EduTeacherStudyPlanScreen({
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked: child.completed }}
                       >
-                        <View
-                          style={[
-                            styles.checkbox,
-                            styles.checkboxSm,
-                            child.completed ? styles.checkboxOn : null,
-                          ]}
-                        >
-                          {child.completed ? (
-                            <Check
-                              size={ICON_SIZES.xs}
-                              color={styles.checkboxOnText.color}
-                              strokeWidth={3}
-                            />
-                          ) : null}
-                        </View>
+                        <Checkbox checked={child.completed} style={styles.checkboxAlign} />
                         <View style={styles.itemMain}>
                           <Text
                             style={[
@@ -1027,7 +1005,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaChip: {
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 1,
+      paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
       borderColor: tk.stroke.default,
@@ -1146,20 +1124,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
     },
     itemRowChild: { marginLeft: rnSpacing.lg },
-    checkbox: {
-      width: 18,
-      height: 18,
-      marginTop: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    checkboxSm: { width: 15, height: 15 },
-    // 选中态成对取档(AGENTS §4):实底 brand.cta + 其上字形 brand.ctaForeground,配对由 key 名成立
-    checkboxOn: { backgroundColor: tk.brand.cta, borderColor: tk.brandAccent.deep },
-    checkboxOnText: { color: tk.brand.ctaForeground },
+    checkboxAlign: { marginTop: rnSpacing['2xs'] },
     itemMain: { flex: 1 },
     itemText: {
       fontSize: rnType.body.size,

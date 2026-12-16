@@ -43,20 +43,7 @@ export function createCartStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing.md,
       padding: rnSpacing.md,
     },
-    checkbox: {
-      width: 20,
-      height: 20,
-      borderRadius: rnRadius.md,
-      borderWidth: 1.5,
-      borderColor: tk.stroke.strong,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    checkboxChecked: {
-      backgroundColor: tk.success.DEFAULT,
-      borderColor: tk.success.DEFAULT,
-    },
-    cover: {
+        cover: {
       width: 70,
       height: 70,
       borderRadius: rnRadius.md,

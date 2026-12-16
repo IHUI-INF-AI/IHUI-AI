@@ -39,7 +39,7 @@ import {
 } from '@ihui/design-tokens'
 import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, Checkbox, Tappable } from '@ihui/ui-native'
 import { formatYuanAmount, formatYuanCny } from '@ihui/shared/utils/format'
 export interface ConfirmPurchaseProduct {
   name: string
@@ -91,7 +91,7 @@ export interface ConfirmPurchasePopUpProps {
 
 const CARD_MAX_WIDTH = 320
 const CARD_PADDING_HORIZONTAL = rnSpacing['2xl']
-const CARD_PADDING_VERTICAL = 20
+const CARD_PADDING_VERTICAL = rnSpacing.xl
 
 const ICON_BG_SIZE = 48
 
@@ -100,14 +100,13 @@ const PRODUCT_NAME_FONT_SIZE = rnType.strong.size
 const PRODUCT_PRICE_FONT_SIZE = rnType.bodySm.size
 const MESSAGE_FONT_SIZE = rnType.bodySm.size
 
-const PRODUCT_ROW_PADDING = 12
+const PRODUCT_ROW_PADDING = rnSpacing.md
 const PRODUCT_THUMB_SIZE = 48
 const PRODUCT_THUMB_EMOJI_SIZE = 24
 
 const BUTTON_FONT_SIZE = rnType.body.size
 
 const RADIO_SIZE = 18
-const CHECKBOX_SIZE = 16
 
 /**
  * 会员金色 #FFD700(任务约定可用)。权益高亮沿用 brandAccent.deep 灰蓝,
@@ -311,18 +310,11 @@ export function ConfirmPurchasePopUp({
           {/* 协议区(对齐 Uniapp agreement "点击立即支付，表示同意《用户协议》",勾选后启用支付) */}
           {hasAgreement ? (
             <View style={styles.agreementRow}>
-              <Tappable
-                style={[
-                  styles.agreementCheckbox,
-                  isAgreed ? styles.agreementCheckboxChecked : null,
-                ]}
-                onPress={toggleAgree}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: isAgreed }}
+              <Checkbox
+                checked={isAgreed}
+                onCheckedChange={() => toggleAgree()}
                 accessibilityLabel={agreementText}
-              >
-                {isAgreed ? <Check size={ICON_SIZES.xs} color={tokens.surface.light} /> : null}
-              </Tappable>
+              />
               <Tappable
                 style={styles.agreementTextWrap}
                 onPress={onAgreementPress}
@@ -518,19 +510,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: rnSpacing['xs-loose'],
-  } as ViewStyle,
-  agreementCheckbox: {
-    width: CHECKBOX_SIZE,
-    height: CHECKBOX_SIZE,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-  agreementCheckboxChecked: {
-    backgroundColor: tokens.success.DEFAULT,
-    borderColor: tokens.success.DEFAULT,
   } as ViewStyle,
   agreementTextWrap: {
     flexShrink: 1,

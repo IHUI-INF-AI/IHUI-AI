@@ -10,7 +10,7 @@ import { useState } from 'react'
 import { Check } from 'lucide-react-native'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import BottomPops from './BottomPops'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, Checkbox, Tappable } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { formatYuanAmount } from '@ihui/shared/utils/format'
 
@@ -78,7 +78,6 @@ export interface HandPlatePopsProps {
 }
 
 const RADIO_SIZE = 18
-const CHECKBOX_SIZE = 16
 
 /** 默认微信支付单选(会员购买模式) */
 const DEFAULT_PAYMENT_METHODS: HandPlatePaymentMethod[] = [
@@ -193,15 +192,11 @@ export function HandPlatePops({
 
           {hasAgreement ? (
             <View style={styles.purchaseAgreement}>
-              <Tappable
-                style={[styles.checkbox, isAgreed ? styles.checkboxChecked : null]}
-                onPress={toggleAgree}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: isAgreed }}
+              <Checkbox
+                checked={isAgreed}
+                onCheckedChange={() => toggleAgree()}
                 accessibilityLabel={purchase.agreementText}
-              >
-                {isAgreed ? <Check size={ICON_SIZES.xs} color={tokens.surface.light} /> : null}
-              </Tappable>
+              />
               <Tappable
                 style={styles.purchaseAgreementTextWrap}
                 onPress={purchase.onAgreementPress}
@@ -343,19 +338,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: rnSpacing['xs-loose'],
-  } as ViewStyle,
-  checkbox: {
-    width: CHECKBOX_SIZE,
-    height: CHECKBOX_SIZE,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-  checkboxChecked: {
-    backgroundColor: tokens.success.DEFAULT,
-    borderColor: tokens.success.DEFAULT,
   } as ViewStyle,
   purchaseAgreementTextWrap: {
     flexShrink: 1,

@@ -15,7 +15,7 @@ import {
 } from '@ihui/design-tokens'
 import { ArrowRight, CheckCircle2, Mail, ShieldCheck } from 'lucide-react-native'
 
-import { badgeBox, cardSurface, Input, Tappable, badgeTextStyle, Button } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Checkbox, Input, Tappable, badgeTextStyle, Button } from '@ihui/ui-native'
 
 import {
   NEWSLETTER_INTERESTS,
@@ -190,24 +190,19 @@ export function NewsletterScreen({
                 })}
               </View>
 
-              <Tappable
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: agreed }}
-                style={styles.agreeRow}
-                onPress={() => setAgreed((v) => !v)}
-              >
-                <View style={[styles.checkbox, agreed ? styles.checkboxOn : null]}>
-                  {agreed ? (
-                    <CheckCircle2 size={ICON_SIZES.xs} color={tk.brand.ctaForeground} />
-                  ) : null}
-                </View>
+              <View style={styles.agreeRow}>
+                <Checkbox
+                  checked={agreed}
+                  onCheckedChange={(value) => setAgreed(value)}
+                  accessibilityLabel={t('newsletter.form.privacyPrefix')}
+                />
                 <Text style={styles.agreeText}>
                   {t('newsletter.form.privacyPrefix')}{' '}
                   <Text style={styles.privacyLink} onPress={onOpenPrivacy}>
                     {t('newsletter.form.privacyLink')}
                   </Text>
                 </Text>
-              </Tappable>
+              </View>
 
               {status === 'error' ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
 
@@ -351,17 +346,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       minHeight: 32,
     },
-    checkbox: {
-      width: 18,
-      height: 18,
-      borderRadius: rnRadiusFor.tiny,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    // r3-cta-exempt: 勾选框实心块不承载文字,勾号 CheckCircle2 在渲染处以 tk.brand.ctaForeground 压在其上 until 2027-02-14
-    checkboxOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     agreeText: {
       flex: 1,
       fontSize: rnType.label.size,

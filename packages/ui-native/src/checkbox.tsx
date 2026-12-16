@@ -1,0 +1,98 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​‌​‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​​‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌‌​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { cn, rnDarkTokens, rnLightTokens, rnRadiusFor } from '@ihui/design-tokens'
+import { useAppColorScheme } from './color-scheme'
+import { Pressable, View, type StyleProp, type ViewStyle } from './rn'
+
+/**
+ * RN Checkbox —— 对齐 web `Checkbox`(packages/ui-react/src/components/checkbox.tsx)的唯一勾选框。
+ * 几何/配色逐项同源:
+ *  - 16×16,圆角取 `rnRadiusFor.control`(md=6px,同 web rounded-md);
+ *  - 未选 1px 描边 `stroke.field` + `surface.bg`;选中 `brand.cta` 实底 + `brand.ctaForeground` 勾;
+ *  - 勾为 12px 级矢量折线(纯 View 双边框,颜色随 checkColor);
+ *  - 错误态未选描边取 `stroke.danger`。
+ * 整行可点的场景(任务项/列表卡片)把 `onCheckedChange` 留空即渲染纯视觉勾选框,交互由外层行承担,
+ * 避免 Pressable 嵌套导致的双触发;独立场景直接传 `onCheckedChange`。
+ */
+export interface CheckboxProps {
+  checked?: boolean
+  onCheckedChange?: (value: boolean) => void
+  disabled?: boolean
+  error?: boolean
+  /** 选中实底档,默认品牌 CTA;VIP 金等品类身份色由调用方显式传入。 */
+  checkedColor?: string
+  /** 勾号颜色,默认 `brand.ctaForeground`。 */
+  checkColor?: string
+  style?: StyleProp<ViewStyle>
+  accessibilityLabel?: string
+  testID?: string
+  hitSlop?: number
+}
+
+export function Checkbox({
+  checked = false,
+  onCheckedChange,
+  disabled = false,
+  error = false,
+  checkedColor,
+  checkColor,
+  style,
+  accessibilityLabel,
+  testID,
+  hitSlop = 8,
+}: CheckboxProps) {
+  const colorScheme = useAppColorScheme()
+  const tk = colorScheme === 'dark' ? rnDarkTokens : rnLightTokens
+  const activeColor = checkedColor ?? tk.brand.cta
+  const markColor = checkColor ?? tk.brand.ctaForeground
+
+  const boxStyle = {
+    width: 16,
+    height: 16,
+    borderRadius: rnRadiusFor.control,
+    borderWidth: 1,
+    borderColor: checked ? 'transparent' : error ? tk.stroke.danger : tk.stroke.field,
+    backgroundColor: checked ? activeColor : tk.surface.bg,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  }
+  const mark = checked ? (
+    <View
+      style={{
+        width: 5,
+        height: 9,
+        marginTop: -2,
+        borderRightWidth: 2,
+        borderBottomWidth: 2,
+        borderColor: markColor,
+        transform: [{ rotate: '45deg' }],
+      }}
+    />
+  ) : null
+
+  if (!onCheckedChange) {
+    return (
+      <View testID={testID} accessibilityLabel={accessibilityLabel} style={[boxStyle, style]}>
+        {mark}
+      </View>
+    )
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: !!checked, disabled }}
+      accessibilityLabel={accessibilityLabel}
+      testID={testID}
+      disabled={disabled}
+      hitSlop={hitSlop}
+      onPress={() => onCheckedChange(!checked)}
+      className={cn('active:opacity-60', disabled && 'opacity-50')}
+      style={style}
+    >
+      <View style={boxStyle}>{mark}</View>
+    </Pressable>
+  )
+}

@@ -15,10 +15,10 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, Loading, Tappable, Refreshable, Button } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Checkbox, Loading, Tappable, Refreshable, Button } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { Check, FileText, Trash2 } from 'lucide-react-native'
+import { FileText, Trash2 } from 'lucide-react-native'
 import {
   batchDeleteKnowledgeDocs,
   deleteKnowledgeDoc,
@@ -212,16 +212,12 @@ export default function KnowledgeRagManageScreen() {
     const checked = selected.has(item.id)
     return (
       <View style={[styles.card, checked && styles.cardChecked]}>
-        <Tappable
+        <Checkbox
+          checked={checked}
+          onCheckedChange={() => toggleOne(item.id)}
+          accessibilityLabel={item.title}
           style={styles.checkHit}
-          onPress={() => toggleOne(item.id)}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked }}
-        >
-          <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-            {checked ? <Check size={ICON_SIZES.sm} color={styles.checkboxChecked.color} /> : null}
-          </View>
-        </Tappable>
+        />
         <View style={styles.rowMain}>
           <Text style={styles.title} numberOfLines={1}>
             {item.title}
@@ -307,21 +303,16 @@ export default function KnowledgeRagManageScreen() {
             ) : null}
             {!loading && !error && docs.length > 0 ? (
               <View style={styles.toolbar}>
-                <Tappable
-                  style={styles.selectAll}
-                  onPress={toggleAll}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: allSelected }}
-                >
-                  <View style={[styles.checkbox, allSelected && styles.checkboxChecked]}>
-                    {allSelected ? (
-                      <Check size={ICON_SIZES.sm} color={styles.checkboxChecked.color} />
-                    ) : null}
-                  </View>
-                  <Text style={styles.selectAllText}>
+                <View style={styles.selectAll}>
+                  <Checkbox
+                    checked={allSelected}
+                    onCheckedChange={() => toggleAll()}
+                    accessibilityLabel={t('knowledgeRagManage.selectAll')}
+                  />
+                  <Text style={styles.selectAllText} onPress={toggleAll}>
                     {t('knowledgeRagManage.selectAll')} {selected.size}/{docs.length}
                   </Text>
-                </Tappable>
+                </View>
                 <Button
                   variant="destructive-outline"
                   size="sm"
@@ -440,20 +431,6 @@ const styles = StyleSheet.create({
   },
   cardChecked: { borderColor: tokens.brandAccent.deep },
   checkHit: { paddingVertical: rnSpacing['2xs'] },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxChecked: {
-    backgroundColor: tokens.brand.cta,
-    borderColor: tokens.brand.cta,
-    color: tokens.brand.ctaForeground,
-  },
   rowMain: { flex: 1, gap: rnSpacing.xs },
   title: {
     fontSize: rnType.strong.size,
