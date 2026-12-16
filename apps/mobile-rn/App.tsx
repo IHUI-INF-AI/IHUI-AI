@@ -330,12 +330,18 @@ function applyDeepLinkUrl(url: string | null | undefined): boolean {
   // 诊断留痕:release 包里 console.warn 不会被剥,adb logcat -s ReactNativeJS 可取
   console.warn('[deeplink] apply', url, '->', target, JSON.stringify(targetState.routes[targetState.index ?? 0]?.params ?? null))
   const commit = () => {
+    // 2026-12-16 真机复现：热链时栈里仍在挂载的旧目标屏（被别的屏盖住的实例）也会收到
+    // 同一个 url 事件并把 runtimeDeepLinkHit 清掉；若只在事件入口记一次，300ms 后
+    // navigationRef.reset 新建的目标屏就补读不到子段（admin/theme/edit/3 掉成「未适配: 3」）。
+    // 所以在真正 reset 之前按同一 URL 重新记一笔，让随后挂载的新屏认领。
+    recordRuntimeDeepLinkUrl(url)
     navigationRef.reset(targetState)
     // 复核一次:首屏导航与登录后 navigate('Main') 可能在 reset 之后又抢一次,
     // 若 400ms 后当前路由还不是目标屏,再落一次(只复一次,避免死循环)
     setTimeout(() => {
       if (navigationRef.getCurrentRoute()?.name !== target) {
         console.warn('[deeplink] reapply', target, 'was', navigationRef.getCurrentRoute()?.name)
+        recordRuntimeDeepLinkUrl(url)
         navigationRef.reset(targetState)
       }
     }, 400)

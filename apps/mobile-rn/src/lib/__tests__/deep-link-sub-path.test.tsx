@@ -145,6 +145,21 @@ describe('useDeepLinkSubPath：深链子段的新鲜度与竞态', () => {
     expect(again.result.current).toBeNull()
   })
 
+  it('旧屏收到热链清掉记录后，reset 前重记的同一热链仍被新挂载目标屏认领', async () => {
+    // 真机回归：栈里被盖住的旧 AdminConsole 也会收到 url 事件并把 runtimeDeepLinkHit 清掉；
+    // App.tsx 在 commit/reset 前重记一笔，reset 新建的目标屏才能拿到 theme/edit/3。
+    const stale = renderHook(() => useDeepLinkSubPath('admin'))
+    await act(async () => {})
+    recordRuntimeDeepLinkUrl('ihui://admin/theme/edit/3')
+    fireUrl('ihui://admin/theme/edit/3')
+    stale.unmount()
+
+    recordRuntimeDeepLinkUrl('ihui://admin/theme/edit/3')
+    const fresh = renderHook(() => useDeepLinkSubPath('admin'))
+    await act(async () => {})
+    expect(fresh.result.current).toBe('theme/edit/3')
+  })
+
   it('过期热链不再认领；别的父段不串台', async () => {
     recordRuntimeDeepLinkUrl('ihui://admin/live')
     const other = renderHook(() => useDeepLinkSubPath('self-media'))
