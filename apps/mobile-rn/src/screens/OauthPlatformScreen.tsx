@@ -17,6 +17,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
+import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -43,6 +44,7 @@ const STEPS: readonly { title: string; desc: string }[] = [
 export function OauthPlatformScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
   const card = { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }
@@ -98,7 +100,13 @@ export function OauthPlatformScreen() {
           <Text style={{ color: tk.brand.ctaForeground }}>查看我的授权</Text>
         </Tappable>
 
-        <Text style={caption}>应用登记与密钥管理属桌面端运营操作；手机上只做说明与授权查看。</Text>
+        <Text style={caption}>{t('oauthPlatform.manageHint')}</Text>
+        <Tappable
+          onPress={() => navigation.navigate('AdminConsole', { route: 'admin/oauth/apps' })}
+          style={[styles.secondary, { borderWidth: 1, borderColor: tk.stroke.default }]}
+        >
+          <Text style={{ color: tk.text.primary }}>{t('oauthPlatform.manageApps')}</Text>
+        </Tappable>
       </ScrollView>
     </PageShell>
   )
@@ -113,6 +121,11 @@ const styles = StyleSheet.create({
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.sm, padding: rnSpacing.md },
   item: { gap: rnSpacing['2xs'] },
   primary: {
+    alignItems: 'center',
+    borderRadius: rnRadiusFor.control,
+    paddingVertical: rnSpacing.sm,
+  },
+  secondary: {
     alignItems: 'center',
     borderRadius: rnRadiusFor.control,
     paddingVertical: rnSpacing.sm,
