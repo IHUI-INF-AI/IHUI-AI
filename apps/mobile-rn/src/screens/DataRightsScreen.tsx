@@ -10,7 +10,6 @@ import {
   Button,
   buttonForeground,
   Loading as Spinner,
-  Tappable,
   openExternal,
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -403,7 +402,9 @@ export default function DataRightsScreen() {
               </View>
               <Text style={styles.muted}>{t('dataRights.eraseDesc')}</Text>
               {!eraseOpen ? (
-                <Tappable
+                <Button
+                  variant="destructive-outline"
+                  size="touch"
                   style={styles.dangerOutline}
                   onPress={() => {
                     setEraseError(null)
@@ -411,8 +412,8 @@ export default function DataRightsScreen() {
                     setEraseOpen(true)
                   }}
                 >
-                  <Text style={styles.dangerText}>{t('dataRights.eraseButton')}</Text>
-                </Tappable>
+                  {t('dataRights.eraseButton')}
+                </Button>
               ) : (
                 <View style={styles.dangerBox}>
                   <Text style={styles.dangerTitle}>{t('dataRights.eraseConfirmTitle')}</Text>
@@ -548,21 +549,7 @@ function makeStyles() {
       color: tokens.text.primary,
     },
 
-    // button-exempt: 危险语义描边操作，outline 档仅中性描边
-    dangerOutline: {
-      height: 44,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tokens.danger.DEFAULT,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: rnSpacing.xs,
-    },
-    dangerText: {
-      fontSize: rnType.strong.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.danger.deepText,
-    },
+    dangerOutline: { marginTop: rnSpacing.xs },
     dangerBox: {
       gap: rnSpacing.sm,
       padding: rnSpacing.md,

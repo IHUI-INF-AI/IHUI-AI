@@ -121,9 +121,9 @@ export function PaymentScreen({
       {error ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable accessibilityRole="button" style={styles.outlineBtn} onPress={onRefresh}>
-            <Text style={styles.outlineBtnText}>{t('payment.retry')}</Text>
-          </Tappable>
+          <Button variant="success-outline" size="sm" style={styles.outlineBtn} onPress={onRefresh}>
+            {t('payment.retry')}
+          </Button>
         </View>
       ) : null}
 
@@ -197,22 +197,24 @@ export function PaymentScreen({
                     </Text>
                   </Button>
                   <View style={styles.secondaryActions}>
-                    <Tappable
-                      accessibilityRole="button"
+                    <Button
+                      variant="success-outline"
+                      size="sm"
                       style={[styles.outlineBtn, styles.flexBtn]}
                       onPress={() => onSync(item.orderNo)}
                       disabled={isActioning}
                     >
-                      <Text style={styles.outlineBtnText}>{t('payment.syncStatus')}</Text>
-                    </Tappable>
-                    <Tappable
-                      accessibilityRole="button"
+                      {t('payment.syncStatus')}
+                    </Button>
+                    <Button
+                      variant="success-outline"
+                      size="sm"
                       style={[styles.outlineBtn, styles.flexBtn]}
                       onPress={() => onCancel(item.orderNo)}
                       disabled={isActioning}
                     >
-                      <Text style={styles.outlineBtnText}>{t('payment.cancelOrder')}</Text>
-                    </Tappable>
+                      {t('payment.cancelOrder')}
+                    </Button>
                   </View>
                 </View>
               ) : null}
@@ -273,17 +275,7 @@ function createStyles(tk: AppThemeTokens) {
     errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     toastWrap: { paddingVertical: rnSpacing.sm },
     toastText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
-    // button-exempt: 成功语义描边操作，outline 档仅中性描边
-    outlineBtn: {
-      marginTop: rnSpacing.sm,
-      paddingVertical: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.success.DEFAULT,
-      alignItems: 'center',
-    },
-    outlineBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
+    outlineBtn: { marginTop: rnSpacing.sm },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

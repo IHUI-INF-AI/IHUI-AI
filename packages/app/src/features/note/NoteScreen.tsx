@@ -13,7 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, Dialog, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, Dialog, Refreshable } from '@ihui/ui-native'
 /** 笔记管理共享屏(含编辑 Modal)— props 注入式跨端组件 */
 export type { NoteItem, NoteScreenProps }
 
@@ -115,14 +115,14 @@ export function NoteScreen({
               >
                 <Text style={styles.editBtnText}>{t('note.edit')}</Text>
               </Button>
-              <Tappable
-                accessibilityRole="button"
-                style={styles.deleteBtn}
+              <Button
+                variant="destructive-soft"
+                size="sm"
                 onPress={() => onDelete(item)}
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
               >
-                <Text style={styles.deleteBtnText}>{t('common.delete')}</Text>
-              </Tappable>
+                {t('common.delete')}
+              </Button>
             </View>
           </View>
         )}
@@ -223,13 +223,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     editBtnText: { color: tk.text.medium, fontSize: rnType.body.size },
     // button-exempt: 浅红底危险次操作(tk.danger.light),与实心红 danger 主危险档区分
-    deleteBtn: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.danger.light,
-    },
-    deleteBtnText: { color: tk.danger.deepText, fontSize: rnType.body.size },
+
     titleInput: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,

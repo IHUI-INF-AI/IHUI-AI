@@ -12,7 +12,6 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -188,16 +187,16 @@ export function ConnectedAccountsScreen({
                       </Text>
                     </View>
                     {binding ? (
-                      <Tappable
-                        style={styles.outlineButtonSmall}
+                      <Button
+                        variant="destructive-outline"
+                        size="sm"
                         onPress={() => onUnbind(binding)}
                         disabled={unbindingId === binding.id}
-                        accessibilityRole="button"
                         accessibilityLabel={L.unbind}
                       >
-                        <Link2Off size={ICON_SIZES.sm} color={tk.danger.deepText} />
-                        <Text style={styles.dangerLink}>{L.unbind}</Text>
-                      </Tappable>
+                        <Link2Off size={ICON_SIZES.sm} color={tk.danger.DEFAULT} />
+                        {L.unbind}
+                      </Button>
                     ) : (
                       <Button
                         variant="default"
@@ -221,16 +220,16 @@ export function ConnectedAccountsScreen({
                       {L.boundAt}: {binding.createdAtText}
                     </Text>
                   </View>
-                  <Tappable
-                    style={styles.outlineButtonSmall}
+                  <Button
+                    variant="destructive-outline"
+                    size="sm"
                     onPress={() => onUnbind(binding)}
                     disabled={unbindingId === binding.id}
-                    accessibilityRole="button"
                     accessibilityLabel={L.unbind}
                   >
-                    <Link2Off size={ICON_SIZES.sm} color={tk.danger.deepText} />
-                    <Text style={styles.dangerLink}>{L.unbind}</Text>
-                  </Tappable>
+                    <Link2Off size={ICON_SIZES.sm} color={tk.danger.DEFAULT} />
+                    {L.unbind}
+                  </Button>
                 </View>
               ))}
               {L.webBindHint ? <Text style={styles.hint}>{L.webBindHint}</Text> : null}
@@ -323,24 +322,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
-    // button-exempt: 危险语义描边小按钮，outline 档仅中性描边
-    outlineButtonSmall: {
-      height: rnControlHeight.compact,
-      paddingHorizontal: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.danger.DEFAULT,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.xs,
-    },
-    dangerLink: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.danger.deepText,
-    },
+
     outlineText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

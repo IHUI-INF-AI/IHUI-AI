@@ -107,14 +107,15 @@ export function BookmarkScreen({
                   {item.title}
                 </Text>
               </Tappable>
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="destructive-soft"
+                size="sm"
                 style={styles.removeBtn}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 onPress={() => onRemove(item)}
               >
-                <Text style={styles.removeText}>{t('bookmark.remove')}</Text>
-              </Tappable>
+                {t('bookmark.remove')}
+              </Button>
             </View>
           )}
         />
@@ -176,14 +177,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     // button-exempt: 浅红底危险次操作(tk.danger.light),与实心红 danger 主危险档区分
 
-    removeBtn: {
-      marginLeft: rnSpacing.sm,
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.danger.light,
-    },
-    removeText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    removeBtn: { marginLeft: rnSpacing.sm },
     loadMoreText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, textAlign: 'center' },
   })
 }

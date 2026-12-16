@@ -142,15 +142,16 @@ export function KnowledgeBaseScreen({
           </Tappable>
         </View>
         {!selectionMode ? (
-          <Tappable
+          <Button
+            variant="destructive-outline"
+            size="mini"
             onPress={() => onDeleteDoc(item)}
             disabled={deleting}
             style={styles.deleteBtn}
-            accessibilityRole="button"
             accessibilityLabel={t('knowledgeBase.delete')}
           >
-            <Text style={styles.deleteText}>{t('knowledgeBase.delete')}</Text>
-          </Tappable>
+            {t('knowledgeBase.delete')}
+          </Button>
         ) : null}
       </View>
     )
@@ -372,16 +373,6 @@ function createStyles(tk: AppThemeTokens) {
     deleteBtn: {
       marginTop: rnSpacing.sm,
       alignSelf: 'flex-start',
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.danger.light,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-    },
-    deleteText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.danger.deepText,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }

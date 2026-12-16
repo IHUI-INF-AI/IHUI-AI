@@ -94,13 +94,14 @@ export function NoticeDetailSheet({
 
           <View style={styles.footer}>
             {onDelete && (
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="destructive-outline"
+                size="sm"
                 style={styles.dangerBtn}
                 onPress={() => onDelete(detail)}
               >
-                <Text style={styles.dangerBtnText}>{t('common.delete')}</Text>
-              </Tappable>
+                {t('common.delete')}
+              </Button>
             )}
             {onCopy && (
               <Button variant="outline" onPress={handleCopy} disabled={detail.content.length === 0}>
@@ -177,20 +178,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.md,
     },
-    // button-exempt: 危险描边操作，danger.DEFAULT 语义描边
-    dangerBtn: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
-      borderColor: tk.danger.DEFAULT,
-      marginRight: 'auto',
-    },
-    dangerBtnText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
+    dangerBtn: { marginRight: 'auto' },
     secondaryBtnText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

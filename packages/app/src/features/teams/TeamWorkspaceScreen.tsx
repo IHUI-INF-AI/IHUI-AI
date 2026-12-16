@@ -30,7 +30,6 @@ import {
   Button,
   buttonForeground,
   Loading,
-  Tappable,
   Refreshable,
 } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
@@ -428,14 +427,15 @@ export function TeamWorkspaceScreen({
             <View style={styles.dangerCard}>
               <Text style={styles.dangerTitle}>{t('teamsPage.dangerZone')}</Text>
               <Text style={styles.dangerDesc}>{t('teamsPage.deleteTeamDesc')}</Text>
-              <Tappable
-                style={[styles.deleteBtn, deleting ? styles.btnDisabled : null]}
-                accessibilityRole="button"
+              <Button
+                variant="destructive-outline"
+                size="regular"
+                style={styles.deleteBtn}
                 disabled={deleting}
                 onPress={onDeleteTeam}
               >
-                <Text style={styles.deleteBtnText}>{t('teamsPage.deleteTeam')}</Text>
-              </Tappable>
+                {t('teamsPage.deleteTeam')}
+              </Button>
             </View>
           </View>
         ) : null}
@@ -606,20 +606,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
-    // button-exempt: 危险描边操作，danger.DEFAULT 语义描边
-    deleteBtn: {
-      alignSelf: 'flex-start',
-      paddingVertical: rnSpacing['sm-loose'],
-      paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.danger.DEFAULT,
-    },
-    deleteBtnText: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.danger.deepText,
-    },
+    deleteBtn: { alignSelf: 'flex-start' },
     errorText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,

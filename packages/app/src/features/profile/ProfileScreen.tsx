@@ -211,14 +211,15 @@ export function ProfileScreen({
             <Text style={styles.errorText} numberOfLines={2}>
               {error}
             </Text>
-            <Tappable
+            <Button
+              variant="ghost"
+              size="mini"
               style={styles.errorRetry}
               onPress={() => onRetryStats?.()}
-              accessibilityRole="button"
               accessibilityLabel={retryLabel ?? t('profile.clickRetry')}
             >
               <Text style={styles.errorRetryText}>{retryLabel ?? t('profile.clickRetry')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : null}
 

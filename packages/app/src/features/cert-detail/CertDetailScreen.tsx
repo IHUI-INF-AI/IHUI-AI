@@ -12,7 +12,7 @@ import type { CertDetailScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /**
  * 证书详情共享屏 — 平台无关 UI 渲染。
  *
@@ -85,14 +85,15 @@ export function CertDetailScreen({
               </>
             ) : null}
           </View>
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="success-outline"
+            size="md"
             style={styles.verifyBtn}
             onPress={() => onVerify?.(item.certNo)}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Text style={styles.verifyText}>{t('certDetail.verify')}</Text>
-          </Tappable>
+            {t('certDetail.verify')}
+          </Button>
         </View>
       </ScrollView>
     </PageShell>
@@ -133,21 +134,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     label: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     value: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
-    // button-exempt: 成功语义描边验证按钮，outline 档仅中性描边
     verifyBtn: {
       marginTop: rnSpacing.lg,
       alignSelf: 'center',
-      borderWidth: 1,
-      borderColor: tk.success.DEFAULT,
-      paddingVertical: rnSpacing.md,
-      paddingHorizontal: rnSpacing['2xl'],
-      borderRadius: rnRadiusFor.control,
-    },
-    verifyText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.success.deepText,
     },
   })
 }

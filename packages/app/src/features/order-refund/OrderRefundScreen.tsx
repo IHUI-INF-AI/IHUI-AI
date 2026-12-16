@@ -107,9 +107,9 @@ export function OrderRefundScreen({
       {error ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable accessibilityRole="button" style={styles.outlineBtn} onPress={onRefresh}>
-            <Text style={styles.outlineBtnText}>{t('orderRefund.retry')}</Text>
-          </Tappable>
+          <Button variant="success-outline" size="sm" style={styles.outlineBtn} onPress={onRefresh}>
+            {t('orderRefund.retry')}
+          </Button>
         </View>
       ) : null}
 
@@ -238,17 +238,12 @@ function createStyles(tk: AppThemeTokens) {
     errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     successWrap: { paddingVertical: rnSpacing.sm },
     successText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
-    // button-exempt: 成功语义描边操作，outline 档仅中性描边
-    outlineBtn: {
-      marginTop: rnSpacing.sm,
-      paddingVertical: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.success.DEFAULT,
-      alignSelf: 'flex-start',
+    outlineBtn: { marginTop: rnSpacing.sm, alignSelf: 'flex-start' },
+    outlineBtnText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.medium,
     },
-    outlineBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

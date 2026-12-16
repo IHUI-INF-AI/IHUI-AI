@@ -336,9 +336,10 @@ export function WorkflowDetailScreen({
                 <Play size={ICON_SIZES.sm} color={tk.brand.ctaForeground} strokeWidth={2.4} />
                 <Text style={styles.primaryBtnText}>{t('workflowsPage.triggerNow')}</Text>
               </Button>
-              <Tappable
-                style={[styles.dangerBtn, styles.iconSquare]}
-                accessibilityRole="button"
+              <Button
+                variant="destructive-soft"
+                size="sm"
+                style={styles.iconSquare}
                 accessibilityLabel={t('workflowsPage.deleteWorkflow')}
                 disabled={busy}
                 onPress={() => {
@@ -346,8 +347,8 @@ export function WorkflowDetailScreen({
                   setActionErr(null)
                 }}
               >
-                <Trash2 size={ICON_SIZES.lg} color={tk.danger.deepText} strokeWidth={2} />
-              </Tappable>
+                <Trash2 size={ICON_SIZES.lg} color={tk.danger.DEFAULT} strokeWidth={2} />
+              </Button>
             </View>
           )}
 
@@ -363,14 +364,15 @@ export function WorkflowDetailScreen({
                 >
                   <Text style={styles.secondaryBtnText}>{t('workflowsPage.cancelAction')}</Text>
                 </Button>
-                <Tappable
-                  style={[styles.dangerBtn, busy && styles.btnDisabled]}
-                  accessibilityRole="button"
+                <Button
+                  variant="destructive-soft"
+                  size="sm"
+                  style={styles.dangerBtn}
                   disabled={busy}
                   onPress={() => void handleDelete()}
                 >
-                  <Text style={styles.dangerBtnText}>{t('workflowsPage.deleteWorkflow')}</Text>
-                </Tappable>
+                  {t('workflowsPage.deleteWorkflow')}
+                </Button>
               </View>
             </View>
           ) : null}
@@ -645,29 +647,12 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.medium,
     },
-    // button-exempt: 浅红底危险次操作(tk.danger.light),与实心红 danger 主危险档区分
-    dangerBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.danger.light,
-    },
-    /** 纯图标按钮:沿用 danger 实底,收成 40×40 方形(2026-11-23 用户定档) */
+    dangerBtn: { gap: rnSpacing['xs-loose'] },
+    /** 纯图标按钮:收成 40×40 方形(2026-11-23 用户定档) */
     iconSquare: {
       width: rnSpacing['4xl'],
       height: rnSpacing['4xl'],
       paddingHorizontal: rnSpacing.none,
-      paddingVertical: 0,
-      justifyContent: 'center',
-    },
-    dangerBtnText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.danger.deepText,
     },
     btnDisabled: { opacity: 0.6 },
     confirmBox: {

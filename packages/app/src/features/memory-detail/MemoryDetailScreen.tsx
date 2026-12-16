@@ -20,7 +20,7 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 
-import { badgeBox, cardSurfaceRaised, Button, Tappable, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, Button, badgeTextStyle } from '@ihui/ui-native'
 /** 类型徽章色档(端内把 @ihui/types 的类型枚举映射成这七档) */
 export type MemoryTypeTone = 'blue' | 'violet' | 'amber' | 'emerald' | 'rose' | 'cyan' | 'gray'
 
@@ -227,17 +227,16 @@ export function MemoryDetailScreen({
                   <Pencil size={ICON_SIZES.sm} color={tk.text.medium} strokeWidth={2.2} />
                   <Text style={styles.outlineBtnText}>{t('memoryDetail.edit')}</Text>
                 </Button>
-                <Tappable
+                <Button
+                  variant="destructive-outline"
+                  size="regular"
                   style={styles.dangerBtn}
-                  accessibilityRole="button"
                   disabled={busy !== null}
                   onPress={() => void handleDelete()}
                 >
                   <Trash2 size={ICON_SIZES.sm} color={tk.danger.DEFAULT} strokeWidth={2.2} />
-                  <Text style={styles.dangerBtnText}>
-                    {busy === 'delete' ? t('memoryDetail.deleting') : t('memoryDetail.delete')}
-                  </Text>
-                </Tappable>
+                  {busy === 'delete' ? t('memoryDetail.deleting') : t('memoryDetail.delete')}
+                </Button>
               </>
             )}
           </View>
@@ -265,7 +264,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
     },
     badgeRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rnSpacing.sm },
-    badge: { paddingHorizontal: rnSpacing.sm, paddingVertical: 3, borderRadius: rnRadius.md },
+    badge: { paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs, borderRadius: rnRadius.md },
     badgeText: {
       ...badgeTextStyle,
     },
@@ -338,22 +337,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
-    // button-exempt: 危险描边操作，stroke.danger 语义描边
-    dangerBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.danger,
-    },
-    dangerBtnText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.danger.deepText,
-    },
+    dangerBtn: { gap: rnSpacing['xs-loose'] },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

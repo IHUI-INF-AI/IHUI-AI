@@ -146,8 +146,9 @@ export function AigcListScreen({
               {item.title}
             </Text>
             <Text style={styles.audioDuration}>{item.duration ?? '--:--'}</Text>
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="success-soft"
+              size="sm"
               style={styles.audioPlayBtn}
               onPress={(event) => {
                 // 阻止冒泡:点"播放"不应同时跳到作品详情
@@ -155,10 +156,8 @@ export function AigcListScreen({
                 toggleAudio(item)
               }}
             >
-              <Text style={styles.audioPlayText}>
-                {playingAudioId === item.id ? t('ai.stop') : t('aigcList.playAudio')}
-              </Text>
-            </Tappable>
+              {playingAudioId === item.id ? t('ai.stop') : t('aigcList.playAudio')}
+            </Button>
           </View>
         </Tappable>
       )
@@ -408,16 +407,6 @@ function createStyles(tk: AppThemeTokens) {
     audioPlayBtn: {
       marginTop: rnSpacing.sm,
       alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.success.light,
-    },
-    audioPlayText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.brand.DEFAULT,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     errorText: {
