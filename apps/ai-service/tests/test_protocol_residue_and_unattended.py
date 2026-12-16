@@ -143,6 +143,9 @@ def test_noninteractive_guidance_requires_plain_text_question() -> None:
     # 2026-12-17 hy4flash 实测:列目录必须走 list_files,检索最多连续两次防止绕圈超时
     assert "直接调用 list_files（path 传该目录）" in guidance
     assert "最多连续调用 2 次" in guidance
+    # 2026-12-17 全量实测 012/015:简单编辑别派子智能体;多智能体派活不能停在查成员
+    assert "简单修改（如替换 README 中的若干字符串）直接用 file_edit" in guidance
+    assert "必须实际派出任务" in guidance
 
 
 def test_strip_closing_only_dsml_residue() -> None:

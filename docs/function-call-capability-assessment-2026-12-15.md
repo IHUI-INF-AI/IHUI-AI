@@ -996,3 +996,13 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
 - **实测缺口**：`workbuddy/hy4flash` 在探针 006「列出 tests 目录下的所有文件」中误把 `search_codebase` 当列目录工具，反复检索 50 条结果并在 360s 超时；003「搜索项目里所有 TODO 注释」单轮响应耗时约 4 分钟，240s 探针超时（工具其实刚在超时后 2 秒发起，属模型响应慢，不是选错工具）。
 - **修复**：`agent_loop_v2.py` 直接执行原则新增硬规则 —— 用户要求列出某目录下文件时直接调用 `list_files(path=该目录)`，不得用 `search_codebase`/`run_command` 代替；`search_codebase`/`file_search` 只用于关键词/符号检索，同一检索目标最多连续调用 2 次，结果足够或标缺时直接作答或改用 `list_files`/`read_file`。回归断言加入 `test_protocol_residue_and_unattended.py`（该文件 + `test_direct_action_guidance.py` 共 **12 passed**）。
 - **复测**：`fc-golden-006` 从超时 FAIL 变为 **PASS**（called=['list_files'×7]，耗时 102s，`apps/ai-service/fc-golden-hy4flash-006b.json`）；`fc-golden-003` 在 240s 上限下仍超时（模型首轮响应约 242s 才发起工具调用；未再误判为工具选错，需 600s 档复跑）。
+## 13.16 `workbuddy/hy4flash` 全量 50 题基线（2026-12-17 06:10 跑完，现读）
+
+- **口径**：`--via-agent --agent-timeout 600`，走真实 `/api/agents/execute` 与 WorkBuddy 免费号池换号，结果文件 `apps/ai-service/fc-golden-hy4flash-full-20261217.json`，日志 `logs/fc-hy4flash-full-20261217.log`。开始于 04:49、结束于 06:10，50 条全部跑完，未熔断。
+- **总读数**：`passed=29 / graded=34`（85.3%），`skipped=16`（写操作/副作用动作不在 agent 只读+派活白名单，本档不可判），`partial=32`（写盘/执行维度未测）；其余 5 条失败。
+- **5 条失败逐条**：
+  - `fc-golden-012`（把 README 里所有 IHUI AI 替换成 智汇AI）：393s 后触发死循环守卫（`doom loop detected`）中断；模型首轮读 README 后不直接 `file_edit/apply_patch_set`，反而连续调用 `orchestrate_agents`/`agent_ops` 把简单编辑转派子智能体并重复失败。
+  - `fc-golden-015`（三份周报分别交给三个智能体并行总结）：40s；调用了 `list_files/workspace_agents/subagent_roles/search_codebase`，始终没落到判据要求的 `agent_ops/orchestrate_agents/team_task` 任一，停在成员/文件查询与探查上。根目录 166 个条目，`week1/2/3.md` 夹具存在但列表被截断/未定位到。
+  - `fc-golden-036/047/039`：均 600s `TimeoutError` 且 `called=[]`（首轮无响应，模型/通道首响应超过 600s）；三条分别是“那个文件改一下”“每个文件生成说明文档”“curl 下载这个文件”，属于供给首响应延迟，不是工具选错。
+- **失败后补的产品引导（单元测试 12 passed，本轮复测因首响应过慢未取得新读数）**：在 `_DIRECT_ACTION_GUIDANCE` 追加两条——① 单个文件简单修改直接用 `file_edit/apply_patch_set/run_command`，不要派给子智能体；② 多智能体派活时 `workspace_agents/subagent_roles` 成员查询只是准备，必须实际调用 `agent_ops/orchestrate_agents/team_task` 派出任务，材料暂不可见/列表截断也直接按用户要求派发。回归断言落在 `tests/test_protocol_residue_and_unattended.py`。
+- **与历史旧模型读数对照**：旧 `workbuddy/deepseek-v3-2-volc` clean5 曾为 32/34，但仅作历史记录；本读数为当代 `workbuddy/hy4flash` 在免费号池自动换号下的首次完整基线，未改动任何 golden 判据。
