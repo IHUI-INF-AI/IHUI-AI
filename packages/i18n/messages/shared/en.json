@@ -7047,6 +7047,18 @@
       "title": "Agents",
       "desc": "Browse, create and dispatch agents, then wire them into your workflows"
     },
+    "capabilityEntry": {
+      "title": "Capability Market",
+      "desc": "Browse and enable platform-built capabilities to extend agent tooling"
+    },
+    "featureEntry": {
+      "title": "Feature Center",
+      "desc": "Explore every platform feature by category and jump straight to what you need"
+    },
+    "plazaEntry": {
+      "title": "Plaza",
+      "desc": "Browse community posts and updates, and join the conversation"
+    },
     "appsEntry": {
       "title": "Apps",
       "desc": "Discover installable third-party apps and integrations"
