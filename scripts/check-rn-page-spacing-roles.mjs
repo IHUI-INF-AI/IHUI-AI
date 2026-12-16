@@ -57,28 +57,45 @@ const ROLE_STEPS = { pagePadTop: 'xl', pageBottom: '3xl', pagePadX: 'lg' }
 const RN_ROOTS = ['apps/mobile-rn/src', 'packages/app/src', 'packages/ui-native/src']
 
 /** 索引面批量读正文:`git ls-files -s` 拿 blob sha + 一次 `git cat-file --batch` 取全部正文
- *  (逐文件 spawn `git show` 在 500+ Screen 上要跑 1 分钟,pre-commit 等不起)。 */
+ *  (逐文件 spawn `git show` 在 500+ Screen 上要跑 1 分钟,pre-commit 等不起)。
+ *
+ *  2026-12-16 第四轮修「盲绿」:Windows 命令行上限 32767 字符,748 个 Screen 路径(≈4 万字符)
+ *  一次传 `git ls-files -s -- …missing` 会 ENAMETOOLONG,被 catch 吞掉后所有文件变 null ⇒
+ *  R3 0 命中假绿。改为按字符预算分批(每批 ≤8000 字符) + R3 读不到一律「未判定」exit 2。 */
 let stagedBlob = null
 function ensureStaged(paths) {
   if (stagedBlob === null) stagedBlob = new Map()
   const missing = [...new Set(paths)].filter((p) => !stagedBlob.has(p))
   if (missing.length === 0) return
-  let ls = ''
-  try {
-    ls = execFileSync('git', ['ls-files', '-s', '--', ...missing], {
-      cwd: ROOT,
-      encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024,
-      windowsHide: true,
-    })
-  } catch {
-    ls = ''
-  }
   const entries = []
-  for (const line of ls.split('\n')) {
-    const m = line.match(/^\d+ ([0-9a-f]+) \d\t(.+)$/)
-    if (m) entries.push([m[1], m[2]])
+  let batch = []
+  let batchChars = 0
+  const flush = () => {
+    if (batch.length === 0) return
+    let ls = ''
+    try {
+      ls = execFileSync('git', ['ls-files', '-s', '--', ...batch], {
+        cwd: ROOT,
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024,
+        windowsHide: true,
+      })
+    } catch {
+      ls = ''
+    }
+    for (const line of ls.split('\n')) {
+      const m = line.match(/^\d+ ([0-9a-f]+) \d\t(.+)$/)
+      if (m) entries.push([m[1], m[2]])
+    }
+    batch = []
+    batchChars = 0
   }
+  for (const p of missing) {
+    if (batch.length > 0 && batchChars + p.length + 1 > 8000) flush()
+    batch.push(p)
+    batchChars += p.length + 1
+  }
+  flush()
   if (entries.length > 0) {
     try {
       const out = execFileSync('git', ['cat-file', '--batch'], {
@@ -342,11 +359,15 @@ function listScreenFiles() {
 }
 const R3_LIMIT = 40
 let r3Count = 0
+let r3Unread = 0
 const screenFiles = listScreenFiles()
 if (STAGED) ensureStaged(screenFiles)
 for (const rel of screenFiles) {
   const src = readFace(rel)
-  if (!src) continue
+  if (!src) {
+    r3Unread++
+    continue
+  }
   const hits = pageLevelSpacingViolations(src)
   for (const line of hits) {
     r3Count++
@@ -359,12 +380,19 @@ for (const rel of screenFiles) {
   }
 }
 if (r3Count > R3_LIMIT) errors.push(`R3 共 ${r3Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+if (r3Unread > 0) {
+  // 铁律 3「没判≠判过」:读不到正文绝不能按 0 违规记绿(2026-12-16 实测 ENAMETOOLONG 盲绿就出在这)
+  console.error(
+    `⚠️  未判定:R3 有 ${r3Unread} 个 Screen 文件在${STAGED ? '索引面' : '工作树'}读不到正文(禁止按 0 违规记绿)`,
+  )
+  process.exit(2)
+}
 
 if (errors.length > 0) {
   console.error('❌ RN 页面容器间距唯一角色守门失败:')
   for (const e of errors) console.error(`   - ${e}`)
   console.error(
-    '\n出口:页面容器垂直留白只引用角色(rnSpacingFor.pagePadTop / pageBottom),' +
+    '\n出口:页面容器留白只引用角色(垂直 pagePadTop / pageBottom,水平 pagePadX),' +
       '档位值只在 packages/design-tokens/src/spacing.ts 改一处;' +
       '改完跑 node scripts/check-rn-page-spacing-roles.mjs --self-test 自检。',
   )
