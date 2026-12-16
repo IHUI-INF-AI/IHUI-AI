@@ -188,7 +188,10 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       // 水平留白由 PageFrame 的 pagePadX 单源给(固定顶部区每个子节点各包一层 gut);
       // 此处再写一份会叠成 26dp,前三甲卡片左右比下面的列表窄一档(2026-12-16 李总真机指出)。
-      paddingVertical: rnSpacing.md,
+      // 纵向:三甲与下方第 4 名的卡片间距,统一和列表卡片之间共用「卡片间距」角色 cardGap;
+      // 原先这里写 paddingVertical: rnSpacing.md(12) 再叠 listBody.paddingTop: pagePadTop(20)
+      // 得到 32dp,而列表分隔器又写死 8dp —— 三处两个数,2026-12-16 李总真机指出后彻底收口。
+      marginTop: rnSpacingFor.cardGap,
       gap: rnSpacing.sm,
     },
     podiumItem: {
@@ -238,10 +241,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.surface.light,
     },
     listBody: {
-      paddingTop: rnSpacingFor.pagePadTop,
+      // 三甲(固定顶部区)到第 4 名首卡的间距只由这一份卡片间距角色给;
+      // 不再叠 pagePadTop(页面顶部呼吸已由 PageFrame 给在固定顶部区上方)。
+      paddingTop: rnSpacingFor.cardGap,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    separator: { height: 8 },
+    separator: { height: rnSpacingFor.cardGap },
     card: {
       ...cardSurface(tk),
       flexDirection: 'row',

@@ -35,4 +35,17 @@ describe('排行榜前三甲颁奖台与列表同一条水平竖线', () => {
     const block = styleBlock('podiumRow')
     expect(block).not.toMatch(/paddingHorizontal|paddingLeft|paddingRight/)
   })
+
+  it('三甲→第4名、列表卡片之间的纵向间距统一走卡片间距角色 cardGap', () => {
+    const stripComments = (s: string) => s.replace(/\/\/.*$/gm, '')
+    const podium = stripComments(styleBlock('podiumRow'))
+    expect(podium).toMatch(/marginTop:\s*rnSpacingFor\.cardGap/)
+    expect(podium).not.toMatch(/paddingVertical/)
+    const listBody = stripComments(styleBlock('listBody'))
+    expect(listBody).toMatch(/paddingTop:\s*rnSpacingFor\.cardGap/)
+    expect(listBody).not.toMatch(/pagePadTop/)
+    const separator = stripComments(styleBlock('separator'))
+    expect(separator).toMatch(/height:\s*rnSpacingFor\.cardGap/)
+    expect(separator).not.toMatch(/height:\s*\d+\s*[,}]/)
+  })
 })
