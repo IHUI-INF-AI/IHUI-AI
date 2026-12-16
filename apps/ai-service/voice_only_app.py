@@ -34,12 +34,12 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-# 必须排在任何 `app.routers.*` 之前:导入即把 .env 同步进 os.environ,
-# voice_stt 在模块导入期就把 WHISPER_* 读成常量了。
-from app.core import config as _core_config  # noqa: F401
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+# 必须排在任何 `app.routers.*` 之前:导入即把 .env 同步进 os.environ,
+# voice_stt 在模块导入期就把 WHISPER_* 读成常量了。
+from app.core import config as _core_config  # noqa: F401
 from app.routers import voice_stream, voice_stt, voice_tts
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

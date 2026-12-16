@@ -44,6 +44,7 @@ if (!existsSync(vitestBin)) {
 const child = spawn(process.execPath, [vitestBin, ...args], {
   stdio: 'inherit',
   detached: !IS_WIN,
+  windowsHide: true,
   env: process.env,
 })
 

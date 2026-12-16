@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native'
+import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { RankingItem, RankingRange, RankingScreenProps } from '../../types'
@@ -13,7 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, cardSurface, AppImage, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Refreshable, Tappable } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 /** 排行榜/Props 类型 re-export(单一来源 @ihui/types) */
 export type { RankingItem, RankingRange, RankingScreenProps }
@@ -106,7 +106,7 @@ export function RankingScreen({
       {top3.length > 0 ? (
         <View style={styles.podiumRow}>
           {top3.map((item) => (
-            <Pressable
+            <Tappable
               key={item.id}
               style={[styles.podiumItem, item.rank === 1 && styles.podiumFirst]}
               disabled={!onItemPress}
@@ -126,7 +126,7 @@ export function RankingScreen({
               <View style={[styles.rankBadge, { backgroundColor: rankColor(item.rank) }]}>
                 <Text style={styles.rankBadgeText}>#{item.rank}</Text>
               </View>
-            </Pressable>
+            </Tappable>
           ))}
         </View>
       ) : null}
@@ -138,10 +138,13 @@ export function RankingScreen({
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ListEmptyComponent={
-          <EmptyState title={emptyText ?? t('ranking.empty')} colorScheme={colorScheme} />
+          // 错误态与空态互斥:接口失败时只显示「加载失败 + 重试」,不再同时甩一个「暂无排行」
+          error ? null : (
+            <EmptyState title={emptyText ?? t('ranking.empty')} colorScheme={colorScheme} />
+          )
         }
         renderItem={({ item }) => (
-          <Pressable
+          <Tappable
             style={[styles.card, item.isMe && styles.cardMe]}
             disabled={!onItemPress}
             onPress={() => onItemPress?.(item)}
@@ -166,7 +169,7 @@ export function RankingScreen({
               ) : null}
             </View>
             <Text style={styles.listPoints}>{formatAmount(item.points)}</Text>
-          </Pressable>
+          </Tappable>
         )}
       />
     </PageShell>

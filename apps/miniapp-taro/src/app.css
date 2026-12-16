@@ -995,6 +995,10 @@ iframe#webpack-dev-server-client-overlay {
   --color-destructive-rgb: 255, 51, 51;
   --color-success-rgb: 33, 196, 93;
   --color-warning-rgb: 245, 159, 10;
+
+  /* 以下 2 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-info-rgb: 13, 162, 231;
+  --color-danger-rgb: 220, 38, 38;
 }
 
 /* ===== 透明度色板(自动同步自 tokens.css 独立 :root 块,勿手动编辑)===== */
@@ -1246,6 +1250,9 @@ iframe#webpack-dev-server-client-overlay {
   --color-glow-gold-soft: rgba(230, 201, 134, 0.14);
   --color-glow-gold-strong: rgba(230, 201, 134, 0.34);
 
+  /* 以下 2 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-info-rgb: 48, 174, 232;
+  --color-danger-rgb: 239, 68, 68;
 }
 
 /* ===== 通用工具类 ===== */

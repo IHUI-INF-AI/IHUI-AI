@@ -705,6 +705,8 @@ async def lifespan(app: FastAPI) -> Any:
     try:
         from app.core.default_model import (
             _task_routes as _agent_task_routes,
+        )
+        from app.core.default_model import (
             agent_route_fallback_chain as _agent_fb_chain,
         )
 
