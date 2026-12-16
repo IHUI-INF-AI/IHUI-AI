@@ -908,7 +908,7 @@ tool_calls=1
 ## 13.12 自检复核后的三处产品根因修复（2026-12-16 21:50 现读，`346248b19`）
 
 ### 13.12.1 协议残留的真实占比与更正
-逐条复核 `content_head` 后发现：旧表记作「真实能力失败」的 017/019/028/031/036/047，根因不是模型不会选工具，而是文本协议桥把历史 `assistant(tool_calls)` 写成了人类占位「[已发起工具调用：…]」，模型照抄占位当最终答复；以及 DeepSeek 模型直接吐 DSML 原始标记（`<｜DSML｜ invoke …>`，含双杠 `<｜｜DSML｜｜>` 变体）时旧解析不认领，调用没执行且标记直接漏进正文。012/026 PASS 同样正文只剩 DSML，023/006 只剩占位 —— 旧判据只看工具名/答案关键字，未拦协议残留。按新判据更正：有效 PASS **20/32（62.5%）**，真正能力失败 2 条（007/020），协议残留 10 条，供给失败 6 条。
+逐条复核 `content_head` 后发现：旧表记作「真实能力失败」的 017/019/028/031/036/047，根因不是模型不会选工具，而是文本协议桥把历史 `assistant(tool_calls)` 写成了人类占位「[已发起工具调用：…]」，模型照抄占位当最终答复；以及 DeepSeek 模型直接吐 DSML 原始标记（`<｜DSML｜ invoke …>`，含双杠 `<｜｜DSML｜｜>` 变体）时旧解析不认领，调用没执行且标记直接漏进正文。012/026 PASS 同样正文只剩 DSML，023/006 只剩占位 —— 旧判据只看工具名/答案关键字，未拦协议残留。按新判据更正：有效 PASS **20/32（62.5%）**，真正能力失败 1 条（007），协议残留 10 条，供给失败 6 条，未判定 1 条（020）。020 的旧结论「漏调 read_file」经复核推翻：`_VIA_AGENT_TOOLS` 白名单漏了只读文档工具 `parse_document`，投影后该维被裁掉、只剩 `read_file`；同时真实仓库并无 `contract.pdf` 夹具，模型如实回答文件不存在属正确行为，不是能力失败。已在 `run_function_call_golden.py` 补齐 `parse_document`/`document_tables`/`workbook_open`/`workbook_read_range` 四枚只读工具并加回归锁，待额度恢复后按同一判据重取读数。
 
 ### 13.12.2 三处修复（均已入 `346248b19` 并有回归测试）
 | 缺陷 | 修复位置 | 修复 |
@@ -918,7 +918,7 @@ tool_calls=1
 | 超级工具聚合路径漏传 `session_key`/`user_id`，`todo_write`/`skill` 等报 `SESSION_REQUIRED` | `apps/ai-service/app/routers/agents.py` `_supertool_invoke` / `_supertool_tools_from_pool` 透传；`tests/test_engine_role_parity.py`、`tests/test_supertool_wiring.py` 钉住身份 | 内部源调用与直连支路同口径：`mcp_server.call_tool(..., user_id=..., session_id=...)`；013 复跑里 `todo_write` 缺 `__session_id` 的根因消除 |
 | 判据把协议残留误判绿 | `apps/ai-service/scripts/run_function_call_golden.py` `_judge`；`tests/test_function_call_golden_via_agent.py` 新增用例 | 最终答复检出 DSML 标记或 `[已发起工具调用：…]` 即 `answer_polluted=True`、`ok=False`，记产品/协议失败（不归供给失败，不触发熔断） |
 
-验证：`apps/ai-service` 定向 pytest 共 **70 passed**（`test_dsml_text_tool_call.py`、`test_text_tool_bridge.py`、`test_engine_role_parity.py`、`test_supertool_wiring.py`、`test_function_call_golden.py`、`test_function_call_golden_via_agent.py`）。
+验证：`apps/ai-service` 定向 pytest 共 **70 passed**（`test_dsml_text_tool_call.py`、`test_text_tool_bridge.py`、`test_engine_role_parity.py`、`test_supertool_wiring.py`、`test_function_call_golden.py`、`test_function_call_golden_via_agent.py`）。2026-12-16 22:03 补白名单后复跑 `test_function_call_golden_via_agent.py + test_function_call_golden.py` 共 **23 passed**。
 
 ### 13.12.3 仍未消除的唯一外部阻塞
-workbuddy 5 个号仍全部 429 code=14018 额度用尽（21:36 直测 8805 仍返回同一错误）；代码侧可独立完成的修复已全部落地并单测覆盖。额度恢复后按 §13.11.3 清单重跑 6 条供给失败或整批 38/50 条，即可得到不含协议残留的干净 via-agent 全量读数，并刷新本节 20/32 基线。
+workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直测 8805 仍返回同一 429 `额度已用尽`）；代码侧可独立完成的修复已全部落地并单测覆盖。额度恢复后按 §13.11.3 清单重跑 6 条供给失败或整批 38/50 条，即可得到不含协议残留的干净 via-agent 全量读数，并刷新本节 20/32 基线。

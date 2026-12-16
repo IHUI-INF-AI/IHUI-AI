@@ -1222,6 +1222,14 @@ _VIA_AGENT_TOOLS: tuple[str, ...] = (
     "read_file",
     "list_files",
     "search_codebase",
+    # 2026-12-16:只读文档/表格解析四枚此前漏进白名单,黄金用例 017/020/050
+    # 点名的 parse_document/document_tables/workbook_open/workbook_read_range
+    # 被投影裁掉 —— 不是模型选错,是评测面没把只读文档工具装给模型。它们均
+    # 无写副作用,与 read_file 同族,补齐后这些用例才真正可判。
+    "parse_document",
+    "document_tables",
+    "workbook_open",
+    "workbook_read_range",
     "todo_read",
     "todo_write",
     "search_web",

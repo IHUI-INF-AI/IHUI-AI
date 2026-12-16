@@ -102,6 +102,26 @@ def test_projection_checks_arg_specs_too():
     assert "forbidden_args:run_command" in untested
 
 
+def test_readonly_document_tools_are_in_agent_whitelist():
+    """017/020/050 点名的只读文档工具必须装给模型,不许被投影裁成未测。
+
+    2026-12-16 复核发现:此前白名单缺 parse_document/document_tables/
+    workbook_open/workbook_read_range,020 因此被剥到只剩 read_file、最终
+    判成「模型漏调」,实为评测面漏给工具。四枚都是只读解析,无写副作用。
+    """
+    case = {
+        "must_include_any": ["parse_document", "read_file"],
+        "must_call_args_any": [{"tool": "parse_document", "contains": "contract"}],
+        "must_answer_any": ["contract", "合同"],
+    }
+    proj, untested = runner._project_for_agent(case)
+    assert proj["must_include_any"] == ["parse_document", "read_file"]
+    assert [s["tool"] for s in proj["must_call_args_any"]] == ["parse_document"]
+    assert untested == []
+    for name in ("parse_document", "document_tables", "workbook_open", "workbook_read_range"):
+        assert name in runner._VIA_AGENT_TOOLS
+
+
 # --------------------------------------------------------------------------
 # steps 解析 + 走同一份判据
 # --------------------------------------------------------------------------
