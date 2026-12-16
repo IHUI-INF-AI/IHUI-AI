@@ -40,8 +40,7 @@ import {
   Tappable,
   Refreshable,
   FadeSlideIn,
-  PressScale,
-  buttonAppearance,
+  PressScale
 } from '@ihui/ui-native'
 export type { HomeRecommendItem, HomeLiveItem, HomeProgressItem, HomeMenuItem, HomeScreenProps }
 
@@ -172,8 +171,7 @@ export function HomeScreen({
       {error && nothingToShow ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <Button
-            variant="destructive"
+          <Button variant="destructive" size="mini"
             className="h-auto px-0"
             onPress={onRefresh}
             style={styles.errorRetry}
@@ -404,7 +402,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     errorText: { flex: 1, fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     errorRetry: {
-      ...buttonAppearance(tk, 'danger', 'mini'),
       marginLeft: rnSpacing.md,
       paddingHorizontal: rnSpacing['sm-loose'],
     },

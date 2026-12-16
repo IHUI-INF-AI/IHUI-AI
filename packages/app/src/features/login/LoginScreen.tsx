@@ -39,12 +39,11 @@ import type {
   ThirdPartyPlatform,
 } from '@ihui/types'
 import {
-  buttonAppearance,
   buttonForeground,
   Loading,
   Button,
   Tappable,
-  openExternal,
+  openExternal
 } from '@ihui/ui-native'
 /**
  * 登录共享屏 — RN 端 4-tab 完整版(2026-07-30 重做)。
@@ -362,9 +361,7 @@ function AgreementRow({
 /** 主登录按钮(对齐 web h-10 Button bg-primary) */
 function PrimaryLoginButton({ t, styles, loading, onPress }: PrimaryLoginButtonProps) {
   return (
-    <Button
-      variant="default"
-      style={[styles.loginBtn, loading && styles.btnDisabled]}
+    <Button variant="default" size="md" style={[loading && styles.btnDisabled]}
       onPress={onPress}
       disabled={loading}
     >
@@ -668,8 +665,7 @@ function EmailTabContent({
             maxLength={6}
             textContentType="oneTimeCode"
           />
-          <Button
-            variant="outline"
+          <Button variant="outline" size="md"
             style={[styles.sendCodeBtn, sendDisabled && styles.btnDisabled]}
             onPress={onSendCode}
             disabled={sendDisabled}
@@ -869,8 +865,7 @@ function PhoneTabContent({
             maxLength={6}
             textContentType="oneTimeCode"
           />
-          <Button
-            variant="outline"
+          <Button variant="outline" size="md"
             style={[styles.sendCodeBtn, sendDisabled && styles.btnDisabled]}
             onPress={onSendCode}
             disabled={sendDisabled}
@@ -1158,7 +1153,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
         {/* 操作行:刷新 + 打开网页 */}
         <View style={styles.qrActionRow}>
           {showRefresh ? (
-            <Button
+            <Button variant="outline" size="regular"
               style={styles.qrRefreshBtn}
               onPress={() => {
                 setRefreshKey((k) => k + 1)
@@ -1170,8 +1165,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
             </Button>
           ) : null}
           {currentPlatform?.webUrl ? (
-            <Button
-              variant="default"
+            <Button variant="default" size="regular"
               style={styles.qrOpenWebBtn}
               onPress={handleOpenWeb}
               accessibilityLabel={t('auth.qrOpenWeb')}
@@ -1198,7 +1192,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
       </View>
       <Text style={styles.qrStatusText}>{qrStatusText(status, t, qrConfig)}</Text>
       {showRefresh && qrConfig?.onRefresh ? (
-        <Button
+        <Button variant="outline" size="regular"
           style={styles.qrRefreshBtn}
           onPress={qrConfig.onRefresh}
           accessibilityLabel={t('auth.qrRefresh')}
@@ -1510,8 +1504,7 @@ export function LoginScreen(props: LoginScreenProps) {
 
         {/* SSO 按钮(对齐 web outline 按钮);无回跳通道的平台不传 onSsoLogin,不渲染 */}
         {onSsoLogin ? (
-          <Button
-            variant="outline"
+          <Button variant="outline" size="regular"
             style={[styles.ssoBtn, disabled && styles.btnDisabled]}
             onPress={onSsoLogin}
             disabled={disabled}
@@ -1773,7 +1766,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       fontWeight: FONT_WEIGHTS.medium,
     },
     sendCodeBtn: {
-      ...buttonAppearance(tk, 'outline', 'medium'),
       paddingHorizontal: rnSpacing.md,
     },
     sendCodeBtnText: {
@@ -1914,9 +1906,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // ===== 主按钮 =====
     // CTA 用主题黑白(brand.DEFAULT:亮色纯黑/暗色纯白,2026-09-14 用户定稿,不再用强调色 token),
     // 与其他通用主按钮同语义;文字取主题反色 onBrandText(黑底白字/白底黑字)
-    loginBtn: {
-      ...buttonAppearance(tk, 'primary', 'medium'),
-    },
     loginBtnText: {
       color: buttonForeground(tk, 'primary'),
       fontSize: rnType.body.size,
@@ -1955,7 +1944,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // ===== SSO 按钮(2026-09-04 弱化: slim 38 高 + 次级文字色,不做视觉主推;
     // marginTop 22 与上方图标网格拉开间距) =====
     ssoBtn: {
-      ...buttonAppearance(tk, 'outline', 'regular'),
       marginTop: rnSpacing['xl'],
     },
     ssoBtnText: {
@@ -2066,7 +2054,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       textAlign: 'center',
     },
     qrRefreshBtn: {
-      ...buttonAppearance(tk, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
     },
     qrRefreshText: {
@@ -2142,7 +2129,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       gap: rnSpacing.md,
     },
     qrOpenWebBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing.lg,
     },
     qrOpenWebText: {

@@ -36,12 +36,11 @@ import { TextField } from '../../components/TextField'
 import {
   badgeBox,
   cardSurface,
-  buttonAppearance,
   buttonForeground,
   Loading,
   Button,
   Tappable,
-  badgeTextStyle,
+  badgeTextStyle
 } from '@ihui/ui-native'
 /** ApiKeys 共享屏:RN / 小程序 / web 三端同源渲染;平台件全部由宿主注入 */
 export type { ApiKeyUsage }
@@ -228,15 +227,13 @@ export function ApiKeysScreen({
             {secret.value}
           </Text>
           <View style={styles.secretRow}>
-            <Button
-              variant="default"
+            <Button variant="default" size="touch"
               style={[styles.button, styles.secretBtn]}
               onPress={() => onCopy?.(secret.value, 'secret')}
             >
               <Text style={styles.buttonText}>{t('apiKeys.copySecret')}</Text>
             </Button>
-            <Button
-              variant="default"
+            <Button variant="default" size="touch"
               style={[styles.button, styles.secretBtn, !canCloseSecret && styles.disabled]}
               onPress={() => canCloseSecret && onCloseSecret()}
               disabled={!canCloseSecret}
@@ -307,8 +304,7 @@ export function ApiKeysScreen({
           keyboardType="numeric"
         />
         {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
-        <Button
-          variant="default"
+        <Button variant="default" size="touch"
           style={[styles.button, creating && styles.disabled]}
           onPress={() => void submitCreate()}
           disabled={creating}
@@ -331,7 +327,7 @@ export function ApiKeysScreen({
         ) : error ? (
           <View style={styles.centerBox}>
             <Text style={styles.error}>{error}</Text>
-            <Button variant="outline" style={styles.outlineButton} onPress={onReload}>
+            <Button variant="outline" size="regular" style={styles.outlineButton} onPress={onReload}>
               <Text style={styles.outlineText}>{t('apiKeys.retry')}</Text>
             </Button>
           </View>
@@ -560,7 +556,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     permTextOn: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     button: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.xs,
     },
     disabled: { opacity: 0.5 },
@@ -570,7 +565,6 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
     },
     outlineButton: {
-      ...buttonAppearance(tk, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
     },
     outlineText: {

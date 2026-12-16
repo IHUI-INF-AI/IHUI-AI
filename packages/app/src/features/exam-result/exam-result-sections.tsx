@@ -18,7 +18,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/d
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 import type { ExamResultItem, ExamResultReviewItem, TFunction } from '../../types'
-import { cardSurface, Button, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, Button } from '@ihui/ui-native'
 
 /** 跨端答案文本口径 —— web/mobile-rn 共用,禁止在任一端另写一份 */
 export function normalizeExamAnswer(value?: string | string[] | null): string {
@@ -172,11 +172,11 @@ export function ExamResultActions({
   const shareSlot =
     shareAction ??
     (onShare ? (
-      <Button
+      <Button variant="secondary" size="regular"
         key="share"
-        className="h-auto px-0 bg-transparent"
+        className="h-auto px-0"
         onPress={onShare}
-        style={[styles.actionButton, styles.actionGhost]}
+        style={styles.actionButton}
       >
         <Text style={styles.actionGhostText}>{t('examResult.share')}</Text>
       </Button>
@@ -187,10 +187,6 @@ export function ExamResultActions({
   return (
     <View style={styles.actionsRow}>
       {actions.map((action) => {
-        const style = [
-          styles.actionButton,
-          action.primary ? styles.actionPrimary : styles.actionGhost,
-        ]
         const label = (
           <Text style={action.primary ? styles.actionPrimaryText : styles.actionGhostText}>
             {action.label}
@@ -201,6 +197,7 @@ export function ExamResultActions({
             <Button
               key={action.key}
               variant="default"
+              size="regular"
               onPress={action.onPress}
               style={styles.actionGrow}
             >
@@ -211,9 +208,11 @@ export function ExamResultActions({
         return (
           <Button
             key={action.key}
-            className="h-auto px-0 bg-transparent"
+            variant="secondary"
+            size="regular"
+            className="h-auto px-0"
             onPress={action.onPress}
-            style={style}
+            style={styles.actionButton}
           >
             {label}
           </Button>
@@ -296,17 +295,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionGrow: { flexGrow: 1, minWidth: 96 },
     actionButton: {
-      ...buttonAppearance(tk, 'outline', 'regular'),
       flexGrow: 1,
       minWidth: 96,
-    },
-    actionPrimary: {
-      backgroundColor: tk.brand.cta,
-      borderColor: tk.brand.cta,
-    },
-    actionGhost: {
-      backgroundColor: tk.surface.card,
-      borderColor: tk.stroke.default,
     },
     actionPrimaryText: {
       fontSize: rnType.body.size,

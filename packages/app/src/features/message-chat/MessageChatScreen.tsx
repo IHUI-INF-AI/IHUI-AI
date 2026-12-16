@@ -142,8 +142,7 @@ export function MessageChatScreen({
           placeholder={t('messageChat.placeholder')}
           placeholderTextColor={tk.text.secondary}
         />
-        <Button
-          variant="default"
+        <Button variant="default" size="touch"
           style={[styles.sendBtn, (!input.trim() || sending) && styles.sendDisabled]}
           onPress={onSend}
           disabled={!input.trim() || sending}
@@ -218,7 +217,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     sendBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       paddingHorizontal: rnSpacing.lg,
     },
     sendDisabled: { backgroundColor: tk.text.secondary },

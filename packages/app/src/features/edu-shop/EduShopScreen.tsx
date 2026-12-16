@@ -12,11 +12,10 @@ import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import {
   cardSurface,
   Button,
-  buttonAppearance,
   buttonForeground,
   AppImage,
   Dialog,
-  Loading,
+  Loading
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -208,11 +207,9 @@ export function EduShopScreen({
                 ))}
                 {coursesLoading ? <Loading size={ICON_SIZES.xl} color={tk.brand.cta} /> : null}
                 {hasMoreCourses && !coursesLoading ? (
-                  <Button
-                    variant="ghost"
+                  <Button variant="tertiary" size="regular"
                     className="h-auto px-0"
                     onPress={onLoadMoreCourses}
-                    style={styles.moreBtn}
                   >
                     <Text style={styles.moreBtnText}>{t('eduShop.loadMore')}</Text>
                   </Button>
@@ -250,8 +247,7 @@ export function EduShopScreen({
                     <Text style={styles.price}>{o.payAmount ?? '—'}</Text>
                     {renderOrderExtra?.(o)}
                     {o.status === 'pending' ? (
-                      <Button
-                        variant="ghost"
+                      <Button variant="tertiary" size="regular"
                         className="h-auto px-0"
                         onPress={() => setCancelTarget(o)}
                         style={styles.minorBtn}
@@ -264,11 +260,9 @@ export function EduShopScreen({
               ))}
               {ordersLoading ? <Loading size={ICON_SIZES.xl} color={tk.brand.cta} /> : null}
               {hasMoreOrders && !ordersLoading ? (
-                <Button
-                  variant="ghost"
+                <Button variant="tertiary" size="regular"
                   className="h-auto px-0"
                   onPress={onLoadMoreOrders}
-                  style={styles.moreBtn}
                 >
                   <Text style={styles.moreBtnText}>{t('eduShop.loadMore')}</Text>
                 </Button>
@@ -289,8 +283,7 @@ export function EduShopScreen({
           {t('eduShop.cancelConfirmDesc')} {cancelTarget?.targetTitle ?? ''}
         </Text>
         <View style={styles.modalActions}>
-          <Button
-            variant="ghost"
+          <Button variant="tertiary" size="regular"
             className="h-auto px-0"
             onPress={() => setCancelTarget(null)}
             style={styles.minorBtn}
@@ -374,16 +367,12 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    moreBtn: {
-      ...buttonAppearance(tk, 'tertiary', 'regular'),
-    },
     moreBtnText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: buttonForeground(tk, 'tertiary'),
     },
     minorBtn: {
-      ...buttonAppearance(tk, 'tertiary', 'regular'),
       paddingHorizontal: rnSpacing.md,
     },
     minorBtnText: {

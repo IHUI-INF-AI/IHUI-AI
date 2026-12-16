@@ -28,7 +28,7 @@ import {
   groupedListSectionTitle,
 } from '../../components/grouped-list/GroupedList'
 
-import { buttonAppearance, AppImage, AppModal, Switch, Button, Tappable } from '@ihui/ui-native'
+import { AppImage, AppModal, Switch, Button, Tappable } from '@ihui/ui-native'
 type NotifKey = keyof SharedNotificationToggles
 
 /** 语言选项(小程序语言页多一个副行英文名;RN 不传 description 即不渲染) */
@@ -261,7 +261,7 @@ export function SettingsScreen({
           </Section>
         ))}
 
-        <Button style={styles.logoutBtn} onPress={onLogoutPress}>
+        <Button variant="secondary" size="touch" style={styles.logoutBtn} onPress={onLogoutPress}>
           <Text style={styles.logoutText}>{t('profile.logout')}</Text>
         </Button>
 
@@ -312,15 +312,14 @@ export function SettingsScreen({
               hideLabel={t('a11y.hidePassword')}
             />
             <View style={styles.modalActions}>
-              <Button
+              <Button variant="ghost" size="touch"
                 style={[styles.modalBtn, styles.modalBtnSecondary]}
                 onPress={() => setPwdModalVisible(false)}
                 disabled={changingPwd}
               >
                 <Text style={styles.modalBtnSecondaryText}>{t('common.cancel')}</Text>
               </Button>
-              <Button
-                variant="default"
+              <Button variant="ghost" size="touch"
                 style={[styles.modalBtn, styles.modalBtnPrimary]}
                 onPress={submitChangePassword}
                 disabled={changingPwd}
@@ -586,7 +585,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     logoutBtn: {
       // 2026-12-14 收编:原写死 height 50(不在五档里)+ 手写卡底/圆角;
       // 形状取 secondary/touch,危险语义仍由 logoutText 的 danger 字色承担。
-      ...buttonAppearance(tk, 'secondary', 'touch'),
       marginTop: rnSpacing.sm,
     },
     logoutText: {
@@ -640,7 +638,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       marginTop: rnSpacing['xs-loose'],
     },
     modalBtn: {
-      ...buttonAppearance(tk, 'ghost', 'touch'),
       flex: 1,
     },
     modalBtnSecondary: { backgroundColor: tk.surface.card },

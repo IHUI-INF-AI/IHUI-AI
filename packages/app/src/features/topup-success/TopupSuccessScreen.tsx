@@ -97,7 +97,7 @@ export function TopupSuccessScreen({
           <Tappable accessibilityRole="button" style={styles.secondaryBtn} onPress={onViewOrder}>
             <Text style={styles.secondaryText}>{secondaryLabel ?? '查看订单'}</Text>
           </Tappable>
-          <Button variant="default" style={styles.primaryBtn} onPress={onGoHome}>
+          <Button variant="default" size="touch" onPress={onGoHome}>
             <Text style={styles.primaryText}>{primaryLabel ?? '返回首页'}</Text>
           </Button>
           {faqItems && faqItems.length > 0 && onFaqVisibleChange && (
@@ -223,9 +223,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
-    },
-    primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     primaryText: {
       fontSize: rnType.title.size,

@@ -10,11 +10,10 @@ import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import {
   cardSurface,
   Button,
-  buttonAppearance,
   buttonForeground,
   Loading,
   Tappable,
-  Refreshable,
+  Refreshable
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 
@@ -146,11 +145,9 @@ export function ConsoleTableScreen({
               </Tappable>
             ))}
             {hasMore && onLoadMore ? (
-              <Button
-                variant="ghost"
+              <Button variant="tertiary" size="regular"
                 className="h-auto px-0"
                 onPress={onLoadMore}
-                style={styles.moreBtn}
               >
                 <Text style={styles.moreBtnText}>{t('common.loadMore')}</Text>
               </Button>
@@ -193,9 +190,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       textAlign: 'right',
-    },
-    moreBtn: {
-      ...buttonAppearance(tk, 'tertiary', 'regular'),
     },
     moreBtnText: {
       fontSize: rnType.body.size,

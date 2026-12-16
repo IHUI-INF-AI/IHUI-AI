@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
-import { cardSurface, buttonAppearance, buttonForeground, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, buttonForeground, Button, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -369,13 +369,15 @@ export default function SecurityCenterScreen() {
               ) : null}
               <Text style={styles.muted}>{t('securityCenter.twoFactor.disableHint')}</Text>
 
-              <Tappable
+              <Button
+                variant="default"
+                size="touch"
                 style={[styles.button, recoveryBusy && styles.buttonDisabled]}
                 disabled={recoveryBusy}
                 onPress={onRegenRecoveryCodes}
               >
                 <Text style={styles.buttonText}>{t('securityCenter.twoFactor.regenRecovery')}</Text>
-              </Tappable>
+              </Button>
               <PasswordField
                 colorScheme={resolvedTheme}
                 value={password}
@@ -387,13 +389,15 @@ export default function SecurityCenterScreen() {
                 hideLabel={t('a11y.hidePassword')}
                 textContentType="password"
               />
-              <Tappable
+              <Button
+                variant="outline"
+                size="touch"
                 style={[styles.button, styles.dangerButton, busy && styles.buttonDisabled]}
                 onPress={onDisable2fa}
                 disabled={busy || password.length === 0}
               >
                 <Text style={styles.dangerButtonText}>{t('securityCenter.twoFactor.disable')}</Text>
-              </Tappable>
+              </Button>
             </>
           ) : setup ? (
             <>
@@ -415,7 +419,7 @@ export default function SecurityCenterScreen() {
                 style={styles.input}
                 editable={!busy}
               />
-              <Button
+              <Button variant="default" size="touch"
                 style={[styles.button, busy && styles.buttonDisabled]}
                 onPress={onVerify2fa}
                 disabled={busy}
@@ -426,13 +430,15 @@ export default function SecurityCenterScreen() {
           ) : (
             <>
               <Text style={styles.muted}>{t('securityCenter.twoFactor.disabled')}</Text>
-              <Tappable
+              <Button
+                variant="default"
+                size="touch"
                 style={[styles.button, busy && styles.buttonDisabled]}
                 onPress={onEnable2fa}
                 disabled={busy}
               >
                 <Text style={styles.buttonText}>{t('securityCenter.twoFactor.enable')}</Text>
-              </Tappable>
+              </Button>
             </>
           )}
 
@@ -587,7 +593,6 @@ function makeStyles() {
       backgroundColor: tokens.surface.inputBg,
     },
     button: {
-      ...buttonAppearance(tokens, 'primary', 'touch'),
       marginTop: rnSpacing.xs,
     },
     buttonDisabled: { opacity: 0.5 },

@@ -163,19 +163,19 @@ export function ChatVoiceTurn({
 
       <View style={styles.actions}>
         {onCancel && phase === 'listening' ? (
-          <Button style={styles.actionButton} onPress={onCancel}>
+          <Button variant="tertiary" size="mini" style={styles.actionButton} onPress={onCancel}>
             <Text style={styles.actionText}>{t('common.cancel')}</Text>
           </Button>
         ) : null}
 
         {onRetry && phase === 'error' ? (
-          <Button style={styles.actionButton} onPress={onRetry}>
+          <Button variant="tertiary" size="mini" style={styles.actionButton} onPress={onRetry}>
             <Text style={styles.actionText}>{t('common.retry')}</Text>
           </Button>
         ) : null}
 
         {onClose ? (
-          <Button style={styles.actionButton} onPress={onClose}>
+          <Button variant="tertiary" size="mini" style={styles.actionButton} onPress={onClose}>
             <Text style={styles.actionText}>{t('common.close')}</Text>
           </Button>
         ) : null}
@@ -259,7 +259,7 @@ export function ChatVoicePanel({
             })}
           </View>
 
-          <Button style={styles.confirmButton} onPress={onConfirm}>
+          <Button variant="default" size="touch" onPress={onConfirm}>
             <Text style={styles.confirmText}>{t('common.confirm')}</Text>
           </Button>
 
@@ -343,7 +343,6 @@ function createStyles(tokens: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     actionButton: {
-      ...buttonAppearance(tokens, 'tertiary', 'mini'),
       paddingHorizontal: rnSpacing.md,
     },
     actionText: {
@@ -397,9 +396,6 @@ function createStyles(tokens: AppThemeTokens) {
     },
     toneButtonActiveText: {
       color: tokens.brand.ctaForeground,
-    },
-    confirmButton: {
-      ...buttonAppearance(tokens, 'primary', 'touch'),
     },
     confirmText: {
       fontSize: rnType.body.size,

@@ -37,10 +37,9 @@ import { PageShell } from '../../components/PageShell'
 import {
   badgeBox,
   cardSurface,
-  buttonAppearance,
   buttonForeground,
   Button,
-  Tappable,
+  Tappable
 } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
@@ -249,8 +248,7 @@ export function AiWorkspaceProjectScreen({
           </View>
 
           {onUpload ? (
-            <Button
-              variant="default"
+            <Button variant="default" size="md"
               style={[styles.uploadBtn, uploading ? styles.btnDisabled : null]}
               onPress={onUpload}
               disabled={uploading}
@@ -271,7 +269,7 @@ export function AiWorkspaceProjectScreen({
             <View style={styles.filesErrorBox}>
               <Text style={styles.errorText}>{filesError}</Text>
               {onRetryFiles ? (
-                <Button variant="outline" style={styles.retryBtn} onPress={onRetryFiles}>
+                <Button variant="outline" size="sm" style={styles.retryBtn} onPress={onRetryFiles}>
                   <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
                 </Button>
               ) : null}
@@ -301,8 +299,7 @@ export function AiWorkspaceProjectScreen({
                   </Text>
                   <View style={styles.fileActions}>
                     {onConvert ? (
-                      <Button
-                        variant="outline"
+                      <Button variant="outline" size="sm"
                         style={[styles.actionBtn, busy ? styles.btnDisabled : null]}
                         onPress={() => onConvert(file)}
                         disabled={busy}
@@ -316,8 +313,7 @@ export function AiWorkspaceProjectScreen({
                       </Button>
                     ) : null}
                     {onRemove ? (
-                      <Button
-                        variant="outline"
+                      <Button variant="outline" size="sm"
                         style={[styles.actionBtn, busy ? styles.btnDisabled : null]}
                         onPress={() => onRemove(file)}
                         disabled={busy}
@@ -484,7 +480,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 上传 */
     uploadBtn: {
-      ...buttonAppearance(tk, 'primary', 'medium'),
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
     },
@@ -509,7 +504,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     retryBtn: {
-      ...buttonAppearance(tk, 'outline', 'compact'),
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing.md,
     },
@@ -531,7 +525,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     actionBtn: {
-      ...buttonAppearance(tk, 'outline', 'compact'),
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
     },

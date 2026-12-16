@@ -293,7 +293,7 @@ export function LoginPopUp({
             >
               {primaryLabel}
             </Button>
-            <Button style={styles.secondaryButton} onPress={onSecondary}>
+            <Button variant="secondary" size="touch" style={styles.secondaryButton} onPress={onSecondary}>
               <Text style={styles.secondaryButtonLabel}>{secondaryLabel}</Text>
             </Button>
             {/* 登录方式(与小程序端同槽;传入才渲染):一键登录 / 网页授权 / 账号密码兜底 */}
@@ -573,8 +573,8 @@ function ProfileForm({
       {/* 保存 / 登出 */}
       <View style={styles.footer}>
         {onSave ? (
-          <Button
-            style={styles.footerButton}
+          <Button variant="outline" size="touch"
+            style={styles.footerButtonLayout}
             onPress={handleSave}
             accessibilityLabel={t('lp.saveA11y')}
           >
@@ -657,7 +657,6 @@ const styles = StyleSheet.create({
   secondaryButton: {
     // 2026-12-14 收编:原写死 height 48(不在 rnControlHeight 五档里)+ 手写描边;
     // 现在形状/底色/描边全取 buttonAppearance(touch=44 是档位上限),这里只留布局。
-    ...buttonAppearance(tokens, 'secondary', 'touch'),
     marginBottom: LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX,
   },
   secondaryButtonPressed: {
@@ -856,6 +855,7 @@ const styles = StyleSheet.create({
     ...buttonAppearance(tokens, 'outline', 'touch'),
     flex: 1,
   },
+  footerButtonLayout: { flex: 1 },
   footerButtonPressed: {
     opacity: 0.6,
   },

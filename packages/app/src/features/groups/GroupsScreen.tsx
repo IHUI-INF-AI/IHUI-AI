@@ -45,7 +45,6 @@ import {
   badgeBox,
   cardSurface,
   Button,
-  buttonAppearance,
   buttonForeground,
   Loading,
   Tappable,
@@ -271,9 +270,7 @@ export function GroupsScreen({
           />
           {editError ? <Text style={styles.errorText}>{editError}</Text> : null}
           <View style={styles.actionsRow}>
-            <Button
-              variant="outline"
-              size="md"
+            <Button variant="outline" size="md"
               style={[styles.secondaryButton, saving && styles.buttonDisabled]}
               onPress={() => setEditing(null)}
               disabled={saving}
@@ -402,9 +399,7 @@ export function GroupsScreen({
                           placeholder={t('eduAi.groups.userId')}
                           style={styles.memberInput}
                         />
-                        <Button
-                          variant="outline"
-                          size="md"
+                        <Button variant="outline" size="md"
                           style={[
                             styles.smallButton,
                             (adding || !memberId.trim()) && styles.buttonDisabled,
@@ -424,9 +419,7 @@ export function GroupsScreen({
                   ) : null}
 
                   <View style={styles.actionsRow}>
-                    <Button
-                      variant="outline"
-                      size="md"
+                    <Button variant="outline" size="md"
                       style={[styles.secondaryButton, styles.actionGrow]}
                       onPress={() => togglePanel(group)}
                     >
@@ -437,15 +430,18 @@ export function GroupsScreen({
                         <ChevronDown size={ICON_SIZES.sm} color={tk.text.primary} />
                       )}
                     </Button>
-                    <Tappable
+                    <Button
+                      variant="outline"
+                      size="md"
                       style={[styles.secondaryButton, styles.iconSquare]}
                       onPress={() => startEdit(group)}
-                      accessibilityRole="button"
                       accessibilityLabel={t('eduAi.groups.edit')}
                     >
                       <Pencil size={ICON_SIZES.lg} color={tk.text.primary} />
-                    </Tappable>
-                    <Tappable
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="md"
                       style={[
                         styles.secondaryButton,
                         styles.iconSquare,
@@ -453,11 +449,10 @@ export function GroupsScreen({
                       ]}
                       onPress={() => void handleDelete(group)}
                       disabled={busy}
-                      accessibilityRole="button"
                       accessibilityLabel={t('eduAi.groups.delete')}
                     >
                       <Trash2 size={ICON_SIZES.lg} color={tk.danger.deepText} />
-                    </Tappable>
+                    </Button>
                   </View>
                 </View>
               </View>
@@ -514,7 +509,6 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
     },
     secondaryButton: {
-      ...buttonAppearance(tk, 'outline', 'medium'),
       paddingHorizontal: rnSpacing.md,
       gap: rnSpacing.xs,
     },
@@ -624,7 +618,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     smallButton: {
-      ...buttonAppearance(tk, 'outline', 'medium'),
       paddingHorizontal: rnSpacing.md,
       gap: rnSpacing.xs,
     },

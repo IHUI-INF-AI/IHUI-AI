@@ -454,10 +454,9 @@ export function ChatComposer({
               <Text style={styles.stopBtnText}>{stopLabel || t('chat.stop')}</Text>
             </PressScale>
           ) : (
-            <Button
-              variant="default"
+            <Button variant="default" size="regular"
               className="h-auto px-0"
-              style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
+              style={[styles.sendBtnButton, !canSend && styles.sendBtnDisabled]}
               onPress={handleSubmit}
               disabled={!canSend}
               accessibilityLabel={t('messageInput.send')}
@@ -716,6 +715,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     sendBtn: {
       ...buttonAppearance(tk, 'primary', 'regular'),
+      paddingHorizontal: rnSpacing['md-loose'],
+      minWidth: 50,
+    },
+    sendBtnButton: {
       paddingHorizontal: rnSpacing['md-loose'],
       minWidth: 50,
     },

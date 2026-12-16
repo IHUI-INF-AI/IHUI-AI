@@ -12,11 +12,10 @@ import {
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   cardSurface,
-  buttonAppearance,
   buttonForeground,
   Loading,
   Button,
-  Tappable,
+  Tappable
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -329,8 +328,7 @@ export default function PurchaseScreen() {
                           ? t('purchase.modelWhitelist', { count: plan.modelWhitelist.length })
                           : t('purchase.allModels')}
                       </Text>
-                      <Button
-                        variant="default"
+                      <Button variant="default" size="md"
                         style={[
                           styles.payBtn,
                           (current || subscribingId !== null) && styles.btnDisabled,
@@ -400,8 +398,7 @@ export default function PurchaseScreen() {
               <Text style={styles.noteText}>{t('purchase.topupNote')}</Text>
             </View>
 
-            <Button
-              variant="default"
+            <Button variant="default" size="md"
               style={[styles.payBtn, paying && styles.btnDisabled]}
               onPress={() => void onTopup()}
               disabled={paying}
@@ -540,7 +537,6 @@ function makeStyles() {
       color: tokens.text.secondary,
     },
     payBtn: {
-      ...buttonAppearance(tokens, 'primary', 'medium'),
       marginTop: rnSpacing.xs,
     },
     btnDisabled: { opacity: 0.5 },

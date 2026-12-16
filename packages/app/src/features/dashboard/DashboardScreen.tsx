@@ -9,7 +9,7 @@ import { darkTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { cardSurface, Button, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable, Refreshable} from '@ihui/ui-native'
 /** 指标项:label/value 均为端内已求值文本(t()、数字/日期格式化在平台侧完成后传入,共享层不做本地化) */
 export interface DashboardMetricItem {
   /** 稳定 id(onOpen 回调与 key 用) */
@@ -109,7 +109,7 @@ export function DashboardScreen({
       {error && !isEmpty ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <Button variant="outline" style={styles.retryBtn} onPress={onRefresh}>
+          <Button variant="outline" size="sm" style={styles.retryBtn} onPress={onRefresh}>
             <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
           </Button>
         </View>
@@ -173,7 +173,6 @@ function createStyles(tk: AppThemeTokens) {
     errorWrap: { gap: rnSpacing.sm },
     errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     retryBtn: {
-      ...buttonAppearance(tk, 'outline', 'compact'),
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing.md,
     },

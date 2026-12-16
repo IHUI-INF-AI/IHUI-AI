@@ -19,7 +19,7 @@ import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 
-import { cardSurface, AppImage, Button, Loading, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, AppImage, Button, Loading, Tappable, Refreshable} from '@ihui/ui-native'
 /**
  * ImageGenGalleryScreen — 跨端共享「公开图库屏」(门 39 六屏共享化第一批)。
  *
@@ -115,8 +115,7 @@ export function ImageGenGalleryScreen({
       ) : error ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{error}</Text>
-          <Button
-            variant="outline"
+          <Button variant="outline" size="sm"
             className="h-auto px-0"
             style={styles.retryBtn}
             onPress={onRetry}
@@ -235,7 +234,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     retryBtn: {
-      ...buttonAppearance(tk, 'outline', 'compact'),
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing['md-loose'],
     },

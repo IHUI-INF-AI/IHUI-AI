@@ -34,7 +34,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { cardSurface, AppImage, Button, Refreshable, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, AppImage, Button, Refreshable} from '@ihui/ui-native'
 import { PlazaIdentitySheet } from './PlazaIdentitySheet'
 import { PlazaDetailModal } from './PlazaDetailModal'
 
@@ -234,8 +234,7 @@ export function PlazaScreen({
               {isWaiting ? (
                 // 同上(守门 131):chatBtn 的 padding/底色档随 pressed 落内层;外层在 cardFooter
                 // (row + alignItems center)里 hug 内容 ⇒ 按钮尺寸、位置与淡出范围均不变。
-                <Button
-                  variant="default"
+                <Button variant="default" size="mini"
                   className="h-auto px-0"
                   style={styles.chatBtn}
                   onPress={() => {
@@ -540,7 +539,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     } as TextStyle,
     chatBtn: {
-      ...buttonAppearance(tk, 'primary', 'mini'),
       paddingHorizontal: rnSpacing['sm-loose'],
     } as ViewStyle,
     chatBtnText: {

@@ -207,7 +207,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
     },
     postsBtn: {
-      ...buttonAppearance(tk, 'outline', 'regular'),
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing.md,
       marginTop: rnSpacing.xs,
@@ -448,8 +447,7 @@ export function CommunityHomeScreen({
             <Text style={[styles.subtitle, { color: txt.secondary }]}>{labels.subtitle}</Text>
           </View>
           {onPressPosts ? (
-            <Button
-              variant="outline"
+            <Button variant="outline" size="regular"
               style={[
                 styles.postsBtn,
                 { borderColor: tk.stroke.default, backgroundColor: surface.card },

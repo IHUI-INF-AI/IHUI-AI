@@ -106,8 +106,7 @@ export function LivePlaybackScreen({
               </Text>
             </View>
             <View style={styles.cardFooter}>
-              <Button
-                variant="default"
+              <Button variant="default" size="regular"
                 style={[styles.playBtn, !item.playUrl && styles.playBtnDisabled]}
                 onPress={() => onPressItem(item)}
                 disabled={!item.playUrl}
@@ -221,7 +220,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['sm-loose'],
     },
     playBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing['sm-loose'],
     },
     playBtnDisabled: { backgroundColor: tk.surface.muted },

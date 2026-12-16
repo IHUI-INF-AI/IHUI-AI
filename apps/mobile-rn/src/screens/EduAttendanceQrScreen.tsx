@@ -256,8 +256,7 @@ export function EduAttendanceQrScreen() {
             <Text style={styles.readout}>{t('eduAttendanceQr.expiresIn', { s: remaining })}</Text>
             {selectedName ? <Text style={styles.subtitle}>{selectedName}</Text> : null}
             <Text style={styles.hint}>{t('eduAttendanceQr.qrTip')}</Text>
-            <Button
-              variant="default"
+            <Button variant="default" size="regular"
               onPress={() => classId && void fetchQr(classId)}
               style={styles.refreshBtn}
             >
@@ -489,7 +488,6 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       textAlign: 'center',
     },
     refreshBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.lg,
     },

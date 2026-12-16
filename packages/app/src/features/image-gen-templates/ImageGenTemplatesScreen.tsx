@@ -26,12 +26,11 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import {
   badgeBox,
   cardSurface,
-  buttonAppearance,
   buttonForeground,
   AppModal,
   Button,
   Tappable,
-  Refreshable,
+  Refreshable
 } from '@ihui/ui-native'
 /**
  * ImageGenTemplatesScreen — 跨端共享「提示词模板屏」(门 39 六屏共享化第二批)。
@@ -180,8 +179,7 @@ export function ImageGenTemplatesScreen({
             ) : errorText ? (
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{errorText}</Text>
-                <Button
-                  variant="outline"
+                <Button variant="outline" size="sm"
                   style={styles.retryBtn}
                   onPress={onRetry}
                   accessibilityLabel={t('imageGenTemplates.retry')}
@@ -232,9 +230,7 @@ export function ImageGenTemplatesScreen({
               </Text>
             </ScrollView>
             {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-            <Button
-              variant="default"
-              style={[styles.button, !preview?.prompt && styles.buttonDisabled]}
+            <Button variant="default" size="touch" style={[!preview?.prompt && styles.buttonDisabled]}
               disabled={!preview?.prompt}
               onPress={() => {
                 if (preview?.prompt) onCopy(preview.prompt)
@@ -243,13 +239,7 @@ export function ImageGenTemplatesScreen({
             >
               <Text style={styles.buttonText}>{t('imageGenTemplates.copy')}</Text>
             </Button>
-            <Button
-              variant="outline"
-              style={[
-                styles.button,
-                styles.secondaryButton,
-                !preview?.prompt && styles.buttonDisabled,
-              ]}
+            <Button variant="outline" size="touch" style={[!preview?.prompt && styles.buttonDisabled]}
               disabled={!preview?.prompt}
               onPress={() => {
                 if (preview) onCopyAndCreate(preview)
@@ -309,7 +299,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     retryBtn: {
-      ...buttonAppearance(tk, 'outline', 'compact'),
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing['md-loose'],
     },
@@ -407,17 +396,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
-    button: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-    },
     buttonDisabled: { opacity: 0.5 },
     buttonText: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
-    },
-    secondaryButton: {
-      ...buttonAppearance(tk, 'outline', 'touch'),
     },
     secondaryButtonText: {
       fontSize: rnType.strong.size,

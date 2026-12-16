@@ -236,8 +236,7 @@ export function TeamsScreen({
                 <Text style={styles.cardMeta}>
                   {t('teamsPage.createdAt')}: {item.createdAt}
                 </Text>
-                <Button
-                  variant="default"
+                <Button variant="default" size="regular"
                   className="h-auto px-0"
                   style={styles.enterBtn}
                   onPress={() => onEnterTeam(item.id)}
@@ -400,7 +399,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     enterBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing['md-loose'],
     },
     enterBtnText: {

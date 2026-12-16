@@ -34,7 +34,7 @@ import { ListPager } from '../student/ListPager'
 import type { ListPagerStyles } from '../student/ListPager'
 import { PageShell } from '../../components/PageShell'
 
-import { Button, Tappable, badgeBox, cardSurfaceRaised, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
+import { Button, Tappable, badgeBox, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
 /**
  * 产物条目投影(唯一源 @ihui/api-client 的 ArtifactListItem;本包不依赖 api-client,
  * 按 MyResourceItem 同款惯例落逐字段同构类型,薄壳直接传 api-client 返回值)。
@@ -183,7 +183,6 @@ function createArtifactsStyles(tk: AppThemeTokens) {
     },
     actionRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexShrink: 0 },
     actionBtn: {
-      ...buttonAppearance(tk, 'outline', 'mini'),
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing['sm-loose'],
     },
@@ -207,7 +206,6 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       flexShrink: 1,
     },
     refreshBtn: {
-      ...buttonAppearance(tk, 'outline', 'mini'),
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing['sm-loose'],
     },
@@ -317,8 +315,7 @@ export function ArtifactsScreen({
           ) : null}
         </View>
         <View style={styles.actionRow}>
-          <Button
-            variant="outline"
+          <Button variant="outline" size="mini"
             className="h-auto px-0"
             testID={`download-artifact-${item.id}`}
             style={[styles.actionBtn, (!canDownload || downloading) && styles.actionBtnDisabled]}
@@ -330,8 +327,7 @@ export function ArtifactsScreen({
             <Text style={styles.actionText}>{t('artifacts.download')}</Text>
           </Button>
           {item.kind === 'html_report' && onPreview ? (
-            <Button
-              variant="outline"
+            <Button variant="outline" size="mini"
               className="h-auto px-0"
               testID={`preview-artifact-${item.id}`}
               style={styles.actionBtn}
@@ -384,8 +380,7 @@ export function ArtifactsScreen({
             <Text style={styles.countText}>
               {t('artifacts.countSummary', { loaded: items.length, total })}
             </Text>
-            <Button
-              variant="outline"
+            <Button variant="outline" size="mini"
               className="h-auto px-0"
               style={styles.refreshBtn}
               accessibilityLabel={t('artifacts.refresh')}

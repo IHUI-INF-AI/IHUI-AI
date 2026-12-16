@@ -807,7 +807,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
             )}
           </View>
           {viewMode === 'shared' && items.length > visibleCount ? (
-            <Button
+            <Button variant="secondary" size="sm"
               className="h-auto"
               style={styles.loadMoreBtn}
               onPress={() => setVisibleCount((n) => n + AGENT_PAGE_STEP)}
@@ -999,7 +999,6 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   loadMoreBtn: {
-    ...buttonAppearance(tokens, 'secondary', 'compact'),
     marginTop: rpx(12),
     marginBottom: rpx(24),
     marginHorizontal: rnSpacing.sm,

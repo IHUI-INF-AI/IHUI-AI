@@ -39,7 +39,7 @@ import {
 } from '@ihui/design-tokens'
 import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
-import { Button, Loading, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { Button, Loading, Tappable} from '@ihui/ui-native'
 import { formatYuanAmount, formatYuanCny } from '@ihui/shared/utils/format'
 export interface ConfirmPurchaseProduct {
   name: string
@@ -286,7 +286,7 @@ export function ConfirmPurchasePopUp({
                 interop 对非数组声明执行「展开函数」得到空对象 ⇒ 整份内联 style 静默消失
                 (守门 131 那一型)。外框拿盒与布局,面层只拿 pressed。
                 这一处的按压态是背景色,所以圆角必须与外框同档,否则按压底色会露出方角。 */}
-            <Button
+            <Button variant="secondary" size="md"
               style={styles.cancelButton}
               onPress={onCancel}
               disabled={loading}
@@ -566,7 +566,6 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   cancelButton: {
     // 外观收编 R26:取消钮走 secondary / medium(40)档,仅保留布局伸展。
-    ...buttonAppearance(tokens, 'secondary', 'medium'),
     flex: 1,
   } as ViewStyle,
   cancelButtonPressed: {

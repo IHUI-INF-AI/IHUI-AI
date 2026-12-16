@@ -36,7 +36,7 @@ import type { WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { badgeBox, badgeTextStyle, cardSurface, Button, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface, Button, Tappable, Refreshable} from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 export interface WorkflowInfoInput {
   name: string
@@ -147,7 +147,7 @@ export function WorkflowDetailScreen({
       <PageShell style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
-          <Button variant="ghost" style={styles.secondaryBtn} onPress={onRefresh}>
+          <Button variant="secondary" size="regular" style={styles.secondaryBtn} onPress={onRefresh}>
             <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
           </Button>
         </View>
@@ -293,16 +293,14 @@ export function WorkflowDetailScreen({
                 ))}
               </View>
               <View style={styles.formActions}>
-                <Button
-                  variant="ghost"
+                <Button variant="secondary" size="regular"
                   style={styles.secondaryBtn}
                   disabled={busy}
                   onPress={() => setEditInfoMode(false)}
                 >
                   <Text style={styles.secondaryBtnText}>{t('workflowsPage.cancelAction')}</Text>
                 </Button>
-                <Button
-                  variant="default"
+                <Button variant="default" size="regular"
                   style={[styles.primaryBtn, busy && styles.btnDisabled]}
                   disabled={busy}
                   onPress={() => void handleSaveInfo()}
@@ -313,8 +311,7 @@ export function WorkflowDetailScreen({
             </View>
           ) : (
             <View style={styles.actionRow}>
-              <Button
-                variant="ghost"
+              <Button variant="secondary" size="regular"
                 style={styles.outlineBtn}
                 disabled={busy}
                 onPress={startEditInfo}
@@ -322,8 +319,7 @@ export function WorkflowDetailScreen({
                 <Info size={ICON_SIZES.sm} color={tk.text.medium} strokeWidth={2} />
                 <Text style={styles.outlineBtnText}>{t('workflowsPage.editInfo')}</Text>
               </Button>
-              <Button
-                variant="ghost"
+              <Button variant="secondary" size="regular"
                 style={styles.outlineBtn}
                 disabled={busy}
                 onPress={() => void runAction(() => onToggleActive(!wf.isActive))}
@@ -332,8 +328,7 @@ export function WorkflowDetailScreen({
                   {wf.isActive ? t('workflowsPage.deactivate') : t('workflowsPage.activate')}
                 </Text>
               </Button>
-              <Button
-                variant="default"
+              <Button variant="default" size="regular"
                 style={[styles.primaryBtn, (busy || !wf.isActive) && styles.btnDisabled]}
                 disabled={busy || !wf.isActive}
                 onPress={() => void runAction(onTrigger)}
@@ -362,8 +357,7 @@ export function WorkflowDetailScreen({
                 {t('workflowsPage.deleteConfirmText', { name: wf.name })}
               </Text>
               <View style={styles.formActions}>
-                <Button
-                  variant="ghost"
+                <Button variant="secondary" size="regular"
                   style={styles.secondaryBtn}
                   onPress={() => setDeleteConfirm(false)}
                 >
@@ -515,16 +509,14 @@ export function WorkflowDetailScreen({
               </Text>
               {editStepsMode ? (
                 <View style={styles.formActions}>
-                  <Button
-                    variant="ghost"
+                  <Button variant="secondary" size="regular"
                     style={styles.secondaryBtn}
                     disabled={busy}
                     onPress={() => setEditStepsMode(false)}
                   >
                     <Text style={styles.secondaryBtnText}>{t('workflowsPage.cancelAction')}</Text>
                   </Button>
-                  <Button
-                    variant="default"
+                  <Button variant="default" size="regular"
                     style={[styles.primaryBtn, busy && styles.btnDisabled]}
                     disabled={busy}
                     onPress={() => void handleSaveSteps()}
@@ -533,7 +525,7 @@ export function WorkflowDetailScreen({
                   </Button>
                 </View>
               ) : (
-                <Button variant="ghost" style={styles.outlineBtn} onPress={startEditSteps}>
+                <Button variant="secondary" size="regular" style={styles.outlineBtn} onPress={startEditSteps}>
                   <Text style={styles.outlineBtnText}>{t('workflowsPage.editSteps')}</Text>
                 </Button>
               )}
@@ -635,7 +627,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     badgeTextInactive: { color: tk.text.secondary },
     actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['md-loose'],
     },
@@ -646,7 +637,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       color: tk.brand.ctaForeground,
     },
     outlineBtn: {
-      ...buttonAppearance(tk, 'secondary', 'regular'),
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing.md,
     },
@@ -704,7 +694,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       padding: rnSpacing['2xl'],
     },
     secondaryBtn: {
-      ...buttonAppearance(tk, 'secondary', 'regular'),
       alignSelf: 'center',
       paddingHorizontal: rnSpacing['md-loose'],
     },

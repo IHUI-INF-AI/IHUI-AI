@@ -16,7 +16,7 @@ import { FONT_WEIGHTS,
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, buttonForeground, AppModal, Button } from '@ihui/ui-native'
+import { buttonForeground, AppModal, Button } from '@ihui/ui-native'
 /** AccountCancelScreen props re-export(单一来源 @ihui/types) */
 export type { AccountCancelScreenProps }
 
@@ -106,7 +106,7 @@ export function AccountCancelScreen({
               keyboardType="number-pad"
               maxLength={6}
             />
-            <Button variant="default"
+            <Button variant="default" size="touch"
               style={[styles.smsBtn, countdown > 0 && styles.smsBtnDisabled]}
               onPress={onSendSms}
               disabled={countdown > 0}
@@ -130,7 +130,7 @@ export function AccountCancelScreen({
           />
         </View>
 
-        <Button variant="destructive"
+        <Button variant="destructive" size="touch"
           style={[styles.submitBtn, submitDisabled && styles.btnDisabled]}
           onPress={onSubmit}
           disabled={submitDisabled}
@@ -156,13 +156,13 @@ export function AccountCancelScreen({
             <Text style={styles.modalTitle}>{t('settings.accountDeletionConfirmTitle')}</Text>
             <Text style={styles.modalBody}>{t('settings.accountDeletionWarning')}</Text>
             <View style={styles.modalActions}>
-              <Button
+              <Button variant="tertiary" size="touch"
                 style={styles.modalCancel}
                 onPress={onCloseModal}
               >
                 <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
               </Button>
-              <Button variant="destructive"
+              <Button variant="destructive" size="touch"
                 style={[styles.modalConfirm, confirmCountdown > 0 && styles.modalConfirmDisabled]}
                 onPress={onSubmit}
                 disabled={confirmCountdown > 0}
@@ -246,7 +246,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
     },
     smsBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       paddingHorizontal: rnSpacing.md,
     },
     smsBtnDisabled: {
@@ -262,7 +261,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     submitBtn: {
-      ...buttonAppearance(tk, 'danger', 'touch'),
       marginTop: rnSpacing.sm,
     },
     btnDisabled: {
@@ -302,7 +300,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     modalCancel: {
-      ...buttonAppearance(tk, 'tertiary', 'touch'),
       flex: 1,
     },
     modalCancelText: {
@@ -312,7 +309,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     modalConfirm: {
-      ...buttonAppearance(tk, 'danger', 'touch'),
       flex: 1,
     },
     modalConfirmDisabled: {
