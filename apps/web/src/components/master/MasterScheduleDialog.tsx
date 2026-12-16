@@ -392,9 +392,22 @@ export function MasterScheduleDialog({
               正在读…
             </p>
           ) : unavailable ? (
-            <p className="text-size-label leading-5 text-master-ink-subtle">
-              定时任务面暂时读不到，稍后再看。建法照旧：在总管对话里说「每天九点提醒我……」，或点右上角「新建」。
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-size-label leading-5 text-master-ink-subtle">
+                定时任务面暂时读不到，稍后再看。建法照旧：在总管对话里说「每天九点提醒我……」，或点右上角「新建」。
+              </p>
+              <TapTarget
+                type="button"
+                onClick={() => {
+                  setItems(null)
+                  setUnavailable(false)
+                  void load()
+                }}
+                className="rounded-md border border-master-line px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+              >
+                重新读取
+              </TapTarget>
+            </div>
           ) : items && items.length === 0 ? (
             <p className="text-size-label leading-5 text-master-ink-subtle">
               还没有定时任务。点右上角「新建」一条条填，或在总管对话里说一句——比如「每天九点提醒我看看昨天的失败复盘」，或者「每天早上八点半让内容策划助手整理选题」。

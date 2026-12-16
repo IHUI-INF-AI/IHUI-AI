@@ -202,5 +202,45 @@ describe('MasterScheduleDialog', () => {
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(1)
   })
+
+  it('读不到定时任务时可点「重新读取」，不用关掉重开', async () => {
+    let scheduleCalls = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: { method?: string }) => {
+        if (String(url).endsWith('/api/master/schedule') && (init?.method ?? 'GET') === 'GET') {
+          scheduleCalls += 1
+          if (scheduleCalls === 1) {
+            return new Response(JSON.stringify({ detail: '暂时不可用' }), {
+              status: 503,
+              headers: new Headers({ 'content-type': 'application/json' }),
+            })
+          }
+          return new Response(
+            JSON.stringify({
+              code: 0,
+              message: 'ok',
+              data: {
+                total: 1,
+                count: 1,
+                items: [{ ...base, taskId: 'back', text: '恢复后的那条' }],
+              },
+            }),
+            { status: 200, headers: new Headers({ 'content-type': 'application/json' }) },
+          )
+        }
+        return new Response(JSON.stringify({ code: 0, message: 'ok', data: {} }), {
+          status: 200,
+          headers: new Headers({ 'content-type': 'application/json' }),
+        })
+      }),
+    )
+    render(<MasterScheduleDialog open onClose={() => {}} />)
+
+    const retry = await screen.findByRole('button', { name: '重新读取' })
+    fireEvent.click(retry)
+    expect(await screen.findByText('恢复后的那条')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '重新读取' })).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

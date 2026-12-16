@@ -21,6 +21,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { fetchApi } from '@ihui/api-client'
 import type { ChatMessage } from '@/stores/chat'
+import { toast } from '@/components/common/Toaster'
 import { describeMasterError } from './master-error-text'
 import { runMasterChatStream } from './master-chat-stream-reader'
 import {
@@ -43,6 +44,7 @@ export function useAgentChat({
   const [sessionId, setSessionId] = useState<string | undefined>(undefined)
   const [sessions, setSessions] = useState<AgentChatSession[]>([])
   const [sessionsLoading, setSessionsLoading] = useState(false)
+  const [sessionsFailed, setSessionsFailed] = useState(false)
   const [historyLoading, setHistoryLoading] = useState(false)
   const [sending, setSending] = useState(false)
   const sendingRef = useRef(false)
@@ -91,42 +93,51 @@ export function useAgentChat({
       if (payload.success && payload.data) {
         const list = Array.isArray(payload.data.sessions) ? payload.data.sessions : []
         setSessions(list)
+        setSessionsFailed(false)
         return list
       }
+      setSessionsFailed(true)
     } catch {
-      // 列表读失败不打断对话；界面显示空列表即可
+      // 列表读失败不打断对话；界面明确说读不到并给重试，不拿空列表冒充没有历史
+      setSessionsFailed(true)
     } finally {
       setSessionsLoading(false)
     }
     return []
   }, [basePath])
 
-  /** 回放某一段历史：读不出来就当空会话，不阻断继续说话。 */
+  /** 回放某一段历史：读到才切过去；读不出来留在当前这段并提示，不把画面清空。 */
   const loadSession = useCallback(
-    async (sid: string) => {
+    async (sid: string): Promise<boolean> => {
       const seq = ++loadSeqRef.current
-      commitSession(sid)
       setHistoryLoading(true)
       try {
         const payload = await fetchApi<{ messages?: HistoryRow[] }>(
           `/api/master/chat/history?session_id=${encodeURIComponent(sid)}`,
         )
-        if (seq !== loadSeqRef.current) return
-        const restored: ChatMessage[] = []
-        if (payload.success && payload.data) {
-          for (const row of payload.data.messages ?? []) {
-            if (row.role !== 'user' && row.role !== 'assistant') continue
-            restored.push({
-              id: nextId(row.role),
-              role: row.role,
-              content: String(row.content ?? ''),
-              createdAt: row.created_at ? Date.parse(row.created_at) : Date.now(),
-            })
-          }
+        if (seq !== loadSeqRef.current) return false
+        if (!payload.success || !payload.data) {
+          toast.error('这段对话没读出来', { description: '先留在当前这段，稍后再试一次。' })
+          return false
         }
+        const restored: ChatMessage[] = []
+        for (const row of payload.data.messages ?? []) {
+          if (row.role !== 'user' && row.role !== 'assistant') continue
+          restored.push({
+            id: nextId(row.role),
+            role: row.role,
+            content: String(row.content ?? ''),
+            createdAt: row.created_at ? Date.parse(row.created_at) : Date.now(),
+          })
+        }
+        commitSession(sid)
         setMessages(restored)
+        return true
       } catch {
-        if (seq === loadSeqRef.current) setMessages([])
+        if (seq === loadSeqRef.current) {
+          toast.error('这段对话没读出来', { description: '先留在当前这段，稍后再试一次。' })
+        }
+        return false
       } finally {
         if (seq === loadSeqRef.current) setHistoryLoading(false)
       }
@@ -150,9 +161,13 @@ export function useAgentChat({
         const payload = await fetchApi<{ sessions?: AgentChatSession[] }>(`${basePath}/sessions`)
         if (payload.success && payload.data && Array.isArray(payload.data.sessions)) {
           list = payload.data.sessions
+          setSessionsFailed(false)
+        } else {
+          setSessionsFailed(true)
         }
       } catch {
         // 列表读失败退回只看本地指针
+        setSessionsFailed(true)
       }
       if (cancelled) return
       setSessions(list)
@@ -311,6 +326,7 @@ export function useAgentChat({
     sessionId,
     sessionIdRef,
     sessions,
+    sessionsFailed,
     sessionsLoading,
     setMessages,
     setSessionId,

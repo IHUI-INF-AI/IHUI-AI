@@ -4,7 +4,7 @@
 
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { History, Loader2, MessageSquarePlus, Sparkles, Trash2, X } from 'lucide-react'
 
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
@@ -15,7 +15,11 @@ import { useAgentChat } from './agent-chat-model'
 import type { AgentChatTarget } from './agent-chat-types'
 import { MasterButton } from './master-button'
 import { prefillMasterDispatch } from './prefill-master-dispatch'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { TapTarget } from '@ihui/ui-react'
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
 
 export type { AgentChatTarget }
 
@@ -45,19 +49,75 @@ export function MasterAgentChatDrawer({
   const displayName = agent.displayName?.trim() || agent.name?.trim() || '这个智能体'
   const [historyOpen, setHistoryOpen] = useState(false)
   const [confirmDeleteId, setConfirmDeleteId] = useState('')
+  const confirmTimer = useRef<number | undefined>(undefined)
   const {
     abortRef,
     deleteSession,
     historyLoading,
     messages,
+    reloadSessions,
     sendMessage,
     sending,
     sessionId,
     sessions,
+    sessionsFailed,
     sessionsLoading,
     startNewSession,
     switchSession,
   } = useAgentChat({ agent, displayName })
+
+  // 单聊抽屉同样是盖住整页的模态：Esc 只退栈顶这一层，Tab 不跑到背后的清单上，关掉后焦点还给触发按钮。
+  const panelRef = useRef<HTMLElement | null>(null)
+  const triggerRef = useRef<HTMLElement | null>(null)
+  const stackId = `agent-chat:${useId()}`
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  useEffect(() => {
+    pushOverlay(stackId)
+    triggerRef.current = document.activeElement as HTMLElement | null
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (!isTopOverlay(stackId)) return
+        abortRef.current?.abort()
+        onCloseRef.current()
+        return
+      }
+      if (event.key !== 'Tab' || !panelRef.current) return
+      const focusable = Array.from(
+        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      )
+      if (focusable.length === 0) return
+      const first = focusable[0]!
+      const last = focusable[focusable.length - 1]!
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus()
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      popOverlay(stackId)
+      triggerRef.current?.focus()
+    }
+  }, [abortRef, stackId])
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(confirmTimer.current)
+    },
+    [],
+  )
+
+  const clearDeleteConfirm = () => {
+    window.clearTimeout(confirmTimer.current)
+    setConfirmDeleteId('')
+  }
 
   const empty = (
     <div className="mx-auto flex max-w-[420px] flex-col items-center px-4 py-10 text-center">
@@ -76,14 +136,15 @@ export function MasterAgentChatDrawer({
 
   const requestDelete = (sid: string) => {
     if (confirmDeleteId === sid) {
-      setConfirmDeleteId('')
+      clearDeleteConfirm()
       void deleteSession(sid).then((ok) => {
         if (!ok) toast.error('没删掉', { description: '稍后再试一次' })
       })
       return
     }
+    window.clearTimeout(confirmTimer.current)
     setConfirmDeleteId(sid)
-    window.setTimeout(() => {
+    confirmTimer.current = window.setTimeout(() => {
       setConfirmDeleteId((current) => (current === sid ? '' : current))
     }, 3000)
   }
@@ -100,6 +161,7 @@ export function MasterAgentChatDrawer({
         }}
       />
       <section
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={`与${displayName}对话`}
@@ -147,6 +209,7 @@ export function MasterAgentChatDrawer({
           <TapTarget
             type="button"
             onClick={() => {
+              clearDeleteConfirm()
               startNewSession()
               setHistoryOpen(false)
             }}
@@ -183,11 +246,23 @@ export function MasterAgentChatDrawer({
                 <Loader2 className="h-3 w-3 animate-spin text-master-ink-faint" aria-hidden />
               )}
             </div>
-            {sessions.length === 0 && !sessionsLoading ? (
+            {sessionsFailed && !sessionsLoading ? (
+              <div className="flex items-center justify-between gap-2 rounded-md bg-master-red-soft px-2 py-1.5">
+                <span className="text-size-caption text-master-red">历史对话没读出来</span>
+                <TapTarget
+                  type="button"
+                  onClick={() => void reloadSessions()}
+                  className="shrink-0 rounded px-1.5 py-0.5 text-size-caption text-master-red hover:bg-master-soft-2"
+                >
+                  重新读取
+                </TapTarget>
+              </div>
+            ) : null}
+            {sessions.length === 0 && !sessionsLoading && !sessionsFailed ? (
               <p className="px-1 py-2 text-size-caption text-master-ink-faint">
                 还没有历史对话，发第一句就会自动存下来。
               </p>
-            ) : (
+            ) : sessions.length === 0 ? null : (
               <ul className="space-y-1">
                 {sessions.map((item) => {
                   const active = sessionId === item.session_id
@@ -206,6 +281,7 @@ export function MasterAgentChatDrawer({
                         type="button"
                         disabled={sending}
                         onClick={() => {
+                          clearDeleteConfirm()
                           switchSession(item.session_id)
                           setHistoryOpen(false)
                         }}

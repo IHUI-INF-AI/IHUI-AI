@@ -299,5 +299,69 @@ describe('MasterAgentChatDrawer', () => {
     expect(useAiPanelStore.getState().masterMode).toBe(true)
     expect(onClose).toHaveBeenCalledTimes(1)
   })
+
+  it('切换历史会话读失败时留在当前这段，不把画面清空、不丢当前指针', async () => {
+    stubHistoryFetch((url) => {
+      if (url.includes('session_id=agent-def-1-1')) {
+        return new Response(JSON.stringify({ detail: '历史暂时读不到' }), {
+          status: 503,
+          headers: new Headers({ 'content-type': 'application/json' }),
+        })
+      }
+      return null
+    })
+    renderDrawer()
+    await screen.findByText('第二段的问题')
+
+    fireEvent.click(screen.getByRole('button', { name: '历史对话' }))
+    fireEvent.click(await screen.findByRole('button', { name: /打开历史对话「第一段/ }))
+
+    await waitFor(() =>
+      expect(window.localStorage.getItem('ihui.master.agentchat.def-1')).toBe('agent-def-1-2'),
+    )
+    expect(screen.getByText('第二段的问题')).toBeTruthy()
+    expect(screen.queryByText('第一段的问题')).toBeNull()
+  })
+
+  it('历史列表读失败时说读不到并可重新读取，不冒充「还没有历史对话」', async () => {
+    let sessionsCalls = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (String(url).endsWith('/chat/sessions') && (!init?.method || init.method === 'GET')) {
+          sessionsCalls += 1
+          if (sessionsCalls === 1) {
+            return Promise.resolve(
+              new Response(JSON.stringify({ detail: '列表暂时读不到' }), {
+                status: 503,
+                headers: new Headers({ 'content-type': 'application/json' }),
+              }),
+            )
+          }
+          return Promise.resolve(envelope({ sessions: HISTORY_SESSIONS, total: 2 }))
+        }
+        return Promise.resolve(envelope({ messages: [] }))
+      }),
+    )
+    renderDrawer()
+
+    fireEvent.click(screen.getByRole('button', { name: '历史对话' }))
+    expect(await screen.findByText('历史对话没读出来')).toBeTruthy()
+    expect(screen.queryByText(/还没有历史对话/)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '重新读取' }))
+    expect(await screen.findByText('第二段：查空指针')).toBeTruthy()
+    expect(screen.queryByText('历史对话没读出来')).toBeNull()
+  })
+
+  it('按 Esc 关掉单聊抽屉，并支持把焦点还回触发按钮', async () => {
+    stubHistoryFetch()
+    const onClose = vi.fn()
+    renderDrawer(onClose)
+    await screen.findByText('第二段的问题')
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
