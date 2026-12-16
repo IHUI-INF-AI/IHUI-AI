@@ -8,29 +8,29 @@
 // 与 src/assets/remote-locales/<locale>.b64.txt(CDN 部署),三者同批派生、同钉对账。
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/gen-i18n-compressed.mjs
-// sourceCommit: 12425fb754f11e6733e2682a740db2bbdfca2aee
-// inputsSha256: d84dfe2dc4005cb3262ae6701f51ec7b43196a3c6a61159616d28720c5c344e1
+// sourceCommit: 1d3a4c2b28f7e7ed835332c943ed3246fd5da665
+// inputsSha256: 1a298988c26e8f89ea21305b6e383e51a7c4c5eee4cca2d8eb053d5e8afbad8f
 // input: packages/i18n/messages/miniapp-taro/en.json 380eeed654cf2af53a4365524adae621a184f788dd263e9b6cf1fb77fd1e316a
 // input: packages/i18n/messages/miniapp-taro/ja.json 9ead316e338907841862294714d9fad3906d686bda92450d559f5bd60250d535
 // input: packages/i18n/messages/miniapp-taro/ko.json d6b791de7ad6652caf5a45898b6949bbe177565feca7fd270ecbba19fadd5d7c
 // input: packages/i18n/messages/miniapp-taro/zh-TW.json cdc3548f1f908ea8cb5175b6c1eb528b486481cd3f4535fa21eb3b0758a84047
-// input: packages/i18n/messages/mobile-rn/en.json a9b80ea0ee069546e0c28da1a275fd6938e6d0b32131c37c980390b33df2aa05
-// input: packages/i18n/messages/mobile-rn/ja.json 3395d801e714a3899149fbf2f04c45867c5759d25c43068f36312dd33467af48
-// input: packages/i18n/messages/mobile-rn/ko.json b737b1841bd532a8fecef8b64b005960ce056999d6ff1736963d8335dd08c1ce
-// input: packages/i18n/messages/mobile-rn/zh-TW.json c110bb60666d2729b513a18d003fc70225939be73dddb5f0a5eb156708a8ec03
-// input: packages/i18n/messages/shared/en.json 5fc06978ffe743fac31779d9b1d80451b3d36df7e2e28a9cdf7de1f7247a7cc2
-// input: packages/i18n/messages/shared/ja.json efa5107f6536978f78cec8813f66563bbc9b179df884989d7df5c01c231ebe2d
-// input: packages/i18n/messages/shared/ko.json 40a71973ef3d9c56b79af1765293f4250a562d4f77b1b9036cf9ede470940e38
-// input: packages/i18n/messages/shared/zh-TW.json 28b4f620b0809bae0cd8fd0c8f7de849cd1718afd4667ed6752b51ebdc7ecc2d
+// input: packages/i18n/messages/mobile-rn/en.json 40a3fec3a62341c43b802142512d7997a365db6dd1f767475bc0fdd0ab352a3c
+// input: packages/i18n/messages/mobile-rn/ja.json 6bd9588e9b8be01845925129171786cce83da633495ec096055452d1df061fae
+// input: packages/i18n/messages/mobile-rn/ko.json 52f76df0889f75d5e6f6d777fe68bb29b77bcd0bec1455ad6f340eb80e62569a
+// input: packages/i18n/messages/mobile-rn/zh-TW.json f7b842768a09593013ad06c9e2026cd467d53e70899b037e1cca6155c45761a8
+// input: packages/i18n/messages/shared/en.json bd73012ec8b56fd95da1b9aa1abc4f04425ea3d6172034e84aee515eed980dff
+// input: packages/i18n/messages/shared/ja.json 6b2580dfb7801ffc3c75d9bb87e75f933f7e50716b5c2339d650d85266531da4
+// input: packages/i18n/messages/shared/ko.json 540c957d3e3ecd704b64dab4b3da656d6017695acd6f9fc85023312b97f7518d
+// input: packages/i18n/messages/shared/zh-TW.json 05058a53a5a0cd5712d467256f16641860727f248f223e01897d2fd302041f34
 // carried: present
 // carriedKeys: en=1883 ja=1883 ko=1883 zh-TW=1883
-// generatedAt: 2026-12-16T19:32:58.232Z
+// generatedAt: 2026-12-16T19:50:36.231Z
 // IHUI-GEN-PIN-END
 export type RemoteLocale = 'en' | 'ja' | 'ko' | 'zh-TW'
 export const REMOTE_LOCALE_MANIFEST: Record<RemoteLocale, { version: string; bytes: number }> = {
-  en: { version: '3ff068f44d8f819c8040218f3ec4267776cd6b3d6944cfd63f9c80811138b91c', bytes: 193148 },
-  ja: { version: '3f0d45cb1e5045ddb40c56cf995a80a94560c3b0334848d3a931ec86658af6a1', bytes: 224944 },
-  ko: { version: 'ba205d88ae82ff186cfd3b4ce3248c110b4c73ad7c18a0f2277717ce73842f7e', bytes: 214032 },
-  'zh-TW': { version: '2217b3a52b4c2458c616e6b174bfa0013bc0045e043ef7eeb9641690c91c55fd', bytes: 204928 },
+  en: { version: 'e8a0211dd182a251d731e033d85bf6c09d93d09caf8915e37c76d595bcc2975f', bytes: 193328 },
+  ja: { version: 'fd24d1acbbd6dd37fb0635225791e96685125ebe7df9ca56fb6a5b00f83dee35', bytes: 225196 },
+  ko: { version: '7c58d11376efcc10597317e46ee10faab03c2dd36495728241154ade2f4bb3f4', bytes: 214224 },
+  'zh-TW': { version: '0f2ff1a41f9c79f5ae5ad4ed461743b8f927eb711acaebe4f8426a9c8519f8f3', bytes: 205180 },
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
