@@ -410,7 +410,7 @@ export function CategoryMenu({
               </Text>
             ) : null}
             {items.length === 0 ? (
-              <View style={styles.emptyBox} />
+              <View style={styles.collapsedPlaceholder} />
             ) : (
               items.map((item) => {
                 const active = item.id === selectedId
@@ -544,8 +544,8 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
-    // empty-exempt: 分类面板收起时的等高占位撑块(高度 48),不承载任何空态文案
-    emptyBox: { height: 48, width: '100%' },
+    // 分类面板无条目时的等高撑块(高度 48),不承载任何空态文案,故不叫 empty*
+    collapsedPlaceholder: { height: 48, width: '100%' },
     chip: {
       flexDirection: 'row',
       alignItems: 'center',

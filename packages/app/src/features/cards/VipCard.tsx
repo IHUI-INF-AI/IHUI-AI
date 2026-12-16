@@ -7,10 +7,10 @@ import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihu
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
 import { formatPriceCny } from '@ihui/shared/utils/format'
-import { badgeTextStyle, badgeBox, cardSurface } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, Button, cardSurface } from '@ihui/ui-native'
 
 export interface VipCardProps {
   /** VIP 等级 1-9 */
@@ -99,22 +99,14 @@ export function VipCard({
       ) : null}
 
       {showPurchase ? (
-        onPurchasePress ? (
-          // 守门 131 那一型:函数形态 style 落在 Pressable 上会被 cssInterop 展开成空对象,
-          // 整份内联样式静默消失。按钮盒含底色/圆角(有绘制),整盒下移到子 View 数组形态;
-          // alignSelf flex-start 是纯布局档,留在外层槽位;宽度原本由内容决定,不补百分比宽。
-          <Pressable
-            accessibilityRole="button"
-            style={styles.purchaseBtnSlot}
-            onPress={onPurchasePress}
-          >
-            {({ pressed }) => (
-              <View style={[styles.purchaseBtn, pressed && styles.pressed]}>{purchaseInner}</View>
-            )}
-          </Pressable>
-        ) : (
-          <View style={styles.purchaseBtn}>{purchaseInner}</View>
-        )
+        <Button
+          variant="vip"
+          size="regular"
+          style={styles.purchaseBtnSlot}
+          onPress={onPurchasePress}
+        >
+          {purchaseInner}
+        </Button>
       ) : null}
 
       {footer ? <View style={styles.footer}>{footer}</View> : null}
@@ -142,10 +134,10 @@ function createStyles(tk: AppThemeTokens) {
     cardFace: {
       width: '100%',
     },
-    // 守门 131 转换新增:购买按钮的外层槽位,只承接 flex-start 这一布局档
-    // (数值沿用原 purchaseBtn 内的同一声明,盒子视觉已下移到内层)。
+    // 购买按钮槽位:只留 flex-start 布局档,金底/圆角/内距走共享 Button 的 vip 变体
     purchaseBtnSlot: {
       alignSelf: 'flex-start',
+      paddingHorizontal: rnSpacing['sm-loose'],
     },
     card: {
       ...cardSurface(tk),
@@ -193,17 +185,8 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    // button-exempt: 会员金标购买钮(VIP_GOLD 身份色),非通用六档语义
-
-    purchaseBtn: {
-      alignSelf: 'flex-start',
-      backgroundColor: tk.warning.DEFAULT,
-      borderRadius: rnRadiusFor.control,
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-    },
     purchaseBtnText: {
-      color: tk.surface.light,
+      color: baseTokens.gray['800'],
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.bold,
     },

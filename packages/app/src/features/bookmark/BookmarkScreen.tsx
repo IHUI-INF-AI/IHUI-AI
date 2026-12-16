@@ -200,8 +200,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    // button-exempt: 浅红底危险次操作(tk.danger.light),与实心红 danger 主危险档区分
-
     removeBtn: { marginLeft: rnSpacing.sm },
     loadMoreText: {
       fontSize: rnType.body.size,

@@ -28,7 +28,6 @@ import {
   rnType,
   rnCssDark,
   rnCssLight,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { BrandHero } from '../../components/BrandHero'
@@ -242,7 +241,7 @@ export function VipScreen({
             <Text style={styles.buyPriceSymbol}>¥</Text>
             <Text style={styles.buyPriceNumber}>{buyBar.price}</Text>
           </View>
-          <Button style={styles.buyBtn} onPress={buyBar.onPress}>
+          <Button variant="vip" size="touch" style={styles.buyBtn} onPress={buyBar.onPress}>
             <Text style={styles.buyBtnText}>{buyBar.label}</Text>
           </Button>
         </View>
@@ -333,7 +332,7 @@ export function VipScreen({
                 ))}
               </View>
             ) : null}
-            <Button style={styles.overlayPrimary} onPress={overlay.onPrimary}>
+            <Button variant="vip" style={styles.overlayPrimary} onPress={overlay.onPrimary}>
               <Text style={styles.overlayPrimaryText}>{overlay.primaryLabel}</Text>
             </Button>
           </View>
@@ -432,22 +431,16 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.vip.goldText,
     },
-    // button-exempt: VIP 会员购买钮是品类身份色(tk.vip 金底),不进六变体;
-    // 高度/圆角已取 rnControlHeight.touch + rnRadiusFor.control,与统一档同源。
+    // VIP 会员购买钮:金底走共享 Button vip 变体,这里只留最小宽度与左右内距
     buyBtn: {
       minWidth: 140,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadiusFor.control,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: baseTokens.vip.gold,
       paddingHorizontal: rnSpacing.lg,
     },
     buyBtnText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
+      color: baseTokens.gray['800'],
     },
     overlay: {
       position: 'absolute',
@@ -573,19 +566,15 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    // button-exempt: VIP 弹层主钮用品类身份色 baseTokens.vip.gold,不进六变体
+    // VIP 弹层主钮:金底走共享 Button vip 变体,这里只留上距与定高
     overlayPrimary: {
       marginTop: rnSpacing.md,
       height: 46,
-      borderRadius: rnRadiusFor.card,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: baseTokens.vip.gold,
     },
     overlayPrimaryText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
+      color: baseTokens.gray['800'],
     },
     body: { paddingBottom: rnSpacingFor.pageBottom },
     title: {

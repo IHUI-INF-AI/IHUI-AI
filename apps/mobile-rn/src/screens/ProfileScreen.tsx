@@ -27,7 +27,6 @@ import {
   rnType,
   rnCssLight,
   rnSpacing,
-  rnControlHeight,
   FONT_WEIGHTS,
   rnSpacingFor,
 } from '@ihui/design-tokens'
@@ -2055,7 +2054,7 @@ function ImagePreviewModal({
     >
       <View style={styles.previewOverlay}>
         <Button
-          variant="ghost"
+          variant="overlay-soft"
           size="md"
           onPress={onShare}
           style={styles.previewShareBtn}
@@ -2064,13 +2063,13 @@ function ImagePreviewModal({
           <Text style={styles.previewShareText}>{t('profile.shareBtn')}</Text>
         </Button>
         <Button
-          variant="ghost"
+          variant="overlay-soft"
           size="md"
           onPress={onClose}
           style={styles.previewCloseBtn}
           accessibilityLabel={t('common.close')}
         >
-          <X size={ICON_SIZES.xl} color={tokens.surface.light} />
+          <X size={ICON_SIZES.xl} color={rnCssLight.white98} />
         </Button>
         {images.length > 0 ? (
           <FlatList
@@ -2264,13 +2263,13 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
                 )}
               </View>
               <Button
-                variant="ghost"
+                variant="overlay-soft"
                 size="md"
                 onPress={onClose}
                 style={styles.videoModalClose}
                 accessibilityLabel={t('common.close')}
               >
-                <X size={ICON_SIZES.xl} color={tokens.surface.light} />
+                <X size={ICON_SIZES.xl} color={rnCssLight.white98} />
               </Button>
             </View>
           </TouchableWithoutFeedback>
@@ -2723,37 +2722,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  // button-exempt: 头像大图预览浮层上的白色半透明钮(压纯黑画布用),不是页面级 CTA,
-  // 六变体的实底/描边在这里都会破坏浮层观感;高度已取 rnControlHeight.medium。
+  // 头像大图预览浮层:白透明底与白字走共享 Button overlay-soft 变体,这里只留定位与布局
   previewShareBtn: {
     position: 'absolute',
     top: 48,
     right: 72,
     zIndex: 2,
-    height: rnControlHeight.medium,
     paddingHorizontal: rnSpacing['md-loose'],
-    borderRadius: rnRadius.md,
-    backgroundColor: rnCssLight.white18,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   previewShareText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
-    color: tokens.surface.light,
+    color: rnCssLight.white98,
   },
-  // button-exempt: 头像大图预览浮层上的白色半透明关闭钮,压纯黑画布用,六变体实底/描边会破坏浮层观感
   previewCloseBtn: {
     position: 'absolute',
     top: 48,
     right: 20,
     zIndex: 2,
     width: 40,
-    height: rnControlHeight.medium,
-    borderRadius: rnRadius.md,
-    backgroundColor: rnCssLight.white18,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   previewListContent: {
     alignItems: 'center',
@@ -2777,14 +2764,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.lg,
   },
-  // button-exempt: 视频弹层关闭钮为浮层白色半透明圆钮,六变体实底/描边会破坏浮层观感
+  // 视频弹层关闭钮:与预览浮层同一 overlay-soft 变体与圆角,这里只留定宽(高度由 md 档给)
   videoModalClose: {
     width: 40,
-    height: 40,
-    borderRadius: rnRadius.xl,
-    backgroundColor: rnCssLight.white18,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   // ── 视频空态(对齐 Uniapp video-popup,无有效视频源时弹窗内提示) ──
   videoEmptyState: {

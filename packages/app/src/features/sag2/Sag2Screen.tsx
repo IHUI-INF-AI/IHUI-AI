@@ -531,7 +531,6 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
 
     fuseBlock: { gap: rnSpacing.xs } as ViewStyle,
-    // button-exempt: 品牌强调描边操作，outline 档仅中性描边
     fuseBtn: {
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing.md,

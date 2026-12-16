@@ -30,7 +30,7 @@ import { useI18n, t as tStatic } from '../i18n'
  * - onUpgrade? / onUpgradeTrader?:升级入口回调(跳会员/操盘手介绍弹窗)
  */
 import { currentRnTheme, tokens } from '../theme/active-tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnRadiusFor, rnTokens } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import BottomPops from './BottomPops'
 import {
@@ -60,7 +60,6 @@ import {
   LOGIN_POPUP_NOTE_FONT_PX,
   LOGIN_POPUP_NOTE_MARGIN_TOP_PX,
   LOGIN_POPUP_PILL_FONT_PX,
-  LOGIN_POPUP_PILL_HEIGHT_PX,
   LOGIN_POPUP_PILL_PADDING_X_PX,
   LOGIN_POPUP_ROW_HEIGHT_PX,
   LOGIN_POPUP_ROW_PADDING_X_PX,
@@ -535,6 +534,8 @@ function ProfileForm({
         <Text style={[styles.roleText, { color: roleColor }]}>{t(roleLabelKey(role))}</Text>
         {showUpgrade ? (
           <Button
+            variant="vip"
+            size="mini"
             style={styles.upgradeButton}
             onPress={onUpgrade}
             accessibilityLabel={t('lp.upgradeA11y')}
@@ -791,15 +792,9 @@ const styles = StyleSheet.create({
     fontSize: LOGIN_POPUP_BODY_FONT_PX,
     fontWeight: FONT_WEIGHTS.semibold,
   },
-  // button-exempt: 会员升级金标是品类身份色(tokens.warning.amber),六变体里没有对应档;
-  // 高度仍走 rnControlHeight.mini(24),与其余胶囊钮同档。
+  // 会员升级金标:金底走共享 Button vip 变体,这里只留胶囊左右内距
   upgradeButton: {
-    height: LOGIN_POPUP_PILL_HEIGHT_PX,
     paddingHorizontal: LOGIN_POPUP_PILL_PADDING_X_PX,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.warning.amber,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   upgradeButtonPressed: {
     opacity: 0.6,
@@ -807,7 +802,7 @@ const styles = StyleSheet.create({
   upgradeLabel: {
     fontSize: LOGIN_POPUP_PILL_FONT_PX,
     fontWeight: FONT_WEIGHTS.bold,
-    color: tokens.danger.deepText,
+    color: rnTokens.gray['800'],
   },
   bindLabel: {
     fontSize: LOGIN_POPUP_PILL_FONT_PX,

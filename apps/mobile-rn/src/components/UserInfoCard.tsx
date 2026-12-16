@@ -40,8 +40,6 @@ import {
   USER_INFO_CARD_AVATAR_PX,
   USER_INFO_CARD_GROWTH_BAR_HEIGHT_PX,
   USER_INFO_CARD_HEADER_GAP_PX,
-  USER_INFO_CARD_LOGIN_FONT_PX,
-  USER_INFO_CARD_LOGIN_PADDING_Y_PX,
   USER_INFO_CARD_NAME_FONT_PX,
   USER_INFO_CARD_PADDING_PX,
   USER_INFO_CARD_ROW_MARGIN_TOP_PX,
@@ -389,26 +387,6 @@ const newStyles = StyleSheet.create({
     marginTop: rnSpacing.sm,
     alignItems: 'center',
   },
-  // button-exempt: 登录钮内边距由 user-info-card-spec 的 USER_INFO_CARD_LOGIN_PADDING_Y_PX 与小程序同形钉死,2px 同色描边为胶囊加厚
-  loginBtn: {
-    backgroundColor: tokens.brand.cta,
-    borderWidth: 2,
-    // 描边不得取墨档 text.primary(亮 #0A0A0A / 暗 #FAFAFA)——项目设计里没有纯黑描边;
-    // 本块填充就是 brand.cta,描边同色即"加厚",两态观感与改前一致且不再出现墨档
-    borderColor: tokens.brand.cta,
-    // 角色档 control(按钮)→ sm:此前取 xl(12) 是"端内单独把按钮拧大",与小程序端同一枚登录钮分叉
-    borderRadius: rnRadius.md,
-    // 上下内边距与小程序端同档(原写死 14,小程序 `py-3` 是 12 ⇒ 同一按钮两个数);
-    // 左右 32 是本端胶囊形态,按 spec 文件末差异登记保持不动
-    paddingVertical: USER_INFO_CARD_LOGIN_PADDING_Y_PX,
-    paddingHorizontal: rnSpacing['3xl'],
-  },
-  loginBtnText: {
-    // 字号唯一源 user-info-card-spec(与小程序端同档)
-    fontSize: USER_INFO_CARD_LOGIN_FONT_PX,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brand.ctaForeground,
-  },
   card: {
     ...cardSurface(tokens),
     marginTop: rnSpacing.sm,
@@ -542,20 +520,6 @@ const newStyles = StyleSheet.create({
     // 次按钮的文字档:此前取浅蓝底反白字(已退役),改描边后取中性文字档
     color: tokens.text.medium,
     fontWeight: FONT_WEIGHTS.medium,
-  },
-  // button-exempt: 叠加在 rechargeBtn 基座之上只切换品牌实底与同色描边,几何继承基座
-  openVipBtn: {
-    alignSelf: 'flex-end',
-    marginTop: USER_INFO_CARD_ROW_MARGIN_TOP_PX,
-    // 品牌 CTA 实底(2026-11-25 机主拍板):底与字成对取 brand.cta / brand.ctaForeground,
-    // 亮档黑底白字、暗档白底黑字;覆盖来自身基座 rechargeBtn 的描边次按钮档
-    backgroundColor: tokens.brand.cta,
-    borderColor: tokens.brand.cta,
-  },
-  openVipBtnText: {
-    fontSize: USER_INFO_CARD_SMALL_FONT_PX,
-    fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.brand.ctaForeground,
   },
   // button-exempt: 跨端契约常量 USER_INFO_CARD_ACTION_PADDING_* 钉死
   unsubscribeBtn: {

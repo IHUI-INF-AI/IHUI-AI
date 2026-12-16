@@ -5,13 +5,15 @@
 import { Children, type ComponentProps, type ReactNode } from 'react'
 import { useCallback, useEffect, useRef } from 'react'
 import { Pressable, Text } from './rn'
-import type { PressableStateCallbackType, StyleProp, ViewStyle } from 'react-native'
+import type { PressableStateCallbackType, StyleProp, TextStyle, ViewStyle } from 'react-native'
 import { Loading } from './loading'
 import { cva, type VariantProps } from 'class-variance-authority'
 import {
   ICON_SIZES,
   cn,
   rnControlHeight,
+  rnCssLight,
+  rnTokens,
   SHARED_BUTTON_BASE_CLASS,
   SHARED_BUTTON_SIZE_CLASSES,
   SHARED_BUTTON_VARIANT_CLASSES,
@@ -43,6 +45,12 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       'success-outline': 'border border-success bg-transparent text-success',
       // 反向对比档:落在品牌实底容器(如用户消息气泡)上的按钮,底取 ctaForeground、墨取 cta。
       inverse: 'bg-cta-foreground text-cta',
+      // VIP 身份档(金底/金描边)与媒体浮层反色档:颜色取固定 token(见下方 BUTTON_VARIANT_STYLE),
+      // 不再由各页面各写一套按钮外观;放在唯一 Button 基座里,全站改一处同步。
+      vip: '',
+      'vip-outline': '',
+      overlay: '',
+      'overlay-soft': '',
       outline: SHARED_BUTTON_VARIANT_CLASSES.outline,
       ghost: SHARED_BUTTON_VARIANT_CLASSES.ghost,
     },
@@ -140,6 +148,37 @@ const BUTTON_LABEL_TONE: Record<string, string> = {
   'success-soft': 'text-success',
   'success-outline': 'text-success',
   inverse: 'text-cta',
+  // vip / overlay 档的文字色由 BUTTON_VARIANT_LABEL_STYLE 以固定 token 给(不随主题翻转),
+  // 这里留空避免 className 颜色盖掉内联 style。
+  vip: '',
+  'vip-outline': 'text-foreground',
+  overlay: '',
+  'overlay-soft': '',
+}
+
+/**
+ * 品类/浮层固定色变体的容器样式(内联 token,统一在基座维护)。
+ * - vip:金底 + 固定深字(亮暗同值,比白字在金色上可读)
+ * - vip-outline:透明底 + 1px 金描边,文字随主题用 vip.goldText
+ * - overlay:相机取景层/深色画面上的半透明黑底 + 白描边
+ * - overlay-soft:图片/视频浮层上的白色半透明底
+ */
+const VIP_GOLD = rnTokens.vip.gold
+const VIP_INK = rnTokens.gray['800']
+const BUTTON_VARIANT_STYLE: Partial<Record<string, ViewStyle>> = {
+  vip: { backgroundColor: VIP_GOLD },
+  'vip-outline': { backgroundColor: 'transparent', borderWidth: 1, borderColor: VIP_GOLD },
+  overlay: {
+    backgroundColor: rnCssLight.black40,
+    borderWidth: 1,
+    borderColor: rnCssLight.white70,
+  },
+  'overlay-soft': { backgroundColor: rnCssLight.white18 },
+}
+const BUTTON_VARIANT_LABEL_STYLE: Partial<Record<string, TextStyle>> = {
+  vip: { color: VIP_INK },
+  overlay: { color: rnCssLight.white98 },
+  'overlay-soft': { color: rnCssLight.white98 },
 }
 
 /** 尺寸档到控件高度真相源 rnControlHeight 的映射；minHeight 兜底 h-auto/自定义高度覆盖时仍守住统一档位。 */
@@ -158,12 +197,15 @@ const BUTTON_MIN_HEIGHT: Record<string, number> = {
  * 2026-12-17 立因(NativeWind 合并顺序实证):react-native-css-interop 把 className 样式
  * 以 `[styleProp, classNameStyle]` 追加在 `style` 之后,同名属性 className 永远胜出。
  * 于是此前 118 处 `className="h-auto px-0" + style={{ paddingHorizontal: 18 }}` 的按钮
- * 横向内边距被 px-0 吃成 0(真机「重试」二字贴边裁字),42 处 button-exempt 的品类身份色
+ * 横向内边距被 px-0 吃成 0(真机「重试」二字贴边裁字),历史上的 button-exempt 品类身份色
  * (VIP 金/微信绿)也被 variant 的 bg-* 盖掉 —— 作者写的 style 全部静默失效。
  * 现在按「style 里有哪组属性,className 就让位」处理:style 成为最终权威,
  * Button 基座的 variant/size 只在调用方没覆盖时生效。
  */
-export function stripOverriddenButtonClasses(cls: string, flatStyle: Record<string, unknown>): string {
+export function stripOverriddenButtonClasses(
+  cls: string,
+  flatStyle: Record<string, unknown>,
+): string {
   if (!flatStyle || Object.keys(flatStyle).length === 0) return cls
   const drop: RegExp[] = []
   if ('backgroundColor' in flatStyle) drop.push(/^bg-/)
@@ -198,12 +240,21 @@ function flattenButtonStyle(style: unknown): Record<string, unknown> {
 function renderButtonLabel(children: ReactNode, variant: string): ReactNode {
   const tone = BUTTON_LABEL_TONE[variant] ?? BUTTON_LABEL_TONE.outline
   const labelClass = cn('text-sm font-medium leading-none', tone)
+  const labelStyle = BUTTON_VARIANT_LABEL_STYLE[variant]
   if (labelIsRawText(children)) {
-    return <Text className={labelClass}>{children}</Text>
+    return (
+      <Text className={labelClass} style={labelStyle}>
+        {children}
+      </Text>
+    )
   }
   return Children.map(children, (child) => {
     if (isRawText(child)) {
-      return <Text className={labelClass}>{child}</Text>
+      return (
+        <Text className={labelClass} style={labelStyle}>
+          {child}
+        </Text>
+      )
     }
     return child
   })
@@ -260,10 +311,11 @@ export function Button({
   const flatStyle = flattenButtonStyle(style)
   const ownHeight = 'height' in flatStyle || 'minHeight' in flatStyle
   const baseStyle = ownHeight ? {} : { minHeight: BUTTON_MIN_HEIGHT[size ?? 'md'] }
+  const variantStyle = BUTTON_VARIANT_STYLE[variant ?? 'default']
   const resolvedStyle =
     typeof style === 'function'
-      ? (state: PressableStateCallbackType) => [baseStyle, style(state)]
-      : [baseStyle, style]
+      ? (state: PressableStateCallbackType) => [baseStyle, variantStyle, style(state)]
+      : [baseStyle, variantStyle, style]
   const boxClassName = stripOverriddenButtonClasses(
     cn(buttonVariants({ variant, size }), 'active:opacity-60', disabled && 'opacity-50', className),
     flatStyle,
@@ -280,6 +332,7 @@ export function Button({
         pressedStyle
           ? (state) => [
               baseStyle,
+              variantStyle,
               typeof style === 'function' ? style(state) : style,
               state.pressed ? pressedStyle : null,
             ]

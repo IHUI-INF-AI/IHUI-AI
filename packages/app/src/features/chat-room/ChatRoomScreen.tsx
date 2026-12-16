@@ -466,7 +466,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.none,
       paddingHorizontal: rnSpacing.none,
       backgroundColor: 'transparent',
-      marginHorizontal: rnSpacing.none, // spacing-role-exempt: 媒体气泡贴边(设计归零)
+      marginHorizontal: 0,
     },
     bubbleText: {
       fontSize: rnType.body.size, // 历史 28rpx

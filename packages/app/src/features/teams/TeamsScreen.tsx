@@ -362,12 +362,12 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
     },
     listBody: {
-      paddingTop: rnSpacing.none, // spacing-role-exempt: 列表自身顶部归零,页头下沿呼吸由 PageFrame.pagePadTop 兜底
+      paddingTop: 0,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     /* 宿主已提供四周内衬时归零(Web 承载器 px-4 py-4,2026-12-07 逐像素收尾) */
     listBodyFlush: {
-      paddingTop: rnSpacing.none, // spacing-role-exempt: 宿主已提供四周内衬,顶部归零
+      paddingTop: 0,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     separator: { height: rnSpacingFor.cardGap },

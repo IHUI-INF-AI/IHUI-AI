@@ -98,6 +98,7 @@ export function VipLevelsSection({
                 ) : null}
                 {canPurchase ? (
                   <Button
+                    variant="vip"
                     size="md"
                     accessibilityRole="button"
                     style={[styles.purchaseBtn, isPurchasing && styles.purchaseBtnDisabled]}
@@ -111,7 +112,7 @@ export function VipLevelsSection({
                 ) : null}
                 {canBalancePurchase ? (
                   <Button
-                    variant="ghost"
+                    variant="vip-outline"
                     size="md"
                     accessibilityRole="button"
                     style={[styles.balanceBtn, isBalancePurchasing && styles.purchaseBtnDisabled]}
@@ -188,10 +189,8 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
     },
-    // button-exempt: VIP 会员购买钮用品类身份色 VIP_GOLD,不进六变体
     purchaseBtn: {
       marginTop: rnSpacing.md,
-      backgroundColor: VIP_GOLD,
     },
     purchaseBtnDisabled: { opacity: 0.6 },
     purchaseBtnText: {
@@ -200,18 +199,15 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: VIP_GOLD_TEXT,
     },
-    // button-exempt: VIP 余额购买钮用金色描边身份色 VIP_GOLD,不进六变体
+    // VIP 余额购买钮:金描边底/边距走共享 Button vip-outline 变体,这里只留上距
     balanceBtn: {
       marginTop: rnSpacing.sm,
-      borderWidth: 1,
-      borderColor: VIP_GOLD,
-      backgroundColor: 'transparent',
     },
     balanceBtnText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
+      color: tk.vip.goldText,
     },
   })
 }

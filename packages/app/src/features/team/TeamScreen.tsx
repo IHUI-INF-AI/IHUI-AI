@@ -847,8 +847,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.danger.deepText,
     },
-    // button-exempt: 重试入口用成功态浅绿底(tk.success.light),属状态色操作钮
-    treeRetryBtnPressed: { opacity: 0.6 },
     treeRetryText: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,
