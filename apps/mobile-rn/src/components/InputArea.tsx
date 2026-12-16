@@ -165,6 +165,8 @@ export interface InputAreaProps {
   onFocus?: () => void
   /** 失焦回调(对齐小程序端同名字段;RN 直通 TextField → TextInput onBlur) */
   onBlur?: () => void
+  /** 点击输入区回调(对齐旧 BottomActionBar onInputClick;在聚焦输入框前触发) */
+  onInputClick?: () => void
   /**
    * 键盘高度变化(px,0=收起)。对齐小程序端 Textarea.onKeyboardHeightChange:
    * RN 的 TextInput 不发该事件,由 Keyboard.keyboardDidShow/Hide 换算成同一契约;未传则不订阅。
@@ -342,6 +344,7 @@ export function InputArea({
   autoFocus = false,
   onFocus,
   onBlur,
+  onInputClick,
   onKeyboardHeightChange,
   loading = false,
   onStop,
@@ -626,7 +629,10 @@ export function InputArea({
                     onPressOut={() => {
                       if (voiceRecording || voiceTranscribing) onVoiceEnd?.()
                     }}
-                    onPress={() => inputRef.current?.focus()}
+                    onPress={() => {
+                      onInputClick?.()
+                      inputRef.current?.focus()
+                    }}
                     accessibilityLabel={placeholder ?? t('home.inputPlaceholder')}
                   >
                     <View pointerEvents="none" style={styles.inputColumn}>
@@ -756,6 +762,7 @@ export function InputArea({
                 autoFocus={autoFocus}
                 onFocus={onFocus}
                 onBlur={onBlur}
+                onTouchStart={() => onInputClick?.()}
                 onContentSizeChange={(e) =>
                   handleContentSizeChange(
                     e.nativeEvent.contentSize.width,

@@ -13,6 +13,7 @@
 // ChatScreen 的入参契约(`BottomActionBarProps`)保持不变 —— 它不用改一行就能换皮。
 
 import { useMemo, useState, type ReactNode } from 'react'
+import { StyleSheet, Text, View } from 'react-native'
 import {
   Camera,
   Folder,
@@ -30,6 +31,9 @@ import type {
 import { AddPanel, type AddPanelItem } from '../../components/AddPanel'
 import { InputArea, type InputImageItem } from '../../components/InputArea'
 import { InputDock } from '../../components/InputDock'
+import { Tappable } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { BOTTOM_ACTION_BAR_CHIP_FONT_PX } from '@ihui/shared/ui/bottom-action-bar-spec'
 import { tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import {
@@ -89,6 +93,20 @@ export function ChatInputBar(props: ChatInputBarProps) {
   const onChangeText = inputAreaProps?.onChangeText ?? onPromptChange
   const placeholder = inputAreaProps?.placeholder ?? props.placeholder ?? t('chat.inputPlaceholder')
   const disabled = inputAreaProps?.disabled ?? props.disabled ?? false
+  // 发送:inputAreaProps.onSubmit 优先(与旧 BottomActionBar 契约同义),否则回落到扁平 onSend
+  const handleSubmit = (text: string): void => {
+    if (inputAreaProps?.onSubmit) {
+      inputAreaProps.onSubmit(text)
+    } else {
+      onSend?.()
+    }
+  }
+  // 模型钮长按:旧契约 onModelConfigChange 优先,未传时沿用 onShowModelConfig(打开参数配置)
+  const handleModelLongPress =
+    props.onModelConfigChange !== undefined
+      ? () => props.onModelConfigChange?.({ trigger: 'model-name-longpress' })
+      : props.onShowModelConfig
+  const panelVisible = props.plusActive === true || props.isShowIcon === true
 
   const openPalette = () => {
     setQuery(value)
@@ -144,22 +162,48 @@ export function ChatInputBar(props: ChatInputBarProps) {
     type: 'image' as const,
   }))
 
+  const hasToggles = (props.toggleButtons?.length ?? 0) > 0
+
   return (
     <>
+      {hasToggles ? (
+        <View style={styles.toggleRow}>
+          {props.toggleButtons?.map((btn) => (
+            <Tappable
+              key={btn.key}
+              style={[styles.toggleChip, btn.active ? styles.toggleChipActive : null]}
+              onPress={() => {
+                btn.onToggle?.()
+                props.onToggle?.(btn)
+              }}
+              hitSlop={4}
+              accessibilityRole="button"
+              accessibilityState={{ selected: btn.active === true }}
+              accessibilityLabel={btn.label}
+            >
+              <Text style={[styles.toggleChipText, btn.active ? styles.toggleChipTextActive : null]}>
+                {btn.label}
+              </Text>
+            </Tappable>
+          ))}
+        </View>
+      ) : null}
       <InputDock>
         <InputArea
           value={value}
           onChangeText={(text) => onChangeText?.(text)}
           placeholder={placeholder}
-          onSubmit={() => onSend?.()}
+          onSubmit={handleSubmit}
           disabled={disabled}
           loading={props.isLoading === true}
           onStop={props.onStop}
           stopLabel={t('chat.stop')}
           sendLabel={t('chat.send')}
           autoFocus={props.autoFocus}
+          variant={props.variant}
           onFocus={props.onInputFocus}
           onBlur={props.onInputBlur}
+          onInputClick={props.onInputClick}
           onKeyboardHeightChange={props.onKeyboardHeightChange}
           images={images}
           onImageRemove={props.onRemoveImage}
@@ -175,15 +219,15 @@ export function ChatInputBar(props: ChatInputBarProps) {
           micActive={props.voiceInputEnabled}
           selectedModelName={props.modelName}
           onOpenModelSelect={props.onShowModelList}
-          onOpenModelConfig={props.onShowModelConfig}
+          onOpenModelConfig={handleModelLongPress}
           onClearModel={props.onClearModel}
           onPlusToggle={props.onPlusToggle}
-          plusActive={props.plusActive}
+          plusActive={props.plusActive ?? props.isShowIcon}
           voiceNoteNode={props.voiceNoteNode}
         />
       </InputDock>
       <AddPanel
-        visible={props.plusActive === true}
+        visible={panelVisible}
         onClose={() => props.onPlusToggle?.()}
         heroItem={
           props.onShowMyCreation !== undefined
@@ -212,4 +256,32 @@ export function ChatInputBar(props: ChatInputBarProps) {
     </>
   )
 }
+
+const styles = StyleSheet.create({
+  toggleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: rnSpacing.xs,
+    paddingHorizontal: rnSpacing.md,
+    paddingBottom: rnSpacing.sm,
+  },
+  toggleChip: {
+    borderRadius: rnRadiusFor.chip,
+    backgroundColor: tokens.surface.muted,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+  },
+  toggleChipActive: {
+    backgroundColor: tokens.brand.cta,
+  },
+  toggleChipText: {
+    fontSize: BOTTOM_ACTION_BAR_CHIP_FONT_PX,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.secondary,
+  },
+  toggleChipTextActive: {
+    color: tokens.brand.ctaForeground,
+  },
+})
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
