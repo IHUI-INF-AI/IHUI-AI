@@ -88,7 +88,9 @@ export function ChangePhoneScreen({
                   {t('user.profile.resend', { seconds: oldCodeMin })}
                 </Text>
               ) : (
-                <Tappable
+                <Button
+                  variant="ghost"
+                  size="mini"
                   style={styles.sendBtn}
                   onPress={onSendOldCode}
                   // 发送中置灰:用户看到按钮变淡,知道请求已发出、不必再点
@@ -96,7 +98,7 @@ export function ChangePhoneScreen({
                   accessibilityLabel={t('user.profile.sendOldCode')}
                 >
                   <Text style={styles.sendText}>{t('user.profile.sendOldCode')}</Text>
-                </Tappable>
+                </Button>
               )}
             </View>
           </View>
@@ -158,7 +160,9 @@ export function ChangePhoneScreen({
             maxLength={6}
           />
           {sendCodeShow ? (
-            <Tappable
+            <Button
+              variant="ghost"
+              size="mini"
               style={styles.sendBtn}
               onPress={onSendCode}
               // 发送中置灰(两处「发送新验证码」入口同一口径):点一次后不会连发两条短信
@@ -166,13 +170,15 @@ export function ChangePhoneScreen({
               accessibilityLabel={t('user.profile.sendNewCode')}
             >
               <Text style={styles.sendText}>{t('user.profile.sendNewCode')}</Text>
-            </Tappable>
+            </Button>
           ) : codeMin > 0 ? (
             <Text style={styles.countdownText}>
               {t('user.profile.resend', { seconds: codeMin })}
             </Text>
           ) : (
-            <Tappable
+            <Button
+              variant="ghost"
+              size="mini"
               style={styles.sendBtn}
               onPress={onSendCode}
               // 发送中置灰(两处「发送新验证码」入口同一口径):点一次后不会连发两条短信
@@ -180,7 +186,7 @@ export function ChangePhoneScreen({
               accessibilityLabel={t('user.profile.sendNewCode')}
             >
               <Text style={styles.sendText}>{t('user.profile.sendNewCode')}</Text>
-            </Tappable>
+            </Button>
           )}
         </View>
       </View>

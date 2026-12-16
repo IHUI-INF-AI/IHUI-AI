@@ -267,14 +267,15 @@ export function PointsScreen({
                 ) : history.failed ? (
                   <View style={styles.txState}>
                     <Text style={styles.errorText}>{t('points.signIn.historyLoadFailed')}</Text>
-                    <Tappable
+                    <Button
+                      variant="ghost"
+                      size="mini"
                       style={styles.textButton}
                       onPress={onRetryHistory}
-                      accessibilityRole="button"
                       accessibilityLabel={t('common.retry')}
                     >
                       <Text style={styles.retry}>{t('common.retry')}</Text>
-                    </Tappable>
+                    </Button>
                   </View>
                 ) : history.items.length === 0 ? (
                   <Text style={styles.cardMuted}>{t('points.signIn.empty')}</Text>
@@ -341,14 +342,15 @@ export function PointsScreen({
               ) : txFailed ? (
                 <View style={styles.txState}>
                   <Text style={styles.errorText}>{t('points.loadFailed')}</Text>
-                  <Tappable
+                  <Button
+                    variant="ghost"
+                    size="mini"
                     style={styles.textButton}
                     onPress={onRetryTxs}
-                    accessibilityRole="button"
                     accessibilityLabel={t('common.retry')}
                   >
                     <Text style={styles.retry}>{t('common.retry')}</Text>
-                  </Tappable>
+                  </Button>
                 </View>
               ) : txs.length === 0 ? (
                 <Text style={styles.cardMuted}>{t('points.empty')}</Text>

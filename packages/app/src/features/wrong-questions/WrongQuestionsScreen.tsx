@@ -252,11 +252,12 @@ export function WrongQuestionsScreen({
               {t('exam.wrongQuestions.colTime')}: {item.createdAtText}
             </Text>
             <View style={styles.actions}>
-              <Tappable
+              <Button
+                variant="ghost"
+                size="mini"
                 style={styles.actionBtn}
                 onPress={() => onExplain(item)}
                 disabled={explainingId !== null}
-                accessibilityRole="button"
                 accessibilityLabel={t('wrongQuestions.aiExplain')}
               >
                 {explainingId === item.questionId ? (
@@ -265,13 +266,14 @@ export function WrongQuestionsScreen({
                   <Sparkles size={ICON_SIZES.sm} color={tk.text.secondary} />
                 )}
                 <Text style={styles.actionText}>{t('wrongQuestions.aiExplain')}</Text>
-              </Tappable>
+              </Button>
               {!item.isMastered ? (
-                <Tappable
+                <Button
+                  variant="ghost"
+                  size="mini"
                   style={styles.actionBtn}
                   onPress={() => onResolve(item)}
                   disabled={resolvingId !== null}
-                  accessibilityRole="button"
                   accessibilityLabel={t('wrongQuestions.markAsResolved')}
                 >
                   {resolvingId === item.questionId ? (
@@ -280,7 +282,7 @@ export function WrongQuestionsScreen({
                     <CheckCircle2 size={ICON_SIZES.sm} color={tk.text.secondary} />
                   )}
                   <Text style={styles.actionText}>{t('wrongQuestions.markAsResolved')}</Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           </View>
@@ -429,8 +431,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     actions: { flexDirection: 'row', gap: rnSpacing.lg, paddingTop: rnSpacing.xs },
     actionBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,
     },

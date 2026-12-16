@@ -12,7 +12,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /**
  * KnowledgeCreateScreen 知识库新建(共享层)props 契约。
  * 平台无关:ingestKnowledgeText 提交流、Alert 反馈、导航由 wrapper 注入。
@@ -67,14 +67,15 @@ export function KnowledgeCreateScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.titleText}>{t('knowledgeCreate.title')}</Text>
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="ghost"
+            size="mini"
             onPress={onSubmit}
             disabled={submitting}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel={t('knowledgeCreate.submit')}
           >
             <Text style={styles.submitText}>{t('knowledgeCreate.submit')}</Text>
-          </Tappable>
+          </Button>
         </PageShell.Header>
       }
     >
