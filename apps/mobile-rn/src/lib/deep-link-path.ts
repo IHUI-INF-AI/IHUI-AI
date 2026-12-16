@@ -65,12 +65,24 @@ export function subPathOfDeepLink(path: string | null, parent: string): string |
   return sub || null
 }
 
-/** 冷启动深链只该被「真正认领它的那一屏」消费一次（见 useDeepLinkSubPath）。 */
-let initialClaimed = false
+/**
+ * 本轮可被屏认领的启动参数。2026-12-16 真机复现（为什么不能用单个 boolean 标记「已认领」）：
+ * 同一 JS 运行时里第二次带着 VIEW intent 激活 App 会把根组件整个重建（logcat 再次出现
+ * 「Running main」），getInitialURL 能拿到新链接，可上一轮留下的 `initialClaimed=true`
+ * 还在 → 屏内直接跳过 ⇒ 深链 `admin/theme/edit/3` 掉成「未适配: 3」。改成按「本轮登记的
+ * URL」消费一次：同一 URL 再次激活可重新认领，消费完即置空，不会把旧链反复套给后续正常进屏。
+ */
+let armedInitialUrl: string | null = null
 
-/** 单测用：复位冷启动认领标记，避免用例间互相污染。 */
+/** App.tsx 取到启动参数时登记（供随后挂载的目标屏认领）；传空表示清除本轮登记。 */
+export function armInitialDeepLink(url: string | null | undefined): void {
+  const raw = (url ?? '').trim()
+  armedInitialUrl = raw || null
+}
+
+/** 单测用：清掉启动参数登记。 */
 export function __resetDeepLinkInitialClaim(): void {
-  initialClaimed = false
+  armedInitialUrl = null
 }
 
 /**
@@ -136,23 +148,28 @@ export function useDeepLinkSubPath(parent: string, windowMs = 8000): string | nu
 
   useEffect(() => {
     let alive = true
-
-    void Linking.getInitialURL().then((url) => {
-      if (!alive || !url) return
-      // 只认领属于自己的那条：先判命中，再置标记，否则别的父段的屏会把机会吃掉。
-      if (initialClaimed) return
-      if (!subPathOfDeepLink(pathOfDeepLink(url), parent)) return
-      initialClaimed = true
-      setHit({ url, at: Date.now() })
-    })
+    let claimedHere = false
 
     // 热链竞态：reset 到目标屏要等 ~300ms，屏挂载时 url 事件已发完（见 recordRuntimeDeepLinkUrl）。
     // 认领即清零：别把这枚热链留给后续正常进屏的挂载（8s 窗口内退出去再从菜单点进来，不该被旧子段拽走）。
     if (runtimeDeepLinkHit && Date.now() - runtimeDeepLinkHit.at <= windowMs) {
       if (subPathOfDeepLink(pathOfDeepLink(runtimeDeepLinkHit.url), parent)) {
+        claimedHere = true
+        if (armedInitialUrl === runtimeDeepLinkHit.url.trim()) armedInitialUrl = null
         setHit(runtimeDeepLinkHit)
         runtimeDeepLinkHit = null
       }
+    }
+
+    if (!claimedHere) {
+      void Linking.getInitialURL().then((url) => {
+        if (!alive || claimedHere || !url) return
+        // 只认本轮 App 登记过的那条启动参数；不按父段匹配就先不消费，留给所属的屏。
+        if (armedInitialUrl === null || armedInitialUrl !== url.trim()) return
+        if (!subPathOfDeepLink(pathOfDeepLink(url), parent)) return
+        armedInitialUrl = null
+        setHit({ url, at: Date.now() })
+      })
     }
 
     const subscription = Linking.addEventListener('url', ({ url }) => {

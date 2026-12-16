@@ -56,6 +56,7 @@ import { parseChatHandoffToken, consumeChatHandoffToken } from './src/lib/chat-h
 // 2026-12-16：热链记录给随后才挂载的目标屏补读（reset 有 ~300ms 延迟，见 useDeepLinkSubPath）
 // 2026-12-16：未登录收到的深链先暂存，登录成功后再补落（deferDeepLinkForAuth / takeDeferredDeepLink）
 import {
+  armInitialDeepLink,
   deferDeepLinkForAuth,
   recordRuntimeDeepLinkUrl,
   takeDeferredDeepLink,
@@ -321,6 +322,8 @@ function applyDeepLinkUrl(url: string | null | undefined): boolean {
   // 未登录：导航树里只有 Login 等少数屏，目标屏尚未注册，当场 reset 落不进去 ⇒ 先存下，登录后再补落。
   if (!rnAuthStore.getState().token) {
     deferDeepLinkForAuth(url)
+    // 清掉本轮启动参数登记：登录后补落走 recordRuntimeDeepLinkUrl 那条热链，别让旧参数留着被后续正常进屏误领。
+    armInitialDeepLink(null)
     console.warn('[deeplink] deferred until login', url)
     return true
   }
@@ -372,6 +375,9 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
     void Linking.getInitialURL()
       .then((url) => {
         console.warn('[deeplink] initialURL =', String(url))
+        // 本轮启动参数登记给目标屏认领（Activity 被新 VIEW intent 重建时根组件会重跑这里，
+        // 旧 boolean 已认领标记会把新链接挡掉 ⇒ 真机出现「未适配: 3」，见 deep-link-path.ts）。
+        armInitialDeepLink(url)
         applyDeepLinkUrl(url)
       })
       .catch(() => {

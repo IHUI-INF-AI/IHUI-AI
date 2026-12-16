@@ -38,6 +38,7 @@ vi.mock('../../platform/linking', () => ({
 import {
   __resetDeepLinkInitialClaim,
   __resetRuntimeDeepLinkHit,
+  armInitialDeepLink,
   recordRuntimeDeepLinkUrl,
   useDeepLinkSubPath,
 } from '../deep-link-path'
@@ -63,6 +64,7 @@ describe('useDeepLinkSubPath：深链子段的新鲜度与竞态', () => {
 
   it('冷启动 initial URL 能被认领一次（koubo）', async () => {
     initialUrl = 'ihui://self-media/koubo'
+    armInitialDeepLink(initialUrl)
     const { result, unmount } = renderHook(() => useDeepLinkSubPath('self-media'))
     await act(async () => {})
     expect(result.current).toBe('koubo')
@@ -72,6 +74,27 @@ describe('useDeepLinkSubPath：深链子段的新鲜度与竞态', () => {
     const second = renderHook(() => useDeepLinkSubPath('self-media'))
     await act(async () => {})
     expect(second.result.current).toBeNull()
+  })
+
+  it('带同一深链的 VIEW intent 重建根组件后可重新认领（修「未适配: 3」那一型）', async () => {
+    initialUrl = 'ihui://admin/theme/edit/3'
+    armInitialDeepLink(initialUrl)
+    const first = renderHook(() => useDeepLinkSubPath('admin'))
+    await act(async () => {})
+    expect(first.result.current).toBe('theme/edit/3')
+    first.unmount()
+
+    // 同一 JS 运行时里第二次被 VIEW intent 激活：App 重跑 getInitialURL 并重新登记
+    armInitialDeepLink(initialUrl)
+    const recreated = renderHook(() => useDeepLinkSubPath('admin'))
+    await act(async () => {})
+    expect(recreated.result.current).toBe('theme/edit/3')
+    recreated.unmount()
+
+    // 没重新登记时，后续正常从菜单进屏不被旧启动参数拽走
+    const later = renderHook(() => useDeepLinkSubPath('admin'))
+    await act(async () => {})
+    expect(later.result.current).toBeNull()
   })
 
   it('屏已挂载时收到 url 事件：立刻生效，窗口期过后失效', async () => {
