@@ -14,6 +14,8 @@ import { ChevronRight, FileText, LoaderCircle, Mic, Repeat, Send, X } from 'luci
 import { getTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterMemoryDistilled } from './master-chat-types'
+import type { MasterPulseCounts } from '@ihui/shared'
+import { MasterTodayBoard } from './master-today-board'
 
 import { Button, FadeSlideIn, Input, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
@@ -24,11 +26,19 @@ export function MasterEmptyState({
   restoring,
   welcomeLines,
   originLabel,
+  tk,
+  pulse,
+  todaySchedule,
+  todayScheduleLoading,
 }: {
   styles: ScreenStyles
   restoring: boolean
   welcomeLines: string[]
   originLabel: string | null
+  tk: ReturnType<typeof getTokens>
+  pulse?: MasterPulseCounts
+  todaySchedule?: number | null
+  todayScheduleLoading?: boolean
 }) {
   return (
     <View style={styles.welcome}>
@@ -49,6 +59,16 @@ export function MasterEmptyState({
           <Text style={styles.welcomeHint}>
             我看见你在「{originLabel}」页,点下方「接着这页聊」我就能直接看这一页。
           </Text>
+        </FadeSlideIn>
+      ) : null}
+      {!restoring ? (
+        <FadeSlideIn delay={120 + welcomeLines.length * 70}>
+          <MasterTodayBoard
+            tk={tk}
+            pulse={pulse}
+            todaySchedule={todaySchedule}
+            todayScheduleLoading={todayScheduleLoading}
+          />
         </FadeSlideIn>
       ) : null}
     </View>

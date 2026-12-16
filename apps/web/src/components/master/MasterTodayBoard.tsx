@@ -17,6 +17,7 @@ import * as React from 'react'
 import { Activity, AlertTriangle, Clock, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { fetchApi } from '@ihui/api-client'
+import { countTodaySchedules, type TodayScheduleLite } from '@ihui/shared'
 import { TapTarget } from '@ihui/ui-react'
 import {
   refreshMasterRunPulse,
@@ -29,26 +30,7 @@ import {
 import { isPollingLoggedIn } from '@/lib/auth-poll-guard'
 import { cn } from '@/lib/utils'
 
-interface ScheduleLite {
-  taskId?: string
-  enabled?: boolean
-  nextRunAt?: string | null
-}
-
-function dayKey(date: Date): string {
-  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
-}
-
-/** 今日定时计数：只算启用中、且下次触发的本地日期落在今天（或已过期尚未清理）的条目。 */
-export function countTodaySchedules(items: ScheduleLite[], now: Date = new Date()): number {
-  const today = dayKey(now)
-  return items.filter((item) => {
-    if (item.enabled === false) return false
-    const at = Date.parse(String(item.nextRunAt ?? ''))
-    if (!Number.isFinite(at)) return false
-    return dayKey(new Date(at)) === today
-  }).length
-}
+export { countTodaySchedules } from '@ihui/shared'
 
 export interface MasterTodayBoardProps {
   className?: string
@@ -66,7 +48,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
       return
     }
     try {
-      const body = await fetchApi<{ items?: ScheduleLite[] }>('/api/master/schedule', {
+      const body = await fetchApi<{ items?: TodayScheduleLite[] }>('/api/master/schedule', {
         credentials: 'include',
       })
       if (body.success && Array.isArray(body.data?.items)) {

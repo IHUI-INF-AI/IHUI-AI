@@ -12,12 +12,19 @@
  * 2026-12-10 O76 第三十三刀：语音/朗读/连续对话的四段时序搬去
  * `hooks/use-master-voice-loop.ts`，本文件只剩取数接线与 props 传递。
  */
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigation, useNavigationState, useRoute, type RouteProp } from '@react-navigation/native'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  useFocusEffect,
+  useNavigation,
+  useNavigationState,
+  useRoute,
+  type RouteProp,
+} from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
 import { fetchApi } from '@ihui/api-client'
+import { countTodaySchedules, type TodayScheduleLite } from '@ihui/shared'
 import {
   MasterScreen as SharedMasterScreen,
   useMasterAgents,
@@ -90,6 +97,38 @@ export function MasterScreen() {
       return res.data?.total ?? res.data?.items?.length ?? 0
     },
   })
+
+  // 今日总账（2026-12-16）：空态四数字里的「今日定时」由宿主现读，和 Web 同一接口、
+  // 同一条 countTodaySchedules 判据；每次回到总管都重读，定时页刚改完回来立刻对得上。
+  const [todaySchedule, setTodaySchedule] = useState<number | null>(null)
+  const [todayScheduleLoading, setTodayScheduleLoading] = useState(true)
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false
+      setTodayScheduleLoading(true)
+      void (async () => {
+        try {
+          const res = await fetchApi<{ items?: TodayScheduleLite[] }>(
+            `${WEB_BASE_URL}/api/master/schedule`,
+          )
+          if (!cancelled) {
+            setTodaySchedule(
+              res.success && Array.isArray(res.data?.items)
+                ? countTodaySchedules(res.data.items)
+                : null,
+            )
+          }
+        } catch {
+          if (!cancelled) setTodaySchedule(null)
+        } finally {
+          if (!cancelled) setTodayScheduleLoading(false)
+        }
+      })()
+      return () => {
+        cancelled = true
+      }
+    }, []),
+  )
 
   /**
    * 会话产物（2026-12-09）：输入框上方那条「产物 N」的计数来源。
@@ -198,6 +237,8 @@ export function MasterScreen() {
         if (chat.sessionId) navigation.navigate('MasterArtifacts', { sessionId: chat.sessionId })
       }}
       artifactsCount={artifacts.items.length}
+      todaySchedule={todaySchedule}
+      todayScheduleLoading={todayScheduleLoading}
       onVoiceToggle={() => {
         if (voice.recording) void voice.stop()
         else voice.start()

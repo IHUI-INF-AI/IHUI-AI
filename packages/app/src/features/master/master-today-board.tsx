@@ -1,0 +1,145 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 总管空态「今日总账」卡片（2026-12-16 立）。
+ *
+ * 对齐 Web 的 MasterTodayBoard：进总管先看四个真实数字（在跑 / 待确认 / 今日定时 /
+ * 近 24 小时失败）。四维数据全由宿主现读，取不到就显示「—」，不拿 0 冒充正常；
+ * 判据与 Web 共用 `countTodaySchedules` 与 `MasterPulseCounts`。
+ */
+import { StyleSheet, Text, View } from 'react-native'
+import { Activity, AlertTriangle, Clock, ShieldCheck } from 'lucide-react-native'
+import type { MasterPulseCounts } from '@ihui/shared'
+import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import type { AppThemeTokens } from '../../theme/tokens'
+
+export interface MasterTodayBoardProps {
+  tk: AppThemeTokens
+  pulse?: MasterPulseCounts
+  todaySchedule?: number | null
+  todayScheduleLoading?: boolean
+}
+
+export function MasterTodayBoard({
+  tk,
+  pulse,
+  todaySchedule = null,
+  todayScheduleLoading = false,
+}: MasterTodayBoardProps) {
+  const tiles = [
+    {
+      key: 'active',
+      label: '在跑',
+      value: pulse?.active ?? null,
+      loading: false,
+      color: tk.success.deepText,
+      Icon: Activity,
+    },
+    {
+      key: 'pending',
+      label: '待确认',
+      value: pulse?.pending ?? null,
+      loading: false,
+      color: tk.warning.amberText,
+      Icon: ShieldCheck,
+    },
+    {
+      key: 'schedule',
+      label: '今日定时',
+      value: todaySchedule,
+      loading: todayScheduleLoading,
+      color: tk.text.primary,
+      Icon: Clock,
+    },
+    {
+      key: 'failed',
+      label: '近 24 小时失败',
+      value: pulse?.failed ?? null,
+      loading: false,
+      color: tk.danger.deepText,
+      Icon: AlertTriangle,
+    },
+  ] as const
+  const styles = createStyles(tk)
+  return (
+    <View style={styles.board} accessibilityLabel="今日总账">
+      <View style={styles.head}>
+        <Text style={styles.title}>今日总账</Text>
+        <Text style={styles.hint}>现读运行账本、待确认与定时任务，取不到显示「—」</Text>
+      </View>
+      <View style={styles.row}>
+        {tiles.slice(0, 2).map((tile) => (
+          <View key={tile.key} style={styles.tile}>
+            <View style={styles.tileLabelRow}>
+              <tile.Icon size={ICON_SIZES.xs} color={tile.color} />
+              <Text style={styles.tileLabel} numberOfLines={1}>
+                {tile.label}
+              </Text>
+            </View>
+            <Text style={[styles.tileValue, { color: tile.color }]}>
+              {tile.value === null ? (tile.loading ? '…' : '—') : tile.value}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <View style={styles.row}>
+        {tiles.slice(2).map((tile) => (
+          <View key={tile.key} style={styles.tile}>
+            <View style={styles.tileLabelRow}>
+              <tile.Icon size={ICON_SIZES.xs} color={tile.color} />
+              <Text style={styles.tileLabel} numberOfLines={1}>
+                {tile.label}
+              </Text>
+            </View>
+            <Text style={[styles.tileValue, { color: tile.color }]}>
+              {tile.value === null ? (tile.loading ? '…' : '—') : tile.value}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    board: { gap: rnSpacing['2xs'] },
+    head: { gap: rnSpacing['2xs'] },
+    title: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    hint: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    row: { flexDirection: 'row', gap: rnSpacing['2xs'] },
+    tile: {
+      flex: 1,
+      gap: rnSpacing['2xs'],
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing['2xs'],
+      borderRadius: rnRadiusFor.control,
+      borderWidth: 1,
+      borderColor: tk.stroke.subtle,
+      backgroundColor: tk.surface.card,
+    },
+    tileLabelRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
+    tileLabel: {
+      flexShrink: 1,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    tileValue: {
+      fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+  })
+}

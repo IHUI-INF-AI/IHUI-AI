@@ -90,6 +90,8 @@ export * from './agent-registry/run-summary'
 export * from './agent-registry/run-followup'
 // 2026-12-16 上收：任务账本的派发层级挑选/子任务排序/测试噪音过滤（Web 与 RN 宿主共用）。
 export * from './agent-registry/run-hierarchy'
+// 2026-12-16 上收：今日定时计数（Web 今日总账与 RN 空态总账共用一份判据）。
+export * from './agent-registry/today-schedule'
 export * from './context'
 export * from './spec'
 export * from './plan'

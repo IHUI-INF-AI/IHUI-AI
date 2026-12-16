@@ -76,6 +76,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     speakLabel = '朗读',
     stopSpeakLabel = '停止朗读',
     pulse,
+    todaySchedule,
+    todayScheduleLoading,
   } = props
 
   const mode = colorScheme ?? 'light'
@@ -120,6 +122,10 @@ export function MasterScreen(props: SharedMasterScreenProps) {
               restoring={restoring}
               welcomeLines={welcomeLines}
               originLabel={ui.originLabel}
+              tk={tk}
+              pulse={pulse}
+              todaySchedule={todaySchedule}
+              todayScheduleLoading={todayScheduleLoading}
             />
           </View>
         ) : (

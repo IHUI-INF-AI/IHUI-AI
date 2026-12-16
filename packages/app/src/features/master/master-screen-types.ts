@@ -216,6 +216,9 @@ export interface SharedMasterScreenProps {
    * （@ihui/shared 的 judgeMasterPulse）。不传就不显示，窄屏宿主可以只留对话。
    */
   pulse?: MasterPulseCounts
+  /** 今日定时条数（空态今日总账用）；取不到传 null，显示「—」 */
+  todaySchedule?: number | null
+  todayScheduleLoading?: boolean
   /**
    * 本次对话的产物速览（2026-12-09）：>0 时在输入框上方出一条「产物 N · 打开」。
    * 产物是总管派活最实在的交付物，移动端此前完全不可见；不注入或 0 就不画，
