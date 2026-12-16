@@ -31,6 +31,7 @@ import { durationText, failureBriefPrompt, isFailureRun, whenText } from './mast
 import { MasterRunErrorNotice } from './master-run-error'
 import { unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
+import { prefillMasterDispatch } from './prefill-master-dispatch'
 import type { UnifiedAgentItem } from './master-types'
 
 /** 后端 `/definitions/:id/runs` 的形状（只取这里用得到的字段）。 */
@@ -149,8 +150,7 @@ export function MasterAgentBriefDrawer({
 
   const stats = item.stats ?? reg?.stats
   const dispatch = () => {
-    setPendingAiPrompt(`@${label.title} `)
-    useAiPanelStore.getState().openMaster()
+    prefillMasterDispatch(label.title)
     onClose()
   }
   /**

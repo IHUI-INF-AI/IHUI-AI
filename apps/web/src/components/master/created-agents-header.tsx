@@ -14,8 +14,7 @@ import { ArrowRight, Loader2, MessageCircle, Plus, RefreshCw, Sparkles, X } from
 import { MasterButton } from './master-button'
 import { MasterAgentCreateForm } from './MasterAgentCreateForm'
 import type { CreatedAgentsCtx } from './created-agents-data'
-import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
-import { useAiPanelStore } from '@/stores/ai-panel'
+import { prefillMasterDispatch } from './prefill-master-dispatch'
 import { TapTarget } from '@ihui/ui-react'
 
 export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
@@ -229,8 +228,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               tone="inkSolid"
               size="compact"
               onClick={() => {
-                setPendingAiPrompt(`@${ctx.justCreated?.displayName ?? ''} `)
-                useAiPanelStore.getState().openMaster()
+                prefillMasterDispatch(ctx.justCreated?.displayName ?? '')
                 ctx.setJustCreated(null)
               }}
               className="text-size-label"

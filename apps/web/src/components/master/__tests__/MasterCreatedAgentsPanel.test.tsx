@@ -510,6 +510,27 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(await screen.findByRole('dialog', { name: '内容策划助手的履历' })).toBeTruthy()
   })
 
+  it('全部（三套）里能派活的行直接给「派活」，只预填 @名字 不发送', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 \d+ 个/)
+
+    const row = await screen.findByTestId('unified-row-registry-d-active')
+    fireEvent.click(within(row).getByRole('button', { name: /派活/ }))
+
+    await waitFor(() => expect(takePendingAiPrompt()).toBe('@内容策划助手 '))
+    expect(useAiPanelStore.getState().masterMode).toBe(true)
+    // 派活≠单独对话：不该顺手把对话抽屉也打开。
+    expect(screen.queryByRole('dialog', { name: '派活对话抽屉' })).toBeNull()
+    // 未接调度的工作台智能体不能派，不给点不动的入口。
+    expect(
+      within(screen.getByTestId('unified-row-workspace-ws-1')).queryByRole('button', {
+        name: /派活/,
+      }),
+    ).toBeNull()
+  })
+
   /**
    * 组织视图看的是编制，不按状态筛（2026-12-14）。
    * 档位条若留在组织视图里，点了画面不变 —— 那是骗点击，所以整条收起。

@@ -31,6 +31,7 @@ import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import type { CreatedAgentsCtx } from './created-agents-data'
 import { AgentAvatar } from './agent-avatar'
 import { HIDDEN_STATUS, isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
+import { prefillMasterDispatch } from './prefill-master-dispatch'
 
 const SHOW_LIMIT = 4
 /**
@@ -100,8 +101,7 @@ export function CreatedAgentsEmptyStart({
    * 预填用全站同一条交接槽（AiAssistButton 也走它），不新增通道、不发消息。
    */
   const dispatchTo = (name: string) => {
-    setPendingAiPrompt(`@${name} `)
-    useAiPanelStore.getState().openMaster()
+    prefillMasterDispatch(name)
   }
 
   return (

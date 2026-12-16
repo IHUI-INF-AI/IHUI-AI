@@ -30,6 +30,7 @@ import { AgentAvatar } from './agent-avatar'
 import { dateText, statsLineOf } from './created-agents-card-meta'
 import { isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
+import { prefillMasterDispatch } from './prefill-master-dispatch'
 import { judgeAgentHealth } from './master-agent-health'
 import type { UnifiedAgentItem } from './master-types'
 import { Checkbox, TapTarget } from '@ihui/ui-react'
@@ -148,6 +149,14 @@ export function UnifiedAgentRow({
       </div>
       {item.source === 'registry' && reg ? (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {/* 派活＝回总管对话 @它（与「在用的」卡片、空态清单、履历抽屉同一条交接），
+              停用或总管本人不能派，不给点不动的入口。 */}
+          {reg.status === 'active' && !isMaster ? (
+            <MasterButton onClick={() => prefillMasterDispatch(label.title)}>
+              <Sparkles className="h-3.5 w-3.5" />
+              派活
+            </MasterButton>
+          ) : null}
           <MasterButton onClick={() => ctx.setChatTarget(reg)} disabled={reg.status !== 'active'}>
             <MessageCircle className="h-3.5 w-3.5" />
             对话
@@ -229,13 +238,22 @@ export function UnifiedAgentRow({
                 </span>
               )}
               {item.dispatchable && linkedDefinition?.status === 'active' && (
-                <MasterButton
-                  onClick={() => ctx.setChatTarget(linkedDefinition)}
-                  className="px-2 py-1"
-                >
-                  <MessageCircle className="h-3 w-3" />
-                  对话
-                </MasterButton>
+                <>
+                  <MasterButton
+                    onClick={() => prefillMasterDispatch(label.title)}
+                    className="px-2 py-1"
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    派活
+                  </MasterButton>
+                  <MasterButton
+                    onClick={() => ctx.setChatTarget(linkedDefinition)}
+                    className="px-2 py-1"
+                  >
+                    <MessageCircle className="h-3 w-3" />
+                    对话
+                  </MasterButton>
+                </>
               )}
               {/* 未接调度时给一条真出口：服务端幂等建 personal 定义，
                                       接上后本行会变成「已接调度」，并可编辑提示词/模型。 */}
