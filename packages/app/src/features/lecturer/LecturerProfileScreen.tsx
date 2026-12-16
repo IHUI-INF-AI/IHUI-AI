@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Eye, PlayCircle } from 'lucide-react-native'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor, rnRadiusFor } from '@ihui/design-tokens'
 import type { LecturerProfileScreenProps, LiveLecturerChannelItem } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -259,11 +259,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       padding: rnSpacing.md,
     },
-    /* 圆形头像取「边长的一半」作半径 —— 档位表最大档只有 16,取档位会把 80px 头像压成圆角方块 */
+    /* 头像框禁圆禁胶囊(李总定档,门 344 R37):取最大圆角档 hero(16) < 短边一半,圆角方块而非正圆 */
     profileAvatar: {
       width: AVATAR_SIZE,
       height: AVATAR_SIZE,
-      borderRadius: AVATAR_SIZE / 2,
+      borderRadius: rnRadiusFor.hero,
       backgroundColor: tk.surface.muted,
     },
     avatarFallback: {

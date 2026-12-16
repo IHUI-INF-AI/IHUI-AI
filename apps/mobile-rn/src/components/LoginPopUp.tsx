@@ -732,8 +732,6 @@ const styles = StyleSheet.create({
     width: LOGIN_POPUP_AVATAR_BOX_PX,
     height: LOGIN_POPUP_AVATAR_BOX_PX,
     borderRadius: rnRadius['2xl'],
-    borderWidth: 1,
-    borderColor: tokens.stroke.selected,
     backgroundColor: tokens.surface.card,
     alignItems: 'center',
     justifyContent: 'center',

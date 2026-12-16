@@ -357,7 +357,8 @@ const styles = StyleSheet.create({
   commentAvatar: {
     width: 32,
     height: 32,
-    borderRadius: rnRadius['2xl'],
+    // 头像框禁圆禁胶囊(门 344 R37):32px 取 panel(12) < 短边一半,2xl(16) 恰为半圆。
+    borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.brand.cta,
     alignItems: 'center',
     justifyContent: 'center',

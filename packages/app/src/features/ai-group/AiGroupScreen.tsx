@@ -319,16 +319,14 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     memberPreview: { flexDirection: 'row', alignItems: 'center' },
-    // 头像描边统一 1px 中性档(门 344 R36):叠加成员小头像不再用 1.5dp + surface.light 非角色色。
+    // 头像框一律无描边、不得成圆(李总定档,门 344 R36/R37):22px 小头像取 card(8) < 短边一半。
     miniAvatar: {
       width: 22,
       height: 22,
-      borderRadius: rnRadiusFor.panel,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     miniAvatarText: {
       fontSize: rnType.badge.size,

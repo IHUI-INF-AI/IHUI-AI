@@ -322,7 +322,8 @@ const styles = StyleSheet.create({
   avatar: {
     width: 16,
     height: 16,
-    borderRadius: rnRadiusFor.panel,
+    // 头像框禁圆禁胶囊(门 344 R37):16px 盒取 control(6) < 短边一半,panel(12) 会成圆。
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',

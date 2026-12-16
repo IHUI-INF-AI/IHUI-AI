@@ -16,11 +16,13 @@
  *  档位引用面由守门 77 scripts/check-radius-single-source.mjs 管,本脚本只管容器纯圆/胶囊。
  *
  * 唯一豁免(仅限非容器装饰元素,不承载主要内容/交互):
- *   1. <img> 标签上的 rounded-full(头像图片本身)
- *   2. SwitchPrimitives.Thumb 或 data-[state=checked]:translate-x 上下文(Switch 拇指)
- *   3. 极小尺寸纯装饰状态点(w-2 h-2 / h-1.5 w-1.5 等,<= 8px 装饰)
- *   4. 未读红点底(bg-red-500 + min-w-[16px] h-4 上下文)
- *   5. 进度环 / LoadingSpinner 的 border + animate-spin(纯装饰动画)
+ *   1. SwitchPrimitives.Thumb 或 data-[state=checked]:translate-x 上下文(Switch 拇指)
+ *   2. 极小尺寸纯装饰状态点(w-2 h-2 / h-1.5 w-1.5 等,<= 8px 装饰)
+ *   3. 未读红点底(bg-red-500 + min-w-[16px] h-4 上下文)
+ *   4. 进度环 / LoadingSpinner 的 border + animate-spin(纯装饰动画)
+ *   ⚠️ 2026-12-17 李总定档「头像框不允许有描边,而且不能是圆形」:原「<img>/<Image>/AvatarImage
+ *   头像图片」「Avatar shape=circle」「正方盒自动算真圆」「CSS .avatar 选择器 50%」四条头像豁免
+ *   全部移除 —— 头像不再是任何圆形豁免的挡箭牌,命中按违规判。
  *
  * 用法:
  *   node scripts/check-rounded-full.mjs --staged   (pre-commit, 新增违规则 exit 1)
@@ -81,6 +83,17 @@ function isExempt(line, file, allLines, idx) {
   // 同步支持 JSX 块注释 {/* ... */}
   if (/^\s*(\/\/|\/\*|\*|\{)/.test(trimmed)) return true
 
+  // 头像禁圆禁胶囊(2026-12-17 李总定档):头像本体/头像组件上的纯圆写法一律不豁免 ——
+  // 必须排在几何硬规则与一切语义豁免之前,防止正方形头像盒被当"真圆装饰件"放行。
+  // 只认真正的头像语义(独立 avatar 词/Avatar 组件/头像文件),不误伤 bg-master-avatar-accent 这类色名
+  const avatarWord =
+    /(?:^|[\s"'`(<])avatar(?![-\w])/i.test(trimmed) ||
+    /<Avatar\b/.test(trimmed) ||
+    /(?:^|\/)Avatar[^/]*\.(?:tsx|jsx)$/i.test(file || '')
+  if (/\brounded-(?:full|pill)\b/.test(trimmed) && avatarWord) {
+    return false
+  }
+
   /**
    * **几何硬规则优先于任何豁免通道**(用户 2026-09-27 定档:本项目不允许出现胶囊型,
    * 且不允许有任何豁免)。元素的宽高都能从自身或紧邻上下文量出来、而两者不近似等值 ⇒
@@ -97,7 +110,17 @@ function isExempt(line, file, allLines, idx) {
      * 量不到形状时不猜,继续往下走语义判据(缩略图蒙版、Switch 拇指、Radio、animate-spin 环、
      * 显式 <=14px 装饰点),都对不上就是违规。
      */
-    if (hard === 'square') return true
+    if (hard === 'square') {
+      /**
+       * 几何是**规则**,不是豁免:非头像的方盒 `rounded-full`(装饰点/加载环/骨架圆)才保留放行;
+       * 头像组件(<Avatar> 开标签 6 行窗口内)或 avatar 命名文件不享受方盒免死,继续走下方语义判据。
+       * 2026-12-17 李总定档:头像不能是圆形/胶囊,方盒正圆头像同样是违规。
+       */
+      const near = allLines.slice(Math.max(0, idx - 6), idx + 1).join('\n')
+      const avatarTag = /<Avatar\b/.test(near) || /(?:^|\/)Avatar[^/]*\.(?:tsx|jsx)$/i.test(file || '')
+      if (avatarTag) return false
+      return true
+    }
     if (hard === 'wide') return false
   }
 
@@ -163,28 +186,8 @@ function isExempt(line, file, allLines, idx) {
     }
   }
 
-  // 豁免 1: <img> / AvatarImage / next/image 上的 rounded-full(头像图片本身)
-  if (/<img\b[^>]*\brounded-full\b/.test(trimmed)) return true
-  if (/<Image\b[^>]*\brounded-full\b/.test(trimmed)) return true
-  if (/AvatarImage\b[^>]*\brounded-full\b/.test(trimmed)) return true
-
-  // 豁免 1b: mobile-rn / Taro <Image>/<View> 头像容器(width/height 设定的容器型头像)
-// 例: <Image source={...} className="rounded-full" style={{ width: 60, height: 60 }} />
-// 关键: 标签可能跨多行(Image 在 line N, className 在 line N+1, style 在 line N+2)
-// 检测窗口: 当前行 + 上下 5 行
-if (allLines) {
-  const window = allLines.slice(Math.max(0, idx - 5), Math.min(allLines.length, idx + 5)).join('\n')
-  // 头像族三条**共用同一把方形尺**(= boxShape,几何硬规则也用它,判据只有一份):
-  // 旧写法只看"出现 w-[NNrpx] 与 h-[NNrpx]"就放过,于是 690×220 的宽扁容器被当成头像免检。
-  if (boxShape(allLines, idx) === 'square') {
-    // 检测 <Image> 或 <View> 标签 + rounded-full + 后续 width/height
-    if (/<(?:Image|View)\b[^>]*\brounded-full\b/.test(window) && /\b(?:width|height)\s*:\s*\d{2,3}/.test(window)) return true
-    // Taro rpx: w-[140rpx] h-[140rpx]
-    if (/<(?:Image|View)\b[^>]*\brounded-full\b/.test(window) && /\b(?:w|h)-\[(\d{2,3})rpx\]/.test(window)) return true
-    // Taro className 含 w-[140rpx] h-[140rpx]
-    if (/\b(?:w|h)-\[\d{2,3}rpx\]/.test(window) && /\bh-\[\d{2,3}rpx\]/.test(window)) return true
-  }
-}
+  // 2026-12-17 李总定档:已删除原「豁免 1(<img>/<Image>/AvatarImage 上的 rounded-full 头像图片本身)」
+  // 与「豁免 1b(头像容器型圆角)」—— 头像不能是圆形/胶囊,不再豁免。
 
   // 豁免 2: Switch(Radix Switch Root/Thumb 特征)
   // Thumb 特征: block rounded-full bg-background shadow-lg ring-0 transition-transform
@@ -203,9 +206,7 @@ if (allLines) {
   if (/RadioGroupPrimitive/.test(trimmed)) return true
   if (/<input[^>]*type="radio"[^>]*\brounded-full\b/.test(trimmed)) return true
 
-  // 豁免 4: Avatar 组件内部 shape=circle 的 conditional
-  if (/===\s*['"]circle['"]\s*\?[^)]*rounded-full/.test(trimmed)) return true
-  if (/shape\s*===\s*['"]circle['"]/.test(trimmed) && /rounded-full/.test(trimmed)) return true
+  // 2026-12-17 李总定档:已删除原「豁免 4(Avatar 组件内部 shape=circle 的 conditional)」。
 
   // 豁免 5: 极小尺寸纯装饰状态点(<= 14px,w-1/h-1/w-1.5/h-1.5/w-2/h-2/w-2.5/h-2.5/w-3/h-3/w-3.5/h-3.5)
   // 仅当:rounded-full + 小尺寸 + 不含大容器特征(flex-1, px-3+, py-3+, p-[3-9], p-\d{2}, text-base+)
@@ -316,10 +317,7 @@ function isCssExempt(lines, idx, file) {
     if (/animation\s*:[^;]*(?:pulse|spin|ping|bounce)/i.test(blockText)) return true
   }
 
-  // 规则 4: 头像图片选择器(.avatar / .card-avatar / .agent-avatar / .user-avatar / .profile-img / .photo)
-  // 同步支持 Taro/小程序的 .cp-member-avatar, .member-avatar, .user-avatar 等驼峰类名
-  if (/(?:\.avatar|language-\.avatar|[\w-]*avatar|profile-img|profile-photo|profile-image)\b/i.test(selectorLine)) return true
-
+  // 2026-12-17 李总定档:已删除原「规则 4:头像图片选择器(.avatar 等)」—— 头像不能是圆形。
   // 规则 5: 装饰点/红点底选择器(.dot / .badge / .unread / .notice / .indicator / .marker)
   // 红点底典型: 8-32 px/rpx,绝对定位,圆形
   if (/(?:\.dot|\.badge|\.unread|\.notice|\.indicator|\.marker|\.bubble)\b/.test(selectorLine)) {
@@ -357,7 +355,7 @@ console.log(
   `${C.cyan}${C.bold}[容器圆角守门] 扫描 rounded-full / rounded-pill / 9999px / 50% 违规...${C.reset}`,
 )
 console.log(
-  `${C.dim}规则: AGENTS.md 第 4 节 — 容器禁用纯圆/胶囊, 豁免 img/Switch/Radio/Avatar shape/<=14px 装饰点/红点底/animate-spin${C.reset}`,
+  `${C.dim}规则: AGENTS.md 第 4 节 — 容器/头像禁用纯圆(头像与正经容器无豁免), 仅 Switch/Radio/<=14px 装饰点/红点底/animate-spin 等非容器装饰件可豁免${C.reset}`,
 )
 console.log(
   `${C.dim}模式: ${isStaged ? 'staged (新增违规阻塞 commit)' : '全量 (warn-only, exit 0)'}${C.reset}`,
@@ -865,7 +863,7 @@ console.log(
   `     哪类元素取哪档见 radius.js 的 RADIUS_ROLES(卡片 = lg);胶囊/正圆容器一律不得用 rounded-full 表达`,
 )
 console.log(
-  `  2. 确认是否属于豁免(img/Switch Thumb/<=8px 装饰点/红点底/animate-spin),若是请保留 rounded-full`,
+  `  2. 确认是否属于非容器装饰豁免(Switch Thumb/<=8px 装饰点/红点底/animate-spin);头像与容器一律不豁免,请改规范圆角`,
 )
 console.log(
   `  3. 详细规则见 AGENTS.md 第 4 节"前端 UI 约束"`,

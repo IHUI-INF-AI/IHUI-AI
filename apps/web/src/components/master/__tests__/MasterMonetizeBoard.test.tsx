@@ -74,8 +74,23 @@ const MARKET_OK = {
   total: 4,
 }
 
+const DRAFT_OK = {
+  title: '口播稿代写助手',
+  summary: '帮不会写文案的店主写口播稿',
+  priceMinYuan: 99,
+  priceMaxYuan: 299,
+  priceBasis: '同类人工代写 200 元起',
+  tags: ['口播', '文案'],
+  copy: '一句话说清你的产品，剩下的交给我。',
+  delivery: ['一版口播稿', '一次修改'],
+}
+
 function routeApi(
-  over: { artifacts?: () => Promise<unknown>; market?: () => Promise<unknown> } = {},
+  over: {
+    artifacts?: () => Promise<unknown>
+    market?: () => Promise<unknown>
+    draft?: () => Promise<unknown>
+  } = {},
 ) {
   masterApiMock.mockImplementation((path: string) => {
     if (path.startsWith('/api/artifacts')) {
@@ -83,6 +98,9 @@ function routeApi(
     }
     if (path.startsWith('/api/agents/my')) {
       return over.market ? over.market() : Promise.resolve(MARKET_OK)
+    }
+    if (path === '/api/master/monetize-draft') {
+      return over.draft ? over.draft() : Promise.resolve({ draft: DRAFT_OK })
     }
     return Promise.reject(new Error(`unexpected path ${path}`))
   })
@@ -221,6 +239,69 @@ describe('MasterMonetizeBoard', () => {
     fireEvent.click(screen.getByRole('button', { name: '重新读产物与上架记录' }))
     expect(refresh).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(masterApiMock).toHaveBeenCalledTimes(4))
+  })
+
+  it('点「生成上架草案」把现读到的产物与在编数交给后端，草案卡展示各字段', async () => {
+    const { container } = render(<MasterMonetizeBoard onClose={() => {}} />)
+    await screen.findByRole('list', { name: '最近交付物' })
+    await waitFor(() => expect(screen.getByText('已上架 2 个 · 待审 1 个')).toBeTruthy())
+
+    fireEvent.click(screen.getByRole('button', { name: '一键生成上架草案' }))
+
+    await screen.findByText('上架草案（模型建议，上架前请核对）')
+    const call = masterApiMock.mock.calls.find((c) => c[0] === '/api/master/monetize-draft')
+    expect(call).toBeTruthy()
+    const sent = JSON.parse(String((call?.[1] as { body?: string })?.body ?? '{}'))
+    expect(sent.artifacts[0].name).toBe('口播稿第 3 版')
+    expect(sent.staffTotal).toBe(5)
+    expect(sent.published).toBe(2)
+    expect(sent.pending).toBe(1)
+
+    const text = container.textContent ?? ''
+    expect(text).toContain('口播稿代写助手')
+    expect(text).toContain('帮不会写文案的店主写口播稿')
+    expect(text).toContain('¥99 – ¥299')
+    expect(text).toContain('同类人工代写 200 元起')
+    expect(text).toContain('一句话说清你的产品，剩下的交给我。')
+    expect(text).toContain('一版口播稿')
+    expect(text).toContain('一次修改')
+    expect(container.querySelector('a[href="/agents/create"]')).toBeTruthy()
+  })
+
+  it('「复制草案」把整份草案按粘贴格式写进剪贴板并提示', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    render(<MasterMonetizeBoard onClose={() => {}} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '一键生成上架草案' }))
+    await screen.findByText('上架草案（模型建议，上架前请核对）')
+
+    fireEvent.click(screen.getByRole('button', { name: '复制上架草案' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
+    const copied = String(writeText.mock.calls[0]?.[0] ?? '')
+    expect(copied).toContain('【上架名称】口播稿代写助手')
+    expect(copied).toContain('【建议定价】¥99 – ¥299（依据：同类人工代写 200 元起）')
+    expect(copied).toContain('【发布文案】一句话说清你的产品，剩下的交给我。')
+    expect(copied).toContain('1. 一版口播稿')
+    expect(toastSuccess).toHaveBeenCalledWith('已复制上架草案', expect.anything())
+  })
+
+  it('模型没给出可用草案时明说「没生成出可用的草案」，不给半成品', async () => {
+    routeApi({ draft: () => Promise.resolve({ draft: null }) })
+    const { container } = render(<MasterMonetizeBoard onClose={() => {}} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '一键生成上架草案' }))
+    await waitFor(() => expect(container.textContent).toContain('这次没生成出可用的草案'))
+    expect(screen.queryByText('上架草案（模型建议，上架前请核对）')).toBeNull()
+  })
+
+  it('草案请求失败时提示网络或服务连不上，不显示草案卡', async () => {
+    routeApi({ draft: () => Promise.reject(new Error('boom')) })
+    const { container } = render(<MasterMonetizeBoard onClose={() => {}} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '一键生成上架草案' }))
+    await waitFor(() => expect(container.textContent).toContain('草案没生成出来'))
+    expect(screen.queryByText('上架草案（模型建议，上架前请核对）')).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

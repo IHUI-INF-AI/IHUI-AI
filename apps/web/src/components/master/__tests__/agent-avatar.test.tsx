@@ -60,15 +60,25 @@ describe('AgentAvatar', () => {
     expect(screen.getByText('代码')).toBeTruthy()
   })
 
-  it('状态环按状态取色：在跑金 / 失败红 / 暂停琥珀', () => {
+  it('状态角标按状态取色：在跑金 / 失败红 / 暂停琥珀', () => {
     const { rerender } = render(<AgentAvatar name="写手" status="running" />)
-    expect(screen.getByTestId('agent-avatar').className).toContain('bg-master-gold')
+    expect(screen.getByTestId('agent-avatar-status-dot').className).toContain('bg-master-gold')
 
     rerender(<AgentAvatar name="写手" status="failed" />)
-    expect(screen.getByTestId('agent-avatar').className).toContain('bg-master-red')
+    expect(screen.getByTestId('agent-avatar-status-dot').className).toContain('bg-master-red')
 
     rerender(<AgentAvatar name="写手" status="paused" />)
-    expect(screen.getByTestId('agent-avatar').className).toContain('bg-master-orange')
+    expect(screen.getByTestId('agent-avatar-status-dot').className).toContain('bg-master-orange')
+  })
+
+  it('头像框无描边、无状态底色环，闲置态不画状态角标', () => {
+    render(<AgentAvatar name="写手" />)
+    const root = screen.getByTestId('agent-avatar')
+    expect(root.className).not.toMatch(/\bborder\b/)
+    expect(root.className).not.toMatch(/\bp-px\b/)
+    expect(root.className).not.toContain('bg-master-gold')
+    expect(screen.queryByTestId('agent-avatar-status-dot')).toBeNull()
+    expect(root.firstElementChild?.className).not.toMatch(/\bborder\b/)
   })
 
   it('头像本身对读屏隐藏，名字由相邻标题负责', () => {

@@ -925,7 +925,6 @@ export function SidebarUserRow({
           // 折叠态只取首字,展开态仍走完整姓名/首字母兜底。
           fallback={collapsed ? user?.nickname?.trim().slice(0, 1) || 'U' : undefined}
           size="xs"
-          className="ring-1 ring-inset ring-border/30"
         />
         {/* 未读红点:菜单收起时唯一可见的"有新消息"信号(承继原铃铛徽标职责) */}
         {unreadCount > 0 && (
@@ -975,8 +974,7 @@ export function SidebarUserRow({
         - 折叠态 trigger button 加 p-1.5(12px) + 内部 Avatar h-6 w-6(24px) = 36×36 命中区,
           解决折叠态下小图标难以点中的体验问题
         - 子容器 h-9 (36px) 严格与 h-9 导航项高度一致,避免比邻项多出 8px 的视觉错位
-        - 头像 fallback 加 ring-1 ring-inset ring-border/30,无头像时字符 fallback 有弱边框,
-          在白底/灰底上更易辨识
+        - 2026-12-17 李总定档:头像框一律无描边,原 ring-1 ring-inset ring-border/30 已移除
       */}
       {/*
         2026-08-07 v4 改(根除"只有点头像才弹窗"问题):

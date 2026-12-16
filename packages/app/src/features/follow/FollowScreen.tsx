@@ -220,7 +220,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
       overflow: 'hidden',
     },
-    avatarImg: { width: '100%', height: '100%', borderRadius: rnRadius['2xl'] }, // 跟随见方容器:相对式即几何真圆(门 77 量得出等值宽高,不需要标记)保持圆形
+    avatarImg: { width: '100%', height: '100%', borderRadius: rnRadius['2xl'] }, // 跟随父容器圆角(16px,父盒 48px,非圆形;门 344 R37)
     avatarInitial: {
       fontSize: rnType.subtitle.size,
       lineHeight: rnType.subtitle.lineHeight,

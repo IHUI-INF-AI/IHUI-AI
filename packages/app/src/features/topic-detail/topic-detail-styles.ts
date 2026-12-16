@@ -83,7 +83,7 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
     avatar: {
       width: 32,
       height: 32,
-      borderRadius: rnRadius['2xl'],
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
     },
     userInfo: { flex: 1, gap: rnSpacing['2xs'] },

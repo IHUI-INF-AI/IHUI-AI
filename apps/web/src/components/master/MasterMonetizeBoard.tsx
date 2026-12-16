@@ -22,7 +22,18 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronRight, Coins, FileText, RefreshCw, Sparkles, Store, Users, X } from 'lucide-react'
+import {
+  ChevronRight,
+  Coins,
+  Copy,
+  FileText,
+  Loader2,
+  RefreshCw,
+  Sparkles,
+  Store,
+  Users,
+  X,
+} from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
 import { useMasterLedger } from '@/hooks/use-master-ledger'
@@ -53,6 +64,53 @@ interface ArtifactSummary {
 interface MarketSummary {
   published: number
   pending: number
+}
+
+/** 上架草案：与后端 /api/master/monetize-draft 的归一化形状同一份字段。 */
+interface ListingDraft {
+  title: string
+  summary: string
+  priceMinYuan: number | null
+  priceMaxYuan: number | null
+  priceBasis: string
+  tags: string[]
+  copy: string
+  delivery: string[]
+}
+
+type DraftState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'ok'; data: ListingDraft }
+  | { status: 'empty' }
+  | { status: 'error' }
+
+function priceRangeText(draft: ListingDraft): string {
+  const { priceMinYuan: min, priceMaxYuan: max } = draft
+  if (min !== null && max !== null) return min === max ? `¥${min}` : `¥${min} – ¥${max}`
+  if (min !== null) return `¥${min} 起`
+  if (max !== null) return `¥${max} 以内`
+  return ''
+}
+
+/** 把草案拼成一段可直接粘贴进上架页的纯文本（一键复制用）。 */
+function draftToText(draft: ListingDraft): string {
+  const lines: string[] = []
+  if (draft.title) lines.push(`【上架名称】${draft.title}`)
+  if (draft.summary) lines.push(`【一句话简介】${draft.summary}`)
+  const price = priceRangeText(draft)
+  if (price) {
+    lines.push(`【建议定价】${price}${draft.priceBasis ? `（依据：${draft.priceBasis}）` : ''}`)
+  } else if (draft.priceBasis) {
+    lines.push(`【定价依据】${draft.priceBasis}`)
+  }
+  if (draft.tags.length > 0) lines.push(`【标签】${draft.tags.join(' / ')}`)
+  if (draft.copy) lines.push(`【发布文案】${draft.copy}`)
+  if (draft.delivery.length > 0) {
+    lines.push('【交付清单】')
+    draft.delivery.forEach((item, index) => lines.push(`${index + 1}. ${item}`))
+  }
+  return lines.join('\n')
 }
 
 /**
@@ -136,6 +194,7 @@ export function MasterMonetizeBoard({
     status: 'loading',
   })
   const [market, setMarket] = React.useState<LoadState<MarketSummary>>({ status: 'loading' })
+  const [draftState, setDraftState] = React.useState<DraftState>({ status: 'idle' })
 
   React.useEffect(() => {
     let alive = true
@@ -192,6 +251,7 @@ export function MasterMonetizeBoard({
 
   const refreshAll = React.useCallback(() => {
     setReloadKey((key) => key + 1)
+    setDraftState({ status: 'idle' })
     ledger.refresh()
   }, [ledger])
 
@@ -210,6 +270,43 @@ export function MasterMonetizeBoard({
   const rosterReady = ledger.settled && ledger.roster !== null
   const rosterTotal = rosterReady ? (ledger.roster?.total ?? 0) : null
   const monetizePrompt = buildMonetizePrompt({ artifacts, staffTotal: rosterTotal, market })
+
+  // 上架草案（2026-12-17）：把面板现读到的真实数字交给 /api/master/monetize-draft，
+  // 模型只出文案与定价建议；没生成出来就明说，不拿半成品冒充草案。
+  const generateDraft = React.useCallback(async () => {
+    setDraftState({ status: 'loading' })
+    const payload: Record<string, unknown> = {}
+    if (artifacts.status === 'ok') {
+      payload.artifacts = artifacts.data.items.slice(0, 6).map((item) => ({
+        name: item.name,
+        ...(item.kind ? { kind: item.kind } : {}),
+      }))
+    }
+    if (rosterTotal !== null) payload.staffTotal = rosterTotal
+    if (market.status === 'ok') {
+      payload.published = market.data.published
+      payload.pending = market.data.pending
+    }
+    try {
+      const res = await masterApi<{ draft?: ListingDraft | null }>('/api/master/monetize-draft', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      if (res?.draft) setDraftState({ status: 'ok', data: res.draft })
+      else setDraftState({ status: 'empty' })
+    } catch {
+      setDraftState({ status: 'error' })
+    }
+  }, [artifacts, market, rosterTotal])
+
+  const copyDraft = React.useCallback(async (draft: ListingDraft) => {
+    try {
+      await navigator.clipboard.writeText(draftToText(draft))
+      toast.success('已复制上架草案', { description: '去上架页粘贴到对应栏位就行' })
+    } catch {
+      toast.error('没复制上，请手动选中复制')
+    }
+  }, [])
   const staffValue = rosterReady ? String(ledger.roster?.total ?? 0) : ledger.settled ? '—' : '…'
   const artifactValue =
     artifacts.status === 'ok'
@@ -368,11 +465,131 @@ export function MasterMonetizeBoard({
           </li>
 
           <li className="rounded-lg border border-master-soft-4 bg-master-surface px-3 py-2.5">
-            <h3 className="text-size-label font-medium text-master-ink">② 让总管写变现方案</h3>
-            <p className="mt-0.5 text-size-badge leading-4 text-master-ink-subtle">
-              把产物、在编员工和账本数字一起交给总管：卖点、定价区间与依据、交付清单、发布文案、
-              收款与交付步骤，一次写全。
-            </p>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-size-label font-medium text-master-ink">② 让总管写变现方案</h3>
+                <p className="mt-0.5 text-size-badge leading-4 text-master-ink-subtle">
+                  把产物、在编员工和账本数字一起交给总管：卖点、定价区间与依据、交付清单、发布文案、
+                  收款与交付步骤，一次写全。
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                size="xs"
+                disabled={draftState.status === 'loading'}
+                onClick={() => void generateDraft()}
+                aria-label="一键生成上架草案"
+                className="shrink-0 gap-1 px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+              >
+                {draftState.status === 'loading' ? (
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                ) : (
+                  <Sparkles className="h-3 w-3" aria-hidden />
+                )}
+                {draftState.status === 'loading' ? '生成中…' : '生成上架草案'}
+              </Button>
+            </div>
+
+            {draftState.status === 'empty' || draftState.status === 'error' ? (
+              <p className="mt-1.5 text-size-badge leading-4 text-master-gold" role="status">
+                {draftState.status === 'empty'
+                  ? '这次没生成出可用的草案（模型可能正忙或超时），再点一次「生成上架草案」就行。'
+                  : '草案没生成出来：网络或服务暂时连不上，稍后再点一次。'}
+              </p>
+            ) : null}
+
+            {draftState.status === 'ok' ? (
+              <div
+                aria-label="上架草案"
+                className="mt-2 rounded-md border border-master-soft-4 bg-master-soft px-2.5 py-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-size-badge text-master-ink-subtle">
+                    上架草案（模型建议，上架前请核对）
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="2xs"
+                      onClick={() => void copyDraft(draftState.data)}
+                      aria-label="复制上架草案"
+                      className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-surface hover:text-master-ink"
+                    >
+                      <Copy className="h-3 w-3" aria-hidden />
+                      复制草案
+                    </Button>
+                    <Link
+                      href="/agents/create"
+                      className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-caption text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink"
+                    >
+                      去上架页
+                      <ChevronRight className="h-3 w-3" aria-hidden />
+                    </Link>
+                  </div>
+                </div>
+                <div className="mt-1.5 space-y-1 text-size-badge leading-4">
+                  {draftState.data.title ? (
+                    <p className="text-master-ink">
+                      <span className="text-master-ink-faint">名称：</span>
+                      {draftState.data.title}
+                    </p>
+                  ) : null}
+                  {draftState.data.summary ? (
+                    <p className="text-master-ink">
+                      <span className="text-master-ink-faint">一句话简介：</span>
+                      {draftState.data.summary}
+                    </p>
+                  ) : null}
+                  {priceRangeText(draftState.data) || draftState.data.priceBasis ? (
+                    <p className="text-master-ink">
+                      {priceRangeText(draftState.data) ? (
+                        <>
+                          <span className="text-master-ink-faint">建议定价：</span>
+                          <span className="tabular-nums">{priceRangeText(draftState.data)}</span>
+                        </>
+                      ) : null}
+                      {draftState.data.priceBasis ? (
+                        <>
+                          {priceRangeText(draftState.data) ? ' · ' : null}
+                          <span className="text-master-ink-subtle">
+                            {draftState.data.priceBasis}
+                          </span>
+                        </>
+                      ) : null}
+                    </p>
+                  ) : null}
+                  {draftState.data.tags.length > 0 ? (
+                    <p className="flex flex-wrap items-center gap-1 text-master-ink-subtle">
+                      <span className="text-master-ink-faint">标签：</span>
+                      {draftState.data.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="inline-flex items-center rounded-md bg-master-surface px-1.5 py-0.5 text-size-badge text-master-ink-muted"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </p>
+                  ) : null}
+                  {draftState.data.copy ? (
+                    <p className="text-master-ink">
+                      <span className="text-master-ink-faint">发布文案：</span>
+                      {draftState.data.copy}
+                    </p>
+                  ) : null}
+                  {draftState.data.delivery.length > 0 ? (
+                    <div className="text-master-ink">
+                      <span className="text-master-ink-faint">交付清单：</span>
+                      <ol className="mt-0.5 list-inside list-decimal space-y-0.5 text-master-ink-muted">
+                        {draftState.data.delivery.map((item, index) => (
+                          <li key={`${item}-${index}`}>{item}</li>
+                        ))}
+                      </ol>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
           </li>
 
           <li className="rounded-lg border border-master-soft-4 bg-master-surface px-3 py-2.5">

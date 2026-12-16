@@ -431,11 +431,10 @@ const newStyles = StyleSheet.create({
     // 原 rpx(163)≈81.5 是 Uniapp 旧稿换算 hack,非注册档,已收口)
     // 半径取档位表最大档 2xl(16px):用户定档「任何圆角半径不得超过 16px,圆形头像不再豁免」,
     // 两端、同屏同族必须同一个形状。
+    // 头像框一律无描边(李总定档,门 344 R36):底色已把头像与卡片分开,不再叠任何 border。
     ...AVATAR_BOX,
     borderRadius: rnRadius['2xl'],
     backgroundColor: tokens.surface.card,
-    borderWidth: 1,
-    borderColor: tokens.stroke.subtle,
   },
   avatar: {
     // ImageStyle 不吃居中/display 那几项(硬 spread 会被 tsc 判死),故这里只取边长档本身,

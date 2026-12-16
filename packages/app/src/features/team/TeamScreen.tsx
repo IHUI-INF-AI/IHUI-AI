@@ -714,7 +714,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarImg: { width: '100%', height: '100%', borderRadius: rnRadius['2xl'] }, // 跟随见方父容器:相对式即几何真圆(不需要标记)
+    avatarImg: { width: '100%', height: '100%', borderRadius: rnRadius['2xl'] }, // 跟随父容器圆角(16px,父盒 44px,非圆形;门 344 R37)
     avatarInitial: {
       fontSize: rnType.subtitle.size,
       lineHeight: rnType.subtitle.lineHeight,

@@ -16,6 +16,8 @@ import type { AppThemeTokens } from '../../theme/tokens'
 
 const SIZES = { sm: 28, md: 36 } as const
 const TEXT_SIZE = { sm: 10, md: 12 } as const
+/** 状态角标:不用头像描边表达状态(头像框一律无描边,门 344 R36),改画右下角 8px 圆角方点。 */
+const STATUS_DOT_PX = 8
 
 export function MasterAgentAvatar({
   name,
@@ -31,17 +33,17 @@ export function MasterAgentAvatar({
   const label = String(name ?? '').trim() || '未命名智能体'
   const tones = [tk.surface.muted, tk.surface.inputBg, tk.surface.chrome]
   const tone = tones[agentAvatarToneIndex(label)] ?? tk.surface.muted
-  // 状态环(2026-12-17 收口,门 344 R36):原先靠 2dp padding + backgroundColor 铺出「伪描边环」,
-  // 实际是一圈 2dp 金/红/琥珀粗框;现改为 1px 真描边,与 Web AgentAvatar(p-px)同档;
-  // 可用/闲置态落回中性发丝线 stroke.default(不再用 transparent 让内框单独描边)。
-  const ring =
+  // 状态角标(2026-12-17 李总定档:头像框不允许任何描边,也不得是圆形/胶囊):
+  // 状态不再套在头像边框上,改用右下角小圆角方点回答「在跑金 / 失败红 / 暂停琥珀」;
+  // 可用/闲置/停用不画点(与 Web AgentAvatar 同口径)。头像本体取 card(8) < 短边一半。
+  const dotColor =
     status === 'running'
       ? tk.vip.goldText
       : status === 'failed'
         ? tk.danger.DEFAULT
         : status === 'paused'
           ? tk.warning.amberText
-          : tk.stroke.default
+          : null
 
   return (
     <View
@@ -49,28 +51,44 @@ export function MasterAgentAvatar({
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{
-        width: SIZES[size],
-        height: SIZES[size],
-        borderRadius: rnRadiusFor.card,
-        borderWidth: 1,
-        borderColor: ring,
-        backgroundColor: tone,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
+      style={{ width: SIZES[size], height: SIZES[size] }}
     >
-      <Text
+      <View
         style={{
-          fontSize: TEXT_SIZE[size],
-          lineHeight: TEXT_SIZE[size] + 2,
-          fontWeight: FONT_WEIGHTS.semibold,
-          color: tk.text.primary,
-          textAlign: 'center',
+          width: '100%',
+          height: '100%',
+          borderRadius: rnRadiusFor.card,
+          backgroundColor: tone,
+          alignItems: 'center',
+          justifyContent: 'center',
         }}
       >
-        {agentInitials(label)}
-      </Text>
+        <Text
+          style={{
+            fontSize: TEXT_SIZE[size],
+            lineHeight: TEXT_SIZE[size] + 2,
+            fontWeight: FONT_WEIGHTS.semibold,
+            color: tk.text.primary,
+            textAlign: 'center',
+          }}
+        >
+          {agentInitials(label)}
+        </Text>
+      </View>
+      {dotColor ? (
+        <View
+          testID="master-agent-avatar-status-dot"
+          style={{
+            position: 'absolute',
+            right: -2,
+            bottom: -2,
+            width: STATUS_DOT_PX,
+            height: STATUS_DOT_PX,
+            borderRadius: rnRadiusFor.tiny,
+            backgroundColor: dotColor,
+          }}
+        />
+      ) : null}
     </View>
   )
 }
