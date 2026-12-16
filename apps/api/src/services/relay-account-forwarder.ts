@@ -1380,6 +1380,7 @@ async function aggregateSseToCompletion(
   ctx: AdapterAccountContext,
   model: string,
   stop?: string | string[],
+  signal?: AbortSignal,
 ): Promise<Record<string, unknown>> {
   const state: StreamState = {}
   let id = ''
@@ -1390,7 +1391,7 @@ async function aggregateSseToCompletion(
   let usage: Record<string, unknown> | null = null
   const toolSlots = new Map<number, ToolCallSlot>()
 
-  for await (const line of readSseDataLines(upstream)) {
+  for await (const line of readSseDataLines(upstream, signal)) {
     if (isSseDone(line)) break
     const translated = adapter.translateStreamChunk(ctx, line, state)
     if (!translated) continue
@@ -1446,6 +1447,40 @@ async function aggregateSseToCompletion(
     choices: [{ index: 0, message, finish_reason: finishReason ?? 'stop' }],
   }
   if (usage) completion.usage = usage
+  return completion
+}
+
+/** 非流式(强制流式聚合)正文超时:响应头到了但正文停滞,请求与账号在途额度不能被永久挂住 */
+class UpstreamBodyTimeoutError extends Error {
+  constructor(timeoutMs: number) {
+    super(`上游非流式正文超时(${timeoutMs}ms)`)
+    this.name = 'UpstreamBodyTimeoutError'
+  }
+}
+
+/**
+ * 带总时限的非流式 SSE 聚合。
+ *
+ * 立因(2026-12-16):`withUpstreamTimeout` 在拿到响应头后就 clear 了定时器,
+ * WorkBuddy 这类「上游强制返回 SSE、网关侧聚合成 chat.completion」的非流式请求,
+ * 正文阶段若上游发完头就不再吐字节,`aggregateSseToCompletion` 会永久 await,
+ * 该账号的在途额度(inflightByAccount)永不归还,累计打满后整个池子表现成挂死。
+ * 这里给正文阶段一个硬时限:到点 abort → readSseDataLines 取消底层 reader →
+ * 聚合返回后按超时判失败(网络类,归还额度),不再把停滞当成成功或无限等待。
+ */
+async function aggregateSseToCompletionWithDeadline(
+  body: ReadableStream<Uint8Array>,
+  adapter: RelayUpstreamAdapter,
+  ctx: AdapterAccountContext,
+  rawModel: string,
+  stop?: string | string[],
+  timeoutMs: number = UPSTREAM_TIMEOUT_MS,
+): Promise<Record<string, unknown>> {
+  const deadline = AbortSignal.timeout(Math.max(1, timeoutMs))
+  const completion = await aggregateSseToCompletion(body, adapter, ctx, rawModel, stop, deadline)
+  // abort 后 reader.cancel 会让挂起的 read 以 done=true 提前收尾,聚合照常返回半截结果;
+  // 必须按超时判失败,绝不能把截断内容当正常 completion 记成功。
+  if (deadline.aborted) throw new UpstreamBodyTimeoutError(timeoutMs)
   return completion
 }
 
@@ -1998,11 +2033,20 @@ async function consumeUpstreamResponse(
   }
   const ct = resp.headers.get('content-type') ?? ''
   if (ct.includes('text/event-stream')) {
-    // 上游拒绝非流式(WorkBuddy):网关侧聚合成 chat.completion
+    // 上游拒绝非流式(WorkBuddy):网关侧聚合成 chat.completion(带正文硬时限,防挂死不还额度)
     try {
-      const completion = await aggregateSseToCompletion(body, adapter, ctx, rawModel, req.stop)
+      const completion = await aggregateSseToCompletionWithDeadline(
+        body,
+        adapter,
+        ctx,
+        rawModel,
+        req.stop,
+      )
       return finish(Response.json(completion))
     } catch (err) {
+      if (err instanceof UpstreamBodyTimeoutError) {
+        return fail('network', err.message, resp.status)
+      }
       return fail(
         'server',
         `上游流聚合失败: ${err instanceof Error ? err.message : String(err)}`,
@@ -2322,6 +2366,9 @@ export async function forwardToAccountPool(
 
 export const __test__ = {
   mergeToolCallDelta,
+  aggregateSseToCompletion,
+  aggregateSseToCompletionWithDeadline,
+  UpstreamBodyTimeoutError,
   // ── 上游退避头(判据单源:镜像测试直接用生产实现,不复制第二份判据/常量)──
   extractUpstreamBackoffMs,
   planRateBackoff,
