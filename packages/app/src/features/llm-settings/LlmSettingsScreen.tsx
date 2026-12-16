@@ -485,15 +485,15 @@ export function LlmSettingsScreen({
                         {t('llmSettings.v2.modelsCount', { count: modelCount })}
                       </Text>
                       {onAddModel ? (
-                        <Tappable
+                        <Button
+                          variant="ghost"
+                          size="mini"
                           onPress={() => onAddModel(p)}
                           style={styles.linkBtn}
-                          pressedStyle={styles.btnPressed}
-                          accessibilityRole="button"
                         >
                           <Plus size={ICON_SIZES.xs} color={tk.brand.cta} />
                           <Text style={styles.linkText}>{t('llmSettings.v2.addModel')}</Text>
-                        </Tappable>
+                        </Button>
                       ) : null}
                     </View>
 
@@ -502,16 +502,16 @@ export function LlmSettingsScreen({
                         <View style={styles.modelEmpty}>
                           <Text style={styles.modelEmptyText}>{t('llmSettings.v2.noModels')}</Text>
                           {onAddModel ? (
-                            <Tappable
+                            <Button
+                              variant="ghost"
+                              size="mini"
                               onPress={() => onAddModel(p)}
                               style={styles.linkBtn}
-                              pressedStyle={styles.btnPressed}
-                              accessibilityRole="button"
                             >
                               <Text style={styles.linkText}>
                                 {t('llmSettings.v2.addFirstModel')}
                               </Text>
-                            </Tappable>
+                            </Button>
                           ) : null}
                         </View>
                       ) : (
