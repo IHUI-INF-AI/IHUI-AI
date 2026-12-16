@@ -10,7 +10,8 @@
  *   ① 冷启动 initial URL 能被认领一次（`self-media/koubo` → 'koubo'）；
  *   ② 屏已挂载时的 url 事件能立刻生效，窗口期过后自动失效；
  *   ③ 屏挂载前刚发生的热链（recordRuntimeDeepLinkUrl）在窗口期内可被随后挂载的屏补读；
- *   ④ 别的父段的深链不串台，过期热链不再被认领。
+ *   ④ 别的父段的深链不串台，过期热链不再被认领；
+ *   ⑤ 热链补读只认领一次：认领后同一窗口期内再挂载不会被旧子段拽走。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
@@ -93,6 +94,19 @@ describe('useDeepLinkSubPath：深链子段的新鲜度与竞态', () => {
     const { result } = renderHook(() => useDeepLinkSubPath('self-media'))
     await act(async () => {})
     expect(result.current).toBe('koubo')
+  })
+
+  it('热链补读只认领一次：认领后同一窗口期内再挂载不被旧子段拽走', async () => {
+    recordRuntimeDeepLinkUrl('ihui://self-media/koubo')
+    const first = renderHook(() => useDeepLinkSubPath('self-media'))
+    await act(async () => {})
+    expect(first.result.current).toBe('koubo')
+    first.unmount()
+
+    // 窗口期（8s）内再从菜单进同一屏：应是默认页签，不被旧热链拽回
+    const again = renderHook(() => useDeepLinkSubPath('self-media'))
+    await act(async () => {})
+    expect(again.result.current).toBeNull()
   })
 
   it('过期热链不再认领；别的父段不串台', async () => {

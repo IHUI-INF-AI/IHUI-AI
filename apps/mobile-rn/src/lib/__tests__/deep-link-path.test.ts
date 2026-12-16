@@ -13,9 +13,15 @@
  *   ③ 查询串与锚点不混进结果；
  *   ④ 空串 / 只有 scheme 的脏输入返回 null，不返回 '' 让调用方误判。
  */
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
-import { pathOfDeepLink, subPathOfDeepLink } from '../deep-link-path'
+import {
+  __resetDeferredDeepLink,
+  deferDeepLinkForAuth,
+  pathOfDeepLink,
+  subPathOfDeepLink,
+  takeDeferredDeepLink,
+} from '../deep-link-path'
 
 describe('pathOfDeepLink：从原始 URL 还原路由段', () => {
   it('ihui:// 自定义 scheme：取 scheme 与 host 之后的路由段', () => {
@@ -67,6 +73,31 @@ describe('subPathOfDeepLink：取某父段下的子段', () => {
     expect(subPathOfDeepLink(null, 'admin')).toBeNull()
     // 前缀相同但不是同一父段（adminx/live 不能当成 admin 的子段）
     expect(subPathOfDeepLink('adminx/live', 'admin')).toBeNull()
+  })
+})
+
+describe('未登录暂存深链：deferDeepLinkForAuth / takeDeferredDeepLink', () => {
+  afterEach(() => {
+    __resetDeferredDeepLink()
+  })
+
+  it('记下的深链只返回一次，取完即清', () => {
+    deferDeepLinkForAuth('ihui://self-media/koubo')
+    expect(takeDeferredDeepLink()).toBe('ihui://self-media/koubo')
+    expect(takeDeferredDeepLink()).toBeNull()
+  })
+
+  it('空白输入不覆盖已记下的深链', () => {
+    deferDeepLinkForAuth('ihui://admin/live')
+    deferDeepLinkForAuth('   ')
+    deferDeepLinkForAuth(null)
+    expect(takeDeferredDeepLink()).toBe('ihui://admin/live')
+  })
+
+  it('同一会话连着来两条深链，后一条生效', () => {
+    deferDeepLinkForAuth('ihui://admin/live')
+    deferDeepLinkForAuth('ihui://self-media/wechat')
+    expect(takeDeferredDeepLink()).toBe('ihui://self-media/wechat')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

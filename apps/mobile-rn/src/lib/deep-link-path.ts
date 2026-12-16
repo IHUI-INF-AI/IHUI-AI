@@ -54,33 +54,6 @@ export function pathOfDeepLink(url: string | null | undefined): string | null {
 }
 
 /**
- * 组件侧读取:冷启动取一次 initial URL,运行期订阅后续 url 事件。
- * 返回不带首尾斜杠的路由段;没被深链打开过返回 null。
- */
-export function useDeepLinkPath(): string | null {
-  const [path, setPath] = useState<string | null>(null)
-
-  useEffect(() => {
-    let alive = true
-
-    void Linking.getInitialURL().then((url) => {
-      if (alive) setPath(pathOfDeepLink(url))
-    })
-
-    const subscription = Linking.addEventListener('url', ({ url }) => {
-      if (alive) setPath(pathOfDeepLink(url))
-    })
-
-    return () => {
-      alive = false
-      subscription.remove()
-    }
-  }, [])
-
-  return path
-}
-
-/**
  * 取深链里挂在某个父路径下的子段:`admin/live` + 父 `admin` → `live`;
  * `admin/edu/course/audit` + 父 `admin` → `edu/course/audit`;不匹配返回 null。
  */
@@ -122,6 +95,32 @@ export function __resetRuntimeDeepLinkHit(): void {
 }
 
 /**
+ * 未登录时收到的深链先存这里，登录成功（令牌无→有）后再补落一次（见 App.tsx）。
+ * 未登录分支的导航树里只有 Login / Register 等少数屏，目标屏尚未注册，当场 reset 落不进去，
+ * 点开分享链接的人登录后只能看到首页。
+ */
+let deferredDeepLink: string | null = null
+
+/** App.tsx 在未登录时收到深链调用：记下 URL，等登录后再落。 */
+export function deferDeepLinkForAuth(url: string | null | undefined): void {
+  const raw = (url ?? '').trim()
+  if (!raw) return
+  deferredDeepLink = raw
+}
+
+/** 取走待补落的深链（只返回一次，取完即清）。 */
+export function takeDeferredDeepLink(): string | null {
+  const url = deferredDeepLink
+  deferredDeepLink = null
+  return url
+}
+
+/** 单测用：复位待补落深链。 */
+export function __resetDeferredDeepLink(): void {
+  deferredDeepLink = null
+}
+
+/**
  * 订阅深链并取某父路径下的子段，带新鲜度控制。
  *
  * 为什么不直接拼 `subPathOfDeepLink(useDeepLinkPath(), parent)`：`useDeepLinkPath`
@@ -148,8 +147,12 @@ export function useDeepLinkSubPath(parent: string, windowMs = 8000): string | nu
     })
 
     // 热链竞态：reset 到目标屏要等 ~300ms，屏挂载时 url 事件已发完（见 recordRuntimeDeepLinkUrl）。
+    // 认领即清零：别把这枚热链留给后续正常进屏的挂载（8s 窗口内退出去再从菜单点进来，不该被旧子段拽走）。
     if (runtimeDeepLinkHit && Date.now() - runtimeDeepLinkHit.at <= windowMs) {
-      if (subPathOfDeepLink(pathOfDeepLink(runtimeDeepLinkHit.url), parent)) setHit(runtimeDeepLinkHit)
+      if (subPathOfDeepLink(pathOfDeepLink(runtimeDeepLinkHit.url), parent)) {
+        setHit(runtimeDeepLinkHit)
+        runtimeDeepLinkHit = null
+      }
     }
 
     const subscription = Linking.addEventListener('url', ({ url }) => {

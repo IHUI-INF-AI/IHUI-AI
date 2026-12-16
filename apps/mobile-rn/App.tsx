@@ -54,7 +54,12 @@ import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
 import { reportScreenView, settleScreenTime } from './src/lib/visit-tracker'
 import { parseChatHandoffToken, consumeChatHandoffToken } from './src/lib/chat-handoff'
 // 2026-12-16：热链记录给随后才挂载的目标屏补读（reset 有 ~300ms 延迟，见 useDeepLinkSubPath）
-import { recordRuntimeDeepLinkUrl } from './src/lib/deep-link-path'
+// 2026-12-16：未登录收到的深链先暂存，登录成功后再补落（deferDeepLinkForAuth / takeDeferredDeepLink）
+import {
+  deferDeepLinkForAuth,
+  recordRuntimeDeepLinkUrl,
+  takeDeferredDeepLink,
+} from './src/lib/deep-link-path'
 import { registerWechat } from './src/lib/wechat'
 import { installHapticsAdapter } from './src/lib/haptics'
 import { usePush } from './src/hooks/use-push'
@@ -313,6 +318,12 @@ function applyDeepLinkUrl(url: string | null | undefined): boolean {
   const targetState = buildDeepLinkState(url)
   if (!targetState) return false
   const target = targetState.routes[targetState.index ?? 0]?.name
+  // 未登录：导航树里只有 Login 等少数屏，目标屏尚未注册，当场 reset 落不进去 ⇒ 先存下，登录后再补落。
+  if (!rnAuthStore.getState().token) {
+    deferDeepLinkForAuth(url)
+    console.warn('[deeplink] deferred until login', url)
+    return true
+  }
   // 诊断留痕:release 包里 console.warn 不会被剥,adb logcat -s ReactNativeJS 可取
   console.warn('[deeplink] apply', url, '->', target, JSON.stringify(targetState.routes[targetState.index ?? 0]?.params ?? null))
   const commit = () => {
@@ -338,7 +349,7 @@ function applyDeepLinkUrl(url: string | null | undefined): boolean {
 
 function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
   const { resolvedTheme } = useTheme()
-  const { ready } = useAuth()
+  const { ready, token } = useAuth()
   /**
    * 导航容器是否交出第一帧(2026-12-11 真机实测补)。
    * ready 一翻 true 就整棵换成 NavigationContainer,但容器内部首帧要等 RootNavigator
@@ -367,6 +378,17 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
         /* 读不到 initial URL 不影响普通启动 */
       })
   }, [ready])
+  // 未登录时点开的深链:登录成功(令牌无→有)后补落目标屏(见 applyDeepLinkUrl 里的 defer)。
+  // 先等 RootNavigator 的 reset-to-main 与导航树切换落地(~350ms),再走 applyDeepLinkUrl 同一套时序;
+  // 同时把 URL 重记一次热链,让 300ms 后才挂载的目标屏还能拿到子段(如 self-media/koubo)。
+  useEffect(() => {
+    if (!token) return
+    const url = takeDeferredDeepLink()
+    if (!url) return
+    console.warn('[deeplink] resume after login', url)
+    recordRuntimeDeepLinkUrl(url)
+    InteractionManager.runAfterInteractions(() => setTimeout(() => applyDeepLinkUrl(url), 350))
+  }, [token])
   // 热链:app 已在运行或从后台切回时,点 ihui:// 分享链接过去没有任何监听者,
   // 链接一律停在当前页(此前 App.tsx 只有 getInitialURL,没有 url 事件监听)。
   useEffect(() => {
