@@ -59,7 +59,7 @@ import { rpx } from '../utils/rpx'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { NavChrome } from '../components/NavChrome'
 import { buildSharePayload } from './share-payload'
-import { AppImage, Loading, Tappable, shareContent } from '@ihui/ui-native'
+import { AppImage, Loading, Tappable, shareContent, buttonAppearance } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
 import { X as CloseIcon } from 'lucide-react-native'
@@ -508,11 +508,8 @@ function createStyles(tk: RnThemeTokens) {
       backgroundColor: tk.surface.bg,
     } as ViewStyle,
     shareBtn: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
+      // 外观收编 R26:提交分享主钮走 primary / touch(44)档。
+      ...buttonAppearance(tk, 'primary', 'touch'),
     } as ViewStyle,
     shareBtnPressed: {
       opacity: 0.6,

@@ -7,7 +7,6 @@ import { useTheme } from '../context/ThemeContext'
 import {
   FONT_WEIGHTS,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
@@ -41,7 +40,7 @@ import { useI18n, t as tStatic } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { Tappable, shareContent } from '@ihui/ui-native'
+import { Tappable, shareContent, buttonAppearance } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
@@ -512,11 +511,8 @@ const shellStyles = {
   withdrawDetailText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tokens.text.medium } as const,
   shareBtnWrap: { paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rpx(8) } as const,
   shareBtn: {
-    height: rnControlHeight.touch,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
+    // 外观收编 R26:分享邀请主钮走 primary / touch(44)档。
+    ...buttonAppearance(tokens, 'primary', 'touch'),
   } as const,
   shareBtnText: {
     fontSize: rnType.body.size,

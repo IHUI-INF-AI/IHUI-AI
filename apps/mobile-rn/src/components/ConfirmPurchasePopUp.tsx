@@ -39,7 +39,7 @@ import {
 } from '@ihui/design-tokens'
 import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
-import { Button, Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading, Tappable, buttonAppearance } from '@ihui/ui-native'
 import { formatYuanAmount, formatYuanCny } from '@ihui/shared/utils/format'
 export interface ConfirmPurchaseProduct {
   name: string
@@ -426,7 +426,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   productPriceOriginal: {
     fontSize: rnType.caption.size,
-    lineHeight: 15,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.text.medium,
     textDecorationLine: 'line-through',
   } as TextStyle,
@@ -565,14 +565,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   } as ViewStyle,
   cancelButton: {
+    // 外观收编 R26:取消钮走 secondary / medium(40)档,仅保留布局伸展。
+    ...buttonAppearance(tokens, 'secondary', 'medium'),
     flex: 1,
-    height: BUTTON_HEIGHT,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.card,
-    alignItems: 'center',
-    justifyContent: 'center',
   } as ViewStyle,
   cancelButtonPressed: {
     backgroundColor: tokens.surface.muted,
@@ -583,6 +578,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     fontWeight: FONT_WEIGHTS.medium,
   } as TextStyle,
+  // button-exempt: 支付确认钮用成功绿(success.DEFAULT)作支付/成功语义,六变体无成功色档;按压态叠 success.deep 一并保留
   confirmButton: {
     flex: 1,
     height: BUTTON_HEIGHT,

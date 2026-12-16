@@ -82,7 +82,7 @@ import {
 // O02 票④(2026-10-31 接线):发送方块控件走共享核心 BottomActionBarControl —— 方块边长唯一源
 // 在核心(boxPx),本壳只供视觉(底色/圆角/禁用态)与 RN 原语注入;与小程序壳同一份核心。
 import { BottomActionBarControl, type BottomActionBarPlatform } from '@ihui/shared/ui'
-import { AppImage, Button, Loading, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Loading, Tappable, buttonAppearance } from '@ihui/ui-native'
 
 // ── 兼容旧 API:简单按钮列表 ──
 
@@ -237,7 +237,6 @@ const CONTAINER_PADDING_VERTICAL = 4
 const ROW_GAP = 12
 const COLUMN_GAP = 8
 
-const ACTION_BUTTON_HEIGHT = 44
 /** 旧模式文字按钮字号:与输入框同一档,取共享源(原 15 不在 design-tokens 字号档上)。 */
 const ACTION_BUTTON_FONT_SIZE = BOTTOM_ACTION_BAR_TEXT_FONT_PX
 /** toggle chip 字号:两端同值档,必须直取共享源(2026-11-04 props-parity 批曾误退成 TEXT_FONT)。 */
@@ -857,12 +856,9 @@ const styles = StyleSheet.create({
 
   // ── 旧模式:按钮样式 ──
   primaryButton: {
+    // 外观收编 R26:主按钮走 primary / touch(44)档,仅保留布局伸展。
+    ...buttonAppearance(tokens, 'primary', 'touch'),
     flex: 1,
-    height: ACTION_BUTTON_HEIGHT,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
   } as ViewStyle,
   primaryButtonPressed: {
     opacity: 0.6,
@@ -876,14 +872,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   } as TextStyle,
   secondaryButton: {
+    // 外观收编 R26:次按钮走 secondary / touch(44)档,仅保留布局伸展。
+    ...buttonAppearance(tokens, 'secondary', 'touch'),
     flex: 1,
-    height: ACTION_BUTTON_HEIGHT,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.card,
-    alignItems: 'center',
-    justifyContent: 'center',
   } as ViewStyle,
   secondaryButtonPressed: {
     backgroundColor: tokens.surface.muted,
@@ -982,7 +973,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   imageRemoveIcon: {
     fontSize: rnType.label.size,
-    lineHeight: 14,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.surface.light,
     fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
@@ -1098,17 +1089,11 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   // 添加附件按钮(有 onAddFile 时真实上传,否则降级占位提示)
   addFileBtn: {
-    height: SECONDARY_BTN_SIZE,
+    // 外观收编 R26:附件钮沿用 secondary / regular(36)档,仅保留虚线与布局。
+    ...buttonAppearance(tokens, 'secondary', 'regular'),
     minWidth: SECONDARY_BTN_SIZE,
     paddingHorizontal: rnSpacing.sm,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
     gap: rnSpacing.xs,
   } as ViewStyle,
   secondaryEmoji: {

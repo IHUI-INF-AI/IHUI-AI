@@ -522,7 +522,9 @@ function countHandRolledButtonBlocks(text, rel, original) {
       body = []
       continue
     }
-    if (key && /^\s{2,4}\}\s*,?\s*$/.test(line)) {
+    // 2026-12-16 补词缝:块尾可带类型断言 `} as ViewStyle,` / `} as const,`(原正则只认裸 `},`),
+    // 否则 21 块手写按钮借此逃出 R26 判据;断言不是豁免,仍按同一把尺计数。
+    if (key && /^\s{2,4}\}\s*(?:(?:as|satisfies)\s+[A-Za-z0-9_$.<>[\]]+\s*)?,?\s*$/.test(line)) {
       if (R26_BTN_KEY.test(key) && !R26_STATE_KEY.test(key)) {
         const b = body.join('\n')
         const exempt = raw
@@ -2322,6 +2324,32 @@ function selfTest() {
     {
       text:
         '// button-exempt: 原生截图浮层\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
+      id: 'R26',
+      want: 0,
+    },
+    {
+      // 2026-12-16:带类型断言的收尾(`} as ViewStyle,` / `} as const,`)同样计数
+      text:
+        "    submitBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: tk.brand.cta,\n    } as ViewStyle,",
+      id: 'R26',
+      want: 1,
+    },
+    {
+      text:
+        "    submitBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: tk.brand.cta,\n    } as const,",
+      id: 'R26',
+      want: 1,
+    },
+    {
+      text:
+        "    submitBtn: {\n      ...buttonAppearance(tk, 'primary', 'touch'),\n    } as ViewStyle,",
+      id: 'R26',
+      want: 0,
+    },
+    {
+      // 2026-12-16:带类型断言的块也能认领 button-exempt 留痕
+      text:
+        '// button-exempt: 会员金标身份色\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    } as ViewStyle,',
       id: 'R26',
       want: 0,
     },

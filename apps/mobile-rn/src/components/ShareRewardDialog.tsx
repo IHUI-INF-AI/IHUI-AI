@@ -47,7 +47,7 @@ import {
 import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, buttonAppearance } from '@ihui/ui-native'
 
 // ── 尺寸常量(对齐 IntroducePopup 命名常量惯例) ──
 /** 卡片水平内边距 */
@@ -62,8 +62,6 @@ const GLOW_HEIGHT = 150
 const COIN_SIZE = 88
 /** 金色徽章边长(画布内居中的圆角方章) */
 const BADGE_SIZE = 64
-/** 主/次按钮高度(对齐 IntroducePopup BUTTON_HEIGHT) */
-const BUTTON_HEIGHT = 40
 const BUTTON_FONT_SIZE = rnType.strong.size
 const TITLE_FONT_SIZE = rnType.subtitle.size
 const REWARD_FONT_SIZE = rnType.displayXl.size
@@ -403,10 +401,9 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.lg,
   } as TextStyle,
   primaryButton: {
+    // 外观收编 R26:主钮走 primary / medium(40)档;仅保留弹窗发丝描边与投影装饰。
+    ...buttonAppearance(tokens, 'primary', 'medium'),
     alignSelf: 'stretch',
-    height: BUTTON_HEIGHT,
-    borderRadius: rnRadiusFor.control, // 角色档 control=md(6px)(守门 150;存量 IntroducePopup.xl 有锚点赦免,新代码必须走档)
-    backgroundColor: tokens.brand.cta,
     borderWidth: 1,
     borderColor: tokens.stroke.default,
     // 投影:弹窗主按钮 → 档位 md(原 2/.1/6 + elevation 3)

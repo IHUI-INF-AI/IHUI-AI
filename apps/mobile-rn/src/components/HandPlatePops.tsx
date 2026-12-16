@@ -6,7 +6,6 @@
 
 import {
   ICON_SIZES,
-  rnControlHeight,
   rnSpacing,
   rnType,
   FONT_WEIGHTS,
@@ -17,7 +16,7 @@ import { useState } from 'react'
 import { Check } from 'lucide-react-native'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import BottomPops from './BottomPops'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, Tappable, buttonAppearance } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { formatYuanAmount } from '@ihui/shared/utils/format'
 
@@ -372,12 +371,9 @@ const styles = StyleSheet.create({
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.secondary,
   } as TextStyle,
+  // 外观收编 R26:主支付钮走 primary / touch 档,仅保留布局间距。
   purchasePayBtn: {
-    height: rnControlHeight.touch,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
+    ...buttonAppearance(tokens, 'primary', 'touch'),
     marginTop: rnSpacing.sm,
   } as ViewStyle,
   purchasePayBtnDisabled: {

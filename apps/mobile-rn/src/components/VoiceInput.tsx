@@ -45,7 +45,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, buttonAppearance } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 
 export interface VoiceInputProps extends VoiceInputMinimalProps {
@@ -320,19 +320,15 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   } as TextStyle,
   voiceBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    // 角色档 control(按住说话 = 按钮)→ sm(4)
-    borderRadius: rnRadiusFor.control,
-    // 最小高唯一源在 @ihui/shared/ui/voice-input-spec(与小程序端同档,两端同挂 40)。
+    // 外观收编 R26:按住说话钮(灰底)走 tertiary / medium(40)档。
+    // 最小高唯一源在 @ihui/shared/ui/voice-input-spec(与小程序端同档,两端同挂 40,与 medium 同值)。
     // 横向 `rnSpacing.md`=12 与纵向 `rnSpacing.sm`=8 **保留本端写法**:它们是"同元素两端不同值"
     // (小程序 16 / 12),本轮不硬统一 —— 值集合口径下取同值会拆掉另一端某值的唯一来源,
     // 当场多出一条"仅一端档"假分叉。待判据升级到"元素×键→值"后收口。
+    ...buttonAppearance(tokens, 'tertiary', 'medium'),
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     minHeight: VOICE_INPUT_BTN_MIN_HEIGHT_PX,
-    backgroundColor: tokens.surface.muted,
   } as ViewStyle,
   voiceBtnRecording: {
     backgroundColor: tokens.danger.light,

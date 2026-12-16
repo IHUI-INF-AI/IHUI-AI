@@ -41,10 +41,9 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { Loading, Tappable, shareContent } from '@ihui/ui-native'
+import { Loading, Tappable, shareContent, buttonAppearance } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'ArticleDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -414,12 +413,9 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   } as TextStyle,
   commentSendBtn: {
-    height: rnControlHeight.regular,
+    // 外观收编 R26:发送钮走 primary / regular(36)档,仅保留横向内边距。
+    ...buttonAppearance(tokens, 'primary', 'regular'),
     paddingHorizontal: rnSpacing.lg,
-    borderRadius: rnRadiusFor.control, // 发送按钮是控件 ⇒ control 档 sm(项目不允许胶囊)
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
   } as ViewStyle,
   commentSendBtnDisabled: {
     opacity: 0.5,

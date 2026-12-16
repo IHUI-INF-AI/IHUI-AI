@@ -50,7 +50,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { useHostPorts } from '../host/use-host-ports'
-import { cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable, buttonAppearance } from '@ihui/ui-native'
 import { formatPrice, formatPriceCny } from '@ihui/shared/utils/format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -1097,12 +1097,10 @@ const styles = StyleSheet.create({
     height: SUBSCRIBE_BUTTON_HEIGHT,
   } as ViewStyle,
   subscribeButton: {
+    // 外观收编 R26:订阅主钮走 primary / regular(36,与槽高同档),撑满外层槽位。
+    ...buttonAppearance(tokens, 'primary', 'regular'),
     width: '100%',
     height: '100%',
-    borderRadius: rnRadius.md,
-    backgroundColor: ACCENT_COLOR,
-    alignItems: 'center',
-    justifyContent: 'center',
   } as ViewStyle,
   subscribeButtonText: {
     fontSize: SUBSCRIBE_BUTTON_FONT_SIZE,
@@ -1233,12 +1231,10 @@ const styles = StyleSheet.create({
     height: QR_CLOSE_BUTTON_HEIGHT,
   } as ViewStyle,
   qrCloseButton: {
+    // 外观收编 R26:关闭弹层主钮走 primary / medium(40,与槽高同档),撑满外层槽位。
+    ...buttonAppearance(tokens, 'primary', 'medium'),
     width: '100%',
     height: '100%',
-    borderRadius: rnRadius.md,
-    backgroundColor: ACCENT_COLOR,
-    alignItems: 'center',
-    justifyContent: 'center',
   } as ViewStyle,
   qrCloseButtonPressed: {
     opacity: 0.6,

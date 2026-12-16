@@ -17,8 +17,8 @@ import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-na
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 
-import { FONT_WEIGHTS, rnRadiusFor, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { Button, Tappable } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
+import { Button, Tappable, buttonAppearance } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 /** 购买图标形态(对齐 Uniapp pay_btn itemData.type) */
@@ -112,32 +112,12 @@ export function PayButton({
 const styles = StyleSheet.create({
   // 下移到子 View 的盒子用这一档取回原来由父级 stretch 给出的整行宽;不是新的尺寸档。
   face: { width: '100%' } as ViewStyle,
-  button: {
-    height: rnControlHeight.touch,
-    // 角色档 control(按钮)→ sm(4),与 web @ihui/ui-react Button 基座同档
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
+  // 外观收编 R26:购买形态钮(白底描边)走 secondary 变体,touch 档 44。
   typeButton: {
-    height: rnControlHeight.touch,
-    // 角色档 control(购买形态按钮)→ sm(4)
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.card,
-    borderWidth: 1,
-    borderColor: tokens.stroke.default,
-    alignItems: 'center',
-    justifyContent: 'center',
+    ...buttonAppearance(tokens, 'secondary', 'touch'),
   } as ViewStyle,
   pressed: { opacity: 0.6 } as ViewStyle,
   disabled: { opacity: 0.5 } as ViewStyle,
-  text: {
-    fontSize: rnType.title.size,
-    lineHeight: rnType.title.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brand.ctaForeground,
-  } as TextStyle,
   typeText: {
     fontSize: rnType.body.size,
     fontWeight: FONT_WEIGHTS.bold,

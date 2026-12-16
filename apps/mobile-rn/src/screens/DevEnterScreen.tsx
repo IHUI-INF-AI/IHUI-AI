@@ -51,12 +51,11 @@ import {
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
-import { AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Button, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -384,12 +383,9 @@ const styles = StyleSheet.create({
     flex: 1,
   } as ViewStyle,
   searchBtn: {
-    height: rnControlHeight.regular,
+    // 外观收编 R26:搜索钮走 primary / regular(36)档,仅保留横向内边距。
+    ...buttonAppearance(tokens, 'primary', 'regular'),
     paddingHorizontal: rnSpacing['sm-loose'],
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
   } as ViewStyle,
   searchBtnText: {
     fontSize: rnType.body.size,

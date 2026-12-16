@@ -242,6 +242,7 @@ function createStyles(tk: AppThemeTokens) {
       height: rnControlHeight.regular,
       marginTop: rnSpacing['2xl'],
     } as ViewStyle,
+    // button-exempt: 订阅详情钮用琥珀身份色(warning.amber)+ 同色柔光,六变体无琥珀档;槽位尺寸由外层 detailsButtonBox 定
     detailsButton: {
       width: '100%',
       height: '100%',

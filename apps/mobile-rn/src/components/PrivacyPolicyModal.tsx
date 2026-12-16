@@ -34,7 +34,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { useI18n, t as tStatic } from '../i18n'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, buttonAppearance, buttonForeground } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../lib/use-dialog-height'
 
@@ -63,7 +63,6 @@ const PARAGRAPH_LINE_HEIGHT = 20
 const PARAGRAPH_MARGIN_BOTTOM = 8
 const HEADING_FONT_SIZE = rnType.body.size
 const HEADING_MARGIN_TOP = 4
-const BUTTON_HEIGHT = 44
 const BUTTON_FONT_SIZE = rnType.strong.size
 const BUTTON_GAP = 8
 
@@ -262,22 +261,13 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacing.sm,
   } as ViewStyle,
   disagreeButton: {
-    height: BUTTON_HEIGHT,
-    // 角色档 control(按钮)→ sm(4),与 web @ihui/ui-react Button 基座同档
-    borderRadius: rnRadiusFor.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.surface.card,
+    // 外观收编 R26:不同意钮无底无边(与卡片同色),走 ghost / touch 档。
+    ...buttonAppearance(tokens, 'ghost', 'touch'),
   } as ViewStyle,
   agreeButton: {
-    height: BUTTON_HEIGHT,
-    // 角色档 control(按钮)→ sm(4)
-    borderRadius: rnRadiusFor.control,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    // 外观收编 R26:同意并继续走 primary / touch 档,仅补图标与文字间距。
+    ...buttonAppearance(tokens, 'primary', 'touch'),
     gap: rnSpacing['xs-loose'],
-    backgroundColor: AGREE_BUTTON_COLOR,
   } as ViewStyle,
   disagreeText: {
     fontSize: BUTTON_FONT_SIZE,
@@ -288,7 +278,7 @@ const styles = StyleSheet.create({
   agreeText: {
     fontSize: BUTTON_FONT_SIZE,
     fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.surface.light,
+    color: buttonForeground(tokens, 'primary'),
     textAlign: 'center',
   },
 })
