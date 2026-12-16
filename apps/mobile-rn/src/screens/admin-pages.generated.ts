@@ -319,6 +319,10 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
     endpoint: '/api/security/threat-dashboard',
   },
   'sensitive-word': { label: '敏感词', endpoint: '/api/admin/sensitive-words' },
+  'server-recovery': {
+    label: '服务器运维/恢复中心',
+    endpoint: '/api/admin/server-recovery/inspect',
+  },
   'shop/funds': { label: '商城资金', endpoint: '/api/admin/shop/funds/accounts' },
   'shop/products': { label: '商城商品', endpoint: '/api/admin/shop/products' },
   'shop/withdrawals': { label: '提现管理', endpoint: '/api/admin/shop/withdrawals' },

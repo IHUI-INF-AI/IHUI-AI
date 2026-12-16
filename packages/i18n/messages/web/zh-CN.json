@@ -6522,6 +6522,25 @@
         "empty": "暂无退订记录",
         "restoreAction": "恢复"
       }
+    },
+    "serverRecovery": {
+      "title": "服务器运维/恢复中心",
+      "subtitle": "实时巡检机器自治底座：服务/任务清单、缺件与注册状态（只读，不改动本机）",
+      "refresh": "刷新",
+      "loading": "正在巡检…",
+      "loadFailed": "巡检接口不可用",
+      "services": "服务就绪",
+      "tasks": "任务就绪",
+      "missingFile": "清单缺件",
+      "readyNotRegistered": "文件在位但未注册",
+      "applyTitle": "只读巡检说明",
+      "applyHint": "本页只读取 install-machine.ps1 -Json 的自检结果，不会安装文件、注册服务或改动本机。",
+      "generatedAt": "巡检时间",
+      "repoRoot": "仓库根",
+      "devenvRoot": "运行环境根",
+      "missingItems": "缺件条目",
+      "notRegistered": "未注册",
+      "allGood": "全部在位"
     }
   },
   "connectors": {

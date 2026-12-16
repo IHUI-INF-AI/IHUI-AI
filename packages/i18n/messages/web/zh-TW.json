@@ -6522,6 +6522,25 @@
         "empty": "暫無退訂記錄",
         "restoreAction": "恢復"
       }
+    },
+    "serverRecovery": {
+      "title": "伺服器運維/復原中心",
+      "subtitle": "即時巡檢機器自治底座：服務/任務清單、缺件與註冊狀態（唯讀，不改動本機）",
+      "refresh": "重新整理",
+      "loading": "正在巡檢…",
+      "loadFailed": "巡檢介面不可用",
+      "services": "服務就緒",
+      "tasks": "任務就緒",
+      "missingFile": "清單缺件",
+      "readyNotRegistered": "檔案在位但未註冊",
+      "applyTitle": "唯讀巡檢說明",
+      "applyHint": "本頁只讀取 install-machine.ps1 -Json 的自檢結果，不會安裝檔案、註冊服務或改動本機。",
+      "generatedAt": "巡檢時間",
+      "repoRoot": "倉庫根",
+      "devenvRoot": "執行環境根",
+      "missingItems": "缺件條目",
+      "notRegistered": "未註冊",
+      "allGood": "全部在位"
     }
   },
   "connectors": {

@@ -6552,6 +6552,25 @@
         "empty": "해지 기록 없음",
         "restoreAction": "복원"
       }
+    },
+    "serverRecovery": {
+      "title": "서버 운영/복구 센터",
+      "subtitle": "머신 자율 기반 실시간 점검: 서비스/작업, 누락 파일, 등록 상태(읽기 전용)",
+      "refresh": "새로 고침",
+      "loading": "점검 중…",
+      "loadFailed": "점검 API를 사용할 수 없습니다",
+      "services": "서비스 준비",
+      "tasks": "작업 준비",
+      "missingFile": "누락 파일",
+      "readyNotRegistered": "파일 있음·미등록",
+      "applyTitle": "읽기 전용 점검",
+      "applyHint": "이 페이지는 install-machine.ps1 -Json 결과만 읽으며 파일 설치, 서비스 등록, 머신 변경을 하지 않습니다.",
+      "generatedAt": "점검 시각",
+      "repoRoot": "저장소 루트",
+      "devenvRoot": "실행 환경 루트",
+      "missingItems": "누락 항목",
+      "notRegistered": "미등록",
+      "allGood": "모두 제자리에 있음"
     }
   },
   "connectors": {

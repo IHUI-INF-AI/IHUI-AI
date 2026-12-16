@@ -6522,6 +6522,25 @@
         "empty": "No unsubscribes yet",
         "restoreAction": "Restore"
       }
+    },
+    "serverRecovery": {
+      "title": "Server Ops & Recovery Center",
+      "subtitle": "Read-only inspection of the machine autonomy baseline: services, tasks, missing files, and registration status",
+      "refresh": "Refresh",
+      "loading": "Inspecting…",
+      "loadFailed": "Inspection API unavailable",
+      "services": "Services ready",
+      "tasks": "Tasks ready",
+      "missingFile": "Missing files",
+      "readyNotRegistered": "In place but unregistered",
+      "applyTitle": "Read-only inspection",
+      "applyHint": "This page only reads the output of install-machine.ps1 -Json. It never copies files, registers services, or modifies this machine.",
+      "generatedAt": "Inspected at",
+      "repoRoot": "Repository root",
+      "devenvRoot": "Runtime root",
+      "missingItems": "Missing entries",
+      "notRegistered": "Unregistered",
+      "allGood": "Everything is in place"
     }
   },
   "connectors": {

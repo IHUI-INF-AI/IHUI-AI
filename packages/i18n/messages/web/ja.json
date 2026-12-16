@@ -6552,6 +6552,25 @@
         "empty": "解約記録がありません",
         "restoreAction": "復元"
       }
+    },
+    "serverRecovery": {
+      "title": "サーバー運用・復旧センター",
+      "subtitle": "マシン自治基盤のリアルタイム点検：サービス/タスク、欠損ファイル、登録状態（読み取り専用）",
+      "refresh": "更新",
+      "loading": "点検中…",
+      "loadFailed": "点検 API を利用できません",
+      "services": "サービス準備完了",
+      "tasks": "タスク準備完了",
+      "missingFile": "不足ファイル",
+      "readyNotRegistered": "ファイルあり・未登録",
+      "applyTitle": "読み取り専用の点検",
+      "applyHint": "このページは install-machine.ps1 -Json の結果を読むだけで、ファイル配置・サービス登録・マシン変更は行いません。",
+      "generatedAt": "点検日時",
+      "repoRoot": "リポジトリルート",
+      "devenvRoot": "実行環境ルート",
+      "missingItems": "不足項目",
+      "notRegistered": "未登録",
+      "allGood": "すべて配置済み"
     }
   },
   "connectors": {
