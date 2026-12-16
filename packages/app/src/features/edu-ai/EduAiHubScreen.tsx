@@ -519,6 +519,17 @@ export function EduAiHubScreen({
 }: EduAiHubScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createEduAiStyles(tk), [tk])
+  const activeState = tabs[activeTab]
+  const activeFilterOptions =
+    activeTab === 'aigc'
+      ? AIGC_FILTERS
+      : activeTab === 'cert'
+        ? CERT_FILTERS
+        : activeTab === 'courses'
+          ? COURSES_FILTERS
+          : POLICY_FILTERS
+  const showHeaderFilter =
+    !activeState.detail && !activeState.detailLoading && !activeState.detailError
 
   const searchBox = (tab: EduAiTab, placeholder: string, value: string) => (
     <EduAiSearchBox
@@ -535,7 +546,6 @@ export function EduAiHubScreen({
     heroTitle: string,
     heroSubtitle: string,
     searchPlaceholder: string,
-    filterNode: ReactNode,
     emptyText: string,
     EmptyIcon: typeof Wrench,
     renderCards: (rows: T[]) => ReactNode,
@@ -549,7 +559,6 @@ export function EduAiHubScreen({
         <Text style={styles.heroSubtitle}>{heroSubtitle}</Text>
       </View>
       {searchBox(tab, searchPlaceholder, s.keyword)}
-      {filterNode}
       {s.loading && s.rows.length === 0 ? (
         <View style={styles.card}>
           <View style={styles.skeletonTitle} />
@@ -701,14 +710,6 @@ export function EduAiHubScreen({
       t('eduAiPage.aigcTitle'),
       t('eduAiPage.aigcSubtitle'),
       t('eduAiPage.aigcSearch'),
-      <CategoryMenu
-        items={AIGC_FILTERS.map((opt) => ({ id: opt.value, label: t(opt.labelKey) }))}
-        selectedId={s.filter}
-        onSelect={(v) => onFilterChange('aigc', v)}
-        colorScheme={colorScheme}
-
-        testID="edu-ai-aigc-filter-bar"
-      />,
       t('eduAiPage.aigcEmpty'),
       Sparkles,
       (rows) => (
@@ -837,14 +838,6 @@ export function EduAiHubScreen({
       t('eduAiPage.certTitle'),
       t('eduAiPage.certSubtitle'),
       t('eduAiPage.certSearch'),
-      <CategoryMenu
-        items={CERT_FILTERS.map((opt) => ({ id: opt.value, label: t(opt.labelKey) }))}
-        selectedId={s.filter}
-        onSelect={(v) => onFilterChange('cert', v)}
-        colorScheme={colorScheme}
-
-        testID="edu-ai-cert-filter-bar"
-      />,
       t('eduAiPage.certEmpty'),
       BadgeCheck,
       (rows) => (
@@ -1072,14 +1065,6 @@ export function EduAiHubScreen({
       t('eduAiPage.coursesTitle'),
       t('eduAiPage.coursesSubtitle'),
       t('eduAiPage.coursesSearch'),
-      <CategoryMenu
-        items={COURSES_FILTERS.map((opt) => ({ id: opt.value, label: t(opt.labelKey) }))}
-        selectedId={s.filter}
-        onSelect={(v) => onFilterChange('courses', v)}
-        colorScheme={colorScheme}
-
-        testID="edu-ai-courses-filter-bar"
-      />,
       t('eduAiPage.coursesEmpty'),
       BookOpen,
       (rows) => (
@@ -1259,14 +1244,6 @@ export function EduAiHubScreen({
       t('eduAiPage.policyTitle'),
       t('eduAiPage.policySubtitle'),
       t('eduAiPage.policySearch'),
-      <CategoryMenu
-        items={POLICY_FILTERS.map((opt) => ({ id: opt.value, label: t(opt.labelKey) }))}
-        selectedId={s.filter}
-        onSelect={(v) => onFilterChange('policy', v)}
-        colorScheme={colorScheme}
-
-        testID="edu-ai-policy-filter-bar"
-      />,
       t('eduAiPage.policyEmpty'),
       ScrollText,
       (rows) => (
@@ -1323,6 +1300,21 @@ export function EduAiHubScreen({
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
+      actions={
+        showHeaderFilter ? (
+          /* 页面级单轴分类筛选统一放页头右侧动作槽,随当前 tab 切换筛选轴 */
+          <CategoryMenu
+            items={activeFilterOptions.map((opt) => ({
+              id: opt.value,
+              label: t(opt.labelKey),
+            }))}
+            selectedId={activeState.filter}
+            onSelect={(v) => onFilterChange(activeTab, v)}
+            colorScheme={colorScheme}
+            testID={`edu-ai-${activeTab}-filter-bar`}
+          />
+        ) : undefined
+      }
     >
       {/* 四类切换走全仓唯一分段页签(原横滑条 2026-12-09 归一;图标由调用方按选中态现画) */}
       <SegmentedTabs

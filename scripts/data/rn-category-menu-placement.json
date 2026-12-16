@@ -198,7 +198,7 @@
     },
     {
       "file": "packages/app/src/features/edu-ai/EduAiHubScreen.tsx",
-      "placements": ["local", "local", "local", "local"]
+      "placements": ["header"]
     },
     {
       "file": "packages/app/src/features/edu-grade-trend/EduGradeTrendScreen.tsx",
