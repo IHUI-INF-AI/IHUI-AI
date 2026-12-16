@@ -246,9 +246,7 @@ describe('发现与工具三屏品牌化精修', () => {
     )
 
     expect(getByTestId('model-plaza-summary')).toBeTruthy()
-    expect(getByTestId('model-plaza-provider-all')).toBeTruthy()
-    expect(getByTestId('model-plaza-provider-openai')).toBeTruthy()
-    expect(getByTestId('model-plaza-provider-anthropic')).toBeTruthy()
+    expect(getByTestId('model-plaza-provider-filter')).toBeTruthy()
     expect(getByTestId('model-plaza-card-gpt-4o')).toBeTruthy()
     expect(getByTestId('model-plaza-card-dall-e')).toBeTruthy()
     expect(getAllByText('OpenAI').length).toBeGreaterThan(0)
