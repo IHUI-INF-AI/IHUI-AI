@@ -4,15 +4,24 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import { Layers } from 'lucide-react-native'
+import {
+  ICON_SIZES,
+  rnType,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { Button, Refreshable, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
+import { Button, Refreshable, Tappable, cardSurface } from '@ihui/ui-native'
 /**
  * McpStoreScreen — 跨端共享「MCP 商店 / 已注册 Server 管理屏」(G-921 第三枚,2026-10-21)。
  *
@@ -122,6 +131,7 @@ export function McpStoreScreen({
     () => (filter === 'installed' ? items.filter((i) => i.installed) : items),
     [filter, items],
   )
+  const installedCount = useMemo(() => items.filter((i) => i.installed).length, [items])
 
   return (
     <PageShell
@@ -135,6 +145,17 @@ export function McpStoreScreen({
         </PageShell.Header>
       }
     >
+      <View style={styles.heroWrap}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI MCP STORE"
+          title={t('mcpStore.title')}
+          subtitle={t('mcpStore.heroSubtitle')}
+          metric={{ value: String(installedCount), label: t('mcpStore.heroInstalledLabel') }}
+          icon={<Layers size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          testID="mcp-hero"
+        />
+      </View>
       <View style={styles.filterRow}>
         {(['all', 'installed'] as const).map((k) => {
           const active = filter === k
@@ -144,6 +165,7 @@ export function McpStoreScreen({
               onPress={() => onFilterChange(k)}
               style={[styles.filterChip, active ? styles.filterChipOn : styles.filterChipOff]}
               accessibilityRole="button"
+              testID={`mcp-filter-${k}`}
               accessibilityLabel={
                 k === 'all' ? t('mcpStore.filterAll') : t('mcpStore.filterInstalled')
               }
@@ -178,7 +200,7 @@ export function McpStoreScreen({
               const busy = busyKey === item.key
               const blockedKey = mcpInstallBlockedKey(item)
               return (
-                <View key={item.key} style={styles.card}>
+                <View key={item.key} style={styles.card} testID={`mcp-card-${item.key}`}>
                   <View style={styles.cardTop}>
                     <Text numberOfLines={1} style={styles.cardName}>
                       {item.name}
@@ -268,6 +290,9 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
+    heroWrap: {
+      marginBottom: rnSpacing.sm,
+    },
     filterRow: {
       flexDirection: 'row',
       paddingBottom: rnSpacing.sm,
@@ -293,9 +318,9 @@ function createStyles(tk: AppThemeTokens) {
     body: { flex: 1 },
     bodyContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurface(tk),
       marginBottom: rnSpacing.md,
-      paddingVertical: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
     },
     cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     cardName: {

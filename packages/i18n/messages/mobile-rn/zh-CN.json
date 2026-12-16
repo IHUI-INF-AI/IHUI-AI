@@ -4034,7 +4034,9 @@
     "empty": "暂无提问",
     "loadFailed": "加载失败",
     "title": "问答",
-    "views": "浏览量"
+    "views": "浏览量",
+    "heroSubtitle": "看看大家正在问什么，也把你的问题提出来",
+    "heroCountLabel": "个问题"
   },
   "auth": {
     "account": "账号",
@@ -4086,7 +4088,9 @@
       "note": "笔记",
       "other": "其他",
       "post": "帖子"
-    }
+    },
+    "heroSubtitle": "稍后想再看的内容，都收在这里",
+    "heroCountLabel": "条书签"
   },
   "certificate": {
     "empty": "暂无证书",
@@ -5774,7 +5778,9 @@
     "cannotInstall": "无法安装",
     "loadFailed": "加载 MCP 商店失败",
     "actionFailed": "操作失败，请重试",
-    "empty": "暂无 MCP Server"
+    "empty": "暂无 MCP Server",
+    "heroSubtitle": "发现、安装并管理可扩展 AI 能力的 MCP 服务",
+    "heroInstalledLabel": "个已安装"
   },
   "connectors": {
     "title": "连接器",
