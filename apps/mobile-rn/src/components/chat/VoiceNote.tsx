@@ -655,7 +655,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.stroke.strong,
     marginBottom: rnSpacing.sm,
   },
-  phaseText: { fontSize: rnType.label.size, color: tokens.text.secondary },
+  phaseText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.secondary },
   phaseDuration: {
     marginLeft: rnSpacing.sm,
     fontSize: rnType.label.size,
@@ -668,6 +668,7 @@ const styles = StyleSheet.create({
   },
   pendingText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.medium,
     marginBottom: rnSpacing.sm,
   },
@@ -679,7 +680,7 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.sm,
     maxHeight: 128,
   },
-  transcriptText: { fontSize: rnType.label.size, color: tokens.text.primary },
+  transcriptText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.primary },
   actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -704,7 +705,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing['xs-loose'],
   },
-  primaryBtnText: { fontSize: rnType.label.size, color: tokens.brand.ctaForeground },
+  primaryBtnText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.brand.ctaForeground },
   outlineBtn: {
     borderWidth: 1,
     borderColor: tokens.stroke.strong,
@@ -712,7 +713,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing['xs-loose'],
   },
-  outlineBtnText: { fontSize: rnType.label.size, color: tokens.text.secondary },
+  outlineBtnText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.secondary },
   searchWrap: {
     marginBottom: rnSpacing.sm,
   },
@@ -733,7 +734,7 @@ const styles = StyleSheet.create({
   // ctaForeground 字,两态自适应;不得用 surface.light(两态恒白 ⇒ 白卡上选中态不可见)
   chipActive: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
   chipActiveText: { color: tokens.brand.ctaForeground },
-  chipText: { fontSize: rnType.caption.size, color: tokens.text.secondary },
+  chipText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
   archiveList: { maxHeight: 220 },
   archiveItem: {
     flexDirection: 'row',
@@ -742,9 +743,9 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
     paddingHorizontal: rnSpacing['2xs'],
   },
-  archiveDuration: { fontSize: rnType.caption.size, color: tokens.text.medium },
-  archiveText: { flex: 1, fontSize: rnType.label.size, color: tokens.text.primary },
-  archiveAction: { fontSize: rnType.caption.size, color: tokens.text.secondary },
+  archiveDuration: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.medium },
+  archiveText: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.primary },
+  archiveAction: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
   groupEditor: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -759,6 +760,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing.xs,
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,
   },
 })

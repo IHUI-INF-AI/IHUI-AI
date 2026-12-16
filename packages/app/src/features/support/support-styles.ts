@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnHue, rnHueTintOnly, rnRadius, rnSpacing, rnTokens, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnHue, rnHueTintOnly, rnRadius, rnSpacing, rnTokens, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { badgeBox, buttonAppearance, buttonForeground, cardSurfaceRaised } from '@ihui/ui-native'
@@ -48,19 +48,20 @@ export function createSupportStyles(tk: AppThemeTokens) {
     headerTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
+    scroll: { padding: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
     /* 宿主已提供四周内衬时不叠第二层(Web 承载器 px-4 py-4,2026-12-07 逐像素收尾);块间距取 web 的 space-y-4(16) */
-    scrollFlush: { padding: 0, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.lg },
+    scrollFlush: { padding: 0, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.lg },
     hero: { gap: rnSpacing.xs },
     heroTitle: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
+    heroSubtitle: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     /* 页签外观由共享组件 SegmentedTabs 自带(与分类菜单同一套令牌),这里只留外层间距,
        不再各自写一套容器/胶囊/文字样式 */
     tabRowSpacing: {
@@ -83,6 +84,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
     },
     cardTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -92,11 +94,11 @@ export function createSupportStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    rowSub: { fontSize: rnType.caption.size, color: tk.text.medium },
+    rowSub: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     badge: {
       ...badgeBox,
     },
-    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
     // empty-exempt: 空态内除图标文字外还挂自定义辅助按钮(emptyBtn/assistBtn),需保留专属布局
     emptyBox: {
       borderWidth: StyleSheet.hairlineWidth,
@@ -108,7 +110,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     /* 空态正文:对齐 Web 原版 text-body(14px,2026-12-07 逐像素收尾) */
-    emptyText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    emptyText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     /* 表单 */
     fieldLabel: {
       fontSize: rnType.label.size,
@@ -124,11 +126,12 @@ export function createSupportStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.primary,
     },
     inputMultiline: { minHeight: 96, textAlignVertical: 'top' },
     replyInput: { minHeight: 56, textAlignVertical: 'top' },
-    formErr: { fontSize: rnType.label.size, color: tk.danger.deepText },
+    formErr: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.danger.deepText },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     /* 按钮几何与字:对齐 Web 原版 Button size=sm —— 固定 32 高(h-8)+ px-3 + text-xs + font-medium(2026-12-07 逐像素收尾) */
     /* Button sm 档:ui-react 实测 h-8 px-3 text-xs(12px) + rounded-md,字重 medium */
@@ -145,6 +148,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
     },
     secondaryBtnText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.medium,
     },
@@ -158,13 +162,14 @@ export function createSupportStyles(tk: AppThemeTokens) {
     /* 详情 */
     detailTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       flex: 1,
     },
-    detailNo: { fontSize: rnType.caption.size, color: tk.text.medium },
+    detailNo: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     metaLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rnSpacing.sm },
-    metaLabel: { fontSize: rnType.label.size, color: tk.text.secondary },
+    metaLabel: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     descBox: {
       borderRadius: rnRadius.md,
       padding: rnSpacing['sm-loose'],
@@ -192,7 +197,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
     },
     commentAdmin: { backgroundColor: tk.surface.muted },
     commentUser: { backgroundColor: tk.surface.muted },
-    commentMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
+    commentMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     commentRole: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -211,7 +216,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['xs-loose'],
     },
-    errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
+    errorText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
     skeletonRow: { height: 44, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted },
   })
 }

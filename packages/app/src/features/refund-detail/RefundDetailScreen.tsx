@@ -100,6 +100,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -109,7 +110,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       paddingVertical: rnSpacing['sm-loose'],
     },
-    label: { fontSize: rnType.body.size, color: tk.text.secondary },
+    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     value: {
       fontSize: rnType.body.size,
       color: tk.text.primary,

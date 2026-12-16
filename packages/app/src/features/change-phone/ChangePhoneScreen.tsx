@@ -200,6 +200,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       textAlign: 'center',
@@ -222,7 +223,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       backgroundColor: tk.surface.inputBg,
     },
-    oldPhoneText: { fontSize: rnType.title.size, color: tk.text.secondary },
+    oldPhoneText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.secondary },
     inputBox: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -239,8 +240,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingRight: rnSpacing.md,
       marginRight: rnSpacing.md,
     },
-    areaText: { fontSize: rnType.title.size, color: tk.text.medium },
-    areaArrow: { fontSize: rnType.badge.size, color: tk.text.medium, marginLeft: rnSpacing.sm },
+    areaText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.medium },
+    areaArrow: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.medium, marginLeft: rnSpacing.sm },
     input: {
       flex: 1,
       fontSize: rnType.title.size,
@@ -255,6 +256,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     countdownText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
       paddingLeft: rnSpacing.md,
     },
@@ -274,9 +276,9 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       gap: rnSpacing.md,
     },
-    nationTitle: { fontSize: rnType.body.size, color: tk.text.primary },
-    nationCode: { fontSize: rnType.body.size, color: tk.text.medium },
-    tipText: { fontSize: rnType.body.size, color: tk.danger.deepText, marginBottom: rnSpacing.md },
+    nationTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    nationCode: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    tipText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, marginBottom: rnSpacing.md },
     submitBtn: {
       marginTop: rnSpacing.sm,
     },

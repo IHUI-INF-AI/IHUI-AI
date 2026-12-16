@@ -87,7 +87,7 @@ export function AgentReviewDetailScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
@@ -103,15 +103,15 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       marginTop: rnSpacing.sm,
     },
-    author: { fontSize: rnType.body.size, color: tk.text.secondary },
-    rating: { fontSize: rnType.body.size, color: tk.warning.amberText },
+    author: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    rating: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.warning.amberText },
     content: {
       marginTop: rnSpacing.md,
       fontSize: rnType.title.size,
       lineHeight: rnType.strong.lineHeight,
       color: tk.text.primary,
     },
-    createdAt: { marginTop: rnSpacing.md, fontSize: rnType.caption.size, color: tk.text.medium },
+    createdAt: { marginTop: rnSpacing.md, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -393,6 +393,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   searchBtnText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   } as TextStyle,
@@ -431,6 +432,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   avatarFallbackText: {
     fontSize: rnType.display.size,
+    lineHeight: rnType.display.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
   } as TextStyle,
@@ -461,6 +463,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   setBtnText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.medium,
   } as TextStyle,
@@ -481,6 +484,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   metaLine: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.medium,
   } as TextStyle,
   footerText: {
@@ -505,6 +509,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   promptContent: {
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     // 强调文字取 brandAccent.deep(rn-tokens 注:deep=浅底上的文字/图标变体;同族先例 BottomPopup 提示文字)
     color: tokens.brandAccent.deep,
@@ -532,6 +537,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   promptCancelText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.medium,
   } as TextStyle,
   promptConfirmText: {

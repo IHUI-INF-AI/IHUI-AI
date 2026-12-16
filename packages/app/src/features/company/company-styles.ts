@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -18,7 +18,7 @@ import { cardSurface } from '@ihui/ui-native'
 export function createCompanyStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['4xl'], gap: rnSpacing.md },
+    scroll: { padding: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
 
     hero: {
       ...cardSurface(tk),
@@ -42,7 +42,7 @@ export function createCompanyStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       fontVariant: ['tabular-nums'],
     },
-    statLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
+    statLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
 
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     chip: {
@@ -52,7 +52,7 @@ export function createCompanyStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     chipActive: { backgroundColor: tk.brand.cta },
-    chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    chipText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     chipTextActive: { color: tk.brand.ctaForeground },
 
     sectionTitle: {
@@ -88,7 +88,7 @@ export function createCompanyStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardCount: { fontSize: rnType.caption.size, color: tk.text.medium },
+    cardCount: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     cardDesc: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -107,7 +107,7 @@ export function createCompanyStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
-    pageChipText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    pageChipText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
 
     deptRow: {
       flexDirection: 'row',
@@ -124,6 +124,7 @@ export function createCompanyStyles(tk: AppThemeTokens) {
     },
     emptyTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -139,6 +140,7 @@ export function createCompanyStyles(tk: AppThemeTokens) {
     },
     ctaText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },

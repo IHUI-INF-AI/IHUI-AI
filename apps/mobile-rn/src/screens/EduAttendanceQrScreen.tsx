@@ -434,6 +434,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     title: {
       color: tk.text.primary,
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -450,7 +451,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.surface.card,
     },
     classChipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brandAccent.deep },
-    classChipText: { color: tk.text.primary, fontSize: rnType.caption.size, maxWidth: 180 },
+    classChipText: { color: tk.text.primary, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, maxWidth: 180 },
     classChipOnText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     qrArea: {
       flex: 1,
@@ -470,11 +471,12 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     readout: {
       color: tk.text.primary,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       fontVariant: ['tabular-nums'],
     },
     subtitle: { color: tk.text.secondary, fontSize: rnType.caption.size },
-    hint: { color: tk.text.secondary, fontSize: rnType.caption.size, textAlign: 'center' },
+    hint: { color: tk.text.secondary, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, textAlign: 'center' },
     refreshBtn: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -491,7 +493,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     },
     emptyPad: { padding: rnSpacing.xl, alignItems: 'center' },
     errorBox: { alignItems: 'center', gap: rnSpacing.sm, paddingHorizontal: rnSpacing.xl },
-    errorText: { color: tk.error.onBg, fontSize: rnType.body.size, textAlign: 'center' },
+    errorText: { color: tk.error.onBg, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, textAlign: 'center' },
     errorNext: {
       color: tk.text.secondary,
       fontSize: rnType.caption.size,
@@ -510,9 +512,10 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     plainTitle: {
       color: tk.text.primary,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    plainHint: { color: tk.text.secondary, fontSize: rnType.body.size, textAlign: 'center' },
+    plainHint: { color: tk.text.secondary, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, textAlign: 'center' },
     ctaBtn: {
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
@@ -537,6 +540,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     camTitle: {
       color: CAMERA_TEXT,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       ...CAMERA_SHADOW,
     },
@@ -569,6 +573,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     camCancelText: {
       color: CAMERA_TEXT,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
     },
   })

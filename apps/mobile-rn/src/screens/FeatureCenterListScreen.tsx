@@ -149,7 +149,7 @@ export function FeatureCenterListScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
@@ -157,13 +157,13 @@ const styles = StyleSheet.create({
   },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
-  cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, flexShrink: 1 },
+  cardTitle: { fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold, flexShrink: 1 },
   badge: { fontSize: rnType.caption.size },
   desc: { fontSize: rnType.bodySm.size, lineHeight: 18 },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   tag: { fontSize: rnType.caption.size },
   linkRow: { flexDirection: 'row', gap: rnSpacing.lg },
-  link: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
+  link: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: rnType.body.lineHeight, paddingHorizontal: rnSpacing['2xl'] },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })

@@ -218,7 +218,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     filterSection: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
     },
     filterLabel: {

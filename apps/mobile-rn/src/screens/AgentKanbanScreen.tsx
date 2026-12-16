@@ -171,6 +171,7 @@ export function AgentKanbanScreen() {
                     color: tk.text.primary,
                     flex: 1,
                     fontSize: rnType.bodySm.size,
+                    lineHeight: rnType.bodySm.lineHeight,
                     fontWeight: FONT_WEIGHTS.semibold,
                   }}
                 >

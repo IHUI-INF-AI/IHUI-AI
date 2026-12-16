@@ -317,6 +317,7 @@ const styles = StyleSheet.create({
     }),
     fontWeight: FONT_WEIGHTS.regular,
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     letterSpacing: 1.8,
   },
   footerMeta: {

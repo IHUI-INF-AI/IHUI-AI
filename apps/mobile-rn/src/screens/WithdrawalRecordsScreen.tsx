@@ -196,7 +196,7 @@ export function WithdrawalRecordsScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
@@ -205,10 +205,10 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingBottom: rnSpacing['xs-loose'] },
   summaryCard: { flex: 1, borderRadius: rnRadiusFor.card, padding: rnSpacing['sm-loose'], gap: rnSpacing.xs },
   label: { fontSize: rnType.caption.size },
-  value: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold },
+  value: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
-  amount: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold },
+  amount: { fontSize: rnType.subtitle.size, lineHeight: rnType.subtitle.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   status: { fontSize: rnType.label.size },
   detail: { fontSize: rnType.label.size, lineHeight: 18 },
   hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: rnType.body.lineHeight, paddingTop: rnSpacing['2xl'] },

@@ -192,7 +192,6 @@ function createStyles(tk: AppThemeTokens) {
     actionRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.lg,
     },
     actionBtn: { flex: 1 },
@@ -206,7 +205,6 @@ function createStyles(tk: AppThemeTokens) {
     customActionRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.lg,
     },
     customizeBtn: {

@@ -274,7 +274,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     left: { flexDirection: 'row', alignItems: 'center' },
     modelRow: { flexDirection: 'row', alignItems: 'center' },
-    modelLabel: { fontSize: rnType.label.size, color: tk.text.secondary },
+    modelLabel: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     modelName: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -289,13 +289,14 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       textAlign: 'center',
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     right: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     navItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
-    navText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    agentText: { fontSize: rnType.label.size, color: tk.text.secondary, maxWidth: 90 },
+    navText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    agentText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary, maxWidth: 90 },
     helpText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -312,7 +313,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.muted,
     },
-    cardButtonText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    cardButtonText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     // 单层化:body 自己就是一张卡(IntelligentAssistant 的 welcomeCard),外层再铺一层灰底
     // 会形成"灰框套白卡"的双层圆角,且两侧缩进叠加后与气泡列不齐 ⇒ 外层不再给底与内边距。
     cardBody: {
@@ -329,10 +330,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     bannerTitle: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
-    bannerMessage: { fontSize: rnType.label.size, color: tk.text.secondary },
+    bannerMessage: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

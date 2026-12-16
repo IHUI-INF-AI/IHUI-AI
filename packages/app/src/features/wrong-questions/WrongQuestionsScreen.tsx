@@ -313,6 +313,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -324,7 +325,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       gap: rnSpacing['2xs'],
     },
-    statLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
+    statLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     statValue: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -337,6 +338,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },
@@ -350,7 +352,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    chipText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     chipOnText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     // 试卷号输入:与筛选行同一条带,高度对齐 compact 控件,描边默认用浅边框、聚焦时由
     // 组件内联覆盖成 tk.text.primary(聚焦态必须可见,见 text-field.test.tsx 的普查口径)。
@@ -364,6 +366,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.primary,
     },
     listBody: {
@@ -388,7 +391,7 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
-    badgeText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     badgeTextOk: { color: tk.success.deepText },
     meta: {
       fontSize: rnType.label.size,
@@ -408,7 +411,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     moreBtn: { marginTop: rnSpacing.xs },
-    moreText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    moreText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
     sheetHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     sheetTitle: {
       flex: 1,

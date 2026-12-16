@@ -42,6 +42,7 @@ const styles = StyleSheet.create({
   text: {
     color: tk.gray[500],
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
   },
   uri: {
     color: tk.gray[400],

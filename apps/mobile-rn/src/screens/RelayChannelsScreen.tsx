@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { Loading } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -185,13 +185,13 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
-  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
   list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   rowHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rnSpacing.sm },
-  name: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
-  badge: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
+  name: { fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
+  badge: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   line: { fontSize: rnType.bodySm.size, lineHeight: 18 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
   hint: { fontSize: rnType.body.size },

@@ -249,7 +249,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     hitSlop: { top: 4, bottom: 4, left: 4, right: 4 },
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    back: { fontSize: rnType.body.size, color: tk.text.secondary },
+    back: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     titleRow: {
       marginTop: rnSpacing.sm,
       flexDirection: 'row',
@@ -263,7 +263,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    subtitle: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     syncButton: {
       minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.sm,
@@ -273,7 +273,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    syncText: { fontSize: rnType.caption.size, color: tk.text.primary },
+    syncText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary },
     composer: {
       marginTop: rnSpacing.sm,
       gap: rnSpacing.xs,
@@ -287,6 +287,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       textAlignVertical: 'top',
     },
@@ -299,24 +300,25 @@ function createStyles(tk: AppThemeTokens) {
     submitButtonDisabled: { opacity: 0.5 },
     submitText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    hint: { flex: 1, fontSize: rnType.caption.size, color: tk.text.secondary },
+    hint: { flex: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     feedbackBar: {
       marginTop: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
       backgroundColor: tk.success.light,
     },
-    feedbackText: { fontSize: rnType.body.size, color: tk.success.deepText },
+    feedbackText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
     staleBar: {
       marginTop: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
       backgroundColor: tk.warning.amberLight,
     },
-    staleText: { fontSize: rnType.body.size, color: tk.warning.amberText },
+    staleText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.warning.amberText },
     errorBlock: {
       marginTop: rnSpacing.sm,
       padding: rnSpacing.lg,
@@ -326,7 +328,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
     },
-    errorText: { fontSize: rnType.body.size, color: tk.danger.deepText, textAlign: 'center' },
+    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, textAlign: 'center' },
     retryText: {
       fontSize: rnType.body.size,
       color: tk.brand.DEFAULT,
@@ -343,10 +345,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     emptyTitle: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    mutedText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    mutedText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     groups: {
       marginTop: rnSpacing.sm,
       paddingBottom: rnSpacing.xl,
@@ -362,6 +365,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     groupTitle: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -382,9 +386,9 @@ function createStyles(tk: AppThemeTokens) {
     dotIdle: { backgroundColor: tk.warning.amber },
     dotEnded: { backgroundColor: tk.text.tertiary },
     itemBody: { flex: 1, gap: rnSpacing['2xs'] },
-    itemTitle: { fontSize: rnType.body.size, color: tk.text.primary },
-    itemMeta: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    markRead: { fontSize: rnType.caption.size, color: tk.brand.DEFAULT },
+    itemTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    itemMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    markRead: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.DEFAULT },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

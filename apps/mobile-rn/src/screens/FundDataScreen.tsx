@@ -204,9 +204,9 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing.sm,
   },
-  hint: { fontSize: rnType.bodySm.size, textAlign: 'center', paddingVertical: rnSpacing.xl },
+  hint: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, textAlign: 'center', paddingVertical: rnSpacing.xl },
   retry: { alignSelf: 'center', padding: rnSpacing.md },
-  retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
+  retryText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   input: { marginBottom: rnSpacing.sm },
   sectionTitle: {
     fontSize: rnType.title.size,
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.xs,
   },
   netRow: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
-  netValue: { fontSize: rnType.caption.size, fontVariant: ['tabular-nums'] },
+  netValue: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontVariant: ['tabular-nums'] },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, gap: rnSpacing.xs },
   cardHead: {
     flexDirection: 'row',
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: rnSpacing.sm,
   },
-  cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
+  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
   code: { fontSize: rnType.caption.size },
   meta: { fontSize: rnType.caption.size },
 })

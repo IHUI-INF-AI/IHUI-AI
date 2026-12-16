@@ -187,14 +187,14 @@ function PwdInput({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
     field: { gap: rnSpacing['xs-loose'] },
-    label: { fontSize: rnType.title.size, color: tk.text.secondary },
+    label: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.secondary },
     inputBox: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -207,11 +207,12 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       minHeight: rnControlHeight.touch,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     },
-    fieldError: { fontSize: rnType.caption.size, color: tk.danger.deepText },
+    fieldError: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.danger.deepText },
     forgotRow: { alignItems: 'flex-end', paddingVertical: rnSpacing.xs },
-    forgotText: { fontSize: rnType.body.size, color: tk.brandAccent.deep },
+    forgotText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brandAccent.deep },
     submitBtn: {
       marginTop: rnSpacing.sm,
     },

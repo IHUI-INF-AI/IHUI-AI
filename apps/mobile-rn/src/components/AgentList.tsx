@@ -303,6 +303,7 @@ const styles = StyleSheet.create({
   },
   iconFallbackText: {
     fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -324,6 +325,7 @@ const styles = StyleSheet.create({
   // nameCol 内的 name(不带 flex,避免纵向主轴上 flexGrow 干扰两行布局)
   textName: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
   },
   // 人格副标题:小字号 rpx(11)+ tertiary 色,单行截断,行距紧凑(仅 +1 marginTop)
@@ -335,6 +337,7 @@ const styles = StyleSheet.create({
   newBadge: {
     ...badgeBox,
     fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
     color: tokens.surface.light,
     backgroundColor: tokens.danger.DEFAULT,
     marginLeft: rnSpacing['xs-loose'],
@@ -369,6 +372,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: rnSpacing['sm-loose'],
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.medium,
   },
 })

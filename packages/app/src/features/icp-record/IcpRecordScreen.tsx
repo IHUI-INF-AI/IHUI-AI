@@ -121,7 +121,7 @@ export function IcpRecordScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
@@ -132,13 +132,13 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['md-loose'],
     },
     tableCard: { paddingVertical: rnSpacing.sm },
-    label: { fontSize: rnType.body.size, color: tk.text.medium, marginBottom: rnSpacing.sm },
+    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium, marginBottom: rnSpacing.sm },
     value: {
       fontSize: rnType.subtitle.size,
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    hint: { fontSize: rnType.caption.size, color: tk.text.medium, marginTop: rnSpacing.sm },
+    hint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium, marginTop: rnSpacing.sm },
     row: {
       flexDirection: 'row',
       alignItems: 'flex-start',
@@ -146,7 +146,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       paddingVertical: rnSpacing.md,
     },
-    rowLabel: { fontSize: rnType.body.size, color: tk.text.medium, flexShrink: 0 },
+    rowLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium, flexShrink: 0 },
     rowValue: {
       fontSize: rnType.body.size,
       color: tk.text.primary,

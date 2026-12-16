@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
-  cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   item: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing['2xs'] },
   headRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },

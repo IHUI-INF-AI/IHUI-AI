@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   },
   lead: { fontSize: rnType.body.size, lineHeight: 22 },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
-  cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   bullet: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   meta: { fontSize: rnType.caption.size, lineHeight: 18 },
 })

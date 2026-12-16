@@ -593,7 +593,7 @@ const formStyles = StyleSheet.create({
 function createFieldStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     wrap: { gap: rnSpacing['xs-loose'] },
-    label: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
     input: {
       borderWidth: 1,
       borderColor: tk.stroke.default,
@@ -650,8 +650,8 @@ function createCoverStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     // 蒙层恒为深色半透明,其上的关闭符两主题都用白色(base=不随主题翻转的浅色档,同 SearchInput 先例)
-    icon: { fontSize: rnType.displayXl.size, color: tk.text.medium },
-    hint: { fontSize: rnType.body.size, color: tk.text.medium },
+    icon: { fontSize: rnType.displayXl.size, lineHeight: rnType.displayXl.lineHeight, color: tk.text.medium },
+    hint: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     pressed: { opacity: 0.6 },
   })
 }
@@ -659,7 +659,7 @@ function createCoverStyles(tk: AppThemeTokens) {
 function createChipStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     loading: { paddingVertical: rnSpacing.sm },
-    empty: { fontSize: rnType.body.size, color: tk.text.medium, paddingVertical: rnSpacing.xs },
+    empty: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium, paddingVertical: rnSpacing.xs },
   })
 }
 

@@ -533,12 +533,12 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing.sm,
     },
     headerTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
       flexShrink: 1,
@@ -550,6 +550,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerActionText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.brand.DEFAULT,
     },
     /* Tab 行 */
@@ -565,7 +566,7 @@ function createStyles(tk: AppThemeTokens) {
     tabRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.lg,
+      // 页签条挂在 PageShell.Header 的 footer 里,是自成一面的悬浮页头卡:卡片内距归页头自己(不叠页面 gut)\n      paddingHorizontal: rnSpacing.lg,
       paddingBottom: rnSpacing.xs,
     },
     tabChip: {
@@ -578,6 +579,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       // 2026-12-14 修:原先取 text.inverse(#FAFAFA 近白),亮底上等于白字打白底,
       // 未选中的顶部页签肉眼「消失」。未选中页签要的是正文墨色,不是品牌底上的反色。
       color: tk.text.primary,
@@ -588,7 +590,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 过滤区(搜索/分类/榜单 chips) */
     filterSection: {
-      paddingHorizontal: rnSpacing.lg,
       paddingBottom: rnSpacing.sm,
     },
     searchRow: {
@@ -599,6 +600,7 @@ function createStyles(tk: AppThemeTokens) {
     searchGrow: { flex: 1 },
     cancelText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
     chipList: {
@@ -643,6 +645,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     coverFallbackText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
     entryBody: {
@@ -657,6 +660,7 @@ function createStyles(tk: AppThemeTokens) {
     entrySummary: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     entryMetaRow: {
@@ -693,6 +697,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rankTextTop3: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.warning.amberText,
     },
@@ -707,6 +712,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rankModel: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -721,6 +727,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rankScore: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.warning.amberText,
     },
@@ -733,6 +740,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       textAlign: 'center',
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
     benchmarkCard: {

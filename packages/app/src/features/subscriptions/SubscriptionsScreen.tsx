@@ -232,7 +232,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     subtitle: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.xs,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

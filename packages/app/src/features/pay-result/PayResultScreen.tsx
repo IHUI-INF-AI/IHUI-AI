@@ -152,6 +152,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       textAlign: 'center',
@@ -174,6 +175,7 @@ function createStyles(tk: AppThemeTokens) {
     statusText: {
       marginTop: rnSpacing.lg, // rpx(32)
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -197,6 +199,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     primaryText: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },

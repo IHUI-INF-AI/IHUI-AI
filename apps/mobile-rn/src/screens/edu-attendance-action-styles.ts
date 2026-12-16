@@ -35,6 +35,7 @@ export function createAttendanceActionStyles(tk: Tk) {
     primaryBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     /**
@@ -59,6 +60,7 @@ export function createAttendanceActionStyles(tk: Tk) {
     secondaryBtnText: {
       color: tk.text.primary,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
     },
     /** 统一按压档(全项目 0.6),两屏不得各写一个深浅。 */
     pressed: { opacity: 0.6 },

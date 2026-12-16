@@ -112,6 +112,7 @@ export function EcosystemHubScreen() {
                 style={{
                   color: tk.text.primary,
                   fontSize: rnType.body.size,
+                  lineHeight: rnType.body.lineHeight,
                   fontWeight: FONT_WEIGHTS.semibold,
                 }}
               >

@@ -379,6 +379,7 @@ const styles = StyleSheet.create({
   actionText: {
     color: tokens.brand.ctaForeground,
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
   },
   modalRoot: {

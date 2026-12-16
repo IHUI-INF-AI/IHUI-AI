@@ -407,8 +407,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.sm,
     },
     headerText: { flex: 1, minWidth: 0 },
-    title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    subtitle: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, color: tk.text.secondary },
+    title: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    subtitle: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     toolbar: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     searchRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     filterRow: {
@@ -434,6 +434,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardTitle: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -447,6 +448,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headText: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -465,14 +467,14 @@ function createStyles(tk: AppThemeTokens) {
     cell: { minWidth: 0 },
     cellRight: { alignItems: 'flex-end' },
     cellCenter: { alignItems: 'center' },
-    expandHint: { fontSize: rnType.label.size, color: tk.text.secondary },
+    expandHint: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     detailBox: {
       paddingHorizontal: rnSpacing.md,
       paddingBottom: rnSpacing['sm-loose'],
       gap: rnSpacing.sm,
     },
     detailRow: { flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'flex-start' },
-    detailLabel: { width: 96, fontSize: rnType.bodySm.size, color: tk.text.secondary },
+    detailLabel: { width: 96, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
     detailValue: { flex: 1, minWidth: 0 },
     // 行操作
     actionRow: {
@@ -499,8 +501,8 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
     },
     pageBtnDisabled: { opacity: 0.4 },
-    pageBtnText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
-    pageInfo: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
+    pageBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
+    pageInfo: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

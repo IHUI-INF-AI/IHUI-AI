@@ -130,7 +130,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    meta: { fontSize: rnType.caption.size, color: tk.text.medium },
+    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     metaAlone: { marginLeft: 'auto' },
     content: {
       fontSize: rnType.title.size,

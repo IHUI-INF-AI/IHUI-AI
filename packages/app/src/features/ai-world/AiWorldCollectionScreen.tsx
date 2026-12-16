@@ -190,6 +190,7 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     headerTitle: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       flexShrink: 1,
@@ -206,7 +207,7 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
+    heroSubtitle: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     rowCard: {
       ...cardSurface(tk),
       flexDirection: 'row',
@@ -232,11 +233,12 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
     rowBody: { flex: 1, gap: rnSpacing.xs },
     rowTitle: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
     rowMeta: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    rowMetaText: { fontSize: rnType.label.size, color: tk.text.medium },
+    rowMetaText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

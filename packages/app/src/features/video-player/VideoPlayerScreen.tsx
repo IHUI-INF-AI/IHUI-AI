@@ -414,8 +414,8 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.gray[900],
     },
-    noUrlText: { fontSize: rnType.subtitle.size, color: tk.gray[400] },
-    playerHint: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.gray[500] },
+    noUrlText: { fontSize: rnType.subtitle.size, lineHeight: rnType.subtitle.lineHeight, color: tk.gray[400] },
+    playerHint: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.gray[500] },
     body: {
       flex: 1,
       backgroundColor: tk.surface.bg,
@@ -437,6 +437,7 @@ function createStyles(tk: AppThemeTokens) {
     infoMeta: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
     tagRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: rnSpacing.sm },
@@ -448,7 +449,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
     },
-    tagText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    tagText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     infoDesc: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -470,6 +471,7 @@ function createStyles(tk: AppThemeTokens) {
     actionCount: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
     tabsCard: {
@@ -484,7 +486,7 @@ function createStyles(tk: AppThemeTokens) {
       borderBottomColor: tk.stroke.default,
     },
     tabItem: { flex: 1, alignItems: 'center', paddingVertical: rnSpacing.md },
-    tabLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
+    tabLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     tabLabelActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     tabBody: { padding: rnSpacing.sm },
     sheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: tk.overlay.modal },
@@ -501,6 +503,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sheetTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -515,6 +518,7 @@ function createStyles(tk: AppThemeTokens) {
     sheetPayText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     progressTitle: {
@@ -534,15 +538,15 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.success.DEFAULT,
     },
-    progressText: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.medium },
-    errorText: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.danger.deepText },
+    progressText: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    errorText: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     completeWrap: { marginTop: rnSpacing['2xl'] },
     completedBox: {
       padding: rnSpacing.lg,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.success.light,
     },
-    completedText: { fontSize: rnType.title.size, color: tk.success.deepText },
+    completedText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.success.deepText },
     completeBtn: { backgroundColor: tk.success.DEFAULT },
     completeBtnDisabled: { backgroundColor: tk.text.secondary },
     completeBtnText: {

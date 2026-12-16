@@ -473,13 +473,13 @@ const s = StyleSheet.create({
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
   },
-  bannerText: { flex: 1, fontSize: rnType.bodySm.size, color: tokens.text.primary },
-  bannerProgress: { fontSize: rnType.caption.size, color: tokens.text.secondary },
+  bannerText: { flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tokens.text.primary },
+  bannerProgress: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
   badge: {
     ...badgeBox,
     flexShrink: 0,
   },
-  badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.medium },
+  badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.medium },
   // 底座 scroll=false 分支给的是裸 View(无内距、无标题行),内容内距与满高由本件给;
   // 圆角/底色/封顶/遮罩/滑入统一由 BottomPops 提供。
   sheet: {
@@ -492,6 +492,7 @@ const s = StyleSheet.create({
   sheetTitle: {
     flex: 1,
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -515,6 +516,7 @@ const s = StyleSheet.create({
     borderColor: tokens.stroke.strong,
     backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
   },
   doneBar: {
@@ -526,12 +528,12 @@ const s = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brandAccent.deep,
   },
-  doneText: { fontSize: rnType.caption.size, color: tokens.brandAccent.deep },
+  doneText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.brandAccent.deep },
   section: { gap: rpx(6) },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionLabel: { fontSize: rnType.caption.size, color: tokens.text.secondary },
+  sectionLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
   muted: { color: tokens.text.medium },
-  progressValue: { fontSize: rnType.caption.size, color: tokens.text.secondary },
+  progressValue: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
   track: {
     height: rpx(6),
     borderRadius: rnRadiusFor.chip,
@@ -550,7 +552,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.stroke.strong,
   },
-  pillText: { fontSize: rnType.caption.size, color: tokens.text.primary },
+  pillText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.primary },
   blockerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -560,7 +562,7 @@ const s = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.error.bg,
   },
-  blockerText: { flex: 1, fontSize: rnType.caption.size, color: tokens.error.onBg },
+  blockerText: { flex: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.error.onBg },
   blockerInputRow: { flexDirection: 'row', alignItems: 'center', gap: rpx(6) },
   blockerInput: {
     flex: 1,
@@ -572,6 +574,7 @@ const s = StyleSheet.create({
     borderColor: tokens.stroke.strong,
     backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.primary,
   },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rpx(6), paddingTop: rnSpacing.xs },
@@ -587,7 +590,7 @@ const s = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   primaryAction: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
-  actionText: { fontSize: rnType.caption.size, color: tokens.text.primary },
+  actionText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.primary },
   primaryActionText: { color: tokens.brand.ctaForeground, fontWeight: FONT_WEIGHTS.medium },
   clearAction: { marginLeft: 'auto', backgroundColor: tokens.error.bg },
   clearText: { color: tokens.error.onBg },
@@ -595,7 +598,7 @@ const s = StyleSheet.create({
   /* empty-exempt: 卡片内嵌表单空态(Target 28 + 标题 + 提示 + TextField + 新建按钮),不是整屏/列表空态排版族,共享 EmptyState 无此形态 */
   empty: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.xl },
   /* empty-exempt: 同上,表单空态标题(body/primary,共享档无 body 标题档) */
-  emptyTitle: { fontSize: rnType.body.size, color: tokens.text.primary },
+  emptyTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tokens.text.primary },
   /* empty-exempt: 同上,表单空态提示(caption/行宽内边距,随表单列宽走) */
   emptyHint: {
     fontSize: rnType.caption.size,
@@ -613,6 +616,7 @@ const s = StyleSheet.create({
     borderColor: tokens.stroke.strong,
     backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
   },
 })

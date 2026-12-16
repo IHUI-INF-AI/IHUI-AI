@@ -99,7 +99,7 @@ export function VipCompareScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     tableWrap: { margin: rnSpacing.lg },
     center: {
       flex: 1,
@@ -108,8 +108,8 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       backgroundColor: tk.surface.bg,
     },
-    muted: { fontSize: rnType.body.size, color: tk.text.secondary, marginTop: rnSpacing.sm },
-    error: { fontSize: rnType.body.size, color: tk.danger.deepText, textAlign: 'center' },
+    muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, marginTop: rnSpacing.sm },
+    error: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, textAlign: 'center' },
     backBtn: { marginTop: rnSpacing.md },
   })
 }

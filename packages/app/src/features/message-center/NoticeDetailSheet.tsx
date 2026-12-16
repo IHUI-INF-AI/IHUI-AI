@@ -123,7 +123,7 @@ export function NoticeDetailSheet({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     // ── 容器/遮罩/标题栏已交 ui-native Sheet,这里只留内容段样式 ──
-    closeText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    closeText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     metaRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -136,8 +136,8 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
-    typeText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    metaText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    typeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     subject: {
       marginTop: rnSpacing.md,
       fontSize: rnType.subtitle.size,
@@ -179,8 +179,8 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.danger.DEFAULT,
       marginRight: 'auto',
     },
-    dangerBtnText: { fontSize: rnType.body.size, color: tk.danger.deepText },
-    secondaryBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
+    dangerBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    secondaryBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     primaryBtn: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,

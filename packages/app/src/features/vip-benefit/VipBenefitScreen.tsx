@@ -263,6 +263,7 @@ function createStyles(tk: AppThemeTokens) {
     levelHint: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     entries: {
@@ -280,6 +281,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     entryLabel: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -293,6 +295,7 @@ function createStyles(tk: AppThemeTokens) {
     upgradeBtn: { backgroundColor: VIP_GOLD },
     upgradeText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -349,7 +352,7 @@ function createStyles(tk: AppThemeTokens) {
       borderBottomWidth: 1,
       borderBottomColor: tk.stroke.default,
     },
-    popupBenefitText: { flex: 1, fontSize: rnType.body.size, color: tk.text.primary },
+    popupBenefitText: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     popupAction: {
       marginTop: rnSpacing.md,
       height: 48,
@@ -371,6 +374,7 @@ function createStyles(tk: AppThemeTokens) {
     titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     cardIcon: {
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       textAlign: 'center',
       marginBottom: rnSpacing.xs,
       color: tk.text.primary,
@@ -386,7 +390,7 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
-    levelText: { fontSize: rnType.label.size, color: tk.text.primary },
+    levelText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
     cardDesc: { marginTop: rnSpacing.sm, ...rnType.body, color: tk.text.secondary },
     sectionTitle: {
       ...rnType.title,

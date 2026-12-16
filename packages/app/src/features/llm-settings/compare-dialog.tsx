@@ -300,6 +300,7 @@ export function LlmCompareDialog({
           <Text
             style={{
               fontSize: rnType.title.size,
+              lineHeight: rnType.title.lineHeight,
               fontWeight: FONT_WEIGHTS.semibold,
               color: tone.text.primary,
             }}
@@ -315,7 +316,7 @@ export function LlmCompareDialog({
                 backgroundColor: tone.surface.muted,
               }}
             >
-              <Text style={{ fontSize: rnType.caption.size, color: tone.text.secondary }}>
+              <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.secondary }}>
                 {t('llmSettings.v2.compareDialog.selectedCount', {
                   count: compared.length,
                   max: MAX_COMPARE,
@@ -343,6 +344,7 @@ export function LlmCompareDialog({
           <Text
             style={{
               fontSize: rnType.caption.size,
+              lineHeight: rnType.caption.lineHeight,
               color: tone.text.tertiary,
               marginBottom: rnSpacing['2xs'],
             }}
@@ -350,7 +352,7 @@ export function LlmCompareDialog({
             {t('llmSettings.v2.compareDialog.pickHint', { max: MAX_COMPARE })}
           </Text>
           {options.length === 0 ? (
-            <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>
+            <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.tertiary }}>
               {t('llmSettings.v2.compareDialog.noModels')}
             </Text>
           ) : (
@@ -374,12 +376,12 @@ export function LlmCompareDialog({
                       <Circle size={12} color={tone.text.tertiary} />
                     )}
                     <Text
-                      style={{ fontSize: rnType.caption.size, color: tone.text.primary }}
+                      style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.primary }}
                       numberOfLines={1}
                     >
                       {o.model.displayName || o.model.modelId}
                     </Text>
-                    <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>
+                    <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.tertiary }}>
                       · {o.provider.name}
                     </Text>
                     {/* 默认模型皇冠:金色走单一色源 rnTokens.warning.amberText(#f59e0b 亮/#fbbf24 暗),
@@ -400,6 +402,7 @@ export function LlmCompareDialog({
             <Text
               style={{
                 fontSize: rnType.bodySm.size,
+                lineHeight: rnType.bodySm.lineHeight,
                 color: tone.text.tertiary,
                 marginTop: rnSpacing.xs,
               }}
@@ -436,6 +439,7 @@ export function LlmCompareDialog({
                     numberOfLines={2}
                     style={{
                       fontSize: rnType.bodySm.size,
+                      lineHeight: rnType.bodySm.lineHeight,
                       fontWeight: FONT_WEIGHTS.semibold,
                       color: tone.text.primary,
                     }}
@@ -458,7 +462,7 @@ export function LlmCompareDialog({
                     style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs, marginTop: 4 }}
                   >
                     <X size={10} color={tone.text.tertiary} />
-                    <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>
+                    <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.tertiary }}>
                       {t('llmSettings.v2.compareDialog.remove')}
                     </Text>
                   </Tappable>
@@ -476,7 +480,7 @@ export function LlmCompareDialog({
                         backgroundColor: v.best ? hiBg : 'transparent',
                       }}
                     >
-                      <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>
+                      <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.tertiary }}>
                         {row.label}
                       </Text>
                       {v.icon ? (
@@ -498,6 +502,7 @@ export function LlmCompareDialog({
                           numberOfLines={2}
                           style={{
                             fontSize: rnType.caption.size,
+                            lineHeight: rnType.caption.lineHeight,
                             marginTop: 1,
                             color: v.best ? hiFg : tone.text.primary,
                             fontWeight: v.best ? '600' : '400',
@@ -536,7 +541,7 @@ export function LlmCompareDialog({
             justifyContent: 'center',
           }}
         >
-          <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.primary }}>
+          <Text style={{ fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tone.text.primary }}>
             {t('llmSettings.v2.compareDialog.close')}
           </Text>
         </Tappable>

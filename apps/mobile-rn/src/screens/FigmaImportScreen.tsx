@@ -142,6 +142,7 @@ export function FigmaImportScreen() {
                   style={{
                     color: on ? tk.brand.ctaForeground : tk.text.secondary,
                     fontSize: rnType.caption.size,
+                    lineHeight: rnType.caption.lineHeight,
                   }}
                 >
                   {item.label}
@@ -212,6 +213,7 @@ const styles = StyleSheet.create({
   input: {
     borderRadius: rnRadiusFor.control,
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },

@@ -215,6 +215,7 @@ const styles = StyleSheet.create({
   safeTitle: {
     color: tokens.text.primary,
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     textAlign: 'center',
   },
@@ -233,6 +234,7 @@ const styles = StyleSheet.create({
   },
   ctaButtonText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
@@ -262,6 +264,7 @@ const styles = StyleSheet.create({
   titleWhite: {
     color: CAMERA_TEXT,
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     textShadowColor: rnCssLight.black75,
     textShadowOffset: { width: 0, height: 1 },
@@ -291,6 +294,7 @@ const styles = StyleSheet.create({
   hintWhite: {
     color: CAMERA_TEXT,
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     textAlign: 'center',
     opacity: 0.92,
     textShadowColor: rnCssLight.black75,
@@ -308,6 +312,7 @@ const styles = StyleSheet.create({
   cancelButtonText: {
     color: CAMERA_TEXT,
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
   },
 })

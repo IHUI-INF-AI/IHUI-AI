@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
     paddingHorizontal: rnSpacingFor.pagePadX,
   },
-  title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold },
+  title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   hint: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, textAlign: 'center' },
   button: {
     borderRadius: rnRadiusFor.control,

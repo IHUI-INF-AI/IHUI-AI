@@ -228,6 +228,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -268,6 +269,7 @@ function createStyles(tk: AppThemeTokens) {
     } satisfies ViewStyle,
     coverFallbackText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       textAlign: 'center',
       color: tk.text.medium,
     },
@@ -287,6 +289,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     prompt: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },

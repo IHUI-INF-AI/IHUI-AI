@@ -130,6 +130,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -158,6 +159,7 @@ const styles = StyleSheet.create({
   label: {
     flex: 1,
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.text.primary,
   },
   tokens: {
@@ -173,6 +175,7 @@ const styles = StyleSheet.create({
   warn: {
     marginTop: rpx(4),
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.warning.amberText,
   },
 })

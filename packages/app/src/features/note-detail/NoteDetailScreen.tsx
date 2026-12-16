@@ -112,6 +112,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -123,10 +124,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     author: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    meta: { fontSize: rnType.caption.size, color: tk.text.medium },
+    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     tagRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -158,6 +160,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
   })

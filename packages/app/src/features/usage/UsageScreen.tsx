@@ -266,6 +266,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -285,7 +286,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    meta: { fontSize: rnType.label.size, color: tk.text.medium },
+    meta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
     quotaRow: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
     quotaCell: { flex: 1, gap: rnSpacing['2xs'] },
@@ -305,7 +306,7 @@ function createStyles(tk: AppThemeTokens) {
     statsGrid: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
     statCell: { flex: 1, gap: rnSpacing['2xs'] },
     barRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    barLabel: { width: 38, fontSize: rnType.caption.size, color: tk.text.medium },
+    barLabel: { width: 38, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     barTrack: {
       flex: 1,
       height: 6,
@@ -322,11 +323,12 @@ function createStyles(tk: AppThemeTokens) {
       width: 116,
       textAlign: 'right',
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
     modelRow: { gap: rnSpacing.xs },
     modelHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    modelName: { flex: 1, fontSize: rnType.label.size, color: tk.text.primary },
+    modelName: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

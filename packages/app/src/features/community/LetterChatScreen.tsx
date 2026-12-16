@@ -169,6 +169,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     avatarText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.secondary,
     },
@@ -186,7 +187,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xl'],
       paddingHorizontal: rnSpacing.md,
     },
-    muted: { fontSize: rnType.label.size, color: tk.text.secondary },
+    muted: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     error: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
@@ -223,8 +224,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       backgroundColor: tk.surface.muted,
     },
-    bubbleMineText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },
-    bubbleTextTheirs: { fontSize: rnType.body.size, color: tk.text.primary },
+    bubbleMineText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },
+    bubbleTextTheirs: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     bubbleTimeMine: {
       marginTop: rnSpacing['2xs'],
       textAlign: 'right',
@@ -252,6 +253,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },

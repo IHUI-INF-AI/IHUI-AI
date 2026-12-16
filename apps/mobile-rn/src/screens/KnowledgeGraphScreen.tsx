@@ -259,7 +259,7 @@ export function KnowledgeGraphScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.label.size },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
@@ -277,10 +277,10 @@ const styles = StyleSheet.create({
   primary: { flex: 1, borderRadius: rnRadiusFor.card, paddingVertical: 11, alignItems: 'center' },
   secondary: { borderRadius: rnRadiusFor.card, paddingVertical: 11, paddingHorizontal: rnSpacing.lg },
   message: { fontSize: rnType.bodySm.size, lineHeight: 18 },
-  section: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.bold, marginTop: rnSpacing['sm-loose'] },
+  section: { fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.bold, marginTop: rnSpacing['sm-loose'] },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, gap: rnSpacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
-  name: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
+  name: { flex: 1, fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   badge: { fontSize: rnType.caption.size },
   detail: { fontSize: rnType.label.size, lineHeight: 18 },
   hint: { fontSize: rnType.bodySm.size, lineHeight: 18 },

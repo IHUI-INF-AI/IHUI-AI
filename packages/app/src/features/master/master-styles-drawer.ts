@@ -41,6 +41,7 @@ export function createMasterDrawerStyles(tk: AppThemeTokens) {
     },
     sheetTitle: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -68,11 +69,12 @@ export function createMasterDrawerStyles(tk: AppThemeTokens) {
     sessionBody: { flex: 1, gap: rnSpacing['2xs'] },
     sessionTitle: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    sessionPreview: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    sessionTime: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    sessionPreview: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    sessionTime: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     sessionDelete: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,

@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnControlHeight, rnSpacingFor } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { Boxes, ChevronRight, Library, Rocket, Store, Wrench } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 
@@ -179,7 +179,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.size * 1.6,
       color: tk.text.secondary,
     },
-    stepsHint: { fontSize: rnType.caption.size, color: tk.text.medium },
+    stepsHint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
 
     stepCard: {
       ...cardSurface(tk),
@@ -198,6 +198,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     stepIndexText: {
       fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -212,7 +213,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    stepCount: { fontSize: rnType.caption.size, color: tk.text.medium },
+    stepCount: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     stepDesc: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.size * 1.6,
@@ -221,7 +222,7 @@ function createStyles(tk: AppThemeTokens) {
 
     links: { gap: rnSpacing.xs, marginTop: rnSpacing.sm },
     ghostBtn: {
-      minHeight: rnControlHeight.touch,
+      minHeight: 44,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadiusFor.control,
@@ -230,6 +231,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     ghostBtnText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -241,7 +243,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       padding: rnSpacing.xl,
     },
-    notFoundText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    notFoundText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -368,6 +368,7 @@ function createStyles(tk: AppThemeTokens) {
     triggerText: {
       flexShrink: 1,
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -412,6 +413,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.xs,
       paddingBottom: rnSpacing.xs,
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -431,7 +433,7 @@ function createStyles(tk: AppThemeTokens) {
     chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     chipActivePressed: { backgroundColor: tk.brand.cta, borderColor: tk.stroke.selected, opacity: 0.6 },
     chipPressed: { backgroundColor: tk.surface.muted },
-    chipText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    chipText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
     chipTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     chipImage: { width: 14, height: 14 },
     chipCount: {

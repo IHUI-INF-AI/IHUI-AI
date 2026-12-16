@@ -32,6 +32,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
     title: {
       flex: 1,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -47,6 +48,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
     addBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     searchRow: {
@@ -74,7 +76,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     archivedDotOn: { backgroundColor: tk.brandAccent.deep, borderColor: tk.brandAccent.deep },
-    archivedToggleText: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
+    archivedToggleText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
     list: { flex: 1, paddingHorizontal: rnSpacing.md },
     card: {
       ...cardSurface(tk),
@@ -92,9 +94,9 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
-    badgeArchivedText: { fontSize: rnType.caption.size, color: tk.text.medium },
-    cardContent: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.medium },
-    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
+    badgeArchivedText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    cardContent: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     cardActions: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -113,6 +115,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
     insertBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
     },
     iconBtn: {
@@ -126,6 +129,7 @@ export function createQuickNoteEditorStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     modalTitle: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
@@ -158,6 +162,7 @@ export function createQuickNoteEditorStyles(tk: AppThemeTokens) {
     saveBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
   })

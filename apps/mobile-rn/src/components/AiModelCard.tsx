@@ -331,6 +331,7 @@ const styles = StyleSheet.create({
   },
   iconFallback: {
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.DEFAULT,
   },
@@ -345,6 +346,7 @@ const styles = StyleSheet.create({
   },
   subname: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
   },
   mumber: {
@@ -368,6 +370,7 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.brand.DEFAULT,
   },
   badge: {
@@ -411,6 +414,7 @@ const styles = StyleSheet.create({
   },
   groupLogoText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
@@ -433,6 +437,7 @@ const styles = StyleSheet.create({
   },
   payDetailText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.brand.DEFAULT,
     borderBottomWidth: 1,
     // 下划线取墨档(brand.DEFAULT 亮=纯黑)同样属"纯黑描边"这一型(R8 的 border\w* 就是为
@@ -453,6 +458,7 @@ const styles = StyleSheet.create({
   },
   buyBtnText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.medium,
   },
@@ -472,6 +478,7 @@ const styles = StyleSheet.create({
   },
   settingBtnText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.brand.DEFAULT,
   },
   detailPanel: {
@@ -491,6 +498,7 @@ const styles = StyleSheet.create({
   },
   detailMoney: {
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.DEFAULT,
   },

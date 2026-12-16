@@ -181,6 +181,7 @@ const styles = StyleSheet.create({
   },
   entryBtnText: {
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },

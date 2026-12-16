@@ -91,6 +91,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -118,6 +119,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.stroke.strong,
     backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,
   },
   addBtn: {

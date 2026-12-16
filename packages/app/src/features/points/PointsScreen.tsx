@@ -399,6 +399,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -407,8 +408,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    subtitle: { fontSize: rnType.label.size, color: tk.text.medium },
-    errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
+    subtitle: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    errorText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
     retry: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -425,7 +426,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       gap: rnSpacing['2xs'],
     },
-    statLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
+    statLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     statValue: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -462,7 +463,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
     },
-    entryText: { fontSize: rnType.label.size, color: tk.text.primary },
+    entryText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
     txState: { paddingVertical: rnSpacing.lg, gap: rnSpacing['xs-loose'] },
     txRow: {
       flexDirection: 'row',
@@ -471,12 +472,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
     },
     txMain: { flex: 1, gap: rnSpacing['2xs'] },
-    txSource: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    txSource: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
     txRight: { alignItems: 'flex-end', gap: rnSpacing['2xs'] },
-    txAmount: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold },
+    txAmount: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.bold },
     txIn: { color: tk.success.deepText },
     txOut: { color: tk.danger.deepText },
-    moreText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    moreText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -480,7 +480,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     bubbleUserText: { color: tk.brand.ctaForeground },
     reasoningToggle: { paddingVertical: rnSpacing['2xs'] },
-    reasoningToggleText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    reasoningToggleText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     reasoningBody: {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
@@ -502,8 +502,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
     },
-    codeLang: { flex: 1, fontSize: rnType.label.size, color: tk.text.medium },
-    codeAction: { fontSize: rnType.label.size, color: tk.brand.DEFAULT },
+    codeLang: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    codeAction: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.brand.DEFAULT },
     codeBody: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,
@@ -520,7 +520,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     fullscreenImage: { width: '100%', height: '80%' },
     thinkingRow: { paddingVertical: rnSpacing.sm },
-    thinkingText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    thinkingText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

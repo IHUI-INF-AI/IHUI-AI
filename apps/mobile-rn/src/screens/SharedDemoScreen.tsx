@@ -261,6 +261,7 @@ const styles = StyleSheet.create({
   statusText: {
     padding: rpx(24),
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.medium,
     textAlign: 'center',
   },

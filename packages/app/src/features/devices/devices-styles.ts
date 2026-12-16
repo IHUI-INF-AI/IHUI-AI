@@ -9,14 +9,12 @@
 // 视觉上 RN 与小程序必须是同一张脸(AGENTS.md §4 跨端样式同步)。
 
 import { StyleSheet } from 'react-native'
-import {
-  FONT_WEIGHTS,
+import { FONT_WEIGHTS,
   RN_FONT_FAMILIES,
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight, rnRadiusFor
-} from '@ihui/design-tokens'
+  rnControlHeight, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { badgeTextStyle, badgeBox, cardSurface, buttonAppearance, buttonForeground } from '@ihui/ui-native'
 
@@ -32,10 +30,11 @@ export function createStyles(tokens: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
+    body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
     card: {
       ...cardSurface(tokens),
       padding: rnSpacing.lg,
@@ -48,7 +47,7 @@ export function createStyles(tokens: AppThemeTokens) {
       color: tokens.text.primary,
     },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 18 },
-    error: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
+    error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tokens.danger.deepText },
     /** 离线/未启用提示:比正文弱一档、比辅助文字强一档,读得出来但不抢戏 */
     hint: {
       fontSize: rnType.bodySm.size,
@@ -74,6 +73,7 @@ export function createStyles(tokens: AppThemeTokens) {
     disabled: { opacity: 0.5 },
     buttonText: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tokens, 'primary'),
     },
@@ -81,7 +81,7 @@ export function createStyles(tokens: AppThemeTokens) {
       ...buttonAppearance(tokens, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
     },
-    outlineText: { fontSize: rnType.body.size, color: tokens.text.primary },
+    outlineText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tokens.text.primary },
     pairBox: { alignItems: 'center', gap: rnSpacing.xs, paddingVertical: rnSpacing.sm },
     pairCode: {
       fontSize: rnType.displayLg.size,
@@ -102,6 +102,7 @@ export function createStyles(tokens: AppThemeTokens) {
     deviceName: {
       flex: 1,
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
@@ -116,7 +117,7 @@ export function createStyles(tokens: AppThemeTokens) {
       ...badgeTextStyle,
       color: tokens.text.secondary,
     },
-    meta: { fontSize: rnType.label.size, color: tokens.text.medium },
+    meta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.medium },
     actions: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -131,6 +132,7 @@ export function createStyles(tokens: AppThemeTokens) {
     },
     dangerLink: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.danger.deepText,
     },
@@ -145,6 +147,7 @@ export function createStyles(tokens: AppThemeTokens) {
     },
     panelTitle: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
@@ -165,7 +168,7 @@ export function createStyles(tokens: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['xs-loose'],
     },
-    convTitle: { flex: 1, fontSize: rnType.bodySm.size, color: tokens.text.primary },
+    convTitle: { flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tokens.text.primary },
     taskRow: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing['xs-loose'] },
     taskSession: {
       flex: 1,
@@ -191,6 +194,7 @@ export function createStyles(tokens: AppThemeTokens) {
     checkTextWrap: { flex: 1, gap: rnSpacing['2xs'] },
     checkLabel: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
@@ -214,6 +218,7 @@ export function createStyles(tokens: AppThemeTokens) {
     diffFileMeta: { flex: 1, gap: rnSpacing['2xs'] },
     diffPath: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tokens.text.primary,
       fontFamily: RN_FONT_FAMILIES.mono,
     },
@@ -226,6 +231,7 @@ export function createStyles(tokens: AppThemeTokens) {
     patchText: {
       fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tokens.text.primary,
       padding: rnSpacing.xs,
     },

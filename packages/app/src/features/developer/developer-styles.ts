@@ -19,7 +19,7 @@ import { cardSurface } from '@ihui/ui-native'
 export function createDeveloperStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     scroll: { flex: 1, backgroundColor: tk.surface.bg },
-    scrollContent: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xl'] },
+    scrollContent: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacingFor.pageBottom },
     headerCard: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
@@ -29,6 +29,7 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
     avatar: { width: 64, height: 64, borderRadius: rnRadiusFor.hero },
     userName: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginTop: rnSpacing.sm,
@@ -40,7 +41,7 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
-    ctaBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    ctaBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     statusText: {
       fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
@@ -53,13 +54,14 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
     },
     infoTitle: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing['xs-loose'],
     },
     infoRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: rnSpacing.xs },
-    infoLabel: { width: 76, fontSize: rnType.bodySm.size, color: tk.text.secondary },
-    infoValue: { flex: 1, fontSize: rnType.bodySm.size, color: tk.text.primary },
+    infoLabel: { width: 76, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
+    infoValue: { flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
     infoAction: {
       fontSize: rnType.label.size,
       color: tk.brand.DEFAULT,
@@ -83,7 +85,7 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     entryIcon: { width: 28, height: 28 },
-    entryText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    entryText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
     faqSection: { gap: rnSpacing.sm },
     faqHeading: {
       fontSize: rnType.strong.size,
@@ -97,6 +99,7 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
     },
     problemTitle: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.xs,
@@ -115,6 +118,7 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
     },
     problemBtnText: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.brand.ctaForeground,
     },
@@ -124,8 +128,8 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       alignItems: 'center',
     },
-    contactTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
-    contactDesc: { fontSize: rnType.label.size, color: tk.text.secondary, marginTop: 3 },
+    contactTitle: { fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    contactDesc: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary, marginTop: 3 },
     footerBtn: {
       marginTop: rnSpacing['sm-loose'],
       alignItems: 'center',

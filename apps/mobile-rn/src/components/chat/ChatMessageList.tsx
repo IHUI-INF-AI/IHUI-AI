@@ -121,6 +121,7 @@ const styles = StyleSheet.create({
     marginTop: rpx(8),
     paddingLeft: rnSpacing.md,
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
   },
   msgBubble: {
@@ -226,6 +227,7 @@ const styles = StyleSheet.create({
   },
   codeBlockLang: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.gray['200'],
     fontWeight: FONT_WEIGHTS.semibold,
     flexShrink: 1,
@@ -273,6 +275,7 @@ const styles = StyleSheet.create({
   },
   thinkingTitle: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
     flexShrink: 1,
@@ -302,6 +305,7 @@ const styles = StyleSheet.create({
   },
   execRowText: {
     fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
     color: tokens.text.medium,
   },
 })

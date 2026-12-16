@@ -166,6 +166,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       flex: 1,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -186,7 +187,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     input: {
       flex: 1,
@@ -196,6 +196,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },
@@ -211,6 +212,7 @@ function createStyles(tk: AppThemeTokens) {
     sendBtnText: {
       color: buttonForeground(tk, 'primary'),
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     /** 停止钮底是 surface.muted(不是 brand.cta):共用 sendBtnText 会让白字压浅灰/同深灰,故单列一档。 */
@@ -223,7 +225,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       color: tk.error.onBg,
       marginBottom: rnSpacing.xs,
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     center: {
       flex: 1,
@@ -234,6 +235,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     error: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.error.onBg,
       textAlign: 'center',
       marginBottom: rnSpacing.sm,

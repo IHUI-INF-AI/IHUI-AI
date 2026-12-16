@@ -267,6 +267,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -278,7 +279,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     filterRow: {
       flexDirection: 'row',
-      paddingHorizontal: rnSpacing.md,
       paddingBottom: rnSpacing.sm,
     },
     filterChip: {
@@ -289,8 +289,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     filterChipOn: { backgroundColor: tk.brand.DEFAULT },
     filterChipOff: { backgroundColor: tk.surface.muted },
-    filterChipOnText: { fontSize: rnType.caption.size, color: tk.brand.foreground },
-    filterChipOffText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    filterChipOnText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.foreground },
+    filterChipOffText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     body: { flex: 1 },
     bodyContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     card: {
@@ -303,6 +303,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       marginRight: rnSpacing.sm,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -312,16 +313,16 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
-    gradeTagText: { fontSize: rnType.caption.size, color: tk.text.medium },
-    desc: { marginTop: rnSpacing.xs, fontSize: rnType.caption.size, color: tk.text.secondary },
+    gradeTagText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    desc: { marginTop: rnSpacing.xs, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     metaRow: {
       marginTop: rnSpacing.sm,
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
     },
-    meta: { marginRight: rnSpacing.md, fontSize: rnType.caption.size, color: tk.text.medium },
-    itemError: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.error.onBg },
+    meta: { marginRight: rnSpacing.md, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    itemError: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.error.onBg },
     actions: { marginTop: rnSpacing.md, flexDirection: 'row', alignItems: 'center' },
     actionBtn: {
       marginRight: rnSpacing.sm,
@@ -335,9 +336,9 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.strong,
     },
     actionDisabled: { backgroundColor: tk.surface.muted },
-    actionSolidText: { fontSize: rnType.caption.size, color: tk.brand.foreground },
-    actionOutlineText: { fontSize: rnType.caption.size, color: tk.text.medium },
-    actionDisabledText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    actionSolidText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.foreground },
+    actionOutlineText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    actionDisabledText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

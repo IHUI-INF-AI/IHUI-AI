@@ -132,6 +132,7 @@ const styles = StyleSheet.create({
   },
   line: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,
   },
   hint: {

@@ -139,6 +139,7 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
   actionText: {
     color: tokens.brand.ctaForeground,
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
   },
   ghostBtn: {
@@ -150,6 +151,7 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
   ghostText: {
     color: tokens.text.secondary,
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
   },
   btnPressed: { opacity: 0.6 },

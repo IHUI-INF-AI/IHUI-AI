@@ -172,10 +172,10 @@ function createAvatarStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
     },
-    avatarActionPrimaryText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },
-    avatarActionOutlineText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    avatarActionPrimaryText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },
+    avatarActionOutlineText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     avatarHint: { alignItems: 'center', gap: rnSpacing['2xs'] },
-    avatarHintText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    avatarHintText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     avatarUrlEntry: { width: '100%', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
     avatarUrlInput: {
       borderWidth: 1,
@@ -187,7 +187,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.primary,
     },
-    avatarError: { fontSize: rnType.caption.size, color: tk.error.onBg },
+    avatarError: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.error.onBg },
     btnDisabled: { opacity: 0.6 },
     avatarMask: {
       position: 'absolute',
@@ -201,7 +201,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
     },
-    avatarMaskText: { fontSize: rnType.body.size, color: tk.surface.light },
+    avatarMaskText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.surface.light },
   })
 }
 
@@ -366,6 +366,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     fieldLabel: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
       marginBottom: rnSpacing.sm,
@@ -378,6 +379,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.touch,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     },
     bioInput: { minHeight: 80, paddingTop: rnSpacing.md },
@@ -398,14 +400,14 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     genderItemActive: { backgroundColor: tk.brand.cta },
-    genderText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    genderText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     genderTextActive: { color: tk.brand.ctaForeground },
     errorBar: {
       backgroundColor: tk.danger.light,
       borderRadius: rnRadiusFor.card,
       padding: rnSpacing.sm,
     },
-    errorText: { fontSize: rnType.body.size, color: tk.error.onBg },
+    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.error.onBg },
     btnDisabled: { opacity: 0.6 },
     saveText: { color: tk.brand.ctaForeground, ...rnType.title },
   })

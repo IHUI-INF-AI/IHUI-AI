@@ -380,6 +380,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     navTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
@@ -388,7 +389,7 @@ function createStyles(tk: AppThemeTokens) {
     notice: {
       paddingVertical: rnSpacing.sm,
     } as ViewStyle,
-    noticeText: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
+    noticeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
 
     header: { gap: rnSpacing.xs } as ViewStyle,
     title: {
@@ -396,7 +397,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
-    subtitle: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
+    subtitle: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
     badgeRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -410,10 +411,10 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     badgeReady: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta } as ViewStyle,
     badgeMuted: { backgroundColor: tk.surface.muted, borderColor: tk.stroke.strong } as ViewStyle,
-    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold } as TextStyle,
+    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold } as TextStyle,
     badgeReadyText: { color: tk.brand.ctaForeground } as TextStyle,
     badgeMutedText: { color: tk.text.secondary } as TextStyle,
-    meta: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
+    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
     probe: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
@@ -421,8 +422,8 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.strong,
     } as ViewStyle,
-    probeText: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
-    judgeProvider: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
+    probeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
+    judgeProvider: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
 
     panel: { gap: rnSpacing.sm } as ViewStyle,
     modeRow: { flexDirection: 'row', gap: rnSpacing.sm } as ViewStyle,
@@ -439,7 +440,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     } as ViewStyle,
     modeBtnPressed: { opacity: 0.6 } as ViewStyle,
-    modeText: { fontSize: rnType.body.size, color: tk.text.secondary } as TextStyle,
+    modeText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary } as TextStyle,
     modeTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold } as TextStyle,
     input: {
       borderWidth: 1,
@@ -463,15 +464,16 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
       fontWeight: FONT_WEIGHTS.semibold,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
     } as TextStyle,
     primaryBtnPressed: { opacity: 0.6 } as ViewStyle,
-    modelCalls: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
+    modelCalls: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
     judgeOff: {
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
     } as ViewStyle,
-    judgeOffText: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
-    emptyResult: { fontSize: rnType.body.size, color: tk.text.secondary } as TextStyle,
+    judgeOffText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
+    emptyResult: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary } as TextStyle,
 
     resultList: { gap: rnSpacing.sm } as ViewStyle,
     resultCard: {
@@ -485,7 +487,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     } as TextStyle,
     hit: { backgroundColor: tk.surface.muted, color: tk.text.primary } as TextStyle,
-    hop: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
+    hop: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
 
     fuseBlock: { gap: rnSpacing.xs } as ViewStyle,
     fuseBtn: {
@@ -499,11 +501,12 @@ function createStyles(tk: AppThemeTokens) {
     fuseBtnText: {
       color: tk.text.primary,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     } as TextStyle,
     fuseBtnPressed: { opacity: 0.6 } as ViewStyle,
     fuseResult: { gap: rnSpacing.xs } as ViewStyle,
-    fuseRow: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
+    fuseRow: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
 
     section: { gap: rnSpacing.xs, marginTop: rnSpacing.xs } as ViewStyle,
     sectionTitle: {
@@ -520,10 +523,11 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     citationTitle: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
-    citationPassage: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
+    citationPassage: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
     traceHop: {
       gap: rnSpacing.xs,
       paddingLeft: rnSpacing.sm,

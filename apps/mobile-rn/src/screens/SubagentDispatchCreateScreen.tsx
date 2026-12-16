@@ -131,6 +131,7 @@ export function SubagentDispatchCreateScreen() {
   const chipText = (active: boolean) => ({
     color: active ? tk.brand.ctaForeground : tk.text.secondary,
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
   })
 
   return (
@@ -271,14 +272,14 @@ export function SubagentDispatchCreateScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.label.size },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing.sm,
   },
-  label: { fontSize: rnType.label.size, marginTop: rnSpacing['xs-loose'] },
+  label: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, marginTop: rnSpacing['xs-loose'] },
   input: {
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing['sm-loose'],

@@ -869,7 +869,6 @@ function createStyles(tk: AppThemeTokens) {
     header: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
@@ -885,6 +884,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     fabText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.brand.ctaForeground,
       fontWeight: FONT_WEIGHTS.semibold,
     },
@@ -907,7 +907,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
     },
     chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    chipText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     chipOnText: {
       fontSize: rnType.label.size,
       color: tk.brand.ctaForeground,
@@ -923,7 +923,7 @@ function createStyles(tk: AppThemeTokens) {
     },
 
     list: { gap: rnSpacing.sm },
-    countLine: { fontSize: rnType.label.size, color: tk.text.secondary },
+    countLine: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     card: {
       ...cardSurfaceRaised(tk),
@@ -939,11 +939,12 @@ function createStyles(tk: AppThemeTokens) {
     badgeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.xs },
     badgeOn: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.success.deepText,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    badgeOff: { fontSize: rnType.label.size, color: tk.text.secondary },
-    badgeWarn: { fontSize: rnType.label.size, color: tk.warning.amberText },
+    badgeOff: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    badgeWarn: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.warning.amberText },
     badgeHealth: {
       ...badgeBox,
       fontSize: rnType.label.size,
@@ -953,8 +954,8 @@ function createStyles(tk: AppThemeTokens) {
     badgeHealthWarn: { color: tk.warning.amberText, backgroundColor: tk.warning.amberLight },
     badgeHealthDown: { color: tk.danger.deepText, backgroundColor: tk.danger.light },
     badgeHealthUnknown: { color: tk.text.secondary, backgroundColor: tk.surface.muted },
-    cardSub: { fontSize: rnType.label.size, color: tk.text.medium },
-    cardUrl: { fontSize: rnType.label.size, color: tk.text.secondary },
+    cardSub: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    cardUrl: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     cardMeta: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 16 },
     metaOk: { color: tk.success.deepText },
     metaBad: { color: tk.danger.deepText },
@@ -974,6 +975,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modelsTitle: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
       fontWeight: FONT_WEIGHTS.medium,
     },
@@ -999,11 +1001,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     modelName: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.primary,
       fontFamily: RN_FONT_FAMILIES.mono,
       flexShrink: 1,
     },
-    modelCtx: { fontSize: rnType.label.size, color: tk.text.secondary },
+    modelCtx: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     modelOps: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
     modelEmpty: {
       flexDirection: 'row',
@@ -1016,7 +1019,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       paddingVertical: rnSpacing.md,
     },
-    modelEmptyText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    modelEmptyText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
 
     upstreamBox: {
       borderRadius: rnRadius.md,
@@ -1032,7 +1035,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       minWidth: 0,
     },
-    upstreamCtx: { fontSize: rnType.label.size, color: tk.text.secondary },
+    upstreamCtx: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     upstreamEmpty: {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
@@ -1056,7 +1059,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
     },
-    minorBtnText: { fontSize: rnType.label.size, color: tk.text.medium },
+    minorBtnText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     iconBtn: {
       width: 28,
       height: 28,
@@ -1072,6 +1075,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     securityNote: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
       paddingVertical: rnSpacing.md,
     },
@@ -1095,6 +1099,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.touch,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
     chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },

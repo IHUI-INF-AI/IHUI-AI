@@ -421,6 +421,7 @@ const createStyles = (tk: AppThemeTokens) =>
     label: {
       color: tk.text.secondary,
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
     },
     input: {
@@ -475,6 +476,7 @@ const createStyles = (tk: AppThemeTokens) =>
     primaryBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
     },
     ghostBtn: {

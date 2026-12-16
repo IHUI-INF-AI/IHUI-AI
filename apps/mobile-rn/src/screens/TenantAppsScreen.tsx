@@ -461,7 +461,7 @@ const styles = StyleSheet.create({
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   meta: { fontSize: rnType.caption.size, lineHeight: 18 },
   input: {
     borderRadius: rnRadius.md,

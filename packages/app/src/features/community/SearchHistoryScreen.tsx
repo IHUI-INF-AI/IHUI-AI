@@ -145,6 +145,7 @@ function createStyles(tk: AppThemeTokens) {
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -160,10 +161,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     clearText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    loginHint: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, color: tk.text.secondary },
+    loginHint: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     centerBlock: {
       flexDirection: 'column',
       alignItems: 'center',
@@ -171,8 +173,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['2xl'],
     },
-    muted: { fontSize: rnType.label.size, color: tk.text.secondary },
-    error: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, color: tk.danger.deepText },
+    muted: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    error: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     listCard: {
       marginTop: rnSpacing.lg,
       borderRadius: rnRadiusFor.card,
@@ -191,10 +193,11 @@ function createStyles(tk: AppThemeTokens) {
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
     rowQuery: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    rowMeta: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    rowMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     deleteBtn: { padding: rnSpacing.xs },
   })
 }

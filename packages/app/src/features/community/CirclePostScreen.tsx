@@ -194,6 +194,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       flex: 1,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -207,6 +208,7 @@ function createStyles(tk: AppThemeTokens) {
     section: { marginTop: rnSpacing.md },
     label: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
       marginBottom: rnSpacing.xs,
@@ -218,6 +220,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },
@@ -229,6 +232,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },
@@ -262,7 +266,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
     },
-    error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.danger.deepText },
+    error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     actions: { flexDirection: 'row', gap: rnSpacing.md, marginTop: rnSpacing.lg },
     cancelText: { color: tk.text.primary, fontSize: rnType.body.size },
   })

@@ -115,6 +115,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     // 本屏根底恒为 surface.dark(深画布,见 root),标题与关闭图标必须用固定亮档:
     // 若用会随主题翻面的 text.primary,亮色主题下是 #0A0A0A 压 #262626 —— 1.31 对比度,近乎不可见。
@@ -148,6 +149,7 @@ const styles = StyleSheet.create({
   canvasText: {
     position: 'absolute',
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     maxWidth: '80%',
   },
@@ -199,6 +201,7 @@ const styles = StyleSheet.create({
   },
   toolBtnText: {
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.primary,
   },
   toolBtnActiveText: {
@@ -228,6 +231,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
   },
   textInputBtn: {
@@ -256,6 +260,7 @@ const styles = StyleSheet.create({
   },
   footerBtnText: {
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: buttonForeground(tokens, 'tertiary'),
   },

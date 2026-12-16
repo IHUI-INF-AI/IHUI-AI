@@ -128,6 +128,7 @@ function createStyles(tk: AppThemeTokens) {
     featureIcon: { fontSize: GLYPH_BOX_SIZES.md } as TextStyle,
     featureLabel: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
@@ -139,6 +140,7 @@ function createStyles(tk: AppThemeTokens) {
     actions: { gap: rnSpacing['sm-loose'] } as ViewStyle,
     primaryBtnText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     } as TextStyle,
@@ -150,6 +152,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     secondaryBtnText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.secondary,
       fontWeight: FONT_WEIGHTS.medium,
     } as TextStyle,

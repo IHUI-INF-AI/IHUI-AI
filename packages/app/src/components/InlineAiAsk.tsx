@@ -64,6 +64,7 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     textDecorationLine: 'underline',
   },
 })

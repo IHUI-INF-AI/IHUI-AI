@@ -244,6 +244,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       flexShrink: 1,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -257,6 +258,7 @@ function createStyles(tk: AppThemeTokens) {
     subtitle: {
       marginBottom: rnSpacing.sm,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     separator: {
@@ -300,6 +302,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     pinText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.brand.DEFAULT,
     },
     cardTitle: {
@@ -328,6 +331,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     meta: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     footer: {
@@ -357,6 +361,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     pagerText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)

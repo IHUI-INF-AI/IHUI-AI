@@ -351,7 +351,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
     },
     fullscreenBackBtn: { flexDirection: 'row', alignItems: 'center' },
-    fullscreenHint: { fontSize: rnType.label.size, color: tk.text.medium },
+    fullscreenHint: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     agentVarsContainer: {
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.xs,
@@ -369,6 +369,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       backgroundColor: tk.surface.card,
     },
@@ -384,7 +385,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     agentVarImage: { width: '100%', height: '100%' },
-    agentVarImageText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    agentVarImageText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     filesWrap: { paddingVertical: rnSpacing.sm },
     filesRow: { gap: rnSpacing.sm, paddingHorizontal: rnSpacing.xs },
     fileItem: {
@@ -407,6 +408,7 @@ function createStyles(tk: AppThemeTokens) {
     fileVideoBadge: {
       color: tk.text.secondary,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       marginBottom: rnSpacing['2xs'],
     },
     fileVideoText: {
@@ -422,7 +424,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       padding: rnSpacing.xs,
     },
-    fileDocIcon: { fontSize: rnType.heading.size, marginBottom: rnSpacing['2xs'] },
+    fileDocIcon: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, marginBottom: rnSpacing['2xs'] },
     fileDocText: {
       fontSize: rnType.badge.size,
       color: tk.text.secondary,
@@ -459,7 +461,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    iconBtnText: { fontSize: rnType.heading.size, color: tk.text.secondary },
+    iconBtnText: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, color: tk.text.secondary },
     input: {
       flex: 1,
       paddingHorizontal: rnSpacing.sm,
@@ -476,7 +478,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    voiceBarHint: { fontSize: rnType.label.size, color: tk.text.medium },
+    voiceBarHint: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     voiceBar: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -503,9 +505,10 @@ function createStyles(tk: AppThemeTokens) {
     sendBtnText: {
       color: tk.surface.light,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    errorText: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, color: tk.danger.deepText },
+    errorText: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

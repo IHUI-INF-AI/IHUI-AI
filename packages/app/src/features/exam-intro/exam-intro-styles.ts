@@ -11,7 +11,7 @@ import { cardSurfaceRaised } from '@ihui/ui-native'
 export function createExamIntroStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     scroll: { flex: 1, backgroundColor: tk.surface.bg },
-    scrollContent: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xl'] },
+    scrollContent: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacingFor.pageBottom },
     headerRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -19,7 +19,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     backBtn: { paddingVertical: rnSpacing.xs, paddingRight: rnSpacing.xs },
-    headerTitle: { flex: 1, fontSize: rnType.bodySm.size, color: tk.text.secondary },
+    headerTitle: { flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
     card: {
       ...cardSurfaceRaised(tk),
       padding: rnSpacingFor.cardPad,
@@ -46,6 +46,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
     },
     statLabel: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
       marginBottom: rnSpacing.xs,
     },
@@ -61,6 +62,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
     },
     sectionTitle: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.xs,
@@ -70,7 +72,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       paddingVertical: rnSpacing.xs,
     },
-    partLabel: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
+    partLabel: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
     partValue: {
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,
@@ -91,10 +93,11 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
     historyLeft: { flex: 1, gap: rnSpacing['2xs'] },
     historyStatus: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    historyMeta: { fontSize: rnType.label.size, color: tk.text.secondary },
+    historyMeta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     historyScore: {
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,
@@ -110,6 +113,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
     startBtnDisabled: { opacity: 0.6 },
     startText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },

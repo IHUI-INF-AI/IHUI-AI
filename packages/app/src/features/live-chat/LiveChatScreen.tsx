@@ -136,6 +136,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
@@ -149,11 +150,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     user: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.success.deepText,
     },
-    content: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, color: tk.text.primary },
-    meta: { marginTop: rnSpacing.sm, fontSize: rnType.badge.size, color: tk.text.medium },
+    content: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
+    meta: { marginTop: rnSpacing.sm, fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.medium },
     inputRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -168,6 +170,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },

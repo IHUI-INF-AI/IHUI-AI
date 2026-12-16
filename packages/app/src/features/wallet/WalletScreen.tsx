@@ -9,7 +9,7 @@ import { resolveWalletFlowMeta } from '@ihui/shared/utils/wallet-flow-meta'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { TextField } from '../../components/TextField'
@@ -319,6 +319,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -329,7 +330,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     center: { alignItems: 'center', paddingVertical: rnSpacing['5xl'] },
-    muted: { fontSize: rnType.body.size, color: tk.text.secondary },
+    muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     overviewSection: {
       ...cardSurfaceRaised(tk, 'subtle'),
       marginBottom: rnSpacing.md,
@@ -348,7 +349,7 @@ function createStyles(tk: AppThemeTokens) {
       rowGap: rnSpacing.sm,
     },
     overviewCard: { width: '48%' },
-    overviewLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
+    overviewLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     overviewValue: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.title.size,
@@ -365,29 +366,31 @@ function createStyles(tk: AppThemeTokens) {
     convertHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     convertTitle: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    convertRule: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    convertRule: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     convertRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     convertInput: {
       flex: 1,
-      minHeight: rnControlHeight.touch,
+      minHeight: 44,
       borderWidth: 1,
       borderColor: tk.stroke.default,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.lg,
       paddingHorizontal: rnSpacing.sm,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
     },
     convertBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    convertHint: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    convertMessage: { fontSize: rnType.label.size, color: tk.brandAccent.deep },
+    convertHint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    convertMessage: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.brandAccent.deep },
     actions: {
       flexDirection: 'row',
       gap: rnSpacing.md,
@@ -399,6 +402,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rechargeBtnText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
@@ -410,6 +414,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     withdrawBtnText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -427,16 +432,17 @@ function createStyles(tk: AppThemeTokens) {
     flowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     flowType: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    flowAmount: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold },
+    flowAmount: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.bold },
     flowIn: { color: tk.success.deepText },
     flowOut: { color: tk.danger.deepText },
     flowNeutral: { color: tk.text.secondary },
-    flowMeta: { fontSize: rnType.label.size, color: tk.text.secondary },
+    flowMeta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     flowState: { alignItems: 'center', paddingVertical: rnSpacing.lg, gap: rnSpacing.sm },
-    flowErrorText: { fontSize: rnType.label.size, color: tk.danger.deepText, textAlign: 'center' },
+    flowErrorText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.danger.deepText, textAlign: 'center' },
     retryBtn: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
     retryText: {
       fontSize: rnType.label.size,
@@ -449,7 +455,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     moreBtnDisabled: { opacity: 0.5 },
-    moreText: { fontSize: rnType.label.size, color: tk.text.primary },
+    moreText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -95,6 +95,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -108,6 +109,7 @@ const styles = StyleSheet.create({
   },
   removed: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,
   },
   anchorRow: {

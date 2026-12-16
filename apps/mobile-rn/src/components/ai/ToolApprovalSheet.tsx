@@ -609,6 +609,7 @@ const styles = StyleSheet.create({
   },
   openPillText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.brand.ctaForeground,
   },
   backdrop: {
@@ -634,6 +635,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -650,6 +652,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.medium,
   },
   toolName: {
@@ -665,6 +668,7 @@ const styles = StyleSheet.create({
   },
   preview: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
   },
   envValue: {
@@ -701,6 +705,7 @@ const styles = StyleSheet.create({
   },
   scopeText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
   },
   scopeTextActive: {
@@ -727,6 +732,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.inputBg,
     color: tokens.text.primary,
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     textAlignVertical: 'top',
   },
   actions: {
@@ -744,6 +750,7 @@ const styles = StyleSheet.create({
   },
   rejectText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
   },
   // 主实底与其上文字必须成对(brand.cta / brand.ctaForeground),跨档错配即隐形。
@@ -756,6 +763,7 @@ const styles = StyleSheet.create({
   },
   approveText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.ctaForeground,
   },
@@ -768,6 +776,7 @@ const styles = StyleSheet.create({
   },
   trayTitle: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.secondary,
   },

@@ -114,6 +114,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       textAlign: 'center',
@@ -145,6 +146,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     userName: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
@@ -165,6 +167,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     itemText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.secondary,
     } as TextStyle,
     itemTextActive: {
@@ -178,6 +181,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     footerTitle: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,

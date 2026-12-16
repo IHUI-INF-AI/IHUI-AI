@@ -191,7 +191,7 @@ async function fetchApiJson<T>(path: string): Promise<T> {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing['xs-loose'] },
-  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.lg, gap: rnSpacing.xs },
   cardTitle: { fontSize: rnType.bodySm.size },
-  value: { fontSize: rnType.displayXl.size, fontWeight: FONT_WEIGHTS.bold },
+  value: { fontSize: rnType.displayXl.size, lineHeight: rnType.displayXl.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   hint: { fontSize: rnType.label.size },
   foot: { ...rnType.label, marginTop: rnSpacing['xs-loose'] },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },

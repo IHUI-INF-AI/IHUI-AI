@@ -286,7 +286,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     head: {
-      paddingHorizontal: rnSpacing.lg,
       paddingBottom: rnSpacing.sm,
     },
     titleRow: {
@@ -299,6 +298,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       flexShrink: 1,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -335,7 +335,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     searchRow: {
       marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.lg,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
@@ -343,6 +342,7 @@ function createStyles(tk: AppThemeTokens) {
     searchGrow: { flex: 1 },
     searchBtnText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
@@ -366,6 +366,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tagText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
     tagTextActive: {
@@ -425,6 +426,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     ratingValue: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.warning.amberText,
     },
     meta: {
@@ -446,6 +448,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tagPillText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
     foot: {
@@ -474,6 +477,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     pagerText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.primary,
     },
     pagerInfo: {

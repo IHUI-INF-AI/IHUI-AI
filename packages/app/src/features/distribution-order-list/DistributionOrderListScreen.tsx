@@ -175,6 +175,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -187,7 +188,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.touch,
     },
-    searchInput: { flex: 1, fontSize: rnType.title.size, color: tk.text.primary },
+    searchInput: { flex: 1, fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
     tabsSwitch: {
       marginBottom: rnSpacing.md,
     },
@@ -206,7 +207,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
     },
-    orderLabel: { flex: 1, fontSize: rnType.body.size, color: tk.text.primary },
+    orderLabel: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     statusTag: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
@@ -217,7 +218,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.surface.light,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    buyerText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    buyerText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     orderFooter: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -235,15 +236,15 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
     },
-    rateText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    rateText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     footerRight: { alignItems: 'flex-end' },
-    commissionLabel: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    commissionLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     commissionValue: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.danger.deepText,
     },
-    timeText: { fontSize: rnType.body.size, color: tk.text.medium },
+    timeText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     footerLoading: { paddingVertical: rnSpacing.md, alignItems: 'center' },
   })
 }

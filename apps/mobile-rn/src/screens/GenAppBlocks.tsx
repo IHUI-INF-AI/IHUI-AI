@@ -199,9 +199,9 @@ const styles = StyleSheet.create({
   wrap: { gap: rnSpacing['sm-loose'] },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.lg, gap: rnSpacing['xs-loose'] },
   heroImage: { width: '100%', height: 150, borderRadius: rnRadiusFor.card, marginBottom: rnSpacing['xs-loose'] },
-  heroTitle: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
-  sectionTitle: { fontSize: rnType.titleLg.size, fontWeight: FONT_WEIGHTS.semibold },
-  itemTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
+  heroTitle: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  sectionTitle: { fontSize: rnType.titleLg.size, lineHeight: rnType.titleLg.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  itemTitle: { fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   subtitle: { fontSize: rnType.bodySm.size },
   body: { fontSize: rnType.body.size, lineHeight: 20 },
   image: { width: '100%', height: 180, borderRadius: rnRadiusFor.card },
@@ -209,6 +209,6 @@ const styles = StyleSheet.create({
   grid: { gap: rnSpacing.sm },
   chip: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
   button: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing['sm-loose'], alignSelf: 'flex-start' },
-  stat: { fontSize: rnType.displayXl.size, fontWeight: FONT_WEIGHTS.bold },
+  stat: { fontSize: rnType.displayXl.size, lineHeight: rnType.displayXl.lineHeight, fontWeight: FONT_WEIGHTS.bold },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

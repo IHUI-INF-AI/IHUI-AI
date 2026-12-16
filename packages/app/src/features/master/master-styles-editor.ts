@@ -43,6 +43,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
     editorLabel: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -55,6 +56,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.primary,
     },
     editorPromptInput: { minHeight: 160, textAlignVertical: 'top' },
@@ -80,6 +82,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
     },
     editorSwitchTitle: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },

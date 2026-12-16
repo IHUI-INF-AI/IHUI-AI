@@ -129,6 +129,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     titleText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -145,6 +146,7 @@ function createStyles(tk: AppThemeTokens) {
     label: {
       marginBottom: rnSpacing['xs-loose'],
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
     },
     input: {
@@ -166,6 +168,7 @@ function createStyles(tk: AppThemeTokens) {
     hint: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)

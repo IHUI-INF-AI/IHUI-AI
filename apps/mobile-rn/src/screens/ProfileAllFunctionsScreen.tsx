@@ -212,6 +212,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -249,6 +250,7 @@ const styles = StyleSheet.create({
     flex: 1,
     // 2026-12-14 收口到唯一档 16/bold(原 15/semibold,属全端 44 屏散档之一)。
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   },
@@ -268,6 +270,7 @@ const styles = StyleSheet.create({
   },
   sectionCount: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
     fontVariant: ['tabular-nums'],
   },
@@ -300,6 +303,7 @@ const styles = StyleSheet.create({
     width: 20,
     textAlign: 'center',
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
   },
   menuLabel: {
     flex: 1,
@@ -325,6 +329,7 @@ const styles = StyleSheet.create({
   /* empty-exempt: 同上,body 字号 + secondary 色调 */
   emptyText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
   },
 })

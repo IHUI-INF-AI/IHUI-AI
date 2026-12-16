@@ -228,11 +228,11 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing.sm,
   },
-  hint: { fontSize: rnType.bodySm.size, textAlign: 'center', paddingVertical: rnSpacing.xl },
+  hint: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, textAlign: 'center', paddingVertical: rnSpacing.xl },
   retry: { alignSelf: 'center', padding: rnSpacing.md },
-  retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
+  retryText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, gap: rnSpacing.xs },
-  cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   balanceRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: rnSpacing.xs,
   },
-  submitText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
+  submitText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   formError: { fontSize: rnType.caption.size },
   resultBlock: { gap: rnSpacing.xs, marginTop: rnSpacing.xs },
 })

@@ -254,6 +254,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -293,6 +294,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaLabel: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     metaValue: {
@@ -339,6 +341,7 @@ function createStyles(tk: AppThemeTokens) {
     tocTitle: {
       marginBottom: rnSpacing.xs,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       textTransform: 'uppercase',
       letterSpacing: 0.5,
@@ -378,6 +381,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     navLabel: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     navTitleRight: {

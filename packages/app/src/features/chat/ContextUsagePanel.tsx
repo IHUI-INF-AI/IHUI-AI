@@ -257,6 +257,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     summary: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
       fontVariant: ['tabular-nums'],
     },
@@ -268,6 +269,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     panelTitle: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing['xs-loose'],
@@ -287,9 +289,9 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: 3,
     },
     dot: { width: rnSpacing.sm, height: rnSpacing.sm, borderRadius: rnRadiusFor.tiny },
-    rowLabel: { fontSize: rnType.caption.size, color: tk.text.primary },
+    rowLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary },
     topDetail: { flex: 1, fontSize: rnType.badge.size },
-    num: { fontSize: rnType.caption.size, color: tk.text.primary, fontVariant: ['tabular-nums'] },
+    num: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary, fontVariant: ['tabular-nums'] },
     dim: { color: tk.text.secondary },
     note: {
       fontSize: rnType.badge.size,

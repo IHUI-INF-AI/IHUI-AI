@@ -54,7 +54,7 @@ export function createParentStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    rowLabel: { flexShrink: 1, fontSize: rnType.label.size, color: tk.text.medium },
+    rowLabel: { flexShrink: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     rowValue: {
       flexShrink: 0,
       ...rnType.body,
@@ -70,17 +70,18 @@ export function createParentStyles(tk: AppThemeTokens) {
     strongValue: {
       flexShrink: 0,
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
       fontVariant: ['tabular-nums'],
     },
-    subNote: { fontSize: rnType.label.size, color: tk.text.medium, textAlign: 'center' },
-    dangerNote: { fontSize: rnType.label.size, color: tk.danger.deepText, textAlign: 'center' },
+    subNote: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium, textAlign: 'center' },
+    dangerNote: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.danger.deepText, textAlign: 'center' },
     retryBtn: {
       ...buttonAppearance(tk, 'tertiary', 'regular'),
       paddingHorizontal: rnSpacing.lg,
     },
-    retryText: { fontSize: rnType.body.size, color: tk.text.primary },
+    retryText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
   })
 }
 

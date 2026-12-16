@@ -89,9 +89,9 @@ export function ReviewList({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { gap: rnSpacing.md },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     wrongRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    wrongLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
+    wrongLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     wrongCount: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -109,9 +109,9 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['sm-loose'],
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    index: { fontSize: rnType.label.size, color: tk.text.medium },
-    status: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
-    score: { marginLeft: 'auto', fontSize: rnType.label.size, color: tk.text.secondary },
+    index: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    status: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+    score: { marginLeft: 'auto', fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     cardTitle: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

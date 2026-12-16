@@ -252,6 +252,7 @@ const styles = StyleSheet.create({
   },
   avatarFallbackText: {
     fontSize: rnType.heading.size,
+    lineHeight: rnType.heading.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -292,6 +293,7 @@ const styles = StyleSheet.create({
   meta: {
     marginTop: rnSpacing['xs-loose'],
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.text.medium,
   },
   reactionRow: {
@@ -308,6 +310,7 @@ const styles = StyleSheet.create({
   },
   reactionText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
   },
   reactionTextActive: {

@@ -214,6 +214,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -234,6 +235,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     userAvatarText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -245,6 +247,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     userSub: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
     balanceCard: {
@@ -256,6 +259,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     balanceLabel: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.brand.ctaForeground,
       opacity: 0.8,
     },
@@ -270,6 +274,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sectionTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
@@ -283,6 +288,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rateTitle: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
       marginBottom: rnSpacing.xs,
     },
@@ -314,6 +320,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     amountText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -328,6 +335,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
       minHeight: rnControlHeight.touch,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     },
     payList: {
@@ -348,6 +356,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     payLabel: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     },
     payLabelActive: {
@@ -363,6 +372,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtnText: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },

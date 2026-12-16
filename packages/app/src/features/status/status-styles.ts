@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnHue, rnRadius, rnSpacing, rnTokens, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnHue, rnRadius, rnSpacing, rnTokens, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { badgeBox, cardSurfaceRaised } from '@ihui/ui-native'
@@ -31,17 +31,18 @@ export function createStatusStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
+    scroll: { padding: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
     hero: { gap: rnSpacing.xs },
     heroTitle: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
+    heroSubtitle: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     card: {
       ...cardSurfaceRaised(tk, 'subtle'),
       padding: rnSpacing.md,
@@ -55,20 +56,21 @@ export function createStatusStyles(tk: AppThemeTokens) {
     },
     cardTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['md-loose'] },
     metaItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    metaLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
-    metaValue: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    metaLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    metaValue: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     badge: {
       ...badgeBox,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],
     },
-    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -77,12 +79,12 @@ export function createStatusStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
-    rowTitle: { fontSize: rnType.body.size, color: tk.text.primary },
-    rowSub: { fontSize: rnType.caption.size, color: tk.text.medium },
+    rowTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    rowSub: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     rowMeta: { alignItems: 'flex-end', gap: rnSpacing['2xs'] },
     incidentRow: { gap: rnSpacing['xs-loose'], paddingVertical: rnSpacing.sm },
     incidentDesc: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 18 },
-    incidentTime: { fontSize: rnType.caption.size, color: tk.text.medium },
+    incidentTime: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     noticeBox: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -92,14 +94,14 @@ export function createStatusStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.popover,
     },
-    noticeText: { flex: 1, fontSize: rnType.bodySm.size, color: STATUS_PALETTE.degraded.fg },
+    noticeText: { flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: STATUS_PALETTE.degraded.fg },
     errorBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing['2xl'] },
     errorText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    errorSub: { fontSize: rnType.label.size, color: tk.text.secondary },
+    errorSub: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     refreshBtn: {
       alignSelf: 'center',
       alignItems: 'center',
@@ -111,6 +113,7 @@ export function createStatusStyles(tk: AppThemeTokens) {
     },
     refreshText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },

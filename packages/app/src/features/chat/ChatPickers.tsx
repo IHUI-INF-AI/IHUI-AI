@@ -331,6 +331,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
@@ -370,6 +371,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     iconGlyph: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.secondary,
     },
@@ -385,6 +387,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     rowTitle: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tokens.text.medium,
     },
     rowTitleActive: {
@@ -400,6 +403,7 @@ function createStyles(tokens: AppThemeTokens) {
       alignSelf: 'flex-start',
       backgroundColor: tokens.surface.muted,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tokens.text.medium,
     },
     materialWrap: {
@@ -413,6 +417,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     removeText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tokens.danger.deepText,
     },
   })

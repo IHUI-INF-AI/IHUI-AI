@@ -210,6 +210,7 @@ const styles = StyleSheet.create({
   input: {
     borderRadius: rnRadiusFor.control,
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.xs,
   },
@@ -218,7 +219,7 @@ const styles = StyleSheet.create({
   half: { flex: 1 },
   hr: { height: rnSpacing.md },
   action: { alignItems: 'center', borderRadius: rnRadiusFor.control, paddingVertical: rnSpacing.md },
-  actionText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+  actionText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   error: { fontSize: rnType.caption.size },
   result: { gap: rnSpacing.xs },
   resultText: { fontSize: rnType.caption.size },

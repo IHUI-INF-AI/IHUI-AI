@@ -208,7 +208,7 @@ function createStyles(tk: AppThemeTokens) {
     profileMeta: { flex: 1, minWidth: 0, gap: rnSpacing.xs },
     nickname: { ...rnType.heading, color: tk.text.primary },
     bio: { ...rnType.body, color: tk.text.secondary },
-    joined: { fontSize: rnType.label.size, color: tk.text.medium },
+    joined: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     statsRow: { flexDirection: 'row', gap: rnSpacing.md },
     statCard: {
       ...cardSurface(tk),
@@ -219,7 +219,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     statValue: { ...rnType.title, color: tk.text.primary },
-    statLabel: { fontSize: rnType.label.size, color: tk.text.medium },
+    statLabel: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     actions: {
       flexDirection: 'row',
       gap: rnSpacing.sm,

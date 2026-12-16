@@ -315,6 +315,7 @@ export function EduHomeworkManagementScreen() {
                       style={{
                         color: active ? tk.brand.ctaForeground : tk.text.secondary,
                         fontSize: rnType.label.size,
+                        lineHeight: rnType.label.lineHeight,
                       }}
                     >
                       {item.label}
@@ -333,7 +334,7 @@ export function EduHomeworkManagementScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing['xs-loose'], gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.label.size },
   termRow: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing['xs-loose'], gap: rnSpacing.sm },
   chip: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing['xs-loose'] },
@@ -345,10 +346,10 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingBottom: rnSpacing['xs-loose'] },
   summaryCard: { flex: 1, borderRadius: rnRadiusFor.card, padding: rnSpacing['sm-loose'], gap: rnSpacing.xs },
   label: { fontSize: rnType.caption.size },
-  value: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold },
+  value: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
-  name: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
+  name: { flex: 1, fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   status: { fontSize: rnType.label.size },
   detail: { fontSize: rnType.label.size, lineHeight: 18 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm, paddingTop: rnSpacing.sm },

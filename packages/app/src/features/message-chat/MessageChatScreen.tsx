@@ -167,6 +167,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     error: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.error.onBg,
       marginBottom: rnSpacing.sm,
       textAlign: 'center',
@@ -186,8 +187,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     msgMine: { alignSelf: 'flex-end', backgroundColor: tk.brand.cta },
     msgPeer: { alignSelf: 'flex-start', backgroundColor: tk.surface.card },
-    content: { fontSize: rnType.title.size, color: tk.surface.light },
-    meta: { marginTop: rnSpacing.sm, fontSize: rnType.badge.size, color: rnCssLight.white70 },
+    content: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.surface.light },
+    meta: { marginTop: rnSpacing.sm, fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: rnCssLight.white70 },
     inputRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -201,6 +202,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     },
     sendBtn: {

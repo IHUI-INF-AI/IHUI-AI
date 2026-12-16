@@ -216,15 +216,15 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.lg,
       backgroundColor: tk.surface.bg,
     },
-    muted: { fontSize: rnType.body.size, color: tk.text.secondary },
+    muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.error.onBg },
-    label: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.text.secondary },
+    error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.error.onBg },
+    label: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     input: {
       marginTop: rnSpacing.sm,
       borderWidth: 1,
@@ -252,7 +252,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       backgroundColor: tk.surface.card,
     },
-    toggleLabel: { fontSize: rnType.title.size, color: tk.text.primary },
+    toggleLabel: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
     toggleValue: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -265,6 +265,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtnText: {
       color: buttonForeground(tk, 'primary'),
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
   })

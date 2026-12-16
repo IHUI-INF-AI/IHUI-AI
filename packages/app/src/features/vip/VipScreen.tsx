@@ -19,6 +19,7 @@ import type { AppIcon } from '@ihui/types'
 import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../types'
 
 import {
+  rnSpacingFor,
   FONT_WEIGHTS,
   rnRadiusFor,
   rnSpacing,
@@ -338,6 +339,7 @@ function createStyles(tk: AppThemeTokens) {
     headerPrice: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.vip.goldText,
     },
@@ -349,6 +351,7 @@ function createStyles(tk: AppThemeTokens) {
     membershipHeadMain: { flex: 1 },
     introduceLink: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.vip.goldText,
     },
@@ -381,6 +384,7 @@ function createStyles(tk: AppThemeTokens) {
     featureTextWrap: { flex: 1 },
     featureTitle: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -395,6 +399,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: baseTokens.vip.gold,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -425,6 +430,7 @@ function createStyles(tk: AppThemeTokens) {
     buyPrice: { flexDirection: 'row', alignItems: 'flex-end' },
     buyPriceSymbol: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.vip.goldText,
       marginBottom: rnSpacing.xs,
@@ -447,6 +453,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     buyBtnText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -495,6 +502,7 @@ function createStyles(tk: AppThemeTokens) {
     overlayPlanRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     overlayPlanName: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -503,7 +511,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.vip.goldText,
     },
-    overlayPlanMeta: { fontSize: rnType.label.size, color: tk.text.secondary },
+    overlayPlanMeta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     overlayPlanStrike: {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
@@ -518,6 +526,7 @@ function createStyles(tk: AppThemeTokens) {
     overlayBenefitTextWrap: { flex: 1 },
     overlayBenefitTitle: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -532,7 +541,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.md,
     },
-    agreeText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    agreeText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     methods: { gap: rnSpacing.sm, marginTop: rnSpacing.md },
     methodCard: {
       flexDirection: 'row',
@@ -555,10 +564,11 @@ function createStyles(tk: AppThemeTokens) {
       textAlignVertical: 'center',
       backgroundColor: tk.surface.muted,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
     methodBadgeActive: { backgroundColor: baseTokens.vip.gold, color: tk.text.primary },
-    methodLabel: { fontSize: rnType.body.size, color: tk.text.primary },
+    methodLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     overlayPrimary: {
       marginTop: rnSpacing.md,
       height: 46,
@@ -576,14 +586,15 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, color: tk.text.secondary },
+    subtitle: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     errorBar: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.sm },
-    errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
+    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     toastBar: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.sm },
-    toastText: { fontSize: rnType.label.size, color: tk.success.deepText },
+    toastText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.success.deepText },
     membershipCard: {
       marginTop: rnSpacing.lg,
       padding: rnSpacing['md-loose'],
@@ -591,7 +602,7 @@ function createStyles(tk: AppThemeTokens) {
       // 对齐 uniapp vip/index.vue .vip-page 深色渐变(#0F1623→#1F2937),用纯色 #1F2937 近似
       backgroundColor: VIP_GOLD_TEXT,
     },
-    membershipLabel: { fontSize: rnType.body.size, color: rnCssLight.white80 },
+    membershipLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: rnCssLight.white80 },
     membershipLevel: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.heading.size,
@@ -603,7 +614,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginTop: rnSpacing.sm,
     },
-    membershipMetaText: { fontSize: rnType.label.size, color: rnCssLight.white70 },
+    membershipMetaText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: rnCssLight.white70 },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

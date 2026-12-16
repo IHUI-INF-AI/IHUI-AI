@@ -180,7 +180,7 @@ export function GenAppSettingsScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
@@ -190,8 +190,8 @@ const styles = StyleSheet.create({
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.md },
   rowKey: { fontSize: rnType.label.size },
-  rowValue: { fontSize: rnType.body.size, flexShrink: 1 },
-  section: { fontSize: rnType.titleLg.size, fontWeight: FONT_WEIGHTS.semibold, marginTop: rnSpacing['xs-loose'] },
+  rowValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, flexShrink: 1 },
+  section: { fontSize: rnType.titleLg.size, lineHeight: rnType.titleLg.lineHeight, fontWeight: FONT_WEIGHTS.semibold, marginTop: rnSpacing['xs-loose'] },
   hintLeft: { fontSize: rnType.bodySm.size },
   hint: { fontSize: rnType.body.size, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 20 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },

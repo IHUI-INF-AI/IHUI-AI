@@ -509,7 +509,7 @@ const shellStyles = {
   root: { flex: 1 } as const,
   scroll: { flex: 1 } as const,
   withdrawDetailContent: { gap: rpx(20), paddingVertical: rpx(16) } as const,
-  withdrawDetailText: { fontSize: rnType.body.size, color: tokens.text.medium } as const,
+  withdrawDetailText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tokens.text.medium } as const,
   shareBtnWrap: { paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rpx(8) } as const,
   shareBtn: {
     height: rnControlHeight.touch,

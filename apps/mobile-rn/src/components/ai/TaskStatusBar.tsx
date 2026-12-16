@@ -199,6 +199,7 @@ const styles = StyleSheet.create({
   headline: {
     flex: 1,
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
@@ -211,7 +212,7 @@ const styles = StyleSheet.create({
   diffRemoved: { color: tokens.danger.deepText, fontVariant: ['tabular-nums'] },
   detail: { paddingHorizontal: rnSpacing.md, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing['xs-loose'] },
-  stepTitle: { flex: 1, fontSize: rnType.label.size, color: tokens.text.secondary },
+  stepTitle: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.secondary },
   stepTitleDone: { color: tokens.text.medium },
   stepTitleActive: { color: tokens.text.primary, fontWeight: FONT_WEIGHTS.medium },
 })

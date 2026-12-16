@@ -22,7 +22,7 @@ import {
 import { IHUI_CAPABILITY_DOCS } from '@ihui/shared'
 import { Button, Loading } from '@ihui/ui-native'
 import { BackChevron, CategoryMenu, SegmentedTabs, SearchInput, PageShell } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { CapabilityDocList } from '../components/CapabilityDocList'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
   shell: { flex: 1 },
   tabs: { paddingBottom: rnSpacing.sm },
   head: { paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
-  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
   cats: { gap: rnSpacing.sm },
   list: {
@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing['xs-loose'],
   },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
-  name: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
+  name: { fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
   badge: { fontSize: rnType.label.size },
   desc: { ...rnType.bodySm },
   footer: {
@@ -250,9 +250,9 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
     marginTop: rnSpacing.xs,
   },
-  meta: { fontSize: rnType.label.size, flex: 1 },
+  meta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, flex: 1 },
   hint: { ...rnType.body, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'] },
-  retry: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+  retry: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

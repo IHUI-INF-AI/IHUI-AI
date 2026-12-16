@@ -222,7 +222,7 @@ export function ComputerUseScreen() {
 
         {elements.length ? (
           <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
-            <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold }}>
+            <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold }}>
               可点元素（{elements.length}）
             </Text>
             {elements.slice(0, 40).map((el) => (
@@ -243,7 +243,7 @@ export function ComputerUseScreen() {
 
         {text ? (
           <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
-            <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold }}>
+            <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold }}>
               页面正文
             </Text>
             <Text selectable style={{ color: tk.text.secondary, fontSize: rnType.caption.size, lineHeight: 19 }}>
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  input: { borderRadius: rnRadiusFor.control, fontSize: rnType.bodySm.size, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
+  input: { borderRadius: rnRadiusFor.control, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
   row: { flexDirection: 'row', gap: rnSpacing.sm },
   action: { alignItems: 'center', borderRadius: rnRadiusFor.control, flex: 1, paddingVertical: rnSpacing.xs },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },

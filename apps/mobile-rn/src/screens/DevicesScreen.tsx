@@ -74,10 +74,10 @@ export function DevicesScreen() {
       >
         <MonitorSmartphone size={18} color={tokens.text.primary} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary }}>
+          <Text style={{ fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary }}>
             {t('devices.remoteTitle')}
           </Text>
-          <Text style={{ marginTop: 2, fontSize: rnType.label.size, color: tokens.text.secondary }}>
+          <Text style={{ marginTop: 2, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.secondary }}>
             {t('devices.remoteHint')}
           </Text>
         </View>

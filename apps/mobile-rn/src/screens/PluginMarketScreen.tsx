@@ -121,6 +121,7 @@ export function PluginMarketScreen() {
                 style={{
                   color: mode === key ? tk.text.primary : tk.text.secondary,
                   fontSize: rnType.caption.size,
+                  lineHeight: rnType.caption.lineHeight,
                 }}
               >
                 {t(`pluginMarketTab.${key}`)}
@@ -213,11 +214,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
   },
-  hint: { fontSize: rnType.bodySm.size, paddingVertical: rnSpacing.xl, textAlign: 'center' },
+  hint: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, paddingVertical: rnSpacing.xl, textAlign: 'center' },
   retry: { alignItems: 'center' },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardHead: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.sm },
-  cardTitle: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   desc: { fontSize: rnType.caption.size, lineHeight: 18 },
   metaRow: { flexDirection: 'row', gap: rnSpacing.sm },
   meta: { fontSize: rnType.caption.size },
@@ -226,6 +227,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
   },
-  link: { fontSize: rnType.caption.size, paddingTop: rnSpacing.xs },
+  link: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, paddingTop: rnSpacing.xs },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

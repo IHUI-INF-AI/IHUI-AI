@@ -215,6 +215,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 返回行 */
     headerTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -242,6 +243,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     avatarFallbackText: {
       fontSize: rnType.displayXl.size,
+      lineHeight: rnType.displayXl.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -253,6 +255,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     profileName: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -317,6 +320,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     channelTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -331,6 +335,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     channelMeta: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
   } satisfies Record<string, ViewStyle | TextStyle | ImageStyle>)

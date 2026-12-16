@@ -31,7 +31,7 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
       flexWrap: 'wrap',
       gap: rnSpacing.xs,
     },
-    agentMeta: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    agentMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     agentBadge: {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
@@ -58,7 +58,7 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    agentActionText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    agentActionText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     // ── 删除二次确认弹层(2026-12-08 补)──
     confirmMask: {
       position: 'absolute',
@@ -81,6 +81,7 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
     },
     confirmTitle: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -106,7 +107,7 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.xs,
     },
-    confirmButtonText: { fontSize: rnType.bodySm.size, color: buttonForeground(tk, 'secondary')},
+    confirmButtonText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: buttonForeground(tk, 'secondary')},
     confirmButtonDanger: {
       borderColor: tk.danger.DEFAULT,
       backgroundColor: tk.danger.DEFAULT,

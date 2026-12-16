@@ -290,6 +290,7 @@ const createStyles = (tk: RnThemeTokens) =>
     },
     coverHash: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -301,6 +302,7 @@ const createStyles = (tk: RnThemeTokens) =>
     },
     name: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -314,6 +316,7 @@ const createStyles = (tk: RnThemeTokens) =>
     },
     meta: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     footer: {
@@ -325,6 +328,7 @@ const createStyles = (tk: RnThemeTokens) =>
     },
     footerText: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.medium,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)

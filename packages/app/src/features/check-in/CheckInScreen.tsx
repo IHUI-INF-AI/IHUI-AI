@@ -140,8 +140,8 @@ export function CheckInScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    title: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     statsCard: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
@@ -153,7 +153,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
     },
-    statsLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.brand.DEFAULT },
+    statsLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.DEFAULT },
     signBtn: {
       marginTop: rnSpacing['md-loose'],
     },
@@ -169,6 +169,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.lg,
       paddingBottom: rnSpacing.sm,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -200,6 +201,7 @@ function createStyles(tk: AppThemeTokens) {
     calendarMarkReward: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
       color: tk.text.secondary,
     },
     errorInline: {

@@ -85,6 +85,7 @@ const viewStyles = {
 const textStyles = {
   title: (tk: ReturnType<typeof getTokens>): CSSProperties => ({
     fontSize: rnType.subtitle.size,
+    lineHeight: rnType.subtitle.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
     color: tk.brand.DEFAULT,
     overflow: 'hidden',

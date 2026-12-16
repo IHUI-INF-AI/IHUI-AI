@@ -303,7 +303,7 @@ function createStyles(tk: AppThemeTokens) {
     quickBox: {
       ...cardSurfaceRaised(tk),
       marginBottom: rnSpacing.md,
-      paddingVertical: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
     },
     quickTitle: {
       fontSize: rnType.body.size,
@@ -342,7 +342,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurfaceRaised(tk, 'subtle'),
       marginBottom: rnSpacing.md,
-      padding: rnSpacingFor.cardPad,
+      padding: rnSpacingFor.cardPad,
     },
     cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     cardName: {

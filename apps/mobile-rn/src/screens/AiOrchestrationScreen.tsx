@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
-  cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   headRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   event: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },

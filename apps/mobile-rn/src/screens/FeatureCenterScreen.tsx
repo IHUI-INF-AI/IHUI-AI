@@ -123,7 +123,7 @@ export function FeatureCenterScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { ...rnType.bodySm },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
@@ -134,8 +134,8 @@ const styles = StyleSheet.create({
   iconBox: { width: 40, height: 40, borderRadius: rnRadiusFor.card, alignItems: 'center', justifyContent: 'center' },
   cardBody: { flex: 1, gap: rnSpacing['2xs'] },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.md },
-  cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
-  count: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold },
+  cardTitle: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  count: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   cardDesc: { ...rnType.bodySm },
   hint: { ...rnType.body, textAlign: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },

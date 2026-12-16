@@ -80,7 +80,7 @@ export function CapabilityDocList({ colorScheme, items, categoryLabel, sourceLab
         return (
           <View key={item.id} style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
             <View style={styles.headRow}>
-              <Text style={{ color: tk.text.primary, flex: 1, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold }}>
+              <Text style={{ color: tk.text.primary, flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold }}>
                 {item.name}
               </Text>
               <Text style={{ color: toneColor, fontSize: rnType.caption.size }}>{item.maturity}</Text>

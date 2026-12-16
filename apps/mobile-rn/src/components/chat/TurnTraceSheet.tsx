@@ -375,6 +375,7 @@ const styles = StyleSheet.create({
   },
   stripLabel: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
@@ -445,6 +446,7 @@ const styles = StyleSheet.create({
   },
   totalValue: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -479,6 +481,7 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -532,6 +535,7 @@ const styles = StyleSheet.create({
   },
   iterationTitle: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
@@ -543,6 +547,7 @@ const styles = StyleSheet.create({
   },
   detailNote: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,
   },
   detailLabel: {
@@ -581,6 +586,7 @@ const styles = StyleSheet.create({
   toolName: {
     flex: 1,
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
@@ -596,6 +602,7 @@ const styles = StyleSheet.create({
   toolError: {
     marginTop: rnSpacing['2xs'],
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.danger.deepText,
   },
 })

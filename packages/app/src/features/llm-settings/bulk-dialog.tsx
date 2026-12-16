@@ -241,6 +241,7 @@ export function LlmBulkDialog({
   })
   const tabTextStyle = (active: boolean) => ({
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     color: active ? tone.brand.ctaForeground : tone.text.secondary,
   })
   const btnStyle: ViewStyle = {
@@ -251,7 +252,7 @@ export function LlmBulkDialog({
     justifyContent: 'center',
     marginTop: rnSpacing.sm,
   }
-  const labelStyle = { fontSize: rnType.caption.size, color: tone.text.tertiary, marginBottom: 4 }
+  const labelStyle = { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.tertiary, marginBottom: 4 }
 
   const header = (
     <View
@@ -274,7 +275,7 @@ export function LlmBulkDialog({
       >
         <X size={20} color={tone.text.primary} />
       </Tappable>
-      <Text style={{ fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold }}>
+      <Text style={{ fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.semibold }}>
         {t(
           tab === 'export' ? 'llmSettings.v2.bulk.exportTitle' : 'llmSettings.v2.bulk.importTitle',
         )}
@@ -324,7 +325,7 @@ export function LlmBulkDialog({
               marginBottom: rnSpacing.sm,
             }}
           >
-            <Text style={{ fontSize: rnType.caption.size, color: tone.text.secondary }}>
+            <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tone.text.secondary }}>
               {hint}
             </Text>
           </View>
@@ -368,6 +369,7 @@ export function LlmBulkDialog({
                   <Text
                     style={{
                       fontSize: rnType.bodySm.size,
+                      lineHeight: rnType.bodySm.lineHeight,
                       color: format === f ? tone.text.primary : tone.text.tertiary,
                     }}
                   >
@@ -380,6 +382,7 @@ export function LlmBulkDialog({
               <Text
                 style={{
                   fontSize: rnType.body.size,
+                  lineHeight: rnType.body.lineHeight,
                   fontWeight: FONT_WEIGHTS.semibold,
                   color: tone.brand.ctaForeground,
                 }}
@@ -393,6 +396,7 @@ export function LlmBulkDialog({
             <Text
               style={{
                 fontSize: rnType.bodySm.size,
+                lineHeight: rnType.bodySm.lineHeight,
                 color: tone.text.secondary,
                 marginBottom: rnSpacing.xs,
               }}
@@ -419,7 +423,7 @@ export function LlmBulkDialog({
                   marginBottom: rnSpacing.xs,
                 }}
               >
-                <Text style={{ fontSize: rnType.bodySm.size, color: tone.text.secondary }}>
+                <Text style={{ fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tone.text.secondary }}>
                   {t('llmSettings.v2.bulk.pickFile')}
                 </Text>
               </Tappable>
@@ -447,6 +451,7 @@ export function LlmBulkDialog({
               <Text
                 style={{
                   fontSize: rnType.body.size,
+                  lineHeight: rnType.body.lineHeight,
                   fontWeight: FONT_WEIGHTS.semibold,
                   color: tone.text.primary,
                 }}
@@ -462,6 +467,7 @@ export function LlmBulkDialog({
               <Text
                 style={{
                   fontSize: rnType.body.size,
+                  lineHeight: rnType.body.lineHeight,
                   fontWeight: FONT_WEIGHTS.semibold,
                   color: tone.brand.ctaForeground,
                 }}

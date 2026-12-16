@@ -239,9 +239,10 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.inputBg,
     color: tokens.text.primary,
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontFamily: RN_FONT_FAMILIES.mono,
   },
-  importError: { fontSize: rnType.label.size, color: tokens.danger.deepText },
+  importError: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.danger.deepText },
   importActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
@@ -254,7 +255,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.stroke.strong,
   },
-  cancelText: { fontSize: rnType.body.size, color: tokens.text.primary },
+  cancelText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tokens.text.primary },
   successButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -266,6 +267,7 @@ const styles = StyleSheet.create({
   },
   successText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.ctaForeground,
   },

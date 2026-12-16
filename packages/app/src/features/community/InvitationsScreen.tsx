@@ -243,11 +243,12 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       flex: 1,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
-    loginHint: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, color: tk.text.secondary },
+    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    loginHint: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     scroll: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     generateBtn: {
       flexDirection: 'row',
@@ -261,9 +262,10 @@ function createStyles(tk: AppThemeTokens) {
     generateText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.danger.deepText },
+    error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     sectionTitle: {
       marginTop: rnSpacing.xl,
       marginBottom: rnSpacing.sm,
@@ -278,7 +280,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xl,
       justifyContent: 'center',
     },
-    muted: { fontSize: rnType.label.size, color: tk.text.secondary },
+    muted: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     codeGrid: { gap: rnSpacing.md },
     codeCard: {
       ...cardSurface(tk),
@@ -293,6 +295,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     codeText: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontFamily: RN_FONT_FAMILIES.mono,
       color: tk.text.primary,
       backgroundColor: tk.surface.muted,
@@ -310,6 +313,7 @@ function createStyles(tk: AppThemeTokens) {
     badgeUsed: {
       ...badgeBox,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.warning.amberText,
       backgroundColor: tk.warning.amberLight,
       overflow: 'hidden',
@@ -322,14 +326,14 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     metaIconRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    metaRow: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    metaRow: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     copyBtn: { marginTop: rnSpacing.sm },
     copyBtnText: {
       fontSize: rnType.label.size,
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    copyBtnTextDisabled: { fontSize: rnType.label.size, color: tk.text.medium },
+    copyBtnTextDisabled: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     inviteeHeader: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -345,6 +349,7 @@ function createStyles(tk: AppThemeTokens) {
     inviteeHeadRow: { flexDirection: 'row', gap: rnSpacing.sm },
     inviteeHead: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
       fontWeight: FONT_WEIGHTS.semibold,
     },

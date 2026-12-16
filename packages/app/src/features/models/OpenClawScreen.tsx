@@ -5,14 +5,7 @@
 import { useMemo } from 'react'
 import { Check, Rocket, Terminal } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import {
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnControlHeight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { cardSurface, Tappable } from '@ihui/ui-native'
 
 import { OPENCLAW_CLI_LINES, OPENCLAW_FEATURE_KEYS, OPENCLAW_STEPS } from '@ihui/shared/data/models'
@@ -162,7 +155,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing['2xs'],
-      minHeight: rnControlHeight.medium,
+      minHeight: 40,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,

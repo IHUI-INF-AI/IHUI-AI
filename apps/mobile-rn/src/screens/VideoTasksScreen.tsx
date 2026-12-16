@@ -200,7 +200,7 @@ export function VideoTasksScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.label.size },
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   prompt: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, lineHeight: 22 },
   status: { fontSize: rnType.label.size },
   detail: { fontSize: rnType.label.size, lineHeight: 18 },
-  action: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, paddingTop: rnSpacing.xs },
+  action: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold, paddingTop: rnSpacing.xs },
   pager: {
     flexDirection: 'row',
     alignItems: 'center',

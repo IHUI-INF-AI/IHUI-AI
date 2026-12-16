@@ -160,6 +160,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       maxWidth: '60%',
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -173,6 +174,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
     previewTitle: {
@@ -184,6 +186,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     noChunks: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
     },
     chunkCard: {

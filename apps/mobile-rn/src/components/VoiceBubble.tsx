@@ -124,6 +124,7 @@ const styles = StyleSheet.create({
   },
   duration: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     fontVariant: ['tabular-nums'],
     fontWeight: FONT_WEIGHTS.medium,
   },

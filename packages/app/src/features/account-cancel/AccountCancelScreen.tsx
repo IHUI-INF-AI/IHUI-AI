@@ -216,6 +216,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     readonlyText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.secondary,
     },
     fieldGroup: {
@@ -231,6 +232,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.touch,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
       borderWidth: 1,
       borderColor: tk.stroke.default,
@@ -252,6 +254,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     smsBtnText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
@@ -308,6 +311,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalCancelText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -324,6 +328,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalConfirmText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.surface.light,
     },

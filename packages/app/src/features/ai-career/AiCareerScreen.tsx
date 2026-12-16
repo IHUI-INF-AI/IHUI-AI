@@ -9,9 +9,10 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiCareerScreenProps } from '../../types'
 
 import {
+  rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
-  rnSpacing, rnSpacingFor,
+  rnSpacing,
   rnType,
   rnControlHeight,
   rnRadiusFor,
@@ -254,6 +255,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     scoreText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },
@@ -265,6 +267,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       color: tk.text.primary,
     },
     textareaInput: {
@@ -293,6 +296,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtnDisabled: { opacity: 0.45 },
     submitBtnText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: buttonForeground(tk, 'primary'),
     },
@@ -309,6 +313,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     reportTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -334,14 +339,14 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
     },
     formatChipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brandAccent.deep },
-    formatText: { fontSize: rnType.body.size, color: tk.text.medium },
+    formatText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     formatTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     reportBody: {
       fontSize: rnType.body.size,
       color: tk.text.secondary,
       lineHeight: rnType.strong.lineHeight,
     },
-    emptyHint: { fontSize: rnType.body.size, color: tk.text.medium },
+    emptyHint: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

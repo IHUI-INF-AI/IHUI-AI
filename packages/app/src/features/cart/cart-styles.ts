@@ -30,6 +30,7 @@ export function createCartStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -65,6 +66,7 @@ export function createCartStyles(tk: AppThemeTokens) {
     info: { flex: 1, gap: rnSpacing['xs-loose'] },
     title: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -94,6 +96,7 @@ export function createCartStyles(tk: AppThemeTokens) {
       minWidth: 20,
       textAlign: 'center',
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
     deleteBtn: {
@@ -111,7 +114,7 @@ export function createCartStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.xl,
       backgroundColor: tk.surface.card,
     },
-    selectAll: { fontSize: rnType.body.size, color: tk.text.primary },
+    selectAll: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     totalWrap: {
       flex: 1,
       flexDirection: 'row',
@@ -119,7 +122,7 @@ export function createCartStyles(tk: AppThemeTokens) {
       justifyContent: 'flex-end',
       gap: rnSpacing.xs,
     },
-    totalLabel: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
+    totalLabel: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
     totalPrice: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.bold,

@@ -420,6 +420,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
       textAlign: 'center',
@@ -539,7 +540,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 列表态
     searchBar: {
-      paddingHorizontal: rnSpacing['sm-loose'], // rpx(20)
       paddingVertical: rnSpacing.sm, // rpx(16)
     },
     searchInput: {

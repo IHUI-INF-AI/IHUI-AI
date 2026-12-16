@@ -267,14 +267,14 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   card: {
     borderRadius: rnRadiusFor.panel,
     paddingVertical: rnSpacing.lg,
     gap: rnSpacing.sm,
   },
-  cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   label: { fontSize: rnType.label.size },
   input: {
     borderRadius: rnRadiusFor.card,
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.xs,
   },
   dangerButton: { backgroundColor: tokens.danger.DEFAULT },
-  buttonText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+  buttonText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   error: { color: tokens.danger.deepText, fontSize: rnType.bodySm.size, lineHeight: 18 },
   hint: { fontSize: rnType.bodySm.size, lineHeight: 20 },
 })

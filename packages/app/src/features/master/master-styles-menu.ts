@@ -30,6 +30,7 @@ export function createMasterMenuStyles(tk: AppThemeTokens) {
     },
     moreSheetTitle: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.secondary,
       marginBottom: rnSpacing.xs,
@@ -45,6 +46,7 @@ export function createMasterMenuStyles(tk: AppThemeTokens) {
     moreRowText: {
       flex: 1,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
   })

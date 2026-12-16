@@ -203,14 +203,14 @@ function createPanelStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing.sm,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    cardTitle: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     scopeText: {
       flexShrink: 0,
       fontSize: rnType.caption.size,
       color: tk.text.medium,
       marginLeft: 'auto',
     },
-    dim: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    dim: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     /* 标签 + 读数一行:space-between 行内的读数必须 flexShrink:0(守门 241 V3) */
     valueRow: {
       flexDirection: 'row',

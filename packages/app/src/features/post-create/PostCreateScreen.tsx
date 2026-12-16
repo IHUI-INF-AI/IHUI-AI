@@ -150,7 +150,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
     },
-    muted: { fontSize: rnType.body.size, color: tk.text.secondary },
+    muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
@@ -158,8 +158,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
     },
-    error: { fontSize: rnType.body.size, color: tk.danger.deepText, marginBottom: rnSpacing.sm },
-    label: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.text.secondary },
+    error: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, marginBottom: rnSpacing.sm },
+    label: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     input: {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,

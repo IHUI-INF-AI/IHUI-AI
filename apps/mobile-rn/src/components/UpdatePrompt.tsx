@@ -472,6 +472,7 @@ const styles = StyleSheet.create({
   applyingText: {
     color: tokens.text.primary,
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
   },
   // 强制更新全屏阻塞(服务端 mandatory 开关驱动):盖满窗口、无关闭钮、[更新] 是唯一出口
@@ -499,6 +500,7 @@ const styles = StyleSheet.create({
   mandatoryTitle: {
     color: tokens.text.primary,
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
     textAlign: 'center',
   },

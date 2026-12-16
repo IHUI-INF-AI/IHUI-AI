@@ -26,6 +26,7 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
     },
     originBarText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
     // ── 会话产物速览(2026-12-09)──
@@ -46,6 +47,7 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
     artifactsBarText: {
       flex: 1,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.primary,
     },
     // ── 语音输入(2026-12-09)──
@@ -77,6 +79,7 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
     },
     voiceStatusText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
   })

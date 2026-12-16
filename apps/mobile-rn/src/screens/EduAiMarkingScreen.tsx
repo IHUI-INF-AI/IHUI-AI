@@ -401,6 +401,7 @@ const styles = StyleSheet.create({
   },
   quickPickLabel: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,
   },
   sheetList: { flexGrow: 0 },
@@ -414,7 +415,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
   },
   modelRowSelected: { backgroundColor: tokens.brand.cta },
-  modelLabel: { flex: 1, fontSize: rnType.label.size, color: tokens.text.primary },
+  modelLabel: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.primary },
   modelLabelAuto: { color: tokens.text.secondary },
   modelLabelSelected: { color: tokens.brand.ctaForeground },
 })

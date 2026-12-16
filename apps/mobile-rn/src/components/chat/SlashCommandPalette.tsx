@@ -60,6 +60,7 @@ const styles = StyleSheet.create({
   },
   queryText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.medium,
   },
   list: {
@@ -92,6 +93,7 @@ const styles = StyleSheet.create({
   },
   itemTitle: {
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     color: tokens.text.primary,
   },
   itemDesc: {

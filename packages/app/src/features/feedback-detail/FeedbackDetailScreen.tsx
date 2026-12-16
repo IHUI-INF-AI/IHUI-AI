@@ -88,7 +88,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     badgeRow: { flexDirection: 'row', gap: rnSpacing.sm, marginBottom: rnSpacing.md },
     typeBadge: {
       ...badgeBox,
@@ -100,6 +100,7 @@ function createStyles(tk: AppThemeTokens) {
     statusBadge: {
       ...badgeBox,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
       backgroundColor: tk.surface.muted,
     },
@@ -115,7 +116,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
       lineHeight: rnType.strong.lineHeight,
     },
-    createdAt: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
+    createdAt: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     reply: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.title.size,

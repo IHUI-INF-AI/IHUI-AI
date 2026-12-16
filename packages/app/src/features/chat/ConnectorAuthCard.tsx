@@ -208,6 +208,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -223,6 +224,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     smallMutedLabel: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     actionRow: {
@@ -242,6 +244,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chipText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.primary,
     },
     flatChip: {
@@ -254,6 +257,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     declineText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     moreInfoBox: {
@@ -266,6 +270,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     moreInfoText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
   })

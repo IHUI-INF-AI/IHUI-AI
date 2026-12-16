@@ -964,6 +964,7 @@ const styles = StyleSheet.create({
   },
   thumbPlaceholderIcon: {
     fontSize: rnType.display.size,
+    lineHeight: rnType.display.lineHeight,
   },
   docIcon: {
     // 遗留样式条目(未被渲染引用):与折叠 FAB 加号同墨迹档,数值入表以免端内抄裸数字
@@ -1020,6 +1021,7 @@ const styles = StyleSheet.create({
   },
   videoBadgeIcon: {
     fontSize: rnType.heading.size,
+    lineHeight: rnType.heading.lineHeight,
     color: rnCssLight.white95,
     textShadowColor: rnCssLight.black50,
     // 绘制细节(文字阴影偏移),小程序端同类角标是实底色块、无阴影通道 —— 单端档,非取值分叉

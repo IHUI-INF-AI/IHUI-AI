@@ -278,6 +278,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -290,10 +291,11 @@ function createStyles(tk: AppThemeTokens) {
     label: {
       marginTop: rnSpacing['md-loose'],
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
       marginBottom: rnSpacing['xs-loose'],
     },
-    errorText: { fontSize: rnType.body.size, color: tk.error.onBg, marginTop: rnSpacing.sm },
+    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.error.onBg, marginTop: rnSpacing.sm },
     typeRow: { flexDirection: 'row', gap: rnSpacing.sm },
     typeChip: {
       flex: 1,
@@ -305,11 +307,12 @@ function createStyles(tk: AppThemeTokens) {
     typeChipActive: { backgroundColor: primary },
     typeChipText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     typeChipTextActive: { color: tk.surface.light },
-    typeChipDesc: { marginTop: rnSpacing.sm, fontSize: rnType.badge.size, color: tk.text.medium },
+    typeChipDesc: { marginTop: rnSpacing.sm, fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.medium },
     typeChipDescActive: { color: tk.surface.light },
     input: {
       paddingHorizontal: rnSpacing.md,
@@ -336,6 +339,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },
@@ -363,6 +367,7 @@ function createStyles(tk: AppThemeTokens) {
     pickerBtnText: {
       color: primary,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     pickerBtnTextUploading: {
@@ -432,6 +437,7 @@ function createStyles(tk: AppThemeTokens) {
     submitText: {
       color: tk.surface.light,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
   })

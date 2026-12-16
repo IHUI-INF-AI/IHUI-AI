@@ -246,6 +246,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     titleText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -273,6 +274,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statValue: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -287,6 +289,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sectionLabel: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.secondary,
     },
@@ -316,6 +319,7 @@ function createStyles(tk: AppThemeTokens) {
     eventId: {
       flex: 1,
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.primary,
     },
     eventTime: {
@@ -337,6 +341,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
     mentionList: {
@@ -366,6 +371,7 @@ function createStyles(tk: AppThemeTokens) {
     mentionLabel: {
       flex: 1,
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },

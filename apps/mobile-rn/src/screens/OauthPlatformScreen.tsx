@@ -61,6 +61,7 @@ export function OauthPlatformScreen() {
           style={{
             color: tk.text.primary,
             fontSize: rnType.title.size,
+            lineHeight: rnType.title.lineHeight,
             fontWeight: FONT_WEIGHTS.semibold,
           }}
         >

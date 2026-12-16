@@ -232,6 +232,7 @@ const styles = StyleSheet.create({
   },
   heroLabel: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -248,6 +249,7 @@ const styles = StyleSheet.create({
   },
   iconGroupLabel: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,
     marginTop: rnSpacing['2xs'],
   },

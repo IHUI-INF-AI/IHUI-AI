@@ -74,10 +74,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    label: { fontSize: rnType.body.size, color: tk.text.secondary },
+    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     textarea: {
       marginTop: rnSpacing['xs-loose'],
       minHeight: 120,
@@ -90,8 +91,8 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
-    error: { fontSize: rnType.body.size, color: tk.danger.deepText, marginTop: rnSpacing.sm },
-    toast: { fontSize: rnType.body.size, color: tk.success.deepText, marginTop: rnSpacing.sm },
+    error: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, marginTop: rnSpacing.sm },
+    toast: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText, marginTop: rnSpacing.sm },
     btn: { marginTop: rnSpacing.lg },
     btnText: {
       color: tk.brand.ctaForeground,

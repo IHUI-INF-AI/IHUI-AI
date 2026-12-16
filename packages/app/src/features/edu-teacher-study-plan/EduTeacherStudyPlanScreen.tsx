@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Check } from 'lucide-react-native'
 import {
+  rnSpacingFor,
   FONT_WEIGHTS,
   rnControlHeight,
   rnRadius,
@@ -849,7 +850,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       color: tk.success.deepText,
     },
-    error: { marginTop: rnSpacing.sm, fontSize: rnType.label.size, color: tk.error.onBg },
+    error: { marginTop: rnSpacing.sm, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.error.onBg },
     /* 内联错误行:文案 + 重试(有数据时的错误不顶整屏,但必须能重试) */
     errorRow: {
       marginTop: rnSpacing.sm,
@@ -858,7 +859,7 @@ function createStyles(tk: AppThemeTokens) {
       flexWrap: 'wrap',
       gap: rnSpacing.sm,
     },
-    errorText: { flexShrink: 1, fontSize: rnType.label.size, color: tk.error.onBg },
+    errorText: { flexShrink: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.error.onBg },
     errorRetry: {
       flexShrink: 0,
       paddingHorizontal: rnSpacing.sm,
@@ -882,6 +883,7 @@ function createStyles(tk: AppThemeTokens) {
     filterLabel: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     selectRow: {
@@ -897,9 +899,9 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     selectRowDisabled: { opacity: 0.5 },
-    selectValue: { flex: 1, fontSize: rnType.body.size, color: tk.text.primary },
-    selectPlaceholder: { flex: 1, fontSize: rnType.body.size, color: tk.text.medium },
-    selectHint: { fontSize: rnType.caption.size, color: tk.brandAccent.deep },
+    selectValue: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    selectPlaceholder: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    selectHint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brandAccent.deep },
     createBtn: {
       marginTop: rnSpacing.md,
     },
@@ -918,10 +920,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     sectionTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    sectionCount: { fontSize: rnType.caption.size, color: tk.text.medium },
+    sectionCount: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     /* 空态 2026-12-15 迁 EmptyState bare(原 emptyText 的 body/medium + 上下留白由 barePadding 承担) */
     planBlock: { marginTop: rnSpacing.sm },
     planCard: {
@@ -939,6 +942,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       flexShrink: 1,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -947,7 +951,7 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       flexShrink: 0,
     },
-    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
     metaRow: {
       marginTop: rnSpacing.sm,
       flexDirection: 'row',
@@ -962,6 +966,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
     metaChipWarn: {
@@ -969,7 +974,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.warning.amberText,
       backgroundColor: tk.warning.light,
     },
-    metaText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     actionRow: {
       marginTop: rnSpacing.sm,
       flexDirection: 'row',
@@ -981,7 +986,7 @@ function createStyles(tk: AppThemeTokens) {
       ...buttonAppearance(tk, 'secondary', 'compact'),
       paddingHorizontal: rnSpacing.sm,
     },
-    actionText: { fontSize: rnType.caption.size, color: tk.text.primary },
+    actionText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary },
     actionDanger: { borderColor: tk.danger.DEFAULT, backgroundColor: tk.danger.light },
     actionDangerText: { color: tk.danger.deepText },
     childRow: {
@@ -996,8 +1001,8 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
     },
     childRowActive: { backgroundColor: tk.surface.muted },
-    childTitle: { flex: 1, fontSize: rnType.label.size, color: tk.text.primary },
-    childMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
+    childTitle: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
+    childMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     /* 详情 */
     detailCard: {
       ...cardSurface(tk),
@@ -1015,7 +1020,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
-    progress: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
+    progress: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     statusRow: {
       marginTop: rnSpacing.sm,
       flexDirection: 'row',
@@ -1032,7 +1037,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     statusChipActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
-    statusChipText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    statusChipText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     statusChipTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     splitBtn: {
       marginTop: rnSpacing.md,
@@ -1066,8 +1071,8 @@ function createStyles(tk: AppThemeTokens) {
     checkboxOn: { backgroundColor: tk.brand.cta, borderColor: tk.brandAccent.deep },
     checkboxOnText: { color: tk.brand.ctaForeground },
     itemMain: { flex: 1 },
-    itemText: { fontSize: rnType.body.size, color: tk.text.primary },
-    itemTextSm: { fontSize: rnType.label.size, color: tk.text.primary },
+    itemText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    itemTextSm: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
     itemTextDone: { color: tk.text.medium, textDecorationLine: 'line-through' },
     itemMeta: {
       marginTop: rnSpacing['2xs'],
@@ -1086,6 +1091,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -1095,10 +1101,10 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
     },
     modalItemActive: { backgroundColor: tk.surface.muted },
-    modalItemText: { fontSize: rnType.body.size, color: tk.text.primary },
+    modalItemText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     modalItemTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     modalCancel: { marginTop: rnSpacing.md, paddingVertical: rnSpacing.md, alignItems: 'center' },
-    modalCancelText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    modalCancelText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     formAvoid: { flex: 1, justifyContent: 'flex-end' },
     formPanel: {
       maxHeight: undefined, // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull) 叠加
@@ -1117,6 +1123,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },
@@ -1124,7 +1131,7 @@ function createStyles(tk: AppThemeTokens) {
     rowTwo: { flexDirection: 'row', gap: rnSpacing.sm },
     rowCell: { flex: 1 },
     formActions: { marginTop: rnSpacing.lg, flexDirection: 'row', gap: rnSpacing.sm },
-    ghostBtnText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    ghostBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     submitBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

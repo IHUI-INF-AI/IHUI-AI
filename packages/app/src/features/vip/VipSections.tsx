@@ -153,6 +153,7 @@ function createStyles(tk: AppThemeTokens) {
     benefitsTitle: {
       marginBottom: rnSpacing.md,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -210,10 +211,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: baseTokens.vip.gold,
       color: baseTokens.gray['800'],
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       overflow: 'hidden',
     },
-    planName: { fontSize: rnType.label.size, color: tk.text.secondary },
+    planName: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     planNameActive: { fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     planPrice: {
       marginTop: rnSpacing.xs,
@@ -251,7 +253,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     checkboxChecked: { backgroundColor: baseTokens.vip.gold, borderColor: baseTokens.vip.gold },
-    autoRenewText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    autoRenewText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     manageLink: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.label.size,

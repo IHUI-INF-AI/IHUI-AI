@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
   tabText: { fontSize: rnType.bodySm.size },
   section: { gap: rnSpacing.sm },
   card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
-  cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+  cardTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   meta: { fontSize: rnType.caption.size },
   mono: { fontFamily: 'monospace', fontSize: rnType.caption.size, lineHeight: 18 },
   banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
@@ -458,6 +458,7 @@ const styles = StyleSheet.create({
   input: {
     borderRadius: rnRadius.md,
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     padding: rnSpacing.sm,
   },
   inputMultiline: { minHeight: 96, textAlignVertical: 'top' },

@@ -204,7 +204,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.size * 1.6,
       color: tk.text.secondary,
     },
-    packMembers: { fontSize: rnType.caption.size, color: tk.text.medium },
+    packMembers: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     chip: {
       flexDirection: 'row',
@@ -215,13 +215,13 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
-    chipText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    chipText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     chipCount: {
       fontSize: rnType.badge.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },
-    footerHint: { fontSize: rnType.caption.size, color: tk.text.medium },
+    footerHint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
 
     marketSection: { gap: rnSpacing.xs, marginTop: rnSpacing.sm },
     sectionTitle: {
@@ -243,10 +243,11 @@ function createStyles(tk: AppThemeTokens) {
     marketText: { flex: 1, gap: rnSpacing['2xs'] },
     marketTitle: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    marketDesc: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    marketDesc: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     marketCount: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,

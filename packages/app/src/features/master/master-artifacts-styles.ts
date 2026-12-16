@@ -6,7 +6,7 @@
  * 产物屏的样式表（2026-12-10 O76 第二十五刀），从屏内原样抽出。
  */
 import { StyleSheet } from 'react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { badgeBox, cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -25,13 +25,14 @@ export function createArtifactStyles(tk: AppThemeTokens) {
     list: { flex: 1 },
     listContent: {
       paddingHorizontal: rnSpacing.md,
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,
     },
     summary: {
       paddingTop: rnSpacing.xs,
       paddingBottom: rnSpacing['2xs'],
       fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
       color: tk.text.secondary,
     },
     openError: {
@@ -51,21 +52,21 @@ export function createArtifactStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       backgroundColor: tk.surface.muted,
     },
-    kindText: { fontSize: rnType.badge.size, color: tk.text.secondary },
+    kindText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
     status: { marginLeft: 'auto', fontSize: rnType.badge.size },
     name: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    meta: { fontSize: rnType.badge.size, color: tk.text.secondary },
+    meta: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
     cardFoot: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
       marginTop: rnSpacing['2xs'],
     },
-    version: { fontSize: rnType.badge.size, color: tk.text.secondary },
+    version: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
     openBtn: {
       ...buttonAppearance(tk, 'outline', 'mini'),
       marginLeft: 'auto',

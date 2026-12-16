@@ -559,6 +559,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   confirmBtnCancelText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   } as TextStyle,
@@ -575,6 +576,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   confirmBtnDangerText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.error.onBg,
   } as TextStyle,

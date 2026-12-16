@@ -310,6 +310,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   purchasePaymentIconText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.surface.light,
     fontWeight: FONT_WEIGHTS.bold,
   } as TextStyle,

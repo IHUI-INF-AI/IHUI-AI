@@ -88,6 +88,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     flexShrink: 1,

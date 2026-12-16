@@ -52,10 +52,11 @@ function createStyles(tk: AppThemeTokens) {
     greeting: { gap: rnSpacing['2xs'] },
     greetingTitle: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    greetingSub: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    greetingSub: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     announcement: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -67,7 +68,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    announcementText: { flex: 1, fontSize: rnType.body.size, color: tk.text.primary },
+    announcementText: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     card: {
       ...cardSurfaceRaised(tk),
       overflow: 'hidden',
@@ -83,6 +84,7 @@ function createStyles(tk: AppThemeTokens) {
     cardHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     cardTitle: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -92,7 +94,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    placeholderText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    placeholderText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     row: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
@@ -118,6 +120,7 @@ function createStyles(tk: AppThemeTokens) {
     rowMeta: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
   })

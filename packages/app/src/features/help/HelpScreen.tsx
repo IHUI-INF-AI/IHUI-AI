@@ -305,7 +305,6 @@ function createStyles(tk: AppThemeTokens) {
     errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     searchWrap: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingTop: rnSpacing.sm,
     },
     searchInput: {
@@ -339,7 +338,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     subtitle: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing['2xs'],
       fontSize: rnType.caption.size,
       color: tk.text.medium,

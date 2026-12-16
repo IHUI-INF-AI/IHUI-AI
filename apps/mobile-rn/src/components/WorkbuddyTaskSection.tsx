@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
     fontVariant: ['tabular-nums'],
   },
-  warn: { fontSize: rnType.caption.size, color: tokens.warning.amberText },
+  warn: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.warning.amberText },
   error: {
     fontSize: rnType.label.size,
     color: tokens.error.onBg,
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
   sweepOnText: { color: tokens.success.deepText },
   sweepWarnText: { color: tokens.warning.amberText },
   sweepIdleText: { color: tokens.text.secondary },
-  label: { fontSize: rnType.label.size, color: tokens.text.secondary },
+  label: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.secondary },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   action: {
     paddingHorizontal: rnSpacing['sm-loose'],
@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   },
   actionOff: { opacity: 0.5 },
-  actionText: { fontSize: rnType.label.size, color: tokens.text.primary },
+  actionText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.primary },
   actionPrimary: { backgroundColor: tokens.brand.cta },
   actionPrimaryText: {
     fontSize: rnType.label.size,
@@ -498,9 +498,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: rnSpacing.sm,
   },
-  taskTitle: { flexShrink: 1, fontSize: rnType.caption.size, color: tokens.text.primary },
-  taskCode: { fontSize: rnType.caption.size, color: tokens.text.medium },
-  taskMeta: { fontSize: rnType.caption.size, color: tokens.text.secondary },
+  taskTitle: { flexShrink: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.primary },
+  taskCode: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.medium },
+  taskMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
   result: {
     borderRadius: rnRadiusFor.popover,
     borderWidth: StyleSheet.hairlineWidth,
@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
-  claimed: { fontSize: rnType.caption.size, color: tokens.success.deepText },
+  claimed: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.success.deepText },
 })
 
 /**

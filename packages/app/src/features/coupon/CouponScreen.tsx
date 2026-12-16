@@ -152,10 +152,11 @@ function createStyles(tk: AppThemeTokens) {
     backBtn: { marginBottom: rnSpacing.sm },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     tabsSwitch: {
       marginVertical: rnSpacing.sm,
     },
@@ -166,8 +167,8 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       alignItems: 'center',
     },
-    errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
-    retryText: { fontSize: rnType.body.size, color: tk.success.deepText },
+    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    retryText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
     listBody: {
       gap: rnSpacing['sm-loose'],
       paddingTop: rnSpacingFor.pagePadTop,
@@ -187,6 +188,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     amountText: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.success.deepText,
     },
@@ -199,16 +201,17 @@ function createStyles(tk: AppThemeTokens) {
     cardRight: { flex: 1, padding: rnSpacing.md },
     cardName: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    validText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
+    validText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     statusBadge: {
       ...badgeBox,
       alignSelf: 'flex-start',
       marginTop: rnSpacing.sm,
     },
-    statusText: { fontSize: rnType.caption.size, color: tk.surface.light },
+    statusText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.surface.light },
     /* 可用券「立即使用」小按钮(对齐 miniapp member/coupon 端内形态;仅宿主传 onUseCoupon 时出现) */
     useBtn: { alignSelf: 'flex-start', marginTop: rnSpacing.sm },
     /* 底部「领券中心」通栏 CTA(仅宿主传 onOpenCouponCenter 时出现) */
@@ -226,6 +229,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     couponCenterText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },

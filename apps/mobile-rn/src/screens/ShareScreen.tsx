@@ -470,6 +470,7 @@ function createStyles(tk: RnThemeTokens) {
     } as ViewStyle,
     pickerIcon: {
       fontSize: rnType.displayXl.size,
+      lineHeight: rnType.displayXl.lineHeight,
       color: tk.text.secondary,
     } as TextStyle,
     pickerHint: {
@@ -523,6 +524,7 @@ function createStyles(tk: RnThemeTokens) {
     } as ViewStyle,
     shareBtnText: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     } as TextStyle,

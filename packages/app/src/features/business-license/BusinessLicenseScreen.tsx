@@ -114,7 +114,7 @@ export function BusinessLicenseScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     content: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
@@ -133,8 +133,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       paddingVertical: rnSpacing.md,
     },
-    rowLabel: { fontSize: rnType.body.size, color: tk.text.medium, flexShrink: 0 },
-    rowValue: { fontSize: rnType.body.size, color: tk.text.primary, textAlign: 'right', flex: 1 },
+    rowLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium, flexShrink: 0 },
+    rowValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary, textAlign: 'right', flex: 1 },
     scopeTitle: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.medium,

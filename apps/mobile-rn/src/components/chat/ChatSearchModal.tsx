@@ -166,6 +166,7 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.xs,
     marginBottom: rnSpacing.xs,
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,
     flexShrink: 0,
   },

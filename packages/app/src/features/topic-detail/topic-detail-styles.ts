@@ -23,7 +23,7 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
     },
-    navTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    navTitle: { fontSize: rnType.subtitle.size, lineHeight: rnType.subtitle.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -32,13 +32,13 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     headerInfo: { flex: 1, gap: rnSpacing.xs },
-    topicName: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    topicName: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     topicDesc: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
-    followers: { fontSize: rnType.label.size, color: tk.text.medium },
+    followers: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     followBtn: {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing['xs-loose'],
@@ -60,8 +60,8 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       backgroundColor: tk.surface.card,
     },
-    publishText: { flex: 1, fontSize: rnType.bodySm.size, color: tk.text.medium },
-    publishBtn: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
+    publishText: { flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.medium },
+    publishBtn: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
     listContent: { padding: rnSpacing.md, paddingBottom: rnSpacing.xl, gap: rnSpacing.sm },
     post: {
       ...cardSurface(tk),
@@ -77,9 +77,9 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     userInfo: { flex: 1, gap: rnSpacing['2xs'] },
-    author: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
-    time: { fontSize: rnType.caption.size, color: tk.text.medium },
-    postTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    author: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    time: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    postTitle: { fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     postContent: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
     imgRow: { flexDirection: 'row', gap: rnSpacing['xs-loose'] },
     postImg: {
@@ -89,11 +89,11 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     imgMore: { alignItems: 'center', justifyContent: 'center' },
-    imgMoreText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    imgMoreText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
     postFooter: { flexDirection: 'row', gap: rnSpacing.lg },
     stat: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    statNum: { fontSize: rnType.label.size, color: tk.text.medium },
-    stateText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
+    statNum: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    stateText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.medium },
     footer: { alignItems: 'center', paddingVertical: rnSpacing.md },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }

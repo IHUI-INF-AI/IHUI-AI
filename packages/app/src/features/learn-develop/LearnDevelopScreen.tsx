@@ -194,6 +194,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
@@ -253,6 +254,7 @@ function createStyles(tk: AppThemeTokens) {
     detailsButtonPressed: { opacity: 0.6 } as ViewStyle,
     detailsButtonText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     } as TextStyle,
@@ -263,7 +265,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.lg,
       marginBottom: rnSpacing.sm,
     } as TextStyle,
-    entryMeta: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
+    entryMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
     entryBar: {
       alignSelf: 'stretch',
       height: 6,
@@ -290,10 +292,11 @@ function createStyles(tk: AppThemeTokens) {
     courseBody: { flex: 1, gap: rnSpacing.xs } as ViewStyle,
     courseTitle: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
-    courseMeta: { fontSize: rnType.label.size, color: tk.text.secondary } as TextStyle,
+    courseMeta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary } as TextStyle,
     coursePrice: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,

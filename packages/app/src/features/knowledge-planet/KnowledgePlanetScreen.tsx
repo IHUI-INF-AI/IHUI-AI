@@ -132,6 +132,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
@@ -166,11 +167,12 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     itemTitle: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     } as TextStyle,
-    itemSummary: { fontSize: rnType.body.size, color: tk.text.secondary } as TextStyle,
-    itemDate: { fontSize: rnType.caption.size, color: tk.text.medium } as TextStyle,
+    itemSummary: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary } as TextStyle,
+    itemDate: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium } as TextStyle,
     planetCard: {
       ...cardSurface(tk),
       flexDirection: 'row',
@@ -193,16 +195,17 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     planetName: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     } as TextStyle,
-    planetDesc: { fontSize: rnType.body.size, color: tk.text.secondary } as TextStyle,
+    planetDesc: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary } as TextStyle,
     planetMeta: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
     } as ViewStyle,
-    planetMembers: { fontSize: rnType.caption.size, color: tk.text.medium } as TextStyle,
+    planetMembers: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium } as TextStyle,
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

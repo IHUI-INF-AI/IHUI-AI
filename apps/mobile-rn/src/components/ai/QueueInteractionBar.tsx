@@ -372,6 +372,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,
   },
   opBtn: {
@@ -385,6 +386,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,
     paddingVertical: rpx(6),
     paddingHorizontal: rnSpacing['xs-loose'],
@@ -404,6 +406,7 @@ const styles = StyleSheet.create({
   },
   textBtnPrimary: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.cta,
   },
@@ -419,6 +422,7 @@ const styles = StyleSheet.create({
   },
   modeLabel: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.text.medium,
   },
   modeText: {
@@ -432,6 +436,7 @@ const styles = StyleSheet.create({
   },
   degradedNote: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.warning.amberText,
   },
 })

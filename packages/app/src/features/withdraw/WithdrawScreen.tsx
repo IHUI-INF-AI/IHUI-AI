@@ -339,6 +339,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     },
     errorText: { ...rnType.body, color: tk.danger.deepText, marginTop: rnSpacing.xs },

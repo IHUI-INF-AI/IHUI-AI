@@ -359,6 +359,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     avatarFallbackText: {
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -373,6 +374,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     name: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       flexShrink: 1,
@@ -387,6 +389,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
     followBtnActive: {
@@ -399,6 +402,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     followBtnTextActive: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -416,6 +420,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statValue: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -462,6 +467,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     courseTitle: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -477,6 +483,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     courseFree: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.success.deepText,
     },
@@ -504,6 +511,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     reviewAvatarText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     reviewNickname: {

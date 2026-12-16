@@ -93,6 +93,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     btnText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.vip.goldText,
     },

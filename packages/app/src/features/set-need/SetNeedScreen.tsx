@@ -273,6 +273,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
@@ -287,7 +288,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
-    required: { fontSize: rnType.title.size, color: tk.danger.deepText } as TextStyle,
+    required: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.danger.deepText } as TextStyle,
     input: {
       backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadius.md,
@@ -299,7 +300,7 @@ function createStyles(tk: AppThemeTokens) {
     textarea: { minHeight: 96, paddingTop: rnSpacing.md } as TextStyle,
     priceRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm } as ViewStyle,
     priceInput: { flex: 1 } as TextStyle,
-    priceDash: { fontSize: rnType.title.size, color: tk.text.medium } as TextStyle,
+    priceDash: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.medium } as TextStyle,
     imageRow: { gap: rnSpacing.sm, paddingVertical: rnSpacing.xs } as ViewStyle,
     imagePreview: { width: 72, height: 72, borderRadius: rnRadiusFor.card } as ImageStyle,
   })

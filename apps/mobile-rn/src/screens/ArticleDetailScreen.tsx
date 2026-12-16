@@ -312,6 +312,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   actionIcon: {
     fontSize: rnType.subtitle.size,
+    lineHeight: rnType.subtitle.lineHeight,
     color: tokens.text.secondary,
   } as TextStyle,
   actionIconActive: {
@@ -339,6 +340,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   commentEmptyText: {
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.medium,
   } as TextStyle,
   commentItem: {
@@ -356,6 +358,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   commentAvatarText: {
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
@@ -395,6 +398,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['md-loose'],
     paddingVertical: rnSpacing.sm,
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
   } as TextStyle,
   commentSendBtn: {
@@ -410,6 +414,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   commentSendText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,

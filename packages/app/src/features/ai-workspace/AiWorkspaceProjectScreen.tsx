@@ -350,6 +350,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -389,6 +390,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     /* 通用卡片区 */
@@ -406,6 +408,7 @@ function createStyles(tk: AppThemeTokens) {
     sectionTitle: {
       flexShrink: 1,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -424,6 +427,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rowTitle: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -441,6 +445,7 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.surface.card,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.brandAccent.deep,
     },
     /* 上传 */
@@ -479,6 +484,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     retryBtnText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.primary,
     },
     /* 文件行 */
@@ -500,6 +506,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionBtnText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
     actionBtnDanger: {

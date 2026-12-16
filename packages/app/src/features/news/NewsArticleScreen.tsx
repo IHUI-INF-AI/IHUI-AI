@@ -216,6 +216,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -246,6 +247,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     author: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -275,6 +277,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
     cover: {
@@ -311,6 +314,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tagLabel: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     tagChip: {

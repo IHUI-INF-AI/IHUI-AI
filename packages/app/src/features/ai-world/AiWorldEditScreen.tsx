@@ -7,9 +7,10 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { Globe2, Save } from 'lucide-react-native'
 import {
+  rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
-  rnSpacing, rnSpacingFor,
+  rnSpacing,
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
@@ -223,6 +224,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     headerTitle: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -231,8 +233,8 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing['sm-loose'],
     },
-    subtitle: { fontSize: rnType.label.size, color: tk.text.medium },
-    muted: { fontSize: rnType.label.size, color: tk.text.secondary },
+    subtitle: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    muted: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     card: {
       ...cardSurface(tk),
       gap: rnSpacing.md,
@@ -245,7 +247,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     field: { gap: rnSpacing['xs-loose'] },
-    label: { fontSize: rnType.label.size, color: tk.text.secondary },
+    label: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     input: {
       minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
@@ -260,7 +262,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
     textarea: { minHeight: 120, lineHeight: 21 },
     categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
     inlineError: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
-    errorText: { fontSize: rnType.label.size, color: tk.danger.deepText },
+    errorText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.danger.deepText },
     retryText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,

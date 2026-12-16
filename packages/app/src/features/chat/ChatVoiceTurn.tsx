@@ -286,6 +286,7 @@ function createStyles(tokens: AppThemeTokens) {
     timer: {
       textAlign: 'center',
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tokens.text.secondary,
     },
     status: {
@@ -320,6 +321,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     talkGlyph: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tokens.text.primary,
     },
     talkText: {
@@ -339,6 +341,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     actionText: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tokens.text.secondary,
     },
     overlay: {
@@ -361,6 +364,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     panelTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
@@ -384,6 +388,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     toneText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tokens.text.primary,
     },
     toneButtonActiveText: {
@@ -397,6 +402,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     confirmText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,
     },

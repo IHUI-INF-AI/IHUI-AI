@@ -652,6 +652,7 @@ const newStyles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: rnType.subtitle.size,
+    lineHeight: rnType.subtitle.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     marginBottom: rnSpacing.sm,
@@ -687,6 +688,7 @@ const newStyles = StyleSheet.create({
   },
   modalCloseBtnText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
   },

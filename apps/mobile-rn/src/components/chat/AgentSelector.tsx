@@ -36,6 +36,7 @@ const styles = StyleSheet.create({
   },
   personaLabel: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brandAccent.deep,
   },
@@ -62,6 +63,7 @@ const styles = StyleSheet.create({
   },
   personaMetaText: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.brandAccent.deep,
   },
 })

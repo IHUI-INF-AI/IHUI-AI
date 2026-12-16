@@ -154,6 +154,7 @@ function createStyles(tk: AppThemeTokens) {
     root: { flex: 1, backgroundColor: tk.surface.bg },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -180,6 +181,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     avatarText: {
       fontSize: rnType.headline.size,
+      lineHeight: rnType.headline.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
@@ -189,7 +191,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    metaText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    metaText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     statsRow: {
       flexDirection: 'row',
       backgroundColor: tk.surface.card,
@@ -203,7 +205,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
     },
-    statLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
+    statLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     actionRow: { flexDirection: 'row', gap: rnSpacing.md },
     actionSlot: { flex: 1 },
   })

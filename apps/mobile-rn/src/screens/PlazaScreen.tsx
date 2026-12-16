@@ -556,6 +556,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   navIcon: {
     fontSize: rnType.heading.size,
+    lineHeight: rnType.heading.lineHeight,
     // 底是 surface.bg(暗色 #242424):恒定黑图标在暗色主题下 1.06 ⇒ 换随主题翻面的主文字档。
     color: tokens.text.primary,
   } as TextStyle,
@@ -580,6 +581,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   identityTitle: {
     fontSize: rnType.subtitle.size,
+    lineHeight: rnType.subtitle.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary, // 随主题翻面;原 gray[900] 恒定深,暗主题叠 surface.card 对比度不足
     marginBottom: rpx(12),
@@ -605,6 +607,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   identityAvatarFallbackText: {
     fontSize: rnType.displayXl.size,
+    lineHeight: rnType.displayXl.lineHeight,
   } as TextStyle,
   identityUserInfo: {
     flex: 1,
@@ -615,7 +618,7 @@ const styles = StyleSheet.create({
     color: buttonForeground(tokens, 'outline'),
     marginBottom: rpx(8),
   } as TextStyle,
-  identitySubtext: { fontSize: rnType.bodySm.size, color: tokens.text.medium },
+  identitySubtext: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tokens.text.medium },
   identityButtons: { flexDirection: 'row', gap: rpx(24), width: '100%' },
   identityBtn: {
     ...buttonAppearance(tokens, 'outline', 'touch'),
@@ -628,6 +631,7 @@ const styles = StyleSheet.create({
   },
   identityBtnTextOutline: {
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     color: tokens.text.primary,
     fontWeight: FONT_WEIGHTS.semibold,
   },
@@ -643,7 +647,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     marginBottom: rpx(4),
   },
-  identityFooterText: { fontSize: rnType.label.size, color: tokens.text.medium },
+  identityFooterText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.medium },
   noticeList: { width: '100%', marginTop: rpx(24), gap: rpx(24) },
   noticeItem: {
     fontSize: rnType.bodySm.size,

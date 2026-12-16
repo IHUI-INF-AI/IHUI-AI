@@ -140,15 +140,15 @@ export function LegalDocScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     card: {
       ...cardSurface(tk),
       paddingVertical: rnSpacing['md-loose'],
       marginBottom: rnSpacing.md,
     },
-    subtitle: { fontSize: rnType.body.size, color: tk.text.secondary },
-    updatedAt: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
+    subtitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    updatedAt: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     sectionTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -190,7 +190,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
     },
-    chipText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    chipText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
     chipDanger: {
       borderColor: tk.danger.DEFAULT,
       backgroundColor: tk.danger.light,

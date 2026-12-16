@@ -191,6 +191,7 @@ export function AgentCanvasScreen() {
               style={{
                 color: tk.text.primary,
                 fontSize: rnType.bodySm.size,
+                lineHeight: rnType.bodySm.lineHeight,
                 fontWeight: FONT_WEIGHTS.semibold,
               }}
             >

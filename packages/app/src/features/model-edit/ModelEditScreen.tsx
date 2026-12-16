@@ -16,9 +16,10 @@ import type {
 } from '../../types'
 
 import {
+  rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
-  rnSpacing, rnSpacingFor,
+  rnSpacing,
   rnType,
   rnControlHeight,
   rnRadiusFor,
@@ -352,7 +353,7 @@ export function ModelEditScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    backText: { fontSize: rnType.title.size, color: tk.text.secondary },
+    backText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.secondary },
     headerSpacer: { width: 40 },
     body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     baseCard: { flexDirection: 'row', marginBottom: rnSpacing.sm },
@@ -367,6 +368,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     avatarText: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -376,9 +378,9 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    baseSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    baseSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     loadingRow: { alignItems: 'center', paddingVertical: rnSpacing.md },
-    loadingText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    loadingText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     label: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -390,6 +392,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: -rnSpacing.xs,
       marginBottom: rnSpacing.sm,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['sm-loose'] },
@@ -405,7 +408,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chipActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
     chipDisabled: { opacity: 0.55 },
-    chipText: { fontSize: rnType.body.size, color: tk.text.medium },
+    chipText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     chipTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     paidCard: {
       ...cardSurface(tk),
@@ -423,6 +426,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     priceUnit: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
       marginRight: rnSpacing.sm,
@@ -439,6 +443,7 @@ function createStyles(tk: AppThemeTokens) {
     btnDisabled: { opacity: 0.6 },
     btnText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },

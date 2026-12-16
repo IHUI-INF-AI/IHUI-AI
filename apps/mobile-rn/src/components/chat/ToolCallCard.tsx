@@ -35,6 +35,7 @@ const styles = StyleSheet.create({
   },
   toolRowText: {
     fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
     color: tokens.text.medium,
     flexShrink: 1,
   },
@@ -82,6 +83,7 @@ const styles = StyleSheet.create({
   terminalCommand: {
     flexShrink: 1,
     fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
     color: tokens.text.primary,
     fontFamily: Platform.select({
       ios: RN_FONT_FAMILIES.monoIos,

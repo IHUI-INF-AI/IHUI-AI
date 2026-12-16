@@ -145,13 +145,11 @@ function createStyles(tk: AppThemeTokens) {
     userText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     searchRow: {
       flexDirection: 'row',
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
       gap: rnSpacing.sm,
     },
     searchGrow: { flex: 1 },
     toastText: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

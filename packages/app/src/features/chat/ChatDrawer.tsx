@@ -275,6 +275,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
@@ -293,6 +294,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     claimFreeText: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tokens.text.primary,
     },
     /* 页签:外观由 SegmentedTabs 自带 */
@@ -311,6 +313,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     newChatGlyph: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
@@ -350,6 +353,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     pinMark: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tokens.text.secondary,
     },
     favoriteMark: {
@@ -368,6 +372,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     conversationTime: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tokens.text.medium,
     },
     conversationModel: {
@@ -383,6 +388,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     actionText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tokens.text.secondary,
     },
     deleteText: {
@@ -403,6 +409,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     footerText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tokens.text.secondary,
     },
   })

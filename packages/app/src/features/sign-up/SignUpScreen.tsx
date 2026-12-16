@@ -170,7 +170,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     muted: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
+      ...cardSurfaceRaised(tk, 'subtle'),
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.xs,
     },

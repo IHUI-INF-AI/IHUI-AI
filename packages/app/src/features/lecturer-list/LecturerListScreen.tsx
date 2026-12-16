@@ -220,6 +220,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     avatarFallbackText: {
       fontSize: rnType.headline.size,
+      lineHeight: rnType.headline.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -234,6 +235,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     name: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       flexShrink: 1,

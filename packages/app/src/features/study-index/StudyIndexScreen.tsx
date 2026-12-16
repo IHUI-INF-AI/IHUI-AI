@@ -464,6 +464,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       paddingHorizontal: rnSpacing.md,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     } as TextStyle,
@@ -493,6 +494,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     previewIcon: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       marginRight: rnSpacing.sm,
     } as TextStyle,
     // 模型预览行
@@ -516,6 +518,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     previewModelEmoji: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
     } as TextStyle,
     previewModelBody: {
       flex: 1,
@@ -527,6 +530,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     previewModelDesc: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
       marginTop: rnSpacing.sm,
     } as TextStyle,
@@ -550,6 +554,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     previewEmpty: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
       textAlign: 'center',
       paddingVertical: rnSpacing.lg,
@@ -600,6 +605,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     gridCoverPlaceholderText: {
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       color: tk.text.medium,
     } as TextStyle,
     // 标题+日期覆盖层
@@ -615,6 +621,7 @@ function createStyles(tk: AppThemeTokens) {
     gridCoverTitle: {
       flex: 1,
       fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     } as TextStyle,
@@ -627,6 +634,7 @@ function createStyles(tk: AppThemeTokens) {
     // 下方课程名
     gridTitle: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       marginTop: rnSpacing.sm,
       marginBottom: rnSpacing.sm,
@@ -643,6 +651,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ImageStyle,
     gridAuthor: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.overlay.modal,
       flex: 1,
@@ -664,6 +673,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     tipIcon: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       marginRight: rnSpacing.sm,
     } as TextStyle,
     tipScrollContainer: {
@@ -677,6 +687,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     tipText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.secondary,
       paddingRight: rnSpacing['sm-loose'],
@@ -694,6 +705,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     tipMyModelText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     } as TextStyle,
@@ -709,6 +721,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing['sm-loose'],
       color: tk.text.secondary,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
     } as TextStyle,
     centerWrap: {
       flex: 1,
@@ -724,6 +737,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     loadingText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.secondary,
       marginTop: rnSpacing.sm,
     } as TextStyle,
@@ -736,6 +750,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     footerText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
     } as TextStyle,
   })

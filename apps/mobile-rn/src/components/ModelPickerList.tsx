@@ -300,6 +300,7 @@ const styles = StyleSheet.create({
   },
   toggleText: {
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
   },

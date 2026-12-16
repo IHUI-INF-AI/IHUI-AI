@@ -275,23 +275,23 @@ function renderBlock(block: CapabilityBlock, index: number) {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
-  heading: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold },
+  heading: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold },
   bodyText: { fontSize: rnType.body.size, lineHeight: 20 },
-  itemTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
+  itemTitle: { fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
   badge: { fontSize: rnType.label.size },
   // 2026-12-14 收编:卡面(卡底 + 卡片圆角 + stroke.subtle 描边)由 cardSurfaceRaised 统一,
   // 7 处调用不再各自重复内联色值;这里只留内边距与间距。
   card: { padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.md },
   rowKey: { fontSize: rnType.label.size },
-  rowValue: { fontSize: rnType.body.size, flexShrink: 1 },
+  rowValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, flexShrink: 1 },
   // 装饰条:半径取轨道高一半(height 6 -> 3);细于 16px 的装饰条不参与真圆/胶囊判据
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6 },

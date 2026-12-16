@@ -39,6 +39,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       headerTitle: {
         flex: 1,
         fontSize: rnType.subtitle.size,
+        lineHeight: rnType.subtitle.lineHeight,
         fontWeight: FONT_WEIGHTS.bold,
         color: tk.text.primary,
       },
@@ -50,7 +51,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
         paddingVertical: rnSpacing['xs-loose'],
         borderRadius: rnRadiusFor.control,
       },
-      headerActionText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+      headerActionText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
       // 水平留白只由 PageFrame 的 gutter 一条线给(2026-12-15 真机定谳):
       // 本屏在 PageFrame 里走「无滚动体」分支,外层已铺 rnSpacingFor.pagePadX=16dp;
       // 这里再写一份 paddingHorizontal 就是第二次缩进 ⇒ 正文比页头多 12dp、对不齐。
@@ -140,6 +141,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
         borderColor: tk.stroke.default,
         backgroundColor: tk.surface.inputBg,
         fontSize: rnType.body.size,
+        lineHeight: rnType.body.lineHeight,
         color: tk.text.primary,
       },
       // 聚焦态:裸 RN TextInput 必须给出可见聚焦反馈(G-978007 普查锁),
@@ -158,6 +160,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       sendButtonDisabled: { opacity: 0.4 },
       sendButtonText: {
         fontSize: rnType.bodySm.size,
+        lineHeight: rnType.bodySm.lineHeight,
         fontWeight: FONT_WEIGHTS.bold,
         color: tk.brand.ctaForeground,
       },
@@ -169,7 +172,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
         borderWidth: 1,
         borderColor: tk.stroke.default,
       },
-      errorBarText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+      errorBarText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     }),
     ...createMasterBarStyles(tk),
     ...createMasterMenuStyles(tk),

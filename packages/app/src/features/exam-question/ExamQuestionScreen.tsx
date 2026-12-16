@@ -257,6 +257,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       flex: 1,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -271,10 +272,11 @@ function createStyles(tk: AppThemeTokens) {
     progress: {
       marginTop: rnSpacing.md,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.success.deepText,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    qType: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
+    qType: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     qContent: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.subtitle.size,
@@ -290,7 +292,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     optionSelected: { borderColor: tk.success.DEFAULT, backgroundColor: tk.success.light },
-    optionText: { fontSize: rnType.title.size, color: tk.text.medium },
+    optionText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.medium },
     optionTextSelected: { color: tk.success.deepText, fontWeight: FONT_WEIGHTS.medium },
     input: {
       minHeight: rnControlHeight.touch,
@@ -315,7 +317,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       alignItems: 'center',
     },
-    judgmentText: { fontSize: rnType.title.size, color: tk.text.medium },
+    judgmentText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.medium },
     actionRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -327,7 +329,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
     },
     navDisabled: { opacity: 0.4 },
-    navText: { fontSize: rnType.title.size, color: tk.text.medium },
+    navText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.medium },
     submitBtn: {
       flex: 1,
     },

@@ -92,7 +92,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     iconText: { fontSize: rnType.heading.size },
     body: { flex: 1, minWidth: 0, gap: rnSpacing.sm },
-    name: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    name: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.sm },
     badge: {
       ...badgeBox,
@@ -108,7 +108,7 @@ function createStyles(tk: AppThemeTokens) {
     badgeDisabledText: { color: tk.text.secondary },
     badgePaidText: { color: tk.warning.amberText },
     meta: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    metaText: { fontSize: rnType.label.size, color: tk.text.medium },
+    metaText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     description: {
       fontSize: rnType.body.size,
       lineHeight: rnType.strong.lineHeight,

@@ -123,6 +123,7 @@ const styles = StyleSheet.create({
   },
   pickBtnText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.brand.DEFAULT,
   },
 })

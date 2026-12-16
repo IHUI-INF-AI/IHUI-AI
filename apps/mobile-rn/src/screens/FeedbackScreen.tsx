@@ -126,6 +126,7 @@ const styles = StyleSheet.create({
   },
   historyBtnText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brandAccent.deep,
   },

@@ -478,6 +478,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
   },
   errorText: {
@@ -503,6 +504,7 @@ const styles = StyleSheet.create({
   typeBadge: {
     ...badgeBox,
     fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
     color: tokens.success.deepText,
     backgroundColor: tokens.success.light,
     overflow: 'hidden',
@@ -515,6 +517,7 @@ const styles = StyleSheet.create({
   cardSummary: {
     marginTop: rnSpacing.sm,
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.medium,
   },
 })

@@ -52,6 +52,7 @@ const styles = StyleSheet.create({
   },
   ttsLoadingText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
   },
   ttsOptions: {
@@ -71,6 +72,7 @@ const styles = StyleSheet.create({
   },
   ttsOptionText: {
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     color: tokens.text.primary,
   },
   // ── FF(D126)实时语音对话区 ──
@@ -86,6 +88,7 @@ const styles = StyleSheet.create({
   realtimeErrorText: {
     marginTop: rpx(6),
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     color: tokens.error.onBg,
   },
   realtimeBtn: {
@@ -104,6 +107,7 @@ const styles = StyleSheet.create({
   },
   realtimeBtnText: {
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     color: tokens.text.primary,
   },
   // ── D126 语音回合「按住说话」──
@@ -121,6 +125,7 @@ const styles = StyleSheet.create({
   turnNoteText: {
     marginTop: rpx(8),
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.secondary,
   },
   // ── 功能面板/来源面板(BottomPops 子内容样式) ──
@@ -138,6 +143,7 @@ const styles = StyleSheet.create({
   },
   panelCancelText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },

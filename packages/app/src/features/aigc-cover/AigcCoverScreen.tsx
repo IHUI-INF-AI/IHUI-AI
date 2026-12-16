@@ -141,10 +141,11 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     scroll: { flex: 1 },
     scrollContent: { paddingBottom: rnSpacingFor.pageBottom },
     previewWrap: {
@@ -161,7 +162,7 @@ function createStyles(tk: AppThemeTokens) {
       left: 8,
       backgroundColor: 'rgba(0,0,0,0.55)',
     },
-    previewBadgeText: { fontSize: rnType.label.size, color: tk.surface.light },
+    previewBadgeText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.surface.light },
     /* 页签:外观由 SegmentedTabs 自带,这里只留与网格之间的间距 */
     filterSwitch: { marginBottom: rnSpacing.md },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
@@ -181,6 +182,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing.sm,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
     },
     selectedDot: {
@@ -200,6 +202,7 @@ function createStyles(tk: AppThemeTokens) {
     aiGenText: {
       color: tk.surface.light,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     footer: {
@@ -211,6 +214,7 @@ function createStyles(tk: AppThemeTokens) {
     confirmText: {
       color: tk.surface.light,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
   })

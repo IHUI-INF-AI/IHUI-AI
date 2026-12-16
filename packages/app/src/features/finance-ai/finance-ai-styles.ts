@@ -77,6 +77,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },
@@ -99,7 +100,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       borderColor: tk.brandAccent.deep,
       backgroundColor: FINANCE_AI_PALETTE.emerald.bg,
     },
-    targetChipText: { fontSize: rnType.label.size, color: tk.text.primary },
+    targetChipText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
     targetChipTextActive: {
       color: FINANCE_AI_PALETTE.emerald.fg,
       fontWeight: FONT_WEIGHTS.semibold,

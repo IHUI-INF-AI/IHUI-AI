@@ -23,6 +23,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
     headerTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -36,7 +37,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
     },
-    headerActionText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    headerActionText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     list: { flex: 1 },
     listContent: {
       paddingHorizontal: rnSpacing.md,
@@ -52,11 +53,12 @@ export function createApprovalStyles(tk: AppThemeTokens) {
     cardTitle: {
       flex: 1,
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    meta: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    error: { fontSize: rnType.caption.size, color: tk.danger.deepText },
+    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    error: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.danger.deepText },
     confirmBox: {
       marginTop: rnSpacing.xs,
       paddingTop: rnSpacing.sm,
@@ -64,7 +66,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       borderTopColor: tk.stroke.default,
       gap: rnSpacing.xs,
     },
-    confirmHint: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    confirmHint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     input: {
       borderWidth: 1,
       borderColor: tk.stroke.default,
@@ -76,7 +78,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     inputFocused: { borderColor: tk.brand.cta },
-    mismatch: { fontSize: rnType.badge.size, color: tk.warning.amberText },
+    mismatch: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.warning.amberText },
     confirmFoot: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -90,7 +92,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       paddingHorizontal: rnSpacing.sm,
     },
-    ghostText: { fontSize: rnType.badge.size, color: tk.text.secondary },
+    ghostText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
     dangerButton: {
       // 外观收编 R26:危险操作取唯一档案的 danger 变体(mini 档与相邻 ghostButton 同高)。
       ...buttonAppearance(tk, 'danger', 'mini'),

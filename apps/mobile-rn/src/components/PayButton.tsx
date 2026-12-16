@@ -134,6 +134,7 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.5 } as ViewStyle,
   text: {
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   } as TextStyle,

@@ -173,14 +173,14 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
-    userText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
+    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    userText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     modeRow: {
       flexDirection: 'row',
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
       gap: rnSpacing.sm,
     },
@@ -192,7 +192,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modeBtnActive: { backgroundColor: tk.brand.cta },
     modeBtnDisabled: { opacity: 0.45 },
-    modeBtnText: { textAlign: 'center', fontSize: rnType.body.size, color: tk.text.medium },
+    modeBtnText: { textAlign: 'center', fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     modeBtnTextActive: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     modeBtnTextDisabled: { color: tk.text.medium },
     modeDisabledHint: {
@@ -204,6 +204,7 @@ function createStyles(tk: AppThemeTokens) {
     modelRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     modelLabel: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
       marginBottom: rnSpacing.sm,
     },
@@ -220,7 +221,7 @@ function createStyles(tk: AppThemeTokens) {
       marginRight: rnSpacing.sm,
     },
     modelChipActive: { backgroundColor: tk.brand.cta },
-    modelChipText: { fontSize: rnType.body.size, color: tk.text.medium },
+    modelChipText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     modelChipTextActive: { color: tk.brand.ctaForeground },
  list: { flex: 1 },
     msgBubble: {
@@ -233,10 +234,11 @@ function createStyles(tk: AppThemeTokens) {
     msgAssistant: { backgroundColor: tk.surface.card, alignSelf: 'flex-start' },
     msgRole: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
       marginBottom: rnSpacing.sm,
     },
-    msgContent: { fontSize: rnType.title.size, color: tk.text.primary },
+    msgContent: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
@@ -246,7 +248,6 @@ function createStyles(tk: AppThemeTokens) {
     inputRow: {
       flexDirection: 'row',
       alignItems: 'flex-end',
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
       gap: rnSpacing.sm,
     },
@@ -260,6 +261,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
       textAlignVertical: 'top',
       backgroundColor: tk.surface.inputBg,

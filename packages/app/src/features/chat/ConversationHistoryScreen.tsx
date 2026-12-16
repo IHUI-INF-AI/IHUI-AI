@@ -250,7 +250,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     searchGrow: { flex: 1 },
-    clearAll: { fontSize: rnType.body.size, color: tk.danger.deepText },
+    clearAll: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     importRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -259,7 +259,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       backgroundColor: tk.surface.card,
     },
-    importText: { flex: 1, fontSize: rnType.label.size, color: tk.text.medium },
+    importText: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     noticeRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -269,7 +269,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       backgroundColor: tk.surface.card,
     },
-    noticeText: { flex: 1, fontSize: rnType.label.size, color: tk.text.medium },
+    noticeText: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     retry: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
@@ -294,6 +294,7 @@ function createStyles(tk: AppThemeTokens) {
     groupWrap: { marginBottom: rnSpacing.lg },
     groupLabel: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
       marginBottom: rnSpacing.sm,
       paddingLeft: rnSpacing.xs,
@@ -318,6 +319,7 @@ function createStyles(tk: AppThemeTokens) {
     rowTitle: {
       flexShrink: 1,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -330,8 +332,8 @@ function createStyles(tk: AppThemeTokens) {
     pinDotButton: { width: 10, height: 10, borderRadius: rnRadiusFor.full },
     pinDotOn: { backgroundColor: tk.brandAccent.deep },
     rowMetaLine: { flexDirection: 'row', gap: rnSpacing.sm },
-    rowMeta: { fontSize: rnType.label.size, color: tk.text.medium },
-    rowPreview: { fontSize: rnType.label.size, color: tk.text.secondary },
+    rowMeta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    rowPreview: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     pinButton: {
       width: 36,
       height: rnControlHeight.regular,
@@ -339,7 +341,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     footer: { paddingVertical: rnSpacing.lg, alignItems: 'center', gap: rnSpacing.xs },
-    footerText: { fontSize: rnType.label.size, color: tk.text.medium },
+    footerText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

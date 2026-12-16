@@ -163,6 +163,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
@@ -178,7 +179,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    statText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    statText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     description: {
       fontSize: rnType.title.size,
       lineHeight: rnType.strong.lineHeight,
@@ -198,6 +199,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     postsTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -210,6 +212,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     postsStateText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     postsError: {

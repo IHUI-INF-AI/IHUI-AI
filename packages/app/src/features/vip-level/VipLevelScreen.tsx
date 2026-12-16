@@ -82,7 +82,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     levelName: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -94,13 +94,13 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       paddingVertical: rnSpacing['sm-loose'],
     },
-    label: { fontSize: rnType.body.size, color: tk.text.secondary },
+    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     price: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.danger.deepText,
     },
-    value: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
+    value: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
     benefitsTitle: {
       marginTop: rnSpacing.lg,
       fontSize: rnType.title.size,

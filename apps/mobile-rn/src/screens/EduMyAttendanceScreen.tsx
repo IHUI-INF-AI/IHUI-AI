@@ -62,6 +62,7 @@ function EduMyAttendanceScreen() {
       marginHorizontal: rnSpacing.lg,
       marginTop: rnSpacing.xs,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     }),
     [tk],

@@ -330,18 +330,19 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     navRow: { flexDirection: 'row', gap: rnSpacing.md },
-    navText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    navText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     modelBar: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.sm,
     },
-    modelText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    modelText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     errorWrap: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm },
-    errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
+    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     pickerOverlay: { flex: 1, backgroundColor: rnCssLight.black20 },
     pickerSheet: {
       marginTop: 'auto',
@@ -353,11 +354,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     pickerTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     pickerItem: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.md },
-    pickerItemName: { fontSize: rnType.body.size, color: tk.text.medium },
+    pickerItemName: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     pickerItemNameActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
     pickerItemProvider: {
       marginTop: rnSpacing['2xs'],

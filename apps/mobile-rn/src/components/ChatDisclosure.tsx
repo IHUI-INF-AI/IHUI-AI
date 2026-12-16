@@ -273,6 +273,7 @@ const disclosureStyles = StyleSheet.create({
   },
   blockTitle: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.medium,
   },
@@ -310,11 +311,12 @@ const disclosureStyles = StyleSheet.create({
   },
   tierLabel: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.medium,
   },
-  tierTitle: { fontSize: rnType.caption.size, color: tokens.text.secondary },
-  tierDesc: { fontSize: rnType.caption.size, color: tokens.text.medium },
+  tierTitle: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
+  tierDesc: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.medium },
   approvalRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -331,13 +333,13 @@ const disclosureStyles = StyleSheet.create({
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.muted,
   },
-  approvalText: { fontSize: rnType.caption.size, color: tokens.text.primary },
+  approvalText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.primary },
   text: {
     flex: 1,
     fontSize: rnType.label.size,
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.primary,
   },
-  meta: { fontSize: rnType.badge.size, color: tokens.text.medium },
+  meta: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tokens.text.medium },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

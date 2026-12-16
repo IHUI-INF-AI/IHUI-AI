@@ -296,6 +296,7 @@ function createStyles(tk: AppThemeTokens) {
     carouselInfo: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
     carouselTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -307,6 +308,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -326,14 +328,14 @@ function createStyles(tk: AppThemeTokens) {
       left: 8,
       backgroundColor: 'rgba(0,0,0,0.55)',
     },
-    videoBadgeText: { fontSize: rnType.caption.size, color: tk.surface.light },
+    videoBadgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.surface.light },
     mediaFooter: { padding: rnSpacing.md },
     cardTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     textCard: {
       ...cardSurface(tk),
       flex: 2,
@@ -341,8 +343,8 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    cardTime: { fontSize: rnType.caption.size, color: tk.text.medium },
-    promptText: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.brand.DEFAULT },
+    cardTime: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    promptText: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.DEFAULT },
     contentText: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -367,6 +369,7 @@ function createStyles(tk: AppThemeTokens) {
     audioDuration: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     audioPlayBtn: {
@@ -379,11 +382,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     audioPlayText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.brand.DEFAULT,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
-    errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
+    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     fab: {
       position: 'absolute',
       bottom: 24,
@@ -400,6 +404,7 @@ function createStyles(tk: AppThemeTokens) {
     fabText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
   })

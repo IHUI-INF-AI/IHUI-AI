@@ -192,6 +192,7 @@ function createStyles(tk: AppThemeTokens) {
     root: { flex: 1, backgroundColor: tk.surface.bg },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -228,10 +229,11 @@ function createStyles(tk: AppThemeTokens) {
     statsItem: { alignItems: 'center', gap: rnSpacing['xs-loose'] },
     statsValue: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
     },
-    statsLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
+    statsLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     inviteCard: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
@@ -245,6 +247,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     inviteTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -261,6 +264,7 @@ function createStyles(tk: AppThemeTokens) {
     inviteUrl: {
       flex: 1,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
       backgroundColor: tk.surface.bg,
       borderRadius: rnRadius.md,
@@ -279,6 +283,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sectionTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       textAlign: 'center',
@@ -309,6 +314,7 @@ function createStyles(tk: AppThemeTokens) {
     rateLevel: {
       flex: 1,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -318,7 +324,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.DEFAULT,
       minWidth: 44,
     },
-    rateDesc: { flex: 2, fontSize: rnType.body.size, color: tk.text.secondary },
+    rateDesc: { flex: 2, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     rateEmpty: {
       fontSize: rnType.body.size,
       color: tk.text.secondary,

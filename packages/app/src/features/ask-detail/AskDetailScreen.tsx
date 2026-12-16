@@ -103,7 +103,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
     },
-    muted: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    muted: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     error: {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
@@ -128,7 +128,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    meta: { fontSize: rnType.caption.size, color: tk.text.medium },
+    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     content: {
       fontSize: rnType.title.size,
       lineHeight: rnType.strong.lineHeight,
@@ -153,6 +153,7 @@ function createStyles(tk: AppThemeTokens) {
     answerHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     acceptedTag: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.success.deepText,
       fontWeight: FONT_WEIGHTS.semibold,
     },

@@ -257,6 +257,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       flex: 1,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -267,7 +268,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     column: { gap: rnSpacing['sm-loose'] },
     listHeader: { gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xs'] },
-    subtitle: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
+    subtitle: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
     errorBox: {
       paddingVertical: rnSpacing.lg,
       paddingHorizontal: rnSpacing.md,
@@ -277,7 +278,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
-    errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
+    errorText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
     retryBtn: {
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing['md-loose'],
@@ -286,7 +287,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.strong,
     },
-    retryText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    retryText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
     card: {
       ...cardSurface(tk),
       flex: 1,
@@ -320,10 +321,11 @@ function createStyles(tk: AppThemeTokens) {
     badge: {
       ...badgeBox,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
       backgroundColor: tk.surface.muted,
     },
-    metaText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     overlay: {
       flex: 1,
       justifyContent: 'center',
@@ -350,7 +352,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
-    sheetLabel: { fontSize: rnType.label.size, color: tk.text.medium },
+    sheetLabel: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     sheetContentBox: {
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
@@ -362,7 +364,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    notice: { fontSize: rnType.label.size, color: tk.text.secondary },
+    notice: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     button: {
       ...buttonAppearance(tk, 'primary', 'touch'),
     },
@@ -379,6 +381,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     secondaryButtonText: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },

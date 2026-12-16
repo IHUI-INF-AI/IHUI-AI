@@ -107,6 +107,7 @@ export function MasterPersonaSheet({
       <Text
         style={{
           fontSize: rnType.bodySm.size,
+          lineHeight: rnType.bodySm.lineHeight,
           color: active ? tk.brand.ctaForeground : tk.text.secondary,
         }}
       >
@@ -196,6 +197,7 @@ export function MasterPersonaSheet({
               backgroundColor: tk.surface.inputBg,
               color: tk.text.primary,
               fontSize: rnType.bodySm.size,
+              lineHeight: rnType.bodySm.lineHeight,
             }}
           />
 
@@ -233,7 +235,7 @@ export function MasterPersonaSheet({
                 borderColor: tk.stroke.field,
               }}
             >
-              <Text style={{ fontSize: rnType.bodySm.size, color: tk.text.secondary }}>
+              <Text style={{ fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary }}>
                 恢复默认
               </Text>
             </Tappable>
@@ -253,7 +255,7 @@ export function MasterPersonaSheet({
               }}
             >
               <Check size={14} color={tk.brand.ctaForeground} />
-              <Text style={{ fontSize: rnType.bodySm.size, color: tk.brand.ctaForeground }}>
+              <Text style={{ fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.brand.ctaForeground }}>
                 {saving ? '保存中…' : '保存'}
               </Text>
             </Button>

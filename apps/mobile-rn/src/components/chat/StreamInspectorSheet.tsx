@@ -349,6 +349,7 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.text.primary,
   },
   actionStopText: {
@@ -381,6 +382,7 @@ const styles = StyleSheet.create({
   seq: {
     width: 46,
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,
   },
   time: {
@@ -397,6 +399,7 @@ const styles = StyleSheet.create({
   bytes: {
     width: 42,
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,
   },
   rawPreview: {

@@ -342,7 +342,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     courseTitle: { flex: 1, ...rnType.title, color: tk.text.primary },
-    meta: { fontSize: rnType.label.size, color: tk.text.medium },
+    meta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     priceRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -357,7 +357,7 @@ function createStyles(tk: AppThemeTokens) {
       marginLeft: rnSpacing.sm,
     },
     freeBadge: { ...rnType.body, color: tk.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
-    statusBadge: { fontSize: rnType.label.size, color: tk.text.secondary },
+    statusBadge: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     buyBtn: {
       gap: rnSpacing.xs,
     },
@@ -369,12 +369,12 @@ function createStyles(tk: AppThemeTokens) {
     moreBtn: {
       ...buttonAppearance(tk, 'tertiary', 'regular'),
     },
-    moreBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'tertiary') },
+    moreBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: buttonForeground(tk, 'tertiary') },
     minorBtn: {
       ...buttonAppearance(tk, 'tertiary', 'regular'),
       paddingHorizontal: rnSpacing.md,
     },
-    minorBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'tertiary') },
+    minorBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: buttonForeground(tk, 'tertiary') },
     dangerBtnText: {
       fontSize: rnType.body.size,
       color: buttonForeground(tk, 'danger'),

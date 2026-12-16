@@ -174,6 +174,7 @@ function createOwnStyles(tk: AppThemeTokens) {
     summaryValue: {
       flexShrink: 0,
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       fontVariant: ['tabular-nums'],

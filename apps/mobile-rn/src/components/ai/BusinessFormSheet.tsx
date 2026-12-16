@@ -377,8 +377,8 @@ function createStyles() {
       borderColor: tokens.stroke.default,
       backgroundColor: tokens.surface.muted,
     },
-    chipText: { flex: 1, fontSize: rnType.bodySm.size, color: tokens.text.primary },
-    chipStatus: { fontSize: rnType.caption.size, color: tokens.text.secondary },
+    chipText: { flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tokens.text.primary },
+    chipStatus: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
     // 底座 scroll=false 分支给的是裸 View(不加内距),内容内距由本件补齐;
     // sheet 撑满底座封顶高度,内部唯一弹性块是 body(ScrollView),固定 chrome 显式 flexShrink:0。
     sheet: {
@@ -392,7 +392,7 @@ function createStyles() {
     body: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
     bodyInner: { gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     field: { gap: rnSpacing.xs },
-    label: { fontSize: rnType.label.size, color: tokens.text.secondary },
+    label: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.secondary },
     required: { color: tokens.danger.deepText },
     input: {
       minHeight: rnControlHeight.medium,
@@ -405,8 +405,8 @@ function createStyles() {
       fontSize: rnType.body.size,
       color: tokens.text.primary,
     },
-    error: { fontSize: rnType.caption.size, color: tokens.danger.deepText },
-    failed: { fontSize: rnType.label.size, color: tokens.danger.deepText },
+    error: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.danger.deepText },
+    failed: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.danger.deepText },
     attendeeWrap: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -421,7 +421,7 @@ function createStyles() {
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tokens.surface.card,
     },
-    fold: { fontSize: rnType.caption.size, color: tokens.text.secondary },
+    fold: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.secondary },
     action: {
       flex: 1,
       flexDirection: 'row',
@@ -438,7 +438,7 @@ function createStyles() {
     reject: {},
     approve: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
     actionDisabled: { opacity: 0.5 },
-    actionText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
+    actionText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tokens.text.primary },
     approveText: { color: tokens.brand.ctaForeground },
   })
 }

@@ -76,6 +76,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       padding: rnSpacing['sm-loose'],
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
     cellFeature: { flex: 1.2, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },

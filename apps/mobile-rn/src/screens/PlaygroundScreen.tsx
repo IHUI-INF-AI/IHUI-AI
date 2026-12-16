@@ -200,7 +200,7 @@ export function PlaygroundScreen() {
 
         {content ? (
           <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
-            <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold }}>
+            <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold }}>
               返回内容
             </Text>
             <Text selectable style={{ color: tk.text.primary, fontSize: rnType.bodySm.size, lineHeight: 21 }}>
@@ -231,8 +231,8 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  label: { fontSize: rnType.caption.size, marginTop: rnSpacing['2xs'] },
-  input: { borderRadius: rnRadiusFor.control, fontSize: rnType.bodySm.size, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
+  label: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, marginTop: rnSpacing['2xs'] },
+  input: { borderRadius: rnRadiusFor.control, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
   multiline: { minHeight: 72, textAlignVertical: 'top' },
   row: { flexDirection: 'row', gap: rnSpacing.sm },
   flex1: { flex: 1, gap: rnSpacing['2xs'] },

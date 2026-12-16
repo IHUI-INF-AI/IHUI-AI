@@ -463,16 +463,17 @@ function createStyles(tk: AppThemeTokens) {
     functionBlockText: { flex: 1, gap: rnSpacing['2xs'] },
     functionBlockLabel: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    functionBlockDesc: { fontSize: rnType.caption.size, color: tk.text.medium },
+    functionBlockDesc: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     // 弹层容器交给共享 Dialog;本层只留内容间距与卡片内网格
     qrBody: { gap: rnSpacing.sm },
     qrCloseBtn: { padding: rnSpacing.sm },
     qrCodeBox: { alignItems: 'center', justifyContent: 'center', minHeight: 180 },
     qrImage: { width: 180, height: 180 },
-    qrPlaceholder: { fontSize: rnType.caption.size, color: tk.text.medium },
+    qrPlaceholder: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     qrLinkBtn: {
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
@@ -480,9 +481,9 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       alignItems: 'center',
     },
-    qrLinkText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    qrTip: { fontSize: rnType.caption.size, color: tk.text.medium, textAlign: 'center' },
-    qrCopyright: { fontSize: rnType.badge.size, color: tk.text.medium, textAlign: 'center' },
+    qrLinkText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    qrTip: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium, textAlign: 'center' },
+    qrCopyright: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.medium, textAlign: 'center' },
     qrActions: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -505,6 +506,7 @@ function createStyles(tk: AppThemeTokens) {
     qrActionDisabled: { opacity: 0.6 },
     qrActionText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
@@ -533,6 +535,7 @@ function createStyles(tk: AppThemeTokens) {
     overviewAvatarImg: { width: 48, height: 48 },
     overviewAvatarText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,
     },
@@ -542,8 +545,8 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    overviewIdentity: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    overviewCompany: { fontSize: rnType.caption.size, color: tk.text.medium },
+    overviewIdentity: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    overviewCompany: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     earningsTabsCard: {
       marginTop: rnSpacing.sm,
       padding: rnSpacing['md-loose'],
@@ -554,6 +557,7 @@ function createStyles(tk: AppThemeTokens) {
     earningsItems: { flexDirection: 'row', marginTop: rnSpacing.md },
     earningsItemValue: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -573,6 +577,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     earningsFooterValue: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -590,7 +595,7 @@ function createStyles(tk: AppThemeTokens) {
       ...ELEVATION_STEPS.lg,
     },
     serviceFloatInfo: { gap: rnSpacing['2xs'] },
-    serviceFloatLabel: { fontSize: rnType.caption.size, color: tk.brand.ctaForeground },
+    serviceFloatLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.ctaForeground },
     serviceFloatAmount: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -602,15 +607,15 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       marginTop: rnSpacing.sm,
     },
-    title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    title: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     levelCard: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.success.light,
     },
     levelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    levelLabel: { fontSize: rnType.caption.size, color: tk.success.deepText },
+    levelLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.success.deepText },
     levelValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
@@ -618,7 +623,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     },
     commissionBox: { alignItems: 'flex-end' },
-    commissionLabel: { fontSize: rnType.caption.size, color: tk.success.deepText },
+    commissionLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.success.deepText },
     commissionValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
@@ -634,6 +639,7 @@ function createStyles(tk: AppThemeTokens) {
     earningsItem: { alignItems: 'center', flex: 1, minWidth: 88 },
     earningsValue: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -650,6 +656,7 @@ function createStyles(tk: AppThemeTokens) {
     withdrawBtnDisabled: { backgroundColor: tk.surface.muted },
     withdrawBtnText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
@@ -668,6 +675,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     ratesTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -678,7 +686,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       gap: rnSpacing.sm,
     },
-    rateLevel: { flex: 1, fontSize: rnType.body.size, color: tk.text.secondary },
+    rateLevel: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     rateValue: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -694,6 +702,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.lg,
       paddingBottom: rnSpacing.sm,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -705,6 +714,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     productTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -717,11 +727,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     productPrice: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.success.deepText,
     },
-    productCommission: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    productSales: { fontSize: rnType.caption.size, color: tk.text.medium },
+    productCommission: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    productSales: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

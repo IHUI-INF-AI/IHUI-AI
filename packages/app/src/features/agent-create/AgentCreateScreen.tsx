@@ -152,7 +152,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.lg,
       backgroundColor: tk.surface.bg,
     },
-    muted: { fontSize: rnType.body.size, color: tk.text.secondary, marginTop: rnSpacing.sm },
+    muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, marginTop: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
       marginBottom: rnSpacing.md,
@@ -160,8 +160,8 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    error: { marginBottom: rnSpacing.sm, fontSize: rnType.body.size, color: tk.error.onBg },
-    label: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.text.secondary },
+    error: { marginBottom: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.error.onBg },
+    label: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     input: {
       marginTop: rnSpacing.sm,
       borderWidth: 1,
@@ -185,7 +185,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       backgroundColor: tk.surface.card,
     },
-    rowLabel: { fontSize: rnType.title.size, color: tk.text.primary },
+    rowLabel: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
     rowValueWrap: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -206,6 +206,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtnText: {
       color: buttonForeground(tk, 'primary'),
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
   })

@@ -98,6 +98,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ImageStyle,
     desc: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     } as TextStyle,
     meta: {
@@ -113,6 +114,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     btnText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     } as TextStyle,

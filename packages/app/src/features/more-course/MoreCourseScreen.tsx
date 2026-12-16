@@ -225,6 +225,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
@@ -260,16 +261,16 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       alignItems: 'center',
     } as ViewStyle,
-    instructor: { fontSize: rnType.body.size, color: tk.text.medium, flex: 1 } as TextStyle,
-    lessonCount: { fontSize: rnType.label.size, color: tk.text.medium } as TextStyle,
+    instructor: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium, flex: 1 } as TextStyle,
+    lessonCount: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium } as TextStyle,
     price: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
     } as TextStyle,
-    studentCount: { fontSize: rnType.label.size, color: tk.text.medium } as TextStyle,
+    studentCount: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium } as TextStyle,
     footerLoading: { paddingVertical: rnSpacing.md, alignItems: 'center' } as ViewStyle,
-    footerText: { fontSize: rnType.body.size, color: tk.text.secondary } as TextStyle,
+    footerText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary } as TextStyle,
     planetSection: {
       ...cardSurface(tk),
       marginTop: rnSpacing.lg,
@@ -283,10 +284,11 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     planetTitle: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
-    planetEnter: { fontSize: rnType.body.size, color: tk.brand.DEFAULT } as TextStyle,
+    planetEnter: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.DEFAULT } as TextStyle,
     planetRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -303,10 +305,11 @@ function createStyles(tk: AppThemeTokens) {
     planetBody: { flex: 1, gap: rnSpacing['xs-loose'] } as ViewStyle,
     planetItemTitle: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
-    planetSummary: { fontSize: rnType.label.size, color: tk.text.secondary } as TextStyle,
+    planetSummary: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary } as TextStyle,
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

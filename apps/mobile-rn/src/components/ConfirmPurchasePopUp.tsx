@@ -464,6 +464,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   paymentLabel: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.medium,
     marginBottom: rnSpacing['xs-loose'],
   } as TextStyle,
@@ -491,6 +492,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   paymentIconText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.surface.light,
     fontWeight: FONT_WEIGHTS.bold,
   } as TextStyle,

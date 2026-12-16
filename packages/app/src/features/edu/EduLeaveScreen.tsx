@@ -175,7 +175,6 @@ function createStyles(tk: AppThemeTokens) {
     filterRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.md,
     },
     filterChip: {

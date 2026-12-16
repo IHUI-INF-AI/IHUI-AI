@@ -51,6 +51,7 @@ const styles = StyleSheet.create({
   },
   newRecordText: {
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
@@ -71,6 +72,7 @@ const styles = StyleSheet.create({
   },
   notesRowTitle: {
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     color: tokens.text.primary,
   },
   notesRowMeta: {
@@ -82,6 +84,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: rpx(48),
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.secondary,
   },
   // 空态沿用全仓 emptyText 口径(AgentList/BottomPopup 同值)
@@ -102,6 +105,7 @@ const styles = StyleSheet.create({
   },
   retryText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
@@ -120,6 +124,7 @@ const styles = StyleSheet.create({
   },
   panelCancelText: {
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
