@@ -1072,12 +1072,23 @@ export function WebWorkPanel() {
         busy = false
       }
     }
+    // 2026-12-17 对标 Chrome（测量合帧）：窗口拖边时 resize 与多个 ResizeObserver 会在
+    // 同一帧连发多次，原来每次回调都立刻跑一遍 getBoundingClientRect×N + 祖先链测量 + IPC。
+    // 改为 rAF 合帧，每帧最多量一次；卸载后取消挂起帧。
+    let syncRaf: number | null = null
+    const scheduleSync = () => {
+      if (stopped || syncRaf !== null) return
+      syncRaf = window.requestAnimationFrame(() => {
+        syncRaf = null
+        if (!stopped) void sync()
+      })
+    }
     void sync()
-    window.addEventListener('resize', sync)
+    window.addEventListener('resize', scheduleSync)
     const host = document.querySelector('[data-ihui-dock-host]')
     const strip = document.querySelector('[data-ihui-dock-strip]')
     const panel = document.querySelector('[data-testid="web-work-panel"]')
-    const ro = host ? new ResizeObserver(() => void sync()) : null
+    const ro = host ? new ResizeObserver(scheduleSync) : null
     if (ro) {
       if (host) ro.observe(host)
       if (strip) ro.observe(strip)
@@ -1090,7 +1101,8 @@ export function WebWorkPanel() {
     const timer = setInterval(() => void sync(), 5000)
     return () => {
       stopped = true
-      window.removeEventListener('resize', sync)
+      if (syncRaf !== null) window.cancelAnimationFrame(syncRaf)
+      window.removeEventListener('resize', scheduleSync)
       ro?.disconnect()
       clearInterval(timer)
       // 这里**不**收窗:依赖变化(切 Tab 再切回)不该销毁原生层,
