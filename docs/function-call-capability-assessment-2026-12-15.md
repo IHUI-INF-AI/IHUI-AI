@@ -917,8 +917,9 @@ tool_calls=1
 | 历史 tool_calls 被写成占位文本，模型模仿后纯文本空转 | `llm_gateway.py` `_text_tool_messages`；`tests/test_text_tool_bridge.py` 回写回放断言 | 历史 assistant 的 tool_calls 按协议回写为 `[[TOOL_CALL]]{...}[[/TOOL_CALL]]`，并验证能被同一解析器认回 |
 | 超级工具聚合路径漏传 `session_key`/`user_id`，`todo_write`/`skill` 等报 `SESSION_REQUIRED` | `apps/ai-service/app/routers/agents.py` `_supertool_invoke` / `_supertool_tools_from_pool` 透传；`tests/test_engine_role_parity.py`、`tests/test_supertool_wiring.py` 钉住身份 | 内部源调用与直连支路同口径：`mcp_server.call_tool(..., user_id=..., session_id=...)`；013 复跑里 `todo_write` 缺 `__session_id` 的根因消除 |
 | 判据把协议残留误判绿 | `apps/ai-service/scripts/run_function_call_golden.py` `_judge`；`tests/test_function_call_golden_via_agent.py` 新增用例 | 最终答复检出 DSML 标记或 `[已发起工具调用：…]` 即 `answer_polluted=True`、`ok=False`，记产品/协议失败（不归供给失败，不触发熔断） |
+| 007 模型声称「没有联网工具」而不调 `search_web` | `llm_gateway.py` `_build_text_tool_protocol` 规则 6；`tests/test_text_tool_bridge.py` 新增断言 | 协议明确：涉及实时/外部信息且清单含 `search_web`/`web_search` 时必须调用查证，不得声称没有联网工具；待额度恢复后实测验证 |
 
-验证：`apps/ai-service` 定向 pytest 共 **70 passed**（`test_dsml_text_tool_call.py`、`test_text_tool_bridge.py`、`test_engine_role_parity.py`、`test_supertool_wiring.py`、`test_function_call_golden.py`、`test_function_call_golden_via_agent.py`）。2026-12-16 22:03 补白名单后复跑 `test_function_call_golden_via_agent.py + test_function_call_golden.py` 共 **23 passed**。
+验证：`apps/ai-service` 定向 pytest 共 **70 passed**（`test_dsml_text_tool_call.py`、`test_text_tool_bridge.py`、`test_engine_role_parity.py`、`test_supertool_wiring.py`、`test_function_call_golden.py`、`test_function_call_golden_via_agent.py`）。2026-12-16 22:03 补白名单后复跑 `test_function_call_golden_via_agent.py + test_function_call_golden.py` 共 **23 passed**；协议规则 6 落地后复跑 `test_dsml_text_tool_call.py + test_text_tool_bridge.py` 共 **24 passed**。
 
 ### 13.12.3 仍未消除的唯一外部阻塞
 workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直测 8805 仍返回同一 429 `额度已用尽`）；代码侧可独立完成的修复已全部落地并单测覆盖。额度恢复后按 §13.11.3 清单重跑 6 条供给失败或整批 38/50 条，即可得到不含协议残留的干净 via-agent 全量读数，并刷新本节 20/32 基线。

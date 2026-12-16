@@ -316,3 +316,26 @@ def test_plain_html_is_not_swallowed_by_alias_tag_parser() -> None:
     cleaned, calls = _parse_text_tool_calls(content, {"read_file"})
     assert calls == []
     assert "<div>" in cleaned
+
+
+def test_protocol_forbids_claiming_no_network_tool_when_search_web_present() -> None:
+    """007 回归锁:清单里有 search_web 时,协议必须明确要求实时问题先调用它。
+
+    2026-12-16 实测 fc-golden-007 模型只调 list_files 后回答「当前环境里没有
+    任何联网或天气数据接口」——工具明明在清单里。协议加硬规则堵住这类谎称。
+    """
+    text = _build_text_tool_protocol(
+        [
+            {
+                "type": "function",
+                "function": {
+                    "name": "search_web",
+                    "description": "搜索网页",
+                    "parameters": {"type": "object", "properties": {}},
+                },
+            }
+        ]
+    )
+    assert "search_web" in text
+    assert "没有联网工具" in text
+    assert "必须调用它查证" in text
