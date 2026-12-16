@@ -991,3 +991,8 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
 - 签到后实测（8809）：`workbuddy/hy4flash` 普通对话 HTTP 200「可用」；带 tools 请求返回原生 `tool_calls`（`get_demo({"x":"hello"})`，finish_reason=tool_calls），证明 hy4flash 真实支持函数调用且走通号池。
 - 真实 via-agent 探针（8814 → 8809，`workbuddy/hy4flash`，5 条代表用例）：**4/5 PASS** —— 001 PASS(read_file)、011 PASS(search_codebase/read_file)、038 PASS、044 PASS(search_codebase/list_files/parse_document)；006 FAIL（TimeoutError 600s/360s 上限，模型反复调 search_codebase 50 次仍未 list_files）。结论：hy4flash 能稳定跑通 agent 工具调用，但在 006 这类的工具选择/收敛上弱于旧模型，不能再用旧模型 `deepseek-v3-2-volc` 的 32/34 冒充当代模型基线；后续若要把 hy4flash 作为正式基线，需整批 50 条复跑并把 006 这类失败如实计入产品分。
 - 结果文件：`apps/ai-service/fc-golden-hy4flash-probe1.json`；进度日志 `logs/fc-hy4flash-probe1.log`（均未跟踪，异常请核对）。
+## 13.15 hy4flash 实测补丁：列目录直达 list_files、检索限次（2026-12-17 04:40 现读）
+
+- **实测缺口**：`workbuddy/hy4flash` 在探针 006「列出 tests 目录下的所有文件」中误把 `search_codebase` 当列目录工具，反复检索 50 条结果并在 360s 超时；003「搜索项目里所有 TODO 注释」单轮响应耗时约 4 分钟，240s 探针超时（工具其实刚在超时后 2 秒发起，属模型响应慢，不是选错工具）。
+- **修复**：`agent_loop_v2.py` 直接执行原则新增硬规则 —— 用户要求列出某目录下文件时直接调用 `list_files(path=该目录)`，不得用 `search_codebase`/`run_command` 代替；`search_codebase`/`file_search` 只用于关键词/符号检索，同一检索目标最多连续调用 2 次，结果足够或标缺时直接作答或改用 `list_files`/`read_file`。回归断言加入 `test_protocol_residue_and_unattended.py`（该文件 + `test_direct_action_guidance.py` 共 **12 passed**）。
+- **复测**：`fc-golden-006` 从超时 FAIL 变为 **PASS**（called=['list_files'×7]，耗时 102s，`apps/ai-service/fc-golden-hy4flash-006b.json`）；`fc-golden-003` 在 240s 上限下仍超时（模型首轮响应约 242s 才发起工具调用；未再误判为工具选错，需 600s 档复跑）。

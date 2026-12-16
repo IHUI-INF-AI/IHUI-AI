@@ -17,7 +17,7 @@
  * 文案统一走 `t('llmSettings.v2.bulk.*')`,共享层不另立词表。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { ScrollView, Text, View, type ViewStyle } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { Button, Tappable } from '@ihui/ui-native'
 import { Download, FileJson, Upload, X } from 'lucide-react-native'
 import {
@@ -29,6 +29,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
 
@@ -234,23 +235,6 @@ export function LlmBulkDialog({
     }
   }
 
-  const tabStyle = (active: boolean): ViewStyle => ({
-    flex: 1,
-    height: rnControlHeight.compact,
-    borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
-    borderColor: active ? tone.brand.cta : tone.stroke.default,
-    backgroundColor: active ? tone.brand.cta : tone.surface.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: rnSpacing['xs-loose'],
-  })
-  const tabTextStyle = (active: boolean) => ({
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    color: active ? tone.brand.ctaForeground : tone.text.secondary,
-  })
   const labelStyle = {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
@@ -301,30 +285,43 @@ export function LlmBulkDialog({
         contentContainerStyle={{ padding: rnSpacing.md, paddingBottom: rnSpacing['2xl'] }}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={{ flexDirection: 'row', gap: rnSpacing.xs, marginBottom: rnSpacing.sm }}>
-          <Tappable
-            accessibilityRole="button"
-            style={tabStyle(tab === 'export')}
-            onPress={() => setTab('export')}
-          >
-            <Download
-              size={ICON_SIZES.sm}
-              color={tab === 'export' ? tone.brand.ctaForeground : tone.text.secondary}
-            />
-            <Text style={tabTextStyle(tab === 'export')}>{t('llmSettings.v2.bulk.export')}</Text>
-          </Tappable>
-          <Tappable
-            accessibilityRole="button"
-            style={tabStyle(tab === 'import')}
-            onPress={() => setTab('import')}
-          >
-            <Upload
-              size={ICON_SIZES.sm}
-              color={tab === 'import' ? tone.brand.ctaForeground : tone.text.secondary}
-            />
-            <Text style={tabTextStyle(tab === 'import')}>{t('llmSettings.v2.bulk.import')}</Text>
-          </Tappable>
-        </View>
+        <SegmentedTabs
+          testID="llm-bulk-tabs"
+          items={[
+            {
+              id: 'export',
+              label: t('llmSettings.v2.bulk.export'),
+              renderIcon: ({ active, colorScheme }) => (
+                <Download
+                  size={ICON_SIZES.sm}
+                  color={
+                    active
+                      ? getTokens(colorScheme).brand.ctaForeground
+                      : getTokens(colorScheme).text.secondary
+                  }
+                />
+              ),
+            },
+            {
+              id: 'import',
+              label: t('llmSettings.v2.bulk.import'),
+              renderIcon: ({ active, colorScheme }) => (
+                <Upload
+                  size={ICON_SIZES.sm}
+                  color={
+                    active
+                      ? getTokens(colorScheme).brand.ctaForeground
+                      : getTokens(colorScheme).text.secondary
+                  }
+                />
+              ),
+            },
+          ]}
+          value={tab}
+          onChange={(id) => setTab(id as 'export' | 'import')}
+          colorScheme={colorScheme}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
 
         {hint ? (
           <View
