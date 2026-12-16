@@ -54,6 +54,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitRaw, resolveRemoteHead } from './lib/face-reader.mjs'
 import { judgeRunningState } from './lib/push-state-liveness.mjs'
 import { postMergeLedgerSync } from './lib/post-merge-ledger-sync.mjs'
+// 合并后强制校验(2026-12-17 立):合并结果树必须仍含 critical-invariants 全部关键修复锚点。
+import {
+  verifyMergeInvariants,
+  invariantGateVerdict,
+  SKIP_ENV as POST_MERGE_INVARIANT_SKIP_ENV,
+  SKIP_REASON_ENV as POST_MERGE_INVARIANT_SKIP_REASON_ENV,
+} from './security/lib/post-merge-invariant-gate.mjs'
 // 孤儿提交备份腿的单一实现(2026-10-29 门 30a 根因票):四台旁路落地器共用一份判据(§0.6),
 // 本器只留薄封装与再导出 —— conv 档命名/幂等/pack-refs/留痕/永不抛 全部住在那一层。
 import { orphanBackupRefName, backupOrphanCommit, recordAbandonedCommit } from './lib/orphan-backup.mjs'
@@ -2809,6 +2816,65 @@ function main() {
         log(
           C.dim,
           `  删除复活复量(守门 168,import 复量):硬红 ${resurrect.reds.length} 处 / 豁免 ${resurrect.waived.length} 处 / 未判定 ${resurrect.undetermined.length} 处`,
+        )
+      }
+      // 合并后强制校验(2026-12-17 立):旁路不跑钩子 ⇒ 提交链上的守门对这条路结构性失明。
+      // 判据单源 = 仓内「关键修复在位清单」(scripts/data/critical-invariants.json),经
+      // check-critical-invariants.mjs --ref=<合并提交> 核**合并结果树**(不是工作树:收敛不 checkout)。
+      // 立因:2026-12-15 生态三入口五语词条被并发收敛提交整段回退成祖先 blob;12-16/17 又两次
+      // 「源改了派生件没重生」致小程序路由/离线语言包自述钉 stale —— 合并完成后没人强制复核。
+      const invariantVerdictRaw = verifyMergeInvariants({ mergeSha, root: repoRoot })
+      const invariantVerdict = invariantGateVerdict({
+        status: invariantVerdictRaw.status,
+        skip: process.env[POST_MERGE_INVARIANT_SKIP_ENV] === '1',
+        reason: String(process.env[POST_MERGE_INVARIANT_SKIP_REASON_ENV] ?? '').trim(),
+      })
+      if (invariantVerdict.block) {
+        if (invariantVerdictRaw.status === 'missing') {
+          log(
+            C.red,
+            `❌ 合并后强制校验不过:关键修复在位清单有 ${invariantVerdictRaw.missing.length} 枚锚点不在合并结果里(判据单源 critical-invariants)⇒ 拒绝推进 HEAD,绝不 update-ref/推送:`,
+          )
+          for (const m of invariantVerdictRaw.missing.slice(0, 20)) {
+            log(C.red, `   · ${m.path} 缺少: ${m.anchor}${m.why ? ` —— ${m.why}` : ''}`)
+          }
+          if (invariantVerdictRaw.missing.length > 20) {
+            log(
+              C.red,
+              `   …另 ${invariantVerdictRaw.missing.length - 20} 枚(逐条见 node scripts/security/check-critical-invariants.mjs --ref=${mergeSha.slice(0, 11)})`,
+            )
+          }
+        } else {
+          log(
+            C.red,
+            `❌ 合并后强制校验未判定(取不到结论,不折成绿;本轮不推进 HEAD):${invariantVerdictRaw.why || '原因未取到'}`,
+          )
+        }
+        // 已 commit-tree 的合并提交此刻成悬空对象 ⇒ 必须先按 §29 备份,否则把 30a 的红转嫁给下一位提交者
+        backupOrphanMerge(mergeSha, 'post-merge-invariant')
+        log(
+          C.yellow,
+          `   人工出口:① 先按清单每条的 why 把缺失锚点对应的修复重新落回合并结果(scripts/data/critical-invariants.json);` +
+            `② 确属合法下线/清单滞后才改清单并附依据;**不得**删掉本器里的这条断言;` +
+            `③ 确属误判时的应急出口是 ${POST_MERGE_INVARIANT_SKIP_ENV}=1 **且必须同时带** ${POST_MERGE_INVARIANT_SKIP_REASON_ENV}=<原因>。`,
+        )
+        log(
+          C.red,
+          invariantVerdict.bareSkip
+            ? `❌ 裸跳门标记(${POST_MERGE_INVARIANT_SKIP_ENV}=1)不放行:缺 ${POST_MERGE_INVARIANT_SKIP_REASON_ENV} ⇒ 本枚拒绝推进`
+            : `❌ 本枚拒绝推进(未给应急出口)—— 合并后关键修复缺位不是可以咽下的成本`,
+        )
+        process.exit(invariantVerdictRaw.status === 'missing' ? 1 : 2)
+      }
+      if (invariantVerdict.skipUsed) {
+        log(
+          C.yellow,
+          `⚠️ 合并后强制校验按应急出口放行(留痕):原因=${String(process.env[POST_MERGE_INVARIANT_SKIP_REASON_ENV] ?? '').trim().slice(0, 160)} —— 缺失锚点不会因此回来,请照人工出口补落`,
+        )
+      } else {
+        log(
+          C.dim,
+          `  合并后强制校验(关键修复在位清单,判面=合并树):受保护文件 ${invariantVerdictRaw.files} 个 / 锚点 ${invariantVerdictRaw.anchors} 枚全在位`,
         )
       }
       // CAS 更新引用:only-if-HEAD 未动。被并发推进则本轮作废转下一轮,
