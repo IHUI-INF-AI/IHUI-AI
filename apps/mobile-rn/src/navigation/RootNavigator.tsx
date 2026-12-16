@@ -218,7 +218,6 @@ import { SearchHistoryScreen } from '../screens/SearchHistoryScreen'
 import { AiWorldDetailScreen } from '../screens/AiWorldDetailScreen'
 import { AiWorldEditScreen } from '../screens/AiWorldEditScreen'
 import { AiWorldFavoritesScreen } from '../screens/AiWorldFavoritesScreen'
-import { AiWorldHistoryScreen } from '../screens/AiWorldHistoryScreen'
 import { EduAiHubScreen } from '../screens/EduAiHubScreen'
 import { EduOutboundScreen } from '../screens/EduOutboundScreen'
 import { EduTboxScreen } from '../screens/EduTboxScreen'
@@ -786,7 +785,6 @@ export type RootStackParamList = {
   AiWorldDetail: { id: string }
   AiWorldEdit: { id: string }
   AiWorldFavorites: undefined
-  AiWorldHistory: undefined
   EduAi: { tab?: 'aigc' | 'cert' | 'courses' | 'policy' } | undefined
   EduOutbound: undefined
   EduTbox: undefined
@@ -1612,7 +1610,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="AiWorldDetail" component={AiWorldDetailScreen} />
             <RootStack.Screen name="AiWorldEdit" component={AiWorldEditScreen} />
             <RootStack.Screen name="AiWorldFavorites" component={AiWorldFavoritesScreen} />
-            <RootStack.Screen name="AiWorldHistory" component={AiWorldHistoryScreen} />
             <RootStack.Screen name="EduAi" component={EduAiHubScreen} />
             <RootStack.Screen name="EduOutbound" component={EduOutboundScreen} />
             <RootStack.Screen name="EduTbox" component={EduTboxScreen} />

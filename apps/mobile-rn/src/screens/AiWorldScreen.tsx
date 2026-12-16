@@ -326,7 +326,6 @@ export function AiWorldScreen() {
       onSwitchTab={switchTab}
       onBack={() => navigation.goBack()}
       onPressFavorites={() => navigation.navigate('AiWorldFavorites')}
-      onPressHistory={() => navigation.navigate('AiWorldHistory')}
       search={search}
       onSearchChange={setSearch}
       filterActive={filterActive}

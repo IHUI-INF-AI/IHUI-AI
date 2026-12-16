@@ -249,9 +249,11 @@ export function AiWorldScreen({
             <Tappable accessibilityRole="button" onPress={onPressFavorites} hitSlop={HIT_SLOP}>
               <Text style={styles.headerActionText}>{t('aiWorld.favorites')}</Text>
             </Tappable>
-            <Tappable accessibilityRole="button" onPress={onPressHistory} hitSlop={HIT_SLOP}>
-              <Text style={styles.headerActionText}>{t('aiWorld.history')}</Text>
-            </Tappable>
+            {onPressHistory ? (
+              <Tappable accessibilityRole="button" onPress={onPressHistory} hitSlop={HIT_SLOP}>
+                <Text style={styles.headerActionText}>{t('aiWorld.history')}</Text>
+              </Tappable>
+            ) : null}
           </View>
         </PageShell.Header>
       }
