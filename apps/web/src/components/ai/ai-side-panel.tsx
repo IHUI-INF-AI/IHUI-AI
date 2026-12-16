@@ -1923,17 +1923,37 @@ export function AISidePanel() {
       setResizing(true)
       const startX = e.clientX
       const startWidth = store.width
+      // 2026-12-17 对标 Chrome（拖拽跟手）：高刷鼠标 pointermove 每秒可发上百次，
+      // 原来每次直接 setWidth → 整棵 AI 面板逐事件重渲染。改为只记最新坐标 + rAF 合帧，
+      // 每帧最多一次 setWidth；松手时补最后一次坐标，终点精确落位。
+      let lastX = startX
+      let frame: number | null = null
       const onMove = (ev: PointerEvent) => {
-        const delta = ev.clientX - startX
-        setWidth(startWidth + delta)
+        lastX = ev.clientX
+        if (frame === null) {
+          frame = requestAnimationFrame(() => {
+            frame = null
+            setWidth(startWidth + (lastX - startX))
+          })
+        }
       }
-      const onUp = () => {
+      const onUp = (ev: PointerEvent) => {
+        if (frame !== null) {
+          cancelAnimationFrame(frame)
+          frame = null
+        }
+        if (ev.type === 'pointerup' && Number.isFinite(ev.clientX)) {
+          lastX = ev.clientX
+        }
+        setWidth(startWidth + (lastX - startX))
         setResizing(false)
         window.removeEventListener('pointermove', onMove)
         window.removeEventListener('pointerup', onUp)
+        window.removeEventListener('pointercancel', onUp)
       }
       window.addEventListener('pointermove', onMove)
       window.addEventListener('pointerup', onUp)
+      window.addEventListener('pointercancel', onUp)
     },
     [setResizing, setWidth],
   )
