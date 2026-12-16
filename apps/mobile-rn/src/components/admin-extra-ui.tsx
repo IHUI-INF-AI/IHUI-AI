@@ -8,9 +8,9 @@
  */
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { getTokens } from '@ihui/rn-app'
+import { CategoryMenu, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Button, Input, Tappable } from '@ihui/ui-native'
+import { Button, Input } from '@ihui/ui-native'
 
 export type AdminColorScheme = 'light' | 'dark'
 export type AdminTk = ReturnType<typeof getTokens>
@@ -208,35 +208,16 @@ export function SegChips<T extends string>({
   options: readonly { value: T; label: string }[]
   onChange: (v: T) => void
 }) {
+  const scheme: AdminColorScheme = tk.surface.bg === getTokens('dark').surface.bg ? 'dark' : 'light'
   return (
     <View style={styles.chips}>
-      {options.map((item) => {
-        const on = item.value === value
-        return (
-          <Tappable
-            key={item.value}
-            onPress={() => onChange(item.value)}
-            style={[
-              styles.chip,
-              {
-                backgroundColor: on ? tk.brand.cta : tk.surface.card,
-                borderColor: on ? tk.brand.cta : tk.stroke.default,
-                borderWidth: 1,
-              },
-            ]}
-          >
-            <Text
-              style={{
-                color: on ? tk.brand.ctaForeground : tk.text.secondary,
-                fontSize: rnType.caption.size,
-                lineHeight: rnType.caption.lineHeight,
-              }}
-            >
-              {item.label}
-            </Text>
-          </Tappable>
-        )
-      })}
+      <CategoryMenu
+        items={options.map((item) => ({ id: item.value, label: item.label }))}
+        selectedId={value}
+        onSelect={(id) => onChange(id as T)}
+        colorScheme={scheme}
+        testID="admin-seg-chips"
+      />
     </View>
   )
 }
@@ -344,11 +325,6 @@ const styles = StyleSheet.create({
   field: { gap: rnSpacing['2xs'] },
   block: { gap: rnSpacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
-  chip: {
-    borderRadius: rnRadiusFor.chip,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xs'],
-  },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   actionBtn: { minWidth: 88 },
 })

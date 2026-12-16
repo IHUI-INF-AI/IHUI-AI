@@ -18,6 +18,7 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { EmptyState } from '../../components/ScreenStates'
 import { iconOfCompany } from './company-icons'
 import { createCompanyStyles } from './company-styles'
@@ -101,25 +102,19 @@ export function CompanyDepartmentScreen({
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
+      actions={
+        <CategoryMenu
+          items={COMPANY_PLAN_DEPARTMENTS.map((item) => ({ id: item.id, label: item.name }))}
+          selectedId={dept.id}
+          onSelect={(id) => {
+            if (id !== dept.id) onSwitchDepartment(id)
+          }}
+          colorScheme={colorScheme ?? 'light'}
+          testID="company-department-filter"
+        />
+      }
     >
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.chips}>
-          {COMPANY_PLAN_DEPARTMENTS.map((item) => {
-            const active = item.id === dept.id
-            return (
-              <Tappable
-                key={item.id}
-                onPress={() => (active ? undefined : onSwitchDepartment(item.id))}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={[styles.chip, active && styles.chipActive]}
-              >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{item.name}</Text>
-              </Tappable>
-            )
-          })}
-        </View>
-
         <View style={styles.hero}>
           <View style={styles.cardHead}>
             <View style={styles.cardIcon}>
