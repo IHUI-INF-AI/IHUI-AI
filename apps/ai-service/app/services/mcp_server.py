@@ -2123,6 +2123,70 @@ def _git_check_ignore(root: Path, rels: list[str]) -> set[str]:
     return ignored
 
 
+def _git_list_candidate_files(root: Any) -> list[str] | None:
+    """git 仓快速腿:一次 git ls-files 列出 root 子树下「已跟踪 + 未跟踪未忽略」的文件。
+
+    2026-12-16:整仓 15.3 万个代码文件 / 3.7GB,逐文件 open+read 串行实测 154 秒
+    (8814 日志 keyword_leg duration_ms=167098),一次 search_codebase 就把 agent
+    单轮 240 秒预算耗光(fc-golden-002/003 via-agent 双双 TimeoutError)。
+    git ls-files 实测 0.1~0.6 秒;再配合 _git_grep_hit_files(实测 0.3~2.7 秒)只读
+    真正含 query 的文件。不是 git 仓 / git 失败 ⇒ 返回 None,调用方回退 os.walk 扫描。
+    """
+    import subprocess
+
+    from .process_tree import CREATE_NO_WINDOW
+
+    try:
+        proc = subprocess.run(
+            [
+                "git", "-C", str(root), "ls-files", "-z",
+                "--cached", "--others", "--exclude-standard",
+            ],
+            capture_output=True,
+            timeout=60,
+            creationflags=CREATE_NO_WINDOW,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if proc.returncode != 0:
+        return None
+    raw = (proc.stdout or b"").decode("utf-8", errors="replace")
+    return [p.replace("\\", "/") for p in raw.split("\0") if p]
+
+
+def _git_grep_hit_files(root: Any, query: str) -> set[str] | None:
+    """git 仓快速腿:一次 git grep 找出「内容含 query」的文件(相对 root 的 posix 路径)。
+
+    固定串 + 忽略大小写(-F -i),与关键词腿的 query_lower in content.lower() 同口径;
+    --untracked 让会话中新造的文件也能搜到。失败(不是 git 仓 / 超时 / 退出码非 0,1)
+    返回 None —— 调用方回退逐文件扫描。
+    """
+    import subprocess
+
+    from .process_tree import CREATE_NO_WINDOW
+
+    try:
+        proc = subprocess.run(
+            [
+                "git", "-C", str(root), "grep", "--untracked", "-I", "-l", "-z", "-i", "-F",
+                "-e", query,
+            ],
+            capture_output=True,
+            timeout=120,
+            creationflags=CREATE_NO_WINDOW,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if proc.returncode not in (0, 1):
+        return None
+    raw = (proc.stdout or b"").decode("utf-8", errors="replace")
+    return {
+        p.strip().replace("\\", "/")
+        for p in raw.split("\0")
+        if p.strip()
+    }
+
+
 def _search_codebase_keyword_sync(
     root: Any, query: str, pattern: str, max_results: int, symbol_type: str,
     code_exts: set[str], ignored_dirs: set[str], symbol_patterns: dict[str, Any],
@@ -2163,36 +2227,17 @@ def _search_codebase_keyword_sync(
     _q_base = _q_norm.rsplit("/", 1)[-1]
     name_mode = bool(_q_base) and " " not in _q_base and len(_q_base) <= 120
 
-    # ① 一次 os.walk 收齐全部目录/文件相对路径(纯遍历,无子进程)
-    snapshots: list[tuple[str, list[str], list[str]]] = []
-    all_rels: list[str] = []
-    for dirpath, dirnames, filenames in os.walk(root, onerror=on_walk_error):
-        dirnames[:] = [d for d in dirnames if d not in ignored_dirs]
-        file_rels = [
-            os.path.relpath(os.path.join(dirpath, fname), root).replace("\\", "/")
-            for fname in filenames
-        ]
-        snapshots.append((dirpath, filenames, file_rels))
-        all_rels.extend(
-            os.path.relpath(os.path.join(dirpath, d), root).replace("\\", "/")
-            for d in dirnames
-        )
-        all_rels.extend(file_rels)
-
-    # ② 一次 --stdin 批量过 gitignore(替代原先逐目录的 N 次 subprocess.run)
-    ignored = _git_check_ignore(root, all_rels)
-
-    # ③ 逐文件按 ignored 过滤 + 读取 + 符号匹配
-    for dirpath, filenames, file_rels in snapshots:
-        for fname, rel_posix in zip(filenames, file_rels, strict=False):
-            if count >= max_results:
-                return matches, count
-            if rel_posix in ignored:
-                continue
+    # 2026-12-16:git 仓先走 git 快速腿(git ls-files + git grep,实测 <3 秒);
+    # 非 git 仓 / 任一失败 ⇒ 回退原来的 os.walk + git check-ignore 全量扫描。
+    known_hits: set[str] | None = None
+    candidates: list[tuple[str, str, str]] = []
+    git_files = _git_list_candidate_files(root)
+    git_hits = _git_grep_hit_files(root, query) if git_files is not None else None
+    if git_files is not None and git_hits is not None:
+        known_hits = git_hits
+        for rel_posix in git_files:
+            fname = rel_posix.rsplit("/", 1)[-1]
             if patterns:
-                # 2026-12-04:pattern 的 glob 前缀宽容化 —— 模型常写
-                # "**/test_all.py"(那是 glob 工具的语法),旧实现按 fname
-                # 逐字 fnmatch 必然落空,连文件名腿都跑不到。
                 if not any(
                     fnmatch.fnmatch(fname, p)
                     or fnmatch.fnmatch(fname, p.replace("**/", "").lstrip("/"))
@@ -2203,87 +2248,142 @@ def _search_codebase_keyword_sync(
                 ext = os.path.splitext(fname)[1].lower()
                 if ext not in code_exts:
                     continue
-
-            fpath = os.path.join(dirpath, fname)
+            fpath = os.path.normpath(os.path.join(str(root), *rel_posix.split("/")))
             if should_skip is not None and should_skip(fpath):
-                # `.cursorignore` 命中 = AI 不许读:连读进来做词法匹配这一步都不做,
-                # 否则"结果被过滤"只是把泄露延后到下一次 preview。
                 continue
-            if name_mode:
-                # 文件名腿排在读文件之前:命中即出结果,省一次整文件读。
-                rel_low = rel_posix.lower()
-                if (
-                    rel_low == _q_norm
-                    or rel_low.endswith("/" + _q_norm)
-                    or fname.lower() == _q_base
-                    or os.path.splitext(fname)[0].lower() == _q_base
-                ):
-                    matches.append({
-                        "path": rel_posix,
-                        "file": fname,
-                        "line": 0,
-                        "symbol_type": "file",
-                        "code": "",
-                        "preview": "",
-                    })
-                    count += 1
-            try:
-                with open(fpath, encoding="utf-8", errors="ignore") as f:
-                    content = f.read()
-            except FileNotFoundError:
-                continue
-            except OSError:
-                if on_unread_file is not None:
-                    on_unread_file()
-                continue
+            candidates.append((os.path.dirname(fpath), fname, rel_posix))
+    else:
+        # ① 一次 os.walk 收齐全部目录/文件相对路径(纯遍历,无子进程)
+        snapshots: list[tuple[str, list[str], list[str]]] = []
+        all_rels: list[str] = []
+        for dirpath, dirnames, filenames in os.walk(root, onerror=on_walk_error):
+            dirnames[:] = [d for d in dirnames if d not in ignored_dirs]
+            file_rels = [
+                os.path.relpath(os.path.join(dirpath, fname), root).replace("\\", "/")
+                for fname in filenames
+            ]
+            snapshots.append((dirpath, filenames, file_rels))
+            all_rels.extend(
+                os.path.relpath(os.path.join(dirpath, d), root).replace("\\", "/")
+                for d in dirnames
+            )
+            all_rels.extend(file_rels)
 
-            lines = content.splitlines()
-            rel_path = os.path.relpath(fpath, root)
-            if query_lower not in content.lower():
-                continue
+        # ② 一次 --stdin 批量过 gitignore(替代原先逐目录的 N 次 subprocess.run)
+        ignored = _git_check_ignore(root, all_rels)
 
-            symbol_matches: list[tuple[int, str, str]] = []
-            for sym_type, sym_re in symbol_patterns.items():
-                if symbol_type and sym_type != symbol_type:
+        # ③ 先按 ignored / glob / 扩展名 / 访问守卫 过出候选(顺序与遍历序一致)
+        for dirpath, filenames, file_rels in snapshots:
+            for fname, rel_posix in zip(filenames, file_rels, strict=False):
+                if rel_posix in ignored:
                     continue
-                for m in sym_re.finditer(content):
-                    sym_name = m.group(1)
-                    if sym_name.lower() == query_lower or query_lower in sym_name.lower():
-                        line_no = content.count("\n", 0, m.start()) + 1
-                        line_text = lines[line_no - 1] if 0 < line_no <= len(lines) else ""
-                        symbol_matches.append((line_no, sym_type, line_text))
+                if patterns:
+                    # 2026-12-04:pattern 的 glob 前缀宽容化 —— 模型常写
+                    # "**/test_all.py"(那是 glob 工具的语法),旧实现按 fname
+                    # 逐字 fnmatch 必然落空,连文件名腿都跑不到。
+                    if not any(
+                        fnmatch.fnmatch(fname, p)
+                        or fnmatch.fnmatch(fname, p.replace("**/", "").lstrip("/"))
+                        for p in patterns
+                    ):
+                        continue
+                else:
+                    ext = os.path.splitext(fname)[1].lower()
+                    if ext not in code_exts:
+                        continue
 
-            line_matches: list[tuple[int, str]] = []
-            for i, line_text in enumerate(lines):
-                if query_lower in line_text.lower():
-                    line_matches.append((i + 1, line_text))
+                fpath = os.path.join(dirpath, fname)
+                if should_skip is not None and should_skip(fpath):
+                    # `.cursorignore` 命中 = AI 不许读:连读进来做词法匹配这一步都不做,
+                    # 否则"结果被过滤"只是把泄露延后到下一次 preview。
+                    continue
+                candidates.append((dirpath, fname, rel_posix))
 
-            seen_lines: set[int] = {ln_no for ln_no, _, _ in symbol_matches}
-            for ln_no, ln_text in line_matches:
-                if ln_no not in seen_lines:
-                    symbol_matches.append((ln_no, "reference", ln_text))
-                    seen_lines.add(ln_no)
-
-            if not symbol_matches:
-                continue
-
-            for line_no, sym_type, line_text in symbol_matches[:10]:
-                start = max(0, line_no - 3)
-                end = min(len(lines), line_no + 2)
-                preview = "\n".join(
-                    f"{start + j + 1}: {lines[start + j]}" for j in range(end - start)
-                )
+    # ③-b 逐候选读取 + 符号匹配(顺序与旧实现一致)。
+    for dirpath, fname, rel_posix in candidates:
+        if count >= max_results:
+            break
+        fpath = os.path.join(dirpath, fname)
+        if name_mode:
+            # 文件名腿排在读文件之前:命中即出结果,省一次整文件读。
+            rel_low = rel_posix.lower()
+            if (
+                rel_low == _q_norm
+                or rel_low.endswith("/" + _q_norm)
+                or fname.lower() == _q_base
+                or os.path.splitext(fname)[0].lower() == _q_base
+            ):
                 matches.append({
-                    "path": rel_path,
+                    "path": rel_posix,
                     "file": fname,
-                    "line": line_no,
-                    "symbol_type": sym_type,
-                    "code": line_text.strip()[:200],
-                    "preview": preview[:500],
+                    "line": 0,
+                    "symbol_type": "file",
+                    "code": "",
+                    "preview": "",
                 })
                 count += 1
-                if count >= max_results:
-                    break
+        if known_hits is not None and rel_posix not in known_hits:
+            # git 快速腿已判「内容不含 query」(同口径 -F -i)⇒ 免读
+            continue
+        try:
+            with open(fpath, encoding="utf-8", errors="ignore") as f:
+                content = f.read()
+        except FileNotFoundError:
+            continue
+        except OSError:
+            if on_unread_file is not None:
+                on_unread_file()
+            continue
+
+        rel_path = os.path.relpath(fpath, root)
+        if query_lower not in content.lower():
+            continue
+        # 2026-12-16:splitlines 挪到命中之后再做 —— 旧实现每读一个文件
+        # 都先 splitlines(全仓 3.7GB 文本),不命中时白建一份行列表。
+        lines = content.splitlines()
+
+        symbol_matches: list[tuple[int, str, str]] = []
+        for sym_type, sym_re in symbol_patterns.items():
+            if symbol_type and sym_type != symbol_type:
+                continue
+            for m in sym_re.finditer(content):
+                sym_name = m.group(1)
+                if sym_name.lower() == query_lower or query_lower in sym_name.lower():
+                    line_no = content.count("\n", 0, m.start()) + 1
+                    line_text = lines[line_no - 1] if 0 < line_no <= len(lines) else ""
+                    symbol_matches.append((line_no, sym_type, line_text))
+
+        line_matches: list[tuple[int, str]] = []
+        for i, line_text in enumerate(lines):
+            if query_lower in line_text.lower():
+                line_matches.append((i + 1, line_text))
+
+        seen_lines: set[int] = {ln_no for ln_no, _, _ in symbol_matches}
+        for ln_no, ln_text in line_matches:
+            if ln_no not in seen_lines:
+                symbol_matches.append((ln_no, "reference", ln_text))
+                seen_lines.add(ln_no)
+
+        if not symbol_matches:
+            continue
+
+        for line_no, sym_type, line_text in symbol_matches[:10]:
+            start = max(0, line_no - 3)
+            end = min(len(lines), line_no + 2)
+            preview = "\n".join(
+                f"{start + j + 1}: {lines[start + j]}" for j in range(end - start)
+            )
+            matches.append({
+                "path": rel_path,
+                "file": fname,
+                "line": line_no,
+                "symbol_type": sym_type,
+                "code": line_text.strip()[:200],
+                "preview": preview[:500],
+            })
+            count += 1
+            if count >= max_results:
+                break
 
     return matches, count
 
