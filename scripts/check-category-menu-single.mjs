@@ -514,6 +514,13 @@ for (const rel of files) {
   if (/\bfunction\s+SegChips\b/.test(c) && !/<CategoryMenu(?=[\s/>])/.test(c)) {
     problems.push(`S12 SegChips 必须委托唯一分类组件 CategoryMenu: ${rel}`)
   }
+  // 2026-12-17 页签统一收口:页面级互斥切换只许 SegmentedTabs,禁止手写 styles.tab* 与下划线页签回潮
+  if (/styles\.(?:tab|tabItem|tabLabel|tabLabelActive)\b/.test(c)) {
+    problems.push(`S12 手写页签样式残留(styles.tab*): ${rel}(页面级互斥切换改用 SegmentedTabs)`)
+  }
+  if (/\bborder-b-2\b[^\n]*\bborder-cta\b|\bborder-cta\b[^\n]*\bborder-b-2\b/.test(c)) {
+    problems.push(`S12 手写下划线页签残留: ${rel}(页面级互斥切换改用 SegmentedTabs)`)
+  }
 }
 
 if (problems.length) {
