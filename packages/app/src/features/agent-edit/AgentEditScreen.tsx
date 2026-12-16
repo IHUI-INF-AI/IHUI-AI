@@ -13,7 +13,7 @@ import { PageShell } from '../../components/PageShell'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading, Switch, Tappable } from '@ihui/ui-native'
 /**
  * Agent 编辑共享屏 — 跨端唯一功能源(props 注入式，业务状态与取数全在宿主 wrapper)。
  *
@@ -166,17 +166,10 @@ export function AgentEditScreen({
           </View>
         </View>
 
-        <Tappable
-          style={styles.toggleRow}
-          onPress={() => onChange('isFree', !form.isFree)}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: form.isFree }}
-        >
+        <View style={styles.toggleRow}>
           <Text style={styles.toggleLabel}>{t('agentEdit.fieldIsFree')}</Text>
-          <Text style={styles.toggleValue}>
-            {form.isFree ? t('agentEdit.freeOn') : t('agentEdit.freeOff')}
-          </Text>
-        </Tappable>
+          <Switch checked={form.isFree} onCheckedChange={(v) => onChange('isFree', v)} />
+        </View>
 
         <Text style={styles.label}>{t('agentEdit.fieldRemark')}</Text>
         <TextField
@@ -270,11 +263,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
-    },
-    toggleValue: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.DEFAULT,
     },
     submitBtn: {
       marginTop: rnSpacing.xl,

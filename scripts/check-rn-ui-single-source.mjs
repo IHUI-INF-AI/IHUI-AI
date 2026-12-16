@@ -798,7 +798,7 @@ function countHandRolledEmpty(text, rel, raw) {
  * 唯一实现自身文件(ui-native 源码、ScreenStates/SearchInput)与测试文件免判;
  * 端内 common/Empty、common/Loading 属于适配壳/区块级包装,不在此档。
  */
-const R33_SHADOW_NAMES = /^(?:Avatar|Badge|Button|Card|CardHeader|CardTitle|CardDescription|CardContent|CardFooter|EmptyState|ErrorState|ScreenSkeleton|AppImage|Tappable|Switch|AppModal|PressScale|FadeSlideIn|Tooltip|Sheet|Dialog|Collapsible|VipBadge)$/
+const R33_SHADOW_NAMES = /^(?:Avatar|Badge|Button|Card|CardHeader|CardTitle|CardDescription|CardContent|CardFooter|EmptyState|ErrorState|ScreenSkeleton|AppImage|Tappable|Switch|Checkbox|Radio|ProgressBar|AppModal|PressScale|FadeSlideIn|Tooltip|Sheet|Dialog|Collapsible|VipBadge)$/
 /**
  * R34 专用计数:<Button> 的 style 引用了含 ...buttonAppearance(...) 的样式块,
  * 或 style 内联直接展开 buttonAppearance —— Button 与旧外观基座两套实现打架。
@@ -2954,6 +2954,9 @@ function selfTest() {
     { text: "import { Avatar } from '@ihui/ui-native'\nconst x = <Avatar />", id: 'R33', want: 0, rel: 'packages/app/src/features/chat-room/ChatRoomScreen.tsx' },
     { text: 'export function EmptyState() { return null }', id: 'R33', want: 0, rel: 'packages/app/src/components/ScreenStates.tsx' },
     { text: 'const Badge = memo(function Badge() { return null })', id: 'R33', want: 1, rel: 'apps/mobile-rn/src/x.tsx' },
+    { text: 'function Checkbox() { return null }', id: 'R33', want: 1, rel: 'apps/mobile-rn/src/x.tsx' },
+    { text: 'function Radio() { return null }', id: 'R33', want: 1, rel: 'apps/mobile-rn/src/x.tsx' },
+    { text: 'function ProgressBar() { return null }', id: 'R33', want: 1, rel: 'apps/mobile-rn/src/x.tsx' },
     // R34:<Button> 不得再挂 buttonAppearance 样式块;纯布局放行,Tappable 与内联/注释不误伤
     {
       text:
