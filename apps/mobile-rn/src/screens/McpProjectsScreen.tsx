@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { CategoryMenu, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -167,6 +167,12 @@ export function McpProjectsScreen() {
       }
     >
       <ScrollView contentContainerStyle={styles.body}>
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title="MCP 项目"
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
           管理本账号接入的 MCP 服务器，查看各服务器暴露的工具与 Prompt。
         </Text>

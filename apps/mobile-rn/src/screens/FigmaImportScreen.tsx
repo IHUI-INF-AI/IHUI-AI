@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell, getTokens } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Input, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -98,6 +98,12 @@ export function FigmaImportScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title="Figma 导入"
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         <Text style={caption}>
           贴 Figma 文件标识与节点标识，后端把这一帧转成可运行代码。LLM 不可用时会降级成
           HTML+内联样式骨架。

@@ -42,7 +42,14 @@ import {
   DownloadCancelledError,
 } from './ranged-download'
 import { APP_BUILD_NUMBER, APP_USER_AGENT, APP_VERSION } from './config'
-import { resolveApkDownloadUrl, type ApkLegId } from './apk-download-legs'
+import {
+  APK_CN_LEG_URL,
+  APK_MIN_BYTES,
+  APK_PARTS_MANIFEST_URL,
+  resolveApkDownloadUrl,
+  type ApkLegId,
+} from './apk-download-legs'
+import { downloadApkParts } from './multipart-download'
 
 import { openExternal } from '@ihui/ui-native/open-external'
 export type ApkUpdateState =
@@ -407,6 +414,12 @@ async function runCheck(): Promise<ApkUpdateState> {
 // 下载 + 安装
 // =============================================================================
 
+/**
+ * 多分片腿并发路数。Gitee 国内多连接实测线性叠加(32 路 ≈ 36 MB/s),
+ * 与 MainApplication.kt 的 OkHttp maxRequestsPerHost=32 对齐;分片份数由发布侧决定(当前 48)。
+ */
+export const APK_PARTS_CONCURRENCY = 32
+
 /** 缓存目录常量在 web 上为 null;拿不到目录就等于没有"应用内下载"这条腿。 */
 function apkFileUri(version: string): string | null {
   const dir = FileSystem.cacheDirectory
@@ -493,27 +506,74 @@ async function downloadApkSingle(url: string, version: string): Promise<string> 
 }
 
 /**
- * 下载 APK:先走 Gitee 多分片(8 路独立连接),失败再回退单文件腿。
+ * 国内分片腿:读 Gitee 固定 tag 下的清单,按偏移拼回整包。
+ * 清单自带版本 + 总字节 + 每份字节三重对账;分片是普通 GET,不受单附件 100MB 与 Range 限制。
+ */
+async function downloadApkPartsLeg(version: string): Promise<string> {
+  const target = apkFileUri(version)
+  if (!target) throw new Error('设备没有可写的缓存目录')
+  const cancellation = new DownloadCancellation()
+  activeDownload = { kind: 'parts', cancellation }
+  try {
+    const result = await downloadApkParts({
+      manifestUrl: APK_PARTS_MANIFEST_URL,
+      expectedVersion: version,
+      uri: target,
+      minTotalBytes: APK_MIN_BYTES,
+      concurrency: APK_PARTS_CONCURRENCY,
+      cancellation,
+      onProgress: (p) =>
+        patch({
+          progress:
+            p.totalBytes > 0
+              ? Math.min(100, Math.round((p.downloadedBytes / p.totalBytes) * 100))
+              : 0,
+          downloadedBytes: p.downloadedBytes,
+          totalBytes: p.totalBytes,
+          bytesPerSecond: p.bytesPerSecond,
+          connections: p.connections,
+        }),
+    })
+    return result.uri
+  } finally {
+    if (activeDownload?.kind === 'parts' && activeDownload.cancellation === cancellation) {
+      activeDownload = null
+    }
+  }
+}
+
+/**
+ * 下载 APK:先走 Gitee 多分片(32 路独立连接),失败再回退单文件腿,最后兜底 Gitee 单文件。
  *
- * 为什么把多分片放在最前面(2026-11-05 同机实测):
- *   站点腿(EdgeOne 免费版)有套餐吞吐硬顶,4→24 连接都停在 4.5–6.4 MB/s;
- *   Gitee 多连接线性叠加(8 连接 15.36 MB/s)。而多分片**不需要 Range**,也就绕开了
- *   "Gitee 单文件回 200 整包"这个旧限制 —— 每一份都是一条独立连接、一次普通 GET。
- *
- * 为什么这里不再先跑选腿探针:探针只服务单文件腿(要比两条腿谁快、体积对不对得上);
- * 多分片自带"版本 + 总字节 + 每份字节"三重对账,先探腿只会白等最多 8s。选腿挪到失败之后。
- *
- * 返回 `url` 是**本次真正可用的单文件直链**,给"下载成功但安装失败"那条浏览器降级用。
+ * 2026-12-17 重新启用分片腿:Cloudflare 隧道回源在多路 Range 下会退化成 ~0.1 MB/s 且 524;
+ * Gitee 分片同机实测 32 路 36 MB/s,是当前唯一不花钱又能跑满国内带宽的路。
+ * 分片腿失败(清单版本没跟上/被限速/网络抖动)绝不堵死更新:退回服务端下发的单文件腿。
+ * 返回 `url` 是本次可用的单文件直链,给"下载成功但安装失败"那条浏览器降级用。
  */
 async function downloadApk(
   primaryUrl: string,
   version: string,
 ): Promise<{ uri: string; url: string }> {
-  // 单一最快路径：服务端下发的下载地址（apk.aizhs.top，R2 边缘 + 多连接分片）。
-  // 不再有国内分片腿 / 站点腿 / 候选探针 —— 一条地址，多连接拉满带宽。
+  patch({ downloadLeg: 'cn', connections: APK_PARTS_CONCURRENCY })
+  try {
+    const uri = await downloadApkPartsLeg(version)
+    return { uri, url: primaryUrl }
+  } catch (e) {
+    if (e instanceof DownloadCancelledError) throw e
+    // 分片腿不可用 ⇒ 回退单文件腿(失败原因不吞掉重试入口,由单文件腿兜底)
+  }
+
   const leg = await resolveApkDownloadUrl(primaryUrl)
   patch({ downloadLeg: leg.leg })
-  return { uri: await downloadApkSingle(leg.url, version), url: leg.url }
+  try {
+    return { uri: await downloadApkSingle(leg.url, version), url: leg.url }
+  } catch (e) {
+    if (e instanceof DownloadCancelledError) throw e
+    if (leg.url === APK_CN_LEG_URL) throw e
+    // 服务端主腿也下不动(Cloudflare 抖动/超时)⇒ 最后一层 Gitee 单文件(APK≤100MB 时随分片同发)
+    patch({ downloadLeg: 'cn' })
+    return { uri: await downloadApkSingle(APK_CN_LEG_URL, version), url: APK_CN_LEG_URL }
+  }
 }
 
 /**
@@ -592,8 +652,8 @@ export async function applyApkUpdate(): Promise<ApkUpdateState> {
     downloadedBytes: 0,
     totalBytes: 0,
     bytesPerSecond: 0,
-    connections: 8,
-    // 多分片腿就是国内腿(清单与分片都挂在 Gitee 固定 tag 下);回退时 downloadApk 会改成真实选中的腿。
+    connections: APK_PARTS_CONCURRENCY,
+    // 主走 Gitee 国内分片腿;回退时 downloadApk 会改成真实选中的腿。
     downloadLeg: 'cn',
     lastError: null,
   })

@@ -524,6 +524,9 @@ try {
   # android/ 是 prebuild 生成物:OkHttp 强制 HTTP/1.1 的注入同样会被 prebuild 重置,故与签名配置一起幂等重打。
   node scripts/patch-rn-okhttp-http1.mjs
   if ($LASTEXITCODE -ne 0) { throw 'patch-rn-okhttp-http1.mjs 失败' }
+  # 打包开关:把 native .so 压缩进 APK(体积 <100MB,Gitee 单文件腿可用),随 prebuild 重置需幂等重打。
+  node scripts/patch-rn-apk-packaging.mjs
+  if ($LASTEXITCODE -ne 0) { throw 'patch-rn-apk-packaging.mjs 失败' }
   # llama 后端变体最小集合裁剪(CMake 白名单 + 打包排除),同样随 prebuild 重置需幂等重打。
   node scripts/patch-rn-llama-jni-trim.mjs
   if ($LASTEXITCODE -ne 0) { throw 'patch-rn-llama-jni-trim.mjs 失败' }
@@ -763,6 +766,8 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'prebuild 后重打 patch-rn-release-signing.mjs 失败' }
   node scripts/patch-rn-okhttp-http1.mjs
   if ($LASTEXITCODE -ne 0) { throw 'prebuild 后重打 patch-rn-okhttp-http1.mjs 失败' }
+  node scripts/patch-rn-apk-packaging.mjs
+  if ($LASTEXITCODE -ne 0) { throw 'prebuild 后重打 patch-rn-apk-packaging.mjs 失败' }
   node scripts/patch-rn-llama-jni-trim.mjs
   if ($LASTEXITCODE -ne 0) { throw 'prebuild 后重打 patch-rn-llama-jni-trim.mjs 失败' }
 } finally { Pop-Location }
@@ -1114,21 +1119,32 @@ if ($NoPublish) {
       if (-not $env:GITEE_TOKEN) {
         throw 'Gitee 分片腿未发: GITEE_TOKEN 缺失且凭据管理器里取不到 gitee.com —— 不许静默只发站点腿'
       }
-      py $GiteeScript --apk $Apk --version $VersionName --parts 16 --version-code $VersionCode
+      py $GiteeScript --apk $Apk --version $VersionName --parts 48 --version-code $VersionCode
+      $giteeExit = $LASTEXITCODE
       # 2026-11-18:仓库 private 时,分片腿的**自证**必然 403(匿名 HEAD 只对公开仓成立);
       # upload 本身已全传齐(exit 3 = "已发但不可公开自证")。只放行这一档,其余非零照旧 throw。
-      if ($LASTEXITCODE -eq 3) {
+      if ($giteeExit -eq 3) {
         Write-Warning '[publish] Gitee 仓库为 private:分片已上传但匿名自证 403 —— 按降档放行(仓库改公开后立即自证生效;App 下载走站点腿)'
-      } elseif ($LASTEXITCODE -ne 0) {
-        throw "publish-mobile-apk-gitee.py 失败 (exit=$LASTEXITCODE) —— 分片腿未就绪,不许当成发布成功"
+      } elseif ($giteeExit -ne 0) {
+        throw "publish-mobile-apk-gitee.py 失败 (exit=$giteeExit) —— 分片腿未就绪,不许当成发布成功"
       }
     } else {
       throw "缺 $GiteeScript —— 分片腿无处发布,不许静默跳过"
     }
-    # 5.0b 快腿(OSS `apk.aizhs.top`,CNAME 直连 oss-cn-beijing):先体检证书(剩余 <21 天自动续签),
-    # 再上传 + 签名 + 公网自证(Range 读回总长)。任何一步不绿都**不阻断发布**,只是回落到站点固定指针
-    # —— 2026-11-06 实测:EdgeOne 单流 0.28MB/s / 12 路并发 3.87MB/s,OSS 直连 38–48MB/s。
+    # 5.0b 国内快腿:APK ≤100MB 时 Gitee 会同时把整包传成 ihui-ai-latest.apk(公网自证 exit 0),
+    # 存量旧客户端(只认单文件地址)改走这条,国内直连稳定 2MB/s 以上;新客户端主走 32 路分片(~36MB/s)。
+    # 2026-12-17:腾讯云 COS 欠费停服、R2/OSS 无可用凭据,这条不花钱的单文件腿是存量升级的唯一稳路。
     $FastUrl = ''
+    $ApkBytes = (Get-Item -LiteralPath $Apk).Length
+    if ($giteeExit -eq 0 -and $ApkBytes -le 100MB -and $MobileLeg.cnLegUrl) {
+      $FastUrl = $MobileLeg.cnLegUrl
+      Write-Host "[publish] Gitee 单文件腿已就绪($([Math]::Round($ApkBytes / 1MB, 1)) MB ≤ 100MB): $FastUrl" -ForegroundColor Green
+    } elseif ($ApkBytes -gt 100MB) {
+      Write-Warning "[publish] APK $([Math]::Round($ApkBytes / 1MB, 1)) MB 超 Gitee 单附件 100MB 上限: 存量旧端单文件腿回落到站点固定指针"
+    }
+    # 5.0c 快腿(OSS `apk.aizhs.top`,CNAME 直连 oss-cn-beijing):先体检证书(剩余 <21 天自动续签),
+    # 再上传 + 签名 + 公网自证(Range 读回总长)。任何一步不绿都**不阻断发布**,只是回落到上面的腿
+    # —— 2026-11-06 实测:EdgeOne 单流 0.28MB/s / 12 路并发 3.87MB/s,OSS 直连 38–48MB/s。
     $OssScript = Join-Path $RepoRoot 'scripts/publish-mobile-apk-oss.mjs'
     $CertScript = Join-Path $RepoRoot 'scripts/mobile-apk-oss-cert.mjs'
     if (Test-Path $OssScript) {

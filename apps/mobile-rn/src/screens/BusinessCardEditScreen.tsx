@@ -20,7 +20,7 @@ import {
   rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { CategoryMenu, TextField } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -349,6 +349,17 @@ export default function BusinessCardEditScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          <BrandHero
+            colorScheme={resolvedTheme}
+            eyebrow="IHUI AI"
+            title={
+              editingId
+                ? t('businessCardEditPage.editTitle')
+                : t('businessCardEdit.pageTitleCreate')
+            }
+            style={{ marginBottom: rnSpacing.sm }}
+          />
+
           <Text style={styles.subtitle}>{t('businessCardEdit.subtitle')}</Text>
           <View style={styles.card}>
             <View style={styles.cardHead}>

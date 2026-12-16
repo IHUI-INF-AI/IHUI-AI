@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, listCapabilityApps } from '@ihui/api-client'
 import { Button, Loading, Tappable } from '@ihui/ui-native'
-import { BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -150,50 +150,61 @@ export function MyAppsScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           ListHeaderComponent={
-            capItems.length > 0 ? (
-              <View style={styles.capSection}>
-                <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>
-                  能力应用 · {capItems.length}
-                </Text>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.capRow}
-                >
-                  {capItems.map((cap) => (
-                    <Tappable
-                      key={cap.id}
-                      onPress={() =>
-                        navigation.navigate('CapabilityAppView', {
-                          appId: cap.id,
-                          title: cap.title,
-                        } as never)
-                      }
-                      style={[
-                        styles.capCard,
-                        {
-                          borderWidth: 1,
-                          backgroundColor: tk.surface.card,
-                          borderColor: tk.stroke.subtle,
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.capTitle, { color: tk.text.primary }]} numberOfLines={1}>
-                        {cap.title}
-                      </Text>
-                      {cap.description ? (
+            <>
+              <BrandHero
+                colorScheme={resolvedTheme}
+                eyebrow="IHUI AI"
+                title={'我的应用'}
+                style={{ marginBottom: rnSpacing.sm }}
+              />
+              {capItems.length > 0 ? (
+                <View style={styles.capSection}>
+                  <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>
+                    能力应用 · {capItems.length}
+                  </Text>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.capRow}
+                  >
+                    {capItems.map((cap) => (
+                      <Tappable
+                        key={cap.id}
+                        onPress={() =>
+                          navigation.navigate('CapabilityAppView', {
+                            appId: cap.id,
+                            title: cap.title,
+                          } as never)
+                        }
+                        style={[
+                          styles.capCard,
+                          {
+                            borderWidth: 1,
+                            backgroundColor: tk.surface.card,
+                            borderColor: tk.stroke.subtle,
+                          },
+                        ]}
+                      >
                         <Text
-                          style={[styles.capDesc, { color: tk.text.secondary }]}
-                          numberOfLines={2}
+                          style={[styles.capTitle, { color: tk.text.primary }]}
+                          numberOfLines={1}
                         >
-                          {cap.description}
+                          {cap.title}
                         </Text>
-                      ) : null}
-                    </Tappable>
-                  ))}
-                </ScrollView>
-              </View>
-            ) : null
+                        {cap.description ? (
+                          <Text
+                            style={[styles.capDesc, { color: tk.text.secondary }]}
+                            numberOfLines={2}
+                          >
+                            {cap.description}
+                          </Text>
+                        ) : null}
+                      </Tappable>
+                    ))}
+                  </ScrollView>
+                </View>
+              ) : null}
+            </>
           }
           onEndReachedThreshold={0.4}
           onEndReached={() => {

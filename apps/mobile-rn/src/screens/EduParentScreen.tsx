@@ -17,7 +17,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { appAlert } from '../components/BottomPops'
 import { eduParentChildren } from '@ihui/api-client'
-import { getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
+import { BrandHero, getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
 import { ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
@@ -147,6 +147,12 @@ function EduParentScreen() {
         contentContainerStyle={styles.body}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('eduParent.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         {children.map((child) => (
           <Tappable
             key={child.bindingId}

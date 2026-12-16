@@ -10,7 +10,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarCheck, Check, Plus, Trash2, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
-import { CategoryMenu, TextField } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -163,6 +163,13 @@ export default function CheckinAssistantScreen() {
         contentContainerStyle={styles.body}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={() => void load(true)} />}
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('checkinAssistant.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
+
         <View style={styles.card}>
           <Text style={styles.summary}>
             {t('checkinAssistant.summary', {

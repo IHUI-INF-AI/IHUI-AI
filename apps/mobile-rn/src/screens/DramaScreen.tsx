@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, PageShell, TextField } from '@ihui/rn-app'
+import { BrandHero, getTokens, PageShell, TextField } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
@@ -49,7 +49,12 @@ function Field({
         style={[
           styles.input,
           multiline && styles.textarea,
-          { borderWidth: 1, borderColor: tk.stroke.field, color: tk.text.primary, backgroundColor: tk.surface.inputBg },
+          {
+            borderWidth: 1,
+            borderColor: tk.stroke.field,
+            color: tk.text.primary,
+            backgroundColor: tk.surface.inputBg,
+          },
         ]}
       />
     </View>
@@ -99,6 +104,12 @@ export function DramaScreen() {
         contentContainerStyle={styles.bodyContent}
         keyboardShouldPersistTaps="handled"
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('webViewPortal.dramaStudio')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         <Field
           label={t('dramaScreen.scriptId')}
           value={scriptId}
@@ -218,8 +229,16 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: rnSpacing.md },
   half: { flex: 1 },
   hr: { height: rnSpacing.md },
-  action: { alignItems: 'center', borderRadius: rnRadiusFor.control, paddingVertical: rnSpacing.md },
-  actionText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  action: {
+    alignItems: 'center',
+    borderRadius: rnRadiusFor.control,
+    paddingVertical: rnSpacing.md,
+  },
+  actionText: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   error: { fontSize: rnType.caption.size },
   result: { gap: rnSpacing.xs },
   resultText: { fontSize: rnType.caption.size },

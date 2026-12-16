@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { cardSurface, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { PageShell, SearchInput } from '@ihui/rn-app'
+import { BrandHero, EmptyState, PageShell, SearchInput } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -127,6 +127,12 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('profile.allFunctions')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         {/* 搜索框走全仓唯一出口 SearchInput(与资讯/文章列表同形同高同描边);
             此前这里是第二套:44 高 + stroke.strong 描边 + 绝对定位图标手搓。 */}
         <SearchInput
@@ -138,12 +144,7 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
         />
 
         {visibleSections.length === 0 ? (
-          <View style={styles.empty}>
-            <View style={styles.emptyIcon}>
-              <SearchX size={ICON_SIZES['3xl']} color={tokens.text.medium} strokeWidth={1.7} />
-            </View>
-            <Text style={styles.emptyText}>{t('profile.noFunctionsFound')}</Text>
-          </View>
+          <EmptyState dense icon={SearchX} title={t('profile.noFunctionsFound')} />
         ) : (
           visibleSections.map((section) => {
             const isOpen = normalizedQuery.length > 0 || expanded[section.titleKey] === true
@@ -323,28 +324,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: rnType.body.size,
     color: tokens.text.primary,
-  },
-  /* empty-exempt: 图标圆形态(56 圆底 + body 灰字),共享完整档是 64/2xl/card、极简档无圆底,并入会改视觉 */
-  empty: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: rnSpacing.sm,
-    paddingVertical: rnSpacing['5xl'],
-  },
-  /* empty-exempt: 同上,56 圆底(hero 半径 + surface.muted)共享两档都表达不了 */
-  emptyIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: rnRadiusFor.hero,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.surface.muted,
-  },
-  /* empty-exempt: 同上,body 字号 + secondary 色调 */
-  emptyText: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    color: tokens.text.secondary,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

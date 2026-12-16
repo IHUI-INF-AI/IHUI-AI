@@ -25,8 +25,9 @@
  *     NavBar.rightAction),页面级单轴分类禁止落在正文或 ListHeaderComponent;
  *     field/local/multiFilter 也须与真实位置一致;未登记/新增/删改后未同步台账即红。
  *  S12 旧手写筛选芯片样式标识符永久禁令(2026-12-17):filterChip/filterPill/filterTag/
- *     filterBtn/categoryChip/sortPill 一族名字不得再出现在 RN 两包源码;页面级单轴筛选一律
- *     CategoryMenu,表单选项用 formChip 等表单语义名;SegChips 封装也只能委托 CategoryMenu。
+ *     filterBtn/categoryChip/sortPill/editorTab/titleSwitch 一族名字不得再出现在 RN 两包源码;
+ *     页面级单轴筛选一律 CategoryMenu,表单选项用 formChip 等表单语义名;SegChips 封装也只能
+ *     委托 CategoryMenu;NavBar 不再承载标题切换页签。
  * 任一不成立 exit 1;取不到输入 exit 2(未判定)。
  */
 import fs from 'node:fs'
@@ -499,6 +500,10 @@ const S12_LEGACY_FILTER_IDS = [
   'editorTabActive',
   'editorTabText',
   'editorTabTextActive',
+  // 2026-12-17 NavBar 标题切换(每日资讯/排行榜)死代码摘除后,RN 端禁止再手写标题页签
+  'titleSwitch',
+  'titleSwitchChip',
+  'titleSwitchText',
   // 2026-12-17 ModelPlaza 厂商横滑胶囊迁 CategoryMenu 后,旧厂商筛选形态名一并禁回潮
   'providerSection',
   'providerScroll',
@@ -529,6 +534,11 @@ for (const rel of files) {
   // 2026-12-17 页签统一收口:页面级互斥切换只许 SegmentedTabs,禁止手写 styles.tab* 与下划线页签回潮
   if (/styles\.(?:tab|tabItem|tabLabel|tabLabelActive)\b/.test(c)) {
     problems.push(`S12 手写页签样式残留(styles.tab*): ${rel}(页面级互斥切换改用 SegmentedTabs)`)
+  }
+  if (/\btitleSwitch\b|\bactiveTitleIndex\b|\bonActiveNav\b/.test(c)) {
+    problems.push(
+      `S12 NavBar 手写标题切换残留: ${rel}(RN 标题栏不再承载互斥页签,改用 SegmentedTabs)`,
+    )
   }
   if (/\bborder-b-2\b[^\n]*\bborder-cta\b|\bborder-cta\b[^\n]*\bborder-b-2\b/.test(c)) {
     problems.push(`S12 手写下划线页签残留: ${rel}(页面级互斥切换改用 SegmentedTabs)`)

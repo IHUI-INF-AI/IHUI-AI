@@ -34,14 +34,7 @@ import { useUiTextField } from '../lib/use-ui-text-field'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Heart, MessageCircle, Share2 } from 'lucide-react-native'
 
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Button, Loading, Tappable, shareContent } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'ArticleDetail'>

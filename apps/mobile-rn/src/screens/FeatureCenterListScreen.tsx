@@ -24,7 +24,7 @@ import { openExternal, Loading, Button } from '@ihui/ui-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -111,6 +111,15 @@ export function FeatureCenterListScreen() {
           data={items}
           keyExtractor={(item, index) => item.id ?? item.name ?? `${index}`}
           contentContainerStyle={styles.list}
+
+          ListHeaderComponent={
+            <BrandHero
+              colorScheme={resolvedTheme}
+              eyebrow="IHUI AI"
+              title={heading}
+              style={{ marginBottom: rnSpacing.sm }}
+            />
+          }
           ListEmptyComponent={
             <Text style={[styles.hint, { color: tk.text.secondary }]}>这个分区暂时没有内容</Text>
           }

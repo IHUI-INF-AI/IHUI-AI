@@ -16,8 +16,9 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
+import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
-import { CategoryMenu, SearchInput, TextField } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, SearchInput, TextField } from '@ihui/rn-app'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -223,9 +224,7 @@ export function TeamMemoryScreen() {
                 ...KINDS.map((k) => ({ id: k, label: kindLabel(t, k) })),
               ]}
               selectedId={kind || '__all__'}
-              onSelect={(id) =>
-                onPickKind(id === '__all__' ? '' : (id as TeamMemoryKind))
-              }
+              onSelect={(id) => onPickKind(id === '__all__' ? '' : (id as TeamMemoryKind))}
               colorScheme={resolvedTheme}
               testID="team-memory-kind-filter"
             />
@@ -238,10 +237,15 @@ export function TeamMemoryScreen() {
         className="flex-1"
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('teamMemory.title')}
+          style={{ marginBottom: rnSpacing.sm, marginHorizontal: rnSpacingFor.pagePadX }}
+        />
+
         <View className="px-4 pt-1">
-          <Text className="text-xs text-muted-foreground">
-            {t('teamMemory.description')}
-          </Text>
+          <Text className="text-xs text-muted-foreground">{t('teamMemory.description')}</Text>
           <TextField
             colorScheme={resolvedTheme}
             value={scopeId}
@@ -274,9 +278,7 @@ export function TeamMemoryScreen() {
         ) : null}
 
         <View className="flex-row items-center justify-between px-4 pt-2">
-          <Text className="text-sm font-semibold text-foreground">
-            {t('teamMemory.listTitle')}
-          </Text>
+          <Text className="text-sm font-semibold text-foreground">{t('teamMemory.listTitle')}</Text>
           <Button variant="ghost" size="sm" onPress={startCreate} disabled={saving}>
             {t('teamMemory.newBtn')}
           </Button>
@@ -316,11 +318,7 @@ export function TeamMemoryScreen() {
                   <Tappable
                     key={k}
                     onPress={() => setEditing((prev) => (prev ? { ...prev, kind: k } : prev))}
-                    className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
-                      active
-                        ? 'bg-cta'
-                        : 'bg-muted'
-                    }`}
+                    className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${active ? 'bg-cta' : 'bg-muted'}`}
                   >
                     <Text
                       className={`text-xs ${active ? 'text-cta-foreground' : 'text-foreground'}`}
@@ -358,26 +356,24 @@ export function TeamMemoryScreen() {
                 className="mb-3 rounded-lg border border-stroke-default bg-card p-3"
               >
                 <View className="flex-row items-center">
-                  <Text className="flex-1 text-sm font-semibold text-foreground">
-                    {row.title}
-                  </Text>
+                  <Text className="flex-1 text-sm font-semibold text-foreground">{row.title}</Text>
                   <View className="rounded-xs bg-muted px-2 py-0.5">
-                    <Text className="text-xs text-foreground">
-                      {kindLabel(t, row.kind)}
-                    </Text>
+                    <Text className="text-xs text-foreground">{kindLabel(t, row.kind)}</Text>
                   </View>
                 </View>
-                <Text
-                  className="mt-1 text-xs text-muted-foreground"
-                  numberOfLines={3}
-                >
+                <Text className="mt-1 text-xs text-muted-foreground" numberOfLines={3}>
                   {row.content}
                 </Text>
                 {row.tags.length > 0 ? (
                   <Text className="mt-1 text-xs text-muted-foreground">{row.tags.join(' · ')}</Text>
                 ) : null}
                 <View className="mt-3 flex-row items-center">
-                  <Button size="sm" className="mr-2" disabled={saving} onPress={() => startEdit(row)}>
+                  <Button
+                    size="sm"
+                    className="mr-2"
+                    disabled={saving}
+                    onPress={() => startEdit(row)}
+                  >
                     {t('teamMemory.editBtn')}
                   </Button>
                   <Button

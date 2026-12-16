@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell, getTokens } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -190,6 +190,12 @@ export function ForgeScreen() {
         contentContainerStyle={styles.body}
         refreshControl={<Refreshable refreshing={loading} onRefresh={() => void load()} />}
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title="锻造台"
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         {error ? (
           <View style={[styles.card, card, { borderColor: tk.danger.DEFAULT }]}>
             <Text style={{ ...body, color: tk.danger.deepText }}>{error}</Text>

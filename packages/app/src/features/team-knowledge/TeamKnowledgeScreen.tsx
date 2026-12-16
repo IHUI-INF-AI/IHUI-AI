@@ -42,6 +42,7 @@ import {
   Refreshable,
   badgeTextStyle,
 } from '@ihui/ui-native'
+import { BrandHero } from '../../components/BrandHero'
 export type TeamKnowledgeRole = 'viewer' | 'editor' | 'owner'
 export type TeamKnowledgeKind = 'memory' | 'wiki' | 'card'
 export type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'
@@ -294,7 +295,13 @@ export function TeamKnowledgeScreen({
           ) : undefined
         }
       >
-        <Text style={styles.muted}>{t('teamKnowledge.description')}</Text>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('teamKnowledge.title')}
+          subtitle={t('teamKnowledge.description')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
 
         <View style={styles.searchRow}>
           <TextField

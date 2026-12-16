@@ -14,15 +14,7 @@
 import { useMemo } from 'react'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import AsyncStorage from '@react-native-async-storage/async-storage'
-
-import { fetchApi } from '@ihui/api-client'
-import {
-  MasterScreen as SharedMasterScreen,
-  useMasterChat,
-  type MasterChatStorage,
-  type MasterRequest,
-} from '@ihui/rn-app'
+import { MasterScreen as SharedMasterScreen, useMasterChat } from '@ihui/rn-app'
 
 import { useTheme } from '../context/ThemeContext'
 import { masterStream } from '../api/master-stream'

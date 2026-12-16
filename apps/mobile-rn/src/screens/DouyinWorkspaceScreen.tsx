@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
+import { BrandHero, getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, openExternal } from '@ihui/ui-native'
 
@@ -166,6 +166,12 @@ export function DouyinWorkspaceScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('webViewPortal.publish.workspace')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         <SegmentedTabs
           items={(['videos', 'favorites'] as const).map((key) => ({
             id: key,

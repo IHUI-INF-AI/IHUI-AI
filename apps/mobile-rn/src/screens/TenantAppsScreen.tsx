@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell, getTokens } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -261,6 +261,12 @@ export function TenantAppsScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title="企业应用凭据"
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
           每个企业客户填写本企业自建的飞书/钉钉/企微/微信应用；密钥只以密文落库，列表只回掩码。
         </Text>

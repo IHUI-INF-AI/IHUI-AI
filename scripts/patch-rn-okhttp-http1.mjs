@@ -34,6 +34,9 @@ const ANDROID_ROOT = join(ROOT, 'apps', 'mobile-rn', 'android', 'app', 'src', 'm
 const MARK = '[IHUI 2026-11-05 okhttp-http1]'
 /** 注入块自身的版本标记:旧块(无此标记)会被整块剥离后重注入,否则升级不了并发上限。 */
 const CAP_MARK = '[IHUI 2026-11-05 okhttp-dispatcher-cap]'
+/** 同域并发上限:与 RN 侧 APK_PARTS_CONCURRENCY=32 对齐(Gitee 32 路实测 ~36MB/s)。 */
+export const OKHTTP_PER_HOST_CAP = 32
+const CAP_LINE = `maxRequestsPerHost = ${OKHTTP_PER_HOST_CAP}`
 
 /** 深度优先找 MainApplication.kt(包名随 prebuild 可能变化,不写死 zh/ai/sq)。 */
 export function findMainApplication(root = ANDROID_ROOT) {
@@ -63,14 +66,14 @@ const BLOCK = `    // ${MARK} 全 App 网络强制 HTTP/1.1(必须先于 loadRea
     // 实测(2026-11-05 同机同包):h2 单连接 4 流 1.00 MB/s vs h1 4 连接 9.75 MB/s。
     // EdgeOne 免费版锁死边缘 HTTP/2(服务端关不掉),OkHttp 默认协商 h2 会把 4 路 Range 分片
     // 多路复用进同一条 TCP ⇒ 并发等于单连接。h1 下每条在飞请求各占独立连接,并发才真正生效。
-    // ${CAP_MARK} OkHttp 默认 maxRequestsPerHost=5,会把 8 路多分片压在 5 条在飞连接上;
-    // 实测 Gitee 多连接线性叠加(8 连接 15.36 MB/s),线程上限必须高于并发路数才吃得满。
+    // ${CAP_MARK} OkHttp 默认 maxRequestsPerHost=5,会把多路分片压在 5 条在飞连接上;
+    // 实测 Gitee 多连接线性叠加(32 连接 ~36 MB/s),线程上限必须高于并发路数才吃得满。
     // ⚠️ android/ 是 Expo prebuild 生成物,勿手改;改动请改本脚本并重跑。
     OkHttpClientProvider.setOkHttpClientFactory(object : OkHttpClientFactory {
       override fun createNewNetworkModuleClient(): OkHttpClient =
         OkHttpClientProvider.createClientBuilder(applicationContext)
           .protocols(listOf(Protocol.HTTP_1_1))
-          .dispatcher(Dispatcher().apply { maxRequests = 64; maxRequestsPerHost = 16 })
+          .dispatcher(Dispatcher().apply { maxRequests = 64; ${CAP_LINE} })
           .build()
     })
 `
@@ -92,9 +95,9 @@ export function stripHttp1(source) {
   return source.slice(0, lineStart) + source.slice(cut)
 }
 
-/** 纯函数:返回注入后的源码。已是最新块则原样返回(幂等);旧块先剥再注入(可升级)。 */
+/** 纯函数:返回注入后的源码。已是最新块则原样返回(幂等);旧块先剥再注入(可升级并发上限)。 */
 export function injectHttp1(source) {
-  if (source.includes(MARK) && source.includes(CAP_MARK)) return source
+  if (source.includes(MARK) && source.includes(CAP_MARK) && source.includes(CAP_LINE)) return source
   let out = stripHttp1(source)
   const missing = IMPORTS.filter((line) => !out.includes(line))
   if (missing.length > 0) {
@@ -123,7 +126,7 @@ function main(argv) {
   }
   const source = readFileSync(file, 'utf8')
   const injected = source.includes(MARK)
-  const upToDate = injected && source.includes(CAP_MARK)
+  const upToDate = injected && source.includes(CAP_MARK) && source.includes(CAP_LINE)
   if (checkOnly) {
     if (upToDate) {
       console.log(`[okhttp-http1] 已注入(含并发上限) ${relative(ROOT, file)}`)
@@ -141,7 +144,7 @@ function main(argv) {
   const next = injectHttp1(source)
   writeFileSync(file, next)
   console.log(
-    `[okhttp-http1] 已${injected ? '升级' : '注入'} HTTP/1.1 + dispatcher(16/host) ${relative(ROOT, file)}`,
+    `[okhttp-http1] 已${injected ? '升级' : '注入'} HTTP/1.1 + dispatcher(${OKHTTP_PER_HOST_CAP}/host) ${relative(ROOT, file)}`,
   )
   return 0
 }

@@ -39,7 +39,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { NavBar } from '../components/NavBar'
 import Empty from '../components/common/Empty'
-import { SearchInput, SegmentedTabs } from '@ihui/rn-app'
+import { BrandHero, SearchInput, SegmentedTabs } from '@ihui/rn-app'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -250,7 +250,6 @@ export default function DevEnterScreen() {
       <NavChrome>
         <NavBar title={t('devEnter.myAgents')} onBack={() => navigation.goBack()} />
       </NavChrome>
-
       {/* 一级 Tab(对齐 Uniapp models_bar headTypes) */}
       {/* 一级切换走全仓唯一分段页签 */}
       <SegmentedTabs
@@ -264,7 +263,6 @@ export default function DevEnterScreen() {
         style={styles.headSwitch}
         items={HEAD_TABS.map((tab) => ({ id: tab.id, label: t(tab.labelKey) }))}
       />
-
       {/* SearchInput 搜索框(对齐 Uniapp SearchInput → searchChange;原 UI 无语音入口故 voiceEnabled 关闭) */}
       <View style={styles.searchRow}>
         <View style={styles.searchField}>
@@ -281,7 +279,6 @@ export default function DevEnterScreen() {
           <Text style={styles.searchBtnText}>{t('devEnter.searchBtn')}</Text>
         </Button>
       </View>
-
       {/* 二级 Tab(仅草稿组显示,对齐 Uniapp models_bar2 tabbarList;同一套分段页签,层级靠间距区分) */}
       {headTab === 'draft' ? (
         <SegmentedTabs
@@ -296,7 +293,6 @@ export default function DevEnterScreen() {
           items={SUB_TABS.map((tab) => ({ id: tab.id, label: t(tab.labelKey) }))}
         />
       ) : null}
-
       <FlatList
         data={items}
         keyExtractor={(item) => item.agentId}
@@ -322,7 +318,15 @@ export default function DevEnterScreen() {
           ) : null
         }
       />
-
+      ListHeaderComponent=
+      {
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('devEnter.myAgents')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
+      }
       {/* 下架确认弹窗(对齐 Uniapp prompt_dialog:是否确定下架此智能体) */}
       <AppModal
         visible={offlineTarget !== null}

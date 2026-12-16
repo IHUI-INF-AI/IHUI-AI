@@ -30,7 +30,7 @@ import {
   FONT_WEIGHTS,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { CategoryMenu, EmptyState, ScreenSkeleton, SearchInput } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, EmptyState, ScreenSkeleton, SearchInput } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
@@ -204,6 +204,13 @@ export function TopicListScreen() {
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={refresh} />}
         ListHeaderComponent={
           <View>
+            <BrandHero
+              colorScheme={resolvedTheme}
+              eyebrow="IHUI AI"
+              title={t('topic.list.pageTitle')}
+              style={{ marginBottom: rnSpacing.sm }}
+            />
+
             <SearchInput
               colorScheme={resolvedTheme}
               containerStyle={styles.searchWrap}

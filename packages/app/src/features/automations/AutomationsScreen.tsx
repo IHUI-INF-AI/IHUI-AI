@@ -29,6 +29,7 @@ import {
   Refreshable,
   badgeTextStyle,
 } from '@ihui/ui-native'
+import { BrandHero } from '../../components/BrandHero'
 /** 自动化调度类型(字段对齐 @ihui/api-client AutomationScheduleType) */
 export type AutomationScheduleType = 'once' | 'recurring'
 
@@ -145,6 +146,8 @@ export function summarizeLastResult(raw: string | null | undefined, maxLen = 60)
 
 /** AutomationsScreen props(注入式:wrapper 保留 API/导航/主题与 RN 专属空态组件) */
 export interface AutomationsScreenProps {
+  /** 亮暗主题,用于品牌主卡 */
+  colorScheme?: 'light' | 'dark'
   t: TFunction
   tk: RnThemeTokens
   /** 列表形态数据(detail 为空时渲染);详情形态数据(带 id 进入时非空) */
@@ -170,6 +173,7 @@ export interface AutomationsScreenProps {
 export function AutomationsScreen({
   t,
   tk,
+  colorScheme = 'light',
   items,
   detail,
   loading,
@@ -253,6 +257,12 @@ export function AutomationsScreen({
         contentContainerStyle={styles.body}
         refreshControl={refreshControl}
       >
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('automations.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         <View style={styles.card}>
           {titleRow(detail)}
           {rowOf(t('automations.schedule'), detail.scheduleText)}
@@ -290,6 +300,12 @@ export function AutomationsScreen({
       contentContainerStyle={styles.body}
       refreshControl={refreshControl}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('automations.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       {items.map((item) => {
         const lastSummary = summarizeLastResult(item.lastResultSummary)
         return (

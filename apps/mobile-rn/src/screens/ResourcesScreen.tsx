@@ -20,11 +20,12 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
+import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Button, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
-import { CategoryMenu, SearchInput } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, SearchInput } from '@ihui/rn-app'
 import Loading from '../components/common/Loading'
 import { textOf } from '../utils/text-of'
 import { appAlert } from '../components/BottomPops'
@@ -215,6 +216,13 @@ export function ResourcesScreen() {
         className="flex-1"
         refreshControl={<Refreshable refreshing={list.refreshing} onRefresh={list.refresh} />}
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('resources.title')}
+          style={{ marginBottom: rnSpacing.sm, marginHorizontal: rnSpacingFor.pagePadX }}
+        />
+
         {list.items.length === 0 && !list.hasMore ? (
           <View className="items-center py-16">
             <Text className="text-sm text-muted-foreground">{t('resources.empty')}</Text>
@@ -276,6 +284,13 @@ export function ResourcesScreen() {
           <Refreshable refreshing={detailLoading} onRefresh={() => void openDetail(resource)} />
         }
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('resources.title')}
+          style={{ marginBottom: rnSpacing.sm, marginHorizontal: rnSpacingFor.pagePadX }}
+        />
+
         <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
           <Text className="text-base font-semibold text-foreground">{resource.title}</Text>
           {resource.intro ? (

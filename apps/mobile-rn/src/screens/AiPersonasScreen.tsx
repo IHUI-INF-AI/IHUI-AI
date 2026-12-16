@@ -13,7 +13,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
-import { PageShell, getTokens } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -135,6 +135,12 @@ export function AiPersonasScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title="AI 人设"
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
           每种人设就是一套固定的输入/输出契约，选对人设，AI 才知道该按什么格式交付。
         </Text>

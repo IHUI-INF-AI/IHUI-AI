@@ -4,10 +4,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { fetchApi } from '@ihui/api-client'
-import type {
-  MasterChatStorage,
-  MasterRequest,
-} from '@ihui/rn-app/features/master/master-chat-types'
+import type { MasterChatStorage, MasterRequest } from '@ihui/rn-app'
 
 /** AsyncStorage 本身就是 Promise 口径,这里只做形状对齐,总管主屏与单聊屏共用这一份 */
 export const masterChatStorage: MasterChatStorage = {

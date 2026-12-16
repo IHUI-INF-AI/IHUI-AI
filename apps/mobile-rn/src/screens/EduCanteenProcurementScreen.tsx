@@ -16,7 +16,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell, getTokens, SegmentedTabs, CategoryMenu } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens, SegmentedTabs, CategoryMenu } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { AppImage, Button, cardSurfaceRaised, Input, ProgressBar, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -178,6 +178,7 @@ function AiTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
+  const { resolvedTheme } = useTheme()
   const [image, setImage] = useState<{ uri: string; dataUri: string } | null>(null)
   const [hint, setHint] = useState('')
   const [notes, setNotes] = useState('')
@@ -254,6 +255,12 @@ function AiTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
+      <BrandHero
+        colorScheme={resolvedTheme}
+        eyebrow="IHUI AI"
+        title={'食堂采购记账'}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       {error ? <PageError text={error} tk={tk} onRetry={() => void analyze()} /> : null}
       <View style={[styles.card, cardSurfaceRaised(tk)]}>
         <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
@@ -335,6 +342,7 @@ function LedgerTab({
   setError: (v: string | null) => void
   status: string
 }) {
+  const { resolvedTheme } = useTheme()
   const [rows, setRows] = useState<ProcurementRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -390,6 +398,12 @@ function LedgerTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
+      <BrandHero
+        colorScheme={resolvedTheme}
+        eyebrow="IHUI AI"
+        title={'食堂采购记账'}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       {error ? <PageError text={error} tk={tk} onRetry={() => void load(page)} /> : null}
       <Text style={[styles.meta, { color: tk.text.secondary }]}>共 {total} 单</Text>
       {loading ? (
@@ -459,6 +473,7 @@ function SupplierTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
+  const { resolvedTheme } = useTheme()
   const [rows, setRows] = useState<SupplierRow[]>([])
   const [loading, setLoading] = useState(true)
   const [name, setName] = useState('')
@@ -535,6 +550,12 @@ function SupplierTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
+      <BrandHero
+        colorScheme={resolvedTheme}
+        eyebrow="IHUI AI"
+        title={'食堂采购记账'}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       {error ? <PageError text={error} tk={tk} onRetry={() => void load()} /> : null}
       <View style={[styles.card, cardSurfaceRaised(tk)]}>
         <Text style={[styles.cardTitle, { color: tk.text.primary }]}>新增供应商</Text>
@@ -602,6 +623,7 @@ function StatsTab({
   error: string | null
   setError: (v: string | null) => void
 }) {
+  const { resolvedTheme } = useTheme()
   const [stats, setStats] = useState<StatsResp | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -627,6 +649,12 @@ function StatsTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
+      <BrandHero
+        colorScheme={resolvedTheme}
+        eyebrow="IHUI AI"
+        title={'食堂采购记账'}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       {error ? <PageError text={error} tk={tk} onRetry={() => void load()} /> : null}
       {loading ? (
         <Text style={[styles.meta, { color: tk.text.secondary }]}>加载中…</Text>

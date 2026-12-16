@@ -13,7 +13,7 @@ import { useCallback, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { BackChevron , PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron , PageShell } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
@@ -102,6 +102,12 @@ export function OnboardingScreen() {
       }
     >
       <ScrollView contentContainerStyle={styles.list}>
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={"新手指引"}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         {STEPS.map((step, index) => {
           const isDone = done[step.id] === true
           return (

@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell, getTokens } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -99,6 +99,12 @@ export function EcosystemHubScreen() {
         contentContainerStyle={styles.body}
         refreshControl={<Refreshable refreshing={loading} onRefresh={() => void load()} />}
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title="生态聚合"
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         <Text style={{ color: tk.text.secondary, fontSize: rnType.bodySm.size }}>
           把并列的多个能力市场收成一个入口：技能、MCP、连接器、智能体、专家包，点进去就是原生列表。
         </Text>

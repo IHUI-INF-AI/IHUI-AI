@@ -15,7 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { CategoryMenu, PageShell, getTokens } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -484,6 +484,12 @@ export function AdminConsoleScreen() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<Refreshable refreshing={loading} onRefresh={() => void load()} />}
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title="管理后台"
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         {active === 'directory' ? (
           <View style={[styles.card, card]}>
             <Text style={{ color: tk.text.primary, fontSize: rnType.body.size }}>

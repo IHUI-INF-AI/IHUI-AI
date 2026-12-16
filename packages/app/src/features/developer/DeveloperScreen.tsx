@@ -3,7 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
+import { BrandHero } from '../../components/BrandHero'
 import { ScrollView, Text, View } from 'react-native'
+import { rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import {
   DEVELOPER_DEFAULT_LOGO_URL,
@@ -127,6 +129,13 @@ export function DeveloperScreen({
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('devSpace.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
+
       {/* ① 头部用户卡 */}
       <View style={styles.headerCard}>
         <AppImage
@@ -138,11 +147,7 @@ export function DeveloperScreen({
           {displayName}
         </Text>
         {statusText ? <Text style={styles.statusText}>{statusText}</Text> : null}
-        <Button
-          variant="default"
-          style={styles.ctaBtn}
-          onPress={onBecomeDeveloper}
-        >
+        <Button variant="default" style={styles.ctaBtn} onPress={onBecomeDeveloper}>
           <Text style={styles.ctaBtnText}>
             {t(subscribed ? 'devSpace.renew' : 'developer.becomeDeveloper')}
           </Text>
@@ -214,11 +219,7 @@ export function DeveloperScreen({
 
       {/* ⑤ 屏底主操作(进入广场/继续接单,由端侧数据源决定文案与落点) */}
       {footerAction ? (
-        <Button
-          variant="default"
-          style={styles.footerBtn}
-          onPress={footerAction.onPress}
-        >
+        <Button variant="default" style={styles.footerBtn} onPress={footerAction.onPress}>
           <Text style={styles.footerBtnText}>{footerAction.label}</Text>
         </Button>
       ) : null}

@@ -19,6 +19,7 @@
  * 不搬 web 的批量导入 / 批量验证 / 分组管理(移动端低频)。
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import { BrandHero } from '@ihui/rn-app'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -39,6 +40,7 @@ import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { BottomPops, appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
+import { useTheme } from '../context/ThemeContext'
 import { API_BASE_URL } from '../lib/config'
 import { ensureFreshToken } from '../lib/token'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -79,6 +81,7 @@ function fmt(iso: string | null | undefined, locale: string): string {
 }
 
 export default function PublishAccountsScreen() {
+  const { resolvedTheme } = useTheme()
   const { t, locale } = useI18n()
   const navigation = useNavigation<NavigationProp>()
 
@@ -317,6 +320,13 @@ export default function PublishAccountsScreen() {
       </NavChrome>
 
       <ScrollView contentContainerStyle={styles.body}>
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('publishAccounts.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
+
         <Text style={styles.subtitle}>{t('publishAccounts.subtitle')}</Text>
 
         {loading ? (

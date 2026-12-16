@@ -21,6 +21,7 @@ import {
 import { TextField } from '../../components/TextField'
 import type { StageOption, StudyCategory, StudyPublishScreenProps } from '@ihui/types'
 import { X as CloseIcon } from 'lucide-react-native'
+import { BrandHero } from '../../components/BrandHero'
 export type { StageOption, StudyCategory, StudyPublishScreenProps }
 
 /** 课程分类(共享层简化类型,对齐 @ihui/types CourseCategory) */
@@ -122,18 +123,16 @@ function CoverPicker({
           {/* 封面删除钮是绝对定位的定尺寸小圆盒,且盒上有底色/圆角 —— 属"整盒下移"那一档:
               外层只承接定位与尺寸这几条纯布局档(命中区与位置一分不动),底色/圆角/居中连盒
               一起下移到子 View 的数组形态上,并按外层定尺寸撑满,画出来的圆与改前逐像素同位。 */}
-          <Pressable
+          <Button
+            variant="overlay"
+            size="mini"
             style={coverStyles.clearHit}
             onPress={onClear}
             accessibilityRole="button"
             accessibilityLabel={`删除${label}`}
           >
-            {({ pressed }) => (
-              <View style={[coverStyles.clearBtn, pressed ? coverStyles.pressed : null]}>
-                <CloseIcon size={ICON_SIZES.lg} color={baseTokens.surface.light} />
-              </View>
-            )}
-          </Pressable>
+            <CloseIcon size={ICON_SIZES.lg} color={baseTokens.surface.light} />
+          </Button>
         </View>
       </View>
     )
@@ -180,18 +179,16 @@ function VideoPicker({
         <View style={coverStyles.previewWrap}>
           <View style={coverStyles.preview} />
           {/* 同上(封面那处关闭钮):定尺寸圆盒整盒下移,外层只留定位与尺寸。 */}
-          <Pressable
+          <Button
+            variant="overlay"
+            size="mini"
             style={coverStyles.clearHit}
             onPress={onClear}
             accessibilityRole="button"
             accessibilityLabel="删除视频"
           >
-            {({ pressed }) => (
-              <View style={[coverStyles.clearBtn, pressed ? coverStyles.pressed : null]}>
-                <CloseIcon size={ICON_SIZES.lg} color={baseTokens.surface.light} />
-              </View>
-            )}
-          </Pressable>
+            <CloseIcon size={ICON_SIZES.lg} color={baseTokens.surface.light} />
+          </Button>
         </View>
       </View>
     )
@@ -521,6 +518,12 @@ export function StudyPublishScreen({
 
   return (
     <View style={styles.root}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title="发布作品"
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       {/* 合集/视频发布形态切换走全仓唯一分段页签 */}
       <SegmentedTabs
         testID="study-publish-mode-switch"
@@ -649,18 +652,15 @@ function createCoverStyles(tk: AppThemeTokens) {
       height: 120,
       borderRadius: rnRadiusFor.panel,
     },
-    // 关闭钮拆两层:外层 clearHit 只有定位与定尺寸(纯布局档,命中区与位置与改前一字不差),
-    clearHit: { position: 'absolute', top: 4, right: 4, width: 24, height: 24 },
-    // 盒子的圆角/底色/居中连按压态一起下移到内层,并按父盒(定尺寸 24×24)撑满 —— 画出来的圆同位同径。
-    // button-exempt: 封面图上的 24×24 蒙层关闭钮,形状由图片浮层几何决定(撑满父命中区),
-    // 不属于六变体的文字/图标按钮族;底色取 overlay.modal 是为了在任何封面上都读得出。
-    clearBtn: {
-      width: '100%',
-      height: '100%',
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.overlay.modal,
-      alignItems: 'center',
-      justifyContent: 'center',
+    // 关闭钮:绝对定位定尺寸盒 + 共享 Button overlay 变体(半透明黑底/白描边/白图标),
+    // 只留定位与 24×24 尺寸,形状由唯一基座给。
+    clearHit: {
+      position: 'absolute',
+      top: 4,
+      right: 4,
+      width: 24,
+      height: 24,
+      paddingHorizontal: 0,
     },
     // 蒙层恒为深色半透明,其上的关闭符两主题都用白色(base=不随主题翻转的浅色档,同 SearchInput 先例)
     icon: {

@@ -18,7 +18,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import { BrandHero, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -168,6 +168,13 @@ export default function InvoicesScreen() {
       </NavChrome>
 
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('invoices.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
+
         <View style={styles.headerRow}>
           <Text style={styles.subtitle}>{t('invoices.subtitle')}</Text>
           <Button

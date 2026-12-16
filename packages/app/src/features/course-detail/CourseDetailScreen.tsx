@@ -18,6 +18,7 @@ import { usePublishShareIntent } from '@ihui/shared/share'
 import { assertRequiredPort } from '../../host/ports'
 
 import { badgeBox, cardSurface, Button } from '@ihui/ui-native'
+import { BrandHero } from '../../components/BrandHero'
 /**
  * 课程详情共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API)。
  *
@@ -79,6 +80,13 @@ export function CourseDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={item.title}
+        subtitle={`${item.categoryName} · ${item.level}`}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       <View style={styles.header}>
         <View style={styles.tagRow}>
           <View style={styles.tag}>
@@ -176,7 +184,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
-    tagText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    tagText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     body: { paddingHorizontal: rnSpacingFor.pagePadX },
     card: {
       ...cardSurface(tk),
@@ -187,8 +199,18 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
-    cardDesc: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    cardMeta: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    cardDesc: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
     actionRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -204,7 +226,11 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.success.lighter,
     },
-    enrolledText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.success.deepText },
+    enrolledText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.success.deepText,
+    },
     lessons: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       marginTop: rnSpacing.lg,
@@ -225,7 +251,12 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     lessonRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    lessonTitle: { flex: 1, fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
+    lessonTitle: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.primary,
+    },
     completed: {
       marginLeft: rnSpacing.sm,
       fontSize: rnType.label.size,
