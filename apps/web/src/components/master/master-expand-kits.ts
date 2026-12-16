@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 一人公司 · 扩编套件（2026-12-17 立）。
@@ -40,6 +41,19 @@ export const EXPAND_PROMPT =
 const SAFETY_BOUNDARY =
   '涉及对外发送、付款、上架、改账号或权限的动作，只写清方案与步骤，交老板在页面上确认，不直接执行。'
 
+/**
+ * 给任意岗位提示词补上统一安全边界（2026-12-17 立，按目标自动拆班子同用）。
+ *
+ * 现成套件的提示词和模型拆出来的岗位提示词走同一道口：已经写了边界或相近约束的不重复加，
+ * 没写的在句尾补一句，保证所有在编数字员工对对外动作的口径一致。
+ */
+export function withSafetyBoundary(prompt: string): string {
+  const text = prompt.trim()
+  if (!text) return SAFETY_BOUNDARY
+  if (text.includes(SAFETY_BOUNDARY) || text.includes('交老板在页面上确认')) return text
+  return `${text}${text.endsWith('。') ? '' : '。'}${SAFETY_BOUNDARY}`
+}
+
 function role(
   displayName: string,
   agentRole: AgentRegistryRole,
@@ -50,7 +64,9 @@ function role(
     displayName,
     role: agentRole,
     summary,
-    systemPrompt: `你是「${displayName}」，岗位职责：${duties}。产出要直接可用：给结论、给具体内容、给下一步；缺资料先说明假设。${SAFETY_BOUNDARY}`,
+    systemPrompt: withSafetyBoundary(
+      `你是「${displayName}」，岗位职责：${duties}。产出要直接可用：给结论、给具体内容、给下一步；缺资料先说明假设。`,
+    ),
   }
 }
 
@@ -251,3 +267,4 @@ export function kitExistingNames(staff: readonly { title: string }[]): Set<strin
 export function kitMissingRoles(kit: ExpandKit, existing: ReadonlySet<string>): ExpandKitRole[] {
   return kit.roles.filter((r) => !existing.has(r.displayName))
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

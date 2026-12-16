@@ -6,7 +6,7 @@
  * Subagent 扩展路由(2026-07-24 立,补建前端调用但后端缺失的端点)。
  *
  * 路径(server.ts 用 prefix:'/api' 注册 → 最终 /api/subagents/*):
- *  - POST   /subagents/auto-plan                       智能规划(LLM 集成,失败降级空桩)
+ *  - POST   /subagents/auto-plan                       智能规划(LLM 集成,失败降级空桩; purpose='team' 时按经营目标拆岗位班底)
  *  - GET    /subagents/roles/custom                    列出自定义角色
  *  - POST   /subagents/roles/custom                    创建自定义角色
  *  - GET    /subagents/roles/custom/:id                获取单个自定义角色
@@ -37,6 +37,7 @@ import { authenticate } from '../plugins/auth.js'
 import { requireAdminRouteGuard } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
+import { AGENT_ROLE_VALUES } from '@ihui/shared'
 import { subagentDispatchService } from '../services/subagent-dispatch-service.js'
 // S-ACL 归属判据的唯一出口(与 subagent-dispatch.ts 共用同一份,不在本文件重写谓词)
 import { isAdminViewer, ownsDispatchById } from '../utils/dispatch-ownership.js'
@@ -411,6 +412,41 @@ function safeParseLlmJson<T>(text: string): T | null {
   }
 }
 
+/**
+ * 按经营目标拆数字员工班底（2026-12-17 立，一人公司扩编）。
+ *
+ * 与派活编排（purpose 省略）的区别：派活编排为「这一单活」临时分工；
+ * 这里为「老板要长期干成的事」拆常驻岗位 —— 每个岗位要能直接建成注册表定义
+ * （展示名 + 角色 + 一句话职责 + 完整系统提示词），不是一次性任务说明。
+ */
+const TEAM_PLAN_SYSTEM_PROMPT =
+  '你在帮一位老板把经营目标拆成一支 AI 数字员工班子。全程用中文。' +
+  '只返回 JSON：{"agents":[{"displayName":"岗位名（中文，2–8 个字，如：选品调研）","role":"researcher|coder|reviewer|architect|debugger|frontend-dev|backend-dev|devops|security-auditor|test-engineer|custom","goal":"一句话职责（15–40 字，说清对老板交付什么）","systemPrompt":"这个岗位的完整系统提示词（中文，写明身份、职责、产出标准；并写明：涉及对外发送、付款、上架、改账号或权限的动作，只写清方案与步骤，交老板在页面上确认，不直接执行）"}]}。' +
+  '要求：岗位 3 到 6 个，互不重叠、只留最必要的；岗位名直接口语化，不堆术语；没有相关领域时 role 用 custom。'
+
+/** role 只认注册表封闭集，模型写了别的就当 custom（与 agent-registry 的 roleSchema 同一份清单）。 */
+const TEAM_ROLE_SET: ReadonlySet<string> = new Set<string>(AGENT_ROLE_VALUES)
+
+interface TeamPlanAgent {
+  displayName: string
+  role: string
+  goal: string
+  systemPrompt: string
+}
+
+/** 把模型返回的单个岗位收成前端能直接建岗的形状；缺展示名或提示词的整条丢掉。 */
+function normalizeTeamAgent(raw: unknown): TeamPlanAgent | null {
+  if (!raw || typeof raw !== 'object') return null
+  const row = raw as Record<string, unknown>
+  const displayName = typeof row.displayName === 'string' ? row.displayName.trim().slice(0, 24) : ''
+  const systemPrompt =
+    typeof row.systemPrompt === 'string' ? row.systemPrompt.trim().slice(0, 4000) : ''
+  if (!displayName || !systemPrompt) return null
+  const role = typeof row.role === 'string' && TEAM_ROLE_SET.has(row.role) ? row.role : 'custom'
+  const goal = typeof row.goal === 'string' ? row.goal.trim().slice(0, 200) : ''
+  return { displayName, role, goal, systemPrompt }
+}
+
 export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
   // 鉴权 helper(复用 subagent-dispatch.ts 模式)
   const requireAuth = async (request: FastifyRequest, reply: FastifyReply) => {
@@ -428,6 +464,8 @@ export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
   const autoPlanSchema = z.object({
     task: z.string().min(1, '任务描述不能为空'),
     constraints: z.object({ maxAgents: z.number().int().min(1).max(20).optional() }).optional(),
+    // 2026-12-17 立：'team' = 按经营目标拆常驻岗位（扩编面板用）；不传 = 原派活编排口径，老调用方不受影响。
+    purpose: z.enum(['dispatch', 'team']).optional(),
   })
 
   const customRoleSchema = z.object({
@@ -463,6 +501,48 @@ export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
     const parsed = autoPlanSchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+
+    // 按经营目标拆班子（2026-12-17 立）：另一套提示词与归一化，不混进派活编排那条口径。
+    if (parsed.data.purpose === 'team') {
+      const maxAgents = Math.min(8, Math.max(1, parsed.data.constraints?.maxAgents ?? 6))
+      const llmText = await callAiService(
+        TEAM_PLAN_SYSTEM_PROMPT,
+        JSON.stringify({ goal: parsed.data.task, maxAgents }),
+      )
+      if (llmText) {
+        const plan = safeParseLlmJson<{ agents?: unknown }>(llmText)
+        const rawAgents = Array.isArray(plan?.agents) ? plan.agents : []
+        const agents = rawAgents
+          .map(normalizeTeamAgent)
+          .filter((a): a is TeamPlanAgent => a !== null)
+          .slice(0, maxAgents)
+        if (agents.length > 0) {
+          return reply.send(
+            success({
+              orchestration: 'team',
+              agents,
+              estimatedDuration: '0s',
+              estimatedCost: '0',
+              reasoning: 'LLM 按经营目标拆出的岗位',
+              topologyStats: [],
+              generatedAt: nowIso(),
+            }),
+          )
+        }
+      }
+      // 模型没回来 / 没拆出可用岗位 → 明确给空列表，由前端提示改走现成班组或再试一次。
+      return reply.send(
+        success({
+          orchestration: 'team',
+          agents: [],
+          estimatedDuration: '0s',
+          estimatedCost: '0',
+          reasoning: '模型没有返回可用的岗位拆解。',
+          topologyStats: [],
+          generatedAt: nowIso(),
+        }),
+      )
     }
 
     // 调用 ai-service /api/llm/complete,要求 LLM 返回 JSON 编排计划
