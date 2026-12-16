@@ -96,6 +96,8 @@ export interface InputAreaProps {
   variant?: 'default' | 'ai-home'
   onFocus?: () => void
   onBlur?: () => void
+  /** 点击输入区回调(触屏按到输入框即触发),与 RN 端同名 prop 同义 */
+  onInputClick?: () => void
   onKeyboardHeightChange?: (height: number) => void
 
   // ── 跨端对齐(门285 B2 存量收敛):以下 16 项对齐 mobile-rn/src/components/InputArea.tsx ──
@@ -197,6 +199,7 @@ export default function InputArea({
   onRemoveImage,
   onFocus,
   onBlur,
+  onInputClick,
   onKeyboardHeightChange,
 }: InputAreaProps) {
   const { t } = useI18n()
@@ -662,6 +665,7 @@ export default function InputArea({
                 disabled={mode === 'voice' || recording}
                 onFocus={handleFocus}
                 onBlur={handleBlur}
+                onTouchStart={() => onInputClick?.()}
                 onKeyboardHeightChange={handleKeyboardHeightChange}
               />
 
@@ -926,6 +930,7 @@ export default function InputArea({
               disabled={recording}
               onFocus={handleFocus}
               onBlur={handleBlur}
+              onTouchStart={() => onInputClick?.()}
               onKeyboardHeightChange={handleKeyboardHeightChange}
             />
           </View>
