@@ -13,6 +13,7 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { formatDateByTemplate } from '../utils/date-utils'
 import { useHostPorts } from '../host/use-host-ports'
+import { resolveOrderTitle } from '../utils/order-title'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -20,7 +21,7 @@ function toRefundItem(orders: Order[]): OrderRefundItem[] {
   return orders.map((o) => ({
     id: o.id,
     orderNo: o.orderNo,
-    targetTitle: o.targetTitle,
+    targetTitle: resolveOrderTitle(o),
     payAmount: o.payAmount,
     createdAtText: formatDateByTemplate(o.createdAt, 'YYYY-MM-DD HH:mm'),
   }))

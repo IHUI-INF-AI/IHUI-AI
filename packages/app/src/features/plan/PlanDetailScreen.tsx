@@ -139,7 +139,6 @@ export function PlanDetailScreen({
     <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text numberOfLines={1}>{headerTitle}</Text>
-      <View style={styles.headerSpacer} />
       {plan ? (
         <>
           <Tappable

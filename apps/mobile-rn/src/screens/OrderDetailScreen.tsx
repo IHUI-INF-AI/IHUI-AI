@@ -21,6 +21,7 @@ import { PurchaseNoticePopUp } from '../components/PurchaseNoticePopUp'
 import { isWeChatInstalled, openWeChatPayment } from '../lib/wechat-pay'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { resolveOrderTitle } from '../utils/order-title'
 
 type Route = RouteProp<RootStackParamList, 'OrderDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -64,7 +65,7 @@ export function OrderDetailScreen() {
         orderNo: row.orderNo,
         amount: Number(row.payAmount ?? row.amount ?? 0) || 0,
         status: row.status,
-        productName: row.targetTitle,
+        productName: resolveOrderTitle(row),
         createdAt: row.createdAt,
         paidAt: row.paidAt ?? undefined,
       }

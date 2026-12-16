@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnHue, rnRadius, rnSpacing, rnTokens, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnHue, rnRadius, rnSpacing, rnTokens, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { badgeBox, cardSurface } from '@ihui/ui-native'
@@ -51,11 +51,11 @@ export function createPlanStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       flexShrink: 1,
     },
-    headerSpacer: { flex: 1 },
     headerBtn: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -64,8 +64,8 @@ export function createPlanStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.control,
     },
-    headerBtnText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
-    scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
+    headerBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+    scroll: { padding: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
     hero: { gap: rnSpacing.xs },
     heroTitle: {
       fontSize: rnType.heading.size,
@@ -77,7 +77,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
     },
-    filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
+    filterRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     filterChip: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -90,7 +90,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
     },
     filterChipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    filterChipText: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
+    filterChipText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
     filterChipActiveText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -122,7 +122,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     badge: {
       ...badgeBox,
     },
-    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
     goalText: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
     progressRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     progressTrack: {
@@ -135,6 +135,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     progressFill: { height: '100%', borderRadius: rnRadius.md, backgroundColor: EMERALD.dot },
     progressPct: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -146,13 +147,13 @@ export function createPlanStyles(tk: AppThemeTokens) {
     },
     statItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     statDot: { width: 8, height: 8, borderRadius: rnRadius.md },
-    statLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
+    statLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     statValue: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    statTotal: { fontSize: rnType.caption.size, color: tk.text.medium },
+    statTotal: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     tagRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -165,7 +166,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
     },
-    tagText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    tagText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     cardFoot: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -173,14 +174,14 @@ export function createPlanStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingTop: rnSpacing.sm,
     },
-    footDate: { fontSize: rnType.caption.size, color: tk.text.medium },
+    footDate: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     linkBtnText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brandAccent.deep,
     },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
-    metaText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     fieldLabel: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -193,7 +194,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    emptyDesc: { fontSize: rnType.label.size, color: tk.text.secondary, textAlign: 'center' },
+    emptyDesc: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary, textAlign: 'center' },
     primaryBtn: {
       alignSelf: 'center',
       flexDirection: 'row',
@@ -207,6 +208,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     },
     primaryBtnText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
@@ -222,6 +224,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     },
     secondaryBtnText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -235,6 +238,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
     inputMultiline: { minHeight: 64, textAlignVertical: 'top' },
@@ -265,6 +269,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     },
     stepIndexText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -304,7 +309,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     chipActive: { backgroundColor: tk.selection.DEFAULT, borderColor: tk.selection.DEFAULT },
-    chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    chipText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     chipTextActive: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -319,7 +324,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.popover,
     },
-    noticeText: { flex: 1, fontSize: rnType.label.size, color: AMBER.fg },
+    noticeText: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: AMBER.fg },
     diffSummaryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     diffChangeRow: {
       borderLeftWidth: 3,
@@ -333,8 +338,8 @@ export function createPlanStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    diffChangeDetail: { fontSize: rnType.caption.size, color: tk.text.medium },
-    diffChangeKind: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
+    diffChangeDetail: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    diffChangeKind: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
     confirmBox: {
       flexDirection: 'row',
       alignItems: 'center',

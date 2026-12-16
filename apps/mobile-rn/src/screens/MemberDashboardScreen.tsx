@@ -17,6 +17,7 @@ import { formatMoney } from '@ihui/shared/utils'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n, getCurrentLocale } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { resolveOrderTitle } from '../utils/order-title'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -76,7 +77,7 @@ export function MemberDashboardScreen() {
         setRecentOrders(
           (orders.data?.list ?? []).map((o: Order) => ({
             orderNo: o.orderNo,
-            title: o.targetTitle,
+            title: resolveOrderTitle(o),
             // payAmount 是元(numeric 10,2);formatPrice 按"分"除 100 ⇒ 99.00 会显示成 0.99
             amountText: formatMoney(Number(o.payAmount)),
             statusText: t(`memberDashboard.status.${o.status}`) || String(o.status),

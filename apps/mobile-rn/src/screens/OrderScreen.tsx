@@ -20,6 +20,7 @@ import { useTheme } from '../context/ThemeContext'
 import { formatDateByTemplate } from '../utils/date-utils'
 import { useWechatPayment } from '../hooks/useWechatPayment'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { resolveOrderTitle } from '../utils/order-title'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -96,7 +97,7 @@ export function OrderScreen() {
         const list = (res.data?.list ?? []).map((o) => ({
           id: o.id,
           orderNo: o.orderNo,
-          title: o.targetTitle,
+          title: resolveOrderTitle(o),
           image: o.image ?? undefined,
           // payAmount 是 numeric(10,2),Drizzle 回来是**字符串**;共享屏按 `item.amount.toFixed(2)`
           // 渲染 ⇒ 只要账号下有一枚订单,首帧就抛 TypeError 整页白屏。web 侧一律 Number(...) 取值。

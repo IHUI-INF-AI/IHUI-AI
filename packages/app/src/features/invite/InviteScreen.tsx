@@ -63,7 +63,7 @@ export function InviteScreen({
                 <View style={styles.infoCard}>
                   <View style={styles.codeRow}>
                     <Text style={styles.codeLabel}>{t('invite.inviteCode')}</Text>
-                    <Text style={styles.codeValue}>{info.inviteCode}</Text>
+                    <Text style={styles.codeValue}>{info.inviteCode?.trim() || '—'}</Text>
                   </View>
                   <View style={styles.statsRow}>
                     <View style={styles.statItem}>

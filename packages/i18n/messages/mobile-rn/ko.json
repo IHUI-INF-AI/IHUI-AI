@@ -2862,7 +2862,8 @@
     "creditsHeatmapLegendMid": "중간",
     "creditsHeatmapLegendHigh": "높음",
     "creditsHeatmapDay": "{date}: {count}회",
-    "creditsHeatmapSessionsEmpty": "세션 상세 없음"
+    "creditsHeatmapSessionsEmpty": "세션 상세 없음",
+    "authRequired": "로그인 상태를 확인할 수 없습니다. 다시 로그인해 주세요."
   },
   "chatTemplates": {
     "title": "대화 템플릿",
@@ -3091,6 +3092,8 @@
     "noSubscription": "활성 구독이 없습니다",
     "noPlans": "구독 가능한 플랜이 없습니다",
     "validityDays": "유효 기간 {days}일",
+    "billingMonth": "월간",
+    "billingYear": "연간",
     "modelWhitelist": "전용 모델 {count}개 포함",
     "allModels": "공개된 모든 모델 사용 가능",
     "currentPlan": "현재 플랜",

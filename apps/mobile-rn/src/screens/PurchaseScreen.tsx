@@ -301,7 +301,9 @@ export default function PurchaseScreen() {
                       </View>
                       <Text style={styles.muted}>
                         {t('purchase.validityDays', { days: plan.validityDays })} ·{' '}
-                        {plan.billingPeriod}
+                        {plan.billingPeriod?.toLowerCase().includes('year')
+                          ? t('purchase.billingYear')
+                          : t('purchase.billingMonth')}
                       </Text>
                       {plan.features.slice(0, 3).map((f) => (
                         <View key={f} style={styles.featureRow}>

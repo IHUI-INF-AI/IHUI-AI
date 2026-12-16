@@ -146,6 +146,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -166,10 +167,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardValue: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
+    cardLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     banner: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -180,8 +182,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
-    bannerText: { fontSize: rnType.body.size, color: tk.text.primary },
-    bannerAction: { fontSize: rnType.body.size, color: tk.brandAccent.deep },
+    bannerText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    bannerAction: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brandAccent.deep },
     section: {
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
@@ -193,16 +195,18 @@ function createStyles(tk: AppThemeTokens) {
     sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     sectionTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    sectionAction: { fontSize: rnType.caption.size, color: tk.brandAccent.deep },
+    sectionAction: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brandAccent.deep },
     orderRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     orderMain: { flex: 1, gap: rnSpacing['2xs'] },
-    orderTitle: { fontSize: rnType.body.size, color: tk.text.primary },
-    orderMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
+    orderTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    orderMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     orderAmount: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },

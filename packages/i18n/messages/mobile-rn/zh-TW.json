@@ -2862,7 +2862,8 @@
     "creditsHeatmapLegendMid": "中",
     "creditsHeatmapLegendHigh": "高",
     "creditsHeatmapDay": "{date}：{count} 次",
-    "creditsHeatmapSessionsEmpty": "暫無會話明細"
+    "creditsHeatmapSessionsEmpty": "暫無會話明細",
+    "authRequired": "登入狀態未通過校驗，請重新登入後再試"
   },
   "chatTemplates": {
     "title": "對話範本",
@@ -3091,6 +3092,8 @@
     "noSubscription": "目前沒有生效中的訂閱",
     "noPlans": "暫無可訂閱方案",
     "validityDays": "有效期 {days} 天",
+    "billingMonth": "按月訂閱",
+    "billingYear": "按年訂閱",
     "modelWhitelist": "含 {count} 個專享模型",
     "allModels": "全部已上架模型可用",
     "currentPlan": "目前方案",

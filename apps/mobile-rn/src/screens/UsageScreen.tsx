@@ -15,6 +15,20 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /**
+ * 用量接口(ai-service)的鉴权失败原文是英文(Authentication required / Invalid or expired token),
+ * 直接上屏就是一块英文报错(2026-12-16 真机「用量统计」实拍)。这里把鉴权类报错收口成中文，
+ * 其余错误原样透出；真正的 401 修复在服务端 JWT 口径，端内不掩盖其他故障。
+ */
+function friendlyUsageError(raw: string | undefined, t: (key: string) => string): string {
+  const text = (raw ?? '').trim()
+  if (!text) return t('usage.loadFailed')
+  if (/authentication required|invalid or expired token|unauthorized|\b401\b/i.test(text)) {
+    return t('usage.authRequired')
+  }
+  return text
+}
+
+/**
  * Token 用量统计屏(RN 端),对齐 web `/settings/usage`。
  *
  * 〔门 39 六屏共享化第一批 2026-10-22〕UI 已下沉到共享层 `@ihui/rn-app` 的 UsageScreen ——
@@ -51,11 +65,11 @@ export default function UsageScreen() {
         fetchApi<UsageQuota>(`${WEB_BASE_URL}/api/v1/ai/usage/quota`),
       ])
       if (!statsRes.success) {
-        setError(statsRes.error || t('usage.loadFailed'))
+        setError(friendlyUsageError(statsRes.error, t))
         return
       }
       if (!quotaRes.success) {
-        setError(quotaRes.error || t('usage.loadFailed'))
+        setError(friendlyUsageError(quotaRes.error, t))
         return
       }
       setStats(statsRes.data)

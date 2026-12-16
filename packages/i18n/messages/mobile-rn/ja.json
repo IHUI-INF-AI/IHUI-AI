@@ -2862,7 +2862,8 @@
     "creditsHeatmapLegendMid": "中",
     "creditsHeatmapLegendHigh": "高",
     "creditsHeatmapDay": "{date}：{count} 回",
-    "creditsHeatmapSessionsEmpty": "セッション明細なし"
+    "creditsHeatmapSessionsEmpty": "セッション明細なし",
+    "authRequired": "ログイン状態を確認できませんでした。再度ログインしてください。"
   },
   "chatTemplates": {
     "title": "会話テンプレート",
@@ -3091,6 +3092,8 @@
     "noSubscription": "有効な購読はありません",
     "noPlans": "購読できるプランがありません",
     "validityDays": "有効期間 {days} 日",
+    "billingMonth": "月額",
+    "billingYear": "年額",
     "modelWhitelist": "専用モデル {count} 個を含む",
     "allModels": "公開中の全モデルが利用可能",
     "currentPlan": "現在のプラン",

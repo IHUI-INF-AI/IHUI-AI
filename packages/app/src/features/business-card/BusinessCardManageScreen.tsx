@@ -85,10 +85,12 @@ export function BusinessCardManageScreen({
             </Button>
           </View>
           {cards.length === 0 ? (
-            <>
+            <View style={styles.emptyBlock}>
               <Text style={styles.empty}>{t('businessCardManage.emptyMine')}</Text>
-              <InlineAiAsk prompt={t('businessCardManage.aiAskCreate')} colorScheme={colorScheme} />
-            </>
+              <View style={styles.emptyAction}>
+                <InlineAiAsk prompt={t('businessCardManage.aiAskCreate')} colorScheme={colorScheme} />
+              </View>
+            </View>
           ) : (
             cards.map((card) => (
               <View key={card.id} style={styles.cardRow}>
@@ -131,13 +133,15 @@ export function BusinessCardManageScreen({
             {t('businessCardManage.favorites')}
           </Text>
           {favorites.length === 0 ? (
-            <>
+            <View style={styles.emptyBlock}>
               <Text style={styles.empty}>{t('businessCardManage.emptyFavorites')}</Text>
-              <InlineAiAsk
-                prompt={t('businessCardManage.aiAskFavorite')}
-                colorScheme={colorScheme}
-              />
-            </>
+              <View style={styles.emptyAction}>
+                <InlineAiAsk
+                  prompt={t('businessCardManage.aiAskFavorite')}
+                  colorScheme={colorScheme}
+                />
+              </View>
+            </View>
           ) : (
             favorites.map((card) => (
               <View key={card.id} style={styles.cardRow}>
@@ -168,6 +172,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -182,6 +187,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sectionTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -190,12 +196,19 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
+    emptyBlock: {
+      alignItems: 'center',
+      paddingTop: rnSpacing.lg,
+      paddingBottom: rnSpacing.md,
+      gap: rnSpacing['2xs'],
+    },
     empty: {
-      paddingVertical: rnSpacing['2xl'],
       textAlign: 'center',
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
+    emptyAction: { alignSelf: 'center' },
     cardRow: {
       ...cardSurface(tk),
       flexDirection: 'row',
@@ -206,13 +219,14 @@ function createStyles(tk: AppThemeTokens) {
     cardInfo: { flex: 1, gap: rnSpacing['2xs'] },
     cardName: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardMeta: { fontSize: rnType.label.size, color: tk.text.secondary },
-    cardDate: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    cardMeta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    cardDate: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     cardActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    actionText: { fontSize: rnType.label.size, color: tk.brand.DEFAULT },
+    actionText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.brand.DEFAULT },
     dangerText: { color: tk.danger.deepText },
     favTitle: { marginTop: rnSpacing.lg },
   })

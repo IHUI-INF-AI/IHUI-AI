@@ -2862,7 +2862,8 @@
     "creditsHeatmapLegendMid": "Medium",
     "creditsHeatmapLegendHigh": "High",
     "creditsHeatmapDay": "{date}: {count} uses",
-    "creditsHeatmapSessionsEmpty": "No session details"
+    "creditsHeatmapSessionsEmpty": "No session details",
+    "authRequired": "Your sign-in could not be verified. Please log in again."
   },
   "chatTemplates": {
     "title": "Chat Templates",
@@ -3091,6 +3092,8 @@
     "noSubscription": "No active subscription",
     "noPlans": "No plans available",
     "validityDays": "Valid for {days} days",
+    "billingMonth": "Monthly",
+    "billingYear": "Yearly",
     "modelWhitelist": "Includes {count} exclusive models",
     "allModels": "All available models included",
     "currentPlan": "Current plan",

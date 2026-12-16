@@ -66,9 +66,11 @@ export function CustomerServiceScreen({
               {info.online ? t('customerService.online') : t('customerService.offline')}
             </Text>
           </View>
-          <Text style={styles.workHours}>
-            {t('customerService.workingHours')}: {info.workingHours}
-          </Text>
+          {info.workingHours?.trim() ? (
+            <Text style={styles.workHours}>
+              {t('customerService.workingHours')}: {info.workingHours}
+            </Text>
+          ) : null}
         </View>
 
         <View style={styles.card}>

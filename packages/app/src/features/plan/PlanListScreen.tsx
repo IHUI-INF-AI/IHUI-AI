@@ -149,7 +149,6 @@ export function PlanListScreen({
     <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('planPage.title')}</Text>
-      <View style={styles.headerSpacer} />
       <Button
         variant="default"
         className="h-auto px-0"
@@ -188,11 +187,14 @@ export function PlanListScreen({
     <PageShell style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
-          <Text style={styles.heroTitle}>{t('planPage.title')}</Text>
           <Text style={styles.heroSubtitle}>{t('planPage.subtitle')}</Text>
         </View>
 
-        <View style={styles.filterRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+        >
           {FILTER_OPTIONS.map((f) => {
             const count =
               f.value === 'all' ? rows.length : rows.filter((r) => r.plan.status === f.value).length
@@ -219,7 +221,7 @@ export function PlanListScreen({
               </Tappable>
             )
           })}
-        </View>
+        </ScrollView>
 
         {filtered.length > 0 ? (
           filtered.map(({ plan, stats }) => (
