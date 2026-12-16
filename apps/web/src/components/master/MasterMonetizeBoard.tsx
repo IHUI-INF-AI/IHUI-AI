@@ -33,19 +33,65 @@ import { Button, TapTarget } from '@ihui/ui-react'
 import { masterApi } from './master-api'
 
 /** 递给总管的变现方案话术：要能落地、只出方案、不替他执行对外动作。 */
-const MONETIZE_PROMPT =
+const MONETIZE_PROMPT_BASE =
   '帮我出变现方案：先读经营账本和我的产物，从最近做出来的东西和在编的智能体里挑 1 个最容易卖出去的，写清卖点、建议定价区间与依据、交付清单、发布文案，以及收款与交付步骤。只出方案，不要替我发送、上架或收款；涉及对外动作的地方告诉我该去哪个页面点什么。'
 
 type LoadState<T> = { status: 'loading' } | { status: 'ok'; data: T } | { status: 'error' }
 
+interface ArtifactItem {
+  name: string
+  kind: string
+  createdAt: string
+}
+
 interface ArtifactSummary {
   total: number
   latestName: string
+  items: ArtifactItem[]
 }
 
 interface MarketSummary {
   published: number
   pending: number
+}
+
+/**
+ * 把面板里已经现读到的真实数字附在话术后面（2026-12-17）。
+ *
+ * 总管的工具面里没有「列我全部产物」这一项，光说「读我的产物」它可能拿不到；
+ * 面板这边刚读到的清单原样递过去，方案才落在真东西上。
+ * 读不到的那一节整段不写，不拿 0 或猜测顶上。
+ */
+function buildMonetizePrompt(input: {
+  artifacts: LoadState<ArtifactSummary>
+  staffTotal: number | null
+  market: LoadState<MarketSummary>
+}): string {
+  const lines: string[] = []
+  if (input.staffTotal !== null) lines.push(`- 在编数字员工：${input.staffTotal} 个`)
+  if (input.artifacts.status === 'ok') {
+    const { total, items } = input.artifacts.data
+    if (total === 0) {
+      lines.push('- 产物库：暂时还是空的，先别硬推变现')
+    } else if (items.length > 0) {
+      lines.push(`- 产物库共 ${total} 份，最近几份是：`)
+      items.forEach((item, index) => {
+        const meta = [item.kind, item.createdAt ? item.createdAt.slice(0, 10) : '']
+          .filter(Boolean)
+          .join('，')
+        lines.push(`  ${index + 1}.《${item.name}》${meta ? `（${meta}）` : ''}`)
+      })
+    } else {
+      lines.push(`- 产物库里有 ${total} 份交付物`)
+    }
+  }
+  if (input.market.status === 'ok') {
+    lines.push(
+      `- 智能体市场：已上架 ${input.market.data.published} 个，待审 ${input.market.data.pending} 个`,
+    )
+  }
+  if (lines.length === 0) return MONETIZE_PROMPT_BASE
+  return `${MONETIZE_PROMPT_BASE}\n\n【我这边的真实情况】\n${lines.join('\n')}`
 }
 
 /** 落地入口：四条现成页面，文案写清「这条是干什么去的」，不堆空话。 */
@@ -96,17 +142,26 @@ export function MasterMonetizeBoard({
     setArtifacts({ status: 'loading' })
     setMarket({ status: 'loading' })
 
-    // 产物库：只要总数与最近一份的名字，用来提醒「你手上已经有能卖的东西」。
-    masterApi<{ list?: Array<{ name?: unknown }>; total?: unknown }>(
-      '/api/artifacts?page=1&pageSize=1',
-    )
+    // 产物库：取总数 + 最近几份的名字，既用来提醒「你手上已经有能卖的东西」，
+    // 也原样附进递给总管的话术里（它工具面里没有「列我全部产物」这一项）。
+    masterApi<{
+      list?: Array<{ name?: unknown; kind?: unknown; created_at?: unknown }>
+      total?: unknown
+    }>('/api/artifacts?page=1&pageSize=6')
       .then((res) => {
         if (!alive) return
         const total = typeof res?.total === 'number' ? res.total : 0
-        const latest = res?.list?.[0]?.name
+        const rows = Array.isArray(res?.list) ? res.list : []
+        const items: ArtifactItem[] = rows
+          .map((row) => ({
+            name: typeof row?.name === 'string' ? row.name : '',
+            kind: typeof row?.kind === 'string' ? row.kind : '',
+            createdAt: typeof row?.created_at === 'string' ? row.created_at : '',
+          }))
+          .filter((item) => item.name)
         setArtifacts({
           status: 'ok',
-          data: { total, latestName: typeof latest === 'string' ? latest : '' },
+          data: { total, latestName: items[0]?.name ?? '', items },
         })
       })
       .catch(() => {
@@ -153,6 +208,8 @@ export function MasterMonetizeBoard({
   )
 
   const rosterReady = ledger.settled && ledger.roster !== null
+  const rosterTotal = rosterReady ? (ledger.roster?.total ?? 0) : null
+  const monetizePrompt = buildMonetizePrompt({ artifacts, staffTotal: rosterTotal, market })
   const staffValue = rosterReady ? String(ledger.roster?.total ?? 0) : ledger.settled ? '—' : '…'
   const artifactValue =
     artifacts.status === 'ok'
@@ -290,6 +347,24 @@ export function MasterMonetizeBoard({
                 <ChevronRight className="h-3 w-3" aria-hidden />
               </Button>
             </div>
+            {artifacts.status === 'ok' && artifacts.data.items.length > 0 ? (
+              <ul className="mt-1.5 space-y-1" aria-label="最近交付物">
+                {artifacts.data.items.map((item, index) => (
+                  <li
+                    key={`${item.name}-${index}`}
+                    className="flex items-center justify-between gap-2 rounded-md bg-master-soft px-2 py-1"
+                  >
+                    <span className="inline-flex min-w-0 items-center gap-1">
+                      <FileText className="h-3 w-3 shrink-0 text-master-ink-faint" aria-hidden />
+                      <span className="truncate text-size-badge text-master-ink">{item.name}</span>
+                    </span>
+                    <span className="shrink-0 text-size-badge tabular-nums text-master-ink-faint">
+                      {item.createdAt ? item.createdAt.slice(0, 10) : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </li>
 
           <li className="rounded-lg border border-master-soft-4 bg-master-surface px-3 py-2.5">
@@ -337,7 +412,7 @@ export function MasterMonetizeBoard({
         <Button
           variant="ghost"
           size="xs"
-          onClick={() => askMaster(MONETIZE_PROMPT)}
+          onClick={() => askMaster(monetizePrompt)}
           className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
           aria-label="让总管根据产物与账本写变现方案"
         >

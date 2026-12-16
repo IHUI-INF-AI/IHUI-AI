@@ -171,6 +171,15 @@ describe('MasterCockpit', () => {
     expect(useAiPanelStore.getState().masterMode).toBe(true)
   })
 
+  it('页头「运营」一键打开运营抽屉，四页签原地切换', () => {
+    render(<MasterCockpit />)
+    expect(screen.queryByRole('navigation', { name: '运营面板切换' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '运营' }))
+    expect(screen.getByTestId('health-board')).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: '运营面板切换' })).toBeTruthy()
+  })
+
   it('页头「工作台」跳 /workspace（工作区抽屉已收敛为独立页）', () => {
     routerPushMock.mockClear()
     render(<MasterCockpit />)
