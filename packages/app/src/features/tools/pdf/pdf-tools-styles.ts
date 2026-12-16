@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../../theme/tokens'
-import { cardSurfaceRaised } from '@ihui/ui-native'
+import { cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
 
 /** PDF 工具台共享屏样式(Wave2 tools 域,对齐 web /tools/pdf/* 三页;颜色全走既有 token)。 */
 export function createPdfToolsStyles(tk: AppThemeTokens) {
@@ -110,12 +110,8 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
     previewInner: { flex: 1 },
     submitRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     submitBtn: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: rnSpacing.md,
+      ...buttonAppearance(tk, 'primary', 'touch'),
       paddingHorizontal: rnSpacing['2xl'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     submitBtnDisabled: { opacity: 0.5 },
     submitText: {

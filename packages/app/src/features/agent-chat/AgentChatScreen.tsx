@@ -250,10 +250,8 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     backBtn: {
+      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
   })
 }

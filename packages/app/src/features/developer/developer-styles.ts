@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurface } from '@ihui/ui-native'
+import { cardSurface, buttonAppearance } from '@ihui/ui-native'
 
 /**
  * 「开发者空间」共享屏样式表。
@@ -36,10 +36,8 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     ctaBtn: {
+      ...buttonAppearance(tk, 'primary', 'mini'),
       paddingHorizontal: rnSpacing.xl,
-      paddingVertical: 5,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     ctaBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
     statusText: {
@@ -110,11 +108,9 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     problemBtn: {
+      ...buttonAppearance(tk, 'primary', 'mini'),
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     problemBtnText: {
       fontSize: rnType.bodySm.size,
@@ -131,11 +127,8 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
     contactTitle: { fontSize: rnType.strong.size, lineHeight: rnType.strong.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     contactDesc: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary, marginTop: 3 },
     footerBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing['sm-loose'],
-      alignItems: 'center',
-      paddingVertical: 15,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     footerBtnText: {
       fontSize: rnType.title.size,

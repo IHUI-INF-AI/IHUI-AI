@@ -11,7 +11,7 @@
 import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurface } from '@ihui/ui-native'
+import { cardSurface, buttonAppearance } from '@ihui/ui-native'
 
 export function createTopicDetailStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -40,10 +40,8 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
     },
     followers: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     followBtn: {
+      ...buttonAppearance(tk, 'primary', 'compact'),
       paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     followBtnActive: { backgroundColor: tk.surface.muted },
     followBtnText: {

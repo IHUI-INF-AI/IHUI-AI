@@ -2,8 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import {
-  FONT_WEIGHTS,
+import { FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
   rnType,
@@ -12,7 +11,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurfaceRaised } from '@ihui/ui-native'
+import { cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
 
 /** 工具中心共享屏样式(Wave2 tools 域;颜色全部走既有 token,零硬编码)。 */
 export function createToolsStyles(tk: AppThemeTokens) {
@@ -105,13 +104,9 @@ export function createToolsStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     refreshBtn: {
+      ...buttonAppearance(tk, 'primary', 'medium'),
       alignSelf: 'center',
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.xl,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     refreshText: {
       fontSize: rnType.body.size,

@@ -534,12 +534,9 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     qrActionBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       flexGrow: 1,
-      paddingVertical: rnSpacing.md,
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
     },
     qrActionGhost: {
       backgroundColor: tk.surface.card,

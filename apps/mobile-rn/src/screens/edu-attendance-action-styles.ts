@@ -13,8 +13,9 @@
  * —— 提示行只有学生端有、`statsArea` 只有教师端有,强行并进来只会多两个恒空键。
  */
 import { StyleSheet } from 'react-native'
+import { buttonAppearance } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { getTokens } from '@ihui/rn-app'
+import type { getTokens } from '@ihui/rn-app'
 
 type Tk = ReturnType<typeof getTokens>
 
@@ -24,13 +25,10 @@ export function createAttendanceActionStyles(tk: Tk) {
     shell: { flex: 1, backgroundColor: tk.surface.bg },
     /** 主 CTA:品牌实底,一屏只留一枚(教师端「整班点名」/ 学生端「我要签到」)。 */
     primaryBtn: {
+      ...buttonAppearance(tk, 'primary', 'regular'),
       marginHorizontal: rnSpacing.lg,
       marginTop: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-      paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.lg,
-      alignItems: 'center',
     },
     primaryBtnText: {
       color: tk.brand.ctaForeground,

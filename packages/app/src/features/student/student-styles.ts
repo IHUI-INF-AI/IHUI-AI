@@ -12,8 +12,7 @@
  * - rejected rose   → 资源已驳回(status=3)
  * 品牌色(进度条/进行中数值/快捷入口图标底)一律走 tk.brand token,不硬编码。
  */
-import {
-  FONT_WEIGHTS,
+import { FONT_WEIGHTS,
   rnDarkTokens,
   rnHue,
   rnRadius,
@@ -24,7 +23,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurfaceRaised } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
 
 /** 状态语义色板(固定语义色,不随主题换档;与 STATUS_PALETTE 同档同源,
  *  色相族底/前景唯一真相源 = packages/design-tokens/src/hue-tints.js 的 rnHue 表,2026-10-31 收编)。 */
@@ -244,14 +243,9 @@ export function createStudentStyles(tk: AppThemeTokens) {
       color: STUDENT_PALETTE.rejected.fg,
     },
     ctaBtn: {
+      ...buttonAppearance(tk, 'primary', 'medium'),
       alignSelf: 'stretch',
-      alignItems: 'center',
-      justifyContent: 'center',
-      flexDirection: 'row',
       gap: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     ctaBtnText: {
       fontSize: rnType.body.size,
@@ -319,13 +313,9 @@ export function createStudentStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     refreshBtn: {
+      ...buttonAppearance(tk, 'primary', 'medium'),
       alignSelf: 'center',
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.xl,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     refreshText: {
       fontSize: rnType.body.size,

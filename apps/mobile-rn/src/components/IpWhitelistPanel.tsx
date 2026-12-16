@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { cardSurfaceRaised, Loading, Tappable } from '@ihui/ui-native'
+import { cardSurfaceRaised, Loading, Tappable, buttonAppearance } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import { ShieldCheck } from 'lucide-react-native'
@@ -215,10 +215,8 @@ const styles = StyleSheet.create({
   addRow: { flexDirection: 'row', alignItems: 'center', gap: rpx(12) },
   input: { flex: 1 },
   addBtn: {
+    ...buttonAppearance(tokens, 'primary', 'regular'),
     paddingHorizontal: rnSpacing.md,
-    paddingVertical: rpx(14),
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
   },
   addBtnBusy: { opacity: 0.6 },
   addText: {

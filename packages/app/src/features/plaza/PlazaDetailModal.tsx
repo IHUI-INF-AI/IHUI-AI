@@ -7,7 +7,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-token
 import type { PlazaItem } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { AppImage, Button, DIALOG_HEIGHT_RATIOS, Dialog } from '@ihui/ui-native'
+import { AppImage, Button, DIALOG_HEIGHT_RATIOS, Dialog, buttonAppearance } from '@ihui/ui-native'
 
 export interface PlazaDetailModalProps {
   t: TFunction
@@ -106,11 +106,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     } as TextStyle,
     btn: {
+      ...buttonAppearance(tk, 'primary', 'medium'),
       marginTop: rnSpacing.sm,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
     } as ViewStyle,
     btnText: {
       fontSize: rnType.title.size,

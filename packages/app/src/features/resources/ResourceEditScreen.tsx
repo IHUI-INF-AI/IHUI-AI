@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, buttonAppearance } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 
 import type { TFunction } from '../../types'
@@ -466,12 +466,8 @@ const createStyles = (tk: AppThemeTokens) =>
     dashText: { color: tk.text.secondary, fontSize: rnType.bodySm.size },
     actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
     primaryBtn: {
+      ...buttonAppearance(tk, 'primary', 'regular'),
       flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.brand.cta,
-      borderRadius: rnRadiusFor.control,
-      paddingVertical: rnSpacing.sm,
     },
     primaryBtnText: {
       color: tk.brand.ctaForeground,

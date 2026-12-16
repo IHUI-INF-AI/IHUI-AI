@@ -165,7 +165,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { KeyboardAware, Loading, log, Refreshable, Tappable } from '@ihui/ui-native'
+import { KeyboardAware, Loading, log, Refreshable, Tappable, buttonAppearance } from '@ihui/ui-native'
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>
@@ -2381,10 +2381,8 @@ const shellStyles = {
     color: tokens.text.secondary,
   } as const,
   detailDialogRetryBtn: {
+    ...buttonAppearance(tokens, 'primary', 'compact'),
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(12),
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.brand.cta,
   } as const,
   detailDialogRetryText: {
     fontSize: rnType.bodySm.size,

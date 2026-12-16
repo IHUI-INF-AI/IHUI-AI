@@ -26,7 +26,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { cardSurface, Sheet, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Sheet, Button, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
 /** MemoryScreen props(注入式:wrapper 保留 fetchApi/Alert/导航/登录态) */
 export interface MemoryScreenProps {
   t: TFunction
@@ -673,11 +673,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     saveBtn: {
+      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.lg,
-      alignItems: 'center',
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-      paddingVertical: rnSpacing.md,
     },
     saveBtnText: {
       fontSize: rnType.body.size,

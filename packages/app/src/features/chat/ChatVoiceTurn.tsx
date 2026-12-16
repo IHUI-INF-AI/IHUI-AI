@@ -404,10 +404,7 @@ function createStyles(tokens: AppThemeTokens) {
       color: tokens.brand.ctaForeground,
     },
     confirmButton: {
-      alignItems: 'center',
-      paddingVertical: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tokens.brand.cta,
+      ...buttonAppearance(tokens, 'primary', 'touch'),
     },
     confirmText: {
       fontSize: rnType.body.size,

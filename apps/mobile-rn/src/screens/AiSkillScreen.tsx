@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable, buttonAppearance } from '@ihui/ui-native'
 import { appAlert, BottomPops } from '../components/BottomPops'
 import { useRefreshOnFocus } from '../hooks'
 import { useNavigation } from '@react-navigation/native'
@@ -274,13 +274,9 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   successButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    ...buttonAppearance(tokens, 'primary', 'compact'),
     gap: rnSpacing['2xs'],
     paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
   },
   successText: {
     fontSize: rnType.body.size,

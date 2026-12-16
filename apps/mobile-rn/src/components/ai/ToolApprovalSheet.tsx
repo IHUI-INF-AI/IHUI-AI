@@ -21,7 +21,7 @@ import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
-import { cardSurface, Button, KeyboardAware, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, KeyboardAware, Tappable, buttonAppearance } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 
@@ -750,11 +750,8 @@ const styles = StyleSheet.create({
   },
   // 主实底与其上文字必须成对(brand.cta / brand.ctaForeground),跨档错配即隐形。
   approveBtn: {
+    ...buttonAppearance(tokens, 'primary', 'touch'),
     flex: 1,
-    alignItems: 'center',
-    paddingVertical: rpx(22),
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
   },
   approveText: {
     fontSize: rnType.body.size,

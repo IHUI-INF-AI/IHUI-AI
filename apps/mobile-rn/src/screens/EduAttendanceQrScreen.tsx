@@ -28,7 +28,7 @@ import { QrCode, RefreshCw, ScanLine } from 'lucide-react-native'
 import QRCodeSvg from 'react-native-qrcode-svg'
 import { eduAttendanceQrcode, eduAttendanceQrcodeCheckIn, eduClassList } from '@ihui/api-client'
 import { getTokens, BackChevron, CategoryMenu, EmptyState, PageShell } from '@ihui/rn-app'
-import { Button, Loading, Tappable, openAppSettings } from '@ihui/ui-native'
+import { Button, Loading, Tappable, openAppSettings, buttonAppearance } from '@ihui/ui-native'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -489,13 +489,9 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       textAlign: 'center',
     },
     refreshBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'primary', 'regular'),
       gap: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
       paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.sm,
     },
     refreshBtnText: {
       color: tk.brand.ctaForeground,
@@ -538,10 +534,8 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       textAlign: 'center',
     },
     ctaBtn: {
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
+      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing.xl,
-      paddingVertical: rnSpacing.sm,
     },
     ctaBtnText: {
       color: tk.brand.ctaForeground,

@@ -23,7 +23,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, AppModal, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, AppModal, Button, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
 /** 直播回放共享屏 — props 注入式跨端组件(纯 UI,API/Modal 状态由 wrapper 注入) */
 export type { LivePlaybackScreenItem, LivePlaybackScreenProps }
 
@@ -222,10 +222,8 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['sm-loose'],
     },
     playBtn: {
+      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     playBtnDisabled: { backgroundColor: tk.surface.muted },
     playBtnText: {
@@ -276,11 +274,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
     },
     closeBtn: {
+      ...buttonAppearance(tk, 'primary', 'medium'),
       marginTop: rnSpacing.md,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
     },
   })
 }

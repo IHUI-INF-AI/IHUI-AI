@@ -59,7 +59,7 @@ import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scr
 /** 2026-12-14 单一源迁移:居中锚点只认 spec 的 scrollJumpCenteredAnchor,端内不再取旧常量。 */
 const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
 import type { CarouselItem } from '@ihui/ui-native'
-import { cardSurface } from '@ihui/ui-native'
+import { buttonAppearance, cardSurface } from '@ihui/ui-native'
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
@@ -989,10 +989,8 @@ const styles = StyleSheet.create({
     marginRight: rnSpacing['xs-loose'],
   },
   modelStartBtn: {
+    ...buttonAppearance(tokens, 'primary', 'mini'),
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rpx(8),
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
   },
   modelStartBtnText: {
     fontSize: rnType.bodySm.size,

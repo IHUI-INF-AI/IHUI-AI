@@ -14,14 +14,13 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { cardSurface, Tappable } from '@ihui/ui-native'
+import { cardSurface, Tappable, buttonAppearance } from '@ihui/ui-native'
 /** 课程评论共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { CourseCommentScreenProps }
 
@@ -115,11 +114,9 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
     },
     btn: {
+      ...buttonAppearance(tk, 'primary', 'regular'),
       marginTop: rnSpacing.md,
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     title: {
       marginTop: rnSpacing.sm,

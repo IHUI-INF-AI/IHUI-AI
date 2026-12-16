@@ -452,10 +452,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   } as ViewStyle,
   setBtn: {
+    ...buttonAppearance(tokens, 'primary', 'mini'),
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rpx(6),
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
   } as ViewStyle,
   setBtnText: {
     fontSize: rnType.label.size,

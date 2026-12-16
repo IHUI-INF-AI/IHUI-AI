@@ -32,7 +32,7 @@ import type {
   TFunction,
 } from '@ihui/types'
 
-import { AppImage, AppModal, Button, Input, PressScale, Tappable } from '@ihui/ui-native'
+import { AppImage, AppModal, Button, Input, PressScale, Tappable, buttonAppearance } from '@ihui/ui-native'
 export type ChatComposerToggleKey =
   'webSearch' | 'deepThink' | 'imageGen' | 'fileContext' | 'agentMode'
 
@@ -715,13 +715,9 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
     },
     sendBtn: {
+      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
       minWidth: 50,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     stopBtn: {
       backgroundColor: tk.surface.muted,

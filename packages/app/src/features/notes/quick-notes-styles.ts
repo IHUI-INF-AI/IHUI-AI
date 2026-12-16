@@ -37,13 +37,9 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     addBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'primary', 'regular'),
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     addBtnText: {
       color: tk.brand.ctaForeground,
@@ -104,13 +100,9 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['sm-loose'],
     },
     insertBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'primary', 'compact'),
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     insertBtnText: {
       color: tk.brand.ctaForeground,
@@ -154,10 +146,8 @@ export function createQuickNoteEditorStyles(tk: AppThemeTokens) {
     },
     cancelBtnText: { color: tk.text.secondary, fontSize: rnType.body.size },
     saveBtn: {
+      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     saveBtnText: {
       color: tk.brand.ctaForeground,

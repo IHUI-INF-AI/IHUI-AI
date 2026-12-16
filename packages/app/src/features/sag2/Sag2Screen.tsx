@@ -24,7 +24,7 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Tappable, buttonAppearance } from '@ihui/ui-native'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
 export type { Sag2ScreenProps }
@@ -455,10 +455,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlignVertical: 'top',
     } as TextStyle,
     primaryBtn: {
-      backgroundColor: tk.brand.cta,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'primary', 'regular'),
     } as ViewStyle,
     primaryBtnText: {
       color: tk.brand.ctaForeground,

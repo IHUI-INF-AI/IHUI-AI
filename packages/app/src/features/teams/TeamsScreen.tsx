@@ -400,10 +400,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     enterBtn: {
-      paddingVertical: rnSpacing.sm,
+      ...buttonAppearance(tk, 'primary', 'regular'),
       paddingHorizontal: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
     enterBtnText: {
       fontSize: rnType.bodySm.size,

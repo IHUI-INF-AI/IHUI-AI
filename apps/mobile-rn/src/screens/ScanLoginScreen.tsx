@@ -24,7 +24,7 @@ import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Button, Loading, Tappable, openAppSettings } from '@ihui/ui-native'
+import { Button, Loading, Tappable, openAppSettings, buttonAppearance } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -233,11 +233,9 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   ctaButton: {
+    ...buttonAppearance(tokens, 'primary', 'regular'),
     marginTop: rnSpacing.sm,
     paddingHorizontal: rnSpacing.xl,
-    paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
   },
   ctaButtonText: {
     fontSize: rnType.body.size,

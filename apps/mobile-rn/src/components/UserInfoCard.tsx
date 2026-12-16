@@ -29,7 +29,7 @@ import { useState } from 'react'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, Pressable, View } from 'react-native'
 import { AppModal } from './common/AppModal'
-import { badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Button, Tappable, buttonAppearance } from '@ihui/ui-native'
 import { appAlert } from './BottomPops'
 import { formatTokenValue } from '@ihui/shared/utils'
 import { getRoleLabel } from '@ihui/shared/utils'
@@ -623,10 +623,8 @@ const newStyles = StyleSheet.create({
   // 复制钮的 8/2 与徽章档同值,但它是单侧结构(小程序端没有邀请码行)⇒ 保持本端数字,
   // 见 spec 文件末差异登记第 3 条
   copyBtn: {
+    ...buttonAppearance(tokens, 'primary', 'mini'),
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xs'],
-    backgroundColor: tokens.brand.cta,
-    borderRadius: rnRadius.md,
   },
   // 此前写着 11(低于 spec 的可读下限 12),属"该端没改成引用",不是另有属性
   copyBtnText: {

@@ -15,7 +15,7 @@ import { CHART_AMBER,
   RN_FONT_FAMILIES, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurfaceRaised } from '@ihui/ui-native'
+import { cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
 
 /** 标签云轮转色(与 web tags/page.tsx TAG_COLORS 同源:primary/emerald/amber/rose/violet/cyan,统一收编到 chart token)。 */
 export const TAG_CLOUD_COLORS = [
@@ -167,13 +167,9 @@ export function createTagsStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     refreshBtn: {
+      ...buttonAppearance(tk, 'primary', 'medium'),
       alignSelf: 'center',
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.xl,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     refreshText: {
       fontSize: rnType.body.size,

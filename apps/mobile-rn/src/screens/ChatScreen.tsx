@@ -5568,10 +5568,8 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   detailDialogRetryBtn: {
+    ...buttonAppearance(tokens, 'primary', 'compact'),
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(12),
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
   },
   detailDialogRetryText: {
     fontSize: rnType.label.size,
@@ -5669,10 +5667,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   fangdaSendBtn: {
-    backgroundColor: tokens.brand.cta,
-    borderRadius: rnRadiusFor.control,
-    paddingVertical: rpx(24),
-    alignItems: 'center',
+    ...buttonAppearance(tokens, 'primary', 'touch'),
   },
   fangdaSendBtnText: {
     fontSize: rnType.title.size,
@@ -5730,10 +5725,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   urlInputConfirmBtn: {
-    backgroundColor: tokens.brand.cta,
-    borderRadius: rnRadiusFor.control,
-    paddingVertical: rpx(24),
-    alignItems: 'center',
+    ...buttonAppearance(tokens, 'primary', 'touch'),
   },
   urlInputConfirmText: {
     fontSize: rnType.strong.size,
@@ -5772,10 +5764,7 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
   },
   fileUploadConfirmBtn: {
-    backgroundColor: tokens.brand.cta,
-    borderRadius: rnRadiusFor.control,
-    paddingVertical: rpx(24),
-    alignItems: 'center',
+    ...buttonAppearance(tokens, 'primary', 'touch'),
     marginTop: rpx(8),
   },
   fileUploadConfirmText: {

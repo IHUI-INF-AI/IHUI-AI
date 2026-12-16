@@ -34,7 +34,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { cardSurface, AppImage, Button, Refreshable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Button, Refreshable, buttonAppearance } from '@ihui/ui-native'
 import { PlazaIdentitySheet } from './PlazaIdentitySheet'
 import { PlazaDetailModal } from './PlazaDetailModal'
 
@@ -540,10 +540,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     } as TextStyle,
     chatBtn: {
+      ...buttonAppearance(tk, 'primary', 'mini'),
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     } as ViewStyle,
     chatBtnText: {
       fontSize: rnType.caption.size,
