@@ -214,9 +214,9 @@ export default function VoiceSttScreen() {
             <View style={styles.errorBox}>
               <Text style={styles.errorText}>{error}</Text>
               {file ? (
-                <Button variant="ghost" size="sm" onPress={() => void transcribe()}>
+                <Tappable onPress={() => void transcribe()} hitSlop={6}>
                   <Text style={styles.retryText}>{t('voiceStt.retry')}</Text>
-                </Button>
+                </Tappable>
               ) : null}
             </View>
           ) : null}

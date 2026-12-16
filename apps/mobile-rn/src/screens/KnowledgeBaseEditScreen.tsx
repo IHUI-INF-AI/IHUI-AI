@@ -4,7 +4,13 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Button, buttonForeground, Loading as Spinner } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Button,
+  buttonForeground,
+  Loading as Spinner,
+  Tappable,
+} from '@ihui/ui-native'
 import Loading from '../components/common/Loading'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -243,9 +249,9 @@ export default function KnowledgeBaseEditScreen() {
               ) : categoriesError ? (
                 <View style={styles.inlineError}>
                   <Text style={styles.errorText}>{categoriesError}</Text>
-                  <Button variant="ghost" size="sm" onPress={() => void loadCategories()}>
+                  <Tappable onPress={() => void loadCategories()} hitSlop={6}>
                     <Text style={styles.retryText}>{t('knowledgeBaseEdit.retry')}</Text>
-                  </Button>
+                  </Tappable>
                 </View>
               ) : (
                 <>

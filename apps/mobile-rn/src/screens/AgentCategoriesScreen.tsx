@@ -37,7 +37,7 @@ import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Button, badgeBox, cardSurface, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Loading, Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -148,9 +148,9 @@ export default function AgentCategoriesScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('agentCategories.loadFailed')}</Text>
-            <Button variant="ghost" size="sm" onPress={() => void load()}>
+            <Tappable onPress={() => void load()}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
-            </Button>
+            </Tappable>
           </View>
         ) : categories.length === 0 ? (
           <View style={styles.stateBox}>

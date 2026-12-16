@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Globe2, Send } from 'lucide-react-native'
@@ -176,9 +176,9 @@ export default function AiWorldCreateScreen() {
             ) : categoriesError ? (
               <View style={styles.inlineError}>
                 <Text style={styles.errorText}>{categoriesError}</Text>
-                <Button variant="ghost" size="sm" onPress={() => void loadCategories()}>
+                <Tappable onPress={() => void loadCategories()}>
                   <Text style={styles.retryText}>{t('aiWorldCreate.retry')}</Text>
-                </Button>
+                </Tappable>
               </View>
             ) : (
               <>

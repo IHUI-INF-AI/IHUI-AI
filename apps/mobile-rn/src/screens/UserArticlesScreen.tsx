@@ -126,9 +126,9 @@ export default function UserArticlesScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('userArticles.loadFailed')}</Text>
-            <Button variant="ghost" size="sm" onPress={() => void load(page)}>
+            <Tappable onPress={() => void load(page)}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
-            </Button>
+            </Tappable>
           </View>
         ) : rows.length === 0 ? (
           <View style={styles.stateBox}>
