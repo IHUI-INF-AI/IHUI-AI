@@ -1891,7 +1891,7 @@ if (!TOOL_ONLY && process.env.HUSKY_SKIP_LUCIDE_ICON_EXPORTS !== '1') {
   if (
     !run(
       '🔍 lucide 图标具名导入守门(名字必须真实存在, 2026-12-15 立)...',
-      'node scripts/check-lucide-icon-exports.mjs',
+      'node scripts/check-lucide-icon-exports.mjs --staged',
     )
   ) {
     console.error('❌ lucide 图标导入失败,提交已阻止')
