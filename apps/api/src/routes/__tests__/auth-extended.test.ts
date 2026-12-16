@@ -282,6 +282,16 @@ describe('Auth Extended API', () => {
       { method: 'GET', url: '/api/auth/bindings' },
       { method: 'DELETE', url: '/api/auth/bindings/mock-id' },
       { method: 'POST', url: '/api/auth/bindings/remove', payload: { uuid: 'u', platform: 'p' } },
+      {
+        method: 'POST',
+        url: '/api/auth/bindings/oauth/start',
+        payload: { platform: 'github', client: 'mobile-rn', origin: 'https://www.aizhs.top' },
+      },
+      {
+        method: 'POST',
+        url: '/api/auth/bindings/oauth/complete',
+        payload: { platform: 'github', code: 'c', state: 's' },
+      },
       { method: 'POST', url: '/api/auth/user-sk/create', payload: {} },
       { method: 'GET', url: '/api/auth/user-sk/list' },
       { method: 'PUT', url: '/api/auth/user-sk/mock-sk-id', payload: {} },

@@ -19,6 +19,7 @@ import type { RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
+import { BLOG_POSTS, getBlogPost } from '@ihui/shared/data/blog'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import {
   ICON_SIZES,
@@ -93,12 +94,13 @@ interface DocRow {
 
 export function DocsScreen() {
   const navigation = useNavigation<NavigationProp>()
-  const route = useRoute<RouteProp<Record<'Docs', { slug?: string }>, 'Docs'>>()
+  const route = useRoute<RouteProp<Record<'Docs', { slug?: string; blogSlug?: string }>, 'Docs'>>()
   const { resolvedTheme } = useTheme()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
   const [keyword, setKeyword] = useState('')
   const [openKey, setOpenKey] = useState<string | null>(null)
+  const [openBlog, setOpenBlog] = useState<string | null>(null)
   const [detail, setDetail] = useState<DocRow | null>(null)
   const [detailState, setDetailState] = useState<'idle' | 'loading' | 'ok' | 'missing'>('idle')
   const [published, setPublished] = useState<number | null>(null)
@@ -145,9 +147,24 @@ export function DocsScreen() {
     )
   }, [keyword])
 
+  const visiblePosts = useMemo(() => {
+    const q = keyword.trim().toLowerCase()
+    if (!q) return BLOG_POSTS
+    return BLOG_POSTS.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q) ||
+        p.tags.some((tag) => tag.toLowerCase().includes(q)),
+    )
+  }, [keyword])
+
   // 深链 docs/:slug 带的是「要看哪一篇」。进来直接把正文拉起来，
   // 停在文档目录上等于让人再点一次——带 slug 却落列表就是深链失效。
   const deepDocSlug = route.params?.slug
+  const deepBlogSlug = route.params?.blogSlug
+  useEffect(() => {
+    if (deepBlogSlug) setOpenBlog(deepBlogSlug)
+  }, [deepBlogSlug])
   useEffect(() => {
     if (!deepDocSlug || openKey) return
     void open(deepDocSlug)
@@ -176,6 +193,41 @@ export function DocsScreen() {
           </Text>
         )
       })
+
+  if (openBlog) {
+    const post = getBlogPost(openBlog)
+    return (
+      <PageShell
+        title={post?.title ?? '博客'}
+        onBack={() => setOpenBlog(null)}
+        backLabel="返回"
+        colorScheme={resolvedTheme}
+      >
+        <ScrollView contentContainerStyle={styles.body}>
+          {post ? (
+            <>
+              <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                {post.date}
+                {post.category ? ` · ${post.category}` : ''} · 约 {post.readMinutes} 分钟
+              </Text>
+              {post.description ? (
+                <Text style={{ color: tk.text.secondary, fontSize: rnType.bodySm.size }}>
+                  {post.description}
+                </Text>
+              ) : null}
+              <View style={[styles.card, card]}>{renderBody(post.content)}</View>
+            </>
+          ) : (
+            <View style={[styles.card, card]}>
+              <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
+                没有找到这篇博客
+              </Text>
+            </View>
+          )}
+        </ScrollView>
+      </PageShell>
+    )
+  }
 
   if (openKey) {
     const entry = CATALOG.find((e) => e.key === openKey)
@@ -275,6 +327,36 @@ export function DocsScreen() {
             </View>
           )
         })}
+
+        {visiblePosts.length > 0 ? (
+          <View style={{ gap: rnSpacing['2xs'] }}>
+            <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>博客</Text>
+            {visiblePosts.map((post) => (
+              <Tappable
+                key={post.slug}
+                onPress={() => setOpenBlog(post.slug)}
+                style={[styles.row, card]}
+              >
+                <View style={styles.flex1}>
+                  <Text
+                    style={{
+                      color: tk.text.primary,
+                      fontSize: rnType.bodySm.size,
+                      lineHeight: rnType.bodySm.lineHeight,
+                      fontWeight: FONT_WEIGHTS.semibold,
+                    }}
+                  >
+                    {post.title}
+                  </Text>
+                  <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                    {post.date} · 约 {post.readMinutes} 分钟{post.description ? ` · ${post.description}` : ''}
+                  </Text>
+                </View>
+                <ChevronRight size={ICON_SIZES.sm} color={tk.text.tertiary} />
+              </Tappable>
+            ))}
+          </View>
+        ) : null}
       </ScrollView>
     </PageShell>
   )

@@ -58,6 +58,29 @@ function parseConnectorOAuthState(state: string | null): { platform: string } | 
 }
 
 /**
+ * 判别「已登录绑定第三方账号」state(2026-12-16)。
+ * 形状 = `bind.<base64url(payload)>.<base64url(hmac)>`(三段),
+ * payload 含 u(用户)/p(平台)/c(web|mobile-rn)/e(过期时间戳)/n(随机数)。
+ * 真伪与归属只由后端 verifyBindOAuthState 判;这里仅识别分流并读取 c 决定是否回跳 App。
+ */
+function parseBindOAuthState(state: string | null): { platform: string; client: string } | null {
+  if (!state) return null
+  const parts = state.split('.')
+  if (parts.length !== 3 || parts[0] !== 'bind') return null
+  try {
+    const raw = (parts[1] ?? '').replace(/-/g, '+').replace(/_/g, '/')
+    const padded = raw + '='.repeat((4 - (raw.length % 4)) % 4)
+    const payload: unknown = JSON.parse(atob(padded))
+    if (!payload || typeof payload !== 'object') return null
+    const record = payload as Record<string, unknown>
+    if (typeof record.p !== 'string' || typeof record.c !== 'string') return null
+    return { platform: record.p, client: record.c }
+  } catch {
+    return null
+  }
+}
+
+/**
  * 构造后端回调端点路径。
  * - google / apple 有独立端点(历史遗留)
  * - generic 平台从 URL ?platform=xxx 读取,调用 /api/auth/{platform}/callback
@@ -90,6 +113,58 @@ function OAuthCallbackHandlerInner({ provider }: OAuthCallbackHandlerProps) {
     const state = params.get('state')
     const platformParam = params.get('platform')
     const redirectTarget = params.get('redirect')
+
+    // 已登录绑定第三方账号:state 与登录 state / 连接器 state 形态互斥。
+    // 移动端(含 Google 回调无 ?platform 查询参数的情况)只做 ihui:// 深链中转;
+    // Web 端在当前页调绑定完成端点,成功后回已连接账号页。
+    const bindState = parseBindOAuthState(state)
+    if (bindState && state) {
+      const bindPlatform = provider === 'google' ? 'google' : (platformParam ?? bindState.platform)
+      if (bindState.client === 'mobile-rn' || redirectTarget === 'mobile-rn') {
+        const bindCode = params.get('code') ?? params.get('auth_code')
+        if (!bindCode) {
+          setStatus('error')
+          setErrorMsg(t('error.missingCode'))
+          return
+        }
+        window.location.href = `ihui://oauth/callback?platform=${encodeURIComponent(bindPlatform)}&code=${encodeURIComponent(bindCode)}&state=${encodeURIComponent(state)}`
+        setStatus('loading')
+        return
+      }
+      if (!code) {
+        setStatus('error')
+        setErrorMsg(t('error.missingCode'))
+        return
+      }
+      let cancelled = false
+      let timer: ReturnType<typeof setTimeout> | null = null
+      fetchApi<{ bound?: boolean; alreadyBound?: boolean }>('/api/auth/bindings/oauth/complete', {
+        method: 'POST',
+        body: JSON.stringify({ platform: bindPlatform, code, state }),
+      })
+        .then((res) => {
+          if (cancelled) return
+          if (!res.success) {
+            setStatus('error')
+            setErrorMsg(res.error || t('error.loginFailed'))
+            return
+          }
+          setStatus('success')
+          timer = setTimeout(() => {
+            if (cancelled) return
+            router.push('/settings/connected-accounts')
+          }, 800)
+        })
+        .catch((e: Error) => {
+          if (cancelled) return
+          setStatus('error')
+          setErrorMsg(e.message || t('error.network'))
+        })
+      return () => {
+        cancelled = true
+        if (timer) clearTimeout(timer)
+      }
+    }
 
     // mobile-rn OAuth 回调:不换 token,直接跳转 ihui:// deep link 回 App
     // mobile-rn 端用 expo-web-browser.openAuthSessionAsync 发起 OAuth,

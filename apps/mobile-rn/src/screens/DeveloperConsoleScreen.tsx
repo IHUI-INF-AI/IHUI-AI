@@ -35,6 +35,7 @@ import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 import { ChevronRight } from 'lucide-react-native'
 import { useTheme } from '../context/ThemeContext'
+import { appAlert } from '../components/BottomPops'
 import { useDeepLinkSubPath } from '../lib/deep-link-path'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -295,6 +296,8 @@ export function DeveloperConsoleScreen() {
   const [sandbox, setSandbox] = useState<SandboxSnapshot | null>(null)
   const [subs, setSubs] = useState<RelaySubsView | null>(null)
   const [newHookUrl, setNewHookUrl] = useState('')
+  const [newKeyName, setNewKeyName] = useState('')
+  const [issuedCredential, setIssuedCredential] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -383,6 +386,105 @@ export function DeveloperConsoleScreen() {
       }
     },
     [load],
+  )
+
+  const issueKey = useCallback(async () => {
+    const name = newKeyName.trim()
+    if (!name) {
+      setError('先填密钥名称')
+      return
+    }
+    setError(null)
+    try {
+      const res = await fetchApi<{
+        credential?: string
+        apiKey?: { key?: string }
+        secret?: string
+      }>('/api/developer/relay/keys', {
+        method: 'POST',
+        body: JSON.stringify({ name, permissions: ['chat:write', 'models:read'] }),
+      })
+      if (!res.success || !res.data) throw new Error(res.error || '创建密钥失败')
+      const credential =
+        res.data.credential ||
+        [res.data.apiKey?.key, res.data.secret].filter(Boolean).join(' / ')
+      setIssuedCredential(credential)
+      setNewKeyName('')
+      setNotice('已创建密钥，明文只显示这一次，请立即复制保存')
+      await load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '创建密钥失败')
+    }
+  }, [newKeyName, load])
+
+  const runKeyAction = useCallback(
+    async (id: string, action: 'reset' | 'revoke' | 'restore' | 'delete') => {
+      setError(null)
+      try {
+        let res
+        if (action === 'reset') {
+          res = await fetchApi<{
+            credential?: string
+            apiKey?: { key?: string }
+            secret?: string
+          }>(`/api/developer/relay/keys/${id}/reset`, { method: 'POST' })
+          if (res.success && res.data) {
+            const data = res.data as {
+              credential?: string
+              apiKey?: { key?: string }
+              secret?: string
+            }
+            setIssuedCredential(
+              data.credential || [data.apiKey?.key, data.secret].filter(Boolean).join(' / '),
+            )
+          }
+        } else if (action === 'revoke') {
+          res = await fetchApi(`/api/developer/relay/keys/${id}/revoke`, { method: 'POST' })
+        } else if (action === 'restore') {
+          res = await fetchApi(`/api/developer/relay/keys/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: 'active' }),
+          })
+        } else {
+          res = await fetchApi(`/api/developer/relay/keys/${id}`, { method: 'DELETE' })
+        }
+        if (!res.success) throw new Error(res.error || '操作失败')
+        setNotice(
+          action === 'reset'
+            ? '已轮换密钥，新明文只显示这一次，请立即复制保存'
+            : action === 'revoke'
+              ? '已吊销密钥'
+              : action === 'restore'
+                ? '已恢复启用密钥'
+                : '已彻底删除密钥',
+        )
+        await load()
+      } catch (e) {
+        setError(e instanceof Error ? e.message : '操作失败')
+      }
+    },
+    [load],
+  )
+
+  const confirmKeyAction = useCallback(
+    (id: string, action: 'reset' | 'revoke' | 'delete') => {
+      const copy = {
+        reset: ['轮换密钥', '轮换后旧密钥立即失效，确定继续？', '轮换'],
+        revoke: ['吊销密钥', '吊销后该密钥立即不可用，之后可恢复启用，确定继续？', '吊销'],
+        delete: ['删除密钥', '彻底删除后不可恢复，确定继续？', '删除'],
+      }[action] as [string, string, string]
+      appAlert(copy[0], copy[1], [
+        { text: '取消', style: 'cancel' },
+        {
+          text: copy[2],
+          style: action === 'reset' ? 'default' : 'destructive',
+          onPress: () => {
+            void runKeyAction(id, action)
+          },
+        },
+      ])
+    },
+    [runKeyAction],
   )
 
   // 描边宽度与颜色同源:宽度不进 StyleSheet 静态档,深浅色切换才不会掉回 RN 默认黑
@@ -673,22 +775,95 @@ export function DeveloperConsoleScreen() {
                   : '—'}
               </Text>
             </View>
+            <View style={styles.row}>
+              <Input
+                plain
+                value={newKeyName}
+                onChangeText={setNewKeyName}
+                placeholder="新密钥名称"
+                placeholderTextColor={tk.text.tertiary}
+                style={[inputStyle, styles.flex1]}
+              />
+              <Tappable
+                onPress={() => void issueKey()}
+                style={[
+                  styles.searchBtn,
+                  { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta, borderWidth: 1 },
+                ]}
+              >
+                <Text style={{ color: tk.brand.ctaForeground, fontSize: rnType.caption.size }}>
+                  创建密钥
+                </Text>
+              </Tappable>
+            </View>
+            {issuedCredential ? (
+              <View style={[styles.card, card]}>
+                <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>
+                  新密钥明文（仅显示一次）
+                </Text>
+                <Text selectable style={body}>
+                  {issuedCredential}
+                </Text>
+              </View>
+            ) : null}
             <View style={[styles.card, card]}>
               {keys.length === 0 && !loading ? <Text style={caption}>还没有中转密钥。</Text> : null}
-              {keys.map((key) => (
-                <View key={key.id} style={[styles.line, lineDivider]}>
-                  <Text style={body} numberOfLines={1}>
-                    {key.name ?? key.id}
-                  </Text>
-                  <Text style={caption}>
-                    {key.status ?? '—'} · 限速 {key.rateLimit ?? '—'}/分 · 余额{' '}
-                    {key.tokenBalance ?? '—'} token
-                  </Text>
-                </View>
-              ))}
+              {keys.map((key) => {
+                const revoked = key.status === 'revoked'
+                return (
+                  <View key={key.id} style={[styles.line, lineDivider]}>
+                    <Text style={body} numberOfLines={1}>
+                      {key.name ?? key.id}
+                    </Text>
+                    <Text style={caption}>
+                      {key.status ?? '—'} · 限速 {key.rateLimit ?? '—'}/分 · 余额{' '}
+                      {key.tokenBalance ?? '—'} token
+                    </Text>
+                    <View style={styles.hookFoot}>
+                      <Tappable
+                        onPress={() => confirmKeyAction(key.id, 'reset')}
+                        style={[styles.tinyBtn, { borderColor: tk.stroke.default, borderWidth: 1 }]}
+                      >
+                        <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
+                          轮换
+                        </Text>
+                      </Tappable>
+                      {revoked ? (
+                        <Tappable
+                          onPress={() => void runKeyAction(key.id, 'restore')}
+                          style={[styles.tinyBtn, { borderColor: tk.stroke.default, borderWidth: 1 }]}
+                        >
+                          <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
+                            恢复启用
+                          </Text>
+                        </Tappable>
+                      ) : (
+                        <Tappable
+                          onPress={() => confirmKeyAction(key.id, 'revoke')}
+                          style={[styles.tinyBtn, { borderColor: tk.danger.DEFAULT, borderWidth: 1 }]}
+                        >
+                          <Text
+                            style={{ color: tk.danger.deepText, fontSize: rnType.caption.size }}
+                          >
+                            吊销
+                          </Text>
+                        </Tappable>
+                      )}
+                      <Tappable
+                        onPress={() => confirmKeyAction(key.id, 'delete')}
+                        style={[styles.tinyBtn, { borderColor: tk.danger.DEFAULT, borderWidth: 1 }]}
+                      >
+                        <Text style={{ color: tk.danger.deepText, fontSize: rnType.caption.size }}>
+                          彻底删除
+                        </Text>
+                      </Tappable>
+                    </View>
+                  </View>
+                )
+              })}
             </View>
             <Text style={caption}>
-              密钥明文只在创建时显示一次，请妥善保管；状态与限额可在此随时查看。
+              密钥明文只在创建或轮换时显示一次，请妥善保管；吊销后可恢复启用，彻底删除不可恢复。
             </Text>
           </>
         ) : null}

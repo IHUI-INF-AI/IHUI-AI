@@ -98,8 +98,31 @@ export default function ConnectedAccountsPage() {
 
   const pendingBinding = (data ?? []).find((b) => b.id === confirmId)
 
-  const onBind = (platform: string) => {
-    window.location.href = `/api/auth/${platform}?redirect=${encodeURIComponent(window.location.pathname)}`
+  const [bindingPlatform, setBindingPlatform] = React.useState<string | null>(null)
+
+  const onBind = async (platform: string) => {
+    if (bindingPlatform) return
+    setBindingPlatform(platform)
+    try {
+      // 走「已登录绑定」专用端点拿厂商授权地址(含签名 state),不再直跳已下线的 /api/auth/:platform
+      const res = await fetchApi<{ authUrl?: string }>('/auth/bindings/oauth/start', {
+        method: 'POST',
+        body: JSON.stringify({
+          platform,
+          client: 'web',
+          origin: window.location.origin,
+        }),
+      })
+      if (!res.success || !res.data?.authUrl) {
+        toast.error(res.error || '绑定失败，请重试')
+        setBindingPlatform(null)
+        return
+      }
+      window.location.href = res.data.authUrl
+    } catch (e) {
+      toast.error((e as Error).message || '绑定失败，请重试')
+      setBindingPlatform(null)
+    }
   }
 
   const onConfirmUnbind = () => {

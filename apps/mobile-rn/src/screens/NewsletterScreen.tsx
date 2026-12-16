@@ -53,6 +53,7 @@ export function NewsletterScreen() {
       colorScheme={resolvedTheme}
       onBack={() => navigation.goBack()}
       onSubmit={submit}
+      onOpenArticle={(slug) => navigation.navigate('Docs', { blogSlug: slug })}
       onOpenPrivacy={() => {
         // 隐私协议在 App 内已有原生承载（web /agreement/[type] ↔ RN AgreementByType），
         // 旧写法把用户甩去浏览器看同一份协议，等于白丢一条原生链。

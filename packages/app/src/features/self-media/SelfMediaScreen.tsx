@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -74,7 +74,8 @@ export interface SelfMediaResultItem {
 /**
  * 渠道历史项：公众号 / 口播共用展示子集
  * （结构对齐 /api/self-media/wechat/history 与 /api/self-media/koubo/history 的 items）。
- * 生成 / 校验 / 发布在 Web 与桌面端承载；手机端提供技能即席调用、记录浏览与进度状态。
+ * - 生成 / 校验 / 发布操作面板由宿主通过 channelExtra 注入原生表单(共享层不依赖 API/平台组件);
+ *   未注入时仍可浏览历史与进度状态。
  */
 export interface SelfMediaChannelItem {
   id: string
@@ -113,6 +114,8 @@ export interface SelfMediaScreenProps {
   kouboHistory?: SelfMediaChannelItem[]
   /** 渠道历史加载态(与技能列表 loading 分开,wrapper 各自维护) */
   channelLoading?: boolean
+  /** 渠道生成/校验/发布操作面板(宿主注入;不传则只读历史) */
+  channelExtra?: ReactNode
 }
 
 /** SelfMediaScreen 自媒体助手(props 注入式跨端组件) */
@@ -136,6 +139,7 @@ export function SelfMediaScreen({
   wechatHistory = [],
   kouboHistory = [],
   channelLoading = false,
+  channelExtra,
 }: SelfMediaScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -257,10 +261,11 @@ export function SelfMediaScreen({
               <Text style={styles.skillName}>{tab === 'wechat' ? '公众号助手' : '口播助手'}</Text>
               <Text style={styles.skillDesc}>
                 {tab === 'wechat'
-                  ? '这里查看最近处理的稿件与发布状态；生成与发布可在对应技能页发起。'
-                  : '这里查看最近处理的项目与结果；口播稿生成与校验可在对应技能页发起。'}
+                  ? '这里可生成、校验与发布公众号稿件，下方同时保留最近处理的稿件与状态。'
+                  : '这里可生成口播稿并校验，下方同时保留最近处理的项目与结果。'}
               </Text>
             </View>
+            {channelExtra}
             {channelLoading ? (
               <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
             ) : (tab === 'wechat' ? wechatHistory : kouboHistory).length === 0 ? (

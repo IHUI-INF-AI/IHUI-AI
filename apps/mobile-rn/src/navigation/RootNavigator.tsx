@@ -720,7 +720,7 @@ export type RootStackParamList = {
   Forge: undefined
   FigmaImport: undefined
   OauthPlatform: undefined
-  Docs: { slug?: string } | undefined
+  Docs: { slug?: string; blogSlug?: string } | undefined
   Onboarding: undefined
   AvailableChannels: undefined
   ChannelStatus: undefined

@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -15,6 +15,10 @@ import { appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
+import {
+  bindConnectedAccount,
+  type ConnectedBindPlatform,
+} from '../lib/connected-account-bind'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -29,9 +33,10 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
  * 端点按 apps/api/src/routes/auth-extended.ts 现读:
  *  - GET    /api/auth/bindings      → { items: userThirdPartyAccounts[] }（id/platform/createdAt…）
  *  - DELETE /api/auth/bindings/:id  → { deleted: boolean }（where 带 userId 归属过滤）
+ *  - POST   /api/auth/bindings/oauth/start / complete → 端内发起并完成第三方账号绑定
  *
- * 绑定入口不再打开浏览器:API 暂无「当前登录用户绑定新平台」的写端点,点击只弹端内说明
- * (在登录页用同一邮箱的第三方账号登录后会自动关联),不再把用户丢到外部网页。
+ * 绑定入口在端内完成:系统授权页 → 回跳 ihui://oauth/callback → 绑定完成端点落库;
+ * 不再把用户丢到外部网页手动操作。
  */
 interface Binding {
   id: string
@@ -129,9 +134,31 @@ export default function ConnectedAccountsScreen() {
     [doUnbind, t],
   )
 
-  const explainBind = useCallback(() => {
-    appAlert(t('connectedAccounts.bindOnWeb'), t('connectedAccounts.webBindHint'))
-  }, [t])
+  const bindInFlight = useRef(false)
+  const handleBind = useCallback(
+    async (platform: string) => {
+      if (platform !== 'wechat' && platform !== 'github' && platform !== 'google') return
+      if (bindInFlight.current) return
+      bindInFlight.current = true
+      try {
+        const res = await bindConnectedAccount(platform as ConnectedBindPlatform)
+        if (res.success) {
+          appAlert(
+            t('connectedAccounts.bindTitle'),
+            res.alreadyBound
+              ? t('connectedAccounts.bindAlready')
+              : t('connectedAccounts.bindSuccess'),
+          )
+          void load()
+        } else if (!res.cancelled) {
+          appAlert(t('common.error'), res.error || t('connectedAccounts.bindFailed'))
+        }
+      } finally {
+        bindInFlight.current = false
+      }
+    },
+    [load, t],
+  )
 
   return (
     <SharedConnectedAccountsScreen
@@ -142,7 +169,9 @@ export default function ConnectedAccountsScreen() {
       unbindingId={unbinding}
       onRefresh={() => void load()}
       onUnbind={askUnbind}
-      onBind={explainBind}
+      onBind={(platform) => {
+        void handleBind(platform)
+      }}
       onBack={() => navigation.goBack()}
       colorScheme={resolvedTheme}
     />

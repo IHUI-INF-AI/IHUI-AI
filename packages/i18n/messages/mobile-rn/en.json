@@ -2830,15 +2830,19 @@
     "platformGoogle": "Google",
     "unbound": "Not bound",
     "unbind": "Unbind",
-    "bindOnWeb": "How to bind",
+    "bindOnWeb": "Bind",
     "unbindTitle": "Unbind account",
     "unbindConfirm": "Unbind \"{platform}\"?",
     "unbindFailed": "Failed to unbind",
     "refresh": "Refresh",
     "loadFailed": "Failed to load",
     "retry": "Retry",
-    "webBindHint": "To bind a third-party account, sign out and choose that platform on the sign-in screen. Once verified with the same email, it will be linked automatically. To switch accounts, unbind the current one first.",
-    "openBrowserFailed": "Unable to open the browser"
+    "webBindHint": "Tap \"Bind\" to verify on the system authorization page. The account will be linked automatically on success. To switch accounts, unbind the current one first.",
+    "openBrowserFailed": "Unable to open the browser",
+    "bindTitle": "Account binding",
+    "bindSuccess": "Linked successfully",
+    "bindAlready": "This third-party account is already linked to your account",
+    "bindFailed": "Binding failed. Please try again later."
   },
   "usage": {
     "title": "Usage",

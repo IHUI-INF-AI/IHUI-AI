@@ -33,6 +33,7 @@ import {
 } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import { SelfMediaChannelPanel } from '../components/SelfMediaChannelPanel'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 import { shareContent } from '@ihui/ui-native/share'
@@ -41,8 +42,8 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 /**
  * 自媒体助手(M3 补齐:web /self-media 技能调用与记录的移动端原生入口)。
  * 技能数据源:8802 透明代理 ai-service(GET /skills + POST invoke,LLM 生成);
- * 记录数据源:GET /records 直读数据库。koubo/wechat/automation 复杂工作流由 M4
- * WebView 门户承载,此处补门户没有的「技能即席调用 + 记录浏览」。
+ * 记录数据源:GET /records 直读数据库。koubo/wechat 频道在端内提供生成/校验/发布(预演)
+ * 原生表单与历史回看。
  */
 export function SelfMediaScreen() {
   const { t } = useI18n()
@@ -79,8 +80,8 @@ export function SelfMediaScreen() {
 
   const load = useCallback(
     async (which: 'skills' | 'records' | 'wechat' | 'koubo') => {
-      // 2026-12-15：公众号 / 口播在手机端只读历史。生成、校验、发布要长文本编辑与发布凭据，
-      // 留在桌面端；这里只回答「最近处理到哪一步」，故单独一套加载态，不挤占技能列表骨架屏。
+      // 2026-12-16：公众号 / 口播除历史回看外，生成、校验、发布(预演)表单均已原生接入，
+// 端点与 Web 同源；历史单独一套加载态，不挤占技能列表骨架屏。
       if (which === 'wechat' || which === 'koubo') {
         setChannelLoading(true)
         try {
@@ -167,6 +168,11 @@ export function SelfMediaScreen() {
       wechatHistory={wechatHistory}
       kouboHistory={kouboHistory}
       channelLoading={channelLoading}
+      channelExtra={
+        tab === 'wechat' || tab === 'koubo' ? (
+          <SelfMediaChannelPanel tab={tab} onDone={() => void load(tab)} />
+        ) : undefined
+      }
     />
   )
 }

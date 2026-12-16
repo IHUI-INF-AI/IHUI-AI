@@ -8,7 +8,7 @@ import type { Redis } from 'ioredis'
 import { hashPassword, verifyPassword, verifyPasswordStrict } from '../utils/password-crypto.js'
 import { verifyLoginPassword } from '../utils/login-verify.js'
 import { loginRateLimit } from '../services/account-lockout.js'
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { secretsEqual } from '../plugins/internal-service-token.js'
 import { eq, and } from 'drizzle-orm'
 import { generateShortCode } from '../utils/crypto-random.js'
@@ -899,6 +899,259 @@ const pageLimitQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
 })
 const skIdParam = z.object({ skId: z.string() })
+
+// ============================================================================
+// 已登录用户第三方账号绑定(OAuth 授权 + 签名 state)
+// ============================================================================
+// 登录态回调走 /auth/:platform/callback,会检查协议同意并直接换 JWT —— 不能复用为绑定:
+// 绑定必须确认「当前已登录用户主动发起」且不能签发新会话。这里用 HMAC 签名 state 绑定
+// 用户与平台,回调完成端点只在当前登录用户与 state 用户一致时写入 user_third_party_accounts。
+const BIND_OAUTH_PLATFORMS = ['google', 'github', 'wechat'] as const
+type BindOAuthPlatform = (typeof BIND_OAUTH_PLATFORMS)[number]
+type BindOAuthClient = 'web' | 'mobile-rn'
+const BIND_OAUTH_STATE_TTL_MS = 10 * 60_000
+
+interface BindOAuthStatePayload {
+  u: string
+  p: BindOAuthPlatform
+  c: BindOAuthClient
+  e: number
+  n: string
+}
+
+function signBindOAuthState(
+  userId: string,
+  platform: BindOAuthPlatform,
+  client: BindOAuthClient,
+): string {
+  const payload: BindOAuthStatePayload = {
+    u: userId,
+    p: platform,
+    c: client,
+    e: Date.now() + BIND_OAUTH_STATE_TTL_MS,
+    n: randomBytes(8).toString('hex'),
+  }
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url')
+  const sig = createHmac('sha256', config.JWT_SECRET).update(`oauth-bind:${body}`).digest('base64url')
+  return `bind.${body}.${sig}`
+}
+
+function verifyBindOAuthState(state: string): BindOAuthStatePayload | null {
+  const parts = state.split('.')
+  if (parts.length !== 3 || parts[0] !== 'bind') return null
+  const body = parts[1]
+  const sig = parts[2]
+  if (!body || !sig) return null
+  const expected = createHmac('sha256', config.JWT_SECRET)
+    .update(`oauth-bind:${body}`)
+    .digest('base64url')
+  const a = Buffer.from(sig)
+  const b = Buffer.from(expected)
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null
+  try {
+    const parsed = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as Partial<BindOAuthStatePayload>
+    if (typeof parsed.u !== 'string' || !parsed.u) return null
+    if (!BIND_OAUTH_PLATFORMS.includes(parsed.p as BindOAuthPlatform)) return null
+    if (parsed.c !== 'web' && parsed.c !== 'mobile-rn') return null
+    if (typeof parsed.e !== 'number' || parsed.e <= Date.now()) return null
+    return parsed as BindOAuthStatePayload
+  } catch {
+    return null
+  }
+}
+
+/** 校验客户端上报的站点 origin:只允许配置白名单 / 回调域 / 本机开发域。 */
+function resolveBindClientOrigin(raw: string | undefined): string | null {
+  if (!raw) return null
+  try {
+    const u = new URL(raw.trim())
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null
+    const host = u.hostname.toLowerCase()
+    if (host === 'localhost' || host === '127.0.0.1') return u.origin
+    const allowed = new Set<string>()
+    for (const item of config.CORS_ORIGIN.split(',')) {
+      try {
+        const parsed = new URL(item.trim())
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+          allowed.add(parsed.hostname.toLowerCase())
+        }
+      } catch {
+        // 忽略无效白名单项
+      }
+    }
+    for (const key of [
+      'GOOGLE_PC_REDIRECT_URI',
+      'GITHUB_REDIRECT_URI',
+      'WECHAT_REDIRECT_URI',
+      'WEB_ORIGIN',
+    ]) {
+      const value = (process.env[key] ?? '').trim()
+      if (!value) continue
+      try {
+        allowed.add(new URL(value).hostname.toLowerCase())
+      } catch {
+        // 忽略无效配置
+      }
+    }
+    if (allowed.has(host) || host === 'aizhs.top' || host.endsWith('.aizhs.top')) {
+      return u.origin
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
+function withMobileOAuthRedirect(uri: string): string {
+  try {
+    const u = new URL(uri)
+    u.searchParams.set('redirect', 'mobile-rn')
+    return u.toString()
+  } catch {
+    return uri
+  }
+}
+
+type BindIdentityOutcome =
+  | {
+      ok: true
+      openId: string
+      unionId?: string
+      email?: string
+      nickname?: string
+      avatar?: string
+    }
+  | { ok: false; status: number; message: string }
+
+/**
+ * 用一次性授权码换取第三方身份。登录回调与「已登录绑定」共用这一份交换逻辑,
+ * 避免 Google / GitHub / 微信 三套换码实现各自漂移。
+ */
+async function exchangeBindIdentity(
+  platform: BindOAuthPlatform,
+  code: string,
+  request: FastifyRequest,
+): Promise<BindIdentityOutcome> {
+  switch (platform) {
+    case 'google': {
+      if (!isGoogleConfigured()) {
+        return {
+          ok: false,
+          status: 503,
+          message: 'Google OAuth 未配置:缺 GOOGLE_APP_ID / GOOGLE_SECRET ⇒ 该登录方式当前不可用',
+        }
+      }
+      const info = await exchangeGoogleCode(code)
+      return {
+        ok: true,
+        openId: info.openId,
+        email: info.email,
+        nickname: info.name,
+        avatar: info.picture,
+      }
+    }
+    case 'github': {
+      const ghClientId = process.env.GITHUB_CLIENT_ID
+      const ghSecret = process.env.GITHUB_CLIENT_SECRET
+      if (!ghClientId || !ghSecret) {
+        return {
+          ok: false,
+          status: 503,
+          message:
+            'GitHub OAuth 未配置:缺 GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET ⇒ 该登录方式当前不可用',
+        }
+      }
+      const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ client_id: ghClientId, client_secret: ghSecret, code }),
+        signal: AbortSignal.timeout(10_000),
+      })
+      const tokenData = (await tokenRes.json()) as { access_token?: string; error?: string }
+      if (!tokenData.access_token) {
+        return { ok: false, status: 400, message: 'GitHub 授权码无效' }
+      }
+      const userRes = await fetch('https://api.github.com/user', {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        signal: AbortSignal.timeout(10_000),
+      })
+      if (!userRes.ok) {
+        return { ok: false, status: 502, message: 'GitHub 用户信息获取失败' }
+      }
+      const ghUser = (await userRes.json()) as {
+        id: number
+        login: string
+        avatar_url: string
+        email: string | null
+      }
+      if (!ghUser?.id) {
+        return { ok: false, status: 400, message: 'GitHub 授权返回异常,请重新发起' }
+      }
+      return {
+        ok: true,
+        openId: String(ghUser.id),
+        nickname: ghUser.login,
+        avatar: ghUser.avatar_url,
+        email: ghUser.email ?? undefined,
+      }
+    }
+    case 'wechat': {
+      let creds: Awaited<ReturnType<typeof resolveLoginCredentials>>['creds']
+      try {
+        creds = (await resolveLoginCredentials(request, 'wechat')).creds
+      } catch (err) {
+        if (err instanceof LoginTenantDisabledError) {
+          return { ok: false, status: 403, message: '租户已停用' }
+        }
+        if (err instanceof TenantPlatformAppError) {
+          const status =
+            err.code === 'CREDENTIALS_DISABLED'
+              ? 403
+              : err.code === 'CREDENTIALS_MISSING' || err.code === 'CREDENTIALS_CORRUPTED'
+                ? 503
+                : 400
+          return { ok: false, status, message: err.message }
+        }
+        throw err
+      }
+      const wxAppId = creds.appId
+      const wxSecret = creds.appSecret
+      const tokenRes = await fetch(
+        `https://api.weixin.qq.com/sns/oauth2/access_token?appid=${wxAppId}&secret=${wxSecret}&code=${code}&grant_type=authorization_code`,
+        { signal: AbortSignal.timeout(10_000) },
+      )
+      const tokenData = (await tokenRes.json()) as {
+        access_token?: string
+        openid?: string
+        unionid?: string
+        errcode?: number
+      }
+      if (!tokenData.access_token || !tokenData.openid) {
+        return { ok: false, status: 400, message: '微信授权码无效' }
+      }
+      const userRes = await fetch(
+        `https://api.weixin.qq.com/sns/userinfo?access_token=${tokenData.access_token}&openid=${tokenData.openid}`,
+        { signal: AbortSignal.timeout(10_000) },
+      )
+      const wxUser = (await userRes.json()) as {
+        openid?: string
+        unionid?: string
+        nickname?: string
+        headimgurl?: string
+      }
+      if (!wxUser?.openid) {
+        return { ok: false, status: 400, message: 'wechat 授权返回异常,请重新登录' }
+      }
+      return {
+        ok: true,
+        openId: wxUser.openid,
+        unionId: wxUser.unionid,
+        nickname: wxUser.nickname,
+        avatar: wxUser.headimgurl,
+      }
+    }
+  }
+}
 
 export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
   // 所有 auth-extended 端点响应中携带 accessToken/refreshToken/access_token/refresh_token
@@ -2422,6 +2675,141 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ removed: removed.length > 0 }))
   })
 
+  // 发起「当前登录用户绑定新第三方账号」:返回厂商授权地址(含签名 state)。
+  // state 同时记录发起用户、平台与客户端类型(web/mobile-rn),回调完成时逐项核对。
+  server.post('/auth/bindings/oauth/start', async (request, reply) => {
+    await authenticate(request)
+    const parsed = z
+      .object({
+        platform: z.enum(BIND_OAUTH_PLATFORMS),
+        client: z.enum(['web', 'mobile-rn']).optional().default('web'),
+        origin: z.string().optional(),
+      })
+      .safeParse(request.body)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const { platform, client } = parsed.data
+    const origin = resolveBindClientOrigin(parsed.data.origin)
+    if (!origin) return reply.status(400).send(error(400, '回调来源不在允许列表中'))
+
+    const state = signBindOAuthState(request.userId!, platform, client)
+    let authUrl: string
+    if (platform === 'google') {
+      if (!isGoogleConfigured()) {
+        return thirdPartyUnavailable(reply, 'Google OAuth', ['GOOGLE_APP_ID', 'GOOGLE_SECRET'])
+      }
+      const redirectUri = (process.env.GOOGLE_PC_REDIRECT_URI ?? '').trim()
+      if (!redirectUri) {
+        return thirdPartyUnavailable(reply, 'Google OAuth', ['GOOGLE_PC_REDIRECT_URI'])
+      }
+      // Google 换 token 要求 redirect_uri 与发起授权逐字符一致 ⇒ 不追加 redirect 参数,
+      // 回 App 由回调页读取 state 里的 client 标记后跳 ihui:// 深链。
+      const u = new URL('https://accounts.google.com/o/oauth2/v2/auth')
+      u.searchParams.set('client_id', process.env.GOOGLE_APP_ID ?? '')
+      u.searchParams.set('redirect_uri', redirectUri)
+      u.searchParams.set('response_type', 'code')
+      u.searchParams.set('scope', 'openid email profile')
+      u.searchParams.set('access_type', 'online')
+      u.searchParams.set('prompt', 'select_account')
+      u.searchParams.set('state', state)
+      authUrl = u.toString()
+    } else if (platform === 'github') {
+      const ghClientId = process.env.GITHUB_CLIENT_ID
+      const ghSecret = process.env.GITHUB_CLIENT_SECRET
+      if (!ghClientId || !ghSecret) {
+        return thirdPartyUnavailable(reply, 'GitHub OAuth', [
+          'GITHUB_CLIENT_ID',
+          'GITHUB_CLIENT_SECRET',
+        ])
+      }
+      const base = (process.env.GITHUB_REDIRECT_URI ?? '').trim() || `${origin}/callback?platform=github`
+      const redirectUri = client === 'mobile-rn' ? withMobileOAuthRedirect(base) : base
+      const u = new URL('https://github.com/login/oauth/authorize')
+      u.searchParams.set('client_id', ghClientId)
+      u.searchParams.set('redirect_uri', redirectUri)
+      u.searchParams.set('response_type', 'code')
+      u.searchParams.set('scope', 'read:user user:email')
+      u.searchParams.set('state', state)
+      authUrl = u.toString()
+    } else {
+      let creds: Awaited<ReturnType<typeof resolveLoginCredentials>>['creds']
+      try {
+        creds = (await resolveLoginCredentials(request, 'wechat')).creds
+      } catch (err) {
+        return sendLoginCredentialError(reply, err)
+      }
+      const base =
+        (creds.extra.redirect_uri ?? '').trim() || `${origin}/callback?platform=wechat`
+      const redirectUri = client === 'mobile-rn' ? withMobileOAuthRedirect(base) : base
+      const u = new URL('https://open.weixin.qq.com/connect/qrconnect')
+      u.searchParams.set('appid', creds.appId)
+      u.searchParams.set('redirect_uri', redirectUri)
+      u.searchParams.set('response_type', 'code')
+      u.searchParams.set('scope', 'snsapi_login')
+      u.searchParams.set('state', state)
+      authUrl = `${u.toString()}#wechat_redirect`
+    }
+    return reply.send(success({ authUrl, state }))
+  })
+
+  // 完成绑定:校验签名 state 与当前登录用户/平台一致,再用一次性 code 换第三方身份并落绑定。
+  // 第三方账号已属于其他用户时返回 409;已属于当前用户时幂等返回成功。
+  server.post('/auth/bindings/oauth/complete', async (request, reply) => {
+    await authenticate(request)
+    const parsed = z
+      .object({
+        platform: z.enum(BIND_OAUTH_PLATFORMS),
+        code: z.string().min(1),
+        state: z.string().min(1),
+      })
+      .safeParse(request.body)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const { platform, code, state } = parsed.data
+    const payload = verifyBindOAuthState(state)
+    if (!payload) {
+      return reply.status(400).send(error(400, '授权状态无效或已过期，请重新发起绑定'))
+    }
+    if (payload.u !== request.userId) {
+      return reply.status(403).send(error(403, '授权用户与当前登录账号不一致'))
+    }
+    if (payload.p !== platform) {
+      return reply.status(400).send(error(400, '授权平台与发起时不一致'))
+    }
+    let identity: BindIdentityOutcome
+    try {
+      identity = await exchangeBindIdentity(platform, code, request)
+    } catch (e) {
+      return reply
+        .status(500)
+        .send(
+          error(
+            500,
+            `${platform} 绑定失败: ${e instanceof Error ? toUserFriendlyMessage(e) : String(e)}`,
+          ),
+        )
+    }
+    if (!identity.ok) {
+      return reply.status(identity.status).send(error(identity.status, identity.message))
+    }
+    const existing = await findThirdPartyAccount(platform, identity.openId)
+    if (existing) {
+      if (existing.userId !== request.userId) {
+        return reply.status(409).send(error(409, '该第三方账号已绑定其他账号，请先解绑后再试'))
+      }
+      return reply.send(success({ bound: true, alreadyBound: true, platform }))
+    }
+    await createThirdPartyBinding({
+      userId: request.userId!,
+      openId: identity.openId,
+      unionId: identity.unionId,
+      platform,
+    })
+    return reply.send(success({ bound: true, alreadyBound: false, platform }))
+  })
+
   // 用户 SK
   server.post('/auth/user-sk/create', async (request, reply) => {
     await authenticate(request)
@@ -3414,47 +3802,21 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
     try {
       switch (platform) {
         case 'google': {
-          if (!isGoogleConfigured())
-            return thirdPartyUnavailable(reply, 'Google OAuth', ['GOOGLE_APP_ID', 'GOOGLE_SECRET'])
-          const info = await exchangeGoogleCode(code)
-          openId = info.openId
-          email = info.email
-          nickname = info.name
-          avatar = info.picture
+          const ident = await exchangeBindIdentity('google', code, request)
+          if (!ident.ok) return reply.status(ident.status).send(error(ident.status, ident.message))
+          openId = ident.openId
+          email = ident.email
+          nickname = ident.nickname
+          avatar = ident.avatar
           break
         }
         case 'github': {
-          const ghClientId = process.env.GITHUB_CLIENT_ID
-          const ghSecret = process.env.GITHUB_CLIENT_SECRET
-          if (!ghClientId || !ghSecret)
-            return thirdPartyUnavailable(reply, 'GitHub OAuth', [
-              'GITHUB_CLIENT_ID',
-              'GITHUB_CLIENT_SECRET',
-            ])
-          const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
-            method: 'POST',
-            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ client_id: ghClientId, client_secret: ghSecret, code }),
-            // F-473:回调链路不能无限等待上游
-            signal: AbortSignal.timeout(10_000),
-          })
-          const tokenData = (await tokenRes.json()) as { access_token?: string; error?: string }
-          if (!tokenData.access_token)
-            return reply.status(400).send(error(400, 'GitHub 授权码无效'))
-          const userRes = await fetch('https://api.github.com/user', {
-            headers: { Authorization: `Bearer ${tokenData.access_token}` },
-            signal: AbortSignal.timeout(10_000),
-          })
-          const ghUser = (await userRes.json()) as {
-            id: number
-            login: string
-            avatar_url: string
-            email: string | null
-          }
-          openId = String(ghUser.id)
-          nickname = ghUser.login
-          avatar = ghUser.avatar_url
-          email = ghUser.email ?? undefined
+          const ident = await exchangeBindIdentity('github', code, request)
+          if (!ident.ok) return reply.status(ident.status).send(error(ident.status, ident.message))
+          openId = ident.openId
+          email = ident.email
+          nickname = ident.nickname
+          avatar = ident.avatar
           break
         }
         case 'dingtalk': {
@@ -3536,42 +3898,12 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
           break
         }
         case 'wechat': {
-          let creds: Awaited<ReturnType<typeof resolveTenantPlatformCredentials>>
-          try {
-            creds = (await resolveLoginCredentials(request, 'wechat')).creds
-          } catch (err) {
-            return sendLoginCredentialError(reply, err)
-          }
-          const wxAppId = creds.appId
-          const wxSecret = creds.appSecret
-          // 2026-07-22 P0 Round 3:微信 API 限制 secret 必须在 query(官方设计),
-          // 通过 HTTPS 传输保护 + 10s 超时防挂起(无法移到 POST body)
-          const tokenRes = await fetch(
-            `https://api.weixin.qq.com/sns/oauth2/access_token?appid=${wxAppId}&secret=${wxSecret}&code=${code}&grant_type=authorization_code`,
-            { signal: AbortSignal.timeout(10_000) },
-          )
-          const tokenData = (await tokenRes.json()) as {
-            access_token?: string
-            openid?: string
-            unionid?: string
-            errcode?: number
-          }
-          if (!tokenData.access_token || !tokenData.openid)
-            return reply.status(400).send(error(400, '微信授权码无效'))
-          const userRes = await fetch(
-            `https://api.weixin.qq.com/sns/userinfo?access_token=${tokenData.access_token}&openid=${tokenData.openid}`,
-            { signal: AbortSignal.timeout(10_000) },
-          )
-          const wxUser = (await userRes.json()) as {
-            openid: string
-            unionid?: string
-            nickname?: string
-            headimgurl?: string
-          }
-          openId = wxUser.openid
-          unionId = wxUser.unionid
-          nickname = wxUser.nickname
-          avatar = wxUser.headimgurl
+          const ident = await exchangeBindIdentity('wechat', code, request)
+          if (!ident.ok) return reply.status(ident.status).send(error(ident.status, ident.message))
+          openId = ident.openId
+          unionId = ident.unionId
+          nickname = ident.nickname
+          avatar = ident.avatar
           break
         }
         case 'apple': {

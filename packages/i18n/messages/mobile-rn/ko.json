@@ -2830,15 +2830,19 @@
     "platformGoogle": "Google",
     "unbound": "연결되지 않음",
     "unbind": "연결 해제",
-    "bindOnWeb": "연결 방법",
+    "bindOnWeb": "연결",
     "unbindTitle": "계정 연결 해제",
     "unbindConfirm": "'{platform}' 연결을 해제할까요?",
     "unbindFailed": "연결을 해제하지 못했습니다",
     "refresh": "새로고침",
     "loadFailed": "불러오지 못했습니다",
     "retry": "다시 시도",
-    "webBindHint": "외부 계정을 연결하려면 로그아웃 후 로그인 화면에서 해당 플랫폼을 선택하고 같은 이메일로 인증하세요. 인증되면 현재 계정에 자동으로 연결됩니다. 변경하려면 먼저 기존 연결을 해제하세요.",
-    "openBrowserFailed": "브라우저를 열 수 없습니다"
+    "webBindHint": "「연결」을 누른 뒤 시스템 인증 페이지에서 확인하세요. 인증에 성공하면 현재 계정에 자동으로 연결됩니다. 변경하려면 먼저 기존 연결을 해제하세요.",
+    "openBrowserFailed": "브라우저를 열 수 없습니다",
+    "bindTitle": "계정 연결",
+    "bindSuccess": "연결되었습니다",
+    "bindAlready": "이 서드파티 계정은 이미 현재 계정에 연결되어 있습니다",
+    "bindFailed": "연결에 실패했습니다. 잠시 후 다시 시도하세요."
   },
   "usage": {
     "title": "사용량",
