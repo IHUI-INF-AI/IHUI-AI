@@ -268,11 +268,9 @@ def _find_repeated_substrings(
     #   1. 向前+向后扩展(最长特定子串,如 " 0: {schema}")
     #   2. 只向后扩展(通用子串,如 "{schema}"),捕获高收益通用重复
     candidates: list[str] = []
-    extended_windows = 0
-    for pos_list in repeated_windows:
+    for extended_windows, pos_list in enumerate(repeated_windows):
         if extended_windows >= MAX_RTK_EXTEND_WINDOWS:
             break
-        extended_windows += 1
         # 限制相邻对数(取前 5 对足够覆盖典型场景)
         max_pairs = min(len(pos_list) - 1, 5)
         best = ""
