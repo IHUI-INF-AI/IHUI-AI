@@ -12,7 +12,7 @@
  * 原地回落非流式；绝不能让用户读成"这个功能坏了"。
  */
 import { createSseParser } from './sse-parse'
-import { FAIL_TEXT, type ChatPayload, type MasterStreamStarter } from './master-chat-types'
+import { FAIL_TEXT, type ChatPayload, type MasterMemoryDistilled, type MasterStreamStarter } from './master-chat-types'
 
 export interface StreamReplyOptions {
   apiBase: string
@@ -22,6 +22,8 @@ export interface StreamReplyOptions {
   flush: (content: string) => void
   /** 认出新的会话号时回调（hook 负责 setSessionId + 落盘） */
   onSession: (sessionId: string) => void
+  /** final 帧带回的长期记忆沉淀回执（缺省字段不回调，空回执也会通知以清旧条） */
+  onMemory?: (notice: MasterMemoryDistilled | null) => void
   /** 组件是否仍挂载 */
   isAlive: () => boolean
 }
@@ -34,9 +36,10 @@ export interface StreamReplyResult {
 }
 
 export async function runStreamReply(options: StreamReplyOptions): Promise<StreamReplyResult> {
-  const { apiBase, body, stream, flush, onSession, isAlive } = options
+  const { apiBase, body, stream, flush, onSession, onMemory, isAlive } = options
   let assembled = ''
   let finalSid: string | undefined
+  let finalMemory: MasterMemoryDistilled | null | undefined
   let streamError = ''
 
   try {
@@ -52,6 +55,9 @@ export async function runStreamReply(options: StreamReplyOptions): Promise<Strea
         } else if (evt.name === 'final') {
           const data = JSON.parse(evt.data) as ChatPayload
           if (data?.session_id) finalSid = data.session_id
+          if (data?.memory_distilled !== undefined) {
+            finalMemory = (data.memory_distilled ?? null) as MasterMemoryDistilled | null
+          }
           const answer = String(data?.final_response ?? '').trim()
           // final 是权威形态:它比 token 拼起来的更完整,直接覆盖
           if (answer) {
@@ -71,6 +77,7 @@ export async function runStreamReply(options: StreamReplyOptions): Promise<Strea
     if (!isAlive()) return { handled: true, error: streamError }
 
     if (finalSid) onSession(finalSid)
+    if (finalMemory !== undefined) onMemory?.(finalMemory)
     if (!assembled && !streamError) flush('这次没有拿到回复内容。')
     return { handled: true, error: streamError }
   } catch {

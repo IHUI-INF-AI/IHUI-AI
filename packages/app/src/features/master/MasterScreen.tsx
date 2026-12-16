@@ -32,7 +32,7 @@ import { useMasterScreenUi } from './use-master-screen-ui'
 import type { SharedMasterScreenProps } from './master-screen-types'
 
 import { KeyboardAware, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 export type {
   MasterAgentSummary,
   MasterChatMessage,
@@ -58,6 +58,9 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     artifactsCount = 0,
     artifactsLabel = '产物',
     onOpenArtifacts,
+    memoryNotice = null,
+    onDismissMemoryNotice,
+    onUndoMemoryNotice,
     onVoiceToggle,
     voiceBusy = false,
     voiceRecording = false,
@@ -122,7 +125,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
         ) : (
           <FlatList
             style={styles.list}
-            contentContainerStyle={[styles.listContent, { paddingBottom: listBottomInset + 12 }]}
+            contentContainerStyle={[styles.listContent, { paddingBottom: listBottomInset + rnSpacing.md }]}
             data={messages}
             keyExtractor={(m) => m.id}
             renderItem={({ item }) => (
@@ -150,6 +153,9 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           artifactsCount={artifactsCount}
           artifactsLabel={artifactsLabel}
           onOpenArtifacts={onOpenArtifacts}
+          memoryNotice={memoryNotice}
+          onDismissMemoryNotice={onDismissMemoryNotice}
+          onUndoMemoryNotice={onUndoMemoryNotice}
           voiceErrorText={voiceErrorText}
           voiceStatusText={voiceStatusText}
         />

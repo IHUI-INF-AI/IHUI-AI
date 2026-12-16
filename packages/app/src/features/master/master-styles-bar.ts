@@ -30,6 +30,25 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
     },
     // ── 会话产物速览(2026-12-09)──
     // 只在有产物时出现一条,不挤页头也不占常驻空间:用户瞥一眼就知道这次对话出了东西。
+    memoryBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      marginHorizontal: rnSpacing.md,
+      marginBottom: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadiusFor.popover,
+      borderWidth: 1,
+      borderColor: tk.stroke.default,
+      backgroundColor: tk.surface.card,
+    },
+    memoryBarText: {
+      flex: 1,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     artifactsBar: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -12,6 +12,7 @@ import type { MasterChatMessage, MasterSessionSummary } from './MasterScreen'
 import type {
   ChatPayload,
   HistoryPayload,
+  MasterMemoryDistilled,
   MasterRequest,
   SessionsPayload,
 } from './master-chat-types'
@@ -101,7 +102,7 @@ export async function postChatOnce(
   apiBase: string,
   body: string,
 ): Promise<
-  | { ok: true; value: { sessionId?: string; answer: string } }
+  | { ok: true; value: { sessionId?: string; answer: string; memory?: MasterMemoryDistilled | null } }
   | { ok: false; message: string; bubble: string }
 > {
   try {
@@ -119,6 +120,7 @@ export async function postChatOnce(
       value: {
         ...(data?.session_id ? { sessionId: data.session_id } : {}),
         answer: (data?.final_response ?? '').trim(),
+        ...(data?.memory_distilled !== undefined ? { memory: data.memory_distilled ?? null } : {}),
       },
     }
   } catch {

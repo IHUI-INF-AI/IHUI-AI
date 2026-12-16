@@ -49,10 +49,21 @@ export interface MasterStreamRequest {
 
 export type MasterStreamStarter = (req: MasterStreamRequest) => Promise<void>
 
+/** 本轮长期记忆沉淀回执（与 Web master-chat-panel-types 同形）。 */
+export interface MasterMemoryDistilled {
+  added?: number
+  merged?: number
+  skipped?: number
+  total?: number
+  /** 本轮真新增条目的 memory_id，「撤销」按它逐条删。 */
+  added_ids?: string[]
+}
+
 export interface ChatPayload {
   session_id?: string
   final_response?: string
   display_name?: string
+  memory_distilled?: MasterMemoryDistilled | null
 }
 
 export interface SessionsPayload {
@@ -100,6 +111,11 @@ export interface UseMasterChatResult {
   openSession: (sessionId: string) => Promise<void>
   deleteSession: (sessionId: string) => Promise<void>
   refreshSessions: () => Promise<void>
+  /** 本轮长期记忆沉淀回执；null 表示这轮没有沉淀或已被收起 */
+  memoryNotice: MasterMemoryDistilled | null
+  dismissMemoryNotice: () => void
+  /** 按 added_ids 逐条撤销刚新增的记忆；返回成功条数供宿主提示 */
+  undoMemoryNotice: () => Promise<{ ok: boolean; undone: number; error?: string }>
 }
 
 export const FAIL_TEXT = '总管暂时没接上,稍后再试。'

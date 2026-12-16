@@ -8,10 +8,12 @@
  * 三块都是"看得见但不算事"的部位：空态说人话、通知条只报当前一句、
  * 输入区收语音/连续对话/发送。状态全部由屏本体持有，这里只画与回传。
  */
+import { useState } from 'react'
 import { Text, View } from 'react-native'
-import { ChevronRight, FileText, LoaderCircle, Mic, Repeat, Send } from 'lucide-react-native'
+import { ChevronRight, FileText, LoaderCircle, Mic, Repeat, Send, X } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
+import type { MasterMemoryDistilled } from './master-chat-types'
 
 import { Button, FadeSlideIn, Input, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
@@ -62,6 +64,9 @@ export function MasterNoticeBars({
   artifactsCount,
   artifactsLabel,
   onOpenArtifacts,
+  memoryNotice,
+  onDismissMemoryNotice,
+  onUndoMemoryNotice,
   voiceErrorText,
   voiceStatusText,
 }: {
@@ -73,10 +78,29 @@ export function MasterNoticeBars({
   artifactsCount: number
   artifactsLabel: string
   onOpenArtifacts?: () => void
+  memoryNotice?: MasterMemoryDistilled | null
+  onDismissMemoryNotice?: () => void
+  onUndoMemoryNotice?: () => Promise<{ ok: boolean; undone: number; error?: string }>
   voiceErrorText: string
   voiceStatusText: string
 }) {
   const tk = getTokens(mode)
+  const [undoBusy, setUndoBusy] = useState(false)
+  const [undoError, setUndoError] = useState('')
+  const total = memoryNotice?.total ?? 0
+  const added = memoryNotice?.added ?? 0
+  const merged = memoryNotice?.merged ?? 0
+  const addedIds = memoryNotice?.added_ids ?? []
+  const canUndo = added > 0 && addedIds.length > 0 && !!onUndoMemoryNotice
+
+  async function undoMemory() {
+    if (undoBusy || !onUndoMemoryNotice) return
+    setUndoBusy(true)
+    setUndoError('')
+    const result = await onUndoMemoryNotice()
+    if (!result.ok) setUndoError(result.error || '撤销没成功，稍后再试')
+    setUndoBusy(false)
+  }
   return (
     <>
       {errorText ? (
@@ -111,6 +135,36 @@ export function MasterNoticeBars({
           </Text>
           <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />
         </Tappable>
+      ) : null}
+
+      {memoryNotice && total > 0 ? (
+        <View style={styles.memoryBar}>
+          <Text style={styles.memoryBarText} numberOfLines={2}>
+            {added > 0 ? `刚记住 ${added} 条长期记忆` : `已更新 ${merged} 条长期记忆`}
+            {undoError ? ` · ${undoError}` : ''}
+          </Text>
+          {canUndo ? (
+            <Button
+              variant="ghost"
+              size="mini"
+              onPress={() => void undoMemory()}
+              disabled={undoBusy}
+              accessibilityLabel="撤销刚才记住的记忆"
+            >
+              {undoBusy ? '撤销中…' : '撤销'}
+            </Button>
+          ) : null}
+          {onDismissMemoryNotice ? (
+            <Tappable
+              onPress={onDismissMemoryNotice}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="收起记忆提示"
+            >
+              <X size={ICON_SIZES.sm} color={tk.text.secondary} />
+            </Tappable>
+          ) : null}
+        </View>
       ) : null}
 
       {voiceErrorText ? (

@@ -147,6 +147,9 @@ export function MasterScreen() {
       onOpenSession={(id) => void chat.openSession(id)}
       onDeleteSession={(id) => void chat.deleteSession(id)}
       onRefreshSessions={() => void chat.refreshSessions()}
+      memoryNotice={chat.memoryNotice}
+      onDismissMemoryNotice={chat.dismissMemoryNotice}
+      onUndoMemoryNotice={chat.undoMemoryNotice}
       onBack={() => navigation.goBack()}
       originPageName={origin?.pageName ?? null}
       originEntityId={origin?.entityId ?? null}

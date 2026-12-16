@@ -87,6 +87,9 @@ export function MasterAgentChatScreen() {
       onOpenSession={(id) => void chat.openSession(id)}
       onDeleteSession={(id) => void chat.deleteSession(id)}
       onRefreshSessions={() => void chat.refreshSessions()}
+      memoryNotice={chat.memoryNotice}
+      onDismissMemoryNotice={chat.dismissMemoryNotice}
+      onUndoMemoryNotice={chat.undoMemoryNotice}
       onBack={() => navigation.goBack()}
       welcomeLines={welcomeLines}
       placeholder={`问「${displayName}」任何事，它按自己的专长回答`}

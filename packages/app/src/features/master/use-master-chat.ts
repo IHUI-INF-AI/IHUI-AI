@@ -53,6 +53,7 @@ export function useMasterChat({
   const [restoring, setRestoring] = useState(false)
   const [sessions, setSessions] = useState<MasterSessionSummary[]>([])
   const [sessionsLoading, setSessionsLoading] = useState(false)
+  const [memoryNotice, setMemoryNotice] = useState<UseMasterChatResult['memoryNotice']>(null)
 
   const sessionRef = useRef<string | null>(null)
   sessionRef.current = sessionId
@@ -96,6 +97,7 @@ export function useMasterChat({
       if (!body || sendingRef.current) return
       setSending(true)
       setErrorText('')
+      setMemoryNotice(null)
       setMessages((prev) => [...prev, { id: nextId('u'), role: 'user', content: body }])
 
       const requestBody = JSON.stringify({
@@ -132,6 +134,9 @@ export function useMasterChat({
             setSessionId(sid)
             void persist(sid)
           },
+          onMemory: (notice) => {
+            if (aliveRef.current) setMemoryNotice(notice)
+          },
           isAlive: () => aliveRef.current,
         })
 
@@ -162,7 +167,8 @@ export function useMasterChat({
         setSending(false)
         return
       }
-      const { sessionId: sid, answer } = outcome.value
+      const { sessionId: sid, answer, memory } = outcome.value
+      if (memory !== undefined) setMemoryNotice(memory)
       if (sid && sid !== sessionRef.current) {
         sessionRef.current = sid
         setSessionId(sid)
@@ -188,6 +194,7 @@ export function useMasterChat({
     setSessionId(null)
     setMessages([])
     setErrorText('')
+    setMemoryNotice(null)
     void persist(null)
   }, [persist])
 
@@ -195,11 +202,37 @@ export function useMasterChat({
     async (sid: string) => {
       if (sendingRef.current || !sid || sid === sessionRef.current) return
       setErrorText('')
+      setMemoryNotice(null)
       await loadHistory(sid, false)
       await persist(sid)
     },
     [loadHistory, persist],
   )
+
+  const dismissMemoryNotice = useCallback(() => {
+    setMemoryNotice(null)
+  }, [])
+
+  /** 撤销刚沉淀的记忆：与 Web 同一份 DELETE 端点，逐条删 added_ids 里的条目。 */
+  const undoMemoryNotice = useCallback(async () => {
+    const ids = memoryNotice?.added_ids ?? []
+    if (ids.length === 0) return { ok: false, undone: 0, error: '这条记忆没有可撤销的新增项' }
+    let undone = 0
+    try {
+      for (const id of ids) {
+        const res = await request<{ deleted?: string }>(
+          `/api/longterm-memory/entries/${encodeURIComponent(id)}`,
+          { method: 'DELETE' },
+        )
+        if (!res.success) return { ok: false, undone, error: '撤销没成功，稍后再试' }
+        undone += 1
+      }
+      if (aliveRef.current) setMemoryNotice(null)
+      return { ok: true, undone }
+    } catch {
+      return { ok: false, undone, error: '网络不通，撤销没成功' }
+    }
+  }, [memoryNotice, request])
 
   const refreshSessions = useCallback(async () => {
     setSessionsLoading(true)
@@ -226,6 +259,7 @@ export function useMasterChat({
         sessionRef.current = null
         setSessionId(null)
         setMessages([])
+        setMemoryNotice(null)
         void persist(null)
       }
     },
@@ -245,6 +279,9 @@ export function useMasterChat({
     openSession,
     deleteSession,
     refreshSessions,
+    memoryNotice,
+    dismissMemoryNotice,
+    undoMemoryNotice,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

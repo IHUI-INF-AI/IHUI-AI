@@ -9,6 +9,7 @@
  * 因此这里只做搬迁，不做改名 —— 任何改名都要同步三处。
  */
 import type { MasterPulseCounts } from '@ihui/shared'
+import type { MasterMemoryDistilled } from './master-chat-types'
 import type {
   MasterAgentCreateInput,
   MasterAgentDraft,
@@ -218,6 +219,10 @@ export interface SharedMasterScreenProps {
    */
   artifactsCount?: number
   artifactsLabel?: string
+  // ── 长期记忆透明化(2026-12-16):与本轮沉淀回执对齐 Web,可按 added_ids 撤销 ──
+  memoryNotice?: MasterMemoryDistilled | null
+  onDismissMemoryNotice?: () => void
+  onUndoMemoryNotice?: () => Promise<{ ok: boolean; undone: number; error?: string }>
   onOpenArtifacts?: () => void
   /**
    * 语音输入（2026-12-09）：点一下开始、再点一下结束并转写，转写结果由宿主决定
