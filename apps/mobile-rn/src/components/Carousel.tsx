@@ -111,6 +111,28 @@ function isRemoteSource(img: CarouselSlideImg): boolean {
   return typeof raw === 'string' && /^https?:\/\//i.test(raw)
 }
 
+/**
+ * `onLoad` 回执的图源是否"一像素都没画"。
+ *
+ * 2026-12-16 真机实证(智能体页首屏):头像源 `https://www.aizhs.top/agents/coze/*.webp`
+ * 在服务端是 404,但 RN(Android/Fresco)对这类失败**照样回调 `onLoad`**,且
+ * `nativeEvent.source` 是 0×0 —— 一像素不画。此前 `onLoad` 无条件记成"已加载",
+ * 于是 6s 超时兜底(它只追杀"未加载且未失败"的 slide)再也摘不掉它,
+ * 结果就是首屏顶着一整块白卡 + 半透明标题条,而下面的列表还在正常加载。
+ *
+ * 只在**平台明确了某个维度且为 0**时判死:字段缺失(NaN)一律按未知处理、放行,
+ * 仍交给 `loadTimeoutMs` 兜底 —— 不能因为少一个字段就把正常图片摘掉。
+ * 导出供单测直接验判据,不必挂载整个轮播。
+ */
+export function isZeroPixelImageSource(
+  source: { width?: unknown; height?: unknown } | null | undefined,
+): boolean {
+  if (!source || typeof source !== 'object') return false
+  const w = source.width === undefined ? Number.NaN : Number(source.width)
+  const h = source.height === undefined ? Number.NaN : Number(source.height)
+  return (Number.isFinite(w) && w <= 0) || (Number.isFinite(h) && h <= 0)
+}
+
 /** failedSources 的键:远端取 URL,本地资产取其 uri —— 资产对象形态下若直接 String(img)
  *  三张 slide 会共用 "[object Object]" 一个键,一张失败将误摘全部。 */
 function slideKey(img: CarouselSlideImg): string {
@@ -319,7 +341,17 @@ export default function Carousel({
             <Image
               source={toImageSource(item.img)}
               onError={() => markSourceFailed(slideKey(item.img))}
-              onLoad={() => markSourceLoaded(slideKey(item.img))}
+              onLoad={(e) => {
+                // 0×0 回执 = 没画像素(见 isZeroPixelImageSource 注释),必须按失败摘除,
+                // 否则超时兜底永远放行它,首屏留一块白卡。
+                const src = (e?.nativeEvent as { source?: { width?: unknown; height?: unknown } })
+                  ?.source
+                if (isZeroPixelImageSource(src)) {
+                  markSourceFailed(slideKey(item.img))
+                  return
+                }
+                markSourceLoaded(slideKey(item.img))
+              }}
               style={{ width: slideWidth, height, resizeMode: 'cover', backgroundColor: tokens.surface.card }}
             />
             {/* course 变体:底部叠加课程标题 + 价格/免费(与小程序端同一语义槽位) */}
