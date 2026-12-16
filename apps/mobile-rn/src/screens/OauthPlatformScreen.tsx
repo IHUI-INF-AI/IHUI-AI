@@ -92,7 +92,7 @@ export function OauthPlatformScreen() {
 
         <Tappable
           onPress={() => navigation.navigate('SecurityCenter')}
-          style={[styles.primary, { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
+          style={[styles.primary, { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
         >
           <Text style={{ color: tk.brand.ctaForeground }}>查看我的授权</Text>
         </Tappable>
@@ -114,7 +114,6 @@ const styles = StyleSheet.create({
   primary: {
     alignItems: 'center',
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     paddingVertical: rnSpacing.sm,
   },
 })

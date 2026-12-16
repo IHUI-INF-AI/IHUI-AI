@@ -170,7 +170,7 @@ export function ComputerUseScreen() {
           placeholderTextColor={tk.text.tertiary}
           style={[
             styles.input,
-            { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary },
+            { borderWidth: 1, backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary },
           ]}
         />
 
@@ -198,7 +198,7 @@ export function ComputerUseScreen() {
         <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>{status}</Text>
 
         {error ? (
-          <View style={[styles.banner, { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
+          <View style={[styles.banner, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
@@ -210,18 +210,18 @@ export function ComputerUseScreen() {
         ) : null}
 
         {shot ? (
-          <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+          <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
             <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>截图</Text>
             <AppImage
               source={{ uri: shot }}
               resizeMode="contain"
-              style={[styles.shot, { borderColor: tk.stroke.default }]}
+              style={[styles.shot, { borderWidth: 1, borderColor: tk.stroke.default }]}
             />
           </View>
         ) : null}
 
         {elements.length ? (
-          <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+          <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
             <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold }}>
               可点元素（{elements.length}）
             </Text>
@@ -230,7 +230,7 @@ export function ComputerUseScreen() {
                 key={el.ref}
                 disabled={busy || el.disabled}
                 onPress={() => void clickElement(el)}
-                style={[styles.item, { borderColor: tk.stroke.field }]}
+                style={[styles.item, { borderWidth: 1, borderColor: tk.stroke.field }]}
               >
                 <Text style={{ color: el.disabled ? tk.text.tertiary : tk.text.primary, flex: 1, fontSize: rnType.caption.size }}>
                   {el.name || el.role || el.tag}
@@ -242,7 +242,7 @@ export function ComputerUseScreen() {
         ) : null}
 
         {text ? (
-          <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+          <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
             <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold }}>
               页面正文
             </Text>
@@ -263,12 +263,12 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  input: { borderRadius: rnRadiusFor.control, borderWidth: 1, fontSize: rnType.bodySm.size, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
+  input: { borderRadius: rnRadiusFor.control, fontSize: rnType.bodySm.size, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
   row: { flexDirection: 'row', gap: rnSpacing.sm },
   action: { alignItems: 'center', borderRadius: rnRadiusFor.control, flex: 1, paddingVertical: rnSpacing.xs },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
-  item: { alignItems: 'center', borderRadius: rnRadiusFor.popover, borderWidth: 1, flexDirection: 'row', gap: rnSpacing.xs, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing['2xs'] },
-  shot: { borderRadius: rnRadius.md, borderWidth: 1, height: 320, width: '100%' },
-  banner: { borderRadius: rnRadiusFor.popover, borderWidth: 1, padding: rnSpacing.sm },
+  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
+  item: { alignItems: 'center', borderRadius: rnRadiusFor.popover, flexDirection: 'row', gap: rnSpacing.xs, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing['2xs'] },
+  shot: { borderRadius: rnRadius.md, height: 320, width: '100%' },
+  banner: { borderRadius: rnRadiusFor.popover, padding: rnSpacing.sm },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

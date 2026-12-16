@@ -196,20 +196,7 @@ const styles = StyleSheet.create({
   head: { paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
-  search: {
-    height: rnControlHeight.medium,
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    paddingHorizontal: rnSpacing.md,
-    fontSize: rnType.body.size,
-  },
   sorts: { flexDirection: 'row', gap: rnSpacing.sm },
-  sort: {
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing['xs-loose'],
-  },
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,

@@ -82,7 +82,7 @@ export function FigmaImportScreen() {
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
   const inputStyle = [
     styles.input,
-    { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary },
+    { borderWidth: 1, backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary },
   ]
 
   return (
@@ -132,6 +132,7 @@ export function FigmaImportScreen() {
                 style={[
                   styles.chip,
                   {
+                    borderWidth: 1,
                     backgroundColor: on ? tk.brand.cta : tk.surface.card,
                     borderColor: on ? tk.brand.cta : tk.stroke.default,
                   },
@@ -153,7 +154,7 @@ export function FigmaImportScreen() {
         <Tappable
           disabled={busy}
           onPress={() => void run()}
-          style={[styles.primary, { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
+          style={[styles.primary, { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
         >
           <Text style={{ color: tk.brand.ctaForeground }}>{busy ? '转码中…' : '开始转码'}</Text>
         </Tappable>
@@ -210,7 +211,6 @@ const styles = StyleSheet.create({
   label: { marginTop: rnSpacing['2xs'] },
   input: {
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     fontSize: rnType.bodySm.size,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
@@ -218,14 +218,12 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
   chip: {
     borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
   },
   primary: {
     alignItems: 'center',
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     paddingVertical: rnSpacing.sm,
   },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },

@@ -173,7 +173,7 @@ export function GenAppDataScreen() {
             if (!loading && items.length < total) void load(page + 1, false)
           }}
           renderItem={({ item }) => (
-            <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+            <View style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
               <View style={styles.cardHead}>
                 <Text style={[styles.recordId, { color: tk.text.secondary }]} numberOfLines={1}>
                   {item.id}
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
   recordId: { fontSize: rnType.caption.size, flex: 1 },
   status: { fontSize: rnType.label.size },

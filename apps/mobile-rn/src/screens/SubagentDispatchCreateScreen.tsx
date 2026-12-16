@@ -118,7 +118,7 @@ export function SubagentDispatchCreateScreen() {
   const tk = tokens
   const fieldStyle = [
     styles.input,
-    { color: tk.text.primary, borderColor: tk.stroke.subtle, backgroundColor: tk.surface.inputBg },
+    { borderWidth: 1, color: tk.text.primary, borderColor: tk.stroke.subtle, backgroundColor: tk.surface.inputBg },
   ]
   const chipStyle = (active: boolean) => [
     styles.chip,
@@ -280,7 +280,6 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: rnType.label.size, marginTop: rnSpacing['xs-loose'] },
   input: {
-    borderWidth: 1,
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing['sm-loose'],
     fontSize: rnType.body.size,

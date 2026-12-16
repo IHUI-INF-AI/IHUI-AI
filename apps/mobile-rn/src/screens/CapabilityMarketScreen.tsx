@@ -228,20 +228,7 @@ const styles = StyleSheet.create({
   head: { paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
-  search: {
-    height: rnControlHeight.medium,
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    paddingHorizontal: rnSpacing.md,
-    fontSize: rnType.body.size,
-  },
   cats: { gap: rnSpacing.sm },
-  cat: {
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing['xs-loose'],
-  },
   list: {
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
@@ -264,12 +251,6 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.xs,
   },
   meta: { fontSize: rnType.label.size, flex: 1 },
-  toggle: {
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: 7,
-  },
   hint: { ...rnType.body, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'] },
   retry: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },

@@ -144,7 +144,7 @@ export function MyAppsScreen() {
                       onPress={() =>
                         navigation.navigate('CapabilityAppView', { appId: cap.id, title: cap.title } as never)
                       }
-                      style={[styles.capCard, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+                      style={[styles.capCard, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
                     >
                       <Text style={[styles.capTitle, { color: tk.text.primary }]} numberOfLines={1}>
                         {cap.title}
@@ -166,7 +166,7 @@ export function MyAppsScreen() {
           }}
           renderItem={({ item }) => (
             <View
-              style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+              style={[styles.card, { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
             >
               <View style={styles.cardHead}>
                 <Text style={[styles.name, { color: tk.text.primary }]} numberOfLines={1}>
@@ -228,10 +228,10 @@ const styles = StyleSheet.create({
   capSection: { gap: rnSpacing.sm, paddingBottom: rnSpacing.xs },
   sectionTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
   capRow: { gap: rnSpacing.sm },
-  capCard: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, width: 190, gap: rnSpacing.xs },
+  capCard: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, width: 190, gap: rnSpacing.xs },
   capTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   capDesc: { ...rnType.label },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
   name: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
   badge: { fontSize: rnType.label.size },

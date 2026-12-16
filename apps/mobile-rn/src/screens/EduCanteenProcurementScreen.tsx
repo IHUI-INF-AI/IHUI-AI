@@ -254,7 +254,7 @@ function AiTab({
         {image ? (
           <AppImage
             source={{ uri: image.uri }}
-            style={[styles.receipt, { borderColor: tk.stroke.default }]}
+            style={[styles.receipt, { borderWidth: 1, borderColor: tk.stroke.default }]}
           />
         ) : (
           <Text style={[styles.meta, { color: tk.text.secondary }]}>还没有选择小票图片</Text>
@@ -298,7 +298,7 @@ function AiTab({
             {money(result.procurement.totalAmount)}
           </Text>
           {result.items.map((item) => (
-            <View key={item.id} style={[styles.itemRow, { borderColor: tk.stroke.default }]}>
+            <View key={item.id} style={[styles.itemRow, { borderBottomWidth: 1, borderColor: tk.stroke.default }]}>
               <Text style={[styles.itemName, { color: tk.text.primary }]}>{item.itemName}</Text>
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
                 {item.quantity ?? '—'} {item.unit ?? ''} · {money(item.amount)}
@@ -388,8 +388,8 @@ function LedgerTab({
             style={[
               styles.chip,
               status === key
-                ? { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }
-                : { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+                ? { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }
+                : { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
             ]}
           >
             <Text style={{ color: status === key ? tk.brand.ctaForeground : tk.text.secondary }}>
@@ -778,6 +778,7 @@ function Field({
         style={[
           styles.input,
           {
+            borderWidth: 1,
             backgroundColor: tk.surface.inputBg,
             borderColor: tk.stroke.field,
             color: tk.text.primary,
@@ -821,6 +822,7 @@ function Action({
       style={[
         styles.action,
         {
+          borderWidth: 1,
           backgroundColor: bg,
           borderColor: primary ? tk.brand.cta : tk.stroke.default,
           opacity: disabled ? 0.5 : 1,
@@ -854,14 +856,12 @@ const styles = StyleSheet.create({
   action: {
     alignItems: 'center',
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.xs,
   },
   actionText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
   receipt: {
     borderRadius: rnRadiusFor.popover,
-    borderWidth: 1,
     height: 180,
     resizeMode: 'cover',
     width: '100%',
@@ -869,7 +869,6 @@ const styles = StyleSheet.create({
   field: { gap: rnSpacing.xs },
   input: {
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
     fontSize: rnType.bodySm.size,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
@@ -877,12 +876,10 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   chip: {
     borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },
   itemRow: {
-    borderBottomWidth: 1,
     flexDirection: 'row',
     gap: rnSpacing.sm,
     justifyContent: 'space-between',
