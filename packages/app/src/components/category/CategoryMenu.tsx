@@ -66,8 +66,6 @@ export interface CategoryMenuProps {
   backdropA11yLabel?: string
   /** 面板最大高度(选填,默认 320) */
   panelMaxHeight?: number
-  /** 面板条目区左右内边距(选填,默认 0;不改变现有布局) */
-  contentPaddingHorizontal?: number
   /** 受控开关(选填,外部触发点如顶栏图标使用) */
   visible?: boolean
   /** 受控开合回调(选填,与 visible 配套) */
@@ -87,13 +85,54 @@ export interface AnchorRect {
   height: number
 }
 
+/** 面板统一内边距 / 选项间距 / 描边宽:容器贴合内容时共用同一份数值,避免面板一侧留白。 */
+const PANEL_GAP = rnSpacing.sm
+const PANEL_PADDING = rnSpacing.sm
+const PANEL_BORDER_WIDTH = 1
+/** 面板与触发器的垂直间距:取「相关元素间」档 12dp,恰好越过标准页头动作槽下方的 12dp 内距。 */
+const PANEL_ANCHOR_GAP = rnSpacing.md
+/** 少分类时用于测量前的临时面板宽度(与历史最小可读宽一致)。 */
+const FALLBACK_PANEL_WIDTH = 240
+
+/**
+ * 面板内容宽度纯函数:所有 chip 单行排开所需的整宽 = 各 chip 实宽 + 间距 + 两侧内边距 + 两侧描边。
+ * 由 CategoryMenu 在打开后按实际 chip 测量值计算,不再固定 240 导致面板右侧空一大块。
+ */
+export function computePanelContentWidth(chipWidths: readonly number[]): number | null {
+  if (chipWidths.length === 0) return null
+  const chipsTotal = chipWidths.reduce((sum, width) => sum + width, 0)
+  return chipsTotal + PANEL_GAP * (chipWidths.length - 1) + PANEL_PADDING * 2 + PANEL_BORDER_WIDTH * 2
+}
+
+/**
+ * 面板最终宽度:少分类贴合内容且不窄于触发器;多分类(>8)放宽到屏宽内边距档;
+ * 测量前回落历史最小可读宽,测量完成后一次收敛到实际内容宽。
+ */
+export function choosePanelWidth({
+  itemCount,
+  anchorWidth,
+  measuredWidths,
+  maxPanelWidth,
+}: {
+  itemCount: number
+  anchorWidth: number
+  measuredWidths: readonly number[] | null
+  maxPanelWidth: number
+}): number {
+  if (itemCount > 8) return maxPanelWidth
+  const contentWidth = measuredWidths ? computePanelContentWidth(measuredWidths) : null
+  const preferred = Math.max(anchorWidth, contentWidth ?? FALLBACK_PANEL_WIDTH)
+  return Math.min(maxPanelWidth, Math.ceil(preferred))
+}
+
 /**
  * 锚定面板的落位计算(纯函数,便于取证)。
  *
- * 下方空间够 ⇒ 贴在触发器下沿 `anchor.y + height + 4`;
+ * 下方空间够 ⇒ 贴在触发器下沿 `anchor.y + height + PANEL_ANCHOR_GAP`(12dp,越过页头动作槽下内距);
  * 下方放不下 ⇒ 上翻,且**用 `bottom` 贴住触发器上沿**,而不是 `top = y - maxHeight`。
  * 后者的 bug:maxHeight(320)远大于实际内容高度时(典型只有两三个选项),面板被顶到屏幕最上方 ——
  * 真机 1640×720 横屏实测「全部 ⌄」在 y=634,面板画到 y≈40,距离触发器 500+ px,锚定关系肉眼失效。
+ * 水平方向:触发器在屏幕右半区时面板右缘对齐触发器右缘(不越过屏边),左半区时左缘对齐触发器左缘。
  */
 export function computePanelStyle({
   anchor,
@@ -108,18 +147,27 @@ export function computePanelStyle({
   panelWidth: number
   panelMaxHeight: number
 }): ViewStyle {
-  const left = anchor ? Math.min(Math.max(16, anchor.x), screenWidth - 16 - panelWidth) : 16
+  const edge = 16
   if (!anchor) {
-    return { top: 96, left, width: screenWidth - 32, maxHeight: panelMaxHeight }
+    return { top: 96, left: edge, width: screenWidth - edge * 2, maxHeight: panelMaxHeight }
   }
+  const anchorRight = anchor.x + anchor.width
+  const alignRight = anchor.x + anchor.width / 2 > screenWidth / 2
+  const rawLeft = alignRight ? anchorRight - panelWidth : anchor.x
+  const left = Math.min(Math.max(edge, rawLeft), screenWidth - edge - panelWidth)
   const below = screenHeight - (anchor.y + anchor.height) - 16
   const flip = below < 180 && anchor.y > 200
   if (flip) {
     // 上方空间不足时收缩高度,保证面板始终完整可见且不越过状态栏
     const maxHeight = Math.min(panelMaxHeight, Math.max(120, anchor.y - 12))
-    return { bottom: screenHeight - anchor.y + 4, left, width: panelWidth, maxHeight }
+    return { bottom: screenHeight - anchor.y + PANEL_ANCHOR_GAP, left, width: panelWidth, maxHeight }
   }
-  return { top: anchor.y + anchor.height + 4, left, width: panelWidth, maxHeight: panelMaxHeight }
+  return {
+    top: anchor.y + anchor.height + PANEL_ANCHOR_GAP,
+    left,
+    width: panelWidth,
+    maxHeight: panelMaxHeight,
+  }
 }
 
 export function CategoryMenu({
@@ -133,7 +181,6 @@ export function CategoryMenu({
   triggerA11yLabel,
   backdropA11yLabel,
   panelMaxHeight = 320,
-  contentPaddingHorizontal = 0,
   visible,
   onVisibleChange,
   hideTrigger = false,
@@ -146,6 +193,9 @@ export function CategoryMenu({
   const triggerRef = useRef<View>(null)
   const [internalOpen, setInternalOpen] = useState(false)
   const [anchor, setAnchor] = useState<AnchorRect | null>(null)
+  const [measuredWidths, setMeasuredWidths] = useState<number[] | null>(null)
+  const chipWidthsRef = useRef<Map<string, number>>(new Map())
+  const itemsKey = items.map((item) => item.id).join('\u0001')
   // 关面板时保留 130ms 让淡出/缩放跑完再卸载(否则 Modal 立即消失会闪一片)
   const [rendered, setRendered] = useState(visible === true)
   const fade = useRef(new Animated.Value(0)).current
@@ -185,6 +235,30 @@ export function CategoryMenu({
   }, [disabled, hideTrigger, setOpen])
 
   const closePanel = useCallback(() => setOpen(false), [setOpen])
+
+  // 每次打开/选项变化重新量 chip 实宽,面板按内容贴合,不沿用上次分类的宽度。
+  useEffect(() => {
+    chipWidthsRef.current.clear()
+    setMeasuredWidths(null)
+  }, [open, itemsKey])
+
+  const recordChipWidth = useCallback(
+    (id: string, width: number) => {
+      if (items.length === 0 || items.length > 8 || !(width > 0)) return
+      chipWidthsRef.current.set(id, width)
+      if (chipWidthsRef.current.size < items.length) return
+      const widths = items.map((item) => chipWidthsRef.current.get(item.id) ?? 0)
+      if (widths.some((value) => value <= 0)) return
+      setMeasuredWidths((prev) =>
+        prev &&
+        prev.length === widths.length &&
+        prev.every((value, index) => Math.abs(value - widths[index]) < 0.5)
+          ? prev
+          : widths,
+      )
+    },
+    [items],
+  )
 
   useEffect(() => {
     if (open) {
@@ -234,11 +308,15 @@ export function CategoryMenu({
     }
   }, [screenWidth, screenHeight, setOpen])
 
-  // 面板真正锚定触发器:宽度不无脑铺满,取「触发器宽」与最小可读宽 240 的较大者;
-  // 分类多(>8)时自动放宽到屏宽,网格自然铺成两列,少分类时贴合触发器不显空。
+  // 面板真正锚定触发器:少分类按 chip 实测宽度贴合内容(不固定 240 留大片空白),
+  // 多分类(>8)自动放宽到屏宽内边距档;测量前临时用最小可读宽兜底。
   const maxPanelWidth = screenWidth - 32
-  const preferredWidth = items.length > 8 ? maxPanelWidth : Math.max(anchor?.width ?? 0, 240)
-  const panelWidth = Math.min(maxPanelWidth, preferredWidth)
+  const panelWidth = choosePanelWidth({
+    itemCount: items.length,
+    anchorWidth: anchor?.width ?? 0,
+    measuredWidths,
+    maxPanelWidth,
+  })
   const panelStyle = computePanelStyle({
     anchor,
     screenWidth,
@@ -316,10 +394,7 @@ export function CategoryMenu({
         >
           <ScrollView
             accessibilityRole="menu"
-            contentContainerStyle={[
-              styles.panelGrid,
-              { paddingHorizontal: contentPaddingHorizontal },
-            ]}
+            contentContainerStyle={styles.panelGrid}
             showsVerticalScrollIndicator={false}
           >
             {panelTitle ? (
@@ -335,6 +410,7 @@ export function CategoryMenu({
                 return (
                   <Pressable
                     key={item.id}
+                    onLayout={(event) => recordChipWidth(item.id, event.nativeEvent.layout.width)}
                     onPress={() => handleSelect(item.id)}
                     accessibilityRole="menuitem"
                     accessibilityState={{ checked: active, selected: active }}
@@ -439,7 +515,7 @@ function createStyles(tk: AppThemeTokens) {
     panel: {
       position: 'absolute',
       borderRadius: rnRadiusFor.panel,
-      borderWidth: 1,
+      borderWidth: PANEL_BORDER_WIDTH,
       borderColor: tk.stroke.field,
       backgroundColor: tk.surface.card,
       overflow: 'hidden',
@@ -449,8 +525,8 @@ function createStyles(tk: AppThemeTokens) {
     panelGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      padding: rnSpacing.sm,
-      gap: rnSpacing.sm,
+      padding: PANEL_PADDING,
+      gap: PANEL_GAP,
     },
     panelTitle: {
       width: '100%',
