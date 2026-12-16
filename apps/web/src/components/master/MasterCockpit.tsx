@@ -25,6 +25,7 @@ import { X } from 'lucide-react'
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterHealthBoard } from './MasterHealthBoard'
 import { MasterPulseRail } from './MasterPulseRail'
+import { MasterScheduleDialog } from './MasterScheduleDialog'
 import type { MasterTaskStatusGroup } from '@ihui/rn-app'
 import { MasterRegistryConsole, type ConsoleView } from './MasterRegistryConsole'
 import { MasterCockpitHeader, type CockpitPane } from './master-cockpit-header'
@@ -32,6 +33,7 @@ import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialog
 import { MasterPaneHandle } from './master-pane-handle'
 import { usePaneResize } from './use-pane-resize'
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { getPanelBucket, readViewportWidth } from '@/lib/ai-panel-bucket'
 import { useMasterPersona } from '@/hooks/use-master-persona'
 import { cn } from '@/lib/utils'
@@ -48,8 +50,9 @@ const COCKPIT_WIDE_MIN_WIDTH = 1536
  * 舱内工作区抽屉的两种内容（2026-12-14）：
  * `ConsoleView` 是注册台那几个视图；`health` 是全员体检——它只读账本、
  * 不需要注册台的侧栏与定义抽屉，所以单独一档，不塞进 ConsoleView。
+ * `schedule`（2026-12-17）是定时任务深链：不占抽屉，直接弹「待办」弹层。
  */
-type CockpitOverlay = ConsoleView | 'health'
+type CockpitOverlay = ConsoleView | 'health' | 'schedule'
 
 /** 工作区抽屉在浮层层栈里的身份（Esc 互斥用）。 */
 const OPS_OVERLAY_ID = 'master-cockpit-ops'
@@ -62,6 +65,8 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
   const [personaOpen, setPersonaOpen] = React.useState(false)
   const [memoryOpen, setMemoryOpen] = React.useState(false)
   const { persona, save: savePersona } = useMasterPersona()
+  // 深链 ?view=schedule 直接弹「待办」，与动态栏里那颗待办按钮读同一份待确认计数。
+  const pendingCount = useMasterPendingCount()
   // 只剩右栏可拖(2026-12-11):对话收进全局面板后,这一页是「智能体库 | 动态」两栏,
   // 右边宽度仍记在本地,大屏不必被迫接受 320 的固定比例。
   const panesRef = React.useRef<HTMLDivElement>(null)
@@ -231,7 +236,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
         </aside>
       </div>
 
-      {opsView ? (
+      {opsView && opsView !== 'schedule' ? (
         <div className="fixed inset-0 z-modal flex bg-black/25" role="dialog" aria-modal="true">
           <button
             type="button"
@@ -280,6 +285,18 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
             </div>
           )}
         </div>
+      ) : null}
+
+      {opsView === 'schedule' ? (
+        <MasterScheduleDialog
+          open
+          onClose={closeOps}
+          pendingCount={pendingCount}
+          onOpenApprovals={() => {
+            closeOps()
+            router.push('/master/approvals')
+          }}
+        />
       ) : null}
 
       <MasterMemoryDialog open={memoryOpen} onClose={() => setMemoryOpen(false)} />

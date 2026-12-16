@@ -46,6 +46,19 @@ vi.mock('../MasterPersonaSettings', () => ({
 vi.mock('../MasterHealthBoard', () => ({
   MasterHealthBoard: () => <div data-testid="health-board">体检面板</div>,
 }))
+vi.mock('../MasterScheduleDialog', () => ({
+  MasterScheduleDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
+    open ? (
+      <div data-testid="master-schedule-dialog" role="dialog" aria-label="待办">
+        <button type="button" onClick={onClose}>
+          关闭待办
+        </button>
+      </div>
+    ) : null,
+}))
+vi.mock('@/hooks/use-master-pending-count', () => ({
+  useMasterPendingCount: () => 2,
+}))
 
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { __resetOverlayStack, pushOverlay } from '@/lib/overlay-stack'
@@ -178,6 +191,20 @@ describe('MasterCockpit', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.getByTestId('health-board')).toBeTruthy()
+  })
+
+  it('深链 ?view=schedule 进页直接弹「待办」弹层，不是注册台抽屉', () => {
+    render(<MasterCockpit initialView="schedule" />)
+    expect(screen.getByTestId('master-schedule-dialog')).toBeTruthy()
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
+  })
+
+  it('Esc 收起定时任务弹层', () => {
+    render(<MasterCockpit initialView="schedule" />)
+    expect(screen.getByTestId('master-schedule-dialog')).toBeTruthy()
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('master-schedule-dialog')).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

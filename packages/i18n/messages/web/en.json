@@ -13585,13 +13585,20 @@
         "label": "Awaiting your approval",
         "description": "Handle requests the master is waiting on you for: deletion, publishing, change approval",
         "keywords": ["approval", "confirm", "pending", "master"]
+      },
+      "masterSchedule": {
+        "label": "Scheduled tasks",
+        "description": "View and manage the master's scheduled reminders and auto-dispatches",
+        "keywords": ["schedule", "reminder", "cron", "dispatch", "master"]
       }
     },
     "keyboardHint": "↑↓ Navigate · Enter Execute",
     "noResults": "No matching commands found",
     "resultCount": "{count} results",
     "searchPlaceholder": "Search commands...",
-    "recentGroup": "Recent"
+    "recentGroup": "Recent",
+    "agentsGroup": "Agents",
+    "agentsActionHint": "Open chat"
   },
   "comments": {
     "adminReply": "Admin Reply",

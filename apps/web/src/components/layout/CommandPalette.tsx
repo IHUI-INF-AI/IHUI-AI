@@ -6,11 +6,18 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { History } from 'lucide-react'
+import { History, Bot } from 'lucide-react'
 import { Dialog, DialogContent, SearchInput, TapTarget } from '@ihui/ui-react'
+import { fetchApi } from '@ihui/api-client'
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { useWorkPanelStore } from '@/stores/work-panel'
+import {
+  isMasterAgent,
+  unifiedRowLabel,
+  unifiedStatusText,
+} from '@/components/master/created-agents-unified-label'
+import type { UnifiedAgentPayload } from '@/components/master/master-types'
 import {
   BUILTIN_COMMANDS,
   COMMAND_GROUP_LABEL_KEY,
@@ -27,6 +34,15 @@ import {
   type CommandDef,
 } from '@/lib/command-registry'
 
+/** 命令面板里可直达单聊的一只智能体（2026-12-17）。 */
+interface PaletteAgent {
+  /** 定义 id（/master?talk=<id> 认的那个）。 */
+  id: string
+  title: string
+  detail: string
+  haystack: string
+}
+
 /**
  * 统一命令面板(1-6 键盘优先交互)
  *
@@ -39,6 +55,9 @@ import {
  * - Ctrl+Shift+P(global-shortcut:open-plus,由 GlobalHooksProvider 转发到本面板)
  *
  * 键盘:↑↓ 导航 / Enter 执行 / Esc 关闭;空查询时展示「最近使用」MRU 组(持久化)。
+ *
+ * 2026-12-17 增智能体直达:查询非空时同时搜总管「全部（三套）」里的智能体，
+ * 回车落 /master?talk=<定义 id>，进页直接弹这只智能体的单聊抽屉。
  */
 export function CommandPalette({
   open,
@@ -56,6 +75,54 @@ export function CommandPalette({
   const [mruIds, setMruIds] = React.useState<string[]>([])
   const inputRef = React.useRef<HTMLInputElement>(null)
   const listRef = React.useRef<HTMLDivElement>(null)
+
+  // 智能体直达（2026-12-17）：打开面板时懒拉一份「全部（三套）」清单（60 秒缓存），
+  // 查询非空时按名字/描述过滤；只留真能对话的（总管自己、停用/归档/软删的不要）。
+  const [agents, setAgents] = React.useState<PaletteAgent[]>([])
+  const agentsAtRef = React.useRef(0)
+  const agentsInFlightRef = React.useRef(false)
+
+  React.useEffect(() => {
+    if (!open || agentsInFlightRef.current) return
+    if (Date.now() - agentsAtRef.current < 60_000) return
+    agentsInFlightRef.current = true
+    void fetchApi<UnifiedAgentPayload>('/api/agent-registry/unified', { credentials: 'include' })
+      .then((body) => {
+        if (!body.success || !body.data?.items) return
+        const next: PaletteAgent[] = []
+        for (const item of body.data.items) {
+          if (isMasterAgent(item)) continue
+          const status = String(item.status ?? '').toLowerCase()
+          if (status === 'archived' || status === 'deleted' || status === 'disabled') continue
+          const targetId = item.source === 'registry' ? item.id : (item.definitionId ?? '')
+          if (!targetId) continue
+          const { title, description } = unifiedRowLabel(item)
+          const detail = [item.sourceLabel, unifiedStatusText(item.status), description]
+            .filter(Boolean)
+            .join(' · ')
+          next.push({
+            id: targetId,
+            title,
+            detail,
+            haystack: `${title} ${item.name} ${description} ${item.role ?? ''}`.toLowerCase(),
+          })
+        }
+        setAgents(next)
+      })
+      .catch(() => {
+        // 读不到就只是搜不到智能体，不影响命令面板本身。
+      })
+      .finally(() => {
+        agentsInFlightRef.current = false
+        agentsAtRef.current = Date.now()
+      })
+  }, [open])
+
+  const matchedAgents = React.useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return []
+    return agents.filter((a) => a.haystack.includes(q)).slice(0, 6)
+  }, [agents, query])
 
   const text = React.useMemo(
     () => ({
@@ -93,16 +160,31 @@ export function CommandPalette({
     return [...recent, ...groups.map((g) => ({ group: g.group as string | null, items: g.items }))]
   }, [query, text, mruIds])
 
-  // 一维化(键盘导航索引与渲染对齐)
-  const flatItems = React.useMemo(() => sections.flatMap((s) => s.items), [sections])
+  // 一维化(键盘导航索引与渲染对齐)：查询非空时智能体直达排最前，命令组接在后面。
+  type PaletteRow =
+    | { kind: 'agent'; key: string; agent: PaletteAgent }
+    | { kind: 'cmd'; key: string; cmd: CommandDef }
+  const flatRows = React.useMemo<PaletteRow[]>(
+    () => [
+      ...matchedAgents.map((agent) => ({
+        kind: 'agent' as const,
+        key: `agent:${agent.id}`,
+        agent,
+      })),
+      ...sections.flatMap((s) =>
+        s.items.map((cmd) => ({ kind: 'cmd' as const, key: `cmd:${cmd.id}`, cmd })),
+      ),
+    ],
+    [matchedAgents, sections],
+  )
 
   React.useEffect(() => {
     setActiveIndex(0)
   }, [query])
 
   React.useEffect(() => {
-    if (activeIndex >= flatItems.length) setActiveIndex(0)
-  }, [flatItems.length, activeIndex])
+    if (activeIndex >= flatRows.length) setActiveIndex(0)
+  }, [flatRows.length, activeIndex])
 
   /** 执行命令:解析声明式 action + 记录 MRU + 关闭面板 */
   const execute = React.useCallback(
@@ -125,17 +207,28 @@ export function CommandPalette({
     [navigate, onOpenChange, setActiveTopTab, toggleWorkPanel],
   )
 
+  /** 智能体直达：落到 /master?talk=<定义 id>，进页自动打开它的单聊抽屉。 */
+  const executeAgent = React.useCallback(
+    (agent: PaletteAgent) => {
+      onOpenChange(false)
+      navigate(`/master?talk=${encodeURIComponent(agent.id)}`)
+    },
+    [navigate, onOpenChange],
+  )
+
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setActiveIndex((i) => (flatItems.length ? (i + 1) % flatItems.length : 0))
+      setActiveIndex((i) => (flatRows.length ? (i + 1) % flatRows.length : 0))
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      setActiveIndex((i) => (flatItems.length ? (i - 1 + flatItems.length) % flatItems.length : 0))
+      setActiveIndex((i) => (flatRows.length ? (i - 1 + flatRows.length) % flatRows.length : 0))
     } else if (e.key === 'Enter') {
       e.preventDefault()
-      const item = flatItems[activeIndex]
-      if (item) execute(item)
+      const row = flatRows[activeIndex]
+      if (!row) return
+      if (row.kind === 'agent') executeAgent(row.agent)
+      else execute(row.cmd)
     }
   }
 
@@ -165,67 +258,102 @@ export function CommandPalette({
           </kbd>
         </div>
         <div ref={listRef} className="max-h-[50vh] overflow-y-auto p-1">
-          {flatItems.length === 0 ? (
+          {flatRows.length === 0 ? (
             <div className="py-8 text-center text-body text-muted-foreground">{t('noResults')}</div>
           ) : (
-            sections.map((section, sIdx) => {
-              // 计算该 section 在 flatItems 中的起始偏移
-              const offset = sections.slice(0, sIdx).reduce((acc, s) => acc + s.items.length, 0)
-              return (
-                <div key={section.group ?? 'recent'}>
+            <>
+              {matchedAgents.length > 0 && (
+                <div>
                   <div className="flex items-center gap-1.5 px-3 pt-2 pb-1 text-size-caption font-medium uppercase tracking-wide text-muted-foreground/70">
-                    {section.group === null ? (
-                      <>
-                        <History className="h-3 w-3" />
-                        {t('recentGroup')}
-                      </>
-                    ) : (
-                      t(
-                        COMMAND_GROUP_LABEL_KEY[
-                          section.group as keyof typeof COMMAND_GROUP_LABEL_KEY
-                        ] ?? 'groups.navigate',
-                      )
-                    )}
+                    <Bot className="h-3 w-3" />
+                    {t('agentsGroup')}
                   </div>
-                  {section.items.map((item, idx) => {
-                    const Icon = item.icon
-                    const flatIdx = offset + idx
-                    return (
-                      <TapTarget
-                        key={item.id}
-                        type="button"
-                        data-idx={flatIdx}
-                        className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
-                          flatIdx === activeIndex ? 'bg-accent' : 'hover:bg-accent/50'
-                        }`}
-                        onMouseEnter={() => setActiveIndex(flatIdx)}
-                        onClick={() => execute(item)}
-                      >
-                        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-body font-medium">
-                            {text.getLabel(item.id)}
-                          </div>
-                          <div className="truncate text-label text-muted-foreground">
-                            {text.getDescription(item.id)}
-                          </div>
+                  {matchedAgents.map((agent, idx) => (
+                    <TapTarget
+                      key={agent.id}
+                      type="button"
+                      data-idx={idx}
+                      className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
+                        idx === activeIndex ? 'bg-accent' : 'hover:bg-accent/50'
+                      }`}
+                      onMouseEnter={() => setActiveIndex(idx)}
+                      onClick={() => executeAgent(agent)}
+                    >
+                      <Bot className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-body font-medium">{agent.title}</div>
+                        <div className="truncate text-label text-muted-foreground">
+                          {agent.detail}
                         </div>
-                        {item.shortcut && (
-                          <kbd className="shrink-0 rounded border bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
-                            {item.shortcut}
-                          </kbd>
-                        )}
-                      </TapTarget>
-                    )
-                  })}
+                      </div>
+                      <span className="shrink-0 rounded border bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                        {t('agentsActionHint')}
+                      </span>
+                    </TapTarget>
+                  ))}
                 </div>
-              )
-            })
+              )}
+              {sections.map((section, sIdx) => {
+                // 计算该 section 在 flatRows 中的起始偏移（前面是智能体直达）
+                const offset =
+                  matchedAgents.length +
+                  sections.slice(0, sIdx).reduce((acc, s) => acc + s.items.length, 0)
+                return (
+                  <div key={section.group ?? 'recent'}>
+                    <div className="flex items-center gap-1.5 px-3 pt-2 pb-1 text-size-caption font-medium uppercase tracking-wide text-muted-foreground/70">
+                      {section.group === null ? (
+                        <>
+                          <History className="h-3 w-3" />
+                          {t('recentGroup')}
+                        </>
+                      ) : (
+                        t(
+                          COMMAND_GROUP_LABEL_KEY[
+                            section.group as keyof typeof COMMAND_GROUP_LABEL_KEY
+                          ] ?? 'groups.navigate',
+                        )
+                      )}
+                    </div>
+                    {section.items.map((item, idx) => {
+                      const Icon = item.icon
+                      const flatIdx = offset + idx
+                      return (
+                        <TapTarget
+                          key={item.id}
+                          type="button"
+                          data-idx={flatIdx}
+                          className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
+                            flatIdx === activeIndex ? 'bg-accent' : 'hover:bg-accent/50'
+                          }`}
+                          onMouseEnter={() => setActiveIndex(flatIdx)}
+                          onClick={() => execute(item)}
+                        >
+                          <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-body font-medium">
+                              {text.getLabel(item.id)}
+                            </div>
+                            <div className="truncate text-label text-muted-foreground">
+                              {text.getDescription(item.id)}
+                            </div>
+                          </div>
+                          {item.shortcut && (
+                            <kbd className="shrink-0 rounded border bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                              {item.shortcut}
+                            </kbd>
+                          )}
+                        </TapTarget>
+                      )
+                    })}
+                  </div>
+                )
+              })}
+            </>
           )}
         </div>
         <div className="flex items-center justify-between bg-muted/30 px-4 py-2 text-label text-muted-foreground">
           <span>{t('keyboardHint')}</span>
-          <span>{t('resultCount', { count: flatItems.length })}</span>
+          <span>{t('resultCount', { count: flatRows.length })}</span>
         </div>
       </DialogContent>
     </Dialog>

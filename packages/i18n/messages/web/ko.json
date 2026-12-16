@@ -13605,13 +13605,20 @@
         "label": "승인 대기",
         "description": "삭제, 게시, 변경 등 마스터가 결정을 기다리는 요청 처리",
         "keywords": ["승인", "확인", "대기", "master"]
+      },
+      "masterSchedule": {
+        "label": "예약 작업",
+        "description": "마스터의 예약 알림과 자동 파견을 확인하고 관리",
+        "keywords": ["예약", "알림", "스케줄", "자동 파견", "master"]
       }
     },
     "keyboardHint": "↑↓ 선택 · Enter 실행",
     "noResults": "일치하는 명령이 없습니다",
     "resultCount": "{count}개 결과",
     "searchPlaceholder": "명령 검색...",
-    "recentGroup": "최근 사용"
+    "recentGroup": "최근 사용",
+    "agentsGroup": "에이전트",
+    "agentsActionHint": "대화 열기"
   },
   "comments": {
     "adminReply": "관리자 답변",

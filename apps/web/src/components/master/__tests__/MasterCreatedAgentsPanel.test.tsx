@@ -201,6 +201,16 @@ beforeEach(() => {
           displayName: '上架机器人',
         })
       }
+      // 2026-12-17：命令面板「智能体直达」——?talk= 按 id 拉定义详情后直接开单聊抽屉。
+      if (url.endsWith('/definitions/d-talk')) {
+        return ok({
+          ...activeDefinition,
+          id: 'd-talk',
+          name: 'script-writer',
+          displayName: '口播写手',
+          description: '按选题写口播稿。',
+        })
+      }
       // 系统内置定义不在 mine 清单里，补齐详情后才应出现可点的操作按钮。
       if (url.endsWith('/definitions/d-system')) {
         return ok({
@@ -293,6 +303,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  window.history.replaceState(null, '', '/')
 })
 
 describe('MasterCreatedAgentsPanel', () => {
@@ -495,7 +506,9 @@ describe('MasterCreatedAgentsPanel', () => {
       })
     })
     // 保存成功后弹层收起，并给一条人话确认
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: /编辑角色「审稿人」/ })).toBeNull())
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: /编辑角色「审稿人」/ })).toBeNull(),
+    )
     expect(screen.getByText(/已更新角色「资深审稿人」/)).toBeTruthy()
   })
 
@@ -1036,14 +1049,17 @@ describe('MasterCreatedAgentsPanel', () => {
       })
     })
 
-    const banner = (await screen.findByText(/「内容策划助手 副本」建好了/)).parentElement as HTMLElement
+    const banner = (await screen.findByText(/「内容策划助手 副本」建好了/))
+      .parentElement as HTMLElement
     fireEvent.click(within(banner).getByRole('button', { name: /派活/ }))
     const input = screen.getByTestId('master-dispatch-input')
     fireEvent.change(input, { target: { value: '照着原版再做一版' } })
     fireEvent.keyDown(input, { key: 'Enter' })
 
     await waitFor(() =>
-      expect(useMasterFollowupStore.getState().consume()).toBe('@内容策划助手 副本 照着原版再做一版'),
+      expect(useMasterFollowupStore.getState().consume()).toBe(
+        '@内容策划助手 副本 照着原版再做一版',
+      ),
     )
     await waitFor(() => expect(screen.queryByText(/「内容策划助手 副本」建好了/)).toBeNull())
   })
@@ -1137,6 +1153,16 @@ describe('MasterCreatedAgentsPanel', () => {
     fireEvent.keyDown(input, { key: 'Escape' })
     await waitFor(() => expect((input as HTMLInputElement).value).toBe(''))
     expect(screen.getByText('内容策划助手')).toBeTruthy()
+  })
+
+  it('直达单聊：/master?talk=<定义 id> 进页自动打开这只智能体的单聊抽屉，并摘掉地址上的 talk', async () => {
+    window.history.replaceState(null, '', '/master?talk=d-talk')
+    render(<MasterCreatedAgentsPanel />)
+
+    const drawer = await screen.findByRole('dialog', { name: '派活对话抽屉' })
+    expect(drawer.textContent).toContain('口播写手')
+    // 地址栏上的 talk 用完即摘：刷新或关掉抽屉之后不会又弹回来。
+    expect(window.location.search).not.toContain('talk=')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

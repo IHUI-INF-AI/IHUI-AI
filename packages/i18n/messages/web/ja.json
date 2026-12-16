@@ -13605,13 +13605,20 @@
         "label": "承認待ち",
         "description": "削除・公開・変更など、マスターが判断を待っている依頼を処理",
         "keywords": ["承認", "確認", "承認待ち", "master"]
+      },
+      "masterSchedule": {
+        "label": "定期タスク",
+        "description": "マスターの定期リマインダーと自動派遣を確認・管理",
+        "keywords": ["定期", "リマインダー", "スケジュール", "自動派遣", "master"]
       }
     },
     "keyboardHint": "↑↓ 選択 · Enter 実行",
     "noResults": "一致するコマンドが見つかりません",
     "resultCount": "{count} 件の結果",
     "searchPlaceholder": "コマンドを検索...",
-    "recentGroup": "最近使用"
+    "recentGroup": "最近使用",
+    "agentsGroup": "エージェント",
+    "agentsActionHint": "チャットを開く"
   },
   "comments": {
     "adminReply": "管理者返信",

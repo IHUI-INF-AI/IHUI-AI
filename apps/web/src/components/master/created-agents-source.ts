@@ -113,6 +113,37 @@ export function useCreatedAgentsSource() {
     if (id) setViewingId(id)
   }, [])
 
+  // 直达单聊（2026-12-17）：命令面板 Ctrl+K 搜到某只智能体后落 /master?talk=<定义 id>，
+  // 进页把这只智能体的单聊抽屉直接叫起来（与列表里点「对话」同一个 chatTarget）。
+  // 只认 /definitions/:id，不依赖列表是否已加载；地址上的 talk 用完即摘，
+  // 刷新/关掉抽屉之后不会又弹回来。
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const url = new URL(window.location.href)
+    const id = url.searchParams.get('talk')?.trim()
+    if (!id) return
+    url.searchParams.delete('talk')
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+    let alive = true
+    void api<AgentDefinitionView>(`/api/agent-registry/definitions/${encodeURIComponent(id)}`)
+      .then((detail) => {
+        if (!alive || !detail?.id) return
+        setChatTarget({
+          id: detail.id,
+          name: detail.name,
+          displayName: detail.displayName,
+          description: detail.description,
+          role: detail.role,
+        })
+      })
+      .catch(() => {
+        // 读不到这只的详情就不硬开空抽屉；用户仍可在智能体库里找到它。
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
   const load = useCallback(
     async (silent = false) => {
       // all 视图也要一份注册表明细：卡片上的对话/编辑/停用/删除要靠它带 version 与 isBuiltin。

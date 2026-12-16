@@ -26,12 +26,17 @@ export const metadata: Metadata = {
  *
  * 2026-12-14 补 `health`：全员体检是只读一屏，没有自己的页面路由，
  * 但它值得被直接指过去（「点这个链接看谁在爆红」），所以给它一条深链。
+ *
+ * 2026-12-17 补 `schedule`：定时任务此前只有动态栏「待办」里的弹窗一条路，
+ * 手机端早有独立屏、桌面端既不能直接指过去、命令面板也搜不到；补成深链，
+ * 打开驾驶舱并直接弹「待办（定时任务与待你确认）」。
  */
 const DEEP_LINK_VIEWS: ReadonlySet<string> = new Set([
   'artifacts',
   'tasks',
   'collab',
   'health',
+  'schedule',
 ])
 
 export default async function Page({
@@ -43,7 +48,9 @@ export default async function Page({
   const raw = params.view
   const view = Array.isArray(raw) ? raw[0] : raw
   const initialView =
-    view && DEEP_LINK_VIEWS.has(view) ? (view as 'artifacts' | 'tasks' | 'collab' | 'health') : undefined
+    view && DEEP_LINK_VIEWS.has(view)
+      ? (view as 'artifacts' | 'tasks' | 'collab' | 'health' | 'schedule')
+      : undefined
   return <MasterCockpit initialView={initialView} />
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

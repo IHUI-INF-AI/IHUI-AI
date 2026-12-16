@@ -13575,13 +13575,20 @@
         "label": "待你確認",
         "description": "處理總管等你拿主意的請求：刪除、發布、改動確認",
         "keywords": ["確認", "審批", "待辦", "approval", "master"]
+      },
+      "masterSchedule": {
+        "label": "定時任務",
+        "description": "檢視與管理總管的定時提醒和自動派活：到點提醒你，或按時讓智慧體幹活",
+        "keywords": ["定時", "提醒", "計畫", "自動派活", "schedule", "master"]
       }
     },
     "keyboardHint": "↑↓ 選擇 · Enter 執行",
     "noResults": "未找到匹配的命令",
     "resultCount": "{count} 個結果",
     "searchPlaceholder": "搜索命令...",
-    "recentGroup": "最近使用"
+    "recentGroup": "最近使用",
+    "agentsGroup": "智慧體",
+    "agentsActionHint": "開啟對話"
   },
   "comments": {
     "adminReply": "管理員回復",
