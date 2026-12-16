@@ -182,6 +182,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
         onOpenMemory={() => setMemoryOpen(true)}
         onOpenPersona={() => setPersonaOpen(true)}
         onOpenWorkspace={() => router.push('/workspace')}
+        onOpenOps={() => setOpsView('health')}
         onOpenChat={openMasterChat}
       />
 

@@ -56,10 +56,13 @@ vi.mock('@/components/common/Toaster', () => ({
 import { MasterMonetizeBoard } from '../MasterMonetizeBoard'
 
 const ARTIFACTS_OK = {
-  list: [{ id: 'a1', kind: 'docx', name: '口播稿第 3 版' }],
+  list: [
+    { id: 'a1', kind: 'docx', name: '口播稿第 3 版', created_at: '2026-12-16T08:00:00.000Z' },
+    { id: 'a2', kind: 'sheet', name: '报价表模板', created_at: '2026-12-14T08:00:00.000Z' },
+  ],
   total: 3,
   page: 1,
-  pageSize: 1,
+  pageSize: 6,
 }
 const MARKET_OK = {
   list: [
@@ -138,6 +141,17 @@ describe('MasterMonetizeBoard', () => {
     expect(container.textContent).toContain('先让总管派一件能交付的活')
   })
 
+  it('第一步直接列出最近交付物（名字 + 日期），挑的时候不用先跳走', async () => {
+    render(<MasterMonetizeBoard onClose={() => {}} />)
+
+    const list = await screen.findByRole('list', { name: '最近交付物' })
+    const text = list.textContent ?? ''
+    expect(text).toContain('口播稿第 3 版')
+    expect(text).toContain('报价表模板')
+    expect(text).toContain('2026-12-16')
+    expect(text).toContain('2026-12-14')
+  })
+
   it('「打开产物库」跳 /artifacts', async () => {
     render(<MasterMonetizeBoard onClose={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: '打开产物库' }))
@@ -164,6 +178,40 @@ describe('MasterMonetizeBoard', () => {
     expect(prompt).toContain('只出方案')
     expect(toastSuccess).toHaveBeenCalledTimes(1)
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('递给总管的话术带上面板现读到的真实产物清单、在编数与上架数，不编数字', async () => {
+    const onClose = vi.fn()
+    render(<MasterMonetizeBoard onClose={onClose} />)
+    // 等三路数据都到位后按钮才指向完整话术
+    await screen.findByRole('list', { name: '最近交付物' })
+    await waitFor(() => expect(screen.getByText('已上架 2 个 · 待审 1 个')).toBeTruthy())
+
+    fireEvent.click(screen.getByRole('button', { name: '让总管根据产物与账本写变现方案' }))
+
+    const prompt = String(enqueue.mock.calls[0]?.[0] ?? '')
+    expect(prompt).toContain('【我这边的真实情况】')
+    expect(prompt).toContain('在编数字员工：5 个')
+    expect(prompt).toContain('产物库共 3 份')
+    expect(prompt).toContain('《口播稿第 3 版》（docx，2026-12-16）')
+    expect(prompt).toContain('《报价表模板》（sheet，2026-12-14）')
+    expect(prompt).toContain('已上架 2 个，待审 1 个')
+  })
+
+  it('三路都读不到时话术不带「真实情况」段，也不写 0', async () => {
+    ledgerState.roster = null
+    routeApi({
+      artifacts: () => Promise.reject(new Error('boom')),
+      market: () => Promise.reject(new Error('boom')),
+    })
+    render(<MasterMonetizeBoard onClose={() => {}} />)
+    await waitFor(() => expect(masterApiMock).toHaveBeenCalledTimes(2))
+
+    fireEvent.click(screen.getByRole('button', { name: '让总管根据产物与账本写变现方案' }))
+
+    const prompt = String(enqueue.mock.calls[0]?.[0] ?? '')
+    expect(prompt).toContain('变现方案')
+    expect(prompt).not.toContain('【我这边的真实情况】')
   })
 
   it('点刷新会把产物/上架记录与花名册一起重读', async () => {

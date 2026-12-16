@@ -17,6 +17,7 @@
 import {
   Bot,
   Brain,
+  LayoutDashboard,
   LayoutGrid,
   MessageSquare,
   PanelRightOpen,
@@ -62,6 +63,8 @@ export interface MasterCockpitHeaderProps {
   onOpenMemory: () => void
   onOpenPersona: () => void
   onOpenWorkspace: () => void
+  /** 打开运营抽屉（体检 / 经营账本 / 扩编 / 变现四页签，2026-12-17 起页头直达）。 */
+  onOpenOps: () => void
   /** 打开全局唯一的 AI 面板并切到总管对话（这一页自己不再渲染对话框）。 */
   onOpenChat: () => void
 }
@@ -73,6 +76,7 @@ export function MasterCockpitHeader({
   onOpenMemory,
   onOpenPersona,
   onOpenWorkspace,
+  onOpenOps,
   onOpenChat,
 }: MasterCockpitHeaderProps) {
   return (
@@ -169,6 +173,19 @@ export function MasterCockpitHeader({
       >
         <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
         <span className="hidden @[520px]:inline">工作台</span>
+      </MasterButton>
+
+      {/* 2026-12-17：运营四屏（体检 / 经营账本 / 扩编 / 变现）此前只能从动态栏或深链进，
+          页头这一棵直达入口打开同一个抽屉（抽屉内页签原地切换），入口不再藏在二级。 */}
+      <MasterButton
+        tone="onDark"
+        size="caption"
+        onClick={onOpenOps}
+        aria-label="运营"
+        className={ACTION_SHAPE}
+      >
+        <LayoutDashboard className="h-3.5 w-3.5" aria-hidden />
+        <span className="hidden @[520px]:inline">运营</span>
       </MasterButton>
 
       <MasterButton
