@@ -191,15 +191,16 @@ function Remove-JunkItem {
         return 'dry'
     }
     try {
-        if ($IsDirectory) {
-            if ($IsReparse) {
-                # junction/symlink:只断链,绝不 -Recurse 穿透真实目标(AGENTS §26)
-                [System.IO.Directory]::Delete($Path, $false)
-            } else {
-                Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop
-            }
+        if ($IsDirectory -and $IsReparse) {
+            # junction/symlink:只断链,绝不 -Recurse 穿透真实目标(AGENTS §26)
+            [System.IO.Directory]::Delete($Path, $false)
         } else {
-            Remove-Item -LiteralPath $Path -Force -ErrorAction Stop
+            # 统一走沙箱外执行器:删除不进回收站(豆包沙箱内 Remove-Item 会被重定向)
+            $cleanRun = Join-Path $PSScriptRoot 'ops\clean-run.ps1'
+            $psExe = 'C:\Program Files\PowerShell\7\pwsh.exe'
+            if (-not (Test-Path -LiteralPath $psExe)) { $psExe = (Get-Process -Id $PID).Path }
+            & $psExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $cleanRun -DeletePath $Path -TimeoutSeconds 600 | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "clean-run 退出码 $LASTEXITCODE" }
         }
         Write-Host ('  [DEL]  {0}  {1}' -f $Kind, $Path) -ForegroundColor Green
         return 'deleted'

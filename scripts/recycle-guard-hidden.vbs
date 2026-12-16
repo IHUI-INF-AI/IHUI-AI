@@ -29,6 +29,15 @@ Set shell = CreateObject("WScript.Shell")
 homeDir = shell.ExpandEnvironmentStrings("%USERPROFILE%")
 target = fso.BuildPath(homeDir, "_rb_guard_loop.ps1")
 
+' Prefer the repo-owned guard script (single source); keep the legacy
+' %USERPROFILE%\_rb_guard_loop.ps1 as fallback for older deployments.
+Dim scriptDir, repoGuard
+scriptDir = fso.GetParentFolderName(WScript.ScriptFullName)
+repoGuard = fso.BuildPath(scriptDir, "ops\recycle-guard.ps1")
+If fso.FileExists(repoGuard) Then
+    target = repoGuard
+End If
+
 If Not fso.FileExists(target) Then
     WScript.Quit 1
 End If

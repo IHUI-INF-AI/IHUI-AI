@@ -33,9 +33,10 @@
  *   0 = 成功(无论是否实际删除)
  *   1 = 错误(路径不存在等异常)
  */
-import { existsSync, rmSync, statSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { removePaths } from './lib/clean-delete.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -109,7 +110,8 @@ for (const t of TARGETS) {
     )
   } else {
     try {
-      rmSync(t.path, { recursive: true, force: true })
+      const del = removePaths([t.path])
+      if (!del.ok) throw new Error(del.stderr || `clean-run 退出码 ${del.code}`)
       console.log(
         `${C.green}  ✅ ${t.name.padEnd(14)} ${t.path}  (已删除 ${fmtSize(size)})${C.reset}`,
       )

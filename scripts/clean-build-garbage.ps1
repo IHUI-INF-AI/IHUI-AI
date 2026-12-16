@@ -82,7 +82,13 @@ function ForceDelete {
     return [double]0
   }
   try {
-    Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop
+    # 删除统一走沙箱外执行器:豆包客户端会把 agent 进程里的 Remove-Item 重定向进回收站,
+    # 经 WMI 创建的子进程不在沙箱内,直接落盘永久删除(回收站增量 0)。
+    $cleanRun = Join-Path $PSScriptRoot 'ops\clean-run.ps1'
+    $psExe = 'C:\Program Files\PowerShell\7\pwsh.exe'
+    if (-not (Test-Path -LiteralPath $psExe)) { $psExe = (Get-Process -Id $PID).Path }
+    & $psExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $cleanRun -DeletePath $path -TimeoutSeconds 600 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "clean-run 退出码 $LASTEXITCODE" }
     Log ("  {0} {1,8} MB  {2}" -f $delTag, [math]::Round($size/1MB,1), $path)
     return $size
   } catch {

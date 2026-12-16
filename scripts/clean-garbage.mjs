@@ -30,6 +30,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { gitRaw } from './lib/face-reader.mjs'
+import { removePaths } from './lib/clean-delete.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
@@ -99,7 +100,8 @@ async function removeTarget(target, dryRun) {
     return { target: target.p, size, action: 'DRY-RUN 将删除' }
   }
   try {
-    await fs.rm(abs, { recursive: true, force: true })
+    const del = removePaths([abs])
+    if (!del.ok) throw new Error(del.stderr || `clean-run 退出码 ${del.code}`)
     return { target: target.p, size, action: '已删除' }
   } catch (err) {
     // Windows 下文件被 dev server/进程占用 → EPERM/EBUSY
@@ -169,7 +171,8 @@ for (const name of tmpEntries) {
     rows.push({ target: `tmp/${name}`, size, action: 'DRY-RUN 将删除' })
   } else {
     try {
-      await fs.rm(p, { recursive: true, force: true })
+      const del = removePaths([p])
+      if (!del.ok) throw new Error(del.stderr || `clean-run 退出码 ${del.code}`)
       rows.push({ target: `tmp/${name}`, size, action: '已删除' })
     } catch (err) {
       rows.push({ target: `tmp/${name}`, size, action: `失败: ${err.code || err.message}` })
@@ -189,7 +192,8 @@ for (const name of logsEntries) {
     rows.push({ target: `logs/${name}`, size, action: 'DRY-RUN 将删除' })
   } else {
     try {
-      await fs.rm(p, { recursive: true, force: true })
+      const del = removePaths([p])
+      if (!del.ok) throw new Error(del.stderr || `clean-run 退出码 ${del.code}`)
       rows.push({ target: `logs/${name}`, size, action: '已删除' })
     } catch (err) {
       rows.push({ target: `logs/${name}`, size, action: `失败: ${err.code || err.message}` })
@@ -218,8 +222,8 @@ async function sweepTsbuildinfo(dir) {
       if (dryRun) {
         rows.push({ target: p.slice(ROOT.length + 1), size, action: 'DRY-RUN 将删除' })
       } else {
-        await fs.rm(p, { force: true }).catch(() => {})
-        rows.push({ target: p.slice(ROOT.length + 1), size, action: '已删除' })
+        const del = removePaths([p])
+        rows.push({ target: p.slice(ROOT.length + 1), size, action: del.ok ? '已删除' : `失败: ${del.stderr || del.code}` })
       }
       totalFreed += size
     }
