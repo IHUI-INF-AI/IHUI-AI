@@ -83,12 +83,12 @@ export function MasterAgentEditorFields({
           return (
             <Tappable
               key={value}
-              style={[styles.editorChip, selected ? styles.editorChipOn : null]}
+              style={[styles.editorChip, selected ? styles.editorChipActive : null]}
               onPress={() => patch('role', value)}
               accessibilityRole="button"
               accessibilityLabel={`角色 ${masterRoleLabel(value)}`}
             >
-              <Text style={[styles.editorChipText, selected ? styles.editorChipTextOn : null]}>
+              <Text style={[styles.editorChipText, selected ? styles.editorChipTextActive : null]}>
                 {masterRoleLabel(value)}
               </Text>
             </Tappable>
@@ -218,12 +218,12 @@ export function MasterAgentEditorFields({
           return (
             <Tappable
               key={option.value || 'inherit'}
-              style={[styles.editorChip, selected ? styles.editorChipOn : null]}
+              style={[styles.editorChip, selected ? styles.editorChipActive : null]}
               onPress={() => patch('permissionMode', option.value)}
               accessibilityRole="button"
               accessibilityLabel={`权限档 ${option.label}`}
             >
-              <Text style={[styles.editorChipText, selected ? styles.editorChipTextOn : null]}>
+              <Text style={[styles.editorChipText, selected ? styles.editorChipTextActive : null]}>
                 {option.label}
               </Text>
             </Tappable>

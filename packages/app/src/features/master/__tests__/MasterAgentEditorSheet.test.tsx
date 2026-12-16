@@ -14,6 +14,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MasterAgentEditorSheet } from '../MasterAgentEditorSheet'
 import type { MasterAgentDraftExtras, MasterAgentDraftSnapshot } from '../master-agents-types'
 
+const LIGHT_SCHEME = 'light' as const
+
 afterEach(cleanup)
 
 const SNAPSHOT: MasterAgentDraftSnapshot = {
@@ -52,6 +54,7 @@ describe('MasterAgentEditorSheet 高级字段与版本', () => {
     render(
       <MasterAgentEditorSheet
         visible
+        colorScheme={LIGHT_SCHEME}
         definitionId="def-1"
         onClose={onClose}
         onSaved={onSaved}
@@ -90,6 +93,7 @@ describe('MasterAgentEditorSheet 高级字段与版本', () => {
     render(
       <MasterAgentEditorSheet
         visible
+        colorScheme={LIGHT_SCHEME}
         definitionId="def-1"
         onClose={onClose}
         onSaved={onSaved}
@@ -132,6 +136,7 @@ describe('MasterAgentEditorSheet 高级字段与版本', () => {
     render(
       <MasterAgentEditorSheet
         visible
+        colorScheme={LIGHT_SCHEME}
         definitionId="def-1"
         onClose={vi.fn()}
         onSaved={onSaved}

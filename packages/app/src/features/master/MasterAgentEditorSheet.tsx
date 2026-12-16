@@ -213,23 +213,23 @@ export function MasterAgentEditorSheet({
         {!loading ? (
           <View style={styles.editorTabs}>
             <Tappable
-              style={[styles.editorTab, tab === 'edit' ? styles.editorTabOn : null]}
+              style={[styles.editorTab, tab === 'edit' ? styles.editorTabActive : null]}
               onPress={() => selectTab('edit')}
               accessibilityRole="button"
               accessibilityLabel="编辑"
             >
-              <Text style={[styles.editorTabText, tab === 'edit' ? styles.editorTabTextOn : null]}>
+              <Text style={[styles.editorTabText, tab === 'edit' ? styles.editorTabTextActive : null]}>
                 编辑
               </Text>
             </Tappable>
             <Tappable
-              style={[styles.editorTab, tab === 'versions' ? styles.editorTabOn : null]}
+              style={[styles.editorTab, tab === 'versions' ? styles.editorTabActive : null]}
               onPress={() => selectTab('versions')}
               accessibilityRole="button"
               accessibilityLabel="版本"
             >
               <Text
-                style={[styles.editorTabText, tab === 'versions' ? styles.editorTabTextOn : null]}
+                style={[styles.editorTabText, tab === 'versions' ? styles.editorTabTextActive : null]}
               >
                 版本
               </Text>

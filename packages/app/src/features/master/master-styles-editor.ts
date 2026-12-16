@@ -74,7 +74,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: 'transparent',
     },
-    editorChipOn: {
+    editorChipActive: {
       borderColor: tk.brand.cta,
       backgroundColor: tk.brand.cta,
     },
@@ -83,7 +83,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    editorChipTextOn: {
+    editorChipTextActive: {
       color: tk.brand.ctaForeground,
       fontWeight: FONT_WEIGHTS.semibold,
     },
@@ -101,7 +101,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: 'transparent',
     },
-    editorTabOn: {
+    editorTabActive: {
       borderColor: tk.brand.cta,
       backgroundColor: tk.brand.cta,
     },
@@ -110,7 +110,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    editorTabTextOn: {
+    editorTabTextActive: {
       color: tk.brand.ctaForeground,
       fontWeight: FONT_WEIGHTS.semibold,
     },

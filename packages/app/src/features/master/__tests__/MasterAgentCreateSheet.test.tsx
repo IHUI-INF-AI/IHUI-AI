@@ -11,12 +11,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MasterAgentCreateSheet } from '../MasterAgentCreateSheet'
 
+const LIGHT_SCHEME = 'light' as const
+
 afterEach(cleanup)
 
 describe('MasterAgentCreateSheet 角色', () => {
   it('点选角色后提交，onSubmit 带上 role', async () => {
     const onSubmit = vi.fn(async () => undefined)
-    render(<MasterAgentCreateSheet visible onClose={vi.fn()} onSubmit={onSubmit} />)
+    render(<MasterAgentCreateSheet visible colorScheme={LIGHT_SCHEME} onClose={vi.fn()} onSubmit={onSubmit} />)
     fireEvent.change(screen.getByLabelText('显示名'), { target: { value: '周报助手' } })
     fireEvent.click(screen.getByRole('button', { name: '角色 编码' }))
     fireEvent.click(screen.getByRole('button', { name: '创建' }))
