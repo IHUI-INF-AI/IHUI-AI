@@ -69,7 +69,9 @@ export function MasterScreenOverlays({
     scheduleLabel = '定时任务',
     onOpenApprovals,
     approvalsLabel = '待确认',
-    approvalsCount = 0,
+    // 宿主已注入三态脉冲时直接复用同一份 pending 数，免得宿主忘了单独传 approvalsCount
+    // 导致菜单里明明有待确认却不显示数字；显式传了 approvalsCount 仍优先。
+    approvalsCount = screen.pulse?.pending ?? 0,
     onOpenHealth,
     healthLabel = '体检',
     onOpenOrg,
