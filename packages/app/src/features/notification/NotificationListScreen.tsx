@@ -25,9 +25,10 @@ import type {
   NotificationType,
 } from '../../types'
 import { PageShell } from '../../components/PageShell'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { cardSurfaceRaised, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Refreshable } from '@ihui/ui-native'
 /**
  * 通知列表共享屏 — props 注入式跨端组件
  *
@@ -194,36 +195,26 @@ export function NotificationListScreen({
       ) : null}
 
       {tabs && tabs.length > 0 ? (
-        <View style={styles.chipRow}>
-          {tabs.map((tab) => (
-            <Tappable
-              key={tab.value}
-              accessibilityRole="button"
-              style={[styles.chip, activeTab === tab.value && styles.chipActive]}
-              onPress={() => onTabChange?.(tab.value)}
-            >
-              <Text style={[styles.chipText, activeTab === tab.value && styles.chipTextActive]}>
-                {tab.label}
-              </Text>
-            </Tappable>
-          ))}
+        <View style={styles.filterRow}>
+          <CategoryMenu
+            items={tabs.map((tab) => ({ id: tab.value, label: tab.label }))}
+            selectedId={activeTab ?? ''}
+            onSelect={(v) => onTabChange?.(v)}
+            colorScheme={colorScheme}
+            testID="notification-tabs-filter"
+          />
         </View>
       ) : null}
 
       {views && views.length > 0 ? (
-        <View style={styles.chipRow}>
-          {views.map((view) => (
-            <Tappable
-              key={view.value}
-              accessibilityRole="button"
-              style={[styles.chip, activeView === view.value && styles.chipActive]}
-              onPress={() => onViewChange?.(view.value)}
-            >
-              <Text style={[styles.chipText, activeView === view.value && styles.chipTextActive]}>
-                {view.label}
-              </Text>
-            </Tappable>
-          ))}
+        <View style={styles.filterRow}>
+          <CategoryMenu
+            items={views.map((view) => ({ id: view.value, label: view.label }))}
+            selectedId={activeView}
+            onSelect={(v) => onViewChange?.(v as 'list' | 'timeline')}
+            colorScheme={colorScheme}
+            testID="notification-views-filter"
+          />
         </View>
       ) : null}
 
@@ -307,27 +298,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     partitionTabs: { marginBottom: rnSpacing.sm },
     heroWrap: { marginBottom: rnSpacing.sm },
-    chipRow: {
-      ...cardSurfaceRaised(tk),
+    filterRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      alignSelf: 'flex-start',
-      gap: rnSpacing['2xs'],
+      gap: rnSpacing.sm,
       marginBottom: rnSpacing.sm,
-      padding: rnSpacing['2xs'],
     },
-    chip: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.chip,
-    },
-    chipActive: { backgroundColor: tk.surface.card },
-    chipText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.secondary,
-    },
-    chipTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     sectionLabel: {
       paddingHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.sm,

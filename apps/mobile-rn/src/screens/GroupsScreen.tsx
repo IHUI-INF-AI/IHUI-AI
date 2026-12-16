@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { GroupsScreen as SharedGroupsScreen } from '@ihui/rn-app'
+import { CategoryMenu, GroupsScreen as SharedGroupsScreen } from '@ihui/rn-app'
 import type { GroupConfirmOptions, GroupFormValues, GroupView } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -43,6 +43,7 @@ export default function GroupsScreen() {
   const currentUserId = useAuthStore((s) => s.user?.id)
 
   const [groups, setGroups] = useState<GroupView[]>([])
+  const [filter, setFilter] = useState<'all' | 'mine'>('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -169,7 +170,24 @@ export default function GroupsScreen() {
   return (
     <View style={styles.container}>
       <NavChrome>
-        <NavBar title={t('groups.title')} onBack={() => navigation.goBack()} />
+        <NavBar
+          title={t('groups.title')}
+          onBack={() => navigation.goBack()}
+          rightAction={
+            currentUserId ? (
+              <CategoryMenu
+                items={[
+                  { id: 'all', label: t('eduAi.groups.allGroups') },
+                  { id: 'mine', label: t('eduAi.groups.title') },
+                ]}
+                selectedId={filter}
+                onSelect={(v) => setFilter(v as 'all' | 'mine')}
+                colorScheme={resolvedTheme}
+                testID="groups-header-filter"
+              />
+            ) : undefined
+          }
+        />
       </NavChrome>
       <SharedGroupsScreen
         t={t}
@@ -178,6 +196,9 @@ export default function GroupsScreen() {
         loading={loading}
         error={error}
         currentUserId={currentUserId ?? null}
+        filter={filter}
+        onFilterChange={setFilter}
+        hideFilter
         formatDate={formatDate}
         onRefresh={load}
         onCreate={onCreate}

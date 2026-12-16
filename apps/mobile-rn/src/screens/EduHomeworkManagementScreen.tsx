@@ -19,8 +19,8 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Loading, Tappable } from '@ihui/ui-native'
-import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Loading } from '@ihui/ui-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -29,7 +29,7 @@ import {
   eduHomeworkSubmissionStats,
   eduTermList,
 } from '@ihui/api-client'
-import { BackChevron, PageShell } from '@ihui/rn-app'
+import { BackChevron, CategoryMenu, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -181,70 +181,32 @@ export function EduHomeworkManagementScreen() {
         </PageShell.Header>
       }
     >
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.termRow}
-      >
-        {terms.map((term) => {
-          const active = term.id === termId
-          return (
-            <Tappable
-              key={term.id}
-              onPress={() => setTermId(term.id)}
-              style={[
-                styles.chip,
-                {
-                  borderWidth: 1,
-                  borderColor: active ? tk.brandAccent.deep : tk.stroke.subtle,
-                  backgroundColor: active ? tk.brand.cta : 'transparent',
-                },
-              ]}
-            >
-              <Text
-                style={{
-                  color: active ? tk.brand.ctaForeground : tk.text.secondary,
-                  fontSize: rnType.label.size,
-                }}
-              >
-                {term.name}
-              </Text>
-            </Tappable>
-          )
-        })}
-      </ScrollView>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.termRow}
-      >
-        {classChips.map((item) => {
-          const active = item.id === classId
-          return (
-            <Tappable
-              key={item.id}
-              onPress={() => setClassId(item.id)}
-              style={[
-                styles.chip,
-                {
-                  borderWidth: 1,
-                  borderColor: active ? tk.brandAccent.deep : tk.stroke.subtle,
-                  backgroundColor: active ? tk.brand.cta : 'transparent',
-                },
-              ]}
-            >
-              <Text
-                style={{
-                  color: active ? tk.brand.ctaForeground : tk.text.secondary,
-                  fontSize: rnType.label.size,
-                }}
-              >
-                {item.name}
-              </Text>
-            </Tappable>
-          )
-        })}
-      </ScrollView>
+      <View style={styles.filterBar}>
+        <CategoryMenu
+          items={terms.map((term) => ({ id: term.id, label: term.name }))}
+          selectedId={termId}
+          onSelect={(v) => setTermId(v)}
+          colorScheme={resolvedTheme}
+          triggerA11yLabel="学期"
+          testID="edu-homework-term-filter"
+        />
+        <CategoryMenu
+          items={classChips.map((item) => ({ id: item.id, label: item.name }))}
+          selectedId={classId}
+          onSelect={(v) => setClassId(v)}
+          colorScheme={resolvedTheme}
+          triggerA11yLabel="班级"
+          testID="edu-homework-class-filter"
+        />
+        <CategoryMenu
+          items={filters.map((item) => ({ id: item.value || 'all', label: item.label }))}
+          selectedId={status || 'all'}
+          onSelect={(v) => setStatus(v === 'all' ? '' : (v as Status))}
+          colorScheme={resolvedTheme}
+          triggerA11yLabel="状态"
+          testID="edu-homework-status-filter"
+        />
+      </View>
       {loading ? (
         <View style={styles.center}>
           <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
@@ -311,37 +273,6 @@ export function EduHomeworkManagementScreen() {
               </Text>
             </View>
           )}
-          ListFooterComponent={
-            <View style={styles.chipRow}>
-              {filters.map((item) => {
-                const active = item.value === status
-                return (
-                  <Tappable
-                    key={item.value || 'all'}
-                    onPress={() => setStatus(item.value)}
-                    style={[
-                      styles.chip,
-                      {
-                        borderWidth: 1,
-                        borderColor: active ? tk.brandAccent.deep : tk.stroke.subtle,
-                        backgroundColor: active ? tk.brand.cta : 'transparent',
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        color: active ? tk.brand.ctaForeground : tk.text.secondary,
-                        fontSize: rnType.label.size,
-                        lineHeight: rnType.label.lineHeight,
-                      }}
-                    >
-                      {item.label}
-                    </Text>
-                  </Tappable>
-                )
-              })}
-            </View>
-          }
         />
       )}
     </PageShell>
@@ -361,14 +292,12 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.bold,
   },
   subtitle: { fontSize: rnType.label.size },
-  termRow: {
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing['xs-loose'],
+  filterBar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
     gap: rnSpacing.sm,
-  },
-  chip: {
-    borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rnSpacing.md,
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rnSpacing['xs-loose'],
   },
   list: {
@@ -408,7 +337,6 @@ const styles = StyleSheet.create({
   },
   status: { fontSize: rnType.label.size },
   detail: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm, paddingTop: rnSpacing.sm },
   hint: {
     fontSize: rnType.body.size,
     textAlign: 'center',

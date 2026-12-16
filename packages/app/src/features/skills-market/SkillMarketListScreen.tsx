@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { Download, ShoppingBag, Star } from 'lucide-react-native'
 import { semanticIconComponent } from '../../lib/generated/semantic-icons'
 import {
@@ -19,6 +19,7 @@ import type { SkillMarketEntryView, SkillMarketListScreenProps } from '@ihui/typ
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { SearchInput } from '../../components/SearchInput'
 import {
@@ -77,35 +78,44 @@ export function SkillMarketListScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const header = (
-    <PageShell.Surface inset={10}>
-      <View style={styles.head}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <View style={styles.titleRow}>
-          <SkillIcon size={ICON_SIZES.xl} color={tk.text.primary} strokeWidth={2} />
-          <Text style={styles.title} numberOfLines={1}>
-            {t('skillsMarket.title')}
-          </Text>
-          {!loading && !error ? (
-            <View style={styles.countBadge}>
-              <Text style={styles.countText}>{t('skillsMarket.count', { count: total })}</Text>
-            </View>
-          ) : null}
-          {onOpenPurchases ? (
-            <Button
-              variant="tertiary"
-              size="mini"
-              style={styles.purchasesLink}
-              onPress={onOpenPurchases}
-              accessibilityRole="button"
-            >
-              <ShoppingBag size={ICON_SIZES.sm} color={tk.brandAccent.deep} strokeWidth={2} />
-              <Text style={styles.purchasesLinkText}>{t('skillsMarket.myPurchases')}</Text>
-            </Button>
-          ) : null}
-        </View>
-        <Text style={styles.subtitle}>{t('skillsMarket.subtitle')}</Text>
+    <PageShell.Header colorScheme={colorScheme}>
+      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+      <Text style={styles.title} numberOfLines={1}>
+        {t('skillsMarket.title')}
+      </Text>
+      <Text style={styles.subtitle}>{t('skillsMarket.subtitle')}</Text>
+      <View style={styles.headerActions}>
+        {!loading && !error ? (
+          <View style={styles.countBadge}>
+            <Text style={styles.countText}>{t('skillsMarket.count', { count: total })}</Text>
+          </View>
+        ) : null}
+        {tags.length > 0 ? (
+          <CategoryMenu
+            items={[
+              { id: '', label: t('skillsMarket.allTags') },
+              ...tags.map((item) => ({ id: item, label: item })),
+            ]}
+            selectedId={tag}
+            onSelect={(v) => onTagChange(v)}
+            colorScheme={colorScheme}
+            testID="skills-market-tag-filter"
+          />
+        ) : null}
+        {onOpenPurchases ? (
+          <Button
+            variant="tertiary"
+            size="mini"
+            style={styles.purchasesLink}
+            onPress={onOpenPurchases}
+            accessibilityRole="button"
+          >
+            <ShoppingBag size={ICON_SIZES.sm} color={tk.brandAccent.deep} strokeWidth={2} />
+            <Text style={styles.purchasesLinkText}>{t('skillsMarket.myPurchases')}</Text>
+          </Button>
+        ) : null}
       </View>
-    </PageShell.Surface>
+    </PageShell.Header>
   )
 
   const filters = (
@@ -124,35 +134,6 @@ export function SkillMarketListScreen({
           <Text style={styles.searchBtnText}>{t('common.search')}</Text>
         </Button>
       </View>
-      {tags.length > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tagRow}
-        >
-          <Tappable
-            style={[styles.tagChip, tag === '' ? styles.tagChipActive : null]}
-            onPress={() => onTagChange('')}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.tagText, tag === '' ? styles.tagTextActive : null]}>
-              {t('skillsMarket.allTags')}
-            </Text>
-          </Tappable>
-          {tags.map((item) => (
-            <Tappable
-              key={item}
-              style={[styles.tagChip, tag === item ? styles.tagChipActive : null]}
-              onPress={() => onTagChange(item)}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.tagText, tag === item ? styles.tagTextActive : null]}>
-                {item}
-              </Text>
-            </Tappable>
-          ))}
-        </ScrollView>
-      ) : null}
     </View>
   )
 
@@ -294,14 +275,11 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
     },
-    head: {
-      paddingBottom: rnSpacing.sm,
-    },
-    titleRow: {
-      marginTop: rnSpacing.sm,
+    headerActions: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
+      flexShrink: 0,
     },
     /* 标题让位给徽章:长标题先截断,计数恒完整 */
     title: {
@@ -321,7 +299,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brandAccent.deep,
     },
     purchasesLink: {
-      marginLeft: 'auto',
       flexShrink: 0,
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
@@ -350,35 +327,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
-    },
-    tagRow: {
-      paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.sm,
-      gap: rnSpacing.xs,
-      alignItems: 'center',
-    },
-    tagChip: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
-    },
-    tagChipActive: {
-      borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.surface.muted,
-    },
-    tagText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
-    },
-    tagTextActive: {
-      /* 选中底改浅档后文字必须跟着换:brand.foreground 是墨底反色(亮模式白字),
-         落在浅蓝底上等于看不见 —— 与同批 statusChipTextActive 同档(墨色文字 + 加粗) */
-      color: tk.text.primary,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     listContent: {
       paddingBottom: rnSpacingFor.pageBottom,
