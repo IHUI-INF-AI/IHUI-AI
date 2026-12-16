@@ -104,6 +104,38 @@ test('drop 桶的旧机路径不得再被 autonomy-manifest 引用（清单已�
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+test('装机映射目标 == 清单引用按盘符无关规则映射后的落点（装完就在清单要求的位置）', () => {
+  const refs = []
+  const re = /[A-Za-z]:[\\/][^"'\s;|<>]+?\.(?:ps1|psm1|mjs|cjs|js|bat|cmd|exe|vbs|yml|yaml|conf|cfg|json|sql|txt)\b/g
+  const scan = (text) => {
+    let m
+    while ((m = re.exec(String(text || '')))) refs.push(m[0].replace(/\//g, '\\'))
+    re.lastIndex = 0
+  }
+  for (const s of manifest.services || []) scan([s.application, s.appParameters, s.appDirectory].filter(Boolean).join(' '))
+  for (const t of manifest.tasks || []) scan(t.xml)
+  const byKey = new Map(Object.entries(installMap.items || {}).map(([k, v]) => [lower(k), v]))
+  const expectedDest = (raw) => {
+    const l = lower(raw)
+    if (l.startsWith('d:\\devenv\\ihui-prod\\')) return '<repo>\\' + raw.slice(20)
+    if (l.startsWith('d:\\ihui-ai\\')) return '<repo>\\' + raw.slice(11)
+    if (l.startsWith('c:\\ihui-ai\\')) return '<repo>\\' + raw.slice(11)
+    if (l.startsWith('d:\\devenv\\')) return '<devenv>\\' + raw.slice(10)
+    return null
+  }
+  let checked = 0
+  for (const raw of refs) {
+    const spec = byKey.get(lower(raw))
+    if (!spec) continue
+    const want = expectedDest(raw)
+    // 非旧机盘符路径（如 C:\ProgramData\...）不在"盘符无关映射"范围：由清单改写到仓库脚本解决，这里不钉
+    if (!want) continue
+    assert.equal(norm(spec.dest), norm(want), `装机映射目标与清单引用不一致: ${raw}`)
+    checked++
+  }
+  assert.ok(checked > 0, '清单里至少要有一条由 install-map 承接的引用')
+})
+
 test('清单审计脚本：跨平台可跑，仓库内存在的引用必须判 ok-repo（路径分隔符已平台化）', () => {
   const r = spawnSync(process.execPath, [join(ROOT, 'scripts/ops/audit-machine-manifest.mjs'), '--json'], {
     encoding: 'utf8',

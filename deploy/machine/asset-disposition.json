@@ -22,7 +22,7 @@
     "D:\\DevEnv\\ihui-jobs\\build-all-and-deploy.ps1": ["rebuild", "全量构建并部署"],
     "D:\\DevEnv\\ihui-jobs\\ihui-autonomy-cycle-bootstrap.mjs": ["rebuild", "自治周期引导器"],
     "D:\\DevEnv\\ihui-jobs\\ihui-guard-bootstrap.mjs": ["rebuild", "守护引导器"],
-    "D:\\DevEnv\\ihui-prod\\.ihui-agent\\bin\\eo-origin-heal.cmd": ["rebuild", "origin 远端自愈脚本，应迁入 scripts/ops（.ihui-agent 是运行时状态不入库）"],
+    "D:\\DevEnv\\ihui-prod\\.ihui-agent\\bin\\eo-origin-heal.cmd": ["rebuild", "origin 远端自愈脚本源已入库 scripts/ops，装机落位到 <repo>\\.ihui-agent\\bin 供计划任务原路径直接调用（.ihui-agent 是运行时状态不入库）"],
     "D:\\DevEnv\\ihui-prod\\apps\\ai-service\\run_ip_verify.bat": ["drop", "一次性验证脚本"],
     "D:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\alert-webhook-bridge.cjs": ["copy-from-repo", "源在 deploy/scripts/prod-bundle/alert-webhook-bridge.cjs（另有 monitoring/alertbridge/ 同源版），装机器时复制"],
     "D:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\monitor.ps1": ["copy-from-repo", "源在 deploy/scripts/prod-bundle/monitor.ps1，装机器时复制"],

@@ -31,7 +31,7 @@
     "D:\\DevEnv\\ihui-prod\\.ihui-agent\\bin\\eo-origin-heal.cmd": {
       "bucket": "rebuild",
       "source": "scripts/ops/eo-origin-heal.cmd",
-      "dest": "<repo>\\scripts\\ops\\eo-origin-heal.cmd"
+      "dest": "<repo>\\.ihui-agent\\bin\\eo-origin-heal.cmd"
     },
     "D:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\alert-webhook-bridge.cjs": {
       "bucket": "copy-from-repo",
