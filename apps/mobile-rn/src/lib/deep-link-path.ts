@@ -140,8 +140,10 @@ export function __resetDeferredDeepLink(): void {
  * 菜单点进同一屏，仍会被旧路径拽回去（2026-12-16 复核 SelfMediaScreen /
  * DeveloperConsoleScreen / AdminConsoleScreen 三处均有此型风险）。
  *
- * 这里的规矩：只让「刚发生的深链」生效 —— 冷启动的启动参数被认领一次即作废，
- * 运行期 url 事件给 `windowMs` 毫秒后自动失效。
+ * 这里的规矩：`windowMs` 只决定「新挂载的屏要不要认领刚发生的那条」——冷启动的启动参数
+ * 被认领一次即作废，运行期热链超过窗口期不再被新挂载的屏补读；
+ * 但一旦某屏实例认领成功，子段就留在该实例里不随计时器失效（2026-12-16 真机复现：
+ * 之前用 8s 计时器把 live 清回 null，admin 主题编辑页 8 秒后掉回「未适配: 3」）。
  */
 export function useDeepLinkSubPath(parent: string, windowMs = 8000): string | null {
   const [hit, setHit] = useState<{ url: string; at: number } | null>(null)
@@ -155,8 +157,9 @@ export function useDeepLinkSubPath(parent: string, windowMs = 8000): string | nu
     if (runtimeDeepLinkHit && Date.now() - runtimeDeepLinkHit.at <= windowMs) {
       if (subPathOfDeepLink(pathOfDeepLink(runtimeDeepLinkHit.url), parent)) {
         claimedHere = true
-        if (armedInitialUrl === runtimeDeepLinkHit.url.trim()) armedInitialUrl = null
-        setHit(runtimeDeepLinkHit)
+        const claimed = runtimeDeepLinkHit
+        if (armedInitialUrl === claimed.url.trim()) armedInitialUrl = null
+        setHit(claimed)
         runtimeDeepLinkHit = null
       }
     }
@@ -173,7 +176,10 @@ export function useDeepLinkSubPath(parent: string, windowMs = 8000): string | nu
     }
 
     const subscription = Linking.addEventListener('url', ({ url }) => {
-      if (alive) setHit({ url, at: Date.now() })
+      if (!alive) return
+      // 已挂载的屏自己收到了 url 事件：顺手清掉 App 记的运行期热链，免得随后重挂载又被补读一次。
+      if (runtimeDeepLinkHit && runtimeDeepLinkHit.url.trim() === url.trim()) runtimeDeepLinkHit = null
+      setHit({ url, at: Date.now() })
     })
 
     return () => {
@@ -182,16 +188,6 @@ export function useDeepLinkSubPath(parent: string, windowMs = 8000): string | nu
     }
   }, [parent, windowMs])
 
-  const sub = hit ? subPathOfDeepLink(pathOfDeepLink(hit.url), parent) : null
-  const [live, setLive] = useState<string | null>(null)
-
-  useEffect(() => {
-    setLive(sub)
-    if (!sub) return
-    const timer = setTimeout(() => setLive(null), windowMs)
-    return () => clearTimeout(timer)
-  }, [sub, windowMs])
-
-  return live
+  return hit ? subPathOfDeepLink(pathOfDeepLink(hit.url), parent) : null
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

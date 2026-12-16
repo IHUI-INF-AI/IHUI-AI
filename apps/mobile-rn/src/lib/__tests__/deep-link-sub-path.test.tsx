@@ -97,7 +97,7 @@ describe('useDeepLinkSubPath：深链子段的新鲜度与竞态', () => {
     expect(later.result.current).toBeNull()
   })
 
-  it('屏已挂载时收到 url 事件：立刻生效，窗口期过后失效', async () => {
+  it('屏已挂载时收到 url 事件：立刻生效，超过窗口期仍留在本屏实例（不把已认领页面清掉）', async () => {
     const { result } = renderHook(() => useDeepLinkSubPath('self-media', 8000))
     await act(async () => {})
     expect(result.current).toBeNull()
@@ -105,10 +105,23 @@ describe('useDeepLinkSubPath：深链子段的新鲜度与竞态', () => {
     fireUrl('ihui://self-media/koubo')
     expect(result.current).toBe('koubo')
 
+    // 真机回归（未适配: 3）：8s 计时器把已认领子段清回 null，admin 主题编辑页 8 秒后掉页。
     await act(async () => {
       vi.advanceTimersByTime(8001)
     })
-    expect(result.current).toBeNull()
+    expect(result.current).toBe('koubo')
+  })
+
+  it('运行期热链认领后超过窗口期仍保持（admin 主题编辑页不再 8 秒后掉成未适配）', async () => {
+    recordRuntimeDeepLinkUrl('ihui://admin/theme/edit/3')
+    const { result } = renderHook(() => useDeepLinkSubPath('admin'))
+    await act(async () => {})
+    expect(result.current).toBe('theme/edit/3')
+
+    await act(async () => {
+      vi.advanceTimersByTime(9000)
+    })
+    expect(result.current).toBe('theme/edit/3')
   })
 
   it('热链竞态：屏挂载前记下的热链，挂载后窗口期内能补读（真机 koubo 那一型）', async () => {
