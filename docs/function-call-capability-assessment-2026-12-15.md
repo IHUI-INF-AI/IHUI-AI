@@ -812,3 +812,37 @@ JSON 组装的，同一份数据，不再另立第二张表），条目缺 caps 
 
 ### 13.8.4 真正的阻塞项（零付费约束下唯一需要李总拍板的）
 function call 的产品侧不再有可自证的短板；卡住读数的是**账号**：`glm-5.4` 上游 401、`spark-x2.6` 无渠道、`workbuddy/*` 无 key、`nvidia/*` 挂起。零付费前提下能走的路只有「把已有账号重新登录/续期」这一条，不是再改代码。
+## 13.9 更正 §13.8：「没账号」是我选错了模型名，不是号池空（2026-12-16 17:00 现读）
+
+李总当场指出「号池里那么多号不够你用是不是」，我去查了库，**他说得对，我错了**。
+
+### 13.9.1 号池真实容量
+| provider | 启用 | healthy | 临时不可调度 |
+|---|---|---|---|
+| qoder | 15 | 15 | **15（全部）** |
+| doubao | 10 | 9 | 0 |
+| workbuddy | 3 | 3 | 0 |
+| raccoon | 3 | 1 | 0 |
+| trae | 2 | 2 | **2（全部）** |
+| loomy / zcode / cursor | 各 1 | 各 1 | 0 |
+
+合计 **70 行 / 47 启用**。号根本不缺。
+
+### 13.9.2 决定性实证：号池原生支持工具调用
+直连 8802 网关（`workbuddy/deepseek-v3-2-volc` + 1 枚工具）：
+
+```
+tool_calls=1
+-> {"name": "read_file", "arguments": "{\"path\": \"src/main.py\"}"}
+```
+
+工具名与参数都对。**「号池不吃 tools」这个说法到此彻底作废**，§13.6 的归因作废。
+
+### 13.9.3 那为什么之前拿不到
+1. 我之前跑的 `glm-5.4`、`spark-x2.6` **根本不是号池 provider**（池里没有 zhipu / spark 这两家），它们落到官方直连腿：glm 报 upstream 401、spark 报「未配置上游渠道」。**模型名选错**，与号池有没有号无关。
+2. 换到号池里确有号的 `workbuddy/...` 后，ai-service 又把它当「必须配 relay API key 的直连腿」，直接 `MODEL_NOT_CONFIGURED`，压根没给号池出手机会。
+
+### 13.9.4 已修一半
+`pool_capacity_of` 存在命名错配：池里叫 `workbuddy`，模型侧解析出来是 `workbuddy_relay`，等值比对得 0 ⇒ 得出「池里没号」的错误结论。已改成「原名 → 别名表 → 去 _relay 后缀」三级回退（`bd2ec5601`，321 条号池相关单测全绿）。
+
+复跑仍报 `MODEL_NOT_CONFIGURED`：说明**取 API key 的那道判定排在容量判定更前面**，还没吃到修复。下一步很明确 —— 把 provider 的 key 解析统一到 `account_pool_transport` 同一判据（有池容量就绝不索要 relay key），然后立刻用 `workbuddy/deepseek-v3-2-volc` 跑 38 条 via-agent。
