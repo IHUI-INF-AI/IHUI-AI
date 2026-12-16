@@ -110,6 +110,22 @@ export const SAFE_KEYS: ReadonlySet<string> = new Set([
   'cachewritetokens',
   // 2026-12-05:首字耗时是性能计量,不是凭据;不白名单会在回放里变成 0。
   'firsttokenms',
+  // 2026-12-16:用量统计页的真机验收抓到 `/api/v1/ai/usage/{quota,stats}` 把
+  // `used_tokens` / `total_input_tokens` / `total_output_tokens` 与 breakdown 里的
+  // `input_tokens` / `output_tokens` 整值打成 "***"(含 'token' 子串)。这些是**本人自己的
+  // token 计量数字**,凭据本体不在此端点的选列里;前端 formatTokens 收到字符串后只能原样
+  // 渲染成 "***",表现为「已用 *** / 输入 *** / 输出 ***」。按 SAFE_KEYS 既有语义放行。
+  // 注意:裸 `tokens` / `token` / `access_token` 等仍走敏感规则,不受此处影响。
+  'used_tokens',
+  'usedtokens',
+  'total_input_tokens',
+  'totalinputtokens',
+  'total_output_tokens',
+  'totaloutputtokens',
+  'input_tokens',
+  'inputtokens',
+  'output_tokens',
+  'outputtokens',
 ])
 
 const MASK = '***'

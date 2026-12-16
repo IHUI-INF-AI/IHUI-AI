@@ -135,6 +135,51 @@ describe('response-sanitizer — isSensitiveKey', () => {
     // 裸 tokens 列仍按凭据面处理,不经本次白名单放行
     expect(isSensitiveKey('tokens', keys)).toBe(true)
   })
+
+  // 2026-12-16:RN 真机「用量统计」抓到 `/api/v1/ai/usage/{quota,stats}` 的
+  // used_tokens / total_input_tokens / total_output_tokens 与 breakdown 内的
+  // input_tokens / output_tokens 被打成 "***",前端 formatTokens 只能原样显示 "***"。
+  // 这些是本端点的计费数字,不是凭据;真实凭据字段必须继续脱敏。
+  it('用量统计端点 token 计量字段不得打码', () => {
+    const quota = {
+      user_id: '30763d9f-a4c4-4f0c-84c3-16d6b8a67c35',
+      used_tokens: 12345,
+      quota_limit: 10_000_000,
+      remaining: 9_987_655,
+      usage_percent: 0.12,
+    }
+    const stats = {
+      user_id: '30763d9f-a4c4-4f0c-84c3-16d6b8a67c35',
+      days: 30,
+      total_tokens: 12345,
+      total_input_tokens: 12000,
+      total_output_tokens: 345,
+      total_cost: 0.42,
+      total_calls: 7,
+      daily_breakdown: { '2026-12-16': { input_tokens: 12000, output_tokens: 345, total_tokens: 12345, cost: 0.42, calls: 7 } },
+      model_breakdown: { 'glm-5.3': { input_tokens: 12000, output_tokens: 345, total_tokens: 12345, cost: 0.42, calls: 7 } },
+    }
+    expect(sanitizeData(quota, keys)).toEqual(quota)
+    expect(sanitizeData(stats, keys)).toEqual(stats)
+    for (const key of [
+      'used_tokens',
+      'usedTokens',
+      'total_input_tokens',
+      'totalInputTokens',
+      'total_output_tokens',
+      'totalOutputTokens',
+      'input_tokens',
+      'inputTokens',
+      'output_tokens',
+      'outputTokens',
+    ]) {
+      expect(isSensitiveKey(key, keys)).toBe(false)
+    }
+    // 凭据本体不得被这次放行连带漏出
+    expect(isSensitiveKey('access_token', keys)).toBe(true)
+    expect(isSensitiveKey('refresh_token', keys)).toBe(true)
+    expect(isSensitiveKey('token', keys)).toBe(true)
+  })
 })
 
 describe('response-sanitizer — 公开榜单路径豁免', () => {

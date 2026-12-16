@@ -100,6 +100,24 @@ SAFE_KEYS: set[str] = {
     "cachewritetokens",
     # 2026-12-05:首字耗时是性能计量,不是凭据。
     "firsttokenms",
+    # 2026-12-16:RN 真机「用量统计」抓到 `/api/v1/ai/usage/{quota,stats}` 的
+    # used_tokens / total_input_tokens / total_output_tokens 与 breakdown 内的
+    # input_tokens / output_tokens 被 "token" 子串规则整值打成 "***",
+    # 前端 formatTokens 只能把它当字符串原样渲染,页面显示「已用 *** / 输入 *** / 输出 ***」。
+    # 这些是**本人自己的 token 计量数字**,该端点不返回任何凭据;按 SAFE_KEYS 既有语义放行。
+    # 注意:裸 "token" / "tokens" 之外的凭据键(access_token/refresh_token)仍照常脱敏。
+    # 两语言各持一份白名单,已加 parity 门禁 scripts/check-response-mask-safe-keys-parity.mjs
+    # 防再次分叉(本次 bug 的根因就是两边各改各的)。
+    "used_tokens",
+    "usedtokens",
+    "total_input_tokens",
+    "totalinputtokens",
+    "total_output_tokens",
+    "totaloutputtokens",
+    "input_tokens",
+    "inputtokens",
+    "output_tokens",
+    "outputtokens",
 }
 
 MASK = "***"

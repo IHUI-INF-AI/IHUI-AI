@@ -18,6 +18,7 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 
 from app.middleware.response_sanitizer import (
     MASK,
+    SAFE_KEYS,
     SENSITIVE_KEYS,
     ResponseSanitizerMiddleware,
     _is_sensitive_key,
@@ -380,3 +381,88 @@ def test_is_sensitive_key_credential_source_safe():
         "credentials": MASK
     }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+# =============================================================================
+# 2026-12-16:用量统计端点的 token 计量字段(真机抓到 used_tokens 被打码)
+# =============================================================================
+
+
+def test_usage_metering_keys_not_masked():
+    """`/api/v1/ai/usage/{quota,stats}` 的计量数字不得被打成 "***"。
+
+    真机 2026-12-16:RN「用量统计」页「已用」显示 `***`。根因即本文件所在中间件把
+    used_tokens / total_input_tokens / total_output_tokens 按 "token" 子串整值打码,
+    前端 formatTokens 收到字符串只能原样渲染。这些都是本人自己的计费数字,不是凭据。
+    """
+    quota = {
+        "user_id": "30763d9f-a4c4-4f0c-84c3-16d6b8a67c35",
+        "used_tokens": 12345,
+        "quota_limit": 10_000_000,
+        "remaining": 9_987_655,
+        "usage_percent": 0.12,
+    }
+    stats = {
+        "days": 30,
+        "total_tokens": 12345,
+        "total_input_tokens": 12000,
+        "total_output_tokens": 345,
+        "total_cost": 0.42,
+        "total_calls": 7,
+        "daily_breakdown": {
+            "2026-12-16": {
+                "input_tokens": 12000,
+                "output_tokens": 345,
+                "total_tokens": 12345,
+                "cost": 0.42,
+                "calls": 7,
+            }
+        },
+    }
+    assert _sanitize_response(quota) == quota
+    assert _sanitize_response(stats) == stats
+
+
+def test_usage_credential_keys_still_masked():
+    """同一次白名单放行不得连带放走凭据本体。"""
+    for key in ("access_token", "refresh_token", "token", "api_key", "secret"):
+        assert _is_sensitive_key(key) is True, key
+    assert _sanitize_response({"access_token": "abc", "used_tokens": 1}) == {
+        "access_token": MASK,
+        "used_tokens": 1,
+    }
+
+
+def test_safe_keys_parity_with_typescript_sanitizer():
+    """跨语言 parity:同族计量键必须在 TS 与 Python 两份白名单里都存在。
+
+    本次 bug 的直接成因是两语言各持一份 SAFE_KEYS 且各自漏改 —— 单语言单测全绿,
+    真实响应仍是 "***"。这里直接读 TS 源文件比对,任一侧漏登记即红。
+    """
+    from pathlib import Path
+
+    ts_path = Path(__file__).resolve().parents[3] / "apps" / "api" / "src" / "plugins" / "response-sanitizer.ts"
+    assert ts_path.is_file(), f"TS 脱敏白名单源文件缺失:{ts_path}"
+    ts_text = ts_path.read_text(encoding="utf-8")
+    # 只取 SAFE_KEYS 块,避免把 DEFAULT_SENSITIVE_KEYS 里的敏感词误当白名单
+    start = ts_text.index("export const SAFE_KEYS")
+    end = ts_text.index("])", start)
+    ts_block = ts_text[start:end]
+    ts_keys = set(__import__("re").findall(r"'([^']+)'", ts_block))
+
+    required = {
+        "used_tokens",
+        "usedtokens",
+        "total_input_tokens",
+        "totalinputtokens",
+        "total_output_tokens",
+        "totaloutputtokens",
+        "input_tokens",
+        "inputtokens",
+        "output_tokens",
+        "outputtokens",
+    }
+    assert required <= ts_keys, f"TS SAFE_KEYS 缺少:{sorted(required - ts_keys)}"
+    assert required <= SAFE_KEYS, f"Python SAFE_KEYS 缺少:{sorted(required - SAFE_KEYS)}"
+    # 白名单本身必须是全小写,否则子串匹配口径不一致
+    assert all(k == k.lower() for k in ts_keys | SAFE_KEYS)
