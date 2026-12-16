@@ -573,7 +573,9 @@ function ChatInputBar(props: BottomActionBarProps) {
       {showModelBar ? (
         <View style={styles.modelBar}>
           {modelName !== undefined || onShowModelList !== undefined ? (
-            <Tappable
+            <Button
+              variant="ghost"
+              size="mini"
               style={styles.modelNameBtn}
               onPress={onShowModelList}
               onLongPress={
@@ -582,14 +584,13 @@ function ChatInputBar(props: BottomActionBarProps) {
                   : undefined
               }
               hitSlop={4}
-              accessibilityRole="button"
               accessibilityLabel={t('bab.modelA11y', { name: modelName ?? t('bab.pickModel') })}
             >
               <Text style={styles.modelNameLabel} numberOfLines={1}>
                 {modelName ?? t('bab.pickModel')}
               </Text>
               <ChevronDown size={BOTTOM_ACTION_BAR_MODEL_BADGE_PX} color={tokens.text.secondary} />
-            </Tappable>
+            </Button>
           ) : null}
           {onShowModelConfig !== undefined ? (
             <Tappable
