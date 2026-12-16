@@ -4,9 +4,11 @@
 
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { EDGE_FADE_HEIGHT_PX } from '@ihui/shared/ui/bottom-fade-spec'
 import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
 import { HEADER_HEIGHT_PX, HEADER_INSET_PX, HeaderSurface } from '@ihui/rn-app'
-import { currentRnTheme } from '../theme/active-tokens'
+import { currentRnTheme, tokens } from '../theme/active-tokens'
+import BottomFadeMask from './BottomFadeMask'
 
 /**
  * 悬浮顶栏为内容让出的高度(px)。
@@ -57,6 +59,16 @@ export function NavChrome({
       >
         {children}
       </HeaderSurface>
+      {/* 2026-12-16 悬浮顶栏底边渐隐(李总「顶部标题栏容器底边下方怎么没有跟底部
+          菜单栏顶部一样的模糊遮罩」):悬浮档正文从顶栏壳底边经过,壳底此前是一刀切;
+          这里沿壳底边往下贴一层「页面底色 → 同色透明」渐隐,高度/停点与底栏停靠态
+          顶部同一份 bottom-fade-spec。只在 overlay 渲染 —— 普通流内顶栏下方正文并
+          不穿过它,凭空压一条渐隐只会盖住首行内容。 */}
+      {overlay ? (
+        <View pointerEvents="none" testID="nav-chrome-fade" style={styles.fade}>
+          <BottomFadeMask edge="top" color={tokens.surface.bg} />
+        </View>
+      ) : null}
       {/* 2026-12-15 无投影、无玻璃:导航壳只画实底与中性描边。
           浅色页底上 18dp 的 #17344F 渐变最暗压到 RGB 223(v21 实拍 x=540 y=270),
           视觉上就是"胶囊下面还压着一块更大的板" —— 用户两轮实报的正是这条。
@@ -93,6 +105,18 @@ const styles = StyleSheet.create({
     right: HEADER_INSET_PX,
     marginHorizontal: 0,
     zIndex: 20,
+  },
+  /**
+   * 悬浮顶栏底边渐隐层:底边贴顶栏壳底(= HEADER_HEIGHT_PX,壳 minHeight 56 且
+   * 行高 44 居中其内);左右反向抵消 wrap 的 pagePadX 缩进,与底栏遮罩一样铺满
+   * 整屏宽(底栏胶囊同样左右缩进、遮罩通栏)。
+   */
+  fade: {
+    position: 'absolute',
+    left: -HEADER_INSET_PX,
+    right: -HEADER_INSET_PX,
+    top: HEADER_HEIGHT_PX,
+    height: EDGE_FADE_HEIGHT_PX,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

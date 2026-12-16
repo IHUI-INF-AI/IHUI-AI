@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createElement, type ReactNode } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { ScrollView, View } from 'react-native'
+import { EDGE_FADE_HEIGHT_PX } from '@ihui/shared/ui/bottom-fade-spec'
 
 vi.mock('lucide-react-native', () => ({
   ChevronLeft: () => createElement('i', { 'data-icon': 'chevron-left' }),
@@ -147,6 +148,53 @@ describe('PageShell 统一入口', () => {
     )
     const clear = screen.getByTestId('page-header-layer') as unknown as HTMLElement
     expect(clear.style.backgroundColor).toBe('')
+  })
+
+  /**
+   * 2026-12-16 李总「顶部标题栏容器底边下方怎么没有跟底部菜单栏顶部一样的模糊遮罩」:
+   * 页头图层底边下方补上同档渐隐(与底栏停靠态顶部同一份 bottom-fade-spec)。
+   * 这条用例钉住:渐隐层存在、底边贴实测页头高度、高度走共享档、停点是「顶实底→底透明」;
+   * 页头底色关掉(transparent)或无页头时不渲染,不在正文上凭空压色带。
+   */
+  it('页头图层底边下方挂同档渐隐遮罩:贴页头底、顶实底向下透明', () => {
+    render(
+      <PageShell title="渐隐">
+        <ScrollView testID="body-fade" />
+      </PageShell>,
+    )
+    const fade = screen.getByTestId('page-header-fade') as unknown as HTMLElement
+    // 底边贴页头实测高度:首帧初始值 56(与 page-header-layer 同一让位高度)。
+    expect(fade.style.top).toBe('56px')
+    expect(fade.style.left).toBe('0px')
+    expect(fade.style.right).toBe('0px')
+
+    const gradient = fade.querySelector('linearGradient#ihuiHeaderFade-top')
+    expect(gradient, '页头渐隐渐变层缺失(又被摘掉了)').not.toBeNull()
+    const stops = Array.from(gradient!.querySelectorAll('stop'))
+    expect(stops).toHaveLength(2)
+    expect(stops[0]!.getAttribute('stop-opacity')).toBe('1')
+    expect(stops[1]!.getAttribute('stop-opacity')).toBe('0')
+    expect(stops[0]!.getAttribute('stop-color')).not.toBe('')
+
+    const mask = fade.firstElementChild as HTMLElement
+    expect(mask.style.height).toBe(`${EDGE_FADE_HEIGHT_PX}px`)
+  })
+
+  it('页头底色 transparent 或无页头时不挂渐隐遮罩', () => {
+    render(
+      <PageShell title="透明" headerLayerBackground="transparent">
+        <ScrollView testID="body-clear-fade" />
+      </PageShell>,
+    )
+    expect(screen.queryByTestId('page-header-fade')).toBeNull()
+
+    cleanup()
+    render(
+      <PageShell header={null}>
+        <ScrollView testID="body-no-header" />
+      </PageShell>,
+    )
+    expect(screen.queryByTestId('page-header-fade')).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

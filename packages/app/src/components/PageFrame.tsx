@@ -23,6 +23,7 @@ import {
 import { rnSpacingFor } from '@ihui/design-tokens'
 import { useAppColorScheme } from '../theme/color-scheme'
 import { getTokens } from '../theme/tokens'
+import { EdgeFadeMask } from './EdgeFadeMask'
 
 /**
  * PageFrame —— 共享屏页头悬浮布局(2026-12-06)。
@@ -40,6 +41,12 @@ import { getTokens } from '../theme/tokens'
  * 左右 pagePadX 留白、圆角外沿都能漏出正文(真机实证:设置页分组标题从卡片下沿
  * 半截露出来、白卡与白卡连成一片)。现在由 `headerLayerBackground` 给整层铺页面
  * 底色,滚动内容才真正被遮住。
+ *
+ * 2026-12-16 补页头底边渐隐(李总「顶部标题栏容器底边下方怎么没有跟底部菜单栏顶部
+ * 一样的模糊遮罩」):整层纯色底的底边此前是一刀切,正文滚到那里直接消失,没有
+ * 底栏停靠态顶部那层过渡。现在在图层底边下方贴一条 `EdgeFadeMask`(共享档
+ * EDGE_FADE_HEIGHT_PX,页面底色 → 同色透明),高度与停点与底栏同一份 bottom-fade-spec;
+ * 底色为 transparent 的沉浸页/无页头页不渲染,避免在正文上凭空压一条色带。
  *
  * 页头之后、主滚动体之前的搜索条 / 标签条 / 错误条不会被绝对定位的页头盖住:
  * 它们与主滚动体一起进入固定顶部区,再按实测页头高度整体下移;滚动体仍吃满
@@ -285,6 +292,15 @@ export function PageFrame({
           {headerNode}
         </View>
       ) : null}
+      {headerNode && layerBg ? (
+        <View
+          pointerEvents="none"
+          testID="page-header-fade"
+          style={[styles.headerFade, { top: effectiveHeaderHeight }]}
+        >
+          <EdgeFadeMask edge="top" color={layerBg} />
+        </View>
+      ) : null}
     </View>
   )
 }
@@ -300,6 +316,13 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 10,
+  },
+  /** 页头底边渐隐层:底边贴实测页头高度,压在正文之上、页头图层之下(10)。 */
+  headerFade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    zIndex: 9,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

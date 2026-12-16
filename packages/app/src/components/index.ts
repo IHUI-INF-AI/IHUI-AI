@@ -34,6 +34,10 @@ export type {
   HeaderSurfaceProps,
 } from './PageHeader'
 
+/** 页头底边渐隐遮罩:共享 PageFrame(三端同一份渲染)使用的「页面底色→透明」遮罩,数值取 bottom-fade-spec */
+export { EdgeFadeMask } from './EdgeFadeMask'
+export type { EdgeFadeMaskProps } from './EdgeFadeMask'
+
 export { ScrollJumpButton } from './ScrollJumpButton'
 export type { ScrollJumpButtonProps } from './ScrollJumpButton'
 
