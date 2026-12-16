@@ -4,6 +4,7 @@
 
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
+import { Wallet as WalletIcon } from 'lucide-react-native'
 import { formatPrice } from '@ihui/shared/utils'
 import { resolveWalletFlowMeta } from '@ihui/shared/utils/wallet-flow-meta'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -13,11 +14,15 @@ import {
   ICON_SIZES,
   FONT_WEIGHTS,
   rnControlHeight,
+  rnCssDark,
+  rnCssLight,
   rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
+import { BrandHero } from '../../components/BrandHero'
+import { SectionHeader } from '../../components/SectionHeader'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { TextField } from '../../components/TextField'
@@ -82,6 +87,7 @@ export function WalletScreen({
         { label: t('wallet.totalWithdraw'), value: balance.totalWithdraw },
       ]
     : []
+  const [primaryCard, ...secondaryCards] = cards
 
   return (
     <PageShell
@@ -99,30 +105,57 @@ export function WalletScreen({
       >
         {loading && !balance ? (
           <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />
-        ) : cards.length === 0 ? (
+        ) : !primaryCard ? (
           <View style={styles.center}>
             <Text style={styles.muted}>{t('wallet.loadFailed')}</Text>
           </View>
         ) : (
-          // 原先四张整卡各占一行(每张只放一个数),首屏被吃掉半屏、且和下方「统一账户」的 2×2 网格
-          // 形成两种形态;2026-12-15 真机复看后收成一张卡内的 2×2 网格,与统一账户同构。
-          <View style={styles.overviewSection}>
-            <View style={styles.overviewGrid}>
-              {cards.map((c) => (
-                <View key={c.label} style={styles.overviewCard}>
-                  <Text style={styles.overviewLabel}>{c.label}</Text>
-                  <Text style={styles.overviewValue}>
-                    {c.value !== null && c.value !== undefined ? `¥ ${c.value.toFixed(2)}` : '—'}
-                  </Text>
-                </View>
-              ))}
+          // 2026-12-17 品牌化:余额主卡改用共享 BrandHero(暖金纸感/墨色,亮暗同源),
+          // 可用余额作为唯一主指标,其余三项收进下方次级指标条;大字号下数值自然换行。
+          <>
+            <BrandHero
+              eyebrow="IHUI WALLET"
+              title={t('wallet.title')}
+              metric={{
+                value:
+                  primaryCard.value !== null && primaryCard.value !== undefined
+                    ? `¥ ${primaryCard.value.toFixed(2)}`
+                    : '—',
+                label: primaryCard.label,
+              }}
+              icon={
+                <WalletIcon
+                  size={ICON_SIZES['2xl']}
+                  color={colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold}
+                />
+              }
+              colorScheme={colorScheme}
+              testID="wallet-hero"
+              style={styles.heroCard}
+            />
+            <View style={styles.overviewSection}>
+              <View style={styles.secondaryGrid}>
+                {secondaryCards.map((c) => (
+                  <View key={c.label} style={styles.secondaryCard}>
+                    <Text style={styles.overviewLabel}>{c.label}</Text>
+                    <Text style={styles.overviewValue}>
+                      {c.value !== null && c.value !== undefined ? `¥ ${c.value.toFixed(2)}` : '—'}
+                    </Text>
+                  </View>
+                ))}
+              </View>
             </View>
-          </View>
+          </>
         )}
 
         {overview ? (
           <View style={styles.overviewSection}>
-            <Text style={styles.overviewTitle}>{t('wallet.overviewTitle')}</Text>
+            <SectionHeader
+              accent
+              title={t('wallet.overviewTitle')}
+              colorScheme={colorScheme}
+              style={styles.sectionHeader}
+            />
             <View style={styles.overviewGrid}>
               {[
                 {
@@ -212,7 +245,7 @@ export function WalletScreen({
 
         {flows ? (
           <View style={styles.flowsSection}>
-            <Text style={styles.flowsTitle}>{t('wallet.flowsTitle')}</Text>
+            <SectionHeader accent title={t('wallet.flowsTitle')} colorScheme={colorScheme} />
 
             {flowsLoginRequired ? (
               <View style={styles.flowState}>
@@ -343,17 +376,19 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
+    heroCard: { marginBottom: rnSpacing.md },
     overviewSection: {
       ...cardSurfaceRaised(tk, 'subtle'),
       marginBottom: rnSpacing.md,
       padding: rnSpacing.md,
     },
-    overviewTitle: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-      marginBottom: rnSpacing.sm,
+    sectionHeader: { marginBottom: rnSpacing.sm },
+    secondaryGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: rnSpacing.sm,
     },
+    secondaryCard: { flexGrow: 1, flexBasis: '28%', minWidth: 0 },
     overviewGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -444,11 +479,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     flowsSection: { marginTop: rnSpacing['2xl'], gap: rnSpacing.sm },
-    flowsTitle: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     flowRow: {
       ...cardSurfaceRaised(tk, 'subtle'),
       padding: rnSpacing.md,

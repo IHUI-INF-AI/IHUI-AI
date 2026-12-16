@@ -209,6 +209,7 @@ describe('WalletScreen 余额查询', () => {
     // WalletScreen UNIAPP_TEXT 映射:wallet.balance→可用余额 / wallet.frozen→冻结金额
     // / wallet.totalRecharge→累计充值 / wallet.totalWithdraw→累计提现
     await waitFor(() => expect(getByText('可用余额')).toBeTruthy())
+    expect(getByText('IHUI WALLET')).toBeTruthy()
     expect(getByText('冻结金额')).toBeTruthy()
     expect(getByText('累计充值')).toBeTruthy()
     expect(getByText('累计提现')).toBeTruthy()

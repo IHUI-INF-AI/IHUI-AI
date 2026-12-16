@@ -7,6 +7,7 @@ import { isPermanentVipDuration } from '@ihui/shared'
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { EmptyState } from '../../components/ScreenStates'
+import { SectionHeader } from '../../components/SectionHeader'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../types'
 
@@ -60,7 +61,7 @@ export function VipLevelsSection({
 
   return (
     <View style={styles.levelsSection}>
-      <Text style={styles.levelsTitle}>{title}</Text>
+      <SectionHeader accent title={title} colorScheme={colorScheme} style={styles.levelsHeader} />
       {levels.length === 0 ? (
         <EmptyState title={t('vip.empty')} colorScheme={colorScheme} />
       ) : (
@@ -138,12 +139,8 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.lg,
       paddingBottom: rnSpacing['3xl'],
     },
-    levelsTitle: {
+    levelsHeader: {
       marginBottom: rnSpacing.md,
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
     },
     cardSpacing: { marginBottom: rnSpacing.md },
     card: {

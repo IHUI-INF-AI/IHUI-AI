@@ -25,8 +25,8 @@ vi.mock('react-native', async (importOriginal) => {
       createElement(tag, null, children)
   const StyleSheet = { create: <T,>(s: T) => s, hairlineWidth: 1 }
   return {
-
-    ...actual,    useColorScheme: () => 'light',
+    ...actual,
+    useColorScheme: () => 'light',
     View: el('div'),
     Text: el('span'),
     ScrollView: el('div'),
@@ -234,6 +234,34 @@ describe('VipLevelsSection(从 VipScreen 抽出的单源档位段)', () => {
     expect(screen.getByText('vip.levelsTitle')).toBeTruthy()
     expect(screen.getByText('月度会员')).toBeTruthy()
     expect(screen.getByText('¥ 39.90')).toBeTruthy()
+  })
+
+  it('VipScreen 当前会员卡走 BrandHero:等级名、到期与剩余天数全部保留', () => {
+    const onNavigate = (route: string) => route
+    const onToast = (message: string) => message
+    render(
+      <VipScreen
+        {...({
+          t,
+          levels: LEVELS,
+          membership: {
+            isActive: true,
+            level: 1,
+            levelName: '当前会员专属',
+            expireTime: '2026-12-31',
+            daysRemaining: 14,
+          },
+          loading: false,
+          refreshing: false,
+          error: null,
+          onNavigate,
+          onToast,
+        } as unknown as VipScreenProps)}
+      />,
+    )
+    expect(screen.getByText('当前会员专属')).toBeTruthy()
+    expect(screen.getByText(/vip\.expireAt.*2026-12-31/)).toBeTruthy()
+    expect(screen.getByText(/vip\.daysRemaining\[count=14\]/)).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

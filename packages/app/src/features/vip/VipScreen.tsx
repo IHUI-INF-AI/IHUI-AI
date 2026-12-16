@@ -7,6 +7,7 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import {
   BarChart3,
   Check,
+  Crown,
   Film,
   MessageCircle,
   Palette,
@@ -25,10 +26,13 @@ import {
   rnRadiusFor,
   rnSpacing,
   rnType,
+  rnCssDark,
   rnCssLight,
   rnControlHeight,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { BrandHero } from '../../components/BrandHero'
+import { SectionHeader } from '../../components/SectionHeader'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { VipLevelsSection } from './VipLevelsSection'
 import { VipBenefitsSection, VipPlansSection } from './VipSections'
@@ -59,10 +63,7 @@ const FEATURE_ICONS: Record<string, AppIcon> = {
 /** VIP/Props 类型 re-export(单一来源 @ihui/types) */
 export type { VipLevelItem2, VipMembershipInfo, VipScreenProps }
 
-/** VIP 金色主题(对齐 Uniapp vip/index.vue 行 152/214/258 的 #FFD700 金色 + 深字 #1F2937)
- *  模块级常量无法访问组件内主题 tk → 用基础静态 token(vip.gold / gray.800 明暗同值)
- *  档位段的金色已随 VipLevelsSection 搬走,此处只留会员卡深底 */
-const VIP_GOLD_TEXT = baseTokens.gray['800']
+/** VIP 页头当前会员卡已迁 BrandHero(暖金纸感/墨色),弹层与档位继续沿用 vip.gold 品类色 */
 
 /**
  * VIP 共享屏 — props 注入式跨端组件
@@ -152,32 +153,40 @@ export function VipScreen({
         ) : null}
 
         {membership && membership.isActive ? (
-          <View style={styles.membershipCard}>
-            <View style={styles.membershipHead}>
-              <View style={styles.membershipHeadMain}>
-                <Text style={styles.membershipLabel}>{t('vip.currentLevel')}</Text>
-                <Text style={styles.membershipLevel}>{membership.levelName}</Text>
-              </View>
-              {introduce ? (
-                <Tappable accessibilityRole="button" onPress={introduce.onPress}>
-                  <Text style={styles.introduceLink}>{introduce.label}</Text>
-                </Tappable>
-              ) : null}
-            </View>
-            <View style={styles.membershipMeta}>
-              <Text style={styles.membershipMetaText}>
-                {t('vip.expireAt')}:{membership.expireTime}
-              </Text>
-              <Text style={styles.membershipMetaText}>
-                {t('vip.daysRemaining', { count: membership.daysRemaining })}
-              </Text>
-            </View>
+          <View style={styles.membershipWrap}>
+            <BrandHero
+              eyebrow={t('vip.currentLevel')}
+              title={membership.levelName}
+              subtitle={`${t('vip.expireAt')}:${membership.expireTime} · ${t('vip.daysRemaining', { count: membership.daysRemaining })}`}
+              icon={
+                <Crown
+                  size={ICON_SIZES['2xl']}
+                  color={colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold}
+                />
+              }
+              colorScheme={colorScheme}
+              testID="vip-membership-hero"
+            />
+            {introduce ? (
+              <Tappable
+                accessibilityRole="button"
+                onPress={introduce.onPress}
+                style={styles.introduceRow}
+              >
+                <Text style={styles.introduceLink}>{introduce.label}</Text>
+              </Tappable>
+            ) : null}
           </View>
         ) : null}
 
         {features && features.length > 0 ? (
           <View style={styles.featuresSection}>
-            <Text style={styles.featuresTitle}>{t('vip.privileges')}</Text>
+            <SectionHeader
+              accent
+              title={t('vip.privileges')}
+              colorScheme={colorScheme}
+              style={styles.featuresHeader}
+            />
             {features.map((feature) => {
               const FeatureIcon = feature.icon ?? FEATURE_ICONS[feature.id] ?? Sparkles
               return (
@@ -345,12 +354,8 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.vip.goldText,
     },
-    membershipHead: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      justifyContent: 'space-between',
-    },
-    membershipHeadMain: { flex: 1 },
+    membershipWrap: { marginTop: rnSpacing.lg },
+    introduceRow: { alignSelf: 'flex-end', paddingVertical: rnSpacing.xs },
     introduceLink: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -371,12 +376,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
     },
-    featuresTitle: {
-      ...rnType.title,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-      marginBottom: rnSpacing.md,
-    },
+    featuresHeader: { marginBottom: rnSpacing.md },
     featureRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -612,34 +612,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.success.deepText,
-    },
-    membershipCard: {
-      marginTop: rnSpacing.lg,
-      padding: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.card,
-      // 对齐 uniapp vip/index.vue .vip-page 深色渐变(#0F1623→#1F2937),用纯色 #1F2937 近似
-      backgroundColor: VIP_GOLD_TEXT,
-    },
-    membershipLabel: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: rnCssLight.white80,
-    },
-    membershipLevel: {
-      marginTop: rnSpacing.xs,
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.surface.light,
-    },
-    membershipMeta: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      marginTop: rnSpacing.sm,
-    },
-    membershipMetaText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: rnCssLight.white70,
     },
   })
 }

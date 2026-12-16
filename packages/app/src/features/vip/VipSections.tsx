@@ -21,6 +21,7 @@ import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../them
 import type { TFunction, VipBenefitCardItem, VipPlansBlock } from '@ihui/types'
 
 import { badgeBox, cardSurface, Checkbox, Tappable } from '@ihui/ui-native'
+import { SectionHeader } from '../../components/SectionHeader'
 export interface VipBenefitsSectionProps {
   t: TFunction
   /** 权益条目;空数组 ⇒ 整段不渲染(调用方无需自己判空) */
@@ -42,7 +43,12 @@ export function VipBenefitsSection({
   if (items.length === 0) return null
   return (
     <View style={styles.benefitsSection}>
-      <Text style={styles.benefitsTitle}>{title ?? t('vip.details.benefitsTitle')}</Text>
+      <SectionHeader
+        accent
+        title={title ?? t('vip.details.benefitsTitle')}
+        colorScheme={colorScheme}
+        style={styles.benefitsHeader}
+      />
       {items.map((item) => {
         const Icon = item.icon
         return (
@@ -78,7 +84,12 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
   if (!plans) return null
   return (
     <View style={styles.plansCard}>
-      <Text style={styles.plansTitle}>{plans.title}</Text>
+      <SectionHeader
+        accent
+        title={plans.title}
+        colorScheme={colorScheme}
+        style={styles.plansHeader}
+      />
       <View style={styles.planOptions}>
         {plans.options.map((option) => {
           const selected = option.id === plans.selectedId
@@ -152,12 +163,8 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     benefitsSection: { paddingHorizontal: rnSpacing['sm-loose'], marginTop: rnSpacing.lg },
-    benefitsTitle: {
+    benefitsHeader: {
       marginBottom: rnSpacing.md,
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
     },
     benefitCard: {
       flexDirection: 'row',
@@ -187,10 +194,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.lg,
       padding: rnSpacing.lg,
     },
-    plansTitle: {
-      ...rnType.title,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
+    plansHeader: {
       marginBottom: rnSpacing.md,
     },
     planOptions: { flexDirection: 'row', gap: rnSpacing.sm },
