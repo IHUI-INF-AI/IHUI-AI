@@ -6,6 +6,9 @@ import {
   Children,
   cloneElement,
   isValidElement,
+  useCallback,
+  useRef,
+  useState,
   type ReactElement,
   type ReactNode,
 } from 'react'
@@ -21,6 +24,19 @@ import {
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { getTokens } from '../theme/tokens'
 import { useAppColorScheme } from '../theme/color-scheme'
+import {
+  HEADER_SIDE_INSET_PX,
+  resolveHeaderSideInsets,
+  type HeaderSideInsets,
+} from './page-header-side-inset'
+
+export { HEADER_SIDE_INSET_PX }
+
+/** 首帧(尚未量到两侧动作)时用的避让:两侧都是下限值。 */
+const DEFAULT_SIDE_INSETS: HeaderSideInsets = {
+  left: HEADER_SIDE_INSET_PX,
+  right: HEADER_SIDE_INSET_PX,
+}
 
 /**
  * 只取页头标题真正消费的字段。
@@ -36,6 +52,7 @@ interface PageHeaderTextProps {
 /** 页头圆角/高度/留白常量(名字沿用历史,当前为纯色模式)。 */
 export const HEADER_INSET_PX = rnSpacingFor.pagePadX
 export const HEADER_HEIGHT_PX = 56
+// 标题列的最小左右避让与实测推导都在 page-header-side-inset.ts 里,页头只消费。
 
 export interface PageHeaderProps extends Omit<ViewProps, 'style' | 'children'> {
   children?: ReactNode
@@ -125,6 +142,11 @@ export function HeaderSurface({
 function normalizeHeaderChildren(
   children: ReactNode,
   colors: { title: string; subtitle: string },
+  side: {
+    inset: HeaderSideInsets
+    onLeadingLayout: (width: number) => void
+    onTrailingLayout: (width: number) => void
+  },
 ): ReactNode {
   const nodes = Children.toArray(children)
   const contentIndex = nodes.findIndex((node) => isTextNode(node) || isTitleContainer(node))
@@ -168,8 +190,20 @@ function normalizeHeaderChildren(
   }
 
   return [
-    ...normalizedLeading,
-    <View key="page-header-text" pointerEvents="none" style={styles.textGroup}>
+    leading.length > 0 ? (
+      <View
+        key="page-header-leading"
+        style={styles.leading}
+        onLayout={(e) => side.onLeadingLayout(e.nativeEvent.layout.width)}
+      >
+        {normalizedLeading}
+      </View>
+    ) : null,
+    <View
+      key="page-header-text"
+      pointerEvents="none"
+      style={[styles.textGroup, { left: side.inset.left, right: side.inset.right }]}
+    >
       {titleNode}
       {subtitles.map((subtitle, index) =>
         cloneElement(subtitle, {
@@ -180,7 +214,11 @@ function normalizeHeaderChildren(
       )}
     </View>,
     trailing.length > 0 ? (
-      <View key="page-header-trailing" style={styles.trailing}>
+      <View
+        key="page-header-trailing"
+        style={styles.trailing}
+        onLayout={(e) => side.onTrailingLayout(e.nativeEvent.layout.width)}
+      >
         {trailing}
       </View>
     ) : null,
@@ -280,10 +318,39 @@ export function PageHeader({
   const scheme =
     colorScheme ?? schemeFromChildren(children) ?? (systemScheme === 'dark' ? 'dark' : 'light')
   const tk = getTokens(scheme)
-  const row = normalizeHeaderChildren(children, {
-    title: tk.text.primary,
-    subtitle: tk.text.secondary,
-  })
+  // 标题列的左右避让 = 各自一侧动作的实测宽度 + 一档间距,且不低于最小值。
+  // 按侧分别算:动作特别宽时标题在剩余宽度里居中,宁可靠一侧也不与按钮叠字或被截断。
+  // 量到之前先用最小值,避免首帧跳位。
+  const [sideInsets, setSideInsets] = useState<HeaderSideInsets>(DEFAULT_SIDE_INSETS)
+  const leadingWidth = useRef(0)
+  const trailingWidth = useRef(0)
+  const syncSideInsets = useCallback(() => {
+    const next = resolveHeaderSideInsets(leadingWidth.current, trailingWidth.current)
+    setSideInsets((prev) => (prev.left === next.left && prev.right === next.right ? prev : next))
+  }, [])
+  const handleLeadingLayout = useCallback(
+    (width: number) => {
+      leadingWidth.current = width
+      syncSideInsets()
+    },
+    [syncSideInsets],
+  )
+  const handleTrailingLayout = useCallback(
+    (width: number) => {
+      trailingWidth.current = width
+      syncSideInsets()
+    },
+    [syncSideInsets],
+  )
+  const row = normalizeHeaderChildren(
+    children,
+    { title: tk.text.primary, subtitle: tk.text.secondary },
+    {
+      inset: sideInsets,
+      onLeadingLayout: handleLeadingLayout,
+      onTrailingLayout: handleTrailingLayout,
+    },
+  )
   return (
     <HeaderSurface
       {...rest}
@@ -328,6 +395,7 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   back: { marginBottom: 0, marginTop: 0 },
+  leading: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
   titleContainer: {
     flexGrow: 0,
     flexShrink: 0,
@@ -337,8 +405,6 @@ const styles = StyleSheet.create({
   },
   textGroup: {
     position: 'absolute',
-    left: 64,
-    right: 64,
     top: 0,
     bottom: 0,
     alignItems: 'center',
@@ -352,6 +418,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     margin: 0,
     fontSize: rnType.subtitle.size,
+    lineHeight: rnType.subtitle.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     textAlign: 'center',
   },

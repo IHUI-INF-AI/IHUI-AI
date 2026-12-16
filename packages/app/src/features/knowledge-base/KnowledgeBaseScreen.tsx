@@ -174,36 +174,34 @@ export function KnowledgeBaseScreen({
 
       {onToggleSelectionMode ? (
         <View style={styles.toolbar}>
-          <Tappable
+          <Button
+            variant="ghost"
+            size="sm"
             onPress={onToggleSelectionMode}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            accessibilityRole="button"
+            className="px-0"
             accessibilityLabel={
               selectionMode ? t('knowledgeBase.selectionDone') : t('knowledgeBase.selectionStart')
             }
           >
-            <Text style={styles.toolbarLink}>
-              {selectionMode ? t('knowledgeBase.selectionDone') : t('knowledgeBase.selectionStart')}
-            </Text>
-          </Tappable>
+            {selectionMode ? t('knowledgeBase.selectionDone') : t('knowledgeBase.selectionStart')}
+          </Button>
           {selectionMode ? (
             <View style={styles.toolbarActions}>
-              <Tappable
+              <Button
+                variant="ghost"
+                size="sm"
                 onPress={onToggleSelectAll}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityRole="button"
+                className="px-0"
                 accessibilityLabel={
                   allSelected
                     ? t('knowledgeBase.selectionClearAll')
                     : t('knowledgeBase.selectionAll')
                 }
               >
-                <Text style={styles.toolbarLink}>
-                  {allSelected
-                    ? t('knowledgeBase.selectionClearAll')
-                    : t('knowledgeBase.selectionAll')}
-                </Text>
-              </Tappable>
+                {allSelected
+                  ? t('knowledgeBase.selectionClearAll')
+                  : t('knowledgeBase.selectionAll')}
+              </Button>
               <Text style={styles.toolbarCount}>
                 {t('knowledgeBase.selectionCount', { count: selectedIds.length })}
               </Text>
@@ -297,16 +295,25 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.lg,
       paddingBottom: rnSpacing.sm,
     },
-    toolbarActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    toolbarLink: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.brandAccent.deep,
+    toolbarActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      flexWrap: 'wrap',
+      flexShrink: 1,
+      gap: rnSpacing.sm,
     },
+    // ghost 档自带左右内边距(px-3),会把「选择 / 全选」的文字推离页面留白线。
+    // 2026-12-16 真机实证:用 `style={{paddingHorizontal:0}}` 盖不住 —— Button 的
+    // className 走 nativewind 生成的样式,在 RN 里排在 style 之后生效,视觉毫无变化。
+    // 唯一可靠且同源的做法是把冲突交给 `cn`(clsx + tailwind-merge)在类名层裁决:
+    // 调用点传 `className="px-0"`,与基座的 px-3 在 twMerge 里抵消,文字左缘回到
+    // 页面留白线(与卡片左缘同一条竖线)。故这里不再保留 style 覆盖。
     toolbarCount: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     batchBtn: {
       paddingHorizontal: rnSpacing.md,
