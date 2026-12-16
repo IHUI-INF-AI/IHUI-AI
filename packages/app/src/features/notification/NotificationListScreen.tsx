@@ -350,7 +350,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.medium,
     },
-    // button-exempt: 共享 <Button> 的局部紧凑尺寸覆写，外观仍走 Button 基座
     tlAction: {
       alignSelf: 'flex-start',
       marginTop: rnSpacing.xs,

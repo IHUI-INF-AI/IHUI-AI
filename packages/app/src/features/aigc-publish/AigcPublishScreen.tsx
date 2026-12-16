@@ -372,7 +372,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    // button-exempt: 选择器触发钮用品牌强调描边(borderColor: primary),六档 outline 仅提供中性描边
+    // button-exempt: 选择器触发钮是墨色描边(borderColor: primary=tk.brand.DEFAULT)的表单触发器，非通用按钮档
     pickerBtn: {
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,

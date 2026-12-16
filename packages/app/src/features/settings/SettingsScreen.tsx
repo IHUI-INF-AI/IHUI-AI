@@ -501,13 +501,11 @@ function PwdInput({
 }
 
 function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
-  // 页面背景:浅色 surface.bg(对齐 D 盘 Ai-WXMiniVue 设置页),深色沿用 surface.bg
-  const pageBg = tk.surface.bg
   // cell 标签文字:浅色 text.medium(对齐 uniapp item-label),深色沿用 text.primary
   const rowLabelColor = colorScheme === 'dark' ? tk.text.primary : tk.text.medium
   return StyleSheet.create({
-    // page-bg-exempt: pageBg = tk.surface.bg(见上方常量),门静态看不到变量值,故显式自证 until 2027-12-10
-    container: { flex: 1, backgroundColor: pageBg },
+    // 页面背景直接取 surface.bg(与全站页面同档)
+    container: { flex: 1, backgroundColor: tk.surface.bg },
     bodyScroll: { flex: 1 },
     body: {
       paddingHorizontal: rnSpacingFor.pagePadX,

@@ -335,13 +335,13 @@ export function PlazaScreen({
                 colorScheme={colorScheme}
               />
             ) : (
-              <View style={styles.emptyWrap}>
+              <View style={styles.marketClaimWrap}>
                 <Globe size={48} color={tk.text.medium} />
-                <Text style={styles.emptyText}>当前赛道</Text>
-                <Text style={styles.emptyTextStrong}>千万级空白市场</Text>
-                <Text style={styles.emptyText}>不会开发?发布需求</Text>
-                <Text style={styles.emptyText}>快来抢占市场!</Text>
-                <Button style={styles.emptyBtn} onPress={onPublish}>
+                <Text style={styles.marketClaimText}>当前赛道</Text>
+                <Text style={styles.marketClaimStrong}>千万级空白市场</Text>
+                <Text style={styles.marketClaimText}>不会开发?发布需求</Text>
+                <Text style={styles.marketClaimText}>快来抢占市场!</Text>
+                <Button style={styles.marketClaimBtn} onPress={onPublish}>
                   发布需求
                 </Button>
               </View>
@@ -446,13 +446,13 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     } as TextStyle,
-    // empty-exempt: 赛道「当前赛道 / 千万级空白市场」营销文案块,不是列表空态
-    emptyWrap: {
+    // 赛道营销文案块(当前赛道 / 千万级空白市场),不是列表空态,故不叫 empty*
+    marketClaimWrap: {
       alignItems: 'center',
       paddingVertical: rnSpacing['5xl'],
       gap: rnSpacing.md,
     } as ViewStyle,
-    emptyText: {
+    marketClaimText: {
       fontSize: rnType.title.size,
       color: tk.text.secondary,
       textAlign: 'center',
@@ -460,14 +460,14 @@ function createStyles(tk: AppThemeTokens) {
     // 强调行:原项目 empty .font_big 是 40rpx bold #847CFF(紫),整段搬进本仓后,在暗档深底上
     // 就是一块扎眼的蓝紫发光体(2026-11-26 实拍 plaza2-dark 取证),与全站「黑白反转 + 品牌 CTA」
     // 体系正面冲突。归位到 ink 档:强调靠字号与字重,不靠色相。
-    emptyTextStrong: {
+    marketClaimStrong: {
       fontSize: rnType.heading.size,
       lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       textAlign: 'center',
     } as TextStyle,
-    emptyBtn: { marginTop: rnSpacing.md } as ViewStyle,
+    marketClaimBtn: { marginTop: rnSpacing.md } as ViewStyle,
     // 外层只留"在 column 里排下一张"的布局档;卡面档(内边距/圆角/底色/描边)在下面的 card,
     // 由内层 View 承载 —— 拆层是为了把按压态从 Pressable 的 style 上摘下来(守门 131 那一型)。
     cardBox: {

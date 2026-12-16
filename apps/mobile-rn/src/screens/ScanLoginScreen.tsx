@@ -11,14 +11,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { parseQrLoginTicket } from '@ihui/shared'
 import { confirmQrLogin } from '@ihui/api-client'
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-  rnCssLight,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 import { useI18n } from '../i18n'
@@ -196,7 +189,7 @@ export function ScanLoginScreen() {
             {submitting ? t('scanLogin.submitting') : t('scanLogin.hint')}
           </Text>
           <Button
-            variant="ghost"
+            variant="overlay"
             size="regular"
             style={styles.cancelButton}
             onPress={() => navigation.goBack()}
@@ -313,14 +306,9 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
-  // button-exempt: 深色登录页反色描边按钮,使用 rnCssLight 半透明黑底/白描边,不属浅色页六档
+  // 相机取景层反色取消钮:半透明黑底/白描边走共享 Button overlay 变体,这里只留横向内距
   cancelButton: {
     paddingHorizontal: rnSpacing.xl,
-    paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: rnCssLight.white70,
-    backgroundColor: rnCssLight.black40,
   },
   cancelButtonText: {
     color: CAMERA_TEXT,

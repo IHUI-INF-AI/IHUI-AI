@@ -352,20 +352,12 @@ export function EmptyState({
       <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{title}</Text>
       {desc ? <Text style={styles.stateDesc}>{desc}</Text> : null}
       {actionLabel && onAction ? (
-        <Button
-          variant="default"
-          style={styles.stateBtn}
-          onPress={onAction}
-        >
+        <Button variant="default" style={styles.stateBtn} onPress={onAction}>
           <Text style={styles.stateBtnText}>{actionLabel}</Text>
         </Button>
       ) : null}
       {askSlot ? (
-        <Button
-          variant="outline"
-          style={styles.stateGhostBtn}
-          onPress={askSlot.handler}
-        >
+        <Button variant="outline" style={styles.stateGhostBtn} onPress={askSlot.handler}>
           <Text style={styles.stateGhostBtnText}>{askSlot.label}</Text>
         </Button>
       ) : null}
@@ -434,11 +426,7 @@ export function ErrorState({
         </Button>
       ) : null}
       {askSlot ? (
-        <Button
-          variant="outline"
-          style={styles.stateGhostBtn}
-          onPress={askSlot.handler}
-        >
+        <Button variant="outline" style={styles.stateGhostBtn} onPress={askSlot.handler}>
           <Text style={styles.stateGhostBtnText}>{askSlot.label}</Text>
         </Button>
       ) : null}
@@ -604,8 +592,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       lineHeight: rnType[EMPTY_DESC_TIER].lineHeight,
     },
-    // button-exempt: 空态/错误态主钮受三端同脸几何契约(门128 18/9 与 web/小程序同值)钉死,不套通用档
-
+    // 空态/错误态主钮:底色与圆角走共享 Button 默认档,这里只保留门 128 三端同脸几何(18/9)
     stateBtn: {
       marginTop: rnSpacing['xs-loose'],
       // 2026-11-25 三端同脸(真落地,门 128 几何维):小程序 `.ihui-state-btn` 是 `padding: 18 36 设计单位`
@@ -614,8 +601,6 @@ function createStyles(tk: AppThemeTokens) {
       // fontSize 26 / width 64 / paddingVertical 9),三端同形。
       paddingHorizontal: SCREEN_STATES_STATE_BTN_PAD_X_PX,
       paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     stateBtnText: {
       fontSize: rnType.body.size,
@@ -623,14 +608,13 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    // 「问 AI」次按钮:中性描边、不取墨档(AGENTS §4 描边规则)
-    // button-exempt: 屏态占位键受门 128 三端几何契约约束（SCREEN_STATES_STATE_BTN_PAD_X_PX）
+    // 「问 AI」次按钮:中性描边、不取墨档(AGENTS §4 描边规则);
+    // button-exempt: 三端同脸几何(门 128 SCREEN_STATES_STATE_BTN_PAD_X_PX)与描边取 stroke.subtle
+    // 而非 outline 默认的 stroke.field,两处都是跨端约定,保留覆盖。
     stateGhostBtn: {
       marginTop: rnSpacing['xs-loose'],
       paddingHorizontal: SCREEN_STATES_STATE_BTN_PAD_X_PX,
       paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
       borderColor: tk.stroke.subtle,
     },
     stateGhostBtnText: {

@@ -10,7 +10,6 @@ import {
   rnSpacingFor,
   rnType,
   rnCssLight,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
@@ -194,7 +193,7 @@ export function VipBenefitScreen({
 
       {upgrade ? (
         <View style={styles.bottomBar}>
-          <Button variant="ghost" size="lg" style={styles.upgradeBtn} onPress={upgrade.onPress}>
+          <Button variant="vip" size="lg" onPress={upgrade.onPress}>
             <Text style={styles.upgradeText}>{upgrade.label}</Text>
           </Button>
         </View>
@@ -236,7 +235,7 @@ export function VipBenefitScreen({
                 </>
               )}
             </ScrollView>
-            <Button variant="ghost" style={styles.popupAction} onPress={popup.onPrimary}>
+            <Button variant="vip" size="touch" style={styles.popupAction} onPress={popup.onPrimary}>
               <Text style={styles.popupActionText}>{popup.primaryLabel}</Text>
             </Button>
           </View>
@@ -302,13 +301,11 @@ function createStyles(tk: AppThemeTokens) {
       borderTopColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    // button-exempt: VIP 升级钮用品类身份色 VIP_GOLD,不进六变体
-    upgradeBtn: { backgroundColor: VIP_GOLD },
     upgradeText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
+      color: baseTokens.gray['800'],
     },
     overlay: {
       position: 'absolute',
@@ -369,19 +366,15 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    // button-exempt: VIP 金色弹层操作钮，VIP_GOLD 专属色
+    // VIP 弹层主钮:金底走共享 Button vip 变体,这里只留上距与定高
     popupAction: {
       marginTop: rnSpacing.md,
       height: 48,
-      borderRadius: rnRadiusFor.card,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: VIP_GOLD,
     },
     popupActionText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
+      color: baseTokens.gray['800'],
     },
     card: {
       ...cardSurface(tk),

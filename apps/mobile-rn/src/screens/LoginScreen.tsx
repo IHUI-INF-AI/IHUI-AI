@@ -1478,26 +1478,6 @@ const styles = StyleSheet.create({
     width: 53,
     height: 53,
   },
-  // button-exempt: 登录页调试填充浮钮(position absolute/zIndex 999/固定坐标),非业务按钮
-  devFillBtn: {
-    position: 'absolute',
-    left: 6,
-    top: 158,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
-    zIndex: 999,
-    // 豁免类别:调试浮钮的层叠顺序(非阴影层级)—— elevation 999 与 zIndex 配套把按钮顶到最上层,
-    // 不属 ELEVATION_STEPS 档位,保留原值。
-    elevation: 999,
-  },
-  devFillText: {
-    fontSize: rnType.caption.size,
-    lineHeight: rnType.caption.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brand.ctaForeground,
-  },
   // ===== 访问令牌登录(2026-12-16) =====
   // 默认收起成一行小字,展开后是「粘贴框 + 提交钮 + 一句说明」;不占登录表单主视线。
   tokenLoginWrap: {
@@ -1544,12 +1524,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,
-  },
-  carrierOneKeyText: {
-    fontSize: rnType.strong.size,
-    lineHeight: rnType.strong.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
-    textAlign: 'center',
   },
   // ===== WebView/H5 一键登录弹层 =====
   carrierWebOverlay: {

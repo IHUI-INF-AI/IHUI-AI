@@ -305,8 +305,9 @@ export function BankCardScreen({
                       >
                         <Text style={styles.actionText}>{t('common.cancel')}</Text>
                       </Tappable>
-                      <Tappable
-                        style={styles.confirmDelete}
+                      <Button
+                        variant="overlay-soft"
+                        size="mini"
                         onPress={() => void submitDelete(item.id)}
                         disabled={busy}
                         accessibilityRole="button"
@@ -315,7 +316,7 @@ export function BankCardScreen({
                         <Text style={styles.confirmDeleteText}>
                           {busy ? t('bankCard.deleting') : t('common.delete')}
                         </Text>
-                      </Tappable>
+                      </Button>
                     </View>
                   </View>
                 ) : (
@@ -513,13 +514,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     confirmActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.md },
     confirmCancel: { paddingVertical: rnSpacing['2xs'], paddingHorizontal: rnSpacing.sm },
-    // button-exempt: 银行卡面半透明叠层删除确认钮，特殊叠加场景
-    confirmDelete: {
-      paddingVertical: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadiusFor.tiny,
-      backgroundColor: 'rgba(255,255,255,0.16)',
-    },
     confirmDeleteText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

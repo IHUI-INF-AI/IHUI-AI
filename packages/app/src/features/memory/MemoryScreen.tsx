@@ -626,7 +626,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       color: tk.text.medium,
     },
-    // button-exempt: 危险次要操作，danger.light 浅红描边
     deleteBtn: {
       alignSelf: 'flex-start',
     },
