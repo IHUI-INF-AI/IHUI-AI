@@ -367,7 +367,8 @@ describe('④ 平台专属项:允许不同形,但不许下沉时误删,也不许
   })
 
   it('本锁有牙:RN 壳混入 web 的 dark: ⇒ 平台专属判据必须红', () => {
-    const dirty = RN_SRC.replace('text-amber-600 ${', 'text-amber-600 dark:text-amber-500 ${')
+    // 2026-12-16:RN 徽章已收编语义令牌(text-warning-text),变异锚点随现态走,不钉旧字面量。
+    const dirty = RN_SRC.replace('text-warning-text ${', 'text-warning-text dark:text-amber-500 ${')
     expect(dirty).not.toBe(RN_SRC)
     expect(platformOnlyProblems(dirty, 'RN').length).toBeGreaterThan(0)
   })
