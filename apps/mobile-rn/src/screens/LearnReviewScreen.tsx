@@ -4,7 +4,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, Button, buttonForeground, Loading, Tappable, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  Button,
+  buttonForeground,
+  Loading,
+  Tappable,
+  badgeTextStyle,
+} from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Calendar, CheckCircle2 } from 'lucide-react-native'
@@ -210,9 +218,9 @@ export default function LearnReviewScreen() {
         ) : error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <Tappable style={styles.retryBtn} onPress={() => void load()}>
+            <Button variant="outline" size="sm" style={styles.retryBtn} onPress={() => void load()}>
               <Text style={styles.retryText}>{t('learnReview.retry')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : (
           <>
@@ -358,9 +366,7 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   retryBtn: {
-    ...buttonAppearance(tokens, 'outline', 'compact'),
     alignSelf: 'flex-start',
-    paddingHorizontal: rnSpacing['md-loose'],
   },
   retryText: {
     fontSize: rnType.bodySm.size,

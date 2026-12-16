@@ -28,7 +28,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { badgeBox, Button, buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
+import { badgeBox, Button, buttonForeground, Tappable } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 export type { SkillMarketEntryView, SkillMarketListScreenProps }
 
@@ -258,25 +258,29 @@ export function SkillMarketListScreen({
         ListFooterComponent={
           totalPages > 1 ? (
             <View style={styles.pager}>
-              <Tappable
-                style={[styles.pagerBtn, page <= 1 ? styles.pagerBtnDisabled : null]}
+              <Button
+                variant="secondary"
+                size="regular"
+                style={page <= 1 ? styles.pagerBtnDisabled : null}
                 onPress={() => onPageChange(page - 1)}
                 disabled={page <= 1}
                 accessibilityRole="button"
               >
                 <Text style={styles.pagerText}>{t('skillsMarket.prevPage')}</Text>
-              </Tappable>
+              </Button>
               <Text style={styles.pagerInfo}>
                 {t('skillsMarket.pageIndicator', { page, total: totalPages })}
               </Text>
-              <Tappable
-                style={[styles.pagerBtn, page >= totalPages ? styles.pagerBtnDisabled : null]}
+              <Button
+                variant="secondary"
+                size="regular"
+                style={page >= totalPages ? styles.pagerBtnDisabled : null}
                 onPress={() => onPageChange(page + 1)}
                 disabled={page >= totalPages}
                 accessibilityRole="button"
               >
                 <Text style={styles.pagerText}>{t('skillsMarket.nextPage')}</Text>
-              </Tappable>
+              </Button>
             </View>
           ) : null
         }
@@ -470,10 +474,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.md,
     },
-    pagerBtn: {
-      ...buttonAppearance(tk, 'secondary', 'regular'),
-      paddingHorizontal: rnSpacing.md,
-    },
+
     pagerBtnDisabled: {
       opacity: 0.4,
     },

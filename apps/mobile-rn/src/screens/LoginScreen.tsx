@@ -1298,8 +1298,9 @@ export function LoginScreen() {
                   accessibilityLabel="访问令牌输入框"
                 />
                 {tokenError ? <Text style={styles.tokenLoginError}>{tokenError}</Text> : null}
-                <Tappable
-                  style={styles.tokenLoginBtn}
+                <Button
+                  variant="default"
+                  size="md"
                   onPress={() => void handleTokenLogin()}
                   disabled={tokenLoading}
                   accessibilityRole="button"
@@ -1307,7 +1308,7 @@ export function LoginScreen() {
                   <Text style={styles.tokenLoginBtnText}>
                     {tokenLoading ? '验证中…' : '用令牌登录'}
                   </Text>
-                </Tappable>
+                </Button>
                 <Text style={styles.tokenLoginHint}>
                   令牌由后台按次签发、短期有效；这里只写进本机会话，不回显、不留历史。
                 </Text>
@@ -1369,22 +1370,26 @@ export function LoginScreen() {
               </View>
             </View>
             <View style={styles.agreementModalFooter}>
-              <Tappable
+              <Button
+                variant="secondary"
+                size="touch"
                 style={styles.agreementModalCancelBtn}
                 onPress={closeAgreementModal}
                 accessibilityRole="button"
                 accessibilityLabel={t('common.cancel')}
               >
                 <Text style={styles.agreementModalCancelText}>{t('common.cancel')}</Text>
-              </Tappable>
-              <Tappable
+              </Button>
+              <Button
+                variant="default"
+                size="touch"
                 style={styles.agreementModalConfirmBtn}
                 onPress={confirmAgreement}
                 accessibilityRole="button"
                 accessibilityLabel={t('login.agree')}
               >
                 <Text style={styles.agreementModalConfirmText}>{t('login.agree')}</Text>
-              </Tappable>
+              </Button>
             </View>
           </Tappable>
         </Tappable>
@@ -1422,14 +1427,16 @@ export function LoginScreen() {
               {twoFactorErr ? <Text style={styles.twoFactorErr}>{twoFactorErr}</Text> : null}
             </View>
             <View style={styles.agreementModalFooter}>
-              <Tappable
+              <Button
+                variant="secondary"
+                size="touch"
                 style={styles.agreementModalCancelBtn}
                 onPress={cancel2fa}
                 accessibilityRole="button"
                 accessibilityLabel={t('auth.twoFactorCancel')}
               >
                 <Text style={styles.agreementModalCancelText}>{t('auth.twoFactorCancel')}</Text>
-              </Tappable>
+              </Button>
               <Button
                 style={{ flex: 1 }}
                 onPress={submit2fa}
@@ -1526,9 +1533,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.caption.lineHeight,
     color: tokens.danger.DEFAULT,
   },
-  tokenLoginBtn: {
-    ...buttonAppearance(tokens, 'primary', 'medium'),
-  },
+
   tokenLoginBtnText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
@@ -1632,7 +1637,6 @@ const styles = StyleSheet.create({
     padding: rpx(12),
   },
   agreementModalCancelBtn: {
-    ...buttonAppearance(tokens, 'secondary', 'touch'),
     flex: 1,
   },
   agreementModalCancelText: {
@@ -1641,7 +1645,6 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   agreementModalConfirmBtn: {
-    ...buttonAppearance(tokens, 'primary', 'touch'),
     flex: 1,
   },
   agreementModalConfirmText: {

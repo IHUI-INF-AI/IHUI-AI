@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, AppImage, Loading, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, AppImage, Loading, Tappable, Refreshable, Button } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Eye, Flame, Newspaper } from 'lucide-react-native'
@@ -99,18 +99,23 @@ export default function ArticleHotScreen() {
         <View style={styles.body}>
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <Tappable style={styles.retryBtn} onPress={() => void load()}>
+            <Button variant="outline" size="sm" style={styles.retryBtn} onPress={() => void load()}>
               <Text style={styles.retryText}>{t('articleHot.retry')}</Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
       ) : items.length === 0 ? (
         <View style={styles.stateBox}>
           <Flame size={ICON_SIZES['4xl']} color={tokens.text.secondary} />
           <Text style={styles.muted}>{t('articleHot.empty')}</Text>
-          <Tappable style={styles.retryBtn} onPress={() => void load(true)}>
+          <Button
+            variant="outline"
+            size="sm"
+            style={styles.retryBtn}
+            onPress={() => void load(true)}
+          >
             <Text style={styles.retryText}>{t('articleHot.refresh')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : (
         <ScrollView
@@ -199,9 +204,7 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   retryBtn: {
-    ...buttonAppearance(tokens, 'outline', 'compact'),
     alignSelf: 'flex-start',
-    paddingHorizontal: rnSpacing['md-loose'],
   },
   retryText: {
     fontSize: rnType.label.size,

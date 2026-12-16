@@ -15,14 +15,7 @@ import {
 } from '@ihui/design-tokens'
 import { ArrowRight, CheckCircle2, Mail, ShieldCheck } from 'lucide-react-native'
 
-import {
-  badgeBox,
-  cardSurface,
-  Input,
-  Tappable,
-  buttonAppearance,
-  badgeTextStyle,
-} from '@ihui/ui-native'
+import { badgeBox, cardSurface, Input, Tappable, badgeTextStyle, Button } from '@ihui/ui-native'
 
 import {
   NEWSLETTER_INTERESTS,
@@ -218,15 +211,14 @@ export function NewsletterScreen({
 
               {status === 'error' ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
 
-              <Tappable
+              <Button
+                variant="default"
+                size="touch"
                 accessibilityRole="button"
                 accessibilityState={{
                   disabled: status === 'loading' || !agreed || !email,
                 }}
-                style={[
-                  styles.cta,
-                  status === 'loading' || !agreed || !email ? styles.ctaDisabled : null,
-                ]}
+                style={status === 'loading' || !agreed || !email ? styles.ctaDisabled : null}
                 onPress={submit}
               >
                 <Mail size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
@@ -235,7 +227,7 @@ export function NewsletterScreen({
                     ? t('newsletter.form.submitting')
                     : t('newsletter.form.submit')}
                 </Text>
-              </Tappable>
+              </Button>
             </View>
           </>
         )}
@@ -383,7 +375,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.DEFAULT,
     },
     cta: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       gap: rnSpacing['2xs'],
     },
     ctaDisabled: { opacity: 0.5 },

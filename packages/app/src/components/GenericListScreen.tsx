@@ -26,7 +26,7 @@ import { CategoryMenu } from './category/CategoryMenu'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import type { TFunction } from '../types'
 
-import { cardSurfaceRaised, Button, Tappable, Refreshable, FadeSlideIn, buttonAppearance } from '@ihui/ui-native'
+import { cardSurfaceRaised, Button, Tappable, Refreshable, FadeSlideIn } from '@ihui/ui-native'
 type Scheme = 'light' | 'dark'
 
 function readItemLabel(item: unknown): string {
@@ -369,25 +369,29 @@ export function GenericListScreen<T>({
 
       {page !== undefined && totalPages !== undefined && totalPages > 1 ? (
         <View style={styles.pager}>
-          <Tappable
+          <Button
+            variant="outline"
+            size="mini"
             accessibilityRole="button"
             accessibilityLabel={t('common.prevPage')}
             disabled={page <= 1}
             onPress={() => onPageChange?.(page - 1)}
-            style={[styles.pageBtn, page <= 1 ? styles.pageBtnDisabled : null]}
+            style={page <= 1 ? styles.pageBtnDisabled : null}
           >
             <Text style={styles.pageBtnText}>{t('common.prevPage')}</Text>
-          </Tappable>
+          </Button>
           <Text style={styles.pageInfo}>{t('common.pageOf', { page, total: totalPages })}</Text>
-          <Tappable
+          <Button
+            variant="outline"
+            size="mini"
             accessibilityRole="button"
             accessibilityLabel={t('common.nextPage')}
             disabled={page >= totalPages}
             onPress={() => onPageChange?.(page + 1)}
-            style={[styles.pageBtn, page >= totalPages ? styles.pageBtnDisabled : null]}
+            style={page >= totalPages ? styles.pageBtnDisabled : null}
           >
             <Text style={styles.pageBtnText}>{t('common.nextPage')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
     </View>
@@ -407,8 +411,18 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.sm,
     },
     headerText: { flex: 1, minWidth: 0 },
-    title: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    subtitle: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    title: {
+      fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    subtitle: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     toolbar: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     searchRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     filterRow: {
@@ -467,14 +481,23 @@ function createStyles(tk: AppThemeTokens) {
     cell: { minWidth: 0 },
     cellRight: { alignItems: 'flex-end' },
     cellCenter: { alignItems: 'center' },
-    expandHint: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    expandHint: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     detailBox: {
       paddingHorizontal: rnSpacing.md,
       paddingBottom: rnSpacing['sm-loose'],
       gap: rnSpacing.sm,
     },
     detailRow: { flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'flex-start' },
-    detailLabel: { width: 96, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
+    detailLabel: {
+      width: 96,
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
     detailValue: { flex: 1, minWidth: 0 },
     // 行操作
     actionRow: {
@@ -493,13 +516,18 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.lg,
     },
-    pageBtn: {
-      ...buttonAppearance(tk, 'outline', 'mini'),
-      paddingHorizontal: rnSpacing.md,
-    },
+
     pageBtnDisabled: { opacity: 0.4 },
-    pageBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
-    pageInfo: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
+    pageBtnText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.primary,
+    },
+    pageInfo: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

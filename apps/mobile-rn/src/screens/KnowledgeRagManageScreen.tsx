@@ -15,7 +15,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, Loading, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Loading, Tappable, Refreshable, Button } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, FileText, Trash2 } from 'lucide-react-native'
@@ -340,7 +340,9 @@ export default function KnowledgeRagManageScreen() {
             ) : error ? (
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{error}</Text>
-                <Tappable
+                <Button
+                  variant="outline"
+                  size="sm"
                   style={styles.retryBtn}
                   onPress={() => {
                     setLoading(true)
@@ -348,7 +350,7 @@ export default function KnowledgeRagManageScreen() {
                   }}
                 >
                   <Text style={styles.retryText}>{t('knowledgeRagManage.retry')}</Text>
-                </Tappable>
+                </Button>
               </View>
             ) : empty ? (
               <Empty
@@ -435,9 +437,7 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
   retryBtn: {
-    ...buttonAppearance(tokens, 'outline', 'compact'),
     alignSelf: 'flex-start',
-    paddingHorizontal: rnSpacing['md-loose'],
   },
   retryText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
   card: {

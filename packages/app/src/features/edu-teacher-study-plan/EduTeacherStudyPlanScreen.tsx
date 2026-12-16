@@ -33,7 +33,6 @@ import {
   badgeBox,
   cardSurface,
   Button,
-  buttonAppearance,
   buttonForeground,
   KeyboardAware,
   AppModal,
@@ -228,14 +227,16 @@ export function EduTeacherStudyPlanScreen({
             <Text style={styles.errorText} accessibilityRole="text">
               {error}
             </Text>
-            <Tappable
+            <Button
+              variant="outline"
+              size="mini"
               style={styles.errorRetry}
               onPress={onRetry}
               accessibilityRole="button"
               accessibilityLabel={t('common.retry')}
             >
               <Text style={styles.errorRetryText}>{t('common.retry')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : null}
 
@@ -911,9 +912,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.error.onBg,
     },
     errorRetry: {
-      ...buttonAppearance(tk, 'outline', 'mini'),
       flexShrink: 0,
-      paddingHorizontal: rnSpacing.sm,
     },
     errorRetryText: {
       fontSize: rnType.caption.size,

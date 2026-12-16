@@ -24,7 +24,7 @@ import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Button, Loading, Tappable, openAppSettings, buttonAppearance } from '@ihui/ui-native'
+import { Button, Loading, Tappable, openAppSettings } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -140,17 +140,25 @@ export function ScanLoginScreen() {
           {denied ? t('scanLogin.deniedHint') : t('scanLogin.permissionHint')}
         </Text>
         {denied ? (
-          <Tappable style={styles.ctaButton} onPress={openSettings} accessibilityRole="button">
+          <Button
+            variant="default"
+            size="regular"
+            style={styles.ctaButton}
+            onPress={openSettings}
+            accessibilityRole="button"
+          >
             <Text style={styles.ctaButtonText}>{t('scanLogin.openSettings')}</Text>
-          </Tappable>
+          </Button>
         ) : (
-          <Tappable
+          <Button
+            variant="default"
+            size="regular"
             style={styles.ctaButton}
             onPress={() => void requestPermission()}
             accessibilityRole="button"
           >
             <Text style={styles.ctaButtonText}>{t('scanLogin.grant')}</Text>
-          </Tappable>
+          </Button>
         )}
         <Tappable onPress={() => navigation.goBack()} accessibilityRole="button">
           <Text style={styles.cancelText}>{t('common.cancel')}</Text>
@@ -233,9 +241,7 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   ctaButton: {
-    ...buttonAppearance(tokens, 'primary', 'regular'),
     marginTop: rnSpacing.sm,
-    paddingHorizontal: rnSpacing.xl,
   },
   ctaButtonText: {
     fontSize: rnType.body.size,

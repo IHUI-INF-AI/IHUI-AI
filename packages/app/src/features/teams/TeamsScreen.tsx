@@ -23,15 +23,7 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorToast } from '../../components/ErrorToast'
 import { EmptyState } from '../../components/ScreenStates'
 
-import {
-  cardSurface,
-  Button,
-  buttonAppearance,
-  buttonForeground,
-  Loading,
-  Tappable,
-  Refreshable,
-} from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, Loading, Refreshable } from '@ihui/ui-native'
 /** 新建团队表单(对齐 web page.tsx 的 name/slug/description 三字段)。 */
 export interface TeamCreateForm {
   name: string
@@ -166,13 +158,15 @@ export function TeamsScreen({
             style={styles.inputMultiline}
           />
           <View style={styles.formActions}>
-            <Tappable
+            <Button
+              variant="secondary"
+              size="touch"
               style={styles.cancelBtn}
               accessibilityRole="button"
               onPress={() => onCreateOpenChange(false)}
             >
               <Text style={styles.cancelBtnText}>{t('teamsPage.cancel')}</Text>
-            </Tappable>
+            </Button>
             <Button
               variant="default"
               style={[styles.submitBtn, creating ? styles.btnDisabled : null]}
@@ -236,7 +230,9 @@ export function TeamsScreen({
                 <Text style={styles.cardMeta}>
                   {t('teamsPage.createdAt')}: {item.createdAt}
                 </Text>
-                <Button variant="default" size="regular"
+                <Button
+                  variant="default"
+                  size="regular"
                   className="h-auto px-0"
                   style={styles.enterBtn}
                   onPress={() => onEnterTeam(item.id)}
@@ -314,7 +310,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     formActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
     cancelBtn: {
-      ...buttonAppearance(tk, 'secondary', 'touch'),
       flex: 1,
     },
     cancelBtnText: {

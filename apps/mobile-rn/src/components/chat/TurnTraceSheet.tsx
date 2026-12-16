@@ -11,7 +11,7 @@
  *
  * 只在真有轮次时出现入口;采不到的 token 显示「未采到」,不拿字符数估算。
  */
-import { buttonAppearance } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -25,7 +25,6 @@ import {
 import { toolDisplayKey } from '@ihui/shared/chat'
 import { formatTokenCount } from '@ihui/shared/utils/format'
 import { Activity, BarChart3, ChevronDown, ChevronRight, X } from 'lucide-react-native'
-import { Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import { tokens, currentRnTheme } from '../../theme/active-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
@@ -112,7 +111,9 @@ export function TurnTraceSheet({
           </View>
           <View style={styles.headerActions}>
             {onOpenStreamInspector ? (
-              <Tappable
+              <Button
+                variant="tertiary"
+                size="mini"
                 style={styles.inspectorBtn}
                 onPress={onOpenStreamInspector}
                 accessibilityRole="button"
@@ -120,7 +121,7 @@ export function TurnTraceSheet({
               >
                 <Activity size={rnType.caption.size} color={tokens.text.secondary} />
                 <Text style={styles.inspectorText}>{t('chat.streamInspectorOpen')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
             <Tappable
               hitSlop={8}
@@ -411,9 +412,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   inspectorBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'mini'),
     gap: rnSpacing.xs,
-    paddingHorizontal: rnSpacing.sm,
   },
   inspectorText: {
     fontSize: rnType.caption.size,

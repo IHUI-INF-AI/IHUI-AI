@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
-import { Tappable, buttonAppearance } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 
 import type { TFunction } from '../../types'
@@ -356,17 +356,18 @@ export function ResourceEditScreen({
                 <Text numberOfLines={1} style={styles.fileName}>
                   {fileName}
                 </Text>
-                <Tappable
+                <Button
+                  variant="tertiary"
+                  size="mini"
                   onPress={() => {
                     setFileUrl('')
                     setFileType('')
                     setFileName('')
                   }}
-                  style={styles.smallBtn}
                   accessibilityLabel={t('resourceEdit.removeFile')}
                 >
                   <Text style={styles.smallBtnText}>{t('resourceEdit.removeFile')}</Text>
-                </Tappable>
+                </Button>
               </View>
             ) : (
               <Tappable
@@ -387,7 +388,9 @@ export function ResourceEditScreen({
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         <View style={styles.actions}>
-          <Tappable
+          <Button
+            variant="default"
+            size="regular"
             onPress={onSave}
             disabled={saving}
             style={styles.primaryBtn}
@@ -396,14 +399,15 @@ export function ResourceEditScreen({
             <Text style={styles.primaryBtnText}>
               {saving ? t('resourceEdit.saving') : t('resourceEdit.save')}
             </Text>
-          </Tappable>
-          <Tappable
+          </Button>
+          <Button
+            variant="outline"
+            size="regular"
             onPress={onBack}
-            style={styles.ghostBtn}
             accessibilityLabel={t('resourceEdit.cancel')}
           >
             <Text style={styles.ghostBtnText}>{t('resourceEdit.cancel')}</Text>
-          </Tappable>
+          </Button>
         </View>
       </ScrollView>
     </PageShell>
@@ -447,10 +451,7 @@ const createStyles = (tk: AppThemeTokens) =>
       paddingVertical: rnSpacing.xs,
     },
     fileName: { flex: 1, color: tk.text.primary, fontSize: rnType.bodySm.size },
-    smallBtn: {
-      ...buttonAppearance(tk, 'tertiary', 'mini'),
-      paddingHorizontal: rnSpacing.sm,
-    },
+
     smallBtnText: { color: tk.text.secondary, fontSize: rnType.caption.size },
     // button-exempt: 虚线文件占位上传框，非按钮外观
     dashBtn: {
@@ -465,7 +466,6 @@ const createStyles = (tk: AppThemeTokens) =>
     dashText: { color: tk.text.secondary, fontSize: rnType.bodySm.size },
     actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
     primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
       flex: 1,
     },
     primaryBtnText: {
@@ -474,10 +474,7 @@ const createStyles = (tk: AppThemeTokens) =>
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    ghostBtn: {
-      ...buttonAppearance(tk, 'outline', 'regular'),
-      paddingHorizontal: rnSpacing.md,
-    },
+
     ghostBtnText: { color: tk.text.secondary, fontSize: rnType.body.size },
   })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

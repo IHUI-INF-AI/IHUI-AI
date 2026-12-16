@@ -2,7 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
+import {
+  badgeTextStyle,
+  Button,
+  Refreshable,
+  Tappable,
+  badgeBox,
+  cardSurfaceRaised,
+} from '@ihui/ui-native'
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, ListChecks, ScrollText } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -28,7 +35,6 @@ import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 
-import { Refreshable, Tappable, badgeBox, cardSurfaceRaised } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /** 实例/任务状态(与后端 instance status 同域)。 */
 export type { WfInstanceStatus } from './instance-status'
@@ -138,9 +144,15 @@ export function WorkflowInstanceDetailScreen({
       <PageShell style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable style={styles.secondaryBtn} accessibilityRole="button" onPress={onRefresh}>
+          <Button
+            variant="secondary"
+            size="regular"
+            style={styles.secondaryBtn}
+            accessibilityRole="button"
+            onPress={onRefresh}
+          >
             <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
-          </Tappable>
+          </Button>
         </View>
       </PageShell>
     )
@@ -354,9 +366,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       padding: rnSpacing['2xl'],
     },
     secondaryBtn: {
-      ...buttonAppearance(tk, 'secondary', 'regular'),
       alignSelf: 'center',
-      paddingHorizontal: rnSpacing.lg,
     },
     secondaryBtnText: {
       fontSize: rnType.bodySm.size,

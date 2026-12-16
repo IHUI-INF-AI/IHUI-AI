@@ -2,10 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { buttonAppearance } from '@ihui/ui-native'
+import { Button, badgeBox, cardSurface, AppImage, Loading, Refreshable } from '@ihui/ui-native'
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { badgeBox, cardSurface, AppImage, Loading, Refreshable, Tappable } from '@ihui/ui-native'
 import { Eye, Newspaper, Pin } from 'lucide-react-native'
 import {
   ICON_SIZES,
@@ -81,23 +80,27 @@ export function NewsCategoryScreen({
   const nextDisabled = !pagerReady || curPage >= lastPage
   const pager = pagerReady ? (
     <View style={styles.pagerRow}>
-      <Tappable
+      <Button
+        variant="tertiary"
+        size="mini"
         accessibilityRole="button"
         disabled={prevDisabled}
         onPress={() => (prevDisabled ? undefined : onPageChange?.(curPage - 1))}
-        style={[styles.pagerBtn, prevDisabled && styles.pagerBtnDisabled]}
+        style={prevDisabled && styles.pagerBtnDisabled}
       >
         <Text style={styles.pagerText}>{t('news.prev')}</Text>
-      </Tappable>
+      </Button>
       <Text style={styles.pagerText}>{`${curPage} / ${lastPage}`}</Text>
-      <Tappable
+      <Button
+        variant="tertiary"
+        size="mini"
         accessibilityRole="button"
         disabled={nextDisabled}
         onPress={() => (nextDisabled ? undefined : onPageChange?.(curPage + 1))}
-        style={[styles.pagerBtn, nextDisabled && styles.pagerBtnDisabled]}
+        style={nextDisabled && styles.pagerBtnDisabled}
       >
         <Text style={styles.pagerText}>{t('news.next')}</Text>
-      </Tappable>
+      </Button>
     </View>
   ) : null
 
@@ -358,10 +361,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.md,
     },
-    pagerBtn: {
-      ...buttonAppearance(tk, 'tertiary', 'mini'),
-      paddingHorizontal: rnSpacing.md,
-    },
+
     pagerBtnDisabled: {
       opacity: 0.45,
     },

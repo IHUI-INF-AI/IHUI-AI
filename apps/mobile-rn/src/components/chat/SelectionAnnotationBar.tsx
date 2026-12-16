@@ -21,7 +21,7 @@ import {
   setComment,
   useSelectionAnnotations,
 } from '../../lib/selection-annotations-store'
-import { badgeTextStyle, buttonAppearance, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, Tappable, Button } from '@ihui/ui-native'
 
 interface SelectionAnnotationBarProps {
   /** 消息 id */
@@ -45,9 +45,7 @@ const styles = StyleSheet.create({
     gap: rpx(8),
   },
   trigger: {
-    ...buttonAppearance(tokens, 'tertiary', 'mini'),
     gap: rpx(6),
-    paddingHorizontal: rnSpacing['xs-loose'],
   },
   badge: {
     minWidth: rpx(28),
@@ -113,12 +111,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,
   },
-  addBtn: {
-    // 外观收编 R26:底色/高度/圆角取唯一档案(tertiary = 灰底轻操作),高度原 rpx(56)=28
-    // 落在 mini 与 compact 之间,统一进 compact 档;调用方只留水平内边距。
-    ...buttonAppearance(tokens, 'tertiary', 'compact'),
-    paddingHorizontal: rnSpacing.sm,
-  },
+
   addBtnText: {
     fontSize: rnType.label.size,
     color: tokens.text.secondary,
@@ -143,7 +136,9 @@ export function SelectionAnnotationBar({
   return (
     <View style={styles.wrap}>
       <View style={styles.barRow}>
-        <Tappable
+        <Button
+          variant="tertiary"
+          size="mini"
           onPress={() => setOpen((p) => !p)}
           style={styles.trigger}
           accessibilityRole="button"
@@ -153,7 +148,7 @@ export function SelectionAnnotationBar({
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{annotations.length}</Text>
           </View>
-        </Tappable>
+        </Button>
         <Tappable
           onPress={() => removeAllAnnotations(conversationId, messageId)}
           style={styles.removeAll}
@@ -189,16 +184,17 @@ export function SelectionAnnotationBar({
                     placeholderTextColor={tokens.text.secondary}
                     accessibilityLabel={t('selectionAnnotations.commentAriaLabel')}
                   />
-                  <Tappable
+                  <Button
+                    variant="tertiary"
+                    size="sm"
                     disabled={!draft.trim()}
                     onPress={() => {
                       setComment(conversationId, messageId, a.id, draft.trim())
                       setDrafts((d) => ({ ...d, [a.id]: '' }))
                     }}
-                    style={styles.addBtn}
                   >
                     <Text style={styles.addBtnText}>{t('selectionAnnotations.addComment')}</Text>
-                  </Tappable>
+                  </Button>
                   <Tappable
                     onPress={() => removeAnnotation(conversationId, messageId, a.id)}
                     style={styles.removeOne}

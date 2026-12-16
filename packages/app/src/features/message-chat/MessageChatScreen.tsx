@@ -23,7 +23,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Button, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** 私聊消息(平台注入,字段对齐 mobile-rn MessageChatScreen ChatMsg) */
 export interface MessageChatMessage {
   id: string
@@ -94,14 +94,16 @@ export function MessageChatScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <Tappable
+        <Button
+          variant="default"
+          size="touch"
           accessibilityRole="button"
           style={styles.btn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
-        </Tappable>
+        </Button>
       </View>
     )
   }
@@ -227,9 +229,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     btn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.md,
-      paddingHorizontal: rnSpacing.lg,
     },
   })
 }

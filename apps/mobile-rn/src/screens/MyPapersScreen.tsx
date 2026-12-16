@@ -201,9 +201,9 @@ export default function MyPapersScreen() {
       ) : list.error && list.items.length === 0 ? (
         <View style={styles.center}>
           <Text style={styles.errorText}>{t('myPapers.loadFailed')}</Text>
-          <Tappable onPress={list.refresh} style={styles.retry}>
+          <Button variant="outline" size="regular" onPress={list.refresh}>
             <Text style={styles.retryText}>{t('common.retry')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : list.items.length === 0 ? (
         <Text style={styles.centerText}>{t('myPapers.empty')}</Text>
@@ -337,10 +337,7 @@ function makeStyles() {
       color: tokens.text.secondary,
     },
     errorText: { fontSize: rnType.body.size, color: tokens.danger.deepText },
-    retry: {
-      ...buttonAppearance(tokens, 'outline', 'regular'),
-      paddingHorizontal: rnSpacing.lg,
-    },
+
     retryText: { fontSize: rnType.body.size, color: tokens.text.primary },
   })
 }

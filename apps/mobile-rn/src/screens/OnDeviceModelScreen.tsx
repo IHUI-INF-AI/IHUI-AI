@@ -4,16 +4,10 @@
 
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurfaceRaised, Button, buttonAppearance, Tappable } from '@ihui/ui-native'
+import { cardSurfaceRaised, Button, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import {
-  rnSpacingFor,
-  rnControlHeight,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { rnSpacingFor, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -196,16 +190,20 @@ export default function OnDeviceModelScreen() {
           {present ? '模型已下载' : '下载模型（约 1.06GB）'}
         </Button>
 
-        <Tappable
-          style={[styles.secondaryBtn, busy && styles.disabledBtn]}
+        <Button
+          variant="secondary"
+          size="touch"
+          style={busy && styles.disabledBtn}
           disabled={busy}
           onPress={() => void startImport()}
         >
           <Text style={styles.secondaryText}>从手机导入 .gguf 文件</Text>
-        </Tappable>
+        </Button>
 
-        <Tappable
-          style={[styles.secondaryBtn, (busy || !present) && styles.disabledBtn]}
+        <Button
+          variant="secondary"
+          size="touch"
+          style={(busy || !present) && styles.disabledBtn}
           disabled={busy || !present}
           onPress={() => {
             setMessage('正在重新加载…')
@@ -218,7 +216,7 @@ export default function OnDeviceModelScreen() {
           }}
         >
           <Text style={styles.secondaryText}>重新加载模型</Text>
-        </Tappable>
+        </Button>
 
         <Tappable
           style={[styles.deleteBtn, (busy || !present) && styles.disabledBtn]}
@@ -268,9 +266,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.brandAccent.deep,
   },
-  secondaryBtn: {
-    ...buttonAppearance(tokens, 'secondary', 'touch'),
-  },
+
   secondaryText: { ...rnType.body, color: tokens.text.primary },
   deleteBtn: { minHeight: rnControlHeight.medium, alignItems: 'center', justifyContent: 'center' },
   deleteText: { ...rnType.body, color: tokens.danger.deepText },

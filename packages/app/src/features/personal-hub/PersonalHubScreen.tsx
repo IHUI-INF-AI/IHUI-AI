@@ -30,7 +30,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Input, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { Input, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
 type Translator = (key: string, values?: Record<string, string | number>) => string
 
 export interface PersonalHubScreenProps {
@@ -113,9 +113,10 @@ export function PersonalHubScreen({
             <Text style={styles.title}>{t('hub.title')}</Text>
             <Text style={styles.subtitle}>{t('hub.subtitle')}</Text>
           </View>
-          <Tappable
+          <Button
+            variant="outline"
+            size="md"
             accessibilityRole="button"
-            style={styles.syncButton}
             onPress={onSync}
             disabled={syncing}
             hitSlop={styles.hitSlop}
@@ -125,7 +126,7 @@ export function PersonalHubScreen({
             ) : (
               <Text style={styles.syncText}>{t('hub.sync')}</Text>
             )}
-          </Tappable>
+          </Button>
         </PageShell.Header>
       }
     >
@@ -147,7 +148,9 @@ export function PersonalHubScreen({
             maxLength={8000}
           />
           <View style={styles.composerRow}>
-            <Button variant="default" size="md"
+            <Button
+              variant="default"
+              size="md"
               style={[styles.submitButton, !canSubmit && styles.submitButtonDisabled]}
               onPress={onSubmit}
               disabled={!canSubmit}
@@ -280,10 +283,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    syncButton: {
-      ...buttonAppearance(tk, 'outline', 'medium'),
-      paddingHorizontal: rnSpacing.sm,
-    },
+
     syncText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

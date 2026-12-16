@@ -35,10 +35,8 @@ import {
   badgeBox,
   cardSurface,
   Button,
-  buttonAppearance,
   buttonForeground,
   Loading,
-  Tappable,
   Refreshable,
   badgeTextStyle,
 } from '@ihui/ui-native'
@@ -327,12 +325,10 @@ export function RepoWikiScreen({
                       >
                         <Eye size={ICON_SIZES.lg} color={tk.brand.ctaForeground} />
                       </Button>
-                      <Tappable
-                        style={[
-                          styles.outlineBtn,
-                          styles.iconSquare,
-                          busyId === doc.id && styles.disabled,
-                        ]}
+                      <Button
+                        variant="outline"
+                        size="regular"
+                        style={[styles.iconSquare, busyId === doc.id && styles.disabled]}
                         disabled={busyId === doc.id}
                         onPress={() => {
                           void handleDelete(doc)
@@ -345,7 +341,7 @@ export function RepoWikiScreen({
                         ) : (
                           <Trash2 size={ICON_SIZES.lg} color={tk.danger.deepText} />
                         )}
-                      </Tappable>
+                      </Button>
                     </View>
                   </View>
                 ))}
@@ -402,8 +398,6 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
     },
     outlineBtn: {
-      ...buttonAppearance(tk, 'outline', 'regular'),
-      paddingHorizontal: rnSpacing.lg,
       gap: rnSpacing.xs,
     },
     outlineBtnText: {

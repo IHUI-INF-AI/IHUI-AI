@@ -8,7 +8,6 @@ import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
 import {
   cardSurface,
   Button,
-  buttonAppearance,
   buttonForeground,
   Loading as Spinner,
   Tappable,
@@ -285,14 +284,16 @@ export default function DataRightsScreen() {
                       : ''}
                   </Text>
                   <View style={styles.buttonRow}>
-                    <Tappable
-                      style={[styles.outlineButton, styles.flex1]}
+                    <Button
+                      variant="outline"
+                      size="touch"
+                      style={styles.flex1}
                       onPress={() => onDownloadPackage(pkg.url!)}
                     >
                       <Text style={styles.outlineText}>
                         {t('dataRights.exportPackageDownload')}
                       </Text>
-                    </Tappable>
+                    </Button>
                     <Button
                       variant="default"
                       style={[styles.button, styles.flex1]}
@@ -430,8 +431,10 @@ export default function DataRightsScreen() {
                   />
                   {eraseError ? <Text style={styles.error}>{eraseError}</Text> : null}
                   <View style={styles.buttonRow}>
-                    <Tappable
-                      style={[styles.outlineButton, styles.flex1]}
+                    <Button
+                      variant="outline"
+                      size="touch"
+                      style={styles.flex1}
                       onPress={() => {
                         setEraseOpen(false)
                         setConfirmText('')
@@ -440,9 +443,11 @@ export default function DataRightsScreen() {
                       disabled={erasing}
                     >
                       <Text style={styles.outlineText}>{t('common.cancel')}</Text>
-                    </Tappable>
-                    <Tappable
-                      style={[styles.dangerButton, styles.flex1, !canErase && styles.disabled]}
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="touch"
+                      style={[styles.flex1, !canErase && styles.disabled]}
                       onPress={() => void onErase()}
                       disabled={!canErase}
                     >
@@ -451,7 +456,7 @@ export default function DataRightsScreen() {
                       ) : (
                         <Text style={styles.buttonText}>{t('common.confirm')}</Text>
                       )}
-                    </Tappable>
+                    </Button>
                   </View>
                 </View>
               )}
@@ -536,17 +541,13 @@ function makeStyles() {
       color: buttonForeground(tokens, 'primary'),
     },
     disabled: { opacity: 0.5 },
-    outlineButton: {
-      ...buttonAppearance(tokens, 'outline', 'touch'),
-    },
+
     outlineText: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    dangerButton: {
-      ...buttonAppearance(tokens, 'danger', 'touch'),
-    },
+
     // button-exempt: 危险语义描边操作，outline 档仅中性描边
     dangerOutline: {
       height: 44,

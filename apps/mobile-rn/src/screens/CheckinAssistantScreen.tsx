@@ -4,15 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import {
-  badgeBox,
-  cardSurface,
-  Button,
-  Loading,
-  Tappable,
-  Refreshable,
-  buttonAppearance,
-} from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Loading, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarCheck, Check, Plus, Trash2, X } from 'lucide-react-native'
@@ -276,7 +268,6 @@ export default function CheckinAssistantScreen() {
             selectedId={platform}
             onSelect={(id) => setPlatform(id as (typeof PLATFORMS)[number])}
             colorScheme={resolvedTheme}
-
             testID="checkin-assistant-platform-bar"
           />
           <TextField
@@ -302,15 +293,17 @@ export default function CheckinAssistantScreen() {
             placeholder={t('checkinAssistant.optional')}
             style={styles.input}
           />
-          <Tappable
-            style={[styles.submit, (!name.trim() || !jwt.trim() || adding) && styles.submitOff]}
+          <Button
+            variant="default"
+            size="md"
+            style={(!name.trim() || !jwt.trim() || adding) && styles.submitOff}
             disabled={!name.trim() || !jwt.trim() || adding}
             onPress={() => void submit()}
           >
             <Text style={styles.submitText}>
               {adding ? t('checkinAssistant.adding') : t('checkinAssistant.add')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
       </ScrollView>
     </View>
@@ -372,7 +365,6 @@ const styles = StyleSheet.create({
   input: { marginTop: rnSpacing['2xs'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary, marginTop: rnSpacing.xs },
   submit: {
-    ...buttonAppearance(tokens, 'primary', 'medium'),
     marginTop: rnSpacing.sm,
   },
   submitOff: { opacity: 0.5 },

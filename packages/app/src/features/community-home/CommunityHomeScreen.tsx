@@ -56,7 +56,7 @@ import { SearchInput } from '../../components/SearchInput'
 import { EmptyState } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { badgeBox, buttonAppearance, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, AppImage, Button, Tappable } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 export type CommunityHomeLabelKey =
   | 'title'
@@ -224,9 +224,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing['2xs'],
     },
-    glyphBtn: {
-      ...buttonAppearance(tk, 'ghost', 'compact'),
-    },
+
     section: { marginTop: rnSpacing['2xl'], paddingHorizontal: rnSpacingFor.pagePadX },
     sectionHead: {
       flexDirection: 'row',
@@ -481,24 +479,26 @@ export function CommunityHomeScreen({
               onVoiceHint || onImageHint ? (
                 <View style={styles.searchTrailing}>
                   {onVoiceHint ? (
-                    <Tappable
-                      style={styles.glyphBtn}
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onPress={onVoiceHint}
                       accessibilityRole="button"
                       accessibilityLabel={labels.voiceHint}
                     >
                       <Mic size={ICON_SIZES.md} color={txt.secondary} />
-                    </Tappable>
+                    </Button>
                   ) : null}
                   {onImageHint ? (
-                    <Tappable
-                      style={styles.glyphBtn}
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onPress={onImageHint}
                       accessibilityRole="button"
                       accessibilityLabel={labels.imageHint}
                     >
                       <ImageIcon size={ICON_SIZES.md} color={txt.secondary} />
-                    </Tappable>
+                    </Button>
                   ) : null}
                 </View>
               ) : null
@@ -594,7 +594,6 @@ export function CommunityHomeScreen({
               if (c) onPressCategory?.(c)
             }}
             colorScheme={colorScheme}
-
             testID="community-home-category-bar"
           />
         </View>

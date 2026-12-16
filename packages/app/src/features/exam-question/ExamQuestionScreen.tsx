@@ -12,15 +12,18 @@ import type {
   TFunction,
 } from '../../types'
 
-import { FONT_WEIGHTS,
+import {
+  FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
   rnType,
   rnControlHeight,
-  rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { Button, buttonAppearance, Input, Tappable } from '@ihui/ui-native'
+import { Button, Input, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
@@ -192,13 +195,15 @@ export function ExamQuestionScreen({
           })
         )}
         <View style={styles.actionRow}>
-          <Tappable
-            style={[styles.navBtn, current === 0 && styles.navDisabled]}
+          <Button
+            variant="secondary"
+            size="touch"
+            style={current === 0 && styles.navDisabled}
             onPress={onPrev}
             disabled={current === 0}
           >
             <Text style={styles.navText}>{t('examQuestion.prev')}</Text>
-          </Tappable>
+          </Button>
           {isLast ? (
             <Button
               variant="default"
@@ -209,9 +214,9 @@ export function ExamQuestionScreen({
               <Text style={styles.submitText}>{t('examQuestion.submit')}</Text>
             </Button>
           ) : (
-            <Tappable style={styles.navBtn} onPress={onNext}>
+            <Button variant="secondary" size="touch" style={styles.navBtn} onPress={onNext}>
               <Text style={styles.navText}>{t('examQuestion.next')}</Text>
-            </Tappable>
+            </Button>
           )}
         </View>
       </ScrollView>
@@ -276,7 +281,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    qType: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    qType: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     qContent: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.subtitle.size,
@@ -292,7 +302,11 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     optionSelected: { borderColor: tk.success.DEFAULT, backgroundColor: tk.success.light },
-    optionText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.medium },
+    optionText: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.medium,
+    },
     optionTextSelected: { color: tk.success.deepText, fontWeight: FONT_WEIGHTS.medium },
     input: {
       minHeight: rnControlHeight.touch,
@@ -317,7 +331,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       alignItems: 'center',
     },
-    judgmentText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.medium },
+    judgmentText: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.medium,
+    },
     actionRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -325,11 +343,14 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.lg,
     },
     navBtn: {
-      ...buttonAppearance(tk, 'secondary', 'touch'),
       flex: 1,
     },
     navDisabled: { opacity: 0.4 },
-    navText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.medium },
+    navText: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.medium,
+    },
     submitBtn: {
       flex: 1,
     },

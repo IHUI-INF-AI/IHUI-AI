@@ -59,8 +59,7 @@ import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scr
 /** 2026-12-14 单一源迁移:居中锚点只认 spec 的 scrollJumpCenteredAnchor,端内不再取旧常量。 */
 const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
 import type { CarouselItem } from '@ihui/ui-native'
-import { buttonAppearance, cardSurface } from '@ihui/ui-native'
-import { Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n, t as tStatic } from '../i18n'
@@ -793,21 +792,24 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
                       {tStatic('uiText.selectedModel')}
                       {selectedModelName}
                     </Text>
-                    <Tappable
-                      style={styles.modelStartBtn}
+                    <Button
+                      variant="default"
+                      size="mini"
                       onPress={handleStartModelChat}
                       accessibilityRole="button"
                       accessibilityLabel={t('aiAssistant.startChat')}
                     >
                       <Text style={styles.modelStartBtnText}>{t('aiAssistant.startChat')}</Text>
-                    </Tappable>
+                    </Button>
                   </View>
                 ) : null}
               </>
             )}
           </View>
           {viewMode === 'shared' && items.length > visibleCount ? (
-            <Button variant="secondary" size="sm"
+            <Button
+              variant="secondary"
+              size="sm"
               className="h-auto"
               style={styles.loadMoreBtn}
               onPress={() => setVisibleCount((n) => n + AGENT_PAGE_STEP)}
@@ -988,10 +990,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     marginRight: rnSpacing['xs-loose'],
   },
-  modelStartBtn: {
-    ...buttonAppearance(tokens, 'primary', 'mini'),
-    paddingHorizontal: rnSpacing['sm-loose'],
-  },
+
   modelStartBtnText: {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,

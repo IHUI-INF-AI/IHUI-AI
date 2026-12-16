@@ -21,7 +21,7 @@ import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
-import { cardSurface, Button, KeyboardAware, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, Button, KeyboardAware, Tappable } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 
@@ -468,7 +468,9 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
                   />
                 </View>
                 <View style={styles.actions}>
-                  <Tappable
+                  <Button
+                    variant="outline"
+                    size="touch"
                     accessibilityRole="button"
                     testID="tool-approval-reject"
                     disabled={sending}
@@ -476,8 +478,10 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
                     onPress={() => void decide('reject')}
                   >
                     <Text style={styles.rejectText}>{t('toolApproval.reject')}</Text>
-                  </Tappable>
-                  <Tappable
+                  </Button>
+                  <Button
+                    variant="default"
+                    size="touch"
                     accessibilityRole="button"
                     testID="tool-approval-approve"
                     disabled={sending}
@@ -485,7 +489,7 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
                     onPress={requestApprove}
                   >
                     <Text style={styles.approveText}>{t('toolApproval.approve')}</Text>
-                  </Tappable>
+                  </Button>
                 </View>
               </>
             ) : (
@@ -734,7 +738,6 @@ const styles = StyleSheet.create({
     marginTop: rpx(8),
   },
   rejectBtn: {
-    ...buttonAppearance(tokens, 'outline', 'touch'),
     flex: 1,
   },
   rejectText: {
@@ -744,7 +747,6 @@ const styles = StyleSheet.create({
   },
   // 主实底与其上文字必须成对(brand.cta / brand.ctaForeground),跨档错配即隐形。
   approveBtn: {
-    ...buttonAppearance(tokens, 'primary', 'touch'),
     flex: 1,
   },
   approveText: {

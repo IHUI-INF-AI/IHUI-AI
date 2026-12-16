@@ -20,7 +20,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, buttonAppearance, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { TopupSuccessScreenProps }
 
@@ -94,9 +94,9 @@ export function TopupSuccessScreen({
           ))}
         </View>
         <View style={styles.actions}>
-          <Tappable accessibilityRole="button" style={styles.secondaryBtn} onPress={onViewOrder}>
+          <Button variant="secondary" size="touch" accessibilityRole="button" onPress={onViewOrder}>
             <Text style={styles.secondaryText}>{secondaryLabel ?? '查看订单'}</Text>
-          </Tappable>
+          </Button>
           <Button variant="default" size="touch" onPress={onGoHome}>
             <Text style={styles.primaryText}>{primaryLabel ?? '返回首页'}</Text>
           </Button>
@@ -216,9 +216,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     ...rowStyles,
     actions: { width: '100%', gap: rnSpacing.md, marginTop: rnSpacing.sm },
-    secondaryBtn: {
-      ...buttonAppearance(tk, 'secondary', 'touch'),
-    },
+
     secondaryText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,

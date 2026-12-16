@@ -13,12 +13,11 @@
  *
  * 平台特有:依赖 react-native FlatList/不适合共享层。
  */
-import { buttonAppearance } from '@ihui/ui-native'
+import { Button, cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 import { Star, ThumbsUp } from 'lucide-react-native'
 import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native'
 
-import { cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -139,8 +138,9 @@ function ShopRow({
         {onItemLike || onItemCollect ? (
           <View style={styles.reactionRow}>
             {onItemLike ? (
-              <Tappable
-                style={styles.reactionBtn}
+              <Button
+                variant="tertiary"
+                size="mini"
                 onPress={() => onItemLike(item.id)}
                 accessibilityRole="button"
                 accessibilityLabel={t('agentShop.likeA11y', { name: item.name })}
@@ -156,11 +156,12 @@ function ShopRow({
                     {` ${item.likeCount ?? 0}`}
                   </Text>
                 </View>
-              </Tappable>
+              </Button>
             ) : null}
             {onItemCollect ? (
-              <Tappable
-                style={styles.reactionBtn}
+              <Button
+                variant="tertiary"
+                size="mini"
                 onPress={() => onItemCollect(item.id)}
                 accessibilityRole="button"
                 accessibilityLabel={t('agentShop.collectA11y', { name: item.name })}
@@ -176,7 +177,7 @@ function ShopRow({
                     {` ${item.collectCount ?? 0}`}
                   </Text>
                 </View>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         ) : null}
@@ -310,10 +311,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
     marginTop: rnSpacing.sm,
   },
-  reactionBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'mini'),
-    paddingHorizontal: rnSpacing.sm,
-  },
+
   reactionText: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,

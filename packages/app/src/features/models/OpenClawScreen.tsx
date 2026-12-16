@@ -13,7 +13,7 @@ import {
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
-import { cardSurface, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, Button } from '@ihui/ui-native'
 
 import { OPENCLAW_CLI_LINES, OPENCLAW_FEATURE_KEYS, OPENCLAW_STEPS } from '@ihui/shared/data/models'
 
@@ -67,14 +67,26 @@ export function OpenClawScreen({
           <Text style={styles.h1}>{t('models.openclaw.hero.title')}</Text>
           <Text style={styles.subtitle}>{t('models.openclaw.hero.desc')}</Text>
           <View style={styles.ctaRow}>
-            <Tappable accessibilityRole="button" style={styles.cta} onPress={onDeploy}>
+            <Button
+              variant="default"
+              size="md"
+              accessibilityRole="button"
+              style={styles.cta}
+              onPress={onDeploy}
+            >
               <Rocket size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
               <Text style={styles.ctaText}>{t('models.openclaw.hero.deploy')}</Text>
-            </Tappable>
-            <Tappable accessibilityRole="link" style={styles.ghost} onPress={onOpenDocs}>
+            </Button>
+            <Button
+              variant="outline"
+              size="md"
+              accessibilityRole="link"
+              style={styles.ghost}
+              onPress={onOpenDocs}
+            >
               <Terminal size={ICON_SIZES.sm} color={tk.text.primary} />
               <Text style={styles.ghostText}>{t('models.openclaw.hero.docs')}</Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
 
@@ -158,9 +170,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     ctaRow: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
     cta: {
-      ...buttonAppearance(tk, 'primary', 'medium'),
       gap: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing.md,
     },
     ctaText: {
       fontSize: rnType.label.size,
@@ -169,9 +179,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     ghost: {
-      ...buttonAppearance(tk, 'outline', 'medium'),
       gap: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing.md,
     },
     ghostText: {
       fontSize: rnType.label.size,

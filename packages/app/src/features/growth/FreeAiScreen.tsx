@@ -23,7 +23,7 @@ import {
 } from 'lucide-react-native'
 
 import { FREE_AI_PATHS } from '@ihui/shared/data/free-ai'
-import { badgeBox, cardSurface, Tappable, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Tappable, badgeTextStyle, Button } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -130,10 +130,16 @@ export function FreeAiScreen({
           <Text style={styles.noteText}>{t('freeAi.securityNote')}</Text>
         </View>
 
-        <Tappable accessibilityRole="button" style={styles.cta} onPress={onStartChat}>
+        <Button
+          variant="default"
+          size="touch"
+          accessibilityRole="button"
+          style={styles.cta}
+          onPress={onStartChat}
+        >
           <Rocket size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
           <Text style={styles.ctaText}>{t('freeAi.startChat')}</Text>
-        </Tappable>
+        </Button>
 
         <Tappable accessibilityRole="link" style={styles.radarLink} onPress={onOpenSettings}>
           <Settings size={ICON_SIZES.sm} color={tk.text.medium} />
@@ -282,7 +288,6 @@ function createStyles(tk: AppThemeTokens) {
     },
 
     cta: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       gap: rnSpacing['2xs'],
     },
     ctaText: {

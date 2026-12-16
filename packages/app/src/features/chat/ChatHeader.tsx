@@ -2,14 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { buttonAppearance } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { useMemo, type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { Tappable } from '@ihui/ui-native'
 /**
  * 块 1:AI 聊天顶栏 / 折叠卡 / 压缩提示 —— 跨端共享(纯展示,零平台 API)
  *
@@ -221,7 +220,9 @@ export function ChatCollapsibleCard({
   const styles = useMemo(() => createStyles(tk), [tk])
   return (
     <View style={styles.card}>
-      <Tappable
+      <Button
+        variant="tertiary"
+        size="mini"
         onPress={onToggle}
         style={styles.cardButton}
         hitSlop={{
@@ -236,7 +237,7 @@ export function ChatCollapsibleCard({
         <Text style={styles.cardButtonText} numberOfLines={1}>
           {(expanded ? expandedLabel : collapsedLabel) + (title ?? '')}
         </Text>
-      </Tappable>
+      </Button>
       {expanded && body !== undefined && body !== null ? (
         <View style={styles.cardBody}>{body}</View>
       ) : null}
@@ -275,7 +276,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     left: { flexDirection: 'row', alignItems: 'center' },
     modelRow: { flexDirection: 'row', alignItems: 'center' },
-    modelLabel: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    modelLabel: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     modelName: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -296,8 +301,17 @@ function createStyles(tk: AppThemeTokens) {
     },
     right: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     navItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
-    navText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
-    agentText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary, maxWidth: 90 },
+    navText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    agentText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+      maxWidth: 90,
+    },
     helpText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -308,11 +322,13 @@ function createStyles(tk: AppThemeTokens) {
     // 实测被读成"这行字是什么"。改成胶囊切换件(与上方上下文条同一族),文字仍是同一 i18n 键。
     // 左缘与上下文胶囊、消息气泡同一条竖线(容器内衬即可),卡片正文再往里缩 8dp 是卡片自身外边距。
     cardButton: {
-      ...buttonAppearance(tk, 'tertiary', 'mini'),
       alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing.sm,
     },
-    cardButtonText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    cardButtonText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     // 单层化:body 自己就是一张卡(IntelligentAssistant 的 welcomeCard),外层再铺一层灰底
     // 会形成"灰框套白卡"的双层圆角,且两侧缩进叠加后与气泡列不齐 ⇒ 外层不再给底与内边距。
     cardBody: {
@@ -333,7 +349,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
-    bannerMessage: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    bannerMessage: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

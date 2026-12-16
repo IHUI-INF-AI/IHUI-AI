@@ -21,7 +21,7 @@ import {
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
+import { buttonForeground, Loading, Button } from '@ihui/ui-native'
 /** 流式回复的临时气泡 id:不参与服务端 id 空间,仅供 FlatList keyExtractor 稳定 */
 const PENDING_MESSAGE_ID = '__streaming_assistant__'
 
@@ -75,14 +75,15 @@ export function AgentChatScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <Tappable
+        <Button
+          variant="default"
+          size="regular"
           accessibilityRole="button"
-          style={styles.backBtn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
-        </Tappable>
+        </Button>
       </View>
     )
   }
@@ -140,16 +141,19 @@ export function AgentChatScreen({
             placeholderTextColor={tk.text.secondary}
           />
           {streaming === true && onStopStreaming ? (
-            <Tappable
+            <Button
+              variant="tertiary"
+              size="touch"
               accessibilityRole="button"
-              style={styles.stopBtn}
               onPress={onStopStreaming}
               accessibilityLabel={t('agentChat.stop')}
             >
               <Text style={styles.stopBtnText}>{t('agentChat.stop')}</Text>
-            </Tappable>
+            </Button>
           ) : (
-            <Button variant="default" size="touch"
+            <Button
+              variant="default"
+              size="touch"
               style={[styles.sendBtn, !input.trim() || sending ? styles.sendBtnDisabled : null]}
               onPress={onSend}
               disabled={!input.trim() || sending}
@@ -212,10 +216,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
     },
     sendBtnDisabled: { opacity: 0.5 },
-    stopBtn: {
-      ...buttonAppearance(tk, 'tertiary', 'touch'),
-      paddingHorizontal: rnSpacing['md-loose'],
-    },
+
     sendBtnText: {
       color: buttonForeground(tk, 'primary'),
       fontSize: rnType.title.size,
@@ -246,10 +247,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.error.onBg,
       textAlign: 'center',
       marginBottom: rnSpacing.sm,
-    },
-    backBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
-      paddingHorizontal: rnSpacing.lg,
     },
   })
 }

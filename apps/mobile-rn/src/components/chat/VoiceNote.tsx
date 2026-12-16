@@ -35,7 +35,7 @@
  * unarchive 出口)与行内改分组,两跳都只经 `@ihui/api-client`(setVoiceNoteArchived /
  * updateVoiceNote),端内零裸 fetch、零本地桶;查询条件(partition/groupKey/q)交给服务端。
  */
-import { buttonAppearance } from '@ihui/ui-native'
+
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native'
 import BottomPops from '../BottomPops'
@@ -408,7 +408,9 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
 
           <View style={styles.actionRow}>
             {phase === 'ready' && (
-              <Button variant="default" size="sm"
+              <Button
+                variant="default"
+                size="sm"
                 style={styles.primaryBtn}
                 onPress={startRecording}
                 testID="voice-note-start"
@@ -418,7 +420,9 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
               </Button>
             )}
             {busy && (
-              <Tappable
+              <Button
+                variant="destructive"
+                size="sm"
                 style={styles.stopBtn}
                 onPress={stopRecording}
                 accessibilityRole="button"
@@ -431,12 +435,13 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                   <Square size={ICON_SIZES.xs} color={tokens.brand.ctaForeground} />
                 )}
                 <Text style={styles.primaryBtnText}>{t('chat.voiceNote.action.stop')}</Text>
-              </Tappable>
+              </Button>
             )}
             {/* 转写 pending 中用户显式存盘(dismiss → completed) */}
             {isVoiceNoteTranscriptPending(phase) && sttEnabled && (
-              <Tappable
-                style={styles.outlineBtn}
+              <Button
+                variant="outline"
+                size="sm"
                 onPress={saveAudioOnly}
                 accessibilityRole="button"
                 testID="voice-note-save-audio-only"
@@ -444,24 +449,26 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 <Text style={styles.outlineBtnText}>
                   {t('chat.voiceNote.action.saveAudioOnly')}
                 </Text>
-              </Tappable>
+              </Button>
             )}
             {/* 录音中显式取消 ⇒ cancelled 相(共享表 recording --cancel--> cancelled) */}
             {phase === 'recording' && (
-              <Tappable
-                style={styles.outlineBtn}
+              <Button
+                variant="outline"
+                size="sm"
                 onPress={() => abortRecording('cancel')}
                 accessibilityRole="button"
                 accessibilityLabel={t('chat.voiceNote.action.cancel')}
                 testID="voice-note-cancel"
               >
                 <Text style={styles.outlineBtnText}>{t('chat.voiceNote.action.cancel')}</Text>
-              </Tappable>
+              </Button>
             )}
             {/* 转写完成即插入当前对话(不经服务端归档行,落库失败回滚时这条路径仍通) */}
             {phase === 'completed' && transcript.trim().length > 0 && (
-              <Tappable
-                style={styles.outlineBtn}
+              <Button
+                variant="outline"
+                size="sm"
                 onPress={insertTranscriptToInput}
                 accessibilityRole="button"
                 accessibilityLabel={t('chat.voiceNote.action.insertToInput')}
@@ -471,17 +478,18 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                 <Text style={styles.outlineBtnText}>
                   {t('chat.voiceNote.action.insertToInput')}
                 </Text>
-              </Tappable>
+              </Button>
             )}
             {isVoiceNotePhaseTerminal(phase) && (
-              <Tappable
-                style={styles.outlineBtn}
+              <Button
+                variant="outline"
+                size="sm"
                 onPress={resetToReady}
                 accessibilityRole="button"
                 testID="voice-note-retry"
               >
                 <Text style={styles.outlineBtnText}>{t('chat.voiceNote.action.retry')}</Text>
-              </Tappable>
+              </Button>
             )}
           </View>
 
@@ -525,7 +533,6 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
               colorScheme={currentRnTheme()}
 
               style={styles.groupRow}
-
               testID="voice-note-filters"
             />
           )}
@@ -700,19 +707,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['sm-loose'],
   },
   stopBtn: {
-    ...buttonAppearance(tokens, 'danger', 'compact'),
     gap: rnSpacing.xs,
-    paddingHorizontal: rnSpacing['sm-loose'],
   },
   primaryBtnText: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.brand.ctaForeground,
   },
-  outlineBtn: {
-    ...buttonAppearance(tokens, 'outline', 'compact'),
-    paddingHorizontal: rnSpacing['sm-loose'],
-  },
+
   outlineBtnText: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,

@@ -43,15 +43,7 @@ import { useI18n } from '../i18n'
 import { API_BASE_URL } from '../lib/config'
 import { ensureFreshToken } from '../lib/token'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import {
-  cardSurface,
-  Button,
-  buttonAppearance,
-  buttonForeground,
-  Loading,
-  log,
-  Tappable,
-} from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, Loading, log, Tappable } from '@ihui/ui-native'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 interface PublishAccount {
@@ -410,9 +402,9 @@ export default function PublishAccountsScreen() {
             )}
             <Text style={styles.hint}>{t('publishAccounts.scanHint')}</Text>
             {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
-            <Tappable style={styles.outlineBtn} onPress={closePanel}>
+            <Button variant="outline" size="md" style={styles.outlineBtn} onPress={closePanel}>
               <Text style={styles.outlineBtnText}>{t('publish.accounts.cancelScan')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : panel ? (
           <View style={styles.panelBody}>
@@ -529,8 +521,6 @@ function makeStyles() {
     scanBox: { alignItems: 'center', gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     qr: { width: 200, height: 200, borderRadius: rnRadius.md },
     outlineBtn: {
-      ...buttonAppearance(tokens, 'outline', 'medium'),
-      paddingHorizontal: rnSpacing['md-loose'],
       gap: rnSpacing['xs-loose'],
     },
     outlineBtnText: {

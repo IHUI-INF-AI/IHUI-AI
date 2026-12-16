@@ -4,15 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import {
-  badgeBox,
-  cardSurface,
-  buttonAppearance,
-  buttonForeground,
-  Loading,
-  Button,
-  Tappable,
-} from '@ihui/ui-native'
+import { badgeBox, cardSurface, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react-native'
@@ -178,7 +170,12 @@ export default function InvoicesScreen() {
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <View style={styles.headerRow}>
           <Text style={styles.subtitle}>{t('invoices.subtitle')}</Text>
-          <Button variant="default" size="sm" style={styles.applyBtn} onPress={() => setFormOpen((v) => !v)}>
+          <Button
+            variant="default"
+            size="sm"
+            style={styles.applyBtn}
+            onPress={() => setFormOpen((v) => !v)}
+          >
             <Plus size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
             <Text style={styles.applyBtnText}>
               {formOpen ? t('common.cancel') : t('invoices.apply')}
@@ -235,7 +232,9 @@ export default function InvoicesScreen() {
               style={styles.input}
               editable={!submitting}
             />
-            <Button variant="default" size="md"
+            <Button
+              variant="default"
+              size="md"
               style={[styles.submitBtn, submitting && styles.btnDisabled]}
               onPress={() => void onSubmit()}
               disabled={submitting}
@@ -288,23 +287,27 @@ export default function InvoicesScreen() {
             ))}
             {totalPages > 1 ? (
               <View style={styles.pager}>
-                <Tappable
-                  style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
+                <Button
+                  variant="secondary"
+                  size="regular"
+                  style={page <= 1 && styles.pageBtnDisabled}
                   onPress={() => goPage(page - 1)}
                   disabled={page <= 1}
                 >
                   <ChevronLeft size={ICON_SIZES.sm} color={tokens.text.primary} />
                   <Text style={styles.pageBtnText}>{t('invoices.prev')}</Text>
-                </Tappable>
+                </Button>
                 <Text style={styles.pageInfo}>{t('invoices.pageInfo', { page, totalPages })}</Text>
-                <Tappable
-                  style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
+                <Button
+                  variant="secondary"
+                  size="regular"
+                  style={page >= totalPages && styles.pageBtnDisabled}
                   onPress={() => goPage(page + 1)}
                   disabled={page >= totalPages}
                 >
                   <Text style={styles.pageBtnText}>{t('invoices.next')}</Text>
                   <ChevronRight size={ICON_SIZES.sm} color={tokens.text.primary} />
-                </Tappable>
+                </Button>
               </View>
             ) : null}
           </>
@@ -423,9 +426,7 @@ function makeStyles() {
       gap: rnSpacing['sm-loose'],
     },
     pageBtn: {
-      ...buttonAppearance(tokens, 'secondary', 'regular'),
       gap: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     pageBtnDisabled: { opacity: 0.4 },
     pageBtnText: { fontSize: rnType.label.size, color: buttonForeground(tokens, 'secondary') },

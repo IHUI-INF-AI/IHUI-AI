@@ -21,7 +21,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
-import { AppImage, buttonAppearance, Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable, Button } from '@ihui/ui-native'
 export type ChatActionBarIconType = 'camera' | 'album' | 'file' | 'wxfile'
 
 export interface ChatActionBarAction {
@@ -205,10 +205,12 @@ export function ChatActionBar({
       {!compacting && (visibleActions.length > 0 || toggles.length > 0) ? (
         <View style={styles.row}>
           {visibleActions.map((a: ChatActionBarAction) => (
-            <Tappable
+            <Button
+              variant="secondary"
+              size="touch"
               accessibilityRole="button"
               key={a.key}
-              style={[styles.actionBtn, a.disabled && styles.disabled]}
+              style={a.disabled && styles.disabled}
               onPress={() => handleActionPress(a)}
               disabled={a.disabled === true}
               accessibilityLabel={a.label}
@@ -217,7 +219,7 @@ export function ChatActionBar({
               <Text style={styles.actionText} numberOfLines={1}>
                 {a.label}
               </Text>
-            </Tappable>
+            </Button>
           ))}
           {toggles.map((tg: ChatActionBarToggle) => (
             <Tappable
@@ -244,7 +246,9 @@ export function ChatActionBar({
       {/* 压缩上下文入口:compacting 时仍显示(其余动作已隐藏) */}
       {onCompactContext ? (
         <View style={styles.row}>
-          <Tappable
+          <Button
+            variant="secondary"
+            size="touch"
             accessibilityRole="button"
             style={styles.actionBtn}
             onPress={onCompactContext}
@@ -254,7 +258,7 @@ export function ChatActionBar({
             <Text style={styles.actionText} numberOfLines={1}>
               {t('messageInput.compactButton')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
 
@@ -388,9 +392,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     actionBtn: {
-      ...buttonAppearance(tk, 'secondary', 'touch'),
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.lg,
     },
     actionGlyph: {
       fontSize: rnType.title.size,

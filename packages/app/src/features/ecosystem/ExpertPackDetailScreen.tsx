@@ -21,7 +21,7 @@ import {
   type EcosystemIconName,
   type EcosystemMarketKey,
 } from '@ihui/shared/data/ecosystem'
-import { cardSurface, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, Tappable, Button } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -83,9 +83,14 @@ export function ExpertPackDetailScreen({
       >
         <View style={styles.notFound}>
           <Text style={styles.notFoundText}>{t('ecosystem.packNotFound')}</Text>
-          <Tappable accessibilityRole="button" style={styles.ghostBtn} onPress={onOpenPackList}>
+          <Button
+            variant="outline"
+            size="touch"
+            accessibilityRole="button"
+            onPress={onOpenPackList}
+          >
             <Text style={styles.ghostBtnText}>{t('ecosystem.packsListLink')}</Text>
-          </Tappable>
+          </Button>
         </View>
       </PageShell>
     )
@@ -140,12 +145,17 @@ export function ExpertPackDetailScreen({
         })}
 
         <View style={styles.links}>
-          <Tappable accessibilityRole="button" style={styles.ghostBtn} onPress={onOpenPackList}>
+          <Button
+            variant="outline"
+            size="touch"
+            accessibilityRole="button"
+            onPress={onOpenPackList}
+          >
             <Text style={styles.ghostBtnText}>{t('ecosystem.packsListLink')}</Text>
-          </Tappable>
-          <Tappable accessibilityRole="button" style={styles.ghostBtn} onPress={onOpenHub}>
+          </Button>
+          <Button variant="outline" size="touch" accessibilityRole="button" onPress={onOpenHub}>
             <Text style={styles.ghostBtnText}>{t('ecosystem.backToEcosystem')}</Text>
-          </Tappable>
+          </Button>
         </View>
       </ScrollView>
     </PageShell>
@@ -236,9 +246,7 @@ function createStyles(tk: AppThemeTokens) {
     },
 
     links: { gap: rnSpacing.xs, marginTop: rnSpacing.sm },
-    ghostBtn: {
-      ...buttonAppearance(tk, 'outline', 'touch'),
-    },
+
     ghostBtnText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

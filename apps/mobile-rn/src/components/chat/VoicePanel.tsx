@@ -13,7 +13,7 @@ import { Loader2, Mic } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
 import { ICON_SIZES, FONT_WEIGHTS, rnType, rnSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable, Button } from '@ihui/ui-native'
 
 /** TTS 语音类型选项(P1.1 转语音 Modal,真实 TTS 已接入) */
 const TTS_VOICE_OPTIONS: readonly string[] = ['男声', '女声', '儿童'] as const
@@ -112,7 +112,6 @@ const styles = StyleSheet.create({
   },
   // ── 功能面板/来源面板(BottomPops 子内容样式) ──
   panelCancelBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'touch'),
     marginHorizontal: rnSpacing.lg,
     marginTop: rpx(16),
   },
@@ -285,14 +284,16 @@ export function VoicePanel({
         </View>
       )}
       {!loading ? (
-        <Tappable
+        <Button
+          variant="tertiary"
+          size="touch"
           onPress={onClose}
-          style={[styles.panelCancelBtn, styles.ttsCancelBtn]}
+          style={styles.ttsCancelBtn}
           accessibilityRole="button"
           accessibilityLabel={t('common.cancel')}
         >
           <Text style={styles.panelCancelText}>{t('common.cancel')}</Text>
-        </Tappable>
+        </Button>
       ) : null}
     </ListDialog>
   )

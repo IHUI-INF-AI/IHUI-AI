@@ -17,10 +17,10 @@ import {
   badgeTextStyle,
   badgeBox,
   cardSurface,
-  buttonAppearance,
   Loading,
   Tappable,
   Refreshable,
+  Button,
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -153,9 +153,9 @@ export default function PendingDecisionsScreen() {
           ) : error ? (
             <View style={styles.centerBox}>
               <Text style={styles.error}>{error}</Text>
-              <Tappable style={styles.outlineButton} onPress={() => void load()}>
+              <Button variant="outline" size="regular" onPress={() => void load()}>
                 <Text style={styles.outlineText}>{t('pendingDecisions.retry')}</Text>
-              </Tappable>
+              </Button>
             </View>
           ) : items.length === 0 ? (
             <View style={styles.centerBox}>
@@ -238,10 +238,7 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    outlineButton: {
-      ...buttonAppearance(tokens, 'outline', 'regular'),
-      paddingHorizontal: rnSpacing.lg,
-    },
+
     outlineText: { fontSize: rnType.body.size, color: tokens.text.primary },
     itemRow: {
       gap: rnSpacing['xs-loose'],

@@ -34,7 +34,15 @@ import {
 } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
-import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, Tappable, buttonAppearance } from '@ihui/ui-native'
+import {
+  badgeTextStyle,
+  badgeBox,
+  cardSurface,
+  AppImage,
+  Button,
+  Tappable,
+  buttonAppearance,
+} from '@ihui/ui-native'
 import type { AiModelData, AiModelUserType } from '@ihui/types'
 import { useI18n, t as tStatic } from '../i18n'
 
@@ -264,9 +272,9 @@ export default function AiModelCard({
       {/* model: 设置按钮 */}
       {root === 'model' ? (
         <View style={styles.modelFooter}>
-          <Tappable style={styles.settingBtn} onPress={stopBubble(() => onSettingPress?.(data))}>
+          <Button variant="outline" size="sm" onPress={stopBubble(() => onSettingPress?.(data))}>
             <Text style={styles.settingBtnText}>{t('chat.navSettings')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
 
@@ -462,10 +470,7 @@ const styles = StyleSheet.create({
     marginTop: rpx(24),
     paddingTop: rpx(20),
   },
-  settingBtn: {
-    ...buttonAppearance(tokens, 'outline', 'compact'),
-    paddingHorizontal: rnSpacing.lg,
-  },
+
   settingBtnText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,

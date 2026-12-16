@@ -15,7 +15,7 @@ import { tokens } from '../../theme/active-tokens'
 import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { formatShortDateTime } from '../../utils/date-utils'
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable, Button } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import Empty from '../common/Empty'
 
@@ -86,9 +86,8 @@ const styles = StyleSheet.create({
     color: tokens.error.onBg,
   },
   retryBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'regular'),
     alignSelf: 'center',
-    paddingHorizontal: rnSpacing.lg,
+
     marginBottom: rpx(24),
   },
   retryText: {
@@ -99,7 +98,6 @@ const styles = StyleSheet.create({
   },
   // ── 底部取消 ──
   panelCancelBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'touch'),
     marginHorizontal: rnSpacing.lg,
     marginTop: rpx(16),
   },
@@ -193,14 +191,16 @@ export function NotesPanel({
       ) : error ? (
         <>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable
+          <Button
+            variant="tertiary"
+            size="regular"
             onPress={() => void load()}
             style={styles.retryBtn}
             accessibilityRole="button"
             accessibilityLabel={t('common.retryShort')}
           >
             <Text style={styles.retryText}>{tStatic('chat.voiceNote.action.retry')}</Text>
-          </Tappable>
+          </Button>
         </>
       ) : notes.length === 0 ? (
         <Empty bare text={tStatic('uiText.noVoiceNotes')} />
@@ -231,14 +231,16 @@ export function NotesPanel({
         </ScrollView>
       )}
 
-      <Tappable
+      <Button
+        variant="tertiary"
+        size="touch"
         onPress={onClose}
-        style={[styles.panelCancelBtn, styles.notesCancelBtn]}
+        style={styles.notesCancelBtn}
         accessibilityRole="button"
         accessibilityLabel={t('common.cancel')}
       >
         <Text style={styles.panelCancelText}>{tStatic('auth.twoFactorCancel')}</Text>
-      </Tappable>
+      </Button>
     </ListDialog>
   )
 }

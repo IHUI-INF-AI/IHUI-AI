@@ -17,14 +17,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import {
-  cardSurface,
-  Button,
-  buttonAppearance,
-  buttonForeground,
-  Loading,
-  Tappable,
-} from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
@@ -302,7 +295,6 @@ export default function PublishNewScreen() {
                 selectedId={format}
                 onSelect={(id) => setFormat(id as Format)}
                 colorScheme={resolvedTheme}
-
                 testID="publish-new-format-bar"
               />
 
@@ -317,8 +309,10 @@ export default function PublishNewScreen() {
                 />
               ) : (
                 <View style={styles.fileBox}>
-                  <Tappable
-                    style={[styles.outlineBtn, uploading && styles.disabled]}
+                  <Button
+                    variant="outline"
+                    size="md"
+                    style={uploading && styles.disabled}
                     onPress={() => void pickFile()}
                     disabled={uploading}
                   >
@@ -326,7 +320,7 @@ export default function PublishNewScreen() {
                     <Text style={styles.outlineBtnText}>
                       {uploading ? t('publishNew.uploading') : t('publishNew.pickFile')}
                     </Text>
-                  </Tappable>
+                  </Button>
                   {file ? (
                     <View style={styles.fileRow}>
                       <Paperclip size={ICON_SIZES.xs} color={tokens.text.secondary} />
@@ -385,7 +379,6 @@ export default function PublishNewScreen() {
                   else quickSchedule(1)
                 }}
                 colorScheme={resolvedTheme}
-
                 testID="publish-new-schedule-bar"
               />
               {scheduleAt ? (
@@ -497,8 +490,6 @@ function makeStyles() {
     },
     fileBox: { gap: rnSpacing.sm },
     outlineBtn: {
-      ...buttonAppearance(tokens, 'outline', 'medium'),
-      paddingHorizontal: rnSpacing['md-loose'],
       gap: rnSpacing['xs-loose'],
     },
     outlineBtnText: {

@@ -25,7 +25,6 @@ import { PageShell } from '../../components/PageShell'
 import {
   cardSurface,
   cardSurfaceRaised,
-  buttonAppearance,
   AppImage,
   AppModal,
   ModalPanel,
@@ -206,9 +205,14 @@ export function AppTopupScreen({
             <Text style={styles.modalBody}>
               {tx.introBody ?? '充值金额将立即到账，可用于购买课程、服务等。如有问题请联系客服。'}
             </Text>
-            <Tappable accessibilityRole="button" style={styles.modalClose} onPress={onCloseIntro}>
+            <Button
+              variant="default"
+              size="touch"
+              accessibilityRole="button"
+              onPress={onCloseIntro}
+            >
               <Text style={styles.modalCloseText}>{tx.gotIt ?? t('common.gotIt')}</Text>
-            </Tappable>
+            </Button>
           </ModalPanel>
         </View>
       </AppModal>
@@ -406,9 +410,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       lineHeight: rnType.strong.lineHeight,
     },
-    modalClose: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-    },
+
     modalCloseText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

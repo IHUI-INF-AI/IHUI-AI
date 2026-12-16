@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeTextStyle, cardSurface, Loading, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { badgeTextStyle, cardSurface, Loading, Tappable, Button } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BookOpen, ChevronDown, ChevronUp, Map as MapIcon } from 'lucide-react-native'
@@ -118,9 +118,9 @@ export default function LearnMapScreen() {
         ) : error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <Tappable style={styles.retryBtn} onPress={() => void load()}>
+            <Button variant="outline" size="sm" style={styles.retryBtn} onPress={() => void load()}>
               <Text style={styles.retryText}>{t('learnMap.retry')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : empty ? (
           <View style={styles.stateBox}>
@@ -237,9 +237,7 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
   retryBtn: {
-    ...buttonAppearance(tokens, 'outline', 'compact'),
     alignSelf: 'flex-start',
-    paddingHorizontal: rnSpacing['md-loose'],
   },
   retryText: {
     fontSize: rnType.bodySm.size,

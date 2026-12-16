@@ -7,12 +7,12 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   badgeBox,
   cardSurface,
-  buttonAppearance,
   buttonForeground,
   AppImage,
   Loading,
   Tappable,
   badgeTextStyle,
+  Button,
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -187,25 +187,29 @@ export default function UserArticlesScreen() {
             ))}
             {totalPages > 1 ? (
               <View style={styles.pager}>
-                <Tappable
-                  style={[styles.pageBtn, page <= 1 && styles.pageBtnDisabled]}
+                <Button
+                  variant="secondary"
+                  size="regular"
+                  style={page <= 1 && styles.pageBtnDisabled}
                   onPress={() => goPage(page - 1)}
                   disabled={page <= 1}
                 >
                   <ChevronLeft size={ICON_SIZES.sm} color={tokens.text.primary} />
                   <Text style={styles.pageBtnText}>{t('user.articles.prevPage')}</Text>
-                </Tappable>
+                </Button>
                 <Text style={styles.pageInfo}>
                   {t('userArticles.pageInfo', { page, totalPages })}
                 </Text>
-                <Tappable
-                  style={[styles.pageBtn, page >= totalPages && styles.pageBtnDisabled]}
+                <Button
+                  variant="secondary"
+                  size="regular"
+                  style={page >= totalPages && styles.pageBtnDisabled}
                   onPress={() => goPage(page + 1)}
                   disabled={page >= totalPages}
                 >
                   <Text style={styles.pageBtnText}>{t('user.articles.nextPage')}</Text>
                   <ChevronRight size={ICON_SIZES.sm} color={tokens.text.primary} />
-                </Tappable>
+                </Button>
               </View>
             ) : null}
           </>
@@ -287,9 +291,7 @@ function makeStyles() {
       gap: rnSpacing['sm-loose'],
     },
     pageBtn: {
-      ...buttonAppearance(tokens, 'secondary', 'regular'),
       gap: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     pageBtnDisabled: { opacity: 0.4 },
     pageBtnText: { fontSize: rnType.label.size, color: buttonForeground(tokens, 'secondary') },

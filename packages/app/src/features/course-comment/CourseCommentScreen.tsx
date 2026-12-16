@@ -8,19 +8,13 @@ import { ChevronLeft, Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseCommentScreenProps } from '../../types'
 
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { cardSurface, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, Button } from '@ihui/ui-native'
 /** 课程评论共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { CourseCommentScreenProps }
 
@@ -43,14 +37,16 @@ export function CourseCommentScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <Tappable
+        <Button
+          variant="default"
+          size="regular"
           accessibilityRole="button"
           style={styles.btn}
           onPress={onBack}
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
-        </Tappable>
+        </Button>
       </View>
     )
   }
@@ -114,9 +110,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
     },
     btn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
       marginTop: rnSpacing.md,
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     title: {
       marginTop: rnSpacing.sm,

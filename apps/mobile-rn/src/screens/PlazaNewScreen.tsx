@@ -4,11 +4,18 @@
 
 import { useCallback, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Tappable, buttonAppearance } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -166,15 +173,17 @@ export default function PlazaNewScreen() {
           editable={!saving}
         />
 
-        <Tappable
-          style={[styles.submit, saving && styles.submitDisabled]}
+        <Button
+          variant="default"
+          size="touch"
+          style={saving && styles.submitDisabled}
           onPress={() => void onSubmit()}
           disabled={saving}
         >
           <Text style={styles.submitText}>
             {saving ? t('plazaNew.submitting') : t('plazaNew.submit')}
           </Text>
-        </Tappable>
+        </Button>
       </ScrollView>
     </View>
   )
@@ -218,7 +227,6 @@ function makeStyles() {
     row: { flexDirection: 'row', gap: rnSpacing.md },
     rowCell: { flex: 1 },
     submit: {
-      ...buttonAppearance(tokens, 'primary', 'touch'),
       marginTop: rnSpacing.xl,
     },
     submitDisabled: { opacity: 0.5 },

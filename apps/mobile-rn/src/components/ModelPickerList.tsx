@@ -40,17 +40,12 @@ import type { ModelTier, ModelUsageCategory } from '@ihui/types'
 import { tokens, currentRnTheme } from '../theme/active-tokens'
 import { ChevronDown, ChevronUp, History } from 'lucide-react-native'
 import { StyleSheet, Text, View } from 'react-native'
-import { Tappable, buttonAppearance } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import ModelList, { type ModelListItem, type ModelListGroup } from './ModelList'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, SearchInput } from '@ihui/rn-app'
 
 // 调用方需要用它自己组装条目(category / modelTier 是 ModelListItem 的字段),此处转出
@@ -203,7 +198,9 @@ export default function ModelPickerList({
 
       {archived.length > 0 ? (
         <View style={[styles.archiveSection, showArchive ? styles.archiveSectionOpen : null]}>
-          <Tappable
+          <Button
+            variant="secondary"
+            size="touch"
             style={styles.toggle}
             onPress={handleToggle}
             accessibilityRole="button"
@@ -219,7 +216,7 @@ export default function ModelPickerList({
             ) : (
               <ChevronDown size={ICON_SIZES.md} color={tokens.text.secondary} />
             )}
-          </Tappable>
+          </Button>
 
           {showArchive ? (
             <View style={styles.archiveWrap}>
@@ -292,9 +289,8 @@ const styles = StyleSheet.create({
     flex: 2,
   },
   toggle: {
-    ...buttonAppearance(tokens, 'secondary', 'touch'),
     marginHorizontal: rnSpacing.md,
-    paddingHorizontal: rnSpacing.md,
+
     gap: rnSpacing.sm,
   },
   toggleText: {

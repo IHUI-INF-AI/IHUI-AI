@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { Loading, Button } from '@ihui/ui-native'
 import { appAlert, BottomPops } from '../components/BottomPops'
 import { useRefreshOnFocus } from '../hooks'
 import { useNavigation } from '@react-navigation/native'
@@ -209,11 +209,13 @@ export function AiSkillScreen() {
           />
           {importError ? <Text style={styles.importError}>{importError}</Text> : null}
           <View style={styles.importActions}>
-            <Tappable style={styles.cancelButton} onPress={closeImport} disabled={importing}>
+            <Button variant="outline" size="sm" onPress={closeImport} disabled={importing}>
               <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-            </Tappable>
-            <Tappable
-              style={[styles.successButton, importing ? styles.buttonDisabled : null]}
+            </Button>
+            <Button
+              variant="default"
+              size="sm"
+              style={importing ? styles.buttonDisabled : null}
               onPress={() => void handleImport()}
               disabled={importing}
             >
@@ -223,7 +225,7 @@ export function AiSkillScreen() {
               <Text style={styles.successText}>
                 {importing ? t('aiSkill.importing') : t('aiSkillDetail.importBtn')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
       </BottomPops>
@@ -261,19 +263,14 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: rnSpacing.sm,
   },
-  cancelButton: {
-    ...buttonAppearance(tokens, 'outline', 'compact'),
-    paddingHorizontal: rnSpacing.md,
-  },
+
   cancelText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
   },
   successButton: {
-    ...buttonAppearance(tokens, 'primary', 'compact'),
     gap: rnSpacing['2xs'],
-    paddingHorizontal: rnSpacing.md,
   },
   successText: {
     fontSize: rnType.body.size,

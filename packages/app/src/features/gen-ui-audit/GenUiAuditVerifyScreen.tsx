@@ -17,7 +17,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { cardSurfaceRaised, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { cardSurfaceRaised, Tappable, Button } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 
 import type { TFunction } from '../../types'
@@ -186,9 +186,10 @@ export function GenUiAuditVerifyScreen({
             </Text>
           </Tappable>
           <View style={styles.row}>
-            <Tappable
+            <Button
+              variant="outline"
+              size="mini"
               onPress={onTogglePublicKey}
-              style={styles.smallBtn}
               accessibilityLabel={t('genUiVerify.publicKey')}
             >
               <Text style={styles.smallBtnText}>
@@ -198,19 +199,20 @@ export function GenUiAuditVerifyScreen({
                     ? t('genUiVerify.hidePublicKey')
                     : t('genUiVerify.publicKey')}
               </Text>
-            </Tappable>
+            </Button>
             {fileName ? (
-              <Tappable
+              <Button
+                variant="outline"
+                size="mini"
                 onPress={() => {
                   setFileName(null)
                   setError(null)
                   setResult(null)
                 }}
-                style={styles.smallBtn}
                 accessibilityLabel={t('genUiVerify.reset')}
               >
                 <Text style={styles.smallBtnText}>{t('genUiVerify.reset')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
           {publicKeyError ? (
@@ -328,10 +330,7 @@ const createStyles = (tk: AppThemeTokens) =>
       fontWeight: FONT_WEIGHTS.medium,
     },
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs, marginTop: rnSpacing.xs },
-    smallBtn: {
-      ...buttonAppearance(tk, 'outline', 'mini'),
-      paddingHorizontal: rnSpacing.sm,
-    },
+
     smallBtnText: { color: tk.text.secondary, fontSize: rnType.caption.size },
     resultBox: { gap: rnSpacing['2xs'], marginTop: rnSpacing.xs },
     verdict: {

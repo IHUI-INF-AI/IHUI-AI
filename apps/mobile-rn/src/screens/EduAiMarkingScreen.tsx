@@ -16,7 +16,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { Tappable, Button } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Camera, Check, Images, Sparkles } from 'lucide-react-native'
@@ -252,7 +252,9 @@ export function EduAiMarkingScreen() {
                 面板里,而 AddPanel 在 Android 原生 Modal 内的触摸命中曾整体错位(已修),
                 用户点三下才可能出图。Web 端批改页本就是「直接选文件」,RN 以此对齐。 */}
             <View style={styles.quickPickRow}>
-              <Tappable
+              <Button
+                variant="tertiary"
+                size="md"
                 style={styles.quickPickBtn}
                 onPress={() => void pickPhoto('camera')}
                 accessibilityRole="button"
@@ -260,8 +262,10 @@ export function EduAiMarkingScreen() {
               >
                 <Camera size={ICON_SIZES.lg} color={tokens.text.primary} />
                 <Text style={styles.quickPickLabel}>{t('eduMarking.camera')}</Text>
-              </Tappable>
-              <Tappable
+              </Button>
+              <Button
+                variant="tertiary"
+                size="md"
                 style={styles.quickPickBtn}
                 onPress={() => void pickPhoto('album')}
                 accessibilityRole="button"
@@ -269,7 +273,7 @@ export function EduAiMarkingScreen() {
               >
                 <Images size={ICON_SIZES.lg} color={tokens.text.primary} />
                 <Text style={styles.quickPickLabel}>{t('eduMarking.album')}</Text>
-              </Tappable>
+              </Button>
             </View>
             <InputArea
               variant="ai-home"
@@ -398,7 +402,6 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacing.xs,
   },
   quickPickBtn: {
-    ...buttonAppearance(tokens, 'tertiary', 'medium'),
     flex: 1,
     gap: rnSpacing.xs,
   },

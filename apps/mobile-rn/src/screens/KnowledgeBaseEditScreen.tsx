@@ -10,7 +10,6 @@ import {
   buttonForeground,
   Loading as Spinner,
   Tappable,
-  buttonAppearance,
 } from '@ihui/ui-native'
 import Loading from '../components/common/Loading'
 import { useNavigation, useRoute } from '@react-navigation/native'
@@ -203,9 +202,14 @@ export default function KnowledgeBaseEditScreen() {
         <View style={styles.body}>
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{detailError}</Text>
-            <Tappable style={styles.retryBtn} onPress={() => void loadDetail()}>
+            <Button
+              variant="outline"
+              size="sm"
+              style={styles.retryBtn}
+              onPress={() => void loadDetail()}
+            >
               <Text style={styles.retryText}>{t('knowledgeBaseEdit.retry')}</Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
       ) : (
@@ -262,7 +266,6 @@ export default function KnowledgeBaseEditScreen() {
                     selectedId={form.categoryId}
                     onSelect={pickCategory}
                     colorScheme={resolvedTheme}
-
                     testID="kb-edit-category-bar"
                   />
                   {categories.length === 0 ? (
@@ -293,7 +296,6 @@ export default function KnowledgeBaseEditScreen() {
                 selectedId={form.isPublished ? 'published' : 'draft'}
                 onSelect={(id) => patch('isPublished', id === 'published')}
                 colorScheme={resolvedTheme}
-
                 testID="kb-edit-visibility-bar"
               />
             </View>
@@ -360,9 +362,7 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   retryBtn: {
-    ...buttonAppearance(tokens, 'outline', 'compact'),
     alignSelf: 'flex-start',
-    paddingHorizontal: rnSpacing['md-loose'],
   },
   retryText: {
     fontSize: rnType.label.size,

@@ -16,7 +16,7 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
-import { cardSurface, buttonAppearance, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button } from '@ihui/ui-native'
 
 export type ParentT = (key: string, params?: Record<string, string | number>) => string
 export type ParentStyles = ReturnType<typeof createParentStyles>
@@ -54,7 +54,12 @@ export function createParentStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    rowLabel: { flexShrink: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    rowLabel: {
+      flexShrink: 1,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     rowValue: {
       flexShrink: 0,
       ...rnType.body,
@@ -75,13 +80,24 @@ export function createParentStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
       fontVariant: ['tabular-nums'],
     },
-    subNote: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium, textAlign: 'center' },
-    dangerNote: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.danger.deepText, textAlign: 'center' },
-    retryBtn: {
-      ...buttonAppearance(tk, 'tertiary', 'regular'),
-      paddingHorizontal: rnSpacing.lg,
+    subNote: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+      textAlign: 'center',
     },
-    retryText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    dangerNote: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.danger.deepText,
+      textAlign: 'center',
+    },
+
+    retryText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
   })
 }
 
@@ -108,14 +124,15 @@ export function EduParentStateView({
     <View style={styles.center}>
       <Text style={tone === 'danger' ? styles.dangerNote : styles.subNote}>{message}</Text>
       {onRetry ? (
-        <Tappable
+        <Button
+          variant="tertiary"
+          size="regular"
           onPress={onRetry}
           accessibilityRole="button"
-          style={styles.retryBtn}
           pressedStyle={styles.pressed}
         >
           <Text style={styles.retryText}>{t('common.retry')}</Text>
-        </Tappable>
+        </Button>
       ) : null}
     </View>
   )

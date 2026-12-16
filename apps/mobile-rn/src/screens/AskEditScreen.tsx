@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Button, buttonForeground, Loading, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, HelpCircle } from 'lucide-react-native'
@@ -179,9 +179,14 @@ export default function AskEditScreen() {
         <View style={styles.body}>
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{loadError}</Text>
-            <Tappable style={styles.retryBtn} onPress={() => void loadDetail()}>
+            <Button
+              variant="outline"
+              size="sm"
+              style={styles.retryBtn}
+              onPress={() => void loadDetail()}
+            >
               <Text style={styles.retryText}>{t('askEdit.retry')}</Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
       ) : (
@@ -282,9 +287,7 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   retryBtn: {
-    ...buttonAppearance(tokens, 'outline', 'compact'),
     alignSelf: 'flex-start',
-    paddingHorizontal: rnSpacing['md-loose'],
   },
   retryText: {
     fontSize: rnType.label.size,
