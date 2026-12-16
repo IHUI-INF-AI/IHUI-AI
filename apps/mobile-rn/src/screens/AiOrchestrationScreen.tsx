@@ -22,7 +22,7 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Tappable, Loading } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -275,15 +275,9 @@ export function AiOrchestrationScreen() {
           </>
         ) : null}
 
-        <Tappable
-          onPress={() => void load()}
-          style={[
-            styles.action,
-            { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
-          ]}
-        >
-          <Text style={{ color: tk.text.primary }}>刷新状态</Text>
-        </Tappable>
+        <Button variant="secondary" size="sm" onPress={() => void load()}>
+          刷新状态
+        </Button>
       </ScrollView>
     </PageShell>
   )
@@ -323,10 +317,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   event: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
   banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
-  action: {
-    alignItems: 'center',
-    borderRadius: rnRadius.md,
-    padding: rnSpacing.sm,
-  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

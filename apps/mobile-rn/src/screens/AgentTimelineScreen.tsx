@@ -23,7 +23,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Tappable, Loading, Input } from '@ihui/ui-native'
+import { Button, Loading, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -135,17 +135,9 @@ export function AgentTimelineScreen() {
               },
             ]}
           />
-          <Tappable
-            onPress={() => void load()}
-            style={[
-              styles.action,
-              { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-            ]}
-          >
-            <Text style={{ color: tk.brand.ctaForeground }}>
-              {loading ? '加载中…' : '拉取时间线'}
-            </Text>
-          </Tappable>
+          <Button variant="default" size="sm" onPress={() => void load()}>
+            {loading ? '加载中…' : '拉取时间线'}
+          </Button>
         </View>
 
         {error ? (
@@ -271,10 +263,5 @@ const styles = StyleSheet.create({
   headRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   event: { borderRadius: rnRadiusFor.card, gap: rnSpacing['2xs'], padding: rnSpacing.sm },
   banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
-  action: {
-    alignItems: 'center',
-    borderRadius: rnRadiusFor.control,
-    paddingVertical: rnSpacing.xs,
-  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

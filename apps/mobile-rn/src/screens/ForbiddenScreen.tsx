@@ -10,9 +10,9 @@
  */
 
 import { ShieldAlert } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { StyleSheet, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -33,12 +33,14 @@ export function ForbiddenScreen() {
         <Text style={[styles.hint, { color: tk.text.secondary }]}>
           当前账号无权访问这个页面。请联系管理员开通权限，或返回首页继续使用其他功能。
         </Text>
-        <Tappable
+        <Button
+          variant="default"
+          size="md"
           onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Main' }] })}
-          style={[styles.button, { backgroundColor: tk.brand.cta }]}
+          style={{ marginTop: rnSpacing.sm }}
         >
-          <Text style={{ color: tk.brand.ctaForeground }}>回到首页</Text>
-        </Tappable>
+          回到首页
+        </Button>
       </View>
     </View>
   )
@@ -56,12 +58,10 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
     paddingHorizontal: rnSpacingFor.pagePadX,
   },
-  title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold },
-  hint: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, textAlign: 'center' },
-  button: {
-    borderRadius: rnRadiusFor.control,
-    paddingHorizontal: rnSpacing.xl,
-    paddingVertical: rnSpacing['sm-loose'],
-    marginTop: rnSpacing.sm,
+  title: {
+    fontSize: rnType.heading.size,
+    lineHeight: rnType.heading.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
   },
+  hint: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, textAlign: 'center' },
 })

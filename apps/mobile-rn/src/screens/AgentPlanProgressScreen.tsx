@@ -9,13 +9,12 @@ import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell, TextField } from '@ihui/rn-app'
 import {
   FONT_WEIGHTS,
-  rnControlHeight,
   rnSpacing,
   rnSpacingFor,
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { ProgressBar, Tappable } from '@ihui/ui-native'
+import { Button, ProgressBar } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -98,15 +97,9 @@ export function AgentPlanProgressScreen() {
             colorScheme={resolvedTheme}
             style={styles.input}
           />
-          <Tappable
-            accessibilityRole="button"
-            onPress={() => void load()}
-            style={[styles.loadButton, { backgroundColor: tk.brand.cta }]}
-          >
-            <Text style={[styles.loadText, { color: tk.brand.ctaForeground }]}>
-              {t('planProgress.load')}
-            </Text>
-          </Tappable>
+          <Button variant="default" size="regular" onPress={() => void load()}>
+            {t('planProgress.load')}
+          </Button>
         </View>
 
         {loading ? (
@@ -195,17 +188,6 @@ const styles = StyleSheet.create({
   },
   searchRow: { flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' },
   input: { flex: 1 },
-  loadButton: {
-    height: rnControlHeight.regular,
-    borderRadius: rnRadiusFor.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loadText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
   hint: {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
