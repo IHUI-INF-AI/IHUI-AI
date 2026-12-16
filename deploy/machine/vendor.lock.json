@@ -7,85 +7,97 @@
       "name": "prometheus",
       "version": "3.14.0",
       "url": "https://github.com/prometheus/prometheus/releases/download/v3.14.0/prometheus-3.14.0.windows-amd64.zip",
-      "sha256": null,
-      "target": "monitor/prometheus/prometheus-3.14.0.windows-amd64"
+      "sha256": "e57fbb99e4d0bc734d2f2b3aeb68c02fba38862259dc99a95c27ea46d9ccba0a",
+      "target": "monitor/prometheus/prometheus-3.14.0.windows-amd64",
+      "size": 110095743
     },
     {
       "name": "loki",
       "version": "3.7.11",
       "url": "https://github.com/grafana/loki/releases/download/v3.7.11/loki-windows-amd64.exe.zip",
-      "sha256": null,
-      "target": "monitor/loki/loki-windows-amd64.exe"
+      "sha256": "25614f6ac51ffc596a699a77a37ebf6a814587565ea23eb2d4c49e3b7a71efbb",
+      "target": "monitor/loki/loki-windows-amd64.exe",
+      "size": 49090904
     },
     {
       "name": "alertmanager",
       "version": "0.34.0",
       "url": "https://github.com/prometheus/alertmanager/releases/download/v0.34.0/alertmanager-0.34.0.windows-amd64.zip",
-      "sha256": null,
-      "target": "monitor/alertmanager/alertmanager-0.34.0.windows-amd64"
+      "sha256": "0e4b832325d6d9b737b3255a242da7b11cb7a641d7f81f7e2aabe34b3207cd79",
+      "target": "monitor/alertmanager/alertmanager-0.34.0.windows-amd64",
+      "size": 40121775
     },
     {
       "name": "windows_exporter",
       "version": "0.32.2",
       "url": "https://github.com/prometheus-community/windows_exporter/releases/download/v0.32.2/windows_exporter-0.32.2-amd64.exe",
-      "sha256": null,
-      "target": "monitor/bin/windows_exporter.exe"
+      "sha256": "e2f758a1f5a320986aecc80acbe8ae29e7cfd6c177d41c431ba48bb2cc9fa04f",
+      "target": "monitor/bin/windows_exporter.exe",
+      "size": 33087920
     },
     {
       "name": "postgres_exporter",
       "version": "0.21.1",
       "url": "https://github.com/prometheus-community/postgres_exporter/releases/download/v0.21.1/postgres_exporter-0.21.1.windows-amd64.zip",
-      "sha256": null,
-      "target": "monitor/bin/postgres_exporter.exe"
+      "sha256": "b5cf07925c236f7f5ee6123cc72786f5aacb1bda94ec64995f3b19ddaf8d67de",
+      "target": "monitor/bin/postgres_exporter.exe",
+      "size": 11880429
     },
     {
       "name": "redis_exporter",
       "version": "1.100.0",
       "url": "https://github.com/oliver006/redis_exporter/releases/download/v1.100.0/redis_exporter-v1.100.0.windows-amd64.zip",
-      "sha256": null,
-      "target": "monitor/bin/redis_exporter.exe"
+      "sha256": "f436cf79cf0089f37559ab12f6b090ffe69be54f467e569e7972639c6afe5d0e",
+      "target": "monitor/bin/redis_exporter.exe",
+      "size": 4360734
     },
     {
       "name": "keycloak",
       "version": "26.1.4",
       "url": "https://github.com/keycloak/keycloak/releases/download/26.1.4/keycloak-26.1.4.zip",
-      "sha256": null,
-      "target": "runtimes/keycloak-26.1.4"
+      "sha256": "bedafb55dacb76eebd9608b3de540bca006d40f9012aae570f402aa78e0e1072",
+      "target": "runtimes/keycloak-26.1.4",
+      "size": 148521809
     },
     {
       "name": "node22-lts",
       "version": "22.24.0",
       "url": "https://nodejs.org/dist/v22.24.0/node-v22.24.0-win-x64.zip",
-      "sha256": null,
-      "target": "runtimes/node22-lts"
+      "sha256": "4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366",
+      "target": "runtimes/node22-lts",
+      "size": 35732120
     },
     {
       "name": "redis-windows",
       "version": "5.0.14.1",
       "url": "https://github.com/tporadowski/redis/releases/download/v5.0.14.1/Redis-x64-5.0.14.1.msi",
-      "sha256": null,
-      "target": "runtimes/redis"
+      "sha256": "2d722c42debd1823472937553bb0d2ebc33f11f0f0f1742dc54ea912b139b905",
+      "target": "runtimes/redis",
+      "size": 7118848
     },
     {
       "name": "python",
       "version": "uv 0.13.16",
       "url": "https://github.com/astral-sh/uv/releases/download/0.13.16/uv-x86_64-pc-windows-msvc.zip",
-      "sha256": null,
-      "target": "runtimes/python"
+      "sha256": "340717c4fb84fe07e4ffe8fa44c2108626992f7a0c8607dfe780ff7cb915c351",
+      "target": "runtimes/python",
+      "size": 16127513
     },
     {
       "name": "rsshub",
       "version": "v2026.12.16-8882.g522a3fa",
       "url": "https://github.com/DIYgod/RSSHub/archive/refs/tags/v2026.12.16-8882.g522a3fa.tar.gz",
-      "sha256": null,
-      "target": "tools/rsshub/RSSHub"
+      "sha256": "71d09619a854a70fb5f75b44b36584ff97e97283280686202c20c16d1d1c9631",
+      "target": "tools/rsshub/RSSHub",
+      "size": 4337136
     },
     {
       "name": "pwsh",
       "version": "7.7.1",
       "url": "https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/PowerShell-7.7.1-win-x64.zip",
-      "sha256": null,
-      "target": "system"
+      "sha256": "8f4c3878c8da9a5a599c23294fd585ab3c4269a4ec140cf18b7904cdca132a48",
+      "target": "system",
+      "size": 115465936
     }
   ]
 }
