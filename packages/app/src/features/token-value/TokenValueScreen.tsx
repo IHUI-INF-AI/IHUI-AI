@@ -156,7 +156,7 @@ export function TokenValueScreen({
               />
             </View>
             {error ? (
-              <View style={{ paddingHorizontal: rnSpacing.xs, paddingBottom: rnSpacing.xs }}>
+              <View style={{ paddingBottom: rnSpacing.xs }}>
                 <Text style={styles.errorText}>{error}</Text>
               </View>
             ) : null}

@@ -228,7 +228,7 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeTextStyle,
       color: tk.surface.light,
     },
-    errorWrap: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.xs },
+    errorWrap: { paddingVertical: rnSpacing.xs },
     errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     previewArea: {
       height: 176,

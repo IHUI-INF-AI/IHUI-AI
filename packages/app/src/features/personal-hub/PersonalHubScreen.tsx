@@ -366,7 +366,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.DEFAULT,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    loadingBlock: { padding: rnSpacing.lg, alignItems: 'center', gap: rnSpacing.sm },
+    loadingBlock: { paddingVertical: rnSpacing.lg, alignItems: 'center', gap: rnSpacing.sm },
     emptyBlock: {
       marginTop: rnSpacing.sm,
       padding: rnSpacing.lg,

@@ -275,7 +275,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
 
     section: {
-      padding: rnSpacingFor.cardPad,
+      paddingVertical: rnSpacingFor.cardPad,
       marginBottom: rnSpacing.sm,
     } as ViewStyle,
 

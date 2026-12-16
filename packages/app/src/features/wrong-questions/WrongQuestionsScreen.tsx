@@ -335,7 +335,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    filterZone: { paddingHorizontal: rnSpacing.md, paddingTop: rnSpacing.sm, gap: rnSpacing.sm },
+    filterZone: { paddingTop: rnSpacing.sm, gap: rnSpacing.sm },
     statRow: { flexDirection: 'row', gap: rnSpacing.sm },
     statCard: {
       ...cardSurface(tk),

@@ -280,7 +280,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     section: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.md,
     },
     sectionTitle: {

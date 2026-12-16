@@ -254,7 +254,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: { ...rnType.heading, color: tk.text.primary },
     levelHeader: {
-      paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
     },
     levelRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
@@ -278,7 +277,6 @@ function createStyles(tk: AppThemeTokens) {
     entries: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.lg,
       paddingBottom: rnSpacing.sm,
     },
     entry: {

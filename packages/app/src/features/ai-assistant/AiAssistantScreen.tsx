@@ -137,7 +137,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     backBtn: { paddingHorizontal: rnSpacing['sm-loose'], paddingTop: rnSpacing.md },
-    searchRow: { paddingHorizontal: rnSpacing['sm-loose'], marginTop: rnSpacing.sm },
+    searchRow: { marginTop: rnSpacing.sm },
     catScroll: { marginTop: rnSpacing.md },
     errorBar: {
       paddingHorizontal: rnSpacing['sm-loose'],

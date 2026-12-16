@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { buttonAppearance } from '@ihui/ui-native'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -21,7 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { Button, Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable, Button } from '@ihui/ui-native'
 /** AI 多模态对话共享屏 — props 注入式跨端组件(纯 UI,wrapper 保留 API 调用) */
 export type { AIMultimodalScreenProps }
 
@@ -76,14 +75,12 @@ export function AIMultimodalScreen({
         {MODE_KEYS.map((m) => {
           const disabled = disabledSet.has(m)
           return (
-            <Tappable
+            <Button
+              variant={mode === m ? 'default' : 'secondary'}
+              size="regular"
               accessibilityRole="button"
               key={m}
-              style={[
-                styles.modeBtn,
-                mode === m && styles.modeBtnActive,
-                disabled && styles.modeBtnDisabled,
-              ]}
+              style={styles.modeBtn}
               onPress={disabled ? undefined : () => onModeChange(m)}
               disabled={disabled}
             >
@@ -96,7 +93,7 @@ export function AIMultimodalScreen({
               >
                 {t(modeLabelKey(m))}
               </Text>
-            </Tappable>
+            </Button>
           )
         })}
       </View>
@@ -209,11 +206,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     modeBtn: {
-      ...buttonAppearance(tk, 'secondary', 'regular'),
       flex: 1,
     },
-    modeBtnActive: { backgroundColor: tk.brand.cta },
-    modeBtnDisabled: { opacity: 0.45 },
     modeBtnText: {
       textAlign: 'center',
       fontSize: rnType.body.size,
@@ -228,7 +222,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       color: tk.text.medium,
     },
-    modelRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
+    modelRow: { paddingBottom: rnSpacing.sm },
     modelLabel: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

@@ -113,7 +113,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     listBody: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
-    topSlot: { paddingHorizontal: rnSpacing['md-loose'], paddingTop: rnSpacing.sm },
+    topSlot: { paddingTop: rnSpacing.sm },
     card: {
       ...cardSurface(tk),
       paddingVertical: rnSpacing['md-loose'],

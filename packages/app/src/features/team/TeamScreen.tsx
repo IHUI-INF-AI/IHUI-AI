@@ -751,9 +751,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     sortPillTextActive: { color: tk.brand.foreground, fontWeight: FONT_WEIGHTS.semibold },
-    searchRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
-    errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
-    listTitleRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
+    searchRow: { paddingBottom: rnSpacing.sm },
+    errorBar: { paddingVertical: rnSpacing.sm },
+    listTitleRow: { paddingBottom: rnSpacing.sm },
     listTitleText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

@@ -197,7 +197,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['sm-loose'], // rpx(20)
     },
     actions: {
-      paddingHorizontal: rnSpacing['3xl'], // rpx(60)
       gap: rnSpacing.lg, // rpx(32)
     },
     primaryText: {

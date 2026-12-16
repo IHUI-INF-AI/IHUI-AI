@@ -193,13 +193,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     scroll: { flex: 1 },
     bannerWrap: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.md,
     },
     menuGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      paddingHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.lg,
     },
     menuItem: {
@@ -218,7 +216,6 @@ function createStyles(tk: AppThemeTokens) {
       marginVertical: rnSpacing.md,
     },
     section: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.lg,
     },
     sectionTitle: {

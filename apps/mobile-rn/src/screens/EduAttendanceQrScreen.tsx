@@ -438,7 +438,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-    section: { paddingHorizontal: rnSpacing.lg, gap: rnSpacing.sm },
+    section: { gap: rnSpacing.sm },
     sectionTitle: { color: tk.text.secondary, fontSize: rnType.caption.size },
     classRow: { flexDirection: 'row' },
     classChip: {
@@ -463,7 +463,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.md,
-      padding: rnSpacing.lg,
+      paddingVertical: rnSpacing.lg,
     },
     qrBox: {
       padding: rnSpacing.md,
@@ -496,8 +496,8 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    emptyPad: { padding: rnSpacing.xl, alignItems: 'center' },
-    errorBox: { alignItems: 'center', gap: rnSpacing.sm, paddingHorizontal: rnSpacing.xl },
+    emptyPad: { paddingVertical: rnSpacing.xl, alignItems: 'center' },
+    errorBox: { alignItems: 'center', gap: rnSpacing.sm },
     errorText: {
       color: tk.error.onBg,
       fontSize: rnType.body.size,
@@ -530,11 +530,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       textAlign: 'center',
-    },
-    ctaBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
-      paddingHorizontal: rnSpacing.xl,
-    },
+    },,
     ctaBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,

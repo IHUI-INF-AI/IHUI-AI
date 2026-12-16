@@ -95,7 +95,7 @@ export function MemberSettingsScreen({
         {renderGroup(t('memberSettings.notification'), 'notifications', NOTIF_KEYS, notifications)}
         {renderGroup(t('memberSettings.privacy'), 'privacy', PRIVACY_KEYS, privacy)}
         {/* 静态说明文字:此前是一枚 onPress={() => void 0} 的 TouchableOpacity —— 按下去什么都不发生的可点外观就是假 affordance */}
-        <View style={styles.hint}>
+        <View>
           <Text style={styles.hintText}>{t('memberSettings.hint')}</Text>
         </View>
       </ScrollView>
@@ -137,7 +137,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
     },
     label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
-    hint: { paddingHorizontal: rnSpacing.xs },
     hintText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
   })
 }

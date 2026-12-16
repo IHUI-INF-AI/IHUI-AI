@@ -616,7 +616,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.danger.deepText,
     },
-    toastBar: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.sm },
+    toastBar: { paddingVertical: rnSpacing.sm },
     toastText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

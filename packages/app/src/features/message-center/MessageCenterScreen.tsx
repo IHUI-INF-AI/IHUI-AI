@@ -352,7 +352,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    searchWrap: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
+    searchWrap: { paddingBottom: rnSpacing.sm },
     // 横向 tab 条固定高度，防止横屏时被 flexGrow 压扁；高度只兜住 pill 与上下留白。
     // 分类切换条:外观交给全仓唯一分段页签(未读数由 item.count 走统一徽章)
     tabsSwitch: {

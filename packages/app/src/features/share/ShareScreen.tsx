@@ -157,7 +157,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     cardValue: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
-    shareBtnWrap: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.md },
+    shareBtnWrap: { paddingVertical: rnSpacing.md },
     shareText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,

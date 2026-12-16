@@ -528,7 +528,7 @@ export function MemoryScreen({
  */
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    bannerSlot: { paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.sm },
+    bannerSlot: { paddingTop: rnSpacing.sm },
     emptyExtra: { marginTop: rnSpacing.sm, alignItems: 'center' },
     container: {
       flex: 1,

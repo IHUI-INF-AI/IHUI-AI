@@ -183,7 +183,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    searchWrap: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacing.sm },
+    searchWrap: { paddingTop: rnSpacing['md-loose'], paddingBottom: rnSpacing.sm },
     searchInputWrap: {
       flexDirection: 'row',
       alignItems: 'center',

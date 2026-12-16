@@ -181,7 +181,7 @@ export function KnowledgeRagScreen() {
   const bodyCls = 'text-foreground'
 
   const renderSearchBar = () => (
-    <View className="flex-row items-center px-4 pb-3">
+    <View className="flex-row items-center pb-3">
       {/* G-978007:TextInput → 共享 TextField(聚焦墨档描边,亮纯黑/暗纯白);聚焦只换色不改描边
           宽度——固定高度框内 1→2 会压缩内容区把文字顶起(同型位移 2026-10-20 在登录框真机实测) */}
       <View style={{ flex: 1 }}>
@@ -209,7 +209,7 @@ export function KnowledgeRagScreen() {
   )
 
   const renderError = (msg: string, onRetry: () => void) => (
-    <View className="flex-1 items-center justify-center px-6">
+    <View className="flex-1 items-center justify-center">
       <Text className="mb-3 text-center text-sm text-muted-foreground">{msg}</Text>
       <Button variant="tertiary" size="regular" onPress={onRetry}>
         <Text className="text-sm">{t('knowledgeBase.retry')}</Text>

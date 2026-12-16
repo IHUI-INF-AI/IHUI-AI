@@ -259,7 +259,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.sm,
-      padding: rnSpacing.xl,
+      paddingVertical: rnSpacing.xl,
     },
     notFoundText: {
       fontSize: rnType.body.size,

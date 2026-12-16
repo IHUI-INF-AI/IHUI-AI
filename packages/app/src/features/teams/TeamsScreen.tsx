@@ -265,7 +265,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    actionRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
+    actionRow: { paddingBottom: rnSpacing.sm },
     newBtn: { alignSelf: 'flex-end' },
     formCard: {
       ...cardSurface(tk),

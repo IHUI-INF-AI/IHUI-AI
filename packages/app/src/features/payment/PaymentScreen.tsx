@@ -269,9 +269,9 @@ function createStyles(tk: AppThemeTokens) {
     channelChipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     channelText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     channelTextActive: { color: tk.surface.light, fontWeight: FONT_WEIGHTS.semibold },
-    errorWrap: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
+    errorWrap: { paddingVertical: rnSpacing.sm },
     errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
-    toastWrap: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
+    toastWrap: { paddingVertical: rnSpacing.sm },
     toastText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
     // button-exempt: 成功语义描边操作，outline 档仅中性描边
     outlineBtn: {

@@ -105,7 +105,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    tableWrap: { margin: rnSpacing.lg },
+    tableWrap: { marginVertical: rnSpacing.lg },
     center: {
       flex: 1,
       alignItems: 'center',
