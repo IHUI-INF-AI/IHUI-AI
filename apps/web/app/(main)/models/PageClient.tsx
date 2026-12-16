@@ -74,6 +74,16 @@ export default function ModelsPageClient() {
     [MODELS],
   )
 
+  // 各厂商可用模型数(2026-12-16 立):给厂商导航挂真实数量,只读全量目录,不随 provider 筛选变化
+  const providerCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const m of MODELS) {
+      const key = m.provider as string
+      counts[key] = (counts[key] ?? 0) + 1
+    }
+    return counts
+  }, [MODELS])
+
   const total = list.length
   // 免费判据单源:与 ModelsMarketplace 的「免费」快筛共用 isFreeModel,避免统计卡与筛选结果对不上
   const freeCount = list.filter(isFreeModel).length
@@ -101,7 +111,12 @@ export default function ModelsPageClient() {
       />
       {/* 2026-08-05 接入:AI 资讯条带(数据源 /api/news/feed → ai_world_items 每日更新,news_articles 为空时自动兜底) */}
       <AiNewsStrip initialNews={[]} />
-      <ModelsNav active={active} extraProviders={extraProviders} />
+      <ModelsNav
+        active={active}
+        extraProviders={extraProviders}
+        providerCounts={providerCounts}
+        totalCount={MODELS.length}
+      />
       <ModelsMarketplace
         list={list}
         peakWindows={peakWindows}

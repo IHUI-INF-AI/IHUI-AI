@@ -19876,6 +19876,8 @@
       "favoriteCount": "{count}개 즐겨찾기",
       "freeCount": "{count}개 무료",
       "getRelayKey": "API Key 받기",
+      "hiddenByLatestOnlyHint": "비대화 또는 이전 모델 {count}개가 접혀 있습니다. 아래 버튼으로 「이전 모델 포함」으로 전환하면 볼 수 있습니다.",
+      "hiddenByLatestOnlyTitle": "「최신만」에서는 표시할 수 있는 모델이 없습니다",
       "highlightCount": "{count}개 추천",
       "includeHistory": "이전 모델 포함 ({count})",
       "inputPrice": "입력 가격",

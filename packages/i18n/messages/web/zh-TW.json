@@ -19846,6 +19846,8 @@
       "favoriteCount": "{count} 個收藏",
       "freeCount": "{count} 個免費",
       "getRelayKey": "獲取 API Key",
+      "hiddenByLatestOnlyHint": "還有 {count} 個非對話或歷史模型被折疊，點下方按鈕切換為「含歷史模型」即可查看。",
+      "hiddenByLatestOnlyTitle": "目前「只看最新最強」下沒有可顯示的模型",
       "highlightCount": "{count} 個推薦",
       "includeHistory": "含歷史模型 ({count})",
       "inputPrice": "輸入價",

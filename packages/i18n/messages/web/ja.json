@@ -19876,6 +19876,8 @@
       "favoriteCount": "{count} お気に入り",
       "freeCount": "{count} 無料",
       "getRelayKey": "API Key を取得",
+      "hiddenByLatestOnlyHint": "非対話モデルまたは過去モデル {count} 件が折りたたまれています。下のボタンで「過去モデル含む」に切り替えると表示できます。",
+      "hiddenByLatestOnlyTitle": "「最新のみ」では表示できるモデルがありません",
       "highlightCount": "{count} おすすめ",
       "includeHistory": "過去モデル含む ({count})",
       "inputPrice": "入力価格",

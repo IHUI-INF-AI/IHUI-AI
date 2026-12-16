@@ -19856,6 +19856,8 @@
       "favoriteCount": "{count} favorites",
       "freeCount": "{count} free",
       "getRelayKey": "Get API Key",
+      "hiddenByLatestOnlyHint": "{count} non-chat or legacy models are folded. Click the button below to include legacy models.",
+      "hiddenByLatestOnlyTitle": "No models to show under \"Latest only\"",
       "highlightCount": "{count} featured",
       "includeHistory": "Include legacy ({count})",
       "inputPrice": "Input Price",

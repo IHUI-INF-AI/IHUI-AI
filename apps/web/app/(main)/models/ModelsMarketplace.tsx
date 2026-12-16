@@ -231,7 +231,7 @@ export function ModelsMarketplace({
     [categoryCounts],
   )
 
-  const filtered = React.useMemo(() => {
+  const preTierFiltered = React.useMemo(() => {
     const q = query.trim().toLowerCase()
     return list.filter((m) => {
       const matchQuery =
@@ -244,17 +244,26 @@ export function ModelsMarketplace({
       const matchFilter = matchesQuickFilter(m, quickFilter)
       const matchCategory =
         categoryFilter === 'all' || normalizeCategory(m.category) === categoryFilter
-      // 只看最新最强:剔除历史过时版本 + 非对话专用模型。
-      // 已明确选定某一用途(图像生成/视频生成/语音…)时,该用途就是用户要找的目标,
-      // 不能再被「非对话专用」挡掉,只在 latestOnly 下挡 legacy 代次。
-      const matchTier =
-        !latestOnly ||
-        (categoryFilter === 'all'
-          ? !isArchivedModel(normalizeCategory(m.category), normalizeTier(m.modelTier))
-          : normalizeTier(m.modelTier) !== 'legacy')
-      return matchQuery && matchFilter && matchCategory && matchTier
+      return matchQuery && matchFilter && matchCategory
     })
-  }, [list, query, quickFilter, matchesQuickFilter, categoryFilter, latestOnly, tChat])
+  }, [list, query, quickFilter, matchesQuickFilter, categoryFilter, tChat])
+
+  const filtered = React.useMemo(
+    () =>
+      preTierFiltered.filter(
+        (m) =>
+          !latestOnly ||
+          // 只看最新最强:剔除历史过时版本 + 非对话专用模型。
+          // 已明确选定某一用途(图像生成/视频生成/语音…)时,该用途就是用户要找的目标,
+          // 不能再被「非对话专用」挡掉,只在 latestOnly 下挡 legacy 代次。
+          (categoryFilter === 'all'
+            ? !isArchivedModel(normalizeCategory(m.category), normalizeTier(m.modelTier))
+            : normalizeTier(m.modelTier) !== 'legacy'),
+      ),
+    [preTierFiltered, latestOnly, categoryFilter],
+  )
+  /** 仅因「只看最新最强」被折叠掉的数量:用于空态给出「一键切换含历史模型」出口 */
+  const hiddenByLatestOnly = latestOnly ? preTierFiltered.length - filtered.length : 0
   const sorted = React.useMemo(() => {
     const arr = [...filtered]
     switch (sortKey) {
@@ -534,6 +543,11 @@ export function ModelsMarketplace({
         </div>
       ) : list.length === 0 && providerFiltered ? (
         <ProviderEmptyState onViewAll={() => router.push('/models')} />
+      ) : visible.length === 0 && hiddenByLatestOnly > 0 ? (
+        <TierHiddenEmptyState
+          count={hiddenByLatestOnly}
+          onShowAll={() => setLatestOnly(false)}
+        />
       ) : visible.length === 0 ? (
         <EmptyState onReset={handleResetFilters} />
       ) : viewMode === 'grid' ? (
@@ -1189,6 +1203,30 @@ function ProviderEmptyState({ onViewAll }: { onViewAll: () => void }) {
       <Button variant="outline" size="sm" className="gap-1.5" onClick={onViewAll}>
         <ArrowRight className="h-3.5 w-3.5" />
         {t('market.viewAllModels')}
+      </Button>
+    </div>
+  )
+}
+
+/** 被「只看最新最强」全部折叠时的空态:给出真实原因与一键切换出口(2026-12-16 立) */
+function TierHiddenEmptyState({ count, onShowAll }: { count: number; onShowAll: () => void }) {
+  const t = useTranslations('models')
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted/30 py-8 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-md bg-muted text-muted-foreground">
+        <History className="h-5 w-5" />
+      </div>
+      <div className="space-y-1">
+        <p className="text-body font-medium text-foreground">
+          {t('market.hiddenByLatestOnlyTitle')}
+        </p>
+        <p className="max-w-md text-label text-muted-foreground">
+          {t('market.hiddenByLatestOnlyHint', { count })}
+        </p>
+      </div>
+      <Button variant="outline" size="sm" className="gap-1.5" onClick={onShowAll}>
+        <History className="h-3.5 w-3.5" />
+        {t('market.includeHistory', { count })}
       </Button>
     </div>
   )

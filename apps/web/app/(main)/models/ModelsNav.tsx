@@ -18,6 +18,10 @@ interface Props {
   active: Provider | 'all'
   /** 目录里出现、但未登记进静态分组的 provider(兜底成「其他」组,保证有模型必有入口) */
   extraProviders?: string[]
+  /** 各厂商当前可用模型数(2026-12-16 立):只给有模型的厂商挂数字,避免 94 个厂商盲点 */
+  providerCounts?: Record<string, number>
+  /** 全站当前可用模型总数(挂在「全部」上) */
+  totalCount?: number
 }
 
 const GROUP_ORDER: ProviderGroup[] = [
@@ -38,7 +42,12 @@ const GROUP_ORDER: ProviderGroup[] = [
  * - 顶层"全部"独立一行(Layers icon),与分组厂商视觉区分
  * - 整体容器:bg-muted/30 浅灰底,subtle 容器边界,符合"不要单边 border 分割线"规则
  */
-export function ModelsNav({ active, extraProviders = [] }: Props) {
+export function ModelsNav({
+  active,
+  extraProviders = [],
+  providerCounts = {},
+  totalCount,
+}: Props) {
   const t = useTranslations('models')
   const tChat = useTranslations('chat')
 
@@ -51,6 +60,7 @@ export function ModelsNav({ active, extraProviders = [] }: Props) {
           label={t('all')}
           icon={<Layers className="h-3.5 w-3.5" aria-hidden="true" />}
           active={active === 'all'}
+          count={totalCount}
         />
       </div>
 
@@ -73,6 +83,7 @@ export function ModelsNav({ active, extraProviders = [] }: Props) {
                 label={resolveVendorDisplayName(p, tChat)}
                 icon={<BrandIcon vendor={p} size={14} fallbackIcon={Sparkles} />}
                 active={active === p}
+                count={providerCounts[p] ?? 0}
               />
             ))}
           </div>
@@ -95,6 +106,7 @@ export function ModelsNav({ active, extraProviders = [] }: Props) {
               label={resolveVendorDisplayName(p, tChat)}
               icon={<BrandIcon vendor={p} size={14} fallbackIcon={Sparkles} />}
               active={active === p}
+              count={providerCounts[p] ?? 0}
             />
           ))}
         </div>
@@ -108,11 +120,14 @@ function ProviderPill({
   label,
   icon,
   active,
+  count,
 }: {
   href: string
   label: string
   icon: React.ReactNode
   active: boolean
+  /** 可用模型数;0 / 未传时不显示数字,让有模型的厂商一眼可辨 */
+  count?: number
 }) {
   return (
     <Link
@@ -127,6 +142,9 @@ function ProviderPill({
     >
       {icon}
       <span>{label}</span>
+      {typeof count === 'number' && count > 0 && (
+        <span className="text-size-badge tabular-nums opacity-70">{count}</span>
+      )}
     </Link>
   )
 }
