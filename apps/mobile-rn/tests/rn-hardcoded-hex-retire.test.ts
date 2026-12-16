@@ -26,9 +26,11 @@ describe('RN 紫档硬编码退役(守门 218 存量 12→10)', () => {
     expect(rnLightTokens.brandAccent.DEFAULT).toMatch(/^#[0-9a-fA-F]{6}$/)
   })
 
-  it('IntroducePopup 头像描边取 tokens.brandAccent.deep,旧紫 #BFBEFF 不得回潮', () => {
+  it('IntroducePopup 等级说明取 tokens.brandAccent.deep,旧紫 #BFBEFF 不得回潮', () => {
+    // 2026-12-16 纯色化改造:原「头像圆描边」连同头像/装饰图一起删除,本件仅剩等级说明文字
+    // 取 brandAccent.deep 这一处强调色 —— 断言跟着改到这一处,旧紫 hex 仍不得回潮。
     const src = read(INTRODUCE_POPUP)
-    expect(/borderColor:\s*tokens\.brandAccent\.deep/.test(src)).toBe(true)
+    expect(/color:\s*tokens\.brandAccent\.deep/.test(src)).toBe(true)
     expect(/#BFBEFF/i.test(src)).toBe(false)
   })
 

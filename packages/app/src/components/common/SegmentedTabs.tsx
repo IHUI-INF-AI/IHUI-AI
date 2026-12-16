@@ -120,6 +120,10 @@ export function SegmentedTabs({
               {!dense && item.renderIcon ? item.renderIcon({ active, colorScheme }) : null}
               <Text
                 numberOfLines={1}
+                // 2026-12-16 真机:6 格收藏页签在 360dp 屏每格只分到 ~51dp,紧凑档的「AI作品」被
+                // 截成「AI…」。紧凑档开启自动缩字适配(最多缩到 80%),宁可字小一点也不能丢字。
+                adjustsFontSizeToFit={dense}
+                minimumFontScale={dense ? 0.8 : 1}
                 style={[
                   styles.segmentText,
                   dense ? styles.segmentTextDense : null,
@@ -180,6 +184,7 @@ function createStyles(tk: AppThemeTokens) {
     segmentPressed: { backgroundColor: tk.surface.card },
     segmentText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.secondary,
     },

@@ -14,36 +14,38 @@
  * - 4 变体差异:index 基础单按钮 / indexs 双按钮 / levelIndex 等级权益+levelText / privateAdvisory 5 项权益
  * - 浅色优雅风,主题 token 入口;圆角守门(AGENTS.md §4,无 rounded-full);无分割线(gap 间距)
  */
+/**
+ * IntroducePopup 介绍弹窗(mobile-rn 端)
+ *
+ * 合并历史 Uniapp introduce-popup 4 变体(index / indexs / levelIndex / privateAdvisory)
+ * 为单一 RN 组件,用 variant prop 区分,文案默认对齐 Uniapp 各变体默认值。
+ *
+ * 2026-12-16 纯色化改造(李总「彻底摘除液态玻璃,纯色化」):
+ * - 砍掉 5 张历史 uniapp 装饰图(headertitley/headertitlet 像素风 WELCOME 大图、
+ *   huiyuanqy 钻石、saomaa 二维码、daixaodiming 机器人头像)—— 与全站纯色基调冲突,
+ *   且占掉半屏高度把权益列表压成滚动区。
+ * - 改为纯色弹层:顶部「标题 + 关闭 X」标题行(BottomPops showHeader=false 此前没有
+ *   可见关闭钮,只能点遮罩),副标题 + 编号权益卡 + 底部主按钮。
+ * - 「© IHUI AI ALL RIGHTS RESERVED」版权行随装饰一起移除:版权声明属于页面脚注,
+ *   不该占营销弹层的视觉重心。
+ */
 import { t as tStatic } from '../i18n'
 import { scaleText } from '@ihui/rn-app'
-import {
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type ImageStyle,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { X } from 'lucide-react-native'
 import BottomPops from './BottomPops'
 import { tokens } from '../theme/active-tokens'
 
-import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  rnType,
+  FONT_WEIGHTS,
+  ELEVATION_STEPS,
+  rnGeometry,
+  rnSpacing,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { badgeTextStyle, badgeBox, AppImage, Tappable } from '@ihui/ui-native'
-
-// 装饰图(拷贝自原 uniapp static/images,require 内联避免类型声明问题)
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const DECOR_HEADER_Y = require('../../assets/images/common/headertitley.png')
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const DECOR_HEADER_T = require('../../assets/images/common/headertitlet.png')
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const DECOR_LEFT = require('../../assets/images/common/huiyuanqy.jpg')
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const DECOR_QR = require('../../assets/images/common/saomaa.jpg')
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const DECOR_AVATAR_FALLBACK = require('../../assets/images/common/daixaodiming.png')
+import { badgeTextStyle, badgeBox, Tappable } from '@ihui/ui-native'
 
 export type IntroducePopupVariant = 'index' | 'indexs' | 'levelIndex' | 'privateAdvisory'
 
@@ -65,12 +67,6 @@ export interface IntroducePopupProps {
   confirmText?: string
   /** 主按钮确认回调 */
   onConfirm?: () => void
-  /** 用户头像 URL(可选,渲染于头像区;缺省用默认占位) */
-  avatarUrl?: string
-  /** 是否展示顶部装饰图(对齐原版 headertitley/headertitlet;默认 true) */
-  showDecorations?: boolean
-  /** 是否展示头像区(对齐原版 avatar-section;默认 true) */
-  showAvatar?: boolean
 }
 
 type ButtonAction = 'confirm' | 'close'
@@ -89,8 +85,6 @@ interface VariantConfig {
   moreBenefits: string
   buttons: ButtonConfig[]
   levelText?: string
-  /** 权益列表项间距(对齐 Uniapp 各变体不同 gap:indexs 12rpx≈6px, levelIndex 6rpx≈3px) */
-  benefitGap?: number
 }
 
 const VARIANT_CONFIG: Record<IntroducePopupVariant, VariantConfig> = {
@@ -99,8 +93,6 @@ const VARIANT_CONFIG: Record<IntroducePopupVariant, VariantConfig> = {
     benefits: ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8', 'b9', 'b10'],
     moreBenefits: 'moreBenefits',
     buttons: [{ key: 'btnConfirm', primary: true, action: 'confirm' }],
-    // 对齐 Uniapp index.vue padding 10rpx 0(≈5px)
-    benefitGap: rnSpacing['xs-loose'],
   },
   indexs: {
     seg: 'indexs',
@@ -110,8 +102,6 @@ const VARIANT_CONFIG: Record<IntroducePopupVariant, VariantConfig> = {
       { key: 'btnConfirm', primary: true, action: 'confirm' },
       { key: 'btnClose', primary: false, action: 'close' },
     ],
-    // 对齐 Uniapp indexs.vue gap 12rpx(≈6px)
-    benefitGap: rnSpacing['xs-loose'],
   },
   levelIndex: {
     seg: 'levelIndex',
@@ -119,23 +109,19 @@ const VARIANT_CONFIG: Record<IntroducePopupVariant, VariantConfig> = {
     moreBenefits: '',
     levelText: 'levelText',
     buttons: [{ key: 'btnConfirm', primary: true, action: 'confirm' }],
-    // 对齐 Uniapp levelIndex.vue gap 6rpx(≈3px)
-    benefitGap: rnSpacing.xs,
   },
   privateAdvisory: {
     seg: 'privateAdvisory',
     benefits: ['b1', 'b2', 'b3', 'b4', 'b5'],
     moreBenefits: '',
     buttons: [{ key: 'btnConfirm', primary: true, action: 'confirm' }],
-    // 对齐 Uniapp privateAdvisory 默认间距 12rpx(≈6px)
-    benefitGap: rnSpacing['xs-loose'],
   },
 }
 
 // 高度上限由底座承接(showHeader=false + heightRatio=DIALOG_HEIGHT_RATIOS.tall =.8):
 // 原 SHEET_MAX_HEIGHT_PERCENT='80%' 已删——同一比例写两处必然漂移。
 const SHEET_PADDING_HORIZONTAL = rnSpacing.lg
-const SHEET_PADDING_VERTICAL = 20
+const SHEET_PADDING_VERTICAL = rnSpacing.xl
 
 const TITLE_FONT_SIZE = rnType.subtitle.size
 const SUBTITLE_FONT_SIZE = rnType.bodySm.size
@@ -143,20 +129,15 @@ const LEVEL_BADGE_FONT_SIZE = rnType.label.size
 const LEVEL_TEXT_FONT_SIZE = rnType.label.size
 const BENEFIT_FONT_SIZE = rnType.bodySm.size
 const MORE_FONT_SIZE = rnType.label.size
-const COPYRIGHT_FONT_SIZE = rnType.badge.size
-// 版权行跟随当前年份与真实品牌，避免再出现 "2024 IKUIINE-AI" 这种过期且错误的署名。
-const COPYRIGHT_TEXT = `© ${new Date().getFullYear()} IHUI AI (智汇AI) ALL RIGHTS RESERVED.`
 
-// 对齐 Uniapp padding 8rpx(≈4px)
-const BENEFIT_ITEM_PADDING = 4
-const BENEFIT_GAP = 8
+const BENEFIT_GAP = rnSpacing.sm
 
 const BUTTON_HEIGHT = 40
 const BUTTON_RADIUS = rnRadiusFor.panel
 const BUTTON_FONT_SIZE = rnType.strong.size
 
-// 头像圆与叠加徽标共用的边长;徽标是叠在头像上的装饰,高度不得越出头像行
-const AVATAR_SIZE = 88
+// 关闭钮与左侧占位同宽,保证居中标题不被它推偏
+const CLOSE_HIT_SIZE = 32
 
 export function IntroducePopup({
   visible,
@@ -169,9 +150,6 @@ export function IntroducePopup({
   moreBenefits,
   confirmText,
   onConfirm,
-  avatarUrl,
-  showDecorations = true,
-  showAvatar = true,
 }: IntroducePopupProps) {
   const config = VARIANT_CONFIG[variant]
   // VARIANT_CONFIG 存的是 i18n key 后缀(§19),渲染处统一经 tStatic 解析;
@@ -256,39 +234,22 @@ export function IntroducePopup({
       heightRatio={DIALOG_HEIGHT_RATIOS.tall}
     >
       <View style={styles.contentPad}>
-        {/* 顶部装饰图(对齐原版 headertitley + headertitlet 左右双图) */}
-        {showDecorations ? (
-          <View style={styles.decorRow}>
-            <Image source={DECOR_HEADER_Y} style={styles.decorHeaderY} resizeMode="contain" />
-            <Image source={DECOR_HEADER_T} style={styles.decorHeaderT} resizeMode="contain" />
-          </View>
-        ) : null}
-
-        {/* 头像区(对齐原版 avatar-section-wrapper:左装饰 + 圆头像 + 身份徽标 + 右二维码) */}
-        {showAvatar ? (
-          <View style={styles.avatarRow}>
-            <Image source={DECOR_LEFT} style={styles.decorLeft} resizeMode="contain" />
-            <View style={styles.avatarWrapper}>
-              <Image
-                source={DECOR_AVATAR_FALLBACK}
-                style={styles.avatarBadge}
-                resizeMode="contain"
-              />
-              <View style={styles.avatarCircle}>
-                <AppImage
-                  source={avatarUrl ? { uri: avatarUrl } : DECOR_AVATAR_FALLBACK}
-                  style={styles.avatarImage}
-                  resizeMode="cover"
-                />
-              </View>
-            </View>
-            <Image source={DECOR_QR} style={styles.decorQr} resizeMode="contain" />
-          </View>
-        ) : null}
-
-        <Text style={styles.title} numberOfLines={2}>
-          {title ?? tStatic(`introducePopup.${config.seg}.title`)}
-        </Text>
+        {/* 标题行:居中标题 + 右侧关闭钮(左侧同宽占位,标题不偏) */}
+        <View style={styles.headerRow}>
+          <View style={styles.closeSpacer} />
+          <Text style={styles.title} numberOfLines={2}>
+            {title ?? tStatic(`introducePopup.${config.seg}.title`)}
+          </Text>
+          <Tappable
+            style={styles.closeButton}
+            hitSlop={8}
+            onPress={requestClose}
+            accessibilityRole="button"
+            accessibilityLabel={tStatic('common.close')}
+          >
+            <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
+          </Tappable>
+        </View>
 
         {content ? <Text style={styles.subtitle}>{content}</Text> : null}
 
@@ -298,13 +259,7 @@ export function IntroducePopup({
           </Text>
         ) : null}
 
-        <ScrollView
-          style={styles.benefitsScroll}
-          contentContainerStyle={[
-            styles.benefitsContent,
-            { gap: config.benefitGap ?? BENEFIT_GAP },
-          ]}
-        >
+        <ScrollView style={styles.benefitsScroll} contentContainerStyle={styles.benefitsContent}>
           {listItems.map((text, idx) => (
             <View key={idx} style={styles.benefitItem}>
               <Text
@@ -320,10 +275,6 @@ export function IntroducePopup({
 
         {moreBenefitsText ? <Text style={styles.moreBenefits}>{moreBenefitsText}</Text> : null}
 
-        <Text style={[styles.copyright, scaleText(styles.copyright)]} allowFontScaling={false}>
-          {COPYRIGHT_TEXT}
-        </Text>
-
         {renderButtons()}
       </View>
     </BottomPops>
@@ -331,71 +282,30 @@ export function IntroducePopup({
 }
 
 const styles = StyleSheet.create({
-  // 内容内边距:底座(scroll=false)只给受高度封顶的 View、不再提供 contentInner,
-  // 这里逐字承接原 sheet 的 padding 三档(lg / 20 / 20),数值未改。
+  // 内容内边距:底座(scroll=false)只给受高度封顶的 View,内边距由本件自管。
   contentPad: {
     paddingHorizontal: SHEET_PADDING_HORIZONTAL,
     paddingTop: SHEET_PADDING_VERTICAL,
     paddingBottom: SHEET_PADDING_VERTICAL,
   } as ViewStyle,
-  // ── 顶部装饰图(对齐原版 370x45rpx / 288x25.96rpx) ──
-  decorRow: {
+  // 标题行:左占位 + 居中标题 + 右关闭钮(两侧同宽 ⇒ 标题居中)
+  headerRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: rnSpacing.sm,
   } as ViewStyle,
-  decorHeaderY: {
-    width: 185,
-    height: 22,
-  } as ImageStyle,
-  decorHeaderT: {
-    width: 144,
-    height: 13,
-  } as ImageStyle,
-  // ── 头像区(对齐原版 avatar-section-wrapper) ──
-  avatarRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    marginTop: rnSpacing['sm-loose'],
+  closeSpacer: {
+    width: CLOSE_HIT_SIZE,
+    height: CLOSE_HIT_SIZE,
   } as ViewStyle,
-  decorLeft: {
-    width: 76,
-    marginLeft: rnSpacing['2xl'],
-  } as ImageStyle,
-  avatarWrapper: {
+  closeButton: {
+    width: CLOSE_HIT_SIZE,
+    height: CLOSE_HIT_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  avatarBadge: {
-    position: 'absolute',
-    top: -14,
-    width: 77,
-    height: AVATAR_SIZE,
-    zIndex: 2,
-  } as ImageStyle,
-  avatarCircle: {
-    width: AVATAR_SIZE,
-    height: AVATAR_SIZE,
-    borderRadius: rnRadius['2xl'],
-    borderWidth: 1,
-    // 强调描边取 brandAccent.deep(§4 描边档;同族先例 BottomPopup 弹窗描边、本文件权益高亮同档)
-    borderColor: tokens.brandAccent.deep,
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  } as ViewStyle,
-  avatarImage: {
-    width: 86,
-    height: 86,
-    borderRadius: rnRadius['2xl'],
-  } as ImageStyle,
-  decorQr: {
-    width: 122,
-  } as ImageStyle,
   title: {
-    marginTop: rnSpacing.md,
+    flex: 1,
     fontSize: TITLE_FONT_SIZE,
     lineHeight: TITLE_FONT_SIZE + 6,
     fontWeight: FONT_WEIGHTS.bold,
@@ -414,6 +324,7 @@ const styles = StyleSheet.create({
     fontSize: LEVEL_TEXT_FONT_SIZE,
     lineHeight: LEVEL_TEXT_FONT_SIZE + 6,
     color: tokens.brandAccent.deep,
+    textAlign: 'center',
   } as TextStyle,
   benefitsScroll: {
     // 弹层自身是内容高度 + maxHeight，flex:1 在这种父级里会塌成 0，权益列表整段看不见。
@@ -431,7 +342,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     backgroundColor: tokens.surface.muted,
     borderRadius: rnRadiusFor.card,
-    padding: BENEFIT_ITEM_PADDING,
+    paddingVertical: rnSpacing.sm,
+    paddingHorizontal: rnSpacing.md,
   } as ViewStyle,
   benefitNumber: {
     fontWeight: FONT_WEIGHTS.bold,
@@ -451,13 +363,6 @@ const styles = StyleSheet.create({
     fontSize: MORE_FONT_SIZE,
     lineHeight: MORE_FONT_SIZE + 4,
     color: tokens.danger.deepText,
-    textAlign: 'center',
-  } as TextStyle,
-  copyright: {
-    marginTop: rnSpacing.sm,
-    fontSize: COPYRIGHT_FONT_SIZE,
-    lineHeight: COPYRIGHT_FONT_SIZE + 2,
-    color: tokens.text.medium,
     textAlign: 'center',
   } as TextStyle,
   footer: {
