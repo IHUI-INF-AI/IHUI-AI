@@ -17,18 +17,16 @@ import { useI18n } from '../i18n'
  * 类型零 any;圆角守门;无分割线;复用 design-tokens。
  */
 import { StyleSheet, Text, View } from 'react-native'
-import { cardSurfaceRaised, AppImage, Tappable } from '@ihui/ui-native'
+import { Button, cardSurfaceRaised, AppImage } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 
-import { rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import { rnSpacing } from '@ihui/design-tokens'
 import {
   IA_GREETING_FONT_PX,
   IA_GREETING_TOP_PX,
   IA_HEADING_FONT_WEIGHT,
   IA_MARGIN_PX,
   IA_PADDING_PX,
-  IA_RECHARGE_CAPSULE_PAD_X_PX,
-  IA_RECHARGE_CAPSULE_PAD_Y_PX,
   IA_RECHARGE_FONT_PX,
   IA_RECHARGE_GAP_PX,
   IA_RECHARGE_HIT_PX,
@@ -105,16 +103,15 @@ export default function IntelligentAssistant({
               )}
             </View>
             {isLoggedIn && onRecharge ? (
-              <Tappable
+              <Button
+                variant="default"
+                size="mini"
                 style={styles.rechargeAction}
                 onPress={onRecharge}
-                accessibilityRole="button"
                 accessibilityLabel={t('ia.recharge')}
               >
-                <View style={styles.tokenButton}>
-                  <Text style={styles.tokenButtonText}>{t('ia.recharge')}</Text>
-                </View>
-              </Tappable>
+                <Text style={styles.tokenButtonText}>{t('ia.recharge')}</Text>
+              </Button>
             ) : null}
           </View>
         </View>
@@ -207,14 +204,6 @@ const styles = StyleSheet.create({
     // 胶囊与值文本的间距:RN 值行左聚拢、靠本档留距;小程序 space-between 无固定档
     // (机制差异,非取值分叉 —— 依据见 IA_RECHARGE_GAP_PX)
     marginLeft: IA_RECHARGE_GAP_PX,
-  },
-  // button-exempt: 充能胶囊内衬由 intelligent-assistant-spec 的 IA_RECHARGE_CAPSULE_PAD_* 钉死,小程序端为纯文字链无胶囊本体
-  tokenButton: {
-    backgroundColor: tokens.brand.cta,
-    // 胶囊可见内衬:小程序是纯文字链、无胶囊本体,单端档(依据见 IA_RECHARGE_CAPSULE_PAD_*)
-    paddingHorizontal: IA_RECHARGE_CAPSULE_PAD_X_PX,
-    paddingVertical: IA_RECHARGE_CAPSULE_PAD_Y_PX,
-    borderRadius: rnRadiusFor.control,
   },
   tokenButtonText: {
     fontSize: IA_RECHARGE_FONT_PX,

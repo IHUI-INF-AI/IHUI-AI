@@ -18,7 +18,7 @@ import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatMoney } from '@ihui/shared/utils'
-import { Button, Input, Tappable } from '@ihui/ui-native'
+import { Button, Input } from '@ihui/ui-native'
 import { AdminApprovalDetail } from './AdminApprovalDetail'
 import {
   isLegacyActionKind,
@@ -476,15 +476,16 @@ function LegacyAdminActionDetail({
               ) : null}
               <View style={rowDivider}>
                 {!confirmDelete ? (
-                  <Tappable
+                  <Button
+                    variant="ghost"
+                    size="mini"
                     style={styles.deleteLink}
                     onPress={() => setConfirmDelete(true)}
-                    accessibilityRole="button"
                   >
                     <Text style={{ color: tk.danger.deepText, fontSize: rnType.caption.size }}>
                       删除该需求
                     </Text>
-                  </Tappable>
+                  </Button>
                 ) : (
                   <View style={styles.block}>
                     <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>

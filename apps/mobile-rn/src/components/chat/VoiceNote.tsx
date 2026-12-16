@@ -559,17 +559,17 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
                       {note.transcript ?? t('chat.voiceNote.title')}
                     </Text>
                     {voiceNoteHasInsertableText(note) && (
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        size="mini"
                         onPress={() => onInsert(note.transcript ?? '')}
-                        hitSlop={6}
-                        accessibilityRole="button"
                         accessibilityLabel={t('chat.voiceNote.action.insertToInput')}
                         testID="voice-note-insert"
                       >
                         <Text style={styles.archiveAction}>
                           {t('chat.voiceNote.action.insertToInput')}
                         </Text>
-                      </Tappable>
+                      </Button>
                     )}
                     {/* 改分组:分组键只落服务端,输入框开在本行下方 */}
                     <Tappable
