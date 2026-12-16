@@ -40,6 +40,7 @@
  *   R24 Linking.openSettings    → 跳系统设置页走 @ihui/ui-native 的 openAppSettings(onFail)
  *   R25 Alert.alert / .prompt   → 确认提示走 BottomPops 的 appAlert(title, message?, buttons?)
  *   R26 手写按钮外观块          → 按钮容器展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size)
+ *   R34 <Button> 叠旧外观        → Button 外观走 variant/size 属性,不再挂 buttonAppearance 样式块
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -392,7 +393,7 @@ const RULES = [
     id: 'R26',
     label: '手写按钮外观块(底色 + 圆角 + 高度或上下内边距,未经 buttonAppearance)',
     count: countHandRolledButtonBlocks,
-    fix: '按钮容器一律展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size):变体只有 primary / secondary / tertiary / ghost / outline / danger,尺寸取 rnControlHeight 的 mini / compact / regular / medium / touch;方形图标钮与状态叠加(Pressed/Disabled/Active/Hover/Face)不在此档,原文件行内留痕 button-exempt: 原因',
+    fix: '<Button> 一律用 variant / size 属性;其余自绘按钮容器展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size):变体只有 primary / secondary / tertiary / ghost / outline / danger,尺寸取 rnControlHeight 的 mini / compact / regular / medium / touch;方形图标钮与状态叠加(Pressed/Disabled/Active/Hover/Face)不在此档,原文件行内留痕 button-exempt: 原因',
   },
   // R27:手搓搜索框(2026-12-15 立)。同一件"搜索"在端内有第二套外壳:44 高 + stroke.strong 描边 +
   // 自己绝对定位放大镜,与 SearchInput(40 高 / stroke.default / 内置放大镜清除语音)不同形不同档。
@@ -464,6 +465,15 @@ const RULES = [
     label: '本地同名组件影子实现(与共享组件同名却另写一份)',
     count: countLocalShadowComponent,
     fix: '共享组件一律直接 import(@ihui/ui-native 的 Avatar / Badge / Button / Card 等,ScreenStates 的 EmptyState/ErrorState/ScreenSkeleton);确需封装就另起语义名(如 ToneBadge),不得与共享组件同名',
+  },
+  // R34:<Button> 叠旧外观(2026-12-16 立)。Button 与 buttonAppearance 曾并行两套外观,
+  // 共用样式键把 ...buttonAppearance(...) 挂在 <Button> 上时,className 固定高度会压过
+  // minHeight,真实按钮尺寸与 token 不一致。新档从 0 起判,Button 只允许 variant/size。
+  {
+    id: 'R34',
+    label: 'Button 仍叠 buttonAppearance 外观块(两套按钮外观打架)',
+    count: countButtonWithLegacyAppearance,
+    fix: 'Button 外观只走 variant(default/secondary/tertiary/ghost/outline/destructive)与 size(mini/sm/regular/md/lg/touch),样式键只留布局;只有 Tappable/PressScale 等遗留容器才展开 buttonAppearance',
   },
 ]
 
@@ -777,6 +787,125 @@ function countHandRolledEmpty(text, rel, raw) {
  * 端内 common/Empty、common/Loading 属于适配壳/区块级包装,不在此档。
  */
 const R33_SHADOW_NAMES = /^(?:Avatar|Badge|Button|Card|CardHeader|CardTitle|CardDescription|CardContent|CardFooter|EmptyState|ErrorState|ScreenSkeleton|AppImage|Tappable|Switch|AppModal|PressScale|FadeSlideIn|Tooltip|Sheet|Dialog|Collapsible|VipBadge)$/
+/**
+ * R34 专用计数:<Button> 的 style 引用了含 ...buttonAppearance(...) 的样式块,
+ * 或 style 内联直接展开 buttonAppearance —— Button 与旧外观基座两套实现打架。
+ * 只判 <Button>(Tappable/PressScale 走 buttonAppearance 是合法遗留形态);
+ * 测试与 ui-native Button 本体免判。
+ */
+function styleBlockUsesButtonAppearance(mask, key) {
+  const re = new RegExp(`(?:^|\\n)[ \\t]*${key}\\s*:\\s*\\{`, 'g')
+  let m
+  while ((m = re.exec(mask))) {
+    const open = mask.indexOf('{', m.index + m[0].length - 1)
+    if (open < 0) continue
+    let depth = 0
+    let quote = null
+    for (let i = open; i < mask.length; i++) {
+      const c = mask[i]
+      if (quote) {
+        if (c === '\\') i++
+        else if (c === quote) quote = null
+        continue
+      }
+      if (c === "'" || c === '"' || c === '`') {
+        quote = c
+        continue
+      }
+      if (c === '{') depth++
+      else if (c === '}') {
+        depth--
+        if (depth === 0) {
+          if (/buttonAppearance\s*\(/.test(mask.slice(open + 1, i))) return true
+          break
+        }
+      }
+    }
+  }
+  return false
+}
+
+function countButtonWithLegacyAppearance(text, rel) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  if (/(?:^|\/)packages\/ui-native\/src\/button\.tsx$/.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  let n = 0
+  const cache = new Map()
+  const re = /<Button(?![A-Za-z0-9_$])/g
+  let m
+  while ((m = re.exec(mask))) {
+    const start = m.index
+    let i = start + m[0].length
+    let depth = 0
+    let quote = null
+    let end = -1
+    for (; i < mask.length; i++) {
+      const c = mask[i]
+      if (quote) {
+        if (c === '\\') i++
+        else if (c === quote) quote = null
+        continue
+      }
+      if (c === "'" || c === '"') {
+        quote = c
+        continue
+      }
+      if (c === '{') depth++
+      else if (c === '}') depth--
+      else if (c === '>' && depth === 0) {
+        end = i
+        break
+      }
+    }
+    if (end < 0) continue
+    const tag = mask.slice(start, end + 1)
+    const sm = /\bstyle=\{/.exec(tag)
+    if (!sm) continue
+    const open = tag.indexOf('{', sm.index)
+    if (open < 0) continue
+    let d = 0
+    let q = null
+    let close = -1
+    for (let k = open; k < tag.length; k++) {
+      const c = tag[k]
+      if (q) {
+        if (c === '\\') k++
+        else if (c === q) q = null
+        continue
+      }
+      if (c === "'" || c === '"' || c === '`') {
+        q = c
+        continue
+      }
+      if (c === '{') d++
+      else if (c === '}') {
+        d--
+        if (d === 0) {
+          close = k
+          break
+        }
+      }
+    }
+    if (close < 0) continue
+    const expr = tag.slice(open + 1, close)
+    if (/\bbuttonAppearance\s*\(/.test(expr)) {
+      n += 1
+      continue
+    }
+    const keys = [...new Set([...expr.matchAll(/styles\.([A-Za-z0-9_]+)/g)].map((x) => x[1]))]
+    let legacy = false
+    for (const key of keys) {
+      if (!cache.has(key)) cache.set(key, styleBlockUsesButtonAppearance(mask, key))
+      if (cache.get(key)) {
+        legacy = true
+        break
+      }
+    }
+    if (legacy) n += 1
+  }
+  return n
+}
+
 function countLocalShadowComponent(text, rel) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
   if (/(?:^|\/)packages\/ui-native\/src\//.test(rel || '')) return 0
@@ -2693,6 +2822,41 @@ function selfTest() {
     { text: "import { Avatar } from '@ihui/ui-native'\nconst x = <Avatar />", id: 'R33', want: 0, rel: 'packages/app/src/features/chat-room/ChatRoomScreen.tsx' },
     { text: 'export function EmptyState() { return null }', id: 'R33', want: 0, rel: 'packages/app/src/components/ScreenStates.tsx' },
     { text: 'const Badge = memo(function Badge() { return null })', id: 'R33', want: 1, rel: 'apps/mobile-rn/src/x.tsx' },
+    // R34:<Button> 不得再挂 buttonAppearance 样式块;纯布局放行,Tappable 与内联/注释不误伤
+    {
+      text:
+        "const s = StyleSheet.create({\n  saveBtn: {\n    ...buttonAppearance(tk, 'primary', 'touch'),\n    marginTop: 8,\n  },\n})\n<Button style={styles.saveBtn} onPress={f}>保存</Button>",
+      id: 'R34',
+      want: 1,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    {
+      text:
+        "const s = StyleSheet.create({\n  saveBtn: { marginTop: 8 },\n})\n<Button variant=\"default\" size=\"touch\" style={styles.saveBtn} onPress={f}>保存</Button>",
+      id: 'R34',
+      want: 0,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    {
+      text:
+        "const s = StyleSheet.create({\n  saveBtn: {\n    ...buttonAppearance(tk, 'primary', 'touch'),\n  },\n})\n<Button style={{ ...buttonAppearance(tk, 'primary', 'touch') }} onPress={f}>保存</Button>",
+      id: 'R34',
+      want: 1,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    {
+      text:
+        "const s = StyleSheet.create({\n  saveBtn: {\n    ...buttonAppearance(tk, 'primary', 'touch'),\n  },\n})\n<Tappable style={styles.saveBtn} onPress={f}>保存</Tappable>",
+      id: 'R34',
+      want: 0,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    {
+      text: '// 说明:<Button style={styles.saveBtn}> 不要挂外观\nconst s = {}',
+      id: 'R34',
+      want: 0,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
   ]
   let bad = 0
   for (const c of cases) {
