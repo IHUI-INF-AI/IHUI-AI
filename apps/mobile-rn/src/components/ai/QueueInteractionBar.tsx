@@ -20,11 +20,11 @@ import {
   type QueueDeniedAction,
   type QueueDenyReason,
 } from '@ihui/shared/chat/input-notices'
-import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 
 /**
  * D38 队列语义完整交互 —— RN 队列项交互条(G-42;web 参照 apps/web 的
@@ -249,53 +249,51 @@ export function QueueInteractionBar({
                   testID={`queue-op-edit-input-${item.id}`}
                   multiline
                 />
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  variant="tertiary"
+                  size="mini"
                   testID={`queue-op-edit-confirm-${item.id}`}
-                  style={styles.textBtn}
-                  pressedStyle={styles.textBtnPressed}
+                  accessibilityLabel={t(qk('editConfirm'))}
                   onPress={confirmEdit}
                 >
-                  <Text style={styles.textBtnPrimary}>{t(qk('editConfirm'))}</Text>
-                </Tappable>
-                <Tappable
-                  accessibilityRole="button"
+                  {t(qk('editConfirm'))}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="mini"
                   testID={`queue-op-edit-cancel-${item.id}`}
-                  style={styles.textBtn}
-                  pressedStyle={styles.textBtnPressed}
+                  accessibilityLabel={t(qk('editCancel'))}
                   onPress={cancelEdit}
                 >
-                  <Text style={styles.textBtnSecondary}>{t(qk('editCancel'))}</Text>
-                </Tappable>
+                  {t(qk('editCancel'))}
+                </Button>
               </>
             ) : (
               <>
                 <Text style={styles.itemText} numberOfLines={1}>
                   {item.text}
                 </Text>
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  variant="ghost"
+                  size="mini"
                   accessibilityState={{ disabled: !undoVerdict.allowed }}
                   testID={`queue-op-undo-${item.id}`}
-                  style={styles.textBtn}
-                  pressedStyle={styles.textBtnPressed}
                   onPress={() =>
                     undoVerdict.allowed
                       ? onUndo?.(item.id)
                       : setDeniedHint({ action: 'undo', reason: 'emptyQueue' })
                   }
                 >
-                  <Text style={styles.textBtnSecondary}>{t(qk('undo'))}</Text>
-                </Tappable>
-                <Tappable
-                  accessibilityRole="button"
+                  {t(qk('undo'))}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="mini"
                   testID={`queue-op-edit-${item.id}`}
-                  style={styles.textBtn}
-                  pressedStyle={styles.textBtnPressed}
                   onPress={() => startEdit(item.id, item.text)}
                 >
-                  <Text style={styles.textBtnSecondary}>{t(qk('edit'))}</Text>
-                </Tappable>
+                  {t(qk('edit'))}
+                </Button>
               </>
             )}
           </View>
@@ -303,31 +301,28 @@ export function QueueInteractionBar({
       })}
 
       <View style={styles.footerRow}>
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="tertiary"
+          size="mini"
           accessibilityState={{ disabled: !interruptVerdict.allowed }}
           testID="queue-op-interrupt-and-run"
-          style={styles.textBtn}
-          pressedStyle={styles.textBtnPressed}
           onPress={handleInterrupt}
         >
-          <Text style={styles.textBtnPrimary}>{t(qk('interruptAndRun'))}</Text>
-        </Tappable>
+          {t(qk('interruptAndRun'))}
+        </Button>
         <Text style={styles.modeLabel}>{t(qk('mode.label'))}</Text>
         {(['steer', 'queue'] as const).map((m) => (
-          <Tappable
+          <Button
             key={m}
+            variant={mode === m ? 'tertiary' : 'ghost'}
+            size="mini"
             accessibilityRole="radio"
             accessibilityState={{ selected: mode === m }}
             testID={`queue-op-mode-${m}`}
-            style={styles.textBtn}
-            pressedStyle={styles.textBtnPressed}
             onPress={() => onModeChange?.(m)}
           >
-            <Text style={mode === m ? styles.modeTextActive : styles.modeText}>
-              {t(qk(`mode.${m}`))}
-            </Text>
-          </Tappable>
+            {t(qk(`mode.${m}`))}
+          </Button>
         ))}
       </View>
 
@@ -389,25 +384,6 @@ const styles = StyleSheet.create({
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.inputBg,
   },
-  textBtn: {
-    paddingVertical: rnSpacing.xs,
-    paddingHorizontal: rnSpacing.xs,
-    borderRadius: rnRadiusFor.control,
-  },
-  textBtnPressed: {
-    backgroundColor: tokens.surface.muted,
-    opacity: 0.6,
-  },
-  textBtnPrimary: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.brand.cta,
-  },
-  textBtnSecondary: {
-    fontSize: rnType.label.size,
-    color: tokens.text.secondary,
-  },
   footerRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -418,15 +394,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tokens.text.medium,
-  },
-  modeText: {
-    fontSize: rnType.label.size,
-    color: tokens.text.secondary,
-  },
-  modeTextActive: {
-    fontSize: rnType.label.size,
-    fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.text.primary,
   },
   degradedNote: {
     fontSize: rnType.caption.size,

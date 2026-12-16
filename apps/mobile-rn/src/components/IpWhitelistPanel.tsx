@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { Button, cardSurfaceRaised, Loading, Tappable } from '@ihui/ui-native'
+import { Button, cardSurfaceRaised, Loading } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import { ShieldCheck } from 'lucide-react-native'
@@ -115,9 +115,14 @@ export function IpWhitelistPanel() {
           <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
         </View>
       ) : loadError ? (
-        <Tappable onPress={() => void load()} accessibilityRole="button">
+        <Button
+          variant="ghost"
+          size="sm"
+          onPress={() => void load()}
+          accessibilityLabel={loadError}
+        >
           <Text style={styles.errorText}>{loadError}</Text>
-        </Tappable>
+        </Button>
       ) : ips.length === 0 ? (
         <EmptyState
           title={t('securityCenter.ipEmpty')}
@@ -133,15 +138,15 @@ export function IpWhitelistPanel() {
               <Text style={styles.ip} numberOfLines={1}>
                 {ip}
               </Text>
-              <Tappable
-                style={styles.removeBtn}
+              <Button
+                variant="ghost"
+                size="mini"
                 onPress={() => onRemove(ip)}
                 disabled={busy}
-                accessibilityRole="button"
                 accessibilityLabel={t('common.delete')}
               >
                 <Text style={styles.removeText}>{t('common.delete')}</Text>
-              </Tappable>
+              </Button>
             </View>
           ))}
         </View>
@@ -207,7 +212,6 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     fontFamily: RN_FONT_FAMILIES.mono,
   },
-  removeBtn: { paddingHorizontal: rnSpacing['xs-loose'], paddingVertical: rnSpacing.xs },
   removeText: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,

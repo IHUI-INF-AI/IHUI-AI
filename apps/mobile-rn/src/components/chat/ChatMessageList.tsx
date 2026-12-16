@@ -63,7 +63,7 @@ import { SelectionAnnotationBar } from './SelectionAnnotationBar'
 import { ActionAnchorChip, extractActionAnchors, type ActionAnchor } from './action-anchor'
 import { type FloatBoxType } from '../../components/FloatBox'
 import type { MessageRating } from '@ihui/api-client'
-import { AppImage, Tappable, shareContent } from '@ihui/ui-native'
+import { AppImage, Button, Tappable, shareContent } from '@ihui/ui-native'
 
 import { copyText } from '../../lib/clipboard-copy'
 /**
@@ -488,16 +488,16 @@ export function ChatMessageItem({
                 </Text>
               ) : null}
               {retryable ? (
-                <Tappable
+                <Button
+                  variant="ghost"
+                  size="mini"
                   style={styles.msgErrorRetry}
-                  hitSlop={8}
                   onPress={retryLastTurn}
-                  accessibilityRole="button"
                   accessibilityLabel={t('chatAlert.errorRetry')}
                 >
                   <RefreshCw size={ICON_SIZES.sm} color={tokens.error.onBg} />
                   <Text style={styles.msgErrorRetryText}>{t('chatAlert.errorRetry')}</Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           ) : thinkingView ? (
@@ -595,9 +595,10 @@ export function ChatMessageItem({
                         >
                           <Copy size={ICON_SIZES.sm} color={tokens.gray['200']} />
                         </Tappable>
-                        <Tappable
+                        <Button
+                          variant="ghost"
+                          size="mini"
                           style={styles.codeBlockBtn}
-                          hitSlop={6}
                           onPress={() =>
                             setExpandedCodeBlocks((prev) => {
                               const next = new Set(prev)
@@ -606,7 +607,6 @@ export function ChatMessageItem({
                               return next
                             })
                           }
-                          accessibilityRole="button"
                           accessibilityLabel={
                             expanded ? t('chat.msg.collapseCode') : t('chat.msg.expandCode')
                           }
@@ -614,7 +614,7 @@ export function ChatMessageItem({
                           <Text style={styles.codeBlockBtnText}>
                             {expanded ? t('chat.msg.collapse') : t('chat.msg.expand')}
                           </Text>
-                        </Tappable>
+                        </Button>
                       </View>
                     </View>
                     {expanded ? (
