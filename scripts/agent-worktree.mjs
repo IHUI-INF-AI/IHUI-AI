@@ -366,8 +366,7 @@ export const CHECKOUT_MARKERS = ['package.json', 'pnpm-workspace.yaml', 'README.
 export const ORPHAN_TOMBSTONE_RE = /\.stale-(\d{10,})$/
 /**
  * 设计上常驻、不归本腿回收的专用槽位。
- * mobile-auto = `IHUI-Mobile-AutoRelease` 计划任务的 `$Worktree` 默认落点
- *   (旧 scripts/mobile-auto-release.ps1 已删除；现役为 mobile-release-on-clean-main.ps1 + 独立目录)。
+ * mobile-auto = 历史旧移动端自动发版槽位（独立发版脚本已全部删除，槽位名保留仅用于孤儿目录识别与回归断言）。
  * derived-heal = guardian 派生自愈腿每 30 分钟复用的临时槽位
  *   (scripts/heal-derived-in-checkout.mjs:73);建/摘窗口内同样无 .git、可能不在登记面,
  *   不保护会与 guardian 的 `worktree add` 抢同一路径(2026-11-11 代码审查 B2)。
