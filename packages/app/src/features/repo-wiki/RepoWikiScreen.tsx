@@ -364,7 +364,7 @@ function createStyles(tk: AppThemeTokens) {
     detailActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
-      paddingHorizontal: rnSpacing.md,
+      paddingHorizontal: rnSpacingFor.pagePadX,
       gap: rnSpacing.md,
       paddingBottom: rnSpacingFor.pageBottom,
     },

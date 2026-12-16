@@ -163,7 +163,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
-    list: { flex: 1, paddingHorizontal: rnSpacing['sm-loose'] },
+ list: { flex: 1 },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

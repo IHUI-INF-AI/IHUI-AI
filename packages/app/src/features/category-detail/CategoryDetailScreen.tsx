@@ -138,7 +138,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.md,
     },
-    listContent: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacingFor.pageBottom },
+    listContent: { paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rnSpacingFor.pageBottom },
     itemCard: {
       ...cardSurface(tk),
       flexDirection: 'row',

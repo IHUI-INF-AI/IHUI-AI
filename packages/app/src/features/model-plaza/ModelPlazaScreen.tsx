@@ -376,7 +376,7 @@ function createStyles(tk: AppThemeTokens) {
       marginVertical: rnSpacing['sm-loose'],
     },
     listBody: {
-      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

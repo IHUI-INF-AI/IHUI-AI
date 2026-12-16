@@ -46,7 +46,7 @@ export function CircleDetailScreen({
 
   if (loading) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, styles.screenPad]}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </View>
@@ -54,7 +54,7 @@ export function CircleDetailScreen({
   }
   if (error || !item) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, styles.screenPad]}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <ErrorState
           message={error || t('circleDetail.loadFailed')}
@@ -157,9 +157,9 @@ function createStyles(tk: AppThemeTokens) {
     container: {
       flex: 1,
       backgroundColor: tk.surface.bg,
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacingFor.pageBottom,
     },
+    screenPad: { paddingHorizontal: rnSpacingFor.pagePadX },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,

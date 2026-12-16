@@ -464,7 +464,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
-      paddingHorizontal: rnSpacing.md,
+      paddingHorizontal: rnSpacingFor.pagePadX,
       gap: rnSpacing['sm-loose'],
       paddingBottom: rnSpacingFor.pageBottom,
     },

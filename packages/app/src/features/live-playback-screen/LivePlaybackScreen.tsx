@@ -162,7 +162,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     userText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
-    list: { flex: 1, paddingHorizontal: rnSpacing['sm-loose'] },
+ list: { flex: 1 },
     card: {
       padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.card,

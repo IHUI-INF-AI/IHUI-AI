@@ -193,7 +193,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
     },
     listContent: {
-      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },

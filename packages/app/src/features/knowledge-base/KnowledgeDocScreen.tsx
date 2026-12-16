@@ -169,7 +169,6 @@ function createStyles(tk: AppThemeTokens) {
     /* 内容区 */
     scroll: {
       flex: 1,
-      paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacingFor.pagePadTop,
     },
     metaText: {

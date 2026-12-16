@@ -614,7 +614,7 @@ function createStyles(tk: AppThemeTokens) {
     scroll: { flex: 1 },
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
-      paddingHorizontal: rnSpacing.md,
+      paddingHorizontal: rnSpacingFor.pagePadX,
       gap: rnSpacing.md,
       paddingBottom: rnSpacingFor.pageBottom,
     },

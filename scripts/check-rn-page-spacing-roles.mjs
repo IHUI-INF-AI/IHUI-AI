@@ -29,6 +29,10 @@
  *      两处已登记豁免(行内 `// spacing-role-exempt: <原因>` 标注,只在同一行生效):
  *        · TeamsScreen listBody/listBodyFlush 的 `paddingTop: rnSpacing.none`(宿主已供内衬/设计归零);
  *        · CommunityHome container 的 `rnSpacing['6xl'] + rnSpacing['3xl']`(TabBar 遮挡预留 96,非留白语义)。
+ *      2026-12-16 第四轮扩到水平:同一批页面级容器与内联 contentContainerStyle 的
+ *      `paddingHorizontal / paddingLeft / paddingRight / paddingStart / paddingEnd` 也不得引
+ *      `rnSpacing.*` 档位,统一走 `rnSpacingFor.pagePadX`(81 处引档已清零;PageShell 屏幕外层
+ *      ScrollView/View style 上的水平 padding 已移除,由骨架 gut=pagePadX 单源承担)。
  *   R4 档位存在:SPACING_STEPS 必须仍含 xl 与 3xl(角色 pagePadTop/pageBottom 的落点档,
  *      删档会让角色解析成 undefined 且不报错 —— 2026-12-16 实测 dist 未重建时正是这种静默 undefined)。
  *
@@ -136,13 +140,15 @@ function walk(dirAbs, out = []) {
   return out
 }
 
-/** R3(2026-12-16 第三轮):页面级垂直留白四属性引档违规行号。
+/** R3(2026-12-16 第三轮):页面级垂直留白四属性引档违规行号;第四轮并判水平留白五属性。
  *
- * 判据:① 属性为 paddingTop/paddingBottom/paddingVertical/padding(简写),值以 `rnSpacing.` 或
+ * 判据:① 属性为 paddingTop/paddingBottom/paddingVertical/padding(简写)或
+ * paddingHorizontal/paddingLeft/paddingRight/paddingStart/paddingEnd,值以 `rnSpacing.` 或
  * `rnSpacing[` 开头(引档,不是角色 `rnSpacingFor.*`);② 所在位置是页面级容器:同一行的
  * `owner: {` 或向上回溯最近一层容器定义命中 PAGE_NAME_EXACT,或位于内联 `contentContainerStyle={{…}}`
  * 块内;③ 同一行带 `spacing-role-exempt:` 注记的豁免。 */
-const DRIFT_PROP = /(?:^|[^\w$])(paddingTop|paddingBottom|paddingVertical|padding)\s*:\s*rnSpacing(?:\[|\.)/
+const DRIFT_PROP =
+  /(?:^|[^\w$])(paddingTop|paddingBottom|paddingVertical|padding|paddingHorizontal|paddingLeft|paddingRight|paddingStart|paddingEnd)\s*:\s*rnSpacing(?:\[|\.)/
 const CONTAINER_DEF = /^\s*([A-Za-z_$][\w$]*)\s*:\s*\{/
 const EXEMPT_MARK = /spacing-role-exempt\s*:/
 
@@ -214,11 +220,15 @@ function runSelfTest() {
   const badInline = "        contentContainerStyle={{ paddingBottom: rnSpacing['3xl'] }}\n"
   const badInlineMulti = '        contentContainerStyle={{\n          paddingTop: rnSpacing.md,\n        }}\n'
   const badExtraKey = '    contentWrap: {\n      paddingBottom: rnSpacing.lg,\n    },\n'
+  const badHoriz = '  content: { paddingHorizontal: rnSpacing.lg },\n'
+  const badHorizInline = '        contentContainerStyle={{ paddingHorizontal: rnSpacing.md }}\n'
+  const badHorizSide = '  body: { paddingLeft: rnSpacing.sm },\n'
   const local = "  card: {\n    paddingBottom: rnSpacing['2xl'],\n  },\n"
   const localInline = '  <View style={{ paddingVertical: rnSpacing.sm }} />\n'
+  const localHoriz = '  card: { paddingHorizontal: rnSpacing.md },\n'
   const exempt = "  container: { paddingBottom: rnSpacing['6xl'] + rnSpacing['3xl'] }, // spacing-role-exempt: TabBar 遮挡预留\n"
   const good = '  body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },\n'
-  const goodInline = '  contentContainerStyle={{ paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom }}\n'
+  const goodInline = '  contentContainerStyle={{ paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rnSpacingFor.pageBottom }}\n'
   const commentOnly = '    // 原来是 padding: rnSpacing.lg / paddingBottom: rnSpacing.xl\n'
   const cases = [
     ['body paddingTop 引档', pageLevelSpacingViolations(badTop).length === 1],
@@ -228,15 +238,19 @@ function runSelfTest() {
     ['内联 contentContainerStyle 单行', pageLevelSpacingViolations(badInline).length === 1],
     ['内联 contentContainerStyle 跨行', pageLevelSpacingViolations(badInlineMulti).length === 1],
     ['扩充容器名 contentWrap', pageLevelSpacingViolations(badExtraKey).length === 1],
+    ['页面级容器 paddingHorizontal 引档', pageLevelSpacingViolations(badHoriz).length === 1],
+    ['内联 contentContainerStyle paddingHorizontal 引档', pageLevelSpacingViolations(badHorizInline).length === 1],
+    ['页面级容器单边 paddingLeft 引档', pageLevelSpacingViolations(badHorizSide).length === 1],
     ['局部容器 card 豁免', pageLevelSpacingViolations(local).length === 0],
+    ['局部容器 paddingHorizontal 不判', pageLevelSpacingViolations(localHoriz).length === 0],
     ['非 contentContainerStyle 内联不判', pageLevelSpacingViolations(localInline).length === 0],
     ['行内 spacing-role-exempt 豁免', pageLevelSpacingViolations(exempt).length === 0],
     ['角色写法放行', pageLevelSpacingViolations(good).length === 0],
-    ['内联水平引档(非垂直)放行', pageLevelSpacingViolations(goodInline).length === 0],
+    ['内联水平角色 pagePadX 放行', pageLevelSpacingViolations(goodInline).length === 0],
     ['注释行不判', pageLevelSpacingViolations(commentOnly).length === 0],
   ]
   const failed = cases.filter(([, ok]) => !ok).map(([name]) => name)
-  console.log(`[self-test] ${failed.length === 0 ? 'PASS' : 'FAIL'} 页面级垂直留白判据(${cases.length} 例)${failed.length ? ' 失败: ' + failed.join('、') : ''}`)
+  console.log(`[self-test] ${failed.length === 0 ? 'PASS' : 'FAIL'} 页面级垂直+水平留白判据(${cases.length} 例)${failed.length ? ' 失败: ' + failed.join('、') : ''}`)
   process.exit(failed.length === 0 ? 0 : 2)
 }
 
@@ -255,6 +269,9 @@ if (!/rnSpacingFor\.pagePadTop/.test(frame)) {
 }
 if (!/rnSpacingFor\.pageBottom/.test(frame)) {
   errors.push('R1 PageFrame 未消费 rnSpacingFor.pageBottom(页面底部留白必须走角色)')
+}
+if (!/rnSpacingFor\.pagePadX/.test(frame)) {
+  errors.push('R1 PageFrame 未消费 rnSpacingFor.pagePadX(页面水平留白必须走角色)')
 }
 if (/const\s+headerGap\s*=\s*rnSpacing\./.test(frame)) {
   errors.push('R1 PageFrame 的 headerGap 回潮成硬编码档位(必须 rnSpacingFor.pagePadTop)')
@@ -335,7 +352,7 @@ for (const rel of screenFiles) {
     r3Count++
     if (r3Count <= R3_LIMIT) {
       errors.push(
-        `R3 ${rel}:${line} 页面级垂直留白仍写 rnSpacing(引档),应引用 rnSpacingFor.pagePadTop / pageBottom` +
+        `R3 ${rel}:${line} 页面级留白仍写 rnSpacing(引档),垂直应引用 rnSpacingFor.pagePadTop / pageBottom,水平应引用 rnSpacingFor.pagePadX` +
           '(确属设计归零/遮挡预留的,行内加 `// spacing-role-exempt: <原因>`)',
       )
     }
@@ -356,7 +373,7 @@ if (errors.length > 0) {
 
 console.log(
   `✅ RN 页面容器间距唯一角色守门通过(${STAGED ? '索引面' : '工作树'}):` +
-    'PageFrame 消费 pagePadTop/pageBottom,三角色均有消费,页面级垂直留白四属性零引档。',
+    'PageFrame 消费 pagePadTop/pageBottom/pagePadX,三角色均有消费,页面级垂直+水平留白零引档。',
 )
 process.exit(0)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

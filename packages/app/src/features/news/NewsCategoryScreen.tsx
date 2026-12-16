@@ -252,7 +252,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 列表 */
     listBody: {
-      paddingHorizontal: rnSpacing.lg,
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     subtitle: {

@@ -66,7 +66,7 @@ export function ExamQuestionScreen({
 
   if (loading) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, styles.screenPad]}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </View>
     )
@@ -251,9 +251,9 @@ function createStyles(tk: AppThemeTokens) {
     container: {
       flex: 1,
       backgroundColor: tk.surface.bg,
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacingFor.pageBottom,
     },
+    screenPad: { paddingHorizontal: rnSpacingFor.pagePadX },
     title: {
       flex: 1,
       fontSize: rnType.heading.size,

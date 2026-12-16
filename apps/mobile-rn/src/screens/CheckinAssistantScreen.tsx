@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
-    paddingHorizontal: rnSpacing.lg,
+    paddingHorizontal: rnSpacingFor.pagePadX,
     gap: rnSpacing.md,
     paddingBottom: rnSpacingFor.pageBottom,
   },

@@ -48,7 +48,7 @@ export function AgentMarketScreen({
 
   if (loading && items.length === 0) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, styles.screenPad]}>
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
       </View>
     )
@@ -138,8 +138,8 @@ function createStyles(tk: AppThemeTokens) {
     container: {
       flex: 1,
       backgroundColor: tk.surface.bg,
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
+    screenPad: { paddingHorizontal: rnSpacingFor.pagePadX },
     btnText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size },
     title: {
       marginTop: rnSpacing.sm,

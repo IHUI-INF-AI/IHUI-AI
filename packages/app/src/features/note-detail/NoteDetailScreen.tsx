@@ -38,7 +38,7 @@ export function NoteDetailScreen({
 
   if (loading) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, styles.screenPad]}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </View>
     )
@@ -46,7 +46,7 @@ export function NoteDetailScreen({
 
   if (error || !item) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, styles.screenPad]}>
         <ErrorState
           message={error || t('noteDetail.loadFailed')}
           onRetry={onRetry}
@@ -106,9 +106,9 @@ function createStyles(tk: AppThemeTokens) {
     container: {
       flex: 1,
       backgroundColor: tk.surface.bg,
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacingFor.pageBottom,
     },
+    screenPad: { paddingHorizontal: rnSpacingFor.pagePadX },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,

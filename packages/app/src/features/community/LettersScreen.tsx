@@ -136,7 +136,7 @@ export function LettersScreen({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    container: { flex: 1, backgroundColor: tk.surface.bg, paddingHorizontal: rnSpacing.md },
+ container: { flex: 1, backgroundColor: tk.surface.bg },
     title: {
       flex: 1,
       fontSize: rnType.heading.size,

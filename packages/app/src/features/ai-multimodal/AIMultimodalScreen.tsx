@@ -222,7 +222,7 @@ function createStyles(tk: AppThemeTokens) {
     modelChipActive: { backgroundColor: tk.brand.cta },
     modelChipText: { fontSize: rnType.body.size, color: tk.text.medium },
     modelChipTextActive: { color: tk.brand.ctaForeground },
-    list: { flex: 1, paddingHorizontal: rnSpacing['sm-loose'] },
+ list: { flex: 1 },
     msgBubble: {
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.bubble,

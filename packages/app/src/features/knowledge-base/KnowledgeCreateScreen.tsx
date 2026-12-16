@@ -140,7 +140,6 @@ function createStyles(tk: AppThemeTokens) {
     /* 表单 */
     scroll: {
       flex: 1,
-      paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacingFor.pagePadTop,
     },
     label: {

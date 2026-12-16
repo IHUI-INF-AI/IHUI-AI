@@ -311,7 +311,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     categoryBar: { maxHeight: 48, paddingVertical: rnSpacing.sm },
-    list: { flex: 1, paddingHorizontal: rnSpacing.md },
+ list: { flex: 1 },
     row: { gap: rnSpacing.md, marginBottom: rnSpacing.md },
     mediaCard: {
       ...cardSurface(tk),

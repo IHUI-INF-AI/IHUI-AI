@@ -184,7 +184,7 @@ function makeStyles() {
     container: { flex: 1, backgroundColor: tokens.surface.bg },
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
-      paddingHorizontal: rnSpacing.md,
+      paddingHorizontal: rnSpacingFor.pagePadX,
       gap: rnSpacing.md,
       paddingBottom: rnSpacingFor.pageBottom,
     },

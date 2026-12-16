@@ -89,7 +89,7 @@ function createStyles(tk: AppThemeTokens) {
     scroll: { flex: 1 },
     scrollContent: {
       paddingTop: rnSpacingFor.pagePadTop,
-      paddingHorizontal: rnSpacing['md-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     card: {

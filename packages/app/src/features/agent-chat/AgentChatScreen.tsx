@@ -169,7 +169,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    list: { flex: 1, paddingHorizontal: rnSpacing['sm-loose'] },
+ list: { flex: 1 },
     msg: {
       maxWidth: '85%',
       marginBottom: rnSpacing.sm,

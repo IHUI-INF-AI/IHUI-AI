@@ -8,7 +8,8 @@
  * 钉的是三件事,全部取自唯一角色而非硬编码数字:
  *   1. 页面顶部呼吸 = rnSpacingFor.pagePadTop(改 spacing.ts 一处全站同步);
  *   2. 页面底部留白 = rnSpacingFor.pageBottom,没自己写 paddingBottom 的屏一律取角色;
- *   3. 屏内写了更大值(TabBar 遮挡预留 96 等)必须保留,不被骨架兜底值冲掉。
+ *   3. 屏内写了更大值(TabBar 遮挡预留 96 等)必须保留,不被骨架兜底值冲掉;
+ *   4. 页面水平留白 = rnSpacingFor.pagePadX,屏内旧 paddingHorizontal 被骨架 gut 覆盖不叠加。
  *
  * 为什么断言里写角色而不是 20/32:本测试要保证「改一个数全局动」的构造存在 ——
  * 角色值一改,本测试自动跟随仍绿;一旦有人把 PageFrame 改回硬编码档位,断言立刻红。
@@ -138,6 +139,17 @@ describe('PageFrame 间距唯一角色', () => {
     expect(rnSpacingFor.pagePadTop).toBe(rnSpacing[SPACING_ROLES.pagePadTop])
     expect(rnSpacingFor.pageBottom).toBe(rnSpacing[SPACING_ROLES.pageBottom])
     expect(rnSpacingFor.pagePadX).toBe(rnSpacing[SPACING_ROLES.pagePadX])
+  })
+
+  it('屏内写了旧水平 paddingHorizontal:骨架 gut=pagePadX 覆盖,不叠加(改一个数全局同步)', () => {
+    const { container } = render(
+      createElement(
+        PageFrame,
+        { header: null } as never,
+        createElement(ScrollView as never, { contentContainerStyle: { paddingHorizontal: 12 } }, 'x'),
+      ),
+    )
+    expect(contentStyleOf(container).paddingHorizontal).toBe(rnSpacingFor.pagePadX)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

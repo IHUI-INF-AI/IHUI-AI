@@ -421,7 +421,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 每个触发器按内容宽度排布(组件自身 alignSelf: flex-start),不强行拉满整行 */
     filterSlot: { flexGrow: 0, flexShrink: 1, minWidth: 0 },
     listBody: {
-      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },

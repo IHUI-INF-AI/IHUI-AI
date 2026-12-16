@@ -163,7 +163,7 @@ export function TokenValueScreen({
           </View>
         }
         contentContainerStyle={{
-          paddingHorizontal: rnSpacing['sm-loose'],
+          paddingHorizontal: rnSpacingFor.pagePadX,
           paddingBottom: rnSpacingFor.pageBottom,
         }}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
