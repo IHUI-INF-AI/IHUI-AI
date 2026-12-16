@@ -424,9 +424,9 @@ describe('forwardToAccountPool', () => {
     await clearAccountCooldown(row.id)
   })
 
-  it('credit 换号:前 3 个号额度耗尽,同一请求立刻切到第 4 个可用号成功', async () => {
+  it('credit 换号:前 7 个号额度耗尽,同一请求继续切到第 8 个可用号成功(候选不设上限)', async () => {
     providerRows = [{ providerCode: 'workbuddy', configId: 58 }]
-    const rows = [1, 2, 3, 4].map((n) =>
+    const rows = [1, 2, 3, 4, 5, 6, 7, 8].map((n) =>
       accountRow(`acct-credit-swap-${n}`, { providerCode: 'workbuddy' }),
     )
     accountRows = rows
@@ -437,22 +437,24 @@ describe('forwardToAccountPool', () => {
           status === 429 ? { kind: 'credit' as const } : { kind: 'client' as const },
       }),
     )
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(new Response('{"error":{"data":{"code":14018,"msg":"额度已用尽"}}}', { status: 429 }))
-      .mockResolvedValueOnce(new Response('{"error":{"data":{"code":14018,"msg":"额度已用尽"}}}', { status: 429 }))
-      .mockResolvedValueOnce(new Response('{"error":{"data":{"code":14018,"msg":"额度已用尽"}}}', { status: 429 }))
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ id: 'cm-swap', object: 'chat.completion', choices: [] }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
+    let calls = 0
+    const fetchMock = vi.fn(async () => {
+      calls += 1
+      if (calls <= 7) {
+        return new Response('{"error":{"data":{"code":14018,"msg":"额度已用尽"}}}', {
+          status: 429,
+        })
+      }
+      return new Response(JSON.stringify({ id: 'cm-swap', object: 'chat.completion', choices: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    })
     vi.stubGlobal('fetch', fetchMock)
     const req = { ...baseReq('workbuddy/hy4flash'), stream: false }
     const res = await forwardToAccountPool(req, 'workbuddy/hy4flash')
     expect(res && res.ok).toBe(true)
-    expect(fetchMock).toHaveBeenCalledTimes(4)
+    expect(fetchMock).toHaveBeenCalledTimes(8)
     expect(updateCalls.some((s) => s.tempUnschedulable === true)).toBe(false)
     for (const row of rows as Array<{ id: string }>) await clearAccountCooldown(row.id)
   })

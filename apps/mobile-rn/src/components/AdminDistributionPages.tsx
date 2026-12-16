@@ -18,7 +18,7 @@ import {
   fetchApi,
 } from '@ihui/api-client'
 import { EmptyState, ErrorState } from '@ihui/rn-app'
-import { formatMoney } from '@ihui/shared/utils'
+import { fmtYuan } from '../utils/format-yuan'
 import {
   ActionButton,
   ActionRow,
@@ -42,11 +42,6 @@ async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetchApi<T>(path, init)
   if (!res.success) throw new Error(res.error || '请求失败')
   return res.data as T
-}
-
-function fmtYuan(v: unknown): string {
-  const n = Number(v)
-  return Number.isFinite(n) ? `¥${formatMoney(n)}` : '—'
 }
 
 function rowsBox(data: unknown): { list: Row[]; total: number } {

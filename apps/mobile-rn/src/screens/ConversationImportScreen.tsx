@@ -4,8 +4,8 @@
 
 // 平台特有:依赖 expo-document-picker + RN FormData 文件对象({uri,type,name}),不适合共享
 import { useCallback, useRef, useState } from 'react'
-import { Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { View } from 'react-native'
+import { SegmentedTabs } from '@ihui/rn-app'
 import * as DocumentPicker from '@/platform/document-picker'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -390,27 +390,17 @@ export function ConversationImportScreen() {
           onBack={() => navigation.goBack()}
         />
       </NavChrome>
-      <View className="flex-row px-4 dark:">
-        <Tappable
-          onPress={() => setTab('cli')}
-          className={`mr-4 border-b-2 py-2.5 ${tab === 'cli' ? 'border-cta' : 'border-transparent'}`}
-        >
-          <Text
-            className={`text-xs ${tab === 'cli' ? 'font-medium text-foreground' : 'text-muted-foreground'}`}
-          >
-            {t('cliImport.title')}
-          </Text>
-        </Tappable>
-        <Tappable
-          onPress={() => setTab('conversation')}
-          className={`border-b-2 py-2.5 ${tab === 'conversation' ? 'border-cta' : 'border-transparent'}`}
-        >
-          <Text
-            className={`text-xs ${tab === 'conversation' ? 'font-medium text-foreground' : 'text-muted-foreground'}`}
-          >
-            {t('conversationImport.tab')}
-          </Text>
-        </Tappable>
+      <View className="px-4 pb-3 pt-3">
+        <SegmentedTabs
+          items={[
+            { id: 'cli', label: t('cliImport.title') },
+            { id: 'conversation', label: t('conversationImport.tab') },
+          ]}
+          value={tab}
+          onChange={(id) => setTab(id as 'cli' | 'conversation')}
+          colorScheme={resolvedTheme}
+          testID="conversation-import-tabs"
+        />
       </View>
       {tab === 'cli' ? (
         <CliImportPanel />

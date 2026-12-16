@@ -15,9 +15,10 @@
  * - 端点失败时整页错误态 + 重试;支持下拉刷新。
  */
 import { rnSpacingFor } from '@ihui/design-tokens'
+import { SegmentedTabs } from '@ihui/rn-app'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Refreshable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -35,6 +36,7 @@ import {
 } from '@ihui/api-client/endpoints/subagents'
 import NavBar from '../components/NavBar'
 import { useI18n } from '../i18n'
+import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { NavChrome } from '../components/NavChrome'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -89,6 +91,7 @@ function topologyNodeName(node: SwarmTopologyNode): string {
 
 export function SubagentsScreen() {
   const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
   const [tab, setTab] = useState<TabKey>('overview')
   const [stats, setStats] = useState<SubagentGlobalStats | null>(null)
@@ -196,23 +199,14 @@ export function SubagentsScreen() {
       </NavChrome>
 
       {/* 分段切换(概览 / 调度 / 拓扑) */}
-      <View className="flex-row gap-2 px-4 pb-3 pt-3">
-        {TABS.map((item) => {
-          const active = tab === item.key
-          return (
-            <Tappable
-              key={item.key}
-              onPress={() => setTab(item.key)}
-              className={`flex-1 items-center rounded-lg py-2 ${active ? 'bg-cta' : 'bg-muted'}`}
-            >
-              <Text
-                className={`text-sm ${active ? 'font-medium text-cta-foreground' : 'text-muted-foreground'}`}
-              >
-                {t(item.labelKey)}
-              </Text>
-            </Tappable>
-          )
-        })}
+      <View className="px-4 pb-3 pt-3">
+        <SegmentedTabs
+          items={TABS.map((item) => ({ id: item.key, label: t(item.labelKey) }))}
+          value={tab}
+          onChange={(id) => setTab(id as TabKey)}
+          colorScheme={resolvedTheme}
+          testID="subagents-tabs"
+        />
       </View>
 
       {error ? (

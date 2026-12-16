@@ -160,7 +160,7 @@ describe('O57 App 根 View 底色按聚焦路由条件化(状态栏带单点修�
       AiMain: tokens.surface.bg,
       Agent: tokens.surface.bg,
       Settings: tokens.surface.bg,
-      Login: tokens.surface.card, // ROUTE_ROOT_BG.Login ⇒ surface.card
+      Login: tokens.surface.bg, // 2026-12-16 起全表只允许 surface.bg 一档(登录页同档)
       // 对照:未收口的二级屏仍走默认档,证明这不是"整片回落同一档"
       CourseDetail: tokens.surface.bg,
       Chat: tokens.surface.bg,

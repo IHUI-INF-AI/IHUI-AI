@@ -138,6 +138,10 @@
       "placements": ["header"]
     },
     {
+      "file": "apps/mobile-rn/src/screens/TeamMemoryScreen.tsx",
+      "placements": ["header"]
+    },
+    {
       "file": "apps/mobile-rn/src/screens/TokenValueScreen.tsx",
       "placements": ["multiFilter"]
     },

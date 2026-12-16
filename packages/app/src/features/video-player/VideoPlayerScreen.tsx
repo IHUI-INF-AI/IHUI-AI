@@ -21,6 +21,7 @@ import {
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -356,28 +357,18 @@ export function VideoPlayerScreen({
 
             {tabs ? (
               <View style={styles.tabsCard}>
-                <View style={styles.tabRow}>
-                  {tabs.options.map((option) => {
-                    const active = option.key === tabs.value
-                    return (
-                      <Tappable
-                        key={option.key}
-                        style={styles.tabItem}
-                        onPress={() => tabs.onChange(option.key)}
-                        accessibilityRole="button"
-                      >
-                        <Text
-                          style={[styles.tabLabel, active && styles.tabLabelActive]}
-                          numberOfLines={1}
-                        >
-                          {option.count && option.count > 0
-                            ? `${option.label} ${option.count}`
-                            : option.label}
-                        </Text>
-                      </Tappable>
-                    )
-                  })}
-                </View>
+                <SegmentedTabs
+                  items={tabs.options.map((option) => ({
+                    id: option.key,
+                    label: option.label,
+                    count: option.count,
+                  }))}
+                  value={tabs.value}
+                  onChange={tabs.onChange}
+                  colorScheme={colorScheme}
+                  style={styles.tabs}
+                  testID="video-player-tabs"
+                />
                 {/* 正文整块由端侧渲染(目录/简介/评论各端结构不同),本屏只提供容器 */}
                 <View style={styles.tabBody}>{tabs.renderBody(tabs.value)}</View>
               </View>
@@ -506,19 +497,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       overflow: 'hidden',
     },
-    tabRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: tk.stroke.default,
-    },
-    tabItem: { flex: 1, alignItems: 'center', paddingVertical: rnSpacing.md },
-    tabLabel: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
-    tabLabelActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
+    tabs: { margin: rnSpacing.sm },
     tabBody: { padding: rnSpacing.sm },
     sheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: tk.overlay.modal },
     /**

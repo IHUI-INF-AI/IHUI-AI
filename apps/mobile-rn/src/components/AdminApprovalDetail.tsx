@@ -14,7 +14,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { formatMoney } from '@ihui/shared/utils'
+import { fmtYuan } from '../utils/format-yuan'
 import { Button, Input } from '@ihui/ui-native'
 import {
   ACTION_TITLES,
@@ -80,11 +80,6 @@ function fmtDate(v: unknown): string {
   }).format(d)
 }
 
-function fmtYuan(v: unknown): string {
-  const n = Number(v)
-  return Number.isFinite(n) ? `¥${formatMoney(n)}` : '—'
-}
-
 function maskIdCard(v: unknown): string {
   const s = String(v ?? '')
   if (!s) return '—'
@@ -119,7 +114,10 @@ function statusLabelOf(kind: ApprovalKind, value: unknown): string {
   return STATUS_LABELS[s] ?? (s || '—')
 }
 
-function detailFieldsOf(kind: ApprovalKind, row: ActionRow): Array<{ label: string; value: string }> {
+function detailFieldsOf(
+  kind: ApprovalKind,
+  row: ActionRow,
+): Array<{ label: string; value: string }> {
   const status = statusLabelOf(kind, kind === 'realname-audit' ? row.authStatus : row.status)
   switch (kind) {
     case 'agents-examine':
@@ -158,7 +156,10 @@ function detailFieldsOf(kind: ApprovalKind, row: ActionRow): Array<{ label: stri
         { label: '昵称', value: str(row.nickname) },
         { label: '手机号', value: str(row.phone) },
         { label: '邮箱', value: str(row.email) },
-        { label: '申请等级', value: Number.isFinite(lv) ? (levels[lv] ?? `等级 ${lv}`) : str(row.level) },
+        {
+          label: '申请等级',
+          value: Number.isFinite(lv) ? (levels[lv] ?? `等级 ${lv}`) : str(row.level),
+        },
         { label: '状态', value: status },
         { label: '申请时间', value: fmtDate(row.createdAt) },
       ]
@@ -438,8 +439,7 @@ export function AdminApprovalDetail({
             label: '驳回',
             variant: 'destructive',
             validate: () => (cleanReason ? null : '驳回必须填写原因'),
-            run: () =>
-              apiPut(`/api/admin/examine/${encId}/reject`, { reason: cleanReason }),
+            run: () => apiPut(`/api/admin/examine/${encId}/reject`, { reason: cleanReason }),
           })
         }
         break
@@ -609,8 +609,7 @@ export function AdminApprovalDetail({
             key: 'approve',
             label: '通过',
             confirm: true,
-            run: () =>
-              apiPost(`/api/admin/shop/withdrawals/${encId}/approve`, {}),
+            run: () => apiPost(`/api/admin/shop/withdrawals/${encId}/approve`, {}),
           })
           ops.push({
             key: 'reject',
@@ -627,8 +626,7 @@ export function AdminApprovalDetail({
             label: '完成打款',
             confirm: true,
             validate: () => {
-              if (cleanExtra.length < 4 || cleanExtra.length > 64)
-                return '回单号需为 4-64 位'
+              if (cleanExtra.length < 4 || cleanExtra.length > 64) return '回单号需为 4-64 位'
               return null
             },
             run: () =>
@@ -642,8 +640,7 @@ export function AdminApprovalDetail({
             variant: 'destructive',
             confirm: true,
             validate: () => {
-              if (cleanReason.length < 4 || cleanReason.length > 200)
-                return '失败原因需为 4-200 字'
+              if (cleanReason.length < 4 || cleanReason.length > 200) return '失败原因需为 4-200 字'
               return null
             },
             run: () =>
@@ -659,15 +656,13 @@ export function AdminApprovalDetail({
           ops.push({
             key: 'publish',
             label: '通过',
-            run: () =>
-              apiPut(`/api/admin/sys-menu/${encId}/audit`, { status: 'published' }),
+            run: () => apiPut(`/api/admin/sys-menu/${encId}/audit`, { status: 'published' }),
           })
           ops.push({
             key: 'reject',
             label: '拒绝',
             variant: 'destructive',
-            run: () =>
-              apiPut(`/api/admin/sys-menu/${encId}/audit`, { status: 'rejected' }),
+            run: () => apiPut(`/api/admin/sys-menu/${encId}/audit`, { status: 'rejected' }),
           })
         }
         break
@@ -701,15 +696,13 @@ export function AdminApprovalDetail({
           ops.push({
             key: 'publish',
             label: '通过发布',
-            run: () =>
-              apiPut(`/api/admin/circles/posts/${encId}/audit`, { status: 'published' }),
+            run: () => apiPut(`/api/admin/circles/posts/${encId}/audit`, { status: 'published' }),
           })
           ops.push({
             key: 'reject',
             label: '驳回',
             variant: 'destructive',
-            run: () =>
-              apiPut(`/api/admin/circles/posts/${encId}/audit`, { status: 'rejected' }),
+            run: () => apiPut(`/api/admin/circles/posts/${encId}/audit`, { status: 'rejected' }),
           })
         }
         break

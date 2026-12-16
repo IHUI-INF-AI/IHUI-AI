@@ -22,13 +22,7 @@ import { isWeChatInstalled, openWeChatPayment } from '../lib/wechat-pay'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { resolveOrderTitle } from '../utils/order-title'
-import { formatDateByTemplate } from '../utils/date-utils'
-
-/** 与订单列表同一格式(Uniapp `YYYY-MM-DD HH:mm`):订单详情页此前裸传后端 ISO 串
- *  (真机实测显示 `2026-10-09T19:43:47.194Z`),与列表「2026-12-12 15:20」不一致。 */
-function formatOrderTime(input: string | null | undefined): string {
-  return formatDateByTemplate(input, 'YYYY-MM-DD HH:mm')
-}
+import { formatOrderTime } from '../utils/order-time'
 
 type Route = RouteProp<RootStackParamList, 'OrderDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>

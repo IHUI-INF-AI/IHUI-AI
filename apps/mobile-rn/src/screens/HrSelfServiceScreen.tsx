@@ -7,9 +7,9 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, PageShell } from '@ihui/rn-app'
+import { getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -98,37 +98,14 @@ export function HrSelfServiceScreen() {
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
     >
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.tabs}
-      >
-        {TABS.map((item) => {
-          const active = item === tab
-          return (
-            <Tappable
-              key={item}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              onPress={() => setTab(item)}
-              style={[
-                styles.tab,
-                { borderWidth: 1, borderColor: active ? tk.brand.cta : tk.stroke.default },
-                active && { backgroundColor: tk.brand.cta },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.tabText,
-                  { color: active ? tk.brand.ctaForeground : tk.text.secondary },
-                ]}
-              >
-                {t(TAB_KEY[item])}
-              </Text>
-            </Tappable>
-          )
-        })}
-      </ScrollView>
+      <SegmentedTabs
+        style={styles.tabs}
+        items={TABS.map((item) => ({ id: item, label: t(TAB_KEY[item]) }))}
+        value={tab}
+        onChange={(id) => setTab(id as Tab)}
+        colorScheme={resolvedTheme}
+        testID="hr-self-tabs"
+      />
 
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
         {loading ? (
@@ -184,17 +161,7 @@ export function HrSelfServiceScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  tabs: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm, gap: rnSpacing.sm },
-  tab: {
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadiusFor.chip,
-  },
-  tabText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
-  },
+  tabs: { paddingVertical: rnSpacing.sm },
   body: { flex: 1 },
   bodyContent: {
     paddingTop: rnSpacingFor.pagePadTop,

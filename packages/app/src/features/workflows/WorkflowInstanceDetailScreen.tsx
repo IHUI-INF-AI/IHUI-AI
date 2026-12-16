@@ -33,6 +33,7 @@ import {
 } from './instance-status'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { EmptyState } from '../../components/ScreenStates'
 
@@ -155,6 +156,13 @@ export function WorkflowInstanceDetailScreen({
   if (error && !loading) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('workflowsPage.instanceTitle')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="workflow-instance-detail-hero"
+        />
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
           <Button
@@ -174,6 +182,13 @@ export function WorkflowInstanceDetailScreen({
   if (loading && !instance) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('workflowsPage.instanceTitle')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="workflow-instance-detail-hero"
+        />
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
             <View style={styles.skeletonRow} />
@@ -189,6 +204,13 @@ export function WorkflowInstanceDetailScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('workflowsPage.instanceTitle')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="workflow-instance-detail-hero"
+      />
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<Refreshable refreshing={loading} onRefresh={onRefresh} />}

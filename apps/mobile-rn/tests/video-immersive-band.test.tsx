@@ -91,6 +91,7 @@ vi.mock('@ihui/ui-native', () => ({
     justifyContent: 'center',
   }),
   buttonForeground: () => '#000',
+  ProgressBar: () => null,
   // 2026-12-14:cardSurface/cardSurfaceRaised 是卡片表面收编后的唯一出口
   // (40 文件卡面改走它)。整包 mock 后缺符号,屏内 StyleSheet 一展开就抛。
   cardSurface: (tk?: { surface?: { card?: string } }) => ({
@@ -388,7 +389,7 @@ describe('② 带位仍由 App 根 View 单点绘制(全屏态不得有第二层
     // 那张锁负责"漏一条即红",这里负责"实落到根元素上的值等于该档"。
     const PAGE_BG = css(tokens.surface.bg)
     const EXPECTED_ROOT_BG: Record<string, string> = {
-      Login: css(tokens.surface.card), // 登录页无 NavBar,页面底定档仍是 card(2026-10-07 那次修复)
+      Login: PAGE_BG, // 2026-12-16 起根底色全表统一 surface.bg(旧的 card 档已收口)
       Home: PAGE_BG,
       HomeMain: PAGE_BG,
       Plaza: PAGE_BG,
