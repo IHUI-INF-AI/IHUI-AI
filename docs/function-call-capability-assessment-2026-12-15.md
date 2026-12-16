@@ -846,3 +846,29 @@ tool_calls=1
 `pool_capacity_of` 存在命名错配：池里叫 `workbuddy`，模型侧解析出来是 `workbuddy_relay`，等值比对得 0 ⇒ 得出「池里没号」的错误结论。已改成「原名 → 别名表 → 去 _relay 后缀」三级回退（`bd2ec5601`，321 条号池相关单测全绿）。
 
 复跑仍报 `MODEL_NOT_CONFIGURED`：说明**取 API key 的那道判定排在容量判定更前面**，还没吃到修复。下一步很明确 —— 把 provider 的 key 解析统一到 `account_pool_transport` 同一判据（有池容量就绝不索要 relay key），然后立刻用 `workbuddy/deepseek-v3-2-volc` 跑 38 条 via-agent。
+
+## 13.10 修彻底：workbuddy/ 真正走进号池 + search_codebase 快速腿（2026-12-16 18:15 现读）
+
+### 13.10.1 「有号却不用」的最后一处根因（已修，`9a78d4cb6`）
+`app/core/account_pool_route.py` 的 `_ALREADY_POOL_PREFIXES` 里还留着 `workbuddy/`，于是 `workbuddy/deepseek-v3-2-volc` 被当成「已经是池内句柄，不再改写」，跳过 `account_pool_resolution`，掉进 `_resolve_provider` 去 `.env` 查一个根本不存在的 `workbuddy_relay` ⇒ `MODEL_NOT_CONFIGURED`。修复：把 `workbuddy/` 从 `_ALREADY_POOL_PREFIXES` 移出、加入 `_OFFICIAL_VENDOR_PREFIXES`，由号池判定统一接管走 8802 网关（快照里有池容量就绝不索要 relay key）。同批更新 `tests/test_account_pool_route.py` 两处旧断言，`pytest tests -k "pool or account_pool"` 321 passed。**防复发**：单测把「`workbuddy/` 前缀必须被识别为号池 provider」钉死，谁再把它加回「已改写」名单，测试直接红。
+
+### 13.10.2 第一个真实 via-agent PASS（真打 `POST /api/agents/execute`）
+```
+[1/2] fc-golden-001 PASS called=['read_file']
+```
+模型 `workbuddy/deepseek-v3-2-volc`，返回的原生 `tool_calls` 被 agent 循环真实执行 —— 号池 → 网关 → ai-service → agent 循环 → MCP 工具执行全链路第一次拿到可用读数。
+
+### 13.10.3 第二个拦路虎：`search_codebase` 关键词腿 167 秒
+`fc-golden-006` 与全量跑批前 3 条里的 002/003 全部 `TimeoutError`，日志点名：`tool=search_codebase stage=keyword_leg duration_ms=167098 count=30`。实测根因：整仓排除 ignored 后有 153,377 个代码文件 / 3.7GB，旧实现逐文件串行 open+read+splitlines，单次 154~167 秒，一次搜索就吃光 agent 单轮 240 秒预算。试过 `ThreadPoolExecutor(8)` 并行读反而更慢（266 秒，磁盘/内存竞争），已回退。
+
+**修法（`6a3d7898c`）**：git 仓走 git 快速腿 —— `git ls-files -z --cached --others --exclude-standard` 拿候选清单，`git grep --untracked -I -l -z -i -F -e query` 拿真正含 query 的文件（与 `query_lower in content.lower()` 同口径，`-z` 防中文路径被 quotepath 转义），只读命中文件；非 git 仓或 git 任一失败回退原 os.walk 全量扫描；另把 `splitlines()` 挪到 `query in content` 判定之后。单测 25 passed。
+
+| 口径 | 修前 | 修后 |
+|---|---|---|
+| ai-service 子树搜 `TODO` | ~150 秒级 | **0.42~0.5 秒** |
+| 整仓搜 `TODO` | 167 秒 | **3.7 秒** |
+
+### 13.10.4 效果现读（全量 38 条进行中）
+- `[1/38] fc-golden-001 PASS called=['read_file']`
+- `[2/38] fc-golden-002 PASS called=['read_file']`（上一轮 002 是 TimeoutError）
+- 8814 日志 `keyword_leg duration_ms=3887.74 / 7054.49`（原 167098）
