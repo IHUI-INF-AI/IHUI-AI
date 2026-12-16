@@ -2002,6 +2002,8 @@ export function AISidePanel() {
     snap: 'left' | 'right' | 'top' | null
     frame: number | null
     next: { x: number; y: number } | null
+    /** 已直接写到 DOM 的最新落点(拖拽期不写 store,收尾时据此补最终吸附) */
+    applied: { x: number; y: number } | null
   } | null>(null)
 
   // ─── 拉近满高自动收起(2026-12-10)───
@@ -2113,6 +2115,20 @@ export function AISidePanel() {
         snap: null,
         frame: null,
         next: null,
+        applied: null,
+      }
+
+      // 2026-12-17 对标 Chrome（拖浮窗零 React 重渲染）：原来每帧 setFloatPosition 会让
+      // 整个 4000 行 AI 面板跟着重渲染。拖拽期直接改浮窗根节点的 left/top/width/height
+      // （浏览器原生合成层移动），松手时一次性 setFloatPosition 落库并交由受控样式收口。
+      const root = panelRootRef.current
+      const applyFloatDom = (x: number, y: number, size: { width: number; height: number }) => {
+        if (!root) return
+        root.style.transition = 'none'
+        root.style.left = `${x}px`
+        root.style.top = `${y}px`
+        root.style.width = `${size.width}px`
+        root.style.height = `${size.height}px`
       }
 
       const flush = () => {
@@ -2122,7 +2138,8 @@ export function AISidePanel() {
         if (!drag.next) return
         const { x, y } = drag.next
         drag.next = null
-        setFloatPosition({ x, y })
+        drag.applied = { x, y }
+        applyFloatDom(x, y, drag.size)
       }
 
       const onMove = (ev: PointerEvent) => {
@@ -2198,9 +2215,9 @@ export function AISidePanel() {
         if (drag.moved && drag.snap === 'top') {
           setFloatMaximized(true)
         } else if (drag.moved) {
-          // 收尾的落点:优先取本帧未消费的 next,已被 rAF 写进 store 时(read 为 null)用 store 现值。
-          // 2026-12-10 实测:pointerup 落在 rAF 之后时 next 已被清空,只认 next 会把吸附边漏记。
-          const base = drag.next ?? useAiPanelStore.getState().floatPosition
+          // 收尾的落点:优先取本帧未消费的 next,其次取已直写 DOM 的最新落点;
+          // 拖拽期不写 store,不能再拿 store 现值(那会是起手位置,松手会回弹)。
+          const base = drag.next ?? drag.applied ?? useAiPanelStore.getState().floatPosition
           const landed = snapFloatPosition(
             base.x,
             base.y,
@@ -2211,6 +2228,8 @@ export function AISidePanel() {
             drag.bound,
             drag.rightBound,
           )
+          // 先把最终吸附位落到 DOM,避免松手瞬间先跳回未吸附位置再被 React 纠正
+          applyFloatDom(landed.x, landed.y, drag.size)
           setFloatPosition(landed)
           // 吸附边记账:落在左/右缘就记住这条边,落在中间则清掉旧记忆
           const edge = stickyEdgeOfFloat(
@@ -2278,6 +2297,8 @@ export function AISidePanel() {
     latest: AiFloatRect | null
     frame: number | null
   } | null>(null)
+  /** 右下角实时尺寸读数气泡:缩放拖拽期直写 DOM 时同步更新文本,松手后仍由 React 收口 */
+  const floatSizeBadgeRef = React.useRef<HTMLDivElement | null>(null)
 
   const handleFloatResizeStart = React.useCallback(
     (e: React.PointerEvent<HTMLDivElement>, edge: FloatResizeEdge) => {
@@ -2315,16 +2336,31 @@ export function AISidePanel() {
         frame: null,
       }
 
+      // 2026-12-17 对标 Chrome（缩放浮窗零 React 重渲染）：拖拽期不再每帧写 store 让整块
+      // AI 面板跟着重渲染，直接改根节点 left/top/width/height 并同步右下角读数，
+      // 松手时一次写回位置+尺寸（customized=true 锁绝对值）。
+      const root = panelRootRef.current
+      const applyFloatRectDom = (rect: AiFloatRect) => {
+        if (root) {
+          root.style.transition = 'none'
+          root.style.left = `${rect.x}px`
+          root.style.top = `${rect.y}px`
+          root.style.width = `${rect.width}px`
+          root.style.height = `${rect.height}px`
+        }
+        const badge = floatSizeBadgeRef.current
+        if (badge) {
+          badge.textContent = `${Math.round(rect.width)} × ${Math.round(rect.height)}`
+        }
+      }
+
       const flush = () => {
         const drag = floatResizeRef.current
         if (!drag) return
         drag.frame = null
         const rect = drag.latest
         if (!rect) return
-        // 同一帧写位置 + 尺寸:React 18 自动批处理,渲染只会拿到一致的最终矩形。
-        // customized=true:用户在手动拉伸 ⇒ 这一档尺寸从此锁死绝对值,不再被"屏高 88%"覆盖。
-        setFloatPosition({ x: rect.x, y: rect.y })
-        setFloatSize({ width: rect.width, height: rect.height }, { customized: true })
+        applyFloatRectDom(rect)
       }
 
       const onMove = (ev: PointerEvent) => {
@@ -2358,6 +2394,8 @@ export function AISidePanel() {
         if (rect) {
           // 收尾补最终帧:缩放不再做水平吸边 —— 用户拖的是某条边,边缘落点就是意图,
           // 吸附会把整块面板平移、连带移动对侧边(与拖拽移动的语义不同)。
+          // 先把最终矩形落到 DOM,避免松手瞬间先闪回起手尺寸再被 React 纠正。
+          applyFloatRectDom(rect)
           setFloatPosition({ x: rect.x, y: rect.y })
           setFloatSize({ width: rect.width, height: rect.height }, { customized: true })
           // 拉得接近满高 ⇒ 自动收成输入条(2026-12-10 用户定档):再往上就是盖住整页,
@@ -4052,6 +4090,7 @@ export function AISidePanel() {
               松手即消失。没有它时用户只能凭感觉估当前窗口多大,调不准就来回拖。 */}
           {floatMode && !isMobileSmall && floatResizeEdge ? (
             <div
+              ref={floatSizeBadgeRef}
               aria-hidden="true"
               data-testid="ai-float-size-badge"
               className="pointer-events-none absolute bottom-2 right-2 z-30 rounded-md bg-popover px-2 py-1 text-label font-medium tabular-nums text-foreground shadow-elevation-md ring-1 ring-stroke-subtle"
