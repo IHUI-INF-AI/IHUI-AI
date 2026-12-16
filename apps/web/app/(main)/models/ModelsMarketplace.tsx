@@ -47,6 +47,7 @@ import { formatCny, formatUsd } from '@/lib/display-currency'
 import { formatDateOnly } from '@ihui/shared/utils/date-utils'
 import {
   MODEL_CATEGORY_META,
+  MODEL_CATEGORY_ORDER,
   isArchivedModel,
   normalizeCategory,
   normalizeTier,
@@ -71,6 +72,10 @@ interface Props {
   list: Model[]
   /** 分时(高峰/低谷)定价规则(2026-09-16 立);空数组 = 无启用规则,整条隐藏 */
   peakWindows?: RelayPeakWindow[]
+  /** 当前列表是否由 ?provider= 筛选而来:为空时给「查看全部模型」出口,而不是无意义的「重置筛选」 */
+  providerFiltered?: boolean
+  /** 首次加载中:避免数据未到时把「还没加载完」误显示成「该厂商暂无可用模型 / 未找到匹配的模型」 */
+  loading?: boolean
 }
 
 const QUICK_FILTERS: QuickFilter[] = [
@@ -96,6 +101,7 @@ const PAGE_SIZE_STEP = 12
  *
  * 功能矩阵:
  * - 搜索(模糊匹配 name / id / provider / 厂商中文名)
+ * - 用途分类筛选(全部用途 / 对话推理 / 图像生成 / 视频生成 / 语音合成 / 语音识别 / 安全审核…)
  * - 快捷能力筛选(全部 / 收藏 / 免费 / 长上下文 / 推理 / 视觉 / 编程 / 中文优化 / 开源)
  * - 排序(推荐 / 价格↑ / 价格↓ / 上下文↑ / 名称 A-Z)
  * - 视图切换(网格 / 列表)
@@ -110,9 +116,15 @@ const PAGE_SIZE_STEP = 12
  * - icon + 中文 span 父容器加 [&>span]:translate-y-[var(--text-vcenter-offset)] 视觉居中
  * - 输入框 focus 用 ring/20,无蓝光描边
  */
-export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
+export function ModelsMarketplace({
+  list,
+  peakWindows = [],
+  providerFiltered = false,
+  loading = false,
+}: Props) {
   const t = useTranslations('models')
   const tChat = useTranslations('chat')
+  const tCommon = useTranslations('common')
   const router = useRouter()
   const openPanel = useAiPanelStore((s) => s.openPanel)
   const setModel = useChatStore((s) => s.setModel)
@@ -120,6 +132,8 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
 
   const [query, setQuery] = React.useState('')
   const [quickFilter, setQuickFilter] = React.useState<QuickFilter | 'all'>('all')
+  /** 用途分类筛选(2026-12-16 立):图像/视频/语音等非对话模型此前只能靠关掉「只看最新最强」大海捞针 */
+  const [categoryFilter, setCategoryFilter] = React.useState<ModelUsageCategory | 'all'>('all')
   /**
    * 2026-08-29 立:默认"只看最新最强"。
    * 后端同步进来的模型有上千个,绝大多数是历史过时版本和嵌入/语音/图像等非对话专用模型,
@@ -203,6 +217,20 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
     setFavoriteIds(new Set(ids))
   }, [])
 
+  /** 用途分类计数:按目录真实分布生成筛选项,0 条的用途不占位 */
+  const categoryCounts = React.useMemo(() => {
+    const counts = new Map<ModelUsageCategory, number>()
+    for (const m of list) {
+      const cat = normalizeCategory(m.category)
+      counts.set(cat, (counts.get(cat) ?? 0) + 1)
+    }
+    return counts
+  }, [list])
+  const categoryOptions = React.useMemo(
+    () => MODEL_CATEGORY_ORDER.filter((c) => (categoryCounts.get(c) ?? 0) > 0),
+    [categoryCounts],
+  )
+
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase()
     return list.filter((m) => {
@@ -214,12 +242,19 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
         resolveVendorDisplayName(m.provider, tChat).toLowerCase().includes(q) ||
         m.features.some((f) => f.toLowerCase().includes(q))
       const matchFilter = matchesQuickFilter(m, quickFilter)
-      // 只看最新最强:剔除历史过时版本 + 非对话专用模型
+      const matchCategory =
+        categoryFilter === 'all' || normalizeCategory(m.category) === categoryFilter
+      // 只看最新最强:剔除历史过时版本 + 非对话专用模型。
+      // 已明确选定某一用途(图像生成/视频生成/语音…)时,该用途就是用户要找的目标,
+      // 不能再被「非对话专用」挡掉,只在 latestOnly 下挡 legacy 代次。
       const matchTier =
-        !latestOnly || !isArchivedModel(normalizeCategory(m.category), normalizeTier(m.modelTier))
-      return matchQuery && matchFilter && matchTier
+        !latestOnly ||
+        (categoryFilter === 'all'
+          ? !isArchivedModel(normalizeCategory(m.category), normalizeTier(m.modelTier))
+          : normalizeTier(m.modelTier) !== 'legacy')
+      return matchQuery && matchFilter && matchCategory && matchTier
     })
-  }, [list, query, quickFilter, matchesQuickFilter, latestOnly, tChat])
+  }, [list, query, quickFilter, matchesQuickFilter, categoryFilter, latestOnly, tChat])
   const sorted = React.useMemo(() => {
     const arr = [...filtered]
     switch (sortKey) {
@@ -257,7 +292,7 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
   // 筛选 / 排序变化时重置分页
   React.useEffect(() => {
     setVisibleCount(INITIAL_PAGE_SIZE)
-  }, [query, quickFilter, sortKey, latestOnly])
+  }, [query, quickFilter, categoryFilter, sortKey, latestOnly])
 
   /** 被"只看最新最强"折叠掉的模型数(历史过时版本 + 非对话专用模型) */
   const archivedTotal = React.useMemo(
@@ -320,6 +355,7 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
   const handleResetFilters = React.useCallback(() => {
     setQuery('')
     setQuickFilter('all')
+    setCategoryFilter('all')
     setSortKey('recommended')
   }, [])
 
@@ -381,6 +417,27 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
             </Button>
           </div>
         </div>
+      </div>
+
+      {/* 用途分类筛选(2026-12-16 立):目录含对话/图像/视频/语音/审核等,按用途一屏归类 */}
+      <div
+        className="flex flex-wrap items-center gap-1.5"
+        role="group"
+        aria-label={t('market.categoryLabel')}
+      >
+        <FilterChip
+          active={categoryFilter === 'all'}
+          onClick={() => setCategoryFilter('all')}
+          label={t('market.allCategories', { count: list.length })}
+        />
+        {categoryOptions.map((cat) => (
+          <FilterChip
+            key={cat}
+            active={categoryFilter === cat}
+            onClick={() => setCategoryFilter(cat)}
+            label={`${tChat(MODEL_CATEGORY_META[cat].labelKey)} ${categoryCounts.get(cat) ?? 0}`}
+          />
+        ))}
       </div>
 
       {/* 代次开关:只看最新最强 / 含历史模型(2026-08-29 立) */}
@@ -467,7 +524,17 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
           列数按「容器宽度」而非「视口宽度」决定(2026-12-15 修):本页常驻右侧工作区面板(≈440px),
           视口 1280 时按 min-[1024px] 会排 3 列、每列压到 130px,「官方价/实付价/输出价」被挤成竖排单字;
           改 auto-fit + minmax 后,全屏 3 列、窄面板 1 列,同一份类名都成立。 */}
-      {visible.length === 0 ? (
+      {loading && list.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted/30 py-12 text-center">
+          <div
+            className="h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground"
+            aria-hidden
+          />
+          <p className="text-body text-muted-foreground">{tCommon('loading')}</p>
+        </div>
+      ) : list.length === 0 && providerFiltered ? (
+        <ProviderEmptyState onViewAll={() => router.push('/models')} />
+      ) : visible.length === 0 ? (
         <EmptyState onReset={handleResetFilters} />
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-3">
@@ -1105,6 +1172,26 @@ function ConfiguredBadge({
   }
 
   return null
+}
+
+/** 厂商筛选下一款模型都没有时的专属空态(2026-12-16 立):不再误导成"筛选没选对" */
+function ProviderEmptyState({ onViewAll }: { onViewAll: () => void }) {
+  const t = useTranslations('models')
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted/30 py-8 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-md bg-muted text-muted-foreground">
+        <TriangleAlert className="h-5 w-5" />
+      </div>
+      <div className="space-y-1">
+        <p className="text-body font-medium text-foreground">{t('market.providerEmptyTitle')}</p>
+        <p className="max-w-md text-label text-muted-foreground">{t('market.providerEmptyHint')}</p>
+      </div>
+      <Button variant="outline" size="sm" className="gap-1.5" onClick={onViewAll}>
+        <ArrowRight className="h-3.5 w-3.5" />
+        {t('market.viewAllModels')}
+      </Button>
+    </div>
+  )
 }
 
 function EmptyState({ onReset }: { onReset: () => void }) {

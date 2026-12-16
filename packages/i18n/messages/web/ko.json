@@ -19862,10 +19862,12 @@
     },
     "market": {
       "allCapabilities": "모든 기능",
+      "allCategories": "모든 용도 ({count})",
       "ariaLabel": {
         "addFavorite": "즐겨찾기에 추가",
         "removeFavorite": "즐겨찾기에서 제거"
       },
+      "categoryLabel": "용도별 분류",
       "configureKey": "API Key 설정",
       "configureKeyHint": "이 모델은 사용 전에 API Key 설정이 필요합니다. 클릭하여 원클릭 설정하세요.",
       "configuredCount": "{count}개 설정됨",
@@ -19880,6 +19882,8 @@
       "latestOnly": "최신만",
       "loadMore": "더 보기 (남은 {count}개)",
       "outputPrice": "출력 가격",
+      "providerEmptyHint": "이 공급사는 API Key가 설정되지 않았거나 상위 채널을 일시적으로 사용할 수 없습니다. 다른 공급사로 전환하거나 모든 모델을 확인하세요.",
+      "providerEmptyTitle": "이 공급사는 현재 사용 가능한 모델이 없습니다",
       "relayAvailable": "릴레이 가능",
       "relayAvailableHint": "이 모델은 릴레이 스테이션에 등록되어 있습니다. 플랫폼 API Key를 사용하여 직접 호출할 수 있으며, 별도의 상위 Key 구성이 필요 없습니다.",
       "relayBadgeTooltip": "릴레이 가능 · 상위 Key 불필요",
@@ -19893,6 +19897,7 @@
       "searchPlaceholder": "모델 이름 퍼지 검색",
       "tryNow": "지금 체험",
       "updateKey": "Key 업데이트",
+      "viewAllModels": "모든 모델 보기",
       "viewRanking": "순위 보기"
     },
     "navApiKeys": "API 키",

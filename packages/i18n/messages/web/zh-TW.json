@@ -19832,10 +19832,12 @@
     },
     "market": {
       "allCapabilities": "全部能力",
+      "allCategories": "全部用途 ({count})",
       "ariaLabel": {
         "addFavorite": "收藏模型",
         "removeFavorite": "取消收藏"
       },
+      "categoryLabel": "按用途分類",
       "configureKey": "配置 API Key",
       "configureKeyHint": "該模型需要先配置 API Key 才能使用,點此一鍵配置。",
       "configuredCount": "{count} 個已配置",
@@ -19850,6 +19852,8 @@
       "latestOnly": "只看最新最強",
       "loadMore": "加載更多（剩 {count} 個）",
       "outputPrice": "輸出價",
+      "providerEmptyHint": "該廠商未配置 API Key 或上游通道暫不可用，可切換其他廠商或查看全部模型。",
+      "providerEmptyTitle": "該廠商暫無可用模型",
       "relayAvailable": "中轉站可用",
       "relayAvailableHint": "該模型已上架中轉站,可使用平臺 API Key 直接調用,無需自行配置上游 Key。",
       "relayBadgeTooltip": "中轉站可用 · 無需自配 Key",
@@ -19863,6 +19867,7 @@
       "searchPlaceholder": "模糊搜索模型名稱",
       "tryNow": "立即體驗",
       "updateKey": "更新 Key",
+      "viewAllModels": "查看全部模型",
       "viewRanking": "查看排名"
     },
     "navApiKeys": "API 密鑰",

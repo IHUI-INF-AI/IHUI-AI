@@ -19862,10 +19862,12 @@
     },
     "market": {
       "allCapabilities": "すべての能力",
+      "allCategories": "すべての用途 ({count})",
       "ariaLabel": {
         "addFavorite": "お気に入りに追加",
         "removeFavorite": "お気に入りから削除"
       },
+      "categoryLabel": "用途で絞り込み",
       "configureKey": "API キーを設定",
       "configureKeyHint": "このモデルは使用前に API キーの設定が必要です。クリックして簡単設定。",
       "configuredCount": "{count} 設定済み",
@@ -19880,6 +19882,8 @@
       "latestOnly": "最新のみ",
       "loadMore": "もっと読み込む（残り {count} 個）",
       "outputPrice": "出力価格",
+      "providerEmptyHint": "このベンダーは API Key が未設定か、上流チャネルが一時的に利用できません。別のベンダーに切り替えるか、すべてのモデルを表示してください。",
+      "providerEmptyTitle": "このベンダーに利用可能なモデルがありません",
       "relayAvailable": "リレー利用可能",
       "relayAvailableHint": "このモデルはリレーステーションに登録されています。プラットフォーム API Key を使用して直接呼び出しでき、上流 Key の設定は不要です。",
       "relayBadgeTooltip": "リレー利用可能 · 上流 Key 不要",
@@ -19893,6 +19897,7 @@
       "searchPlaceholder": "モデル名をあいまい検索",
       "tryNow": "今すぐ体験",
       "updateKey": "キーを更新",
+      "viewAllModels": "すべてのモデルを表示",
       "viewRanking": "ランキングを見る"
     },
     "navApiKeys": "APIキー",

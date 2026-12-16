@@ -24,7 +24,7 @@ export default function ModelsPageClient() {
   const searchParams = useSearchParams()
   const providerParam = searchParams.get('provider')
 
-  const { data: MODELS = [], error, refetch } = useQuery({
+  const { data: MODELS = [], error, refetch, isPending } = useQuery({
     queryKey: ['models'],
     queryFn: fetchModels,
     staleTime: 5 * 60 * 1000,
@@ -102,7 +102,12 @@ export default function ModelsPageClient() {
       {/* 2026-08-05 接入:AI 资讯条带(数据源 /api/news/feed → ai_world_items 每日更新,news_articles 为空时自动兜底) */}
       <AiNewsStrip initialNews={[]} />
       <ModelsNav active={active} extraProviders={extraProviders} />
-      <ModelsMarketplace list={list} peakWindows={peakWindows} />
+      <ModelsMarketplace
+        list={list}
+        peakWindows={peakWindows}
+        providerFiltered={active !== 'all' && !error}
+        loading={isPending}
+      />
     </PageShell>
   )
 }

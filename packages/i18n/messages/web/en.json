@@ -19842,10 +19842,12 @@
     },
     "market": {
       "allCapabilities": "All Capabilities",
+      "allCategories": "All types ({count})",
       "ariaLabel": {
         "addFavorite": "Add to Favorites",
         "removeFavorite": "Remove from Favorites"
       },
+      "categoryLabel": "Filter by usage type",
       "configureKey": "Set API Key",
       "configureKeyHint": "This model needs an API Key before use. Click to set it up.",
       "configuredCount": "{count} configured",
@@ -19860,6 +19862,8 @@
       "latestOnly": "Latest only",
       "loadMore": "Load More ({count} left)",
       "outputPrice": "Output Price",
+      "providerEmptyHint": "This vendor has no API key configured or its upstream channel is temporarily unavailable. Try another vendor or view all models.",
+      "providerEmptyTitle": "No models available from this vendor",
       "relayAvailable": "Relay Available",
       "relayAvailableHint": "This model is available on the relay station. Use a platform API Key to call it directly without configuring upstream keys.",
       "relayBadgeTooltip": "Relay Available · No upstream key needed",
@@ -19873,6 +19877,7 @@
       "searchPlaceholder": "Fuzzy search model name",
       "tryNow": "Try Now",
       "updateKey": "Update Key",
+      "viewAllModels": "View all models",
       "viewRanking": "View Ranking"
     },
     "navApiKeys": "API Keys",
