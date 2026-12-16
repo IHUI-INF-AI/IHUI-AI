@@ -1552,4 +1552,36 @@ async def test_on_chunk_without_kwargs_does_not_crash():
     assert result.final_response == "流式"
     assert result.output_continuations_used == 0
     assert calls == 1
+
+
+async def test_content_none_does_not_crash_segment_join():
+    """2026-12-16:LLM 返回 content=None(只给 tool_calls 的端点常态)不得炸 join。
+
+    实测产品分 3 条用例死于 `TypeError: sequence item 0: expected str instance,
+    NoneType found`(agent_loop_v2 `content = "".join(_seg_content_parts)`):
+    旧写法 .get("content", "") 在键存在、值为 None 时返回 None。修后 None 归一成
+    空串,带 tool_calls 时照常执行工具并走到最终答复。
+    """
+    calls = 0
+
+    async def mock_llm(messages, tools, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            kwargs["_finish_reason_sink"]["finish_reason"] = "tool_calls"
+            return {
+                "content": None,
+                "tool_calls": [
+                    {"id": "t1", "name": "get_weather", "args": {"city": "北京"}}
+                ],
+            }
+        kwargs["_finish_reason_sink"]["finish_reason"] = "stop"
+        return {"content": "北京晴", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [_weather_tool()], max_iterations=5)
+    result = await loop.run(_default_messages())
+
+    assert result.success is True
+    assert result.final_response == "北京晴"
+    assert calls == 2
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

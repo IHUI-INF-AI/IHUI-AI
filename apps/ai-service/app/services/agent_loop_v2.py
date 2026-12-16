@@ -8913,7 +8913,13 @@ class AgentLoopV2:
                         raise
                     llm_duration_ms = (time.monotonic() - llm_t0) * 1000
 
-                    _seg_content = llm_response.get("content", "")
+                    # 2026-12-16:content 可能是 None(键在、值为 None —— 只给 tool_calls
+                    # 的端点常态)。旧写法 .get("content", "") 拿到 None,进
+                    # "".join(_seg_content_parts) 直接 TypeError,整轮在迭代 1 异常死掉
+                    # (产品分实测 3 条用例死于此)。None 一律归一成空串。
+                    _seg_content = llm_response.get("content")
+                    if not isinstance(_seg_content, str):
+                        _seg_content = "" if _seg_content is None else str(_seg_content)
                     tool_calls_raw = llm_response.get("tool_calls")
                     # 批58(接线):流事件回合项映射(对标 codex event_mapping.rs parse_turn_item)。
                     # 开关关闭时零产出(与现状逐零差异);开启时把本轮 LLM 响应归一化为回合项,
