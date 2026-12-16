@@ -13550,6 +13550,21 @@
         "label": "AI image generation",
         "description": "Generate images from a text description",
         "keywords": ["image", "generate", "draw"]
+      },
+      "aiMaster": {
+        "label": "AI Master",
+        "description": "Open the master cockpit: dispatch, chat, add, remove and control every agent",
+        "keywords": ["master", "agents", "orchestrator", "AI master"]
+      },
+      "masterTasks": {
+        "label": "My tasks",
+        "description": "View every task the master dispatched, with run status and artifacts",
+        "keywords": ["tasks", "runs", "dispatch", "master"]
+      },
+      "masterApprovals": {
+        "label": "Awaiting your approval",
+        "description": "Handle requests the master is waiting on you for: deletion, publishing, change approval",
+        "keywords": ["approval", "confirm", "pending", "master"]
       }
     },
     "keyboardHint": "↑↓ Navigate · Enter Execute",

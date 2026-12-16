@@ -160,7 +160,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                   className={`rounded-md border px-2 py-0.5 text-size-caption transition ${
                     statusFilter === option.key
                       ? 'border-master-line-2 bg-master-soft-3 text-master-ink'
-                      : 'border-master-line bg-master-surface/60 text-master-ink-muted hover:text-master-ink'
+                      : 'border-master-line bg-master-surface text-master-ink-muted hover:text-master-ink'
                   }`}
                 >
                   {option.label}

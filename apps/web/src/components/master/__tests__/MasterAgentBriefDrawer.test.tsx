@@ -200,6 +200,24 @@ describe('MasterAgentBriefDrawer', () => {
     expect(spies.masterApi).not.toHaveBeenCalled()
   })
 
+  it('子智能体角色：说清它不是可派活的智能体，也不给「派一件活」', async () => {
+    const item = makeItem({
+      id: 'role-1',
+      source: 'subagent-role',
+      sourceLabel: '子智能体角色',
+      name: 'reviewer',
+      displayName: '评审员',
+      definitionId: undefined,
+      stats: undefined,
+    })
+    render(<MasterAgentBriefDrawer item={item} ctx={makeCtx()} onClose={vi.fn()} />)
+
+    expect(await screen.findByText(/自定义子智能体角色/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /派一件活/ })).toBeNull()
+    expect(screen.getByText(/子智能体角色不能直接派活/)).toBeTruthy()
+    expect(spies.masterApi).not.toHaveBeenCalled()
+  })
+
   it('工作台条目接了调度时，用 definitionId 去取履历', async () => {
     const item = makeItem({
       id: 'ws-2',

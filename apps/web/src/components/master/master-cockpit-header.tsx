@@ -36,7 +36,7 @@ const PANES: Array<{ key: CockpitPane; label: string; icon: typeof MessageSquare
 ]
 
 /**
- * 页面顶栏：墨色玻璃条（2026-12-14 收口）。
+ * 页面顶栏：墨色实底条（2026-12-14 收口；2026-12-16 注释对齐纯色，无半透明无模糊）。
  *
  * 为什么要显式写暗档：`master-ink` 在两档里是**反义**的（亮档 #2c2823 深底、
  * 暗档 #f0eae0 浅底），`ink-foreground` 同样反转。单写 `bg-master-ink text-master-ink-foreground`
@@ -80,7 +80,7 @@ export function MasterCockpitHeader({
         BAR_BG,
       )}
     >
-      {/* 黑金标识（2026-12-14 收口）：墨色玻璃条上压一块金色方牌 + 墨色机器人。
+      {/* 黑金标识（2026-12-14 收口）：墨色实底条上压一块金色方牌 + 墨色机器人。
           这一页是全站唯一「总管」的落地页，光有四个字撑不住识别度；
           方牌是圆角矩形不是圆形，尺寸固定 24，不随标题字号走。
           底色取墨、字色取金，正好是这一页的主色关系；两档主题各有对应令牌，不写裸色。 */}

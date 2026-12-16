@@ -22,9 +22,15 @@ const webRoot = path.resolve(here, '..', '..')
  *
  * 不把 `bg-muted/N`、`bg-accent/N` 纳入:它们是状态填充/代码块底色,
  * 不是承载页面的结构面;若一刀切会让表格头、代码块、徽标全部变色。
+ *
+ * 2026-12-16:把总管域的 `bg-master-surface` / `bg-master-canvas` 也纳入。
+ * 全站取消玻璃后总管区仍有 5 处结构面用 `/20`~`/70` 的半透明底,等于在暖色
+ * 主题里留了第二套「浅玻璃」;这两档才是总管域承载页面的结构面,
+ * `bg-master-soft*` 属状态填充(同 bg-muted),不锁。
  */
 
-const SURFACE_ALPHA = /((?:[a-z0-9-]+:)*)(bg-(?:card|background|popover|shell-panel))\/([0-9]{1,3})/g
+const SURFACE_ALPHA =
+  /((?:[a-z0-9-]+:)*)(bg-(?:card|background|popover|shell-panel|master-surface|master-canvas))\/([0-9]{1,3})/g
 const INTERACTIVE_VARIANT =
   /^(?:hover|group-hover|focus|focus-visible|active|disabled|checked|open|data-[a-z-]+|peer-[a-z-]+):$/
 const OVERLAY_LINE = /(?:fixed|absolute)\s+inset-(?:0|x-0|y-0)/

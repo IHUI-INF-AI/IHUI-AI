@@ -56,7 +56,7 @@ function StatusBadge({
 export interface MasterStatusBarProps {
   className?: string
   /**
-   * 落在墨色玻璃条上时置 true（2026-12-14 /master 页头收口）。
+   * 落在墨色顶栏上时置 true（2026-12-14 /master 页头收口）。
    * 只换「同步中 / 空闲 / 未同步」这三种弱文本的颜色：它们原本用 ink-faint，
    * 那是浅底上的灰，压到近黑条上就看不见了。彩色小徽章本身不动 —— soft 底 + 深字在黑上照样读得出。
    * 暗档页头改用 canvas 深底，弱文本也跟着换回 ink。

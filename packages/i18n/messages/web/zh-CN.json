@@ -13550,6 +13550,21 @@
         "label": "AI 图片生成",
         "description": "用文字描述生成图片",
         "keywords": ["图片", "生成", "绘图"]
+      },
+      "aiMaster": {
+        "label": "AI 总管",
+        "description": "打开总管驾驶舱：调度、对话、增删、操控全部智能体",
+        "keywords": ["总管", "智能体", "master", "agent", "AI 总管"]
+      },
+      "masterTasks": {
+        "label": "我的任务",
+        "description": "查看总管派出去的所有任务、运行状态与产物",
+        "keywords": ["任务", "运行", "派活", "master", "tasks"]
+      },
+      "masterApprovals": {
+        "label": "待你确认",
+        "description": "处理总管等你拿主意的请求：删除、发布、改动确认",
+        "keywords": ["确认", "审批", "待办", "approval", "master"]
       }
     },
     "keyboardHint": "↑↓ 选择 · Enter 执行",

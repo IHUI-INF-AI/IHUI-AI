@@ -13570,6 +13570,21 @@
         "label": "AI 이미지 생성",
         "description": "텍스트 설명으로 이미지 생성",
         "keywords": ["이미지", "생성", "그리기"]
+      },
+      "aiMaster": {
+        "label": "AI 마스터",
+        "description": "마스터 조종석 열기: 모든 에이전트의 파견, 대화, 추가, 삭제, 제어",
+        "keywords": ["마스터", "에이전트", "master", "agent"]
+      },
+      "masterTasks": {
+        "label": "내 작업",
+        "description": "마스터가 파견한 모든 작업의 실행 상태와 결과물 보기",
+        "keywords": ["작업", "실행", "파견", "master"]
+      },
+      "masterApprovals": {
+        "label": "승인 대기",
+        "description": "삭제, 게시, 변경 등 마스터가 결정을 기다리는 요청 처리",
+        "keywords": ["승인", "확인", "대기", "master"]
       }
     },
     "keyboardHint": "↑↓ 선택 · Enter 실행",

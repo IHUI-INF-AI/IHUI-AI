@@ -40,7 +40,8 @@
   `/master/approvals` = 待你确认。
 - 2026-11-29 三次定档:原「今日 / 八卡」默认工作台不再作为 `/master` 落地页。
   用户点 AI总管后要看到的是**当前对话产物**,不是通用工作台;八卡能力入口保留在
-  `apps/web/src/config/start-services.ts` 与 `MasterWorkbenchPanel` 源文件,不再占据总管默认面。
+  `apps/web/src/config/start-services.ts`;`MasterWorkbenchPanel` 源文件已于 2026-12-16
+  按零引用死代码清理删除,不再占据总管默认面。
 - `/master` 的产物归属链:总管 `masterSessionId` → 父 run → `parentRunId` 子 run → 各 run 的
   `sessionId` → `artifact.json.session_id`。只过滤当前 owner 的产物;没有会话、没有产物都走空态,
   绝不回落到全局产物列表。

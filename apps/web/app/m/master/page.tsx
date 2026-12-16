@@ -43,30 +43,30 @@ export default function MobileMasterPage() {
   }, [hydrated])
 
   return (
-    <div className="flex h-[100dvh] flex-col bg-[#f7f4ee]">
-      <header className="flex shrink-0 items-center gap-2 bg-[#fbf9f4] px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+    <div className="flex h-[100dvh] flex-col bg-master-soft-2">
+      <header className="flex shrink-0 items-center gap-2 bg-master-canvas px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <Link
           href="/"
           aria-label="返回首页"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[#4a443c] hover:bg-black/5"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
         >
           <ArrowLeft className="h-5 w-5" />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate section-title-sm text-[#2b2721]">AI 总管</p>
-          <p className="truncate text-size-caption text-[#8a8175]">派活、查任务、收交付物</p>
+          <p className="truncate section-title-sm text-master-ink">AI 总管</p>
+          <p className="truncate text-size-caption text-master-ink-subtle">派活、查任务、收交付物</p>
         </div>
         <Link
           href="/master"
           aria-label="我的智能体"
-          className="font-[weight:inherit] inline-flex h-9 items-center gap-1 rounded-md px-2 text-label text-[#4a443c] hover:bg-black/5"
+          className="font-[weight:inherit] inline-flex h-9 items-center gap-1 rounded-md px-2 text-label text-master-ink-muted hover:bg-master-soft"
         >
           <Users className="h-4 w-4" />
           智能体
         </Link>
         <Link
           href="/master?view=tasks"
-          className="font-[weight:inherit] inline-flex h-9 items-center gap-1 rounded-md px-2 text-label text-[#4a443c] hover:bg-black/5"
+          className="font-[weight:inherit] inline-flex h-9 items-center gap-1 rounded-md px-2 text-label text-master-ink-muted hover:bg-master-soft"
         >
           <ListChecks className="h-4 w-4" />
           我的任务

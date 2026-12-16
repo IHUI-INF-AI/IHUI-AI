@@ -16,7 +16,6 @@
     "apps/web/src/components/company/capability-card.tsx|card": 1,
     "apps/web/src/components/data/DataTable.tsx|capsule": 1,
     "apps/web/src/components/master/MasterMemoryPanel.tsx|control": 3,
-    "apps/web/src/components/master/MasterRunsSummaryCard.tsx|card": 1,
     "apps/web/src/components/master/agent-create-seed-panel.tsx|panel": 1,
     "apps/web/src/components/master/my-tasks-runs.tsx|control": 3,
     "apps/web/src/components/remote/RemoteConsole.tsx|control": 4,

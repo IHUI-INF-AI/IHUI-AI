@@ -13540,6 +13540,21 @@
         "label": "AI 圖片生成",
         "description": "用文字描述生成圖片",
         "keywords": ["圖片", "生成", "繪圖"]
+      },
+      "aiMaster": {
+        "label": "AI 總管",
+        "description": "開啟總管駕駛艙：調度、對話、增刪、操控全部智慧體",
+        "keywords": ["總管", "智慧體", "master", "agent", "AI 總管"]
+      },
+      "masterTasks": {
+        "label": "我的任務",
+        "description": "檢視總管派出的所有任務、執行狀態與產物",
+        "keywords": ["任務", "執行", "派活", "master", "tasks"]
+      },
+      "masterApprovals": {
+        "label": "待你確認",
+        "description": "處理總管等你拿主意的請求：刪除、發布、改動確認",
+        "keywords": ["確認", "審批", "待辦", "approval", "master"]
       }
     },
     "keyboardHint": "↑↓ 選擇 · Enter 執行",

@@ -13570,6 +13570,21 @@
         "label": "AI 画像生成",
         "description": "テキストの説明から画像を生成",
         "keywords": ["画像", "生成", "描画"]
+      },
+      "aiMaster": {
+        "label": "AI マスター",
+        "description": "マスターコックピットを開く：全エージェントの派遣・対話・追加・削除・操作",
+        "keywords": ["マスター", "エージェント", "master", "agent"]
+      },
+      "masterTasks": {
+        "label": "マイタスク",
+        "description": "マスターが派遣したすべてのタスク・実行状態・成果物を確認",
+        "keywords": ["タスク", "実行", "派遣", "master"]
+      },
+      "masterApprovals": {
+        "label": "承認待ち",
+        "description": "削除・公開・変更など、マスターが判断を待っている依頼を処理",
+        "keywords": ["承認", "確認", "承認待ち", "master"]
       }
     },
     "keyboardHint": "↑↓ 選択 · Enter 実行",

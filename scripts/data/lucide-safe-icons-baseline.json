@@ -15,9 +15,9 @@
     "Maximize2",
     "Minimize2"
   ],
-  "generatedAt": "2026-12-15",
+  "generatedAt": "2026-12-16",
   "face": "worktree",
-  "count": 362,
+  "count": 361,
   "pairs": [
     "apps/web/app/(auth)/callback/OAuthStatusView.tsx::ArrowUpRight",
     "apps/web/app/(main)/admin/AdminDataMonitor.tsx::AlertCircle",
@@ -320,7 +320,6 @@
     "apps/web/src/components/master/MasterOrgChart.tsx::Eye",
     "apps/web/src/components/master/MasterPersonaSettings.tsx::ChevronDown",
     "apps/web/src/components/master/MasterSessionTasks.tsx::ChevronDown",
-    "apps/web/src/components/master/MasterTeamRunsPanel.tsx::AlertCircle",
     "apps/web/src/components/master/SharedMasterTasksView.tsx::ChevronDown",
     "apps/web/src/components/master/created-agents-unified-row.tsx::Eye",
     "apps/web/src/components/master/master-context-capsule.tsx::Eye",

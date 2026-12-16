@@ -29,6 +29,8 @@ import {
   Minimize2,
   Clock,
   Image as ImageIcon,
+  ListChecks,
+  ShieldCheck,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import type { IDETabType } from '@ihui/types'
@@ -93,6 +95,27 @@ export const BUILTIN_COMMANDS: CommandDef[] = [
     group: 'navigate',
     icon: ImageIcon,
     action: { type: 'navigate', href: '/image-gen' },
+  },
+  // AI 总管(2026-12-16 挂进 Ctrl+K):此前只有侧栏按钮 / Ctrl+U / 直接输 URL 三条路,
+  // 命令面板搜不到「总管 / 智能体 / 待确认」。三条 route 各自对准一个真实落点:
+  // 驾驶舱(我的智能体+动态) / 我的任务 / 待你确认。
+  {
+    id: 'aiMaster',
+    group: 'navigate',
+    icon: Bot,
+    action: { type: 'navigate', href: '/master' },
+  },
+  {
+    id: 'masterTasks',
+    group: 'navigate',
+    icon: ListChecks,
+    action: { type: 'navigate', href: '/master?view=tasks' },
+  },
+  {
+    id: 'masterApprovals',
+    group: 'navigate',
+    icon: ShieldCheck,
+    action: { type: 'navigate', href: '/master/approvals' },
   },
   {
     id: 'search',
