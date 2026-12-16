@@ -33,6 +33,8 @@ export const metadata: Metadata = {
  *
  * 2026-12-17 再补 `ledger`：经营账本（产出与成本）只读一屏，与 `health` 同档，
  * 让命令面板和外部链接都能直接指到这屏。
+ *
+ * 2026-12-17 再补 `expand`：扩编（现成班组套件一键补岗），与 `ledger`/`health` 同档。
  */
 const DEEP_LINK_VIEWS: ReadonlySet<string> = new Set([
   'artifacts',
@@ -41,6 +43,7 @@ const DEEP_LINK_VIEWS: ReadonlySet<string> = new Set([
   'health',
   'schedule',
   'ledger',
+  'expand',
 ])
 
 export default async function Page({
@@ -53,7 +56,7 @@ export default async function Page({
   const view = Array.isArray(raw) ? raw[0] : raw
   const initialView =
     view && DEEP_LINK_VIEWS.has(view)
-      ? (view as 'artifacts' | 'tasks' | 'collab' | 'health' | 'schedule' | 'ledger')
+      ? (view as 'artifacts' | 'tasks' | 'collab' | 'health' | 'schedule' | 'ledger' | 'expand')
       : undefined
   return <MasterCockpit initialView={initialView} />
 }

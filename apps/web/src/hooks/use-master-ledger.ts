@@ -69,6 +69,16 @@ export interface LedgerEmployee {
   lastRunAt: string | null
 }
 
+/** 一名在编人员（三套体系全收、总管本人除外）：编制与扩编套件按它判断「谁已在位」。 */
+export interface LedgerStaff {
+  id: string
+  title: string
+  source: UnifiedAgentItem['source']
+  sourceLabel: string
+  status: string
+  role: string
+}
+
 export interface LedgerRoster {
   registry: number
   workspace: number
@@ -85,6 +95,8 @@ export interface LedgerSchedule {
 export interface MasterLedger {
   summary: LedgerSummary | null
   employees: LedgerEmployee[]
+  /** 在编花名册（三套体系，除总管）：扩编套件按标题判断岗位在不在位。 */
+  staff: LedgerStaff[]
   roster: LedgerRoster | null
   schedule: LedgerSchedule | null
   /** true = 总账最近一次读取失败或还没取到；此时数字一概不可信。 */
@@ -105,6 +117,7 @@ interface ScheduleListBody {
 const EMPTY: MasterLedger = {
   summary: null,
   employees: [],
+  staff: [],
   roster: null,
   schedule: null,
   unavailable: true,
@@ -142,6 +155,24 @@ export function buildLedgerEmployees(items: readonly UnifiedAgentItem[]): Ledger
       b.runs7d - a.runs7d ||
       a.title.localeCompare(b.title, 'zh-CN'),
   )
+  return rows
+}
+
+/** 在编花名册：三套体系全员（除总管），标题与账本同一套拆分口径，供扩编套件判在位。 */
+export function buildLedgerStaff(items: readonly UnifiedAgentItem[]): LedgerStaff[] {
+  const rows: LedgerStaff[] = []
+  for (const item of items) {
+    if (isMasterAgent(item)) continue
+    const { title } = unifiedRowLabel(item)
+    rows.push({
+      id: item.id,
+      title,
+      source: item.source,
+      sourceLabel: item.sourceLabel,
+      status: item.status,
+      role: item.role,
+    })
+  }
   return rows
 }
 
@@ -209,6 +240,7 @@ export function useMasterLedger(): MasterLedger & { refresh: () => void } {
       setState({
         summary,
         employees: items ? buildLedgerEmployees(items) : [],
+        staff: items ? buildLedgerStaff(items) : [],
         roster: counts
           ? {
               registry: toNumber(counts.registry),

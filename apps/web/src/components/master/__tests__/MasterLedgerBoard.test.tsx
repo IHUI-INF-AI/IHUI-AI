@@ -200,5 +200,20 @@ describe('MasterLedgerBoard', () => {
     expect(enqueue.mock.calls[0]?.[0]).toContain('定时任务')
     expect(onClose).toHaveBeenCalledTimes(1)
   })
+
+  it('传了 onOpenExpand 才出「一键补岗」入口，点了交给驾驶舱切到扩编面板', () => {
+    const onOpenExpand = vi.fn()
+    render(<MasterLedgerBoard onClose={() => {}} onOpenExpand={onOpenExpand} />)
+
+    fireEvent.click(
+      screen.getByRole('button', { name: '打开扩编套件：按现成班组一键补齐缺的岗位' }),
+    )
+    expect(onOpenExpand).toHaveBeenCalledTimes(1)
+  })
+
+  it('没传 onOpenExpand 时不出「一键补岗」按钮', () => {
+    render(<MasterLedgerBoard onClose={() => {}} />)
+    expect(screen.queryByRole('button', { name: /打开扩编套件/ })).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
