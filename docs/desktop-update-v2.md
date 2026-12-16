@@ -59,7 +59,7 @@
 2. feed v2 判定：灰度桶、撤版、回退、`minSupported`、`minLauncher`。
 3. 后台下载签名 zip 到 `updates/`，流式 sha256；minisign 验签覆盖整包。
 4. 解压到 `versions/<ver>.tmp-*`，逐文件核对 `manifest.json` 的 sha256/大小，再原子改名。
-5. 只写 `state.pending` + `update-ready.json`，发 `update-v2` 事件；界面出右下角胶囊。
+5. 只写 `state.pending` + `update-ready.json`，发 `update-v2` 事件；后端自动把主窗口带到前台（show + unminimize + focus），界面出右下角胶囊。**就绪不会自动重启**，安装必须由用户点“立即重启”。
 6. 用户点“立即重启”：前端先广播 `desktop-before-close` flush 草稿，250ms 后
    `update_v2_restart` → `app.exit(42)`。
 7. Launcher 收到 42，重新读盘，把 `current` 切到 `pending`，启动新 exe；不重启也行，

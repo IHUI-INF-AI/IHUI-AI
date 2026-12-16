@@ -8,10 +8,11 @@
 //! 1. 读 feed v2（兼容旧 Tauri feed）→ 灰度/撤版/回退/minSupported 判定
 //! 2. 后台下载 zip 到 `updates/`，流式 sha256；minisign 验签（签名覆盖整包）
 //! 3. 解压到 `versions/<ver>.tmp-*`，逐文件比对 manifest sha256/大小 → 原子改名
-//! 4. 只写 `state.pending` + `update-ready.json`，发 `update-v2` 事件
+//! 4. 只写 `state.pending` + `update-ready.json`，发 `update-v2` 事件，并把主窗口带到前台显示胶囊
 //! 5. 前端常驻胶囊点“立即重启” → 壳 flush 后退出码 42 → Launcher 切指针并重启
 //!
 //! 这里不弹进度窗、不调安装器、不 `std::process::exit` 逼用户退出。
+//! 就绪后绝不自动重启：安装必须由用户点“立即重启”完成。
 
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use fs2::FileExt;
@@ -565,6 +566,7 @@ fn stage_rollback(
             ..UpdateEvent::default()
         },
     );
+    present_ready_window(app, &target);
     Ok(())
 }
 
@@ -835,7 +837,22 @@ async fn stage_offer(
             code: None,
         },
     );
+    present_ready_window(app, &target);
     Ok(())
+}
+
+/// 更新包就绪后自动把主窗口带到前台，让常驻更新胶囊（含“立即重启”）第一时间被用户看见。
+/// 只展示提示，不自动重启、不代用户点按钮；窗口在托盘里隐藏或最小化时同样能弹出。
+fn present_ready_window(app: &AppHandle, version: &str) {
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    let _ = window.show();
+    let _ = window.unminimize();
+    let _ = window.set_focus();
+    if let Some(root) = install_root() {
+        append_log(&root, &format!("present: main window focused for ready {version}"));
+    }
 }
 
 // ---------------------------------------------------------------------------
