@@ -13,7 +13,6 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
@@ -22,8 +21,8 @@ import { PageShell } from '../../components/PageShell'
 
 import { TextField } from '../../components/TextField'
 
-import { Button, Loading, Tappable } from '@ihui/ui-native'
-/** 笔记创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理,isPublic 用模拟 Switch) */
+import { Button, Loading, Switch } from '@ihui/ui-native'
+/** 笔记创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理) */
 export type { NoteCreateScreenProps }
 
 export function NoteCreateScreen({
@@ -94,16 +93,10 @@ export function NoteCreateScreen({
           placeholder={t('noteCreate.tagsPlaceholder')}
           placeholderTextColor={tk.text.secondary}
         />
-        <Tappable accessibilityRole="button" style={styles.visibilityRow} onPress={onTogglePublic}>
+        <View style={styles.visibilityRow}>
           <Text style={styles.visibilityLabel}>{t('noteCreate.isPublic')}</Text>
-          <View
-            style={[styles.switchTrack, isPublic ? styles.switchTrackOn : styles.switchTrackOff]}
-          >
-            <View
-              style={[styles.switchThumb, isPublic ? styles.switchThumbOn : styles.switchThumbOff]}
-            />
-          </View>
-        </Tappable>
+          <Switch checked={isPublic} onCheckedChange={onTogglePublic} />
+        </View>
         <Button
           variant="default"
           size="lg"
@@ -185,25 +178,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     },
-    switchTrack: {
-      width: 44,
-      height: rnControlHeight.mini,
-      borderRadius: rnRadiusFor.card,
-      padding: rnSpacing['2xs'],
-      justifyContent: 'center',
-    },
-    switchTrackOn: { backgroundColor: tk.success.DEFAULT },
-    switchTrackOff: { backgroundColor: tk.text.secondary },
-    // surface-light-exempt: 开关旋钮 —— 20px 白圆点压在 success/secondary 轨道上,是控件本体不是区域底色 until 2027-12-10
-    // surface-light-exempt: 开关旋钮 —— 20px 白圆点压在 success/secondary 轨道上,是控件本体不是区域底色 until 2027-12-10
-    switchThumb: {
-      width: 20,
-      height: 20,
-      borderRadius: rnRadiusFor.full,
-      backgroundColor: tk.surface.light,
-    },
-    switchThumbOn: { alignSelf: 'flex-end' },
-    switchThumbOff: { alignSelf: 'flex-start' },
     submitBtn: {
       marginTop: rnSpacing.xl,
       alignSelf: 'stretch',
