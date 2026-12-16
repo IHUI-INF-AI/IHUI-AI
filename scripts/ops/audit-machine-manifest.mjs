@@ -18,6 +18,7 @@
 // 退出码：0 = 审计完成（不管有没有缺件）；2 = 清单读不到/格式坏（没判 ≠ 判过）
 
 import { readFileSync, existsSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { resolve, join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -82,6 +83,13 @@ function classify(rawPath) {
   }
   if (lower.startsWith('d:\\baidusyncdisk\\')) {
     return { raw: p, kind: 'sync', mapped: p, exists: false }
+  }
+  // 2.5) 旧机用户目录（旧机账户叫 Administrator，重装后账户叫 admin）→ 当前账户用户目录，按同一语义核对
+  if (lower.startsWith('c:\\users\\administrator\\')) {
+    const rel = p.slice('c:\\users\\administrator\\'.length)
+    const home = process.env.USERPROFILE || homedir()
+    const abs = join(home, ...rel.split('\\').filter(Boolean))
+    return { raw: p, kind: 'system', mapped: abs, exists: existsSync(abs) }
   }
   // 3) 系统/第三方安装目录：不属于仓库管辖，记一笔只看本机在不在
   return { raw: p, kind: 'system', mapped: p, exists: existsSync(p) }
