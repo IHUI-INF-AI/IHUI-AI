@@ -114,6 +114,7 @@ export function AgentScreen({
   colorScheme = 'light',
   nestedInScrollView = false,
   onNavigate,
+  contentBottomPadding = 0,
 }: AgentScreenProps) {
   assertRequiredPort('onNavigate', onNavigate)
 
@@ -157,21 +158,25 @@ export function AgentScreen({
 
   if (loading && items.length === 0) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingBottom: contentBottomPadding }]}>
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
       </View>
     )
   }
   if (error && items.length === 0) {
     return (
-      <View style={styles.container}>
-        {/* 错误态仍保留返回入口(原错误分支的返回钮语义不变) */}
-        <BackChevron
-          onPress={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          style={styles.backBtn}
-        />
+      <View style={[styles.container, { paddingBottom: contentBottomPadding }]}>
+        {/* 错误态仍保留返回入口(原错误分支的返回钮语义不变);
+            但被宿主嵌进 tab 首页时本层不是独立一级页面,顶部已有页头,再画一颗
+            「<」就成了 v140 里那颗孤立箭头 —— 嵌套模式不渲染。 */}
+        {nestedInScrollView ? null : (
+          <BackChevron
+            onPress={onBack}
+            label={t('common.back')}
+            colorScheme={colorScheme}
+            style={styles.backBtn}
+          />
+        )}
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -302,6 +307,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.sm,
       paddingBottom: rnSpacing.sm,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -316,7 +322,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['md-loose'],
       paddingHorizontal: rnSpacing.lg,
     },
-    avatar: { width: 48, height: 48, borderRadius: rnRadiusFor.panel, backgroundColor: tk.surface.muted },
+    avatar: {
+      width: 48,
+      height: 48,
+      borderRadius: rnRadiusFor.panel,
+      backgroundColor: tk.surface.muted,
+    },
     avatarFallback: {
       width: 48,
       height: 48,
@@ -327,6 +338,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     avatarText: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -344,6 +356,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     vipText: {
       fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.warning.onAmber,
     },
