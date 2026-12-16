@@ -8,7 +8,6 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
@@ -17,8 +16,10 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { PointHistoryItem, PointHistoryScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
+import { History } from 'lucide-react-native'
 
-import { Loading, Refreshable } from '@ihui/ui-native'
+import { Loading, Refreshable, cardSurface } from '@ihui/ui-native'
 /** 积分历史/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointHistoryItem, PointHistoryScreenProps }
 
@@ -53,6 +54,17 @@ export function PointHistoryScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <View style={styles.heroWrap}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI POINTS"
+          title={t('pointHistory.title')}
+          subtitle={t('pointHistory.heroSubtitle')}
+          metric={{ value: String(items.length), label: t('pointHistory.heroCountLabel') }}
+          icon={<History size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          testID="point-history-hero"
+        />
+      </View>
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
@@ -83,7 +95,7 @@ export function PointHistoryScreen({
             <EmptyState title={t('pointHistory.empty')} colorScheme={colorScheme} />
           }
           renderItem={({ item }) => (
-            <View style={styles.card}>
+            <View style={styles.card} testID={`point-history-card-${item.id}`}>
               <View style={styles.titleRow}>
                 <Text style={styles.cardAction} numberOfLines={1}>
                   {item.action}
@@ -138,11 +150,10 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     separator: { height: rnSpacingFor.cardGap },
+    heroWrap: { marginBottom: rnSpacing.sm },
     card: {
+      ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
     },
     titleRow: {
       flexDirection: 'row',

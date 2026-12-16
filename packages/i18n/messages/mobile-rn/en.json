@@ -2457,7 +2457,9 @@
     "balance": "Current Balance",
     "empty": "No records yet",
     "balanceAfter": "Balance After",
-    "loadFailed": "Failed to load records"
+    "loadFailed": "Failed to load records",
+    "heroSubtitle": "See points earned and spent at a glance",
+    "heroCountLabel": "records"
   },
   "postCreate": {
     "title": "New Post",
@@ -4453,12 +4455,16 @@
     "empty": "No points history",
     "loadFailed": "Failed to load points",
     "title": "Points History",
-    "dailyGrantNote": "Daily grant points are not listed here; valid today only, resets tomorrow"
+    "dailyGrantNote": "Daily grant points are not listed here; valid today only, resets tomorrow",
+    "heroSubtitle": "Every point change is recorded here for easy checking",
+    "heroCountLabel": "records"
   },
   "pointRule": {
     "empty": "No points rules",
     "loadFailed": "Failed to load rules",
-    "title": "Points Rules"
+    "title": "Points Rules",
+    "heroSubtitle": "Learn how to earn and use points",
+    "heroCountLabel": "rules"
   },
   "pointsMall": {
     "balance": "Points balance",

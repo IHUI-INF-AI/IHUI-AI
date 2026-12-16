@@ -2182,7 +2182,9 @@
     "empty": "No points records",
     "loadFailed": "Failed to load points",
     "balance": "Balance",
-    "dailyGrantNote": "Daily grant points are not listed here; valid today only, resets tomorrow"
+    "dailyGrantNote": "Daily grant points are not listed here; valid today only, resets tomorrow",
+    "heroSubtitle": "Every point change is recorded here for easy checking",
+    "heroCountLabel": "records"
   },
   "noteList": {
     "title": "Notes",
@@ -2267,7 +2269,9 @@
   "pointRule": {
     "title": "Points Rules",
     "empty": "No points rules",
-    "loadFailed": "Failed to load points rules"
+    "loadFailed": "Failed to load points rules",
+    "heroSubtitle": "Learn how to earn and use points",
+    "heroCountLabel": "rules"
   },
   "vipLevel": {
     "title": "VIP Level",

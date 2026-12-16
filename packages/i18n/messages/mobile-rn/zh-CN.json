@@ -2457,7 +2457,9 @@
     "balance": "当前余额",
     "empty": "暂无明细记录",
     "balanceAfter": "变动后余额",
-    "loadFailed": "加载积分记录失败"
+    "loadFailed": "加载积分记录失败",
+    "heroSubtitle": "收入与支出明细一目了然，积分去向清清楚楚",
+    "heroCountLabel": "条记录"
   },
   "postCreate": {
     "title": "发布帖子",
@@ -4453,12 +4455,16 @@
     "empty": "暂无积分记录",
     "loadFailed": "加载积分失败",
     "title": "积分记录",
-    "dailyGrantNote": "每日赠送的积分不进明细，仅当日有效，次日自动清零"
+    "dailyGrantNote": "每日赠送的积分不进明细，仅当日有效，次日自动清零",
+    "heroSubtitle": "每一笔积分增减都记录在这里，随时对账",
+    "heroCountLabel": "条流水"
   },
   "pointRule": {
     "empty": "暂无积分规则",
     "loadFailed": "加载规则失败",
-    "title": "积分规则"
+    "title": "积分规则",
+    "heroSubtitle": "了解积分怎么赚、怎么用，规则都在这里",
+    "heroCountLabel": "条规则"
   },
   "pointsMall": {
     "balance": "当前积分",

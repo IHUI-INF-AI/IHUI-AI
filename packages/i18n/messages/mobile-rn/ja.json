@@ -2457,7 +2457,9 @@
     "balance": "現在の残高",
     "empty": "明細記録はありません",
     "balanceAfter": "変更後の残高",
-    "loadFailed": "記録の読み込みに失敗"
+    "loadFailed": "記録の読み込みに失敗",
+    "heroSubtitle": "獲得と利用の内訳をひと目で確認",
+    "heroCountLabel": "件の記録"
   },
   "postCreate": {
     "title": "投稿を公開",
@@ -4453,12 +4455,16 @@
     "empty": "ポイント履歴なし",
     "loadFailed": "ポイントの読み込みに失敗",
     "title": "ポイント履歴",
-    "dailyGrantNote": "毎日贈呈分は明細に表示されません。当日のみ有効、翌日リセット"
+    "dailyGrantNote": "毎日贈呈分は明細に表示されません。当日のみ有効、翌日リセット",
+    "heroSubtitle": "ポイントの増減をすべて記録、いつでも確認",
+    "heroCountLabel": "件の履歴"
   },
   "pointRule": {
     "empty": "ポイントルールなし",
     "loadFailed": "ルールの読み込みに失敗",
-    "title": "ポイントルール"
+    "title": "ポイントルール",
+    "heroSubtitle": "ポイントの貯め方と使い方のルールを確認",
+    "heroCountLabel": "件のルール"
   },
   "pointsMall": {
     "balance": "ポイント残高",

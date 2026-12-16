@@ -2457,7 +2457,9 @@
     "balance": "目前餘額",
     "empty": "暫無明細記錄",
     "balanceAfter": "變動後餘額",
-    "loadFailed": "載入積分紀錄失敗"
+    "loadFailed": "載入積分紀錄失敗",
+    "heroSubtitle": "收入與支出明細一目了然，積分去向清清楚楚",
+    "heroCountLabel": "筆記錄"
   },
   "postCreate": {
     "title": "發布貼文",
@@ -4453,12 +4455,16 @@
     "empty": "暫無積分紀錄",
     "loadFailed": "載入積分失敗",
     "title": "積分紀錄",
-    "dailyGrantNote": "每日贈送的積分不進明細，僅當日有效，次日自動清零"
+    "dailyGrantNote": "每日贈送的積分不進明細，僅當日有效，次日自動清零",
+    "heroSubtitle": "每一筆積分增減都記錄在這裡，隨時對帳",
+    "heroCountLabel": "筆流水"
   },
   "pointRule": {
     "empty": "暫無積分規則",
     "loadFailed": "載入規則失敗",
-    "title": "積分規則"
+    "title": "積分規則",
+    "heroSubtitle": "了解積分怎麼賺、怎麼用，規則都在這裡",
+    "heroCountLabel": "條規則"
   },
   "pointsMall": {
     "balance": "目前積分",

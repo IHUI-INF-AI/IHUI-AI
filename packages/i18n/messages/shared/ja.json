@@ -2068,7 +2068,9 @@
     "empty": "ポイント記録がありません",
     "loadFailed": "ポイントの読み込みに失敗しました",
     "balance": "残高",
-    "dailyGrantNote": "毎日贈呈分は明細に表示されません。当日のみ有効、翌日リセット"
+    "dailyGrantNote": "毎日贈呈分は明細に表示されません。当日のみ有効、翌日リセット",
+    "heroSubtitle": "ポイントの増減をすべて記録、いつでも確認",
+    "heroCountLabel": "件の履歴"
   },
   "noteList": {
     "title": "ノート一覧",
@@ -2153,7 +2155,9 @@
   "pointRule": {
     "title": "ポイントルール",
     "empty": "ポイントルールがありません",
-    "loadFailed": "ポイントルールの読み込みに失敗しました"
+    "loadFailed": "ポイントルールの読み込みに失敗しました",
+    "heroSubtitle": "ポイントの貯め方と使い方のルールを確認",
+    "heroCountLabel": "件のルール"
   },
   "vipLevel": {
     "title": "VIPレベル",

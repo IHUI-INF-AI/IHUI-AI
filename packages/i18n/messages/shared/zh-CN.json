@@ -2182,7 +2182,9 @@
     "empty": "暂无积分记录",
     "loadFailed": "加载积分失败",
     "balance": "余额",
-    "dailyGrantNote": "每日赠送的积分不进明细，仅当日有效，次日自动清零"
+    "dailyGrantNote": "每日赠送的积分不进明细，仅当日有效，次日自动清零",
+    "heroSubtitle": "每一笔积分增减都记录在这里，随时对账",
+    "heroCountLabel": "条流水"
   },
   "noteList": {
     "title": "笔记列表",
@@ -2267,7 +2269,9 @@
   "pointRule": {
     "title": "积分规则",
     "empty": "暂无积分规则",
-    "loadFailed": "加载积分规则失败"
+    "loadFailed": "加载积分规则失败",
+    "heroSubtitle": "了解积分怎么赚、怎么用，规则都在这里",
+    "heroCountLabel": "条规则"
   },
   "vipLevel": {
     "title": "VIP 等级",
