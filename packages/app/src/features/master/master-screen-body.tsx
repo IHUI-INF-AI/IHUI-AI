@@ -10,7 +10,16 @@
  */
 import { useState } from 'react'
 import { Text, View } from 'react-native'
-import { ChevronRight, FileText, LoaderCircle, Mic, Repeat, Send, X } from 'lucide-react-native'
+import {
+  ChevronRight,
+  FileText,
+  LoaderCircle,
+  Mic,
+  Repeat,
+  Send,
+  Sunrise,
+  X,
+} from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterMemoryDistilled } from './master-chat-types'
@@ -89,6 +98,8 @@ export function MasterNoticeBars({
   onUndoMemoryNotice,
   voiceErrorText,
   voiceStatusText,
+  morningBrief,
+  onDismissMorningBrief,
 }: {
   styles: ScreenStyles
   mode: 'light' | 'dark'
@@ -103,6 +114,8 @@ export function MasterNoticeBars({
   onUndoMemoryNotice?: () => Promise<{ ok: boolean; undone: number; error?: string }>
   voiceErrorText: string
   voiceStatusText: string
+  morningBrief?: { title: string; detail: string } | null
+  onDismissMorningBrief?: () => void
 }) {
   const tk = getTokens(mode)
   const [undoBusy, setUndoBusy] = useState(false)
@@ -126,6 +139,28 @@ export function MasterNoticeBars({
       {errorText ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorBarText}>{errorText}</Text>
+        </View>
+      ) : null}
+
+      {morningBrief ? (
+        <View style={styles.morningBriefBar} accessibilityLabel="总管晨报">
+          <Sunrise size={ICON_SIZES.md} color={tk.success.deepText} />
+          <View style={styles.morningBriefBody}>
+            <Text style={styles.morningBriefTitle} numberOfLines={1}>
+              {morningBrief.title}
+            </Text>
+            <Text style={styles.morningBriefText}>{morningBrief.detail}</Text>
+          </View>
+          {onDismissMorningBrief ? (
+            <Tappable
+              onPress={onDismissMorningBrief}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="收起晨报"
+            >
+              <X size={ICON_SIZES.sm} color={tk.text.secondary} />
+            </Tappable>
+          ) : null}
         </View>
       ) : null}
 

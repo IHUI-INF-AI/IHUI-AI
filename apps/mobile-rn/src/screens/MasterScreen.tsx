@@ -40,6 +40,8 @@ import { useMasterPulse } from '@ihui/rn-app/features/master/use-master-pulse'
 // 记忆与沟通偏好(2026-12-11)：此前只有 Web 驾驶舱能看/能调，手机端补上同一份数据。
 import { useMasterMemory } from '@ihui/rn-app/features/master/use-master-memory'
 import { useMasterPersona } from '@ihui/rn-app/features/master/use-master-persona'
+// 晨报(2026-12-17)：与 Web 同一份判据与话术，当天只在第一次进总管时播一次。
+import { useMasterMorningBrief } from '@ihui/rn-app/features/master/use-master-morning-brief'
 
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -80,6 +82,9 @@ export function MasterScreen() {
   // 记忆与沟通偏好(2026-12-11):与 Web 驾驶舱同一对端点,手机改完桌面下一句就生效。
   const memory = useMasterMemory(request)
   const persona = useMasterPersona(request)
+  // 总管晨报(2026-12-17)：与 Web 的 MasterMorningBrief 同一条 `/api/agent-registry/runs`、
+  // 同一份 shared 判据；当天播过水位写进 AsyncStorage，取不到不播也不记。
+  const morningBrief = useMasterMorningBrief({ request, storage })
   // 总管三态(2026-12-09):在跑/待确认/失败常驻，判据与 Web 同源。
   const pulse = useMasterPulse({
     loadRuns: async () => {
@@ -248,6 +253,8 @@ export function MasterScreen() {
       artifactsCount={artifacts.items.length}
       todaySchedule={todaySchedule}
       todayScheduleLoading={todayScheduleLoading}
+      morningBrief={morningBrief.brief}
+      onDismissMorningBrief={morningBrief.dismiss}
       onVoiceToggle={() => {
         if (voice.recording) void voice.stop()
         else voice.start()

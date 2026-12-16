@@ -5,7 +5,7 @@
 /**
  * 「AI 总管」共享屏样式表 · 来源页感知条 / 会话产物速览 / 语音输入（2026-12-10 O76 第二十九刀），从 master-styles 原样抽出。
  */
-import { rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -45,6 +45,34 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
     },
     memoryBarText: {
       flex: 1,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    morningBriefBar: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: rnSpacing.xs,
+      marginHorizontal: rnSpacing.md,
+      marginBottom: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadiusFor.popover,
+      borderWidth: 1,
+      borderColor: tk.stroke.subtle,
+      backgroundColor: tk.surface.card,
+    },
+    morningBriefBody: {
+      flex: 1,
+      gap: rnSpacing['2xs'],
+    },
+    morningBriefTitle: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    morningBriefText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,

@@ -17,15 +17,19 @@ import * as React from 'react'
 import { Sunrise } from 'lucide-react'
 
 import { fetchApi } from '@ihui/api-client'
+import {
+  MORNING_BRIEF_STORAGE_KEY,
+  MORNING_BRIEF_TITLE,
+  computeMorningBriefStats,
+  morningBriefDetail,
+  morningDayKey,
+  type MorningBriefRunLike,
+  type MorningBriefStats,
+} from '@ihui/shared'
 import type { MasterRunView } from './master-types'
 import { Nudge } from './master-nudge-card'
 
-const BRIEF_KEY = 'master:morning-brief-at'
-const DAY_MS = 24 * 60 * 60 * 1000
-
-function dayKey(date: Date): string {
-  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
-}
+const BRIEF_KEY = MORNING_BRIEF_STORAGE_KEY
 
 function readBriefDay(): string | null {
   try {
@@ -44,17 +48,12 @@ function writeBriefDay(value: string): void {
   }
 }
 
-interface MorningStats {
-  total: number
-  failed: number
-}
-
 export function MasterMorningBrief({ className }: { className?: string }) {
-  const [stats, setStats] = React.useState<MorningStats | null>(null)
+  const [stats, setStats] = React.useState<MorningBriefStats | null>(null)
   const [dismissed, setDismissed] = React.useState(false)
 
   React.useEffect(() => {
-    const today = dayKey(new Date())
+    const today = morningDayKey(new Date())
     if (readBriefDay() === today) return
 
     let alive = true
@@ -68,18 +67,8 @@ export function MasterMorningBrief({ className }: { className?: string }) {
         // 取不到就不落水位：下次打开页面再试，不把「没读到」当成「昨天没事」。
         if (!body.success || !Array.isArray(body.data?.items)) return
 
-        const yesterday = dayKey(new Date(Date.now() - DAY_MS))
-        const items = body.data.items.filter((run) => {
-          if (run.parentRunId) return false
-          const at = Date.parse(run.endedAt ?? '')
-          return Number.isFinite(at) && dayKey(new Date(at)) === yesterday
-        })
         writeBriefDay(today)
-        if (items.length === 0) return
-        setStats({
-          total: items.length,
-          failed: items.filter((run) => run.status !== 'succeeded').length,
-        })
+        setStats(computeMorningBriefStats(body.data.items as MorningBriefRunLike[], new Date()))
       } catch {
         // 断网保持沉默；不写水位，下一次再试。
       }
@@ -91,16 +80,13 @@ export function MasterMorningBrief({ className }: { className?: string }) {
 
   if (!stats || dismissed) return null
 
-  const detail =
-    stats.failed > 0
-      ? `昨儿跑了 ${stats.total} 件，${stats.failed} 件没成。要细账就说「复盘一下最近七天的运行」。`
-      : `昨儿跑了 ${stats.total} 件，全成了。想看得更远就说「复盘一下最近七天的运行」。`
+  const detail = morningBriefDetail(stats)
 
   return (
     <Nudge
       tone="green"
       icon={Sunrise}
-      title="早，昨天的账我看过了"
+      title={MORNING_BRIEF_TITLE}
       body={detail}
       className={className}
       onClose={() => setDismissed(true)}

@@ -93,6 +93,7 @@ function Map-Paths {
         elseif ($lower.StartsWith('d:\ihui-ai\')) { $kind = 'repo'; $mapped = Join-Path $RepoRoot ($raw.Substring(11) -replace '\\', '/') }
         elseif ($lower.StartsWith('c:\ihui-ai\')) { $kind = 'repo'; $mapped = Join-Path $RepoRoot ($raw.Substring(11) -replace '\\', '/') }
         elseif ($lower.StartsWith('d:\devenv\')) { $kind = 'devenv'; $mapped = Join-Path $devenvRoot ($raw.Substring(10) -replace '\\', '/') }
+        elseif ($lower.StartsWith('c:\users\administrator\') -and $env:USERPROFILE) { $kind = 'system'; $mapped = Join-Path $env:USERPROFILE ($raw.Substring(23) -replace '\\', '/') }
         elseif ($lower.StartsWith('d:\baidusyncdisk\')) { $kind = 'sync'; $mapped = $raw }
         $exists = if ($kind -in 'repo', 'devenv', 'system') { Test-Path -LiteralPath $mapped } else { $false }
         [void]$out.Add([pscustomobject]@{ raw = $raw; kind = $kind; mapped = $mapped; exists = $exists })
