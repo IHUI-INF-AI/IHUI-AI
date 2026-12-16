@@ -137,9 +137,6 @@ import { poolUpstreamModelsForModel } from './pool-model-routing-server.js'
 // 常量与进程内状态
 // =============================================================================
 
-/** 单请求最多尝试的账号候选数(2026-12-17:由 3 提到 6 —— 当日免费额度按号独立,
- *  一个号用完必须能在同一请求里继续试下一个同渠道号;旧值 3 会把第 4 个可用号漏掉) */
-const MAX_ACCOUNT_CANDIDATES = 6
 /** 进程级熔断:连续失败阈值 / 冷却时长 */
 const BREAKER_FAILURES = 3
 const BREAKER_COOLDOWN_MS = 60_000
@@ -624,26 +621,21 @@ async function selectAccountCandidates(
       poolSize: candidateRows.length,
     })
   }
-  // 2026-12-03:候选必须覆盖多个反代平台,不能 3 个名额全被同一平台的账号吃掉。
-  // 先保住首选(亲和/负载序第一),再按端口各取一个,最后才回填同端口的备号。
-  // 这样一个平台整体判死/风控时,下一位候选就是另一个平台,而不是同平台第二、第三个号。
-  const picked: typeof ordered = []
-  const pickedIds = new Set<string>()
+  // 2026-12-17 李总定规:不设候选上限,号池里所有可调度账号都进入候选。
+  // 2026-12-03 的跨平台交错仍保留:先按序每个反代平台取一个,再按序补齐其余账号,
+  // 这样既不会漏掉任何一个同渠道号,又能在平台级故障时优先切到另一个平台。
+  const providersFirst: typeof ordered = []
+  const rest: typeof ordered = []
   const seenProviders = new Set<string>()
   for (const row of ordered) {
-    if (picked.length >= MAX_ACCOUNT_CANDIDATES) break
-    if (seenProviders.has(row.providerCode)) continue
-    picked.push(row)
-    pickedIds.add(row.id)
-    seenProviders.add(row.providerCode)
+    if (!seenProviders.has(row.providerCode)) {
+      seenProviders.add(row.providerCode)
+      providersFirst.push(row)
+    } else {
+      rest.push(row)
+    }
   }
-  for (const row of ordered) {
-    if (picked.length >= MAX_ACCOUNT_CANDIDATES) break
-    if (pickedIds.has(row.id)) continue
-    picked.push(row)
-    pickedIds.add(row.id)
-  }
-  return { rows: picked, fallbacks: sel.fallbacks }
+  return { rows: [...providersFirst, ...rest], fallbacks: sel.fallbacks }
 }
 
 // =============================================================================

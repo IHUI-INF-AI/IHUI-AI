@@ -980,7 +980,7 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
 
 ### 13.14.1 三个根因与修复
 1. **额度用尽被永久摘号**：`relay-account-forwarder.ts`「credit 分类」原先既写 Redis 12h 冷却，又把数据库行 `tempUnschedulable=true`、`healthStatus='degraded'`。额度恢复/每日签到送额度后账号仍被 `accountSchedulableCondition()` 永久排除。现改为只保留冷却到期自动恢复，不摘号、不降健康度，并加两条单测（credit 不落 temp 标记；前 3 号额度耗尽同一请求切到第 4 号成功）。
-2. **候选上限 3 个**：`MAX_ACCOUNT_CANDIDATES=3` 会把同渠道第 4 个及以后可用号漏掉；现提高到 6，覆盖 WorkBuddy 全部号池。
+2. **候选上限**：`MAX_ACCOUNT_CANDIDATES` 旧值 3 会把同渠道第 4 个及以后可用号漏掉；按李总定规彻底取消上限，号池内全部可调度账号都进入候选（仍保留跨平台交错优先，兼顾平台级故障切换），并加 8 号连续换号单测锁定。
 3. **冷却 12h 挡住次日免费额度**：WorkBuddy 每日签到（00:05 / 08:05，UTC+8）会重新发放免费额度，12h 冷却会让已到账额度继续被挡。现改为 1h 冷却，到期自动重试。
 4. **数据修复**：把被旧逻辑标成 `temp_unschedulable=true` 的 3 个启用 WorkBuddy 号（18643389808 / 19944895160 / 19390097993）恢复为 `temp_unschedulable=false, health_status=healthy`；现 3/3 可调度。
 5. **补领当日免费额度**：本轮评测前临时 ai-service 以 `IHUI_DISABLE_BACKGROUND_SERVICES=1` 运行，未执行 00:05 签到，导致 3 个号额度为 0。对启用中的 WorkBuddy 号执行当日签到后：18643389808 / 19944895160 / 19390097993 均返回 `签到成功(credit=100)`；13314346978 为 401 令牌过期（未启用正确凭据，不纳入）。
