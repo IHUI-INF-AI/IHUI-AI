@@ -34,7 +34,8 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { cardSurface, AppImage, Button, Refreshable} from '@ihui/ui-native'
+import { BrandHero } from '../../components/BrandHero'
+import { cardSurface, AppImage, Button, Refreshable } from '@ihui/ui-native'
 import { PlazaIdentitySheet } from './PlazaIdentitySheet'
 import { PlazaDetailModal } from './PlazaDetailModal'
 
@@ -182,7 +183,10 @@ export function PlazaScreen({
         accessibilityLabel={item.title}
       >
         {({ pressed }) => (
-          <View style={[styles.card, pressed ? styles.cardPressed : null]}>
+          <View
+            style={[styles.card, pressed ? styles.cardPressed : null]}
+            testID={`plaza-card-${String(item.id)}`}
+          >
             {coverImage ? (
               <AppImage source={{ uri: coverImage }} style={styles.cardImage} resizeMode="cover" />
             ) : null}
@@ -234,7 +238,9 @@ export function PlazaScreen({
               {isWaiting ? (
                 // 同上(守门 131):chatBtn 的 padding/底色档随 pressed 落内层;外层在 cardFooter
                 // (row + alignItems center)里 hug 内容 ⇒ 按钮尺寸、位置与淡出范围均不变。
-                <Button variant="default" size="mini"
+                <Button
+                  variant="default"
+                  size="mini"
                   className="h-auto px-0"
                   style={styles.chatBtn}
                   onPress={() => {
@@ -280,6 +286,16 @@ export function PlazaScreen({
       {/* NavChrome 是浮层（overlay）：搜索框和状态 chips 一起让出导航栏高度，
           否则展开搜索时会贴着/钻到标题栏下面（2026-12-06 用户实报）。 */}
       <View style={contentTopPadding > 0 ? { paddingTop: contentTopPadding } : undefined}>
+        <View style={styles.heroWrap}>
+          <BrandHero
+            colorScheme={colorScheme}
+            eyebrow="IHUI PLAZA"
+            title={t('plaza.index.title')}
+            subtitle={t('plaza.index.heroSubtitle')}
+            icon={<Globe size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+            testID="plaza-hero"
+          />
+        </View>
         {showSearch ? (
           <View style={styles.searchBar}>
             <SearchInput
@@ -391,6 +407,10 @@ function createStyles(tk: AppThemeTokens) {
     container: {
       flex: 1,
       backgroundColor: tk.surface.bg,
+    } as ViewStyle,
+    heroWrap: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
     } as ViewStyle,
     searchBar: {
       paddingHorizontal: rnSpacingFor.pagePadX,

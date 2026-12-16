@@ -362,7 +362,8 @@
       "n4t": "4. Privacy protection ",
       "n4b": "Developers must strictly protect user privacy and must not disclose, sell or unlawfully use personal information.",
       "n5t": "5. Technical standards ",
-      "n5b": "Developers shall provide services meeting industry standards, ensuring feasibility and reliability of technical solutions."
+      "n5b": "Developers shall provide services meeting industry standards, ensuring feasibility and reliability of technical solutions.",
+      "heroSubtitle": "Post a need and let AI and developers build it for you"
     }
   },
   "login": {
@@ -4406,7 +4407,9 @@
       "order": "Order",
       "social": "Social",
       "system": "System"
-    }
+    },
+    "heroSubtitle": "Important updates, interactions and order progress in one place",
+    "heroCountLabel": "notifications"
   },
   "orderDetail": {
     "actionFailed": "Action failed, please try again",
