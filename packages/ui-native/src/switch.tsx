@@ -58,11 +58,14 @@ export function Switch({
   className,
 }: SwitchProps) {
   const colorScheme = useAppColorScheme()
-  const foreground = colorScheme === 'dark' ? '#ffffff' : '#000000'
+  const tk = colorScheme === 'dark' ? rnDarkTokens : rnLightTokens
+  // 硬投影与边框同取前景墨档(text.primary = --color-foreground #0A0A0A / #FAFAFA),
+  // 与 Web `border-foreground` / `bg-foreground` 同源;原 #000/#fff 与 token 差一档。
+  const foreground = tk.text.primary
   // 2026-12-15:「开」态底色此前挂 bg-brand-accent-deep,该 class 在 nativewind 下
   // 从未生成过样式,真机只剩白底白滑块。改为直接取 token 走内联,不再赌类名解析;
   // 值同源 rnLightTokens/rnDarkTokens.brandAccent.deep(#456f88 / #a3c4d6)。
-  const accentDeep = (colorScheme === 'dark' ? rnDarkTokens : rnLightTokens).brandAccent.deep
+  const accentDeep = tk.brandAccent.deep
   const translate = useRef(
     new Animated.Value(checked ? SWITCH_THUMB_TRANSLATE_X_PX[size] : 0),
   ).current

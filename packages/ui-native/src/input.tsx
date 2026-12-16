@@ -72,7 +72,7 @@ function isStructurallySensitive(secureTextEntry: unknown, keyboardType: unknown
 // 根因:focus 状态变化导致 className 字符串变化(focused && 'border-primary'),
 // 触发 NativeWind 动态样式订阅,其他组件渲染时触发 TextInput 内部 setState。
 // 修复:把动态边框色从 className 迁移到 style prop,className 保持稳定。
-// primary 色值同步自 global.css / tokens.css:light=hsl(0 0% 0%),dark=hsl(0 0% 100%)
+// 聚焦描边取 stroke.focus、底色取 surface.inputBg、占位色取 text.secondary,全部走设计令牌。
 export function Input({
   className,
   plain,
@@ -93,8 +93,10 @@ export function Input({
 }: InputProps) {
   const [focused, setFocused] = useState(false)
   const colorScheme = useAppColorScheme()
-  const primaryColor = colorScheme === 'dark' ? 'hsl(0 0% 100%)' : 'hsl(0 0% 0%)'
-  const inputFill = (colorScheme === 'dark' ? rnDarkTokens : rnLightTokens).surface.inputBg
+  const tk = colorScheme === 'dark' ? rnDarkTokens : rnLightTokens
+  const primaryColor = tk.stroke.focus
+  const inputFill = tk.surface.inputBg
+  const placeholderColor = tk.text.secondary
 
   const controlled = value !== undefined && value !== null
   const [selfValue, setSelfValue] = useState<string>(() =>
@@ -181,8 +183,7 @@ export function Input({
         style,
         focused ? { borderColor: primaryColor } : null,
       ]}
-      // color-literal-exempt: 占位文字灰只此一处(输入框唯一出口),nativewind 没有 placeholder 的 token 通道
-      placeholderTextColor="#9ca3af"
+      placeholderTextColor={placeholderColor}
       value={text}
       onChangeText={onChangeText}
       editable={editable}

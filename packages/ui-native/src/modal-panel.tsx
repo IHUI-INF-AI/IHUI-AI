@@ -24,13 +24,10 @@ import { useAppColorScheme } from './color-scheme'
  * 纯色化后弹层不再透,遮罩回到通用档(亮 0.4 / 暗 0.6),把背后内容压到不影响阅读。
  */
 export function modalScrim(dark: boolean): string {
-  return dark ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.4)'
+  return (dark ? rnDarkTokens : rnLightTokens).overlay.modal
 }
 
-export interface ModalPanelProps extends Omit<
-  ComponentProps<typeof View>,
-  'children' | 'style'
-> {
+export interface ModalPanelProps extends Omit<ComponentProps<typeof View>, 'children' | 'style'> {
   children?: ReactNode
   className?: string
   style?: StyleProp<ViewStyle>

@@ -16,8 +16,9 @@
  *     拉进被检程序;"只在注释里禁止"拦不住任何东西;
  *  ② 核心行为(行衬 / 卡盒 / 卡内图文距与字号 / 控件方块与墨迹)—— 注入 capturing 原语直调
  *     函数,不渲染:换算格注入双倍档 ⇒ 几何必须跟着翻倍,证明核心没有绕过 toUnit 写死数字;
- *  ④ RN 壳接线 —— 控件走核心、StyleSheet 不再写方块边长、字形仍由 lucide 注入;
- *  ⑤(精简)RN 壳消费共享核心,几何函数调用点落在核心,端内不再各写一份行衬/卡盒定义。
+ *  ④ RN 壳接线 —— 聊天输入模式统一委托 ChatInputBar → InputArea(首页同一张输入卡),
+ *    旧图标卡行/控件实现已删,端内不得再自建第二份;
+ *  ⑤(精简)共享核心持有几何,RN 端不再各写一份行衬/卡盒定义。
  *
  * 每条判据都是源码级(readFileSync + 剥注释):两端壳不在本包的被检程序里,
  * import 它们会把 RN / Taro 的编译约束带进 shared 的 tsc —— 那正是本票要拆掉的东西。
@@ -77,7 +78,14 @@ const CORE_SRC = readFileSync(
   join(ROOT, 'packages/shared/src/ui/bottom-action-bar-core.tsx'),
   'utf8',
 )
-const RN_SRC = readFileSync(join(ROOT, 'apps/mobile-rn/src/components/BottomActionBar.tsx'), 'utf8')
+const RN_BAR_SRC = readFileSync(
+  join(ROOT, 'apps/mobile-rn/src/components/BottomActionBar.tsx'),
+  'utf8',
+)
+const RN_CHAT_SRC = readFileSync(
+  join(ROOT, 'apps/mobile-rn/src/components/chat/ChatInputBar.tsx'),
+  'utf8',
+)
 
 /**
  * 剥注释但**保留字符串内容** —— 剥字符串会把 `className="flex"` 一起抹掉(判据失明),
@@ -165,30 +173,25 @@ function shellNumberProblems(code: string, side: string): string[] {
   return SHELL_NUMBERS.filter(([re]) => re.test(code)).map(([, what]) => `${side} 壳: ${what}`)
 }
 
-/** RN 壳接线判据:控件走核心 + 数组样式 + StyleSheet 不持有方块边长 + lucide 字形注入。 */
-function rnWiringProblems(src: string): string[] {
-  const code = stripComments(src)
+/**
+ * RN 壳接线判据(2026-12-17 收口后):
+ * 聊天输入模式统一走 ChatInputBar → InputArea(与首页同一张输入卡),BottomActionBar 只做分发,
+ * 端内不再保留第二份旧图标卡行/控件实现;字号与面板继续取共享 spec / AddPanel。
+ */
+function rnWiringProblems(barSrc: string, chatSrc: string): string[] {
+  const bar = stripComments(barSrc)
+  const chat = stripComments(chatSrc)
   const out: string[] = []
-  if (!/from\s+['"]@ihui\/shared\/ui['"]/.test(code)) out.push('RN 壳未从 @ihui/shared/ui 引入核心')
-  if (!/<BottomActionBarControl[\s/>]/.test(code))
-    out.push('RN 壳没有渲染 <BottomActionBarControl>(接线形状回退)')
-  if (!/\btoUnit:\s*\(px\)\s*=>\s*px/.test(code)) out.push('RN 壳未注入 toUnit(dp 恒等)')
-  if (!/\bglyphUnit:\s*\(px\)\s*=>\s*px/.test(code)) out.push('RN 壳未注入 glyphUnit(dp 恒等)')
-  if (!/from\s+['"]lucide-react-native['"]/.test(code))
-    out.push('RN 壳未注入 lucide-react-native 字形(守门 102 的矢量出口)')
-  if (!/style=\{\[/.test(code)) out.push('RN 壳子 View 样式不是数组形态(pressed 无落栈处)')
-  // 方块边长只由核心供出:sendBtn 档里再写 width/height 就是端内第二份 32
-  const sendBtnAt = code.search(/\bsendBtn:\s*\{/)
-  if (sendBtnAt >= 0) {
-    const block = code.slice(sendBtnAt, code.indexOf('}', sendBtnAt))
-    if (/\bwidth\b|\bheight\b/.test(block))
-      out.push('RN 壳 sendBtn 档仍持有方块宽/高(方块边长唯一源是共享核心)')
-  } else {
-    out.push('RN 壳读不到 sendBtn 档 ⇒ 本锁的取材前提已失效')
-  }
-  if (/\bsize=\{BOTTOM_ACTION_BAR_SEND_GLYPH_PX\}/.test(code))
-    out.push('RN 壳仍自持发送字形墨迹档(应经核心 glyphPx)')
-  out.push(...shellNumberProblems(code, 'RN'))
+  if (!/from\s+['"]\.\/chat\/ChatInputBar['"]/.test(bar))
+    out.push('BottomActionBar 未委托 chat/ChatInputBar(聊天输入栏必须单一实现)')
+  if (!/<ChatInputBar\s*\{\.\.\.props\s*\}\s*\/>/.test(bar))
+    out.push('BottomActionBar 聊天分支未原样透传 props 给 ChatInputBar')
+  if (!/from\s+['"][^'"]*\/InputArea['"]/.test(chat))
+    out.push('ChatInputBar 未复用 InputArea(首页同一张输入卡)')
+  if (!/<InputArea[\s/>]/.test(chat)) out.push('ChatInputBar 未渲染 <InputArea>')
+  if (/BottomActionBarInlineRow|BottomActionBarIconCardRow|BottomActionBarControl/.test(bar + chat))
+    out.push('RN 壳又自建旧 BottomActionBar 行/卡/控件(第二份输入栏回潮)')
+  out.push(...shellNumberProblems(bar + chat, 'RN'))
   return out
 }
 
@@ -395,24 +398,28 @@ describe('② 核心行为:行衬 / 卡盒 / 控件(capturing 原语直调)', ()
   })
 })
 
-describe('④ RN 壳接线(控件走核心,StyleSheet 只留视觉)', () => {
-  it('现态:控件 + 单位恒等 + lucide 字形 + 数组样式 + sendBtn 不持方块边长', () => {
-    expect(rnWiringProblems(RN_SRC)).toEqual([])
+describe('④ RN 壳接线(聊天输入栏委托 ChatInputBar → InputArea,只此一份)', () => {
+  it('现态:BottomActionBar 只分发,ChatInputBar 复用 InputArea 且不重建旧控件', () => {
+    expect(rnWiringProblems(RN_BAR_SRC, RN_CHAT_SRC)).toEqual([])
   })
 
-  it('本锁有牙:sendBtn 回写 width/height ⇒ 判据必须红', () => {
-    const dirty = RN_SRC.replace('sendBtn: {', 'sendBtn: {\n    width: 32,\n    height: 32,')
-    expect(dirty).not.toBe(RN_SRC)
-    expect(rnWiringProblems(dirty).length).toBeGreaterThan(0)
+  it('本锁有牙:聊天分支不再渲染 ChatInputBar ⇒ 判据必须红', () => {
+    const dirtyBar = RN_BAR_SRC.replace('<ChatInputBar {...props} />', '<View />')
+    expect(dirtyBar).not.toBe(RN_BAR_SRC)
+    expect(rnWiringProblems(dirtyBar, RN_CHAT_SRC).length).toBeGreaterThan(0)
+    const dirtyChat = RN_CHAT_SRC.replace('<InputArea', '<View')
+    expect(dirtyChat).not.toBe(RN_CHAT_SRC)
+    expect(rnWiringProblems(RN_BAR_SRC, dirtyChat).length).toBeGreaterThan(0)
   })
 })
 
-describe('⑤ 该族只剩一份源(RN 壳消费共享核心,几何调用点落在核心)', () => {
-  it('RN 壳从 @ihui/shared/ui 取核心,端内不再各写一份行衬/卡盒定义', () => {
-    const code = stripComments(RN_SRC)
-    expect(/from\s+['"]@ihui\/shared\/ui['"]/.test(code)).toBe(true)
-    expect(/padding:\s*['"]0\s+20rpx\s+10rpx['"]/.test(code)).toBe(false)
-    expect(/paddingTop:\s*10\b/.test(code)).toBe(false)
+describe('⑤ 该族只剩一份源(几何调用点落在共享核心,RN 端不再抄行衬/卡盒)', () => {
+  it('共享核心持有几何,RN 端不再各写一份行衬/卡盒定义', () => {
+    const bar = stripComments(RN_BAR_SRC)
+    const chat = stripComments(RN_CHAT_SRC)
+    expect(/padding:\s*['"]0\s+20rpx\s+10rpx['"]/.test(bar + chat)).toBe(false)
+    expect(/paddingTop:\s*10\b/.test(bar + chat)).toBe(false)
+    expect(/from\s+['"]@ihui\/shared\/ui\/bottom-action-bar-spec['"]/.test(bar)).toBe(true)
     // 核心才是唯一持有者:三个几何函数的调用点在核心里,不在壳里
     expect(/bottomActionBarInlineRowBoxStyle\(platform\.toUnit\)/.test(CORE_SRC)).toBe(true)
     expect(/bottomActionBarIconCardBoxStyle\(platform\.toUnit\)/.test(CORE_SRC)).toBe(true)
