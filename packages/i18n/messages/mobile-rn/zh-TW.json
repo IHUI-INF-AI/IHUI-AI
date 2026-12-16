@@ -2459,7 +2459,7 @@
     "empty": "暫無明細記錄",
     "balanceAfter": "變動後餘額",
     "loadFailed": "載入積分紀錄失敗",
-    "heroSubtitle": "收入與支出明細一目了然，積分去向清清楚楚",
+    "heroSubtitle": "收入與支出明細一目瞭然，積分去向清清楚楚",
     "heroCountLabel": "筆記錄"
   },
   "postCreate": {
@@ -4464,7 +4464,7 @@
     "empty": "暫無積分規則",
     "loadFailed": "載入規則失敗",
     "title": "積分規則",
-    "heroSubtitle": "了解積分怎麼賺、怎麼用，規則都在這裡",
+    "heroSubtitle": "瞭解積分怎麼賺、怎麼用，規則都在這裡",
     "heroCountLabel": "條規則"
   },
   "pointsMall": {
