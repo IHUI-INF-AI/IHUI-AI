@@ -10,6 +10,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MasterAgentCreateSheet } from '../MasterAgentCreateSheet'
+import type { MasterAgentCreateInput } from '../use-master-agents'
 
 const LIGHT_SCHEME = 'light' as const
 
@@ -17,8 +18,15 @@ afterEach(cleanup)
 
 describe('MasterAgentCreateSheet 角色', () => {
   it('点选角色后提交，onSubmit 带上 role', async () => {
-    const onSubmit = vi.fn(async () => undefined)
-    render(<MasterAgentCreateSheet visible colorScheme={LIGHT_SCHEME} onClose={vi.fn()} onSubmit={onSubmit} />)
+    const onSubmit = vi.fn(async (_input: MasterAgentCreateInput) => undefined)
+    render(
+      <MasterAgentCreateSheet
+        visible
+        colorScheme={LIGHT_SCHEME}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    )
     fireEvent.change(screen.getByLabelText('显示名'), { target: { value: '周报助手' } })
     fireEvent.click(screen.getByRole('button', { name: '角色 编码' }))
     fireEvent.click(screen.getByRole('button', { name: '创建' }))
@@ -26,5 +34,53 @@ describe('MasterAgentCreateSheet 角色', () => {
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ displayName: '周报助手', role: 'coder' }),
     )
+  })
+
+  it('点「周报整理」模板即可一键起草，提交带上角色、描述、提示词与技能', async () => {
+    const onSubmit = vi.fn(async (_input: MasterAgentCreateInput) => undefined)
+    render(
+      <MasterAgentCreateSheet
+        visible
+        colorScheme={LIGHT_SCHEME}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '模板 周报整理' }))
+    expect(screen.getByText(/按「周报整理」模板起草/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '创建' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        displayName: '周报整理员',
+        role: 'custom',
+        description: '把一周的群消息和文档整理成一份周报',
+        skills: ['周报'],
+      }),
+    )
+    expect(onSubmit.mock.calls[0]?.[0]?.systemPrompt).toContain('本周完成')
+  })
+
+  it('输入一句话点「生成草案」，没命中模板也按通用助手起草', async () => {
+    const onSubmit = vi.fn(async (_input: MasterAgentCreateInput) => undefined)
+    render(
+      <MasterAgentCreateSheet
+        visible
+        colorScheme={LIGHT_SCHEME}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText('一句话说你要它干什么'), {
+      target: { value: '帮我看住仓库里的依赖版本' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '生成草案' }))
+    expect(screen.getByText(/没有命中现成模板/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '创建' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ role: 'custom', description: '帮我看住仓库里的依赖版本' }),
+    )
+    expect(onSubmit.mock.calls[0]?.[0]?.displayName.endsWith('助手')).toBe(true)
   })
 })

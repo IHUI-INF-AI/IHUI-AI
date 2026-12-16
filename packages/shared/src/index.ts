@@ -92,6 +92,8 @@ export * from './agent-registry/run-followup'
 export * from './agent-registry/run-hierarchy'
 // 2026-12-16 上收：今日定时计数（Web 今日总账与 RN 空态总账共用一份判据）。
 export * from './agent-registry/today-schedule'
+// 2026-12-17 上收：新建智能体「一句话起草」与模板（Web 与移动端共用一份，纯本地规则）。
+export * from './agent-registry/agent-draft'
 export * from './context'
 export * from './spec'
 export * from './plan'

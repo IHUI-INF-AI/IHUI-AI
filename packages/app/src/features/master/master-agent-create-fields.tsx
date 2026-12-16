@@ -8,7 +8,13 @@
  * 六个输入行与聚焦态描边从抽屉原样抽出，宿主只负责滚动容器与底部按钮。
  */
 import { ScrollView, Text, View } from 'react-native'
-import { AGENT_ROLE_VALUES, masterRoleLabel } from '@ihui/shared'
+import {
+  AGENT_ROLE_VALUES,
+  AGENT_TEMPLATES,
+  masterRoleLabel,
+  seedAgentDraft,
+  type AgentDraftSeed,
+} from '@ihui/shared'
 import type { createMasterStyles } from './master-styles'
 import type { getTokens } from '../../theme/tokens'
 import type { CreateForm } from './master-agent-create-form-model'
@@ -22,6 +28,10 @@ export function MasterAgentCreateFields({
   patch,
   focusedField,
   setFocusedField,
+  oneLiner,
+  setOneLiner,
+  applySeed,
+  draftNote,
   styles,
   tk,
   error,
@@ -30,6 +40,10 @@ export function MasterAgentCreateFields({
   patch: <K extends keyof CreateForm>(key: K, value: CreateForm[K]) => void
   focusedField: string | null
   setFocusedField: (value: string | null) => void
+  oneLiner: string
+  setOneLiner: (value: string) => void
+  applySeed: (seed: AgentDraftSeed) => void
+  draftNote: string
   styles: MasterStyles
   tk: MasterTokens
   error: string
@@ -40,6 +54,47 @@ export function MasterAgentCreateFields({
       contentContainerStyle={styles.editorContent}
       keyboardShouldPersistTaps="handled"
     >
+      <View style={styles.seedPanel}>
+        <Text style={styles.editorLabel}>一句话说你要它干什么</Text>
+        <View style={styles.seedRow}>
+          <Input
+            plain
+            style={[styles.editorInput, styles.seedInput]}
+            value={oneLiner}
+            onChangeText={setOneLiner}
+            placeholder="例如：把一周的群消息整理成一份周报"
+            placeholderTextColor={tk.text.secondary}
+            maxLength={120}
+            accessibilityLabel="一句话说你要它干什么"
+          />
+          <Tappable
+            style={styles.seedApply}
+            onPress={() => applySeed(seedAgentDraft(oneLiner))}
+            accessibilityRole="button"
+            accessibilityLabel="生成草案"
+          >
+            <Text style={styles.seedApplyText}>生成草案</Text>
+          </Tappable>
+        </View>
+        <View style={styles.editorChipRow}>
+          {AGENT_TEMPLATES.map((template) => (
+            <Tappable
+              key={template.id}
+              style={styles.editorChip}
+              onPress={() => {
+                setOneLiner(template.oneLiner)
+                applySeed(seedAgentDraft(template.oneLiner))
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`模板 ${template.label}`}
+            >
+              <Text style={styles.editorChipText}>{template.label}</Text>
+            </Tappable>
+          ))}
+        </View>
+        {draftNote ? <Text style={styles.seedNote}>{draftNote}</Text> : null}
+      </View>
+
       <Text style={styles.editorLabel}>显示名</Text>
       <Input
         plain
