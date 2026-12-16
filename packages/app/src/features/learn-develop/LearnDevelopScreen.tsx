@@ -13,7 +13,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { cardSurface, AppImage, Tappable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LearnDevelopEntry, LearnDevelopScreenProps } from '../../types'
 
@@ -23,7 +23,6 @@ import {
   GLYPH_BOX_SIZES,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
@@ -171,23 +170,16 @@ export function LearnDevelopScreen({
           </>
         ) : null}
         {onContact ? (
-          // 同上(守门 131):alignSelf/width/height/marginTop 是外层在滚动列里占槽位的布局档
-          // (width 187 × height 38 定义盒子) ⇒ 留外层;底色/胶囊圆角/投影/居中档 + 淡出落内层,
-          // 内层按 100% 撑满那个固定尺寸盒 ⇒ 钮的尺寸、居中与投影范围逐像素不变。
-          <Pressable
+          <Button
+            variant="ghost"
+            size="regular"
             onPress={onContact}
-            accessibilityRole="button"
             accessibilityLabel={t('learnDevelop.contactLabel', { fallback: '直接联系李总' })}
-            style={styles.detailsButtonBox}
+            style={[styles.detailsButtonBox, styles.detailsButton]}
+            pressedStyle={styles.detailsButtonPressed}
           >
-            {({ pressed }) => (
-              <View style={[styles.detailsButton, pressed ? styles.detailsButtonPressed : null]}>
-                <Text style={styles.detailsButtonText}>
-                  {t('learnDevelop.contactLabel', { fallback: '直接联系李总' })}
-                </Text>
-              </View>
-            )}
-          </Pressable>
+            {t('learnDevelop.contactLabel', { fallback: '直接联系李总' })}
+          </Button>
         ) : null}
       </ScrollView>
     </PageShell>
@@ -239,18 +231,12 @@ function createStyles(tk: AppThemeTokens) {
     detailsButtonBox: {
       alignSelf: 'center',
       width: 187,
-      height: rnControlHeight.regular,
       marginTop: rnSpacing['2xl'],
     } as ViewStyle,
-    // button-exempt: 订阅详情钮用琥珀身份色(warning.amber)+ 同色柔光,六变体无琥珀档;槽位尺寸由外层 detailsButtonBox 定
+    // button-exempt: 订阅详情钮用琥珀身份色(warning.amber)+ 同色柔光,六变体无琥珀档
     detailsButton: {
-      width: '100%',
-      height: '100%',
-      borderRadius: rnRadiusFor.control, // 订阅按钮是控件 ⇒ control 档 sm(项目不允许胶囊)
-      alignItems: 'center',
-      justifyContent: 'center',
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.warning.amber,
-      // 豁免类别:订阅按钮的琥珀色柔光(效果光:色取 warning.amberLight + 零偏移,不是层级投影)
       elevation: 3,
       shadowColor: tk.warning.amberLight,
       shadowOffset: { width: 0, height: 0 },
@@ -258,12 +244,6 @@ function createStyles(tk: AppThemeTokens) {
       shadowRadius: 5,
     } as ViewStyle,
     detailsButtonPressed: { opacity: 0.6 } as ViewStyle,
-    detailsButtonText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    } as TextStyle,
     sectionTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
