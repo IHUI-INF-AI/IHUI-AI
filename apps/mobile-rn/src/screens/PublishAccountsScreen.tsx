@@ -33,7 +33,6 @@ import {
   rnRadiusFor,
   rnSpacing,
   rnType,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -325,9 +324,9 @@ export default function PublishAccountsScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishAccounts.loadFailed')}</Text>
-            <Tappable onPress={() => void load()}>
-              <Text style={styles.retry}>{t('common.retry')}</Text>
-            </Tappable>
+            <Button variant="ghost" size="sm" onPress={() => void load()}>
+              {t('common.retry')}
+            </Button>
           </View>
         ) : accounts.length === 0 ? (
           <View style={styles.stateBox}>
@@ -437,10 +436,15 @@ export default function PublishAccountsScreen() {
               </Text>
             </Button>
             {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
-            <Tappable style={styles.dangerBtn} onPress={() => onUnbind(panel)}>
+            <Button
+              variant="ghost"
+              size="md"
+              style={styles.dangerBtn}
+              onPress={() => onUnbind(panel)}
+            >
               <Trash2 size={ICON_SIZES.sm} color={tokens.danger.DEFAULT} />
               <Text style={styles.dangerText}>{t('publishAccounts.unbind')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : null}
       </BottomPops>
@@ -511,11 +515,6 @@ function makeStyles() {
       lineHeight: rnType.label.lineHeight,
     },
     errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
-    retry: {
-      fontSize: rnType.bodySm.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.text.primary,
-    },
     // ── 账号面板:容器/遮罩/标题栏已交 BottomPops ──
     panelBody: { gap: rnSpacing.sm },
     scanBox: { alignItems: 'center', gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
@@ -537,11 +536,7 @@ function makeStyles() {
       color: buttonForeground(tokens, 'primary'),
     },
     dangerBtn: {
-      height: rnControlHeight.medium,
-      flexDirection: 'row',
       gap: rnSpacing['xs-loose'],
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     dangerText: {
       fontSize: rnType.bodySm.size,

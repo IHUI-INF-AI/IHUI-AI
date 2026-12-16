@@ -327,9 +327,9 @@ export default function PublishNewScreen() {
                       <Text style={styles.fileName} numberOfLines={1}>
                         {file.filename}
                       </Text>
-                      <Tappable onPress={() => setFile(null)}>
+                      <Button variant="ghost" size="mini" onPress={() => setFile(null)}>
                         <Text style={styles.removeFile}>{t('publishNew.removeFile')}</Text>
-                      </Tappable>
+                      </Button>
                     </View>
                   ) : (
                     <Text style={styles.hint}>{t('publishNew.uploadHint')}</Text>

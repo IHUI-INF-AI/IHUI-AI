@@ -4,10 +4,10 @@
 
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurfaceRaised, Button, ProgressBar, Tappable } from '@ihui/ui-native'
+import { cardSurfaceRaised, Button, ProgressBar } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { rnSpacingFor, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { rnSpacingFor, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -221,13 +221,15 @@ export default function OnDeviceModelScreen() {
           <Text style={styles.secondaryText}>重新加载模型</Text>
         </Button>
 
-        <Tappable
-          style={[styles.deleteBtn, (busy || !present) && styles.disabledBtn]}
+        <Button
+          variant="ghost"
+          size="md"
+          style={(busy || !present) && styles.disabledBtn}
           disabled={busy || !present}
           onPress={removeModel}
         >
           <Text style={styles.deleteText}>删除模型文件</Text>
-        </Tappable>
+        </Button>
 
         <Text style={styles.footnote}>
           模型只在本机运行，不上传对话内容。下载建议在 Wi-Fi 下进行；文件较大，首次加载需要几秒。
@@ -259,7 +261,6 @@ const styles = StyleSheet.create({
   warn: { ...rnType.caption, color: tokens.danger.deepText, marginTop: rnSpacing.xs },
   message: { ...rnType.body, color: tokens.brandAccent.deep },
   secondaryText: { ...rnType.body, color: tokens.text.primary },
-  deleteBtn: { minHeight: rnControlHeight.medium, alignItems: 'center', justifyContent: 'center' },
   deleteText: { ...rnType.body, color: tokens.danger.deepText },
   disabledBtn: { opacity: 0.45 },
   footnote: {

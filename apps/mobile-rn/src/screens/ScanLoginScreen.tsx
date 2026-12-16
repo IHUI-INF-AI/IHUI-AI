@@ -24,7 +24,7 @@ import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Button, Loading, Tappable, openAppSettings } from '@ihui/ui-native'
+import { Button, Loading, openAppSettings } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -123,9 +123,9 @@ export function ScanLoginScreen() {
         <Button style={{ marginTop: rnSpacing.sm }} onPress={() => navigation.navigate('Login')}>
           {t('common.login')}
         </Button>
-        <Tappable onPress={() => navigation.goBack()} accessibilityRole="button">
-          <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-        </Tappable>
+        <Button variant="ghost" size="regular" onPress={() => navigation.goBack()}>
+          {t('common.cancel')}
+        </Button>
       </SafeAreaView>
     )
   }
@@ -160,9 +160,9 @@ export function ScanLoginScreen() {
             <Text style={styles.ctaButtonText}>{t('scanLogin.grant')}</Text>
           </Button>
         )}
-        <Tappable onPress={() => navigation.goBack()} accessibilityRole="button">
-          <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-        </Tappable>
+        <Button variant="ghost" size="regular" onPress={() => navigation.goBack()}>
+          {t('common.cancel')}
+        </Button>
       </SafeAreaView>
     )
   }

@@ -4,7 +4,15 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, badgeTextStyle, cardSurface, Button, buttonForeground, Checkbox, Loading, Tappable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  badgeTextStyle,
+  cardSurface,
+  Button,
+  buttonForeground,
+  Checkbox,
+  Loading,
+} from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { MapPin, Plus } from 'lucide-react-native'
@@ -266,15 +274,16 @@ export default function AddressesScreen() {
                 {saving ? t('addresses.saving') : t('common.save')}
               </Text>
             </Button>
-            <Tappable
-              style={styles.ghostButton}
+            <Button
+              variant="ghost"
+              size="md"
               onPress={() => {
                 setForm(null)
                 setEditId(null)
               }}
             >
-              <Text style={styles.ghostButtonText}>{t('common.cancel')}</Text>
-            </Tappable>
+              {t('common.cancel')}
+            </Button>
           </View>
         ) : (
           <>
@@ -290,9 +299,9 @@ export default function AddressesScreen() {
             ) : failed ? (
               <View style={styles.stateBox}>
                 <Text style={styles.errorText}>{t('addresses.loadFailed')}</Text>
-                <Tappable onPress={() => void load()}>
-                  <Text style={styles.retry}>{t('common.retry')}</Text>
-                </Tappable>
+                <Button variant="ghost" size="sm" onPress={() => void load()}>
+                  {t('common.retry')}
+                </Button>
               </View>
             ) : list.length === 0 ? (
               <View style={styles.stateBox}>
@@ -316,16 +325,26 @@ export default function AddressesScreen() {
                   </Text>
                   <View style={styles.actions}>
                     {!a.isDefault ? (
-                      <Tappable onPress={() => void onSetDefault(a)} disabled={busyId === a.id}>
+                      <Button
+                        variant="ghost"
+                        size="mini"
+                        onPress={() => void onSetDefault(a)}
+                        disabled={busyId === a.id}
+                      >
                         <Text style={styles.actionText}>{t('addresses.setDefault')}</Text>
-                      </Tappable>
+                      </Button>
                     ) : null}
-                    <Tappable onPress={() => startEdit(a)}>
+                    <Button variant="ghost" size="mini" onPress={() => startEdit(a)}>
                       <Text style={styles.actionText}>{t('addresses.edit')}</Text>
-                    </Tappable>
-                    <Tappable onPress={() => onDelete(a)} disabled={busyId === a.id}>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="mini"
+                      onPress={() => onDelete(a)}
+                      disabled={busyId === a.id}
+                    >
                       <Text style={styles.dangerText}>{t('common.delete')}</Text>
-                    </Tappable>
+                    </Button>
                   </View>
                 </View>
               ))
@@ -383,8 +402,6 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tokens, 'primary'),
     },
-    ghostButton: { height: rnControlHeight.medium, alignItems: 'center', justifyContent: 'center' },
-    ghostButtonText: { fontSize: rnType.body.size, color: tokens.text.secondary },
     stateBox: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -393,11 +410,6 @@ function makeStyles() {
     },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
     errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
-    retry: {
-      fontSize: rnType.bodySm.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.text.primary,
-    },
     itemHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     itemName: {
       fontSize: rnType.strong.size,

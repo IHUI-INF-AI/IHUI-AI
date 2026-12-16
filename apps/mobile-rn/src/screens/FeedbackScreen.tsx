@@ -26,7 +26,7 @@ import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { FeedbackSubmitPayload } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -96,17 +96,14 @@ export function FeedbackScreen() {
       {/* 反馈记录入口(孤儿路由修复:FeedbackHistory 注册无入口,由反馈页补挂)
           守门 131 改型:historyBtn 无边距、内容自定高 ⇒ 外层不设 style(通栏宽/命中盒不变),
           行盒 + pressed 淡出落内层数组形态。 */}
-      <Tappable
+      <Button
+        variant="ghost"
+        size="md"
+        style={styles.historyBtn}
         onPress={() => navigation.navigate('FeedbackHistory')}
-        accessibilityRole="button"
-        accessibilityLabel={t('feedbackHistory.title')}
       >
-        {({ pressed }) => (
-          <View style={[styles.historyBtn, pressed ? styles.historyBtnPressed : null]}>
-            <Text style={styles.historyBtnText}>{tStatic('uiText.viewFeedbackHistory')}</Text>
-          </View>
-        )}
-      </Tappable>
+        <Text style={styles.historyBtnText}>{tStatic('uiText.viewFeedbackHistory')}</Text>
+      </Button>
     </View>
   )
 }
@@ -118,11 +115,6 @@ const styles = StyleSheet.create({
   historyBtn: {
     paddingVertical: rnSpacing['md-loose'],
     paddingHorizontal: rnSpacing.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  historyBtnPressed: {
-    opacity: 0.6,
   },
   historyBtnText: {
     fontSize: rnType.body.size,

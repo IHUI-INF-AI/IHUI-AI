@@ -49,7 +49,7 @@ import { rpx } from '../utils/rpx'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
-import { AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Button, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -202,9 +202,9 @@ export default function DevEnterScreen() {
               </Text>
               <View style={styles.cardFooter}>
                 {isPublished ? (
-                  <Tappable onPress={() => setOfflineTarget(item)}>
+                  <Button variant="ghost" size="mini" onPress={() => setOfflineTarget(item)}>
                     <Text style={styles.offlineBtn}>{t('devEnter.offlineBtn')}</Text>
-                  </Tappable>
+                  </Button>
                 ) : isPending ? (
                   <Text style={styles.statusText}>{t('devEnter.tabPending')}</Text>
                 ) : (
@@ -334,22 +334,23 @@ export default function DevEnterScreen() {
           <View style={styles.promptDialog}>
             <Text style={styles.promptContent}>{t('devEnter.offlineConfirmBody')}</Text>
             <View style={styles.promptFooter}>
-              <Tappable
-                style={[styles.promptBtn, styles.promptCancel]}
+              <Button
+                variant="tertiary"
+                size="mini"
+                style={styles.promptBtn}
                 onPress={() => setOfflineTarget(null)}
                 disabled={offlining}
               >
-                <Text style={styles.promptCancelText}>{t('common.cancel')}</Text>
-              </Tappable>
+                {t('common.cancel')}
+              </Button>
               <Button
+                variant="default"
                 size="mini"
                 style={styles.promptBtn}
                 onPress={() => void confirmOffline()}
                 disabled={offlining}
               >
-                <Text style={styles.promptConfirmText}>
-                  {offlining ? t('devEnter.processing') : t('devEnter.confirmOk')}
-                </Text>
+                {offlining ? t('devEnter.processing') : t('devEnter.confirmOk')}
               </Button>
             </View>
           </View>
@@ -505,21 +506,7 @@ const styles = StyleSheet.create({
   promptBtn: {
     width: rpx(143) / 2,
     height: rpx(54) / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
   } as ViewStyle,
-  promptCancel: {
-    backgroundColor: tokens.surface.card,
-  } as ViewStyle,
-  promptCancelText: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: tokens.text.medium,
-  } as TextStyle,
-  promptConfirmText: {
-    fontSize: rnType.label.size,
-    color: tokens.brand.ctaForeground,
-  } as TextStyle,
 })
 
 export { DevEnterScreen }
