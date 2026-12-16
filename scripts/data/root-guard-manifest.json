@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-16T02:46:03.998Z",
+  "sealedAt": "2026-12-16T18:58:45.706Z",
   "sealedBy": "root-guard --seal",
-  "reason": "复核 2026-12-16 已入库改动:guardian 接入门354/355与清扫器共用lib、git-guardian 出口IP/守护治理、AGENTS.md 文档收敛;按 HEAD 面重封根护栏清单",
+  "reason": "收口门[267]：12cdaac2e 改 scripts/git-guardian.mjs 后清单未同批重封，按 HEAD 面重新封存",
   "targets": [
     {
       "id": "guardian-runner",
@@ -28,7 +28,7 @@
       "id": "git-guardian",
       "path": "scripts/git-guardian.mjs",
       "mode": "file",
-      "sha256": "7d18bff061b131c7d37b47891d86d2dd8b0ca79c8404751ebb05e916cf49cad6"
+      "sha256": "b5b0ca50ecb60304767293e24239dd78ac8f08f210f57613631ec9681f8fcb86"
     },
     {
       "id": "gate-scope",
