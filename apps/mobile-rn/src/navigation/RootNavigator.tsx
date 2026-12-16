@@ -70,6 +70,7 @@ import { MasterTasksScreen } from '../screens/MasterTasksScreen'
 import { MasterApprovalsScreen } from '../screens/MasterApprovalsScreen'
 import { MasterArtifactsScreen } from '../screens/MasterArtifactsScreen'
 import { MasterHealthScreen } from '../screens/MasterHealthScreen'
+import { MasterOrgScreen } from '../screens/MasterOrgScreen'
 import { PersonalHubScreen } from '../screens/PersonalHubScreen'
 import SecurityCenterScreen from '../screens/SecurityCenterScreen'
 import ApiKeysScreen from '../screens/ApiKeysScreen'
@@ -634,6 +635,8 @@ export type RootStackParamList = {
   MasterArtifacts: { sessionId: string }
   /** 全员体检（2026-12-16 立）：与 Web 驾驶舱同一份体检结论 */
   MasterHealth: undefined
+  /** 组织视图与单只履历（2026-12-16 立）：统一清单按体系→角色分组，点开看最近运行 */
+  MasterOrg: undefined
   PersonalHub: undefined
   SecurityCenter: undefined
   ApiKeys: undefined
@@ -1426,6 +1429,11 @@ function RootNavigatorInner() {
             <RootStack.Screen
               name="MasterHealth"
               component={MasterHealthScreen}
+              options={{ headerShown: false }}
+            />
+            <RootStack.Screen
+              name="MasterOrg"
+              component={MasterOrgScreen}
               options={{ headerShown: false }}
             />
             <RootStack.Screen name="SecurityCenter" component={SecurityCenterScreen} />

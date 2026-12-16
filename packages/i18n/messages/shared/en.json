@@ -6223,6 +6223,24 @@
     "neverRan": "No runs yet",
     "verdict": { "critical": "Needs action", "watch": "Watch", "healthy": "Healthy", "idle": "Idle" }
   },
+  "masterOrg": {
+    "title": "Organization",
+    "refresh": "Refresh",
+    "masterName": "Master",
+    "unified": "Unified dispatch",
+    "summary": "{total} agents under the Master: {active} active, {ran} have run. Grouped by source and role; tap one to see its recent runs.",
+    "empty": "No agents to manage yet",
+    "emptyHint": "Create one in My Agents, or connect a workspace entry to Master dispatch",
+    "roleCount": "{count}",
+    "viewBrief": "View history ›",
+    "openBrief": "View history and recent runs of {name}",
+    "briefUnavailable": "No history available for this agent",
+    "briefUnavailableHint": "Custom sub-agent roles live only in the service process and have no runs",
+    "briefEmpty": "This agent hasn't run yet",
+    "briefEmptyHint": "After it runs once, its latest 12 runs show up here",
+    "briefLoadFailed": "Couldn't load the history. Check your network and retry",
+    "briefCount": "Latest {count} runs"
+  },
   "masterArtifacts": {
     "title": "Artifacts from this conversation",
     "summary": "{count} artifacts",

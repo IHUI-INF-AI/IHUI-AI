@@ -13,6 +13,7 @@ import {
   ChevronRight,
   History,
   ListTodo,
+  Network,
   ShieldAlert,
   SlidersHorizontal,
   Sparkles,
@@ -40,6 +41,8 @@ export function MasterMoreSheet({
   onOpenApprovals,
   healthLabel = '体检',
   onOpenHealth,
+  orgLabel = '组织',
+  onOpenOrg,
   onOpenMemory,
   onOpenPersona,
   onOpenHistory,
@@ -60,6 +63,8 @@ export function MasterMoreSheet({
   onOpenApprovals?: () => void
   healthLabel?: string
   onOpenHealth?: () => void
+  orgLabel?: string
+  onOpenOrg?: () => void
   onOpenMemory?: () => void
   onOpenPersona?: () => void
   onOpenHistory?: () => void
@@ -139,6 +144,21 @@ export function MasterMoreSheet({
           >
             <Stethoscope size={ICON_SIZES.lg} color={tk.text.secondary} />
             <Text style={styles.moreRowText}>{healthLabel}</Text>
+            <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
+          </Tappable>
+        ) : null}
+        {onOpenOrg ? (
+          <Tappable
+            style={styles.moreRow}
+            onPress={() => {
+              onClose()
+              onOpenOrg()
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={orgLabel}
+          >
+            <Network size={ICON_SIZES.lg} color={tk.text.secondary} />
+            <Text style={styles.moreRowText}>{orgLabel}</Text>
             <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
           </Tappable>
         ) : null}

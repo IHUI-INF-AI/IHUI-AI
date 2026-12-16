@@ -173,6 +173,8 @@ export function MasterScreen() {
       onOpenApprovals={() => navigation.navigate('MasterApprovals')}
       onOpenHealth={() => navigation.navigate('MasterHealth')}
       healthLabel={t('masterHealth.title')}
+      onOpenOrg={() => navigation.navigate('MasterOrg')}
+      orgLabel={t('masterOrg.title')}
       onOpenArtifacts={() => {
         if (chat.sessionId) navigation.navigate('MasterArtifacts', { sessionId: chat.sessionId })
       }}

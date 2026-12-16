@@ -37,6 +37,16 @@ export type {
   MasterHealthRow,
   MasterHealthVerdict,
 } from './features/master/master-health-meta'
+// 组织视图与单只履历共享屏(2026-12-16):统一清单折成「体系→角色」,点开看最近运行
+export { MasterOrgScreen } from './features/master/MasterOrgScreen'
+export type { MasterOrgScreenProps } from './features/master/MasterOrgScreen'
+export { buildMasterOrg, parseDefinitionRuns } from './features/master/master-org-meta'
+export type {
+  MasterDefinitionRun,
+  MasterOrgRoleGroup,
+  MasterOrgSourceGroup,
+  MasterOrgTree,
+} from './features/master/master-org-meta'
 export { useMasterArtifacts, toMasterArtifactView } from './features/master/use-master-artifacts'
 export type {
   MasterArtifactApiPayload,
