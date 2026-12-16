@@ -1,15 +1,15 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-13T09:21:15.614Z",
+  "sealedAt": "2026-12-16T02:46:03.998Z",
   "sealedBy": "root-guard --seal",
-  "reason": "复核 guardian-runner/git-guardian/land-gate-rerun 三处入库改动均为已合并的门注册表与守护治理修复,重封清单",
+  "reason": "复核 2026-12-16 已入库改动:guardian 接入门354/355与清扫器共用lib、git-guardian 出口IP/守护治理、AGENTS.md 文档收敛;按 HEAD 面重封根护栏清单",
   "targets": [
     {
       "id": "guardian-runner",
       "path": "scripts/guardian-runner.mjs",
       "mode": "file",
-      "sha256": "7ee67e397341de0e66e249ede323b8a20a8bb6cc37078f5713a8954c3befb622"
+      "sha256": "e6f75f92f3d2d0d58234c34fdd61800d1016e49698c4024fbd89da30fd3a8f02"
     },
     {
       "id": "judgement-libs",
@@ -22,13 +22,13 @@
       "path": "AGENTS.md",
       "mode": "section",
       "start": "## 0. 全局铁律",
-      "sha256": "89ab48c26a5fbaf8766986020217bfcc982d5d2791773616065c5716bc705178"
+      "sha256": "ab1da4af5e3407a8116d14a6e7ebde6d39b55a1b04ab43ffb835f0d6c3aeed4d"
     },
     {
       "id": "git-guardian",
       "path": "scripts/git-guardian.mjs",
       "mode": "file",
-      "sha256": "09d61d4677763060251981e432f518c66f7a636e57a9fdd4b828984cae4d6b6d"
+      "sha256": "7d18bff061b131c7d37b47891d86d2dd8b0ca79c8404751ebb05e916cf49cad6"
     },
     {
       "id": "gate-scope",
