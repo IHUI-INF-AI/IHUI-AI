@@ -144,7 +144,7 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
         />
 
         {visibleSections.length === 0 ? (
-          <EmptyState dense icon={SearchX} title={t('profile.noFunctionsFound')} />
+          <EmptyState dense icon={SearchX} title={t('profile.noFunctionsFound')} colorScheme={resolvedTheme} />
         ) : (
           visibleSections.map((section) => {
             const isOpen = normalizedQuery.length > 0 || expanded[section.titleKey] === true
