@@ -18,7 +18,7 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -173,27 +173,23 @@ export function ExamSignUpScreen() {
                 {item.status !== 'canceled' ? (
                   <View style={styles.actions}>
                     {item.status === 'pending' ? (
-                      <Tappable disabled={busy} onPress={() => act(item, 'submit')}>
-                        <Text
-                          style={[
-                            styles.action,
-                            { color: tk.text.primary, opacity: busy ? 0.5 : 1 },
-                          ]}
-                        >
-                          提交报名
-                        </Text>
-                      </Tappable>
-                    ) : null}
-                    <Tappable disabled={busy} onPress={() => act(item, 'cancel')}>
-                      <Text
-                        style={[
-                          styles.action,
-                          { color: tk.text.secondary, opacity: busy ? 0.5 : 1 },
-                        ]}
+                      <Button
+                        variant="default"
+                        size="mini"
+                        disabled={busy}
+                        onPress={() => act(item, 'submit')}
                       >
-                        取消报名
-                      </Text>
-                    </Tappable>
+                        提交报名
+                      </Button>
+                    ) : null}
+                    <Button
+                      variant="ghost"
+                      size="mini"
+                      disabled={busy}
+                      onPress={() => act(item, 'cancel')}
+                    >
+                      取消报名
+                    </Button>
                   </View>
                 ) : null}
               </View>
@@ -202,29 +198,25 @@ export function ExamSignUpScreen() {
           ListFooterComponent={
             pages > 1 ? (
               <View style={styles.pager}>
-                <Tappable disabled={page <= 1} onPress={() => void load(page - 1)}>
-                  <Text
-                    style={[
-                      styles.action,
-                      { color: tk.text.primary, opacity: page <= 1 ? 0.4 : 1 },
-                    ]}
-                  >
-                    上一页
-                  </Text>
-                </Tappable>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={page <= 1}
+                  onPress={() => void load(page - 1)}
+                >
+                  上一页
+                </Button>
                 <Text style={[styles.detail, { color: tk.text.secondary }]}>
                   {page} / {pages}
                 </Text>
-                <Tappable disabled={page >= pages} onPress={() => void load(page + 1)}>
-                  <Text
-                    style={[
-                      styles.action,
-                      { color: tk.text.primary, opacity: page >= pages ? 0.4 : 1 },
-                    ]}
-                  >
-                    下一页
-                  </Text>
-                </Tappable>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={page >= pages}
+                  onPress={() => void load(page + 1)}
+                >
+                  下一页
+                </Button>
               </View>
             ) : null
           }
@@ -271,11 +263,6 @@ const styles = StyleSheet.create({
   status: { fontSize: rnType.label.size },
   detail: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight },
   actions: { flexDirection: 'row', gap: rnSpacing.xl, paddingTop: rnSpacing.xs },
-  action: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
   pager: {
     flexDirection: 'row',
     alignItems: 'center',
