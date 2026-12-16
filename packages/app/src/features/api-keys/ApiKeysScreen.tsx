@@ -409,18 +409,20 @@ export function ApiKeysScreen({
                     : ''}
                 </Text>
                 <View style={styles.actions}>
-                  <Tappable accessibilityRole="button" onPress={() => void toggleUsage(key.id)}>
+                  <Button variant="ghost" size="mini" onPress={() => void toggleUsage(key.id)}>
                     <Text style={styles.link}>{t('apiKeys.usage')}</Text>
-                  </Tappable>
-                  <Tappable
-                    accessibilityRole="button"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="mini"
                     onPress={() => void askRotate(key)}
                     disabled={rotatingId === key.id}
                   >
                     <Text style={styles.link}>{t('apiKeys.rotate')}</Text>
-                  </Tappable>
-                  <Tappable
-                    accessibilityRole="button"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="mini"
                     onPress={() => void askDelete(key)}
                     disabled={deletingId === key.id}
                   >
@@ -428,7 +430,7 @@ export function ApiKeysScreen({
                       <Trash2 size={ICON_SIZES.sm} color={tk.danger.deepText} />
                       <Text style={styles.dangerLink}>{t('apiKeys.delete')}</Text>
                     </View>
-                  </Tappable>
+                  </Button>
                 </View>
                 {usageOf === key.id ? (
                   <View style={styles.usageBox}>

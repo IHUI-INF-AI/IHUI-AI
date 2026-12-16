@@ -462,8 +462,9 @@ export function DevicesScreen({
                   {/* 这台不在线:说了"派过去会排队、它上线就跑",而不是让人等一个没动静的任务 */}
                   {!online ? <Text style={styles.hint}>{t('devices.offlineHint')}</Text> : null}
                   <View style={styles.actions}>
-                    <Tappable
-                      accessibilityRole="button"
+                    <Button
+                      variant="ghost"
+                      size="mini"
                       onPress={() => void toggleDelegate(device.id)}
                       disabled={delegating !== null}
                     >
@@ -471,18 +472,16 @@ export function DevicesScreen({
                         <Send size={ICON_SIZES.sm} color={tk.text.primary} />
                         <Text style={styles.link}>{t('devices.delegate')}</Text>
                       </View>
-                    </Tappable>
-                    <Tappable
-                      accessibilityRole="button"
-                      onPress={() => void toggleTasks(device.id)}
-                    >
+                    </Button>
+                    <Button variant="ghost" size="mini" onPress={() => void toggleTasks(device.id)}>
                       <View style={styles.actionRow}>
                         <ClipboardList size={ICON_SIZES.sm} color={tk.text.primary} />
                         <Text style={styles.link}>{t('devices.tasks')}</Text>
                       </View>
-                    </Tappable>
-                    <Tappable
-                      accessibilityRole="button"
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="mini"
                       onPress={() => void onRevoke(device)}
                       disabled={revoking === device.id}
                     >
@@ -490,7 +489,7 @@ export function DevicesScreen({
                         <Trash2 size={ICON_SIZES.sm} color={tk.danger.DEFAULT} />
                         <Text style={styles.dangerLink}>{t('devices.revoke')}</Text>
                       </View>
-                    </Tappable>
+                    </Button>
                   </View>
 
                   {/* 派单面板:一条指令 + 复用既有会话列表,点条目即 delegateSession */}
@@ -653,8 +652,9 @@ export function DevicesScreen({
                                             </View>
                                           </Tappable>
                                           {file.patch ? (
-                                            <Tappable
-                                              accessibilityRole="button"
+                                            <Button
+                                              variant="ghost"
+                                              size="mini"
                                               onPress={() =>
                                                 setReview((prev) =>
                                                   prev && prev.taskId === task.id
@@ -671,7 +671,7 @@ export function DevicesScreen({
                                                   ? t('devices.diffHidePatch')
                                                   : t('devices.diffShowPatch')}
                                               </Text>
-                                            </Tappable>
+                                            </Button>
                                           ) : null}
                                           {open && file.patch ? (
                                             <ScrollView horizontal style={styles.patchScroll}>
@@ -684,8 +684,9 @@ export function DevicesScreen({
                                       )
                                     })}
                                     <View style={styles.actions}>
-                                      <Tappable
-                                        accessibilityRole="button"
+                                      <Button
+                                        variant="ghost"
+                                        size="mini"
                                         onPress={() => {
                                           const paths = review.files
                                             .filter((f) => review.selected[f.path])
@@ -703,9 +704,10 @@ export function DevicesScreen({
                                             })}
                                           </Text>
                                         </View>
-                                      </Tappable>
-                                      <Tappable
-                                        accessibilityRole="button"
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="mini"
                                         onPress={() => void onApproval(task, 'rejected')}
                                       >
                                         <View style={styles.actionRow}>
@@ -717,33 +719,36 @@ export function DevicesScreen({
                                             {t('devices.diffRejectAll')}
                                           </Text>
                                         </View>
-                                      </Tappable>
+                                      </Button>
                                     </View>
                                   </View>
                                 ) : (
-                                  <Tappable
-                                    accessibilityRole="button"
+                                  <Button
+                                    variant="ghost"
+                                    size="mini"
                                     onPress={() => void onApproval(task)}
                                   >
                                     <View style={styles.actionRow}>
                                       <ClipboardList size={ICON_SIZES.sm} color={tk.text.primary} />
                                       <Text style={styles.link}>{t('devices.diffReviewOpen')}</Text>
                                     </View>
-                                  </Tappable>
+                                  </Button>
                                 )
                               ) : (
                                 <View style={styles.actionRow}>
-                                  <Tappable
-                                    accessibilityRole="button"
+                                  <Button
+                                    variant="ghost"
+                                    size="mini"
                                     onPress={() => void onApproval(task)}
                                   >
                                     <View style={styles.actionRow}>
                                       <ClipboardList size={ICON_SIZES.sm} color={tk.text.primary} />
                                       <Text style={styles.link}>{t('devices.approvalView')}</Text>
                                     </View>
-                                  </Tappable>
-                                  <Tappable
-                                    accessibilityRole="button"
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="mini"
                                     onPress={() => void onApproval(task, 'approved')}
                                   >
                                     <View style={styles.actionRow}>
@@ -752,40 +757,43 @@ export function DevicesScreen({
                                         {t('devices.approvalApprove')}
                                       </Text>
                                     </View>
-                                  </Tappable>
-                                  <Tappable
-                                    accessibilityRole="button"
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="mini"
                                     onPress={() => void onApproval(task, 'rejected')}
                                   >
                                     <View style={styles.actionRow}>
                                       <XCircle size={ICON_SIZES.sm} color={tk.text.primary} />
                                       <Text style={styles.link}>{t('devices.approvalReject')}</Text>
                                     </View>
-                                  </Tappable>
+                                  </Button>
                                 </View>
                               )
                             ) : task.status === 'queued' ||
                               task.status === 'claimed' ||
                               task.status === 'running' ? (
-                              <Tappable
-                                accessibilityRole="button"
+                              <Button
+                                variant="ghost"
+                                size="mini"
                                 onPress={() => void onTaskAction(task.id, 'cancel')}
                               >
                                 <View style={styles.actionRow}>
                                   <XCircle size={ICON_SIZES.sm} color={tk.text.primary} />
                                   <Text style={styles.link}>{t('devices.taskCancel')}</Text>
                                 </View>
-                              </Tappable>
+                              </Button>
                             ) : task.status === 'failed' || task.status === 'expired' ? (
-                              <Tappable
-                                accessibilityRole="button"
+                              <Button
+                                variant="ghost"
+                                size="mini"
                                 onPress={() => void onTaskAction(task.id, 'retry')}
                               >
                                 <View style={styles.actionRow}>
                                   <RotateCcw size={ICON_SIZES.sm} color={tk.text.primary} />
                                   <Text style={styles.link}>{t('devices.retry')}</Text>
                                 </View>
-                              </Tappable>
+                              </Button>
                             ) : null}
                           </View>
                         ))
