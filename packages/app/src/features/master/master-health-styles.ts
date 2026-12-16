@@ -56,7 +56,7 @@ export function createHealthStyles(tk: AppThemeTokens) {
         backgroundColor: tk.surface.card,
       },
       filterChipActive: {
-        borderColor: tk.brand.cta,
+        borderColor: tk.stroke.selected,
         backgroundColor: tk.surface.muted,
       },
       filterText: {

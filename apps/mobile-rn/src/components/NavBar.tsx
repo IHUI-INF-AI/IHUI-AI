@@ -577,7 +577,8 @@ const styles = StyleSheet.create({
     fontSize: NAVBAR_SUBTITLE_FONT_PX,
   },
   notificationClose: {
-    marginLeft: rnSpacing.md,
+    // 对齐小程序 ml-[16rpx] = 8px 的真实档位(原 md=12 为跨端多出的一处差异)
+    marginLeft: rnSpacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
