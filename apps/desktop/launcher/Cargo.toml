@@ -4,7 +4,7 @@
 
 [package]
 name = "ihui-launcher"
-version = "0.1.0"
+version = "1.33.4"
 edition = "2021"
 publish = false
 description = "IHUI AI desktop stable launcher: version pointer switch, boot health window, automatic rollback"

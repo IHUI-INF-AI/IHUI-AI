@@ -160,6 +160,30 @@ if (-not $SkipBuild) {
   $node = 'C:\Users\Administrator\.workbuddy\binaries\node\versions\22.22.2-6\node.exe'
   if (-not (Test-Path -LiteralPath $node)) { $node = 'C:\Program Files\nodejs\node.exe' }
   if (-not (Test-Path -LiteralPath $node)) { throw 'build-web-safely: 找不到 node' }
+  # 单一版本真源：Web 构建号与版本展示不允许再读 .env.local 里的历史值。
+  # 构建号 = app-version.json 经 scripts/app-version-code.mjs 换算（1.33.4 → 103304000）。
+  $env:NODE_ENV = 'production'
+  $buildNumber = (([string](& $node (Join-Path $Root 'scripts\app-version-code.mjs') 2>$null) | Select-Object -Last 1)).Trim()
+  if ($buildNumber -notmatch '^\d+$' -or [int64]$buildNumber -le 0) { throw 'build-web-safely: app-version-code.mjs 取不到构建号，拒绝构建。' }
+  $env:NEXT_PUBLIC_APP_BUILD_NUMBER = $buildNumber
+  # 安卓下载展示同样从单源 JSON + 发布指针读取，避免本地 env 残留旧 APK 版本/旧地址。
+  $legFile = Join-Path $Root 'scripts\data\mobile-download-leg.json'
+  if (Test-Path -LiteralPath $legFile) {
+    try {
+      $leg = Get-Content -LiteralPath $legFile -Raw | ConvertFrom-Json
+      if ($leg.downloadUrl) { $env:NEXT_PUBLIC_DOWNLOAD_APK_URL = [string]$leg.downloadUrl }
+    } catch { }
+  }
+  $ptrFile = Join-Path $Root 'deploy\server-root\downloads\mobile\ihui-ai-latest.apk.redirect.json'
+  if (Test-Path -LiteralPath $ptrFile) {
+    try {
+      $ptr = Get-Content -LiteralPath $ptrFile -Raw | ConvertFrom-Json
+      if ($ptr.version) { $env:NEXT_PUBLIC_DOWNLOAD_APK_VERSION = [string]$ptr.version }
+      if ($ptr.publishedAt) {
+        $env:NEXT_PUBLIC_DOWNLOAD_APK_RELEASE_DATE = ([DateTime]$ptr.publishedAt).ToLocalTime().ToString('yyyy-MM-dd')
+      }
+    } catch { }
+  }
   # 生产构建直接调 next build，不会自动执行 apps/web 的 prebuild。
   # @lobehub/ui 的 lucide-react 依赖边会被 pnpm 周期性重指回 1.x，
   # 导致 next build 桶优化取不到 ChevronDown 等图标、产物能生成但 8801 起不来。
@@ -180,6 +204,10 @@ if (-not $SkipBuild) {
   } finally {
     Pop-Location
     Remove-Item Env:\IHUI_BUILD_DIST -ErrorAction SilentlyContinue
+    Remove-Item Env:\NEXT_PUBLIC_APP_BUILD_NUMBER -ErrorAction SilentlyContinue
+    Remove-Item Env:\NEXT_PUBLIC_DOWNLOAD_APK_URL -ErrorAction SilentlyContinue
+    Remove-Item Env:\NEXT_PUBLIC_DOWNLOAD_APK_VERSION -ErrorAction SilentlyContinue
+    Remove-Item Env:\NEXT_PUBLIC_DOWNLOAD_APK_RELEASE_DATE -ErrorAction SilentlyContinue
   }
   Write-Step ("构建结束：码 $code，耗时 {0:N1} 分钟" -f ($sw.Elapsed.TotalMinutes))
   if ($code -ne 0) { throw "next build 失败（码 $code），线上 .next 未改动，日志 $BuildLog" }

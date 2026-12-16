@@ -4,6 +4,7 @@
 
 fn main() {
     println!("cargo:rerun-if-env-changed=IHUI_LAUNCHER_EMBED_RESOURCE");
+    println!("cargo:rerun-if-env-changed=IHUI_APP_VERSION");
     // 关键：Launcher 既是独立 exe，也是 Tauri app 的 path 依赖。
     // 作为依赖被编译时若也把 VERSION 资源塞进 rlib，最终 app link 会出现
     // “CVT1100 duplicate resource: VERSION” 而链接失败。
@@ -15,11 +16,15 @@ fn main() {
     #[cfg(windows)]
     {
         let mut res = winres::WindowsResource::new();
+        let app_version = std::env::var("IHUI_APP_VERSION")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+            .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string());
         res.set_icon("../src-tauri/icons/icon.ico");
         res.set("FileDescription", "智汇AI 启动器");
         res.set("ProductName", "智汇AI");
-        res.set("FileVersion", "0.1.0");
-        res.set("ProductVersion", "0.1.0");
+        res.set("FileVersion", app_version.as_str());
+        res.set("ProductVersion", app_version.as_str());
         res.set("CompanyName", "吉林省爱智汇人工智能科技有限公司");
         res.set("LegalCopyright", "© 2026 IHUI AI · 李春川");
         res.set("OriginalFilename", "智汇AI.exe");

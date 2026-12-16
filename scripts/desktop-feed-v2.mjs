@@ -124,6 +124,8 @@ export function buildFeed({
       signature: sigText,
       format: 'zip',
       platform: 'windows-x86_64',
+      // 兼容门槛（不是产品版本号）：历史 Launcher 0.1.0 也能自更新到任意 1.x 载荷。
+      // 产品版本统一读 app-version.json，不要把这个兼容常量跟发布版本混为一谈。
       minLauncher: '0.1.0',
     },
   }

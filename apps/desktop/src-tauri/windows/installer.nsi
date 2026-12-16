@@ -115,9 +115,9 @@ ${StrLoc}
 !define PAYLOADNAME "ihui-app"
 !define MAINBINARYSRCPATH "{{main_binary_path}}"
 !define BUNDLEID "{{bundle_id}}"
-; Launcher 自身版本（不是应用版本）；feed 的 minLauncher 判定读 launcher-version.txt。
-; 改 Launcher 协议/交接码时同步 bump 这里与 launcher/Cargo.toml。
-!define LAUNCHER_VERSION "0.1.0"
+; Launcher 与应用共享同一产品版本（单一真源 app-version.json）；launcher-version.txt 供 feed 兼容性判定。
+; 改 Launcher 版本时同步 bump launcher/Cargo.toml 与 scripts/desktop-nsis-ihui-patches.json。
+!define LAUNCHER_VERSION "1.33.4"
 
 ; 安装期失败不能只留在 DetailPrint（静默安装没人看窗口）：追加到 launcher.log，
 ; 日志本身不可写时仍保留 DetailPrint，避免因为“记日志失败”把安装主流程弄崩。
