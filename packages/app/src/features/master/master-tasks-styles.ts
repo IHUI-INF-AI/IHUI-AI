@@ -215,6 +215,13 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
+    followupRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      marginTop: rnSpacing.xs,
+    },
     talkRow: {
       flexDirection: 'row',
       alignItems: 'center',

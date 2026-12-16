@@ -19,6 +19,9 @@ const TEXTS: Record<string, string> = {
   'masterTasks.talkPlaceholder': '补一句话，比如：先别改样式，把接口接上',
   'masterTasks.talkSend': '发出去',
   'masterTasks.talkFailed': '话没带到，稍后再试',
+  'masterTasks.retry': '原样重试',
+  'masterTasks.reassign': '换人重跑',
+  'masterTasks.takeover': '我接手',
   'masterTasks.locale': 'zh',
 }
 
@@ -160,6 +163,41 @@ describe('MasterTasksScreen 急停', () => {
 
     expect(await screen.findByText('话没带到，稍后再试')).toBeTruthy()
     expect(screen.getByPlaceholderText('补一句话，比如：先别改样式，把接口接上')).toBeTruthy()
+  })
+
+  it('失败任务给「原样重试 / 换人重跑 / 我接手」，把动作类型交回宿主', () => {
+    const onFollowupRun = vi.fn()
+    render(
+      <MasterTasksScreen
+        t={t}
+        colorScheme="light"
+        runs={[run('failed')]}
+        onFollowupRun={onFollowupRun}
+        showStats={false}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '原样重试' }))
+    expect(onFollowupRun).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'run-1' }), 'retry')
+    fireEvent.click(screen.getByRole('button', { name: '换人重跑' }))
+    expect(onFollowupRun).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'run-1' }), 'reassign')
+    fireEvent.click(screen.getByRole('button', { name: '我接手' }))
+    expect(onFollowupRun).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'run-1' }), 'takeover')
+  })
+
+  it('宿主没接恢复入口时不画三选一，失败卡保持只读', () => {
+    render(
+      <MasterTasksScreen
+        t={t}
+        colorScheme="light"
+        runs={[run('failed')]}
+        showStats={false}
+      />,
+    )
+
+    expect(screen.queryByRole('button', { name: '原样重试' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '换人重跑' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '我接手' })).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

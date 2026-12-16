@@ -8,7 +8,7 @@
  * 只装"屏自己说了算"的东西：输入草稿、四个抽屉开关、两条删除确认、被编辑的定义 id。
  * 会话数据、智能体清单、发送动作都由宿主注入，这里不碰网络。
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { buildPageAssistPrompt } from '@ihui/shared/chat/page-assist'
 import type { MasterAgentSummary, SharedMasterScreenProps } from './master-screen-types'
 
@@ -61,8 +61,17 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     originPageName = null,
     originEntityId = null,
     originPathname = null,
+    prefillDraft = null,
+    prefillToken = null,
   } = props
   const [draft, setDraft] = useState('')
+  // 2026-12-16：失败任务卡选「原样重试 / 换人重跑 / 我接手」后，把恢复指令预填进输入框。
+  // 只看 token 变化：同一份预填不会在用户改完再打开时又盖回来。
+  useEffect(() => {
+    const text = typeof prefillDraft === 'string' ? prefillDraft.trim() : ''
+    if (!text || !prefillToken) return
+    setDraft(text)
+  }, [prefillDraft, prefillToken])
   const [inputFocused, setInputFocused] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)

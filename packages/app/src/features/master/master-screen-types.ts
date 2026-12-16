@@ -106,6 +106,10 @@ export interface SharedMasterScreenProps {
   onSend: (text: string) => void
   onNewSession: () => void
   onBack?: () => void
+  /** 2026-12-16：从「我的任务」失败卡跳来时预填的恢复指令（不自动发送，由人确认）。 */
+  prefillDraft?: string | null
+  /** 预填口令：每次带新值才覆盖输入框，避免旧参数在重进屏时反复回填。 */
+  prefillToken?: number | null
   /** 空态引导:宿主可按本端取词覆盖,缺省为与 web 同源的三句中文 */
   welcomeLines?: string[]
   placeholder?: string

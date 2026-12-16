@@ -12,8 +12,8 @@
  * 2026-12-10 O76 第三十三刀：语音/朗读/连续对话的四段时序搬去
  * `hooks/use-master-voice-loop.ts`，本文件只剩取数接线与 props 传递。
  */
-import { useEffect, useMemo } from 'react'
-import { useNavigation, useNavigationState } from '@react-navigation/native'
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigation, useNavigationState, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
@@ -54,8 +54,18 @@ const request: MasterRequest = (url, init) => fetchApi(url, init)
 
 export function MasterScreen() {
   const navigation = useNavigation<Nav>()
+  const route = useRoute<RouteProp<RootStackParamList, 'Master'>>()
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
+  // 2026-12-16：从「我的任务」失败卡点恢复动作后，带一句预填恢复指令回总管。
+  // 落进本地 state 并清掉路由参数：同一条口令只生效一次，退出重进不会把旧话又盖回输入框。
+  const [prefill, setPrefill] = useState<{ draft: string; token: number } | null>(null)
+  useEffect(() => {
+    const draft = route.params?.prefill
+    if (!draft) return
+    setPrefill({ draft, token: route.params?.prefillToken ?? Date.now() })
+    navigation.setParams({ prefill: undefined, prefillToken: undefined })
+  }, [navigation, route.params?.prefill, route.params?.prefillToken])
   const chat = useMasterChat({ request, stream: masterStream, storage })
   // 智能体管理(2026-12-06):清单与删除走共享 hook,屏只负责画。
   const agents = useMasterAgents({ request })
@@ -144,6 +154,8 @@ export function MasterScreen() {
       currentSessionId={chat.sessionId}
       onSend={(text) => void chat.send(text)}
       onNewSession={chat.newSession}
+      prefillDraft={prefill?.draft ?? null}
+      prefillToken={prefill?.token ?? null}
       onOpenSession={(id) => void chat.openSession(id)}
       onDeleteSession={(id) => void chat.deleteSession(id)}
       onRefreshSessions={() => void chat.refreshSessions()}

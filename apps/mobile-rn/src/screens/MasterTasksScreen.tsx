@@ -14,11 +14,13 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
 import { fetchApi } from '@ihui/api-client'
 import { MasterTasksScreen as SharedMasterTasksScreen } from '@ihui/rn-app'
 // 视图契约与字段收敛都住在 @ihui/shared（与 Web 宿主同一份映射）
 import {
+  buildRunFollowupText,
   toMasterRunSteps,
   toMasterRunView,
   type MasterRunView,
@@ -28,6 +30,7 @@ import {
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { WEB_BASE_URL } from '../lib/config'
+import type { RootStackParamList } from '../navigation/RootNavigator'
 
 interface RunListPayload {
   items?: RawAgentRunRow[]
@@ -35,7 +38,7 @@ interface RunListPayload {
 }
 
 export function MasterTasksScreen() {
-  const navigation = useNavigation()
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const [runs, setRuns] = useState<MasterRunView[]>([])
@@ -115,6 +118,18 @@ export function MasterTasksScreen() {
         )
         if (!res.success) throw new Error(res.error)
         await load()
+      }}
+      // 2026-12-16：失败任务卡给「原样重试 / 换人重跑 / 我接手」三条恢复路——
+      // 与 Web 共用 buildRunFollowupText 生成的同一句人话，带进总管对话框预填，
+      // 不自动发送（手机上让人看清再点发送，避免误触直接派单）。
+      onFollowupRun={(run, kind) => {
+        const text = buildRunFollowupText(kind, {
+          runId: run.id,
+          definitionName: run.definitionName,
+          goal: run.goal ?? '',
+          errorMessage: run.errorMessage,
+        })
+        navigation.navigate('Master', { prefill: text, prefillToken: Date.now() })
       }}
       testID="master-tasks-screen"
     />

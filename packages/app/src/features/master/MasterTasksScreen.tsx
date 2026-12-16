@@ -25,6 +25,7 @@ import {
   type MasterHierarchyView,
   type MasterRunStep,
   type MasterRunView,
+  type RunFollowupKind,
 } from '@ihui/shared'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -82,6 +83,8 @@ export interface MasterTasksScreenProps {
   onControlRun?: (runId: string, action: 'pause' | 'resume' | 'stop') => Promise<void> | void
   /** 给正在跑的任务补一句话（与 Web 在跑任务条同一条 `/talk` 控制面），不传不渲染。 */
   onTalkRun?: (runId: string, message: string) => Promise<void> | void
+  /** 失败任务的三种恢复入口：宿主接住后带一句人话回总管对话。不传不渲染。 */
+  onFollowupRun?: (run: MasterRunView, kind: RunFollowupKind) => void
   testID?: string
 }
 
@@ -110,6 +113,7 @@ export function MasterTasksScreen({
   onInspect,
   onControlRun,
   onTalkRun,
+  onFollowupRun,
   testID,
 }: MasterTasksScreenProps) {
   const tk = getTokens(colorScheme)
@@ -161,6 +165,7 @@ export function MasterTasksScreen({
       talkBusy={talkBusy}
       talkError={talkError}
       onTalk={onTalkRun ? talk : undefined}
+      onFollowupRun={onFollowupRun}
       onSelectRun={onSelectRun}
       onInspect={onInspect}
       onControlRun={onControlRun}

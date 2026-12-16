@@ -628,7 +628,7 @@ export type RootStackParamList = {
   MemberDashboard: undefined
   MyAgents: undefined
   /** AI 总管:整个应用里唯一的"总入口",能调度/新增/删除其余智能体 */
-  Master: undefined
+  Master: { prefill?: string; prefillToken?: number } | undefined
   /** 总管派出去的运行账本（只读列表，2026-12-09 立） */
   MasterTasks: undefined
   /** 总管要动你东西前的审批单（逐字输名批准，2026-12-09 立） */

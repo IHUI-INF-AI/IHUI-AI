@@ -86,6 +86,8 @@ export * from './agent-registry/run-steps'
 // 2026-12-09 上收:运行汇总(成功率/平均耗时/按模式分布)的唯一口径,账本服务与测试共用,
 // 总管回答「最近干得怎么样」时有数可引,不再由端内临时累加。
 export * from './agent-registry/run-summary'
+// 2026-12-16 上收：失败运行恢复指令文案（Web 失败任务卡与 RN 任务卡共用一份）。
+export * from './agent-registry/run-followup'
 export * from './context'
 export * from './spec'
 export * from './plan'

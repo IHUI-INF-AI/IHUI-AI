@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 import { useState } from 'react'
-import { Input, Loading, Tappable } from '@ihui/ui-native'
+import { Button, Input, Loading, Tappable } from '@ihui/ui-native'
 
 /**
  * 「我的任务」的一张任务卡（2026-12-10 O76 第三十一刀），从屏内列表体原样抽出。
@@ -21,6 +21,7 @@ import {
   stripInternalIds,
   type MasterRunStep,
   type MasterRunView,
+  type RunFollowupKind,
 } from '@ihui/shared'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { fmtDuration, runAgentName, shortTime, toneBg, toneColor } from './master-tasks-meta'
@@ -41,6 +42,7 @@ export function MasterTaskCard({
   talkBusy,
   talkError,
   onTalk,
+  onFollowupRun,
   onSelectRun,
   onInspect,
   onControlRun,
@@ -60,6 +62,8 @@ export function MasterTaskCard({
   talkBusy: string
   talkError: { runId: string; message: string } | null
   onTalk?: (runId: string, message: string) => Promise<boolean>
+  /** 2026-12-16：失败任务给「原样重试 / 换人重跑 / 我接手」三条恢复路（与 Web 同文案）。 */
+  onFollowupRun?: (run: MasterRunView, kind: RunFollowupKind) => void
   onSelectRun?: (run: MasterRunView) => void
   onInspect?: (run: MasterRunView) => void
   onControlRun?: (runId: string, action: 'pause' | 'resume' | 'stop') => Promise<void> | void
@@ -187,6 +191,28 @@ export function MasterTaskCard({
               </View>
             ))
           )}
+        </View>
+      ) : null}
+
+      {run.status === 'failed' && onFollowupRun ? (
+        <View style={styles.followupRow}>
+          {(
+            [
+              ['retry', 'masterTasks.retry'],
+              ['reassign', 'masterTasks.reassign'],
+              ['takeover', 'masterTasks.takeover'],
+            ] as const
+          ).map(([kind, key]) => (
+            <Button
+              key={kind}
+              variant="ghost"
+              size="mini"
+              onPress={() => onFollowupRun(run, kind)}
+              accessibilityLabel={t(key)}
+            >
+              {t(key)}
+            </Button>
+          ))}
         </View>
       ) : null}
 
