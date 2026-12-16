@@ -172,18 +172,23 @@ describe('summarizeLastResult(自动化上次运行摘要归一)', () => {
     expect(summarizeLastResult(raw)).toBe('生成了 3 条今日简报')
   })
 
-  it('残缺/截断 JSON 退化为折叠原文,不抛错', () => {
-    expect(summarizeLastResult('```json { "ok": tr')).toBe('{ "ok": tr')
+  it('截断 JSON 只留字符串值,不把花括号与字段名糊上卡片', () => {
+    const raw = '{ "status": "failed", "reason": "external_dependencies_unava'
+    expect(summarizeLastResult(raw)).toBe('failed · external_dependencies_unava')
+  })
+
+  it('残句(无引号值)退化为去符号文本,不抛错', () => {
+    expect(summarizeLastResult('```json { "ok": tr')).toBe('ok tr')
   })
 
   it('纯文本折叠换行与连续空格', () => {
     expect(summarizeLastResult('  第一行\n\n第二行  ')).toBe('第一行 第二行')
   })
 
-  it('超长截断加省略号,空白与空值回 null', () => {
-    const long = 'a'.repeat(80)
-    expect(summarizeLastResult(long)).toHaveLength(61)
+  it('超长按词边界截断加省略号,空白与空值回 null', () => {
+    const long = `${'a'.repeat(70)} tail`
     expect(summarizeLastResult(long)?.endsWith('…')).toBe(true)
+    expect(summarizeLastResult(long)?.includes(' ')).toBe(false)
     expect(summarizeLastResult('   ')).toBeNull()
     expect(summarizeLastResult(null)).toBeNull()
   })

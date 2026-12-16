@@ -72,11 +72,22 @@ export function summarizeLastResult(raw: string | null | undefined, maxLen = 60)
         if (hit) text = hit.replace(/\s+/g, ' ').trim()
       }
     } catch {
-      // 截断的 JSON 解不开 —— 保留原文,靠下面的长度裁剪兜住
+      // 截断的 JSON 解不开(后端 summary 只存了前若干字符)—— 退化为「只留字符串值」,
+      // 至少不把花括号、字段名、引号糊在卡片上:{"status":"failed","reason":"xxx…
+      const values = Array.from(text.matchAll(/:\s*"([^"]*)"/g), (m) => m[1].trim()).filter(Boolean)
+      const tail = /:\s*"([^"]*)$/.exec(text)
+      if (tail && tail[1].trim()) values.push(tail[1].trim())
+      if (values.length > 0) text = values.join(' · ')
+      else text = text.replace(/[{}[\]"]/g, ' ').replace(/\s*[:,]\s*/g, ' ').trim()
     }
   }
   if (!text) return null
-  return text.length > maxLen ? `${text.slice(0, maxLen)}…` : text
+  if (text.length <= maxLen) return text
+  // 英文/数字串按词边界截,避免把 external_dependencies_unava 这种词切成半截口号
+  const cut = text.slice(0, maxLen)
+  const atSpace = cut.lastIndexOf(' ')
+  const body = atSpace > maxLen * 0.6 ? cut.slice(0, atSpace) : cut
+  return `${body.trimEnd()}…`
 }
 
 /** AutomationsScreen props(注入式:wrapper 保留 API/导航/主题与 RN 专属空态组件) */
