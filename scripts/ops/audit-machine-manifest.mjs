@@ -18,7 +18,7 @@
 // 退出码：0 = 审计完成（不管有没有缺件）；2 = 清单读不到/格式坏（没判 ≠ 判过）
 
 import { readFileSync, existsSync } from 'node:fs'
-import { resolve, join, dirname, sep } from 'node:path'
+import { resolve, join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -29,7 +29,10 @@ function argOf(flag, fallback = '') {
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback
 }
 const manifestPath = resolve(argOf('--manifest', join(repoRoot, 'deploy', 'win', 'autonomy-manifest.json')))
-const devenvRoot = resolve(argOf('--devenv', process.env.IHUI_DEVENV_ROOT || join(repoRoot.split(sep)[0] + sep, 'DevEnv')))
+const repoParent = dirname(repoRoot)
+// 跨平台同源推导（与 install-machine.ps1 / vendor-lock-fetch.mjs 一致）：仓库父目录本身叫 DevEnv 就取它（生产机 C:\DevEnv\ihui-prod），否则取 <父目录>/DevEnv（开发机 C:\IHUI-AI → C:\DevEnv、Linux 演练目录 → <演练目录>/DevEnv）
+const defaultDevenvRoot = basename(repoParent).toLowerCase() === 'devenv' ? repoParent : join(repoParent, 'DevEnv')
+const devenvRoot = resolve(argOf('--devenv', process.env.IHUI_DEVENV_ROOT || defaultDevenvRoot))
 const jsonOnly = process.argv.includes('--json')
 
 let manifest

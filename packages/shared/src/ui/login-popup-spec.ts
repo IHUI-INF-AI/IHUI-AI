@@ -169,11 +169,11 @@ export const LOGIN_POPUP_AGREEMENT_FONT_PX = rnType.label.size
 /** 勾选框与协议文案间距 4:RN 独有。 */
 export const LOGIN_POPUP_AGREEMENT_GAP_PX = rnSpacing.xs
 
-/** 协议勾选框边长 16:RN 独有(命中区由 hitSlop 等平台补偿兜,不进本表)。 */
-export const LOGIN_POPUP_CHECKBOX_SIZE_PX = 16
+/** 协议勾选框边长 16:两端共用(走唯一间距 token `rnSpacing.lg`;命中区由 hitSlop 等平台补偿兜,不进本表)。 */
+export const LOGIN_POPUP_CHECKBOX_SIZE_PX = rnSpacing.lg
 
-/** 勾选内 <Check/> 图标 12(规则4:现值 11 非档 → 吸附 12;16 盒内 12 不贴边):RN 独有。 */
-export const LOGIN_POPUP_AGREEMENT_MARK_PX = 12
+/** 勾选内勾号图形盒 12:两端共用(走唯一间距 token `rnSpacing.md`;16 盒内 12 不贴边)。 */
+export const LOGIN_POPUP_AGREEMENT_MARK_PX = rnSpacing.md
 
 /** 右上 × 关闭按钮盒 32:小程序的关闭是底部整宽文字按钮(承载形态差异,规则6),两档不得互抄。 */
 export const LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX = 32

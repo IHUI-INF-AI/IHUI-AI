@@ -21,7 +21,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -165,7 +164,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { Button, KeyboardAware, Loading, log, Refreshable, Tappable } from '@ihui/ui-native'
+import { Button, Input, KeyboardAware, Loading, log, Refreshable, Tappable } from '@ihui/ui-native'
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>
@@ -1914,8 +1913,8 @@ export function HomeScreen() {
               {showModelSearch ? (
                 <View style={[shellStyles.modelSearchBox, modelSearchFF.focusBorder]}>
                   <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
-                  {/* input-exempt: 搜索行(描边画在外层容器,由 useWrapFocus 承担,TextField 是输入框级) */}
-                  <TextInput
+                  <Input
+                    plain
                     style={shellStyles.modelSearchInput}
                     value={modelSearch}
                     onChangeText={setModelSearch}

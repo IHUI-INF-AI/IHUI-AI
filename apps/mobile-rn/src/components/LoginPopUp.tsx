@@ -41,6 +41,7 @@ import {
   LOGIN_POPUP_CARD_PADDING_BOTTOM_PX,
   LOGIN_POPUP_CARD_PADDING_X_PX,
   LOGIN_POPUP_CHANGE_HINT_FONT_PX,
+  LOGIN_POPUP_CHECKBOX_SIZE_PX,
   LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX,
   LOGIN_POPUP_CLOSE_ICON_FONT_PX,
   LOGIN_POPUP_CLOSE_INSET_PX,
@@ -55,6 +56,7 @@ import {
   LOGIN_POPUP_ICON_GLYPH_FONT_PX,
   LOGIN_POPUP_AGREEMENT_FONT_PX,
   LOGIN_POPUP_AGREEMENT_GAP_PX,
+  LOGIN_POPUP_AGREEMENT_MARK_PX,
   LOGIN_POPUP_NOTE_FONT_PX,
   LOGIN_POPUP_NOTE_MARGIN_TOP_PX,
   LOGIN_POPUP_PILL_FONT_PX,
@@ -362,6 +364,8 @@ export function LoginPopUp({
                   checked={agreeChecked}
                   onCheckedChange={() => handleAgreeToggle()}
                   accessibilityLabel={tStatic('uiText.userAgreementTitle')}
+                  boxSize={LOGIN_POPUP_CHECKBOX_SIZE_PX}
+                  markSize={LOGIN_POPUP_AGREEMENT_MARK_PX}
                   style={styles.agreementCheckbox}
                 />
                 <Text style={styles.agreementText} onPress={handleAgreeToggle}>
