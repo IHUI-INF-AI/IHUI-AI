@@ -1418,6 +1418,17 @@ _SUPPLY_FAILURE_MARKERS = (
     # 不是产品做错(和 spark-x2.6 的断连/超时同一性质),不能记成能力失败。
     "[LLM_ERROR]",
     "litellm.",
+    # 2026-12-16:r3 复跑第 6 条(fc-golden-015)拿到「ConnectionResetError: [WinError 10054]
+    # 远程主机强迫关闭了一个现有的连接」—— 网关/上游把连接掐了,同样是供给没给够。
+    "ConnectionResetError",
+    "WinError 10054",
+    "远程主机强迫关闭",
+    # 2026-12-16:r3 复跑第 7-11 条(fc-golden-017/019/020/021/023)撞上并行会话重启 8803
+    # 的约 4 秒空窗,拿到「URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝,
+    # 无法连接。>」—— 服务端不在线造成,不是模型能力,归供给/基础设施失败。
+    "URLError",
+    "WinError 10061",
+    "积极拒绝",
 )
 
 

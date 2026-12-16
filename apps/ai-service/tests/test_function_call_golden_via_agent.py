@@ -364,6 +364,28 @@ def test_upstream_llm_errors_count_as_supply_failures():
     }
     assert runner._is_supply_failure(r429) is True
 
+    # 2026-12-16 r3 实测 fc-golden-015:网关/上游把连接掐断(WinError 10054),
+    # 同属供给失败,不能记成模型没调工具
+    r_reset = {
+        "ok": False,
+        "reasons": [
+            "ConnectionResetError: [WinError 10054] 远程主机强迫关闭了一个现有的连接。",
+            "未调用任何工具",
+        ],
+    }
+    assert runner._is_supply_failure(r_reset) is True
+
+    # 2026-12-16 r3 实测 fc-golden-017 等 5 条:并行会话重启 8803 的几秒空窗里拿到
+    # 连接被拒(WinError 10061),同属供给/基础设施失败
+    r_refused = {
+        "ok": False,
+        "reasons": [
+            "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+            "未调用任何工具",
+        ],
+    }
+    assert runner._is_supply_failure(r_refused) is True
+
     # 模型真做错(漏调工具/答非所问)仍判产品失败,不许被供给标记吞掉
     assert runner._is_supply_failure({"ok": False, "reasons": ["未调用任何工具"]}) is False
     assert runner._is_supply_failure({"ok": False, "reasons": ["any 未命中:search_web"]}) is False
