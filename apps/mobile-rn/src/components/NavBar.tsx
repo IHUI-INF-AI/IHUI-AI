@@ -400,11 +400,13 @@ export function NavBar({
           ))}
           {rightAction ? <View style={styles.legacyRight}>{rightAction}</View> : null}
           {rightText ? (
-            <Tappable
+            <Button
+              variant="ghost"
+              size="mini"
               onPress={onRightClick}
               hitSlop={ACTION_HIT_SLOP}
-              accessibilityRole="button"
               style={styles.rightTextBtn}
+              accessibilityLabel={rightText}
             >
               <Text
                 style={[styles.actionLabel, { color: ink, maxWidth: actionLabelMaxWidth }]}
@@ -412,7 +414,7 @@ export function NavBar({
               >
                 {rightText}
               </Text>
-            </Tappable>
+            </Button>
           ) : null}
           {!hasRightContent ? <View style={styles.sidePlaceholder} /> : null}
         </>
@@ -455,11 +457,11 @@ function NavBarActionButton({ action, showLabel = true }: NavBarActionButtonProp
     return <Icon size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} strokeWidth={1.75} />
   }
   return (
-    <Tappable
+    <Button
+      variant="ghost"
+      size="mini"
       onPress={action.onPress}
-      hitSlop={ACTION_HIT_SLOP}
       style={styles.actionBtn}
-      accessibilityRole="button"
       accessibilityLabel={action.a11yLabel ?? action.label}
     >
       {renderIcon()}
@@ -468,7 +470,7 @@ function NavBarActionButton({ action, showLabel = true }: NavBarActionButtonProp
           {action.label}
         </Text>
       ) : null}
-    </Tappable>
+    </Button>
   )
 }
 

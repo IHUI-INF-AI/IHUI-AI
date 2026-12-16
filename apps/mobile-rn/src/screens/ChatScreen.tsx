@@ -301,7 +301,6 @@ import { API_BASE_URL } from '../lib/config'
 
 import {
   ICON_SIZES,
-  rnControlHeight,
   rnGeometry,
   rnSpacing,
   rnType,
@@ -646,14 +645,14 @@ function QuestionDock(props: {
             {submitting ? t('chat.question.submitting') : t('chat.questionSubmit')}
           </Text>
         </Button>
-        <Tappable
+        <Button
+          variant="ghost"
+          size="mini"
           onPress={() => onSubmit(question, 'withdraw')}
           disabled={submitting}
-          style={styles.questionWithdraw}
-          accessibilityRole="button"
         >
-          <Text style={styles.interactionMeta}>{t('chat.question.withdraw')}</Text>
-        </Tappable>
+          {t('chat.question.withdraw')}
+        </Button>
         {countdownLabel ? <Text style={styles.questionCountdown}>{countdownLabel}</Text> : null}
       </View>
     </View>
@@ -4667,18 +4666,15 @@ export function ChatScreen() {
             )}
           </Tappable>
         ))}
-        <Tappable
+        <Button
+          variant="tertiary"
+          size="touch"
           onPress={closeFunctionPanel}
           style={styles.panelCancelBtnSlot}
-          accessibilityRole="button"
           accessibilityLabel={t('common.cancel')}
         >
-          {({ pressed }) => (
-            <View style={[styles.panelCancelBtnFace, pressed && styles.panelItemPressed]}>
-              <Text style={styles.panelCancelText}>{tStatic('auth.twoFactorCancel')}</Text>
-            </View>
-          )}
-        </Tappable>
+          {tStatic('auth.twoFactorCancel')}
+        </Button>
       </BottomPops>
 
       {/* 逐轮轨迹(整个会话每一轮的时间/token/工具账) */}
@@ -4992,7 +4988,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
   },
-  questionWithdraw: { paddingVertical: rnSpacing.xs, paddingHorizontal: rnSpacing.xs },
   // ── 提问浮层卡(2026-12-14):贴输入条上方,项目统一浮层语言 ──
   questionDock: {
     marginHorizontal: rnSpacing['xs-loose'],
@@ -5096,10 +5091,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.badge.size,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
-  },
-  interactionMeta: {
-    fontSize: rnType.badge.size,
-    color: tokens.text.secondary,
   },
   // ── 消息列表 ──
   msgRow: {
@@ -5580,25 +5571,10 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
   },
-  // 功能面板取消钮:外槽位 + 内可视盒两档几何同一组常量。
+  // 功能面板取消钮:外槽位留白,视觉档走共享 Button tertiary/touch。
   panelCancelBtnSlot: {
     marginHorizontal: rnSpacing.lg,
     marginTop: rnSpacing.sm,
-    height: rnControlHeight.touch,
-  },
-  panelCancelBtnFace: {
-    width: '100%',
-    height: '100%',
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.surface.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  panelCancelText: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.text.primary,
   },
   // ── 放大输入区弹窗(对齐 Uniapp fangdaVisible) ──
   fangdaContainer: {

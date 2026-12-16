@@ -11,7 +11,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { ListDialog } from '../common/ListDialog'
 import { Loader2, Mic } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { ICON_SIZES, FONT_WEIGHTS, rnType, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 
 /** TTS 语音类型选项(P1.1 转语音 Modal,真实 TTS 已接入) */
@@ -98,23 +98,9 @@ const styles = StyleSheet.create({
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.secondary,
   },
-  // ── 功能面板/来源面板(BottomPops 子内容样式) ──
-  panelCancelBtn: {
-    marginHorizontal: rnSpacing.lg,
-    marginTop: rnSpacing.sm,
-  },
-  panelItemPressed: {
-    opacity: 0.6,
-  },
   ttsCancelBtn: {
     marginTop: rnSpacing.md,
     marginBottom: rnSpacing.lg,
-  },
-  panelCancelText: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.text.primary,
   },
 })
 
@@ -261,7 +247,7 @@ export function VoicePanel({
           accessibilityRole="button"
           accessibilityLabel={t('common.cancel')}
         >
-          <Text style={styles.panelCancelText}>{t('common.cancel')}</Text>
+          {t('common.cancel')}
         </Button>
       ) : null}
     </ListDialog>

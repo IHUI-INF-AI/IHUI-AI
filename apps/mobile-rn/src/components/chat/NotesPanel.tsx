@@ -92,22 +92,12 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   // ── 底部取消 ──
-  panelCancelBtn: {
-    marginHorizontal: rnSpacing.lg,
-    marginTop: rnSpacing.sm,
-  },
   panelItemPressed: {
     opacity: 0.6,
   },
   notesCancelBtn: {
     marginTop: rnSpacing.md,
     marginBottom: rnSpacing.lg,
-  },
-  panelCancelText: {
-    fontSize: rnType.title.size,
-    lineHeight: rnType.title.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.text.primary,
   },
 })
 
@@ -231,7 +221,7 @@ export function NotesPanel({
         accessibilityRole="button"
         accessibilityLabel={t('common.cancel')}
       >
-        <Text style={styles.panelCancelText}>{tStatic('auth.twoFactorCancel')}</Text>
+        {tStatic('auth.twoFactorCancel')}
       </Button>
     </ListDialog>
   )

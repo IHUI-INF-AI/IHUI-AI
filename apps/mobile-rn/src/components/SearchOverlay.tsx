@@ -51,7 +51,7 @@ import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useSearchHistory } from '../hooks/use-search-history'
 import { useAppFrameWidth } from './Carousel'
-import { badgeBox, cardSurface, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, Button, cardSurface, Loading, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 /** 面板水平留白(对应 web `calc(100% - 2rem)` 的 2×16px) */
@@ -291,14 +291,14 @@ export const SearchOverlay = memo(function SearchOverlay({
                   <View>
                     <View style={styles.sectionHead}>
                       <Text style={styles.sectionLabel}>{t('common.searchHistory')}</Text>
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        size="mini"
                         onPress={clearHistory}
-                        hitSlop={8}
-                        accessibilityRole="button"
                         accessibilityLabel={t('searchHistory.clearAll')}
                       >
-                        <Text style={styles.sectionAction}>{t('searchHistory.clearAll')}</Text>
-                      </Tappable>
+                        {t('searchHistory.clearAll')}
+                      </Button>
                     </View>
                     {history.map((item) => (
                       <WordRow
@@ -445,10 +445,6 @@ const styles = StyleSheet.create({
     fontSize: SECTION_LABEL_FONT,
     color: tokens.text.medium,
     flexShrink: 1,
-  },
-  sectionAction: {
-    fontSize: SECTION_LABEL_FONT,
-    color: tokens.text.medium,
   },
   wordRow: {
     // 命中区 = 整行(face 的盒子在子 View,外层只承接点击与无障碍语义)
