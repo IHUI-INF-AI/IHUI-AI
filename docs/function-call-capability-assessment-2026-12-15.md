@@ -886,10 +886,11 @@ tool_calls=1
 | 口径 | 条数 | 说明 |
 |---|---:|---|
 | 已跑唯一用例 | 38 | golden 50 条中 agent 档可判子集 |
-| 真 PASS | **24** | 首轮 21 + 复跑新增 3（004/006/013） |
-| 真实能力失败 | 8 | 007/017/019/020/028/031/036 + 复跑 047 |
+| 有效 PASS（新判据复核后） | **20** | 首轮 18 + 复跑新增 2（004/013）。旧表记 24 含 4 条协议残留（006/012/023/026），自检复核不计绿 |
+| 真正能力失败 | 2 | 007（漏调 search_web）、020（漏调 read_file） |
+| 协议残留/占位失败 | 10 | 006/012/017/019/023/026/028/031/036/047；旧表把 017/019/028/031/036/047 记为能力失败，复核根因均为文本桥历史占位或 DSML 泄漏，已修（`346248b19`） |
 | 供给失败（没跑完/账号池错误） | 6 | 038/039/043/045/046/050；045 旧判据误 PASS，按新判据归供给失败 |
-| 供给跑完的 32 条里通过 | 24/32 = **75.0%** | 不把供给失败混进能力分 |
+| 供给跑完的 32 条里有效通过 | 20/32 = **62.5%** | 旧表 24/32 = 75.0% 含 4 条协议残留误记绿，现更正 |
 
 产出文件：`apps/ai-service/fc-golden-via-agent-volc-full38c.json`（首轮）、`apps/ai-service/fc-golden-via-agent-volc-retry10.json`（复跑 10 条）。
 
@@ -903,3 +904,21 @@ tool_calls=1
 | ok502319984@gmail.com | 禁用 | 12-13 已 429「add-on packs / credits」 |
 
 直连 8805 实测响应原文：`{"code":502,"message":"WorkBuddy 上游不可用: 上游 429: {\"error\":{\"data\":{\"code\":14018,\"msg\":\"额度已用尽，请访问以下链接，购买加量包以获取更多额度：...\"}}}"}`。零付费红线内不能买加量包，号池里也没有第 6 个 workbuddy 号可换（5 行全查过）。因此**今天无法继续把剩余 6 条供给失败重跑到出数**；需等上游额度恢复后重跑 038/039/043/045/046/050（或整批 38 条复跑收一份干净全量）。其余所有阻塞项（网关正文无超时、RTK 阻塞、记忆提炼拖尾、关键词搜索 167s、全冷却误报、假 PASS）都已修完并有回归测试，不再依赖代码改动。
+
+## 13.12 自检复核后的三处产品根因修复（2026-12-16 21:50 现读，`346248b19`）
+
+### 13.12.1 协议残留的真实占比与更正
+逐条复核 `content_head` 后发现：旧表记作「真实能力失败」的 017/019/028/031/036/047，根因不是模型不会选工具，而是文本协议桥把历史 `assistant(tool_calls)` 写成了人类占位「[已发起工具调用：…]」，模型照抄占位当最终答复；以及 DeepSeek 模型直接吐 DSML 原始标记（`<｜DSML｜ invoke …>`，含双杠 `<｜｜DSML｜｜>` 变体）时旧解析不认领，调用没执行且标记直接漏进正文。012/026 PASS 同样正文只剩 DSML，023/006 只剩占位 —— 旧判据只看工具名/答案关键字，未拦协议残留。按新判据更正：有效 PASS **20/32（62.5%）**，真正能力失败 2 条（007/020），协议残留 10 条，供给失败 6 条。
+
+### 13.12.2 三处修复（均已入 `346248b19` 并有回归测试）
+| 缺陷 | 修复位置 | 修复 |
+|---|---|---|
+| 文本桥不认 DSML 方言，调用变正文 | `apps/ai-service/app/core/llm_gateway.py` `_parse_dsml_tool_blocks` / `_normalize_dsml_markers`；新增 `tests/test_dsml_text_tool_call.py` 6 例 | 认领包裹式 `calls/tool_calls/function_calls` 与裸 `invoke` 块；`string="true/false"` 分别按原文/JSON 解析；支持双杠、缺前杠、ASCII 管道变体；调用块与残缺包裹标签从正文清理 |
+| 历史 tool_calls 被写成占位文本，模型模仿后纯文本空转 | `llm_gateway.py` `_text_tool_messages`；`tests/test_text_tool_bridge.py` 回写回放断言 | 历史 assistant 的 tool_calls 按协议回写为 `[[TOOL_CALL]]{...}[[/TOOL_CALL]]`，并验证能被同一解析器认回 |
+| 超级工具聚合路径漏传 `session_key`/`user_id`，`todo_write`/`skill` 等报 `SESSION_REQUIRED` | `apps/ai-service/app/routers/agents.py` `_supertool_invoke` / `_supertool_tools_from_pool` 透传；`tests/test_engine_role_parity.py`、`tests/test_supertool_wiring.py` 钉住身份 | 内部源调用与直连支路同口径：`mcp_server.call_tool(..., user_id=..., session_id=...)`；013 复跑里 `todo_write` 缺 `__session_id` 的根因消除 |
+| 判据把协议残留误判绿 | `apps/ai-service/scripts/run_function_call_golden.py` `_judge`；`tests/test_function_call_golden_via_agent.py` 新增用例 | 最终答复检出 DSML 标记或 `[已发起工具调用：…]` 即 `answer_polluted=True`、`ok=False`，记产品/协议失败（不归供给失败，不触发熔断） |
+
+验证：`apps/ai-service` 定向 pytest 共 **70 passed**（`test_dsml_text_tool_call.py`、`test_text_tool_bridge.py`、`test_engine_role_parity.py`、`test_supertool_wiring.py`、`test_function_call_golden.py`、`test_function_call_golden_via_agent.py`）。
+
+### 13.12.3 仍未消除的唯一外部阻塞
+workbuddy 5 个号仍全部 429 code=14018 额度用尽（21:36 直测 8805 仍返回同一错误）；代码侧可独立完成的修复已全部落地并单测覆盖。额度恢复后按 §13.11.3 清单重跑 6 条供给失败或整批 38/50 条，即可得到不含协议残留的干净 via-agent 全量读数，并刷新本节 20/32 基线。
