@@ -126,4 +126,27 @@ describe('MasterScreen 智能体抽屉的删除分派', () => {
     expect(screen.queryByLabelText('删除智能体:审稿人')).toBeNull()
   })
 })
+
+describe('MasterScreen 智能体抽屉的「看详情」', () => {
+  it('工作台条目出「看详情」并回传工作台智能体 id', () => {
+    const onOpenAgent = vi.fn()
+    render(<MasterScreen {...baseProps} agents={[workspaceAgent]} onOpenAgent={onOpenAgent} />)
+    openAgents()
+    fireEvent.click(screen.getByLabelText('看详情:上架机器人'))
+    expect(onOpenAgent).toHaveBeenCalledWith('ws-1')
+  })
+
+  it('注册表/角色条目不出现「看详情」——它们的 id 打 AgentDetail 只会 404', () => {
+    render(
+      <MasterScreen
+        {...baseProps}
+        agents={[registryAgent, roleAgent]}
+        onOpenAgent={vi.fn()}
+      />,
+    )
+    openAgents()
+    expect(screen.queryByLabelText('看详情:内容策划助手')).toBeNull()
+    expect(screen.queryByLabelText('看详情:审稿人')).toBeNull()
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

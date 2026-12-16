@@ -175,6 +175,9 @@ export function MasterAgentRow({
     item.actions.includes('delete') && item.source === 'registry' && !!onDeleteDefinition
   const canDelete = canDeleteWorkspace || canDeleteDefinition
   const canEdit = canEditDefinition && !!item.definitionId
+  // 「看详情」只对工作台条目有意义：AgentDetail 路由打的是 /api/agents/:id（工作台智能体 id）。
+  // 注册表条目的 id 是定义 id、角色条目的 id 是角色 id，传进去只会 404「找不到对应的资源」（2026-12-16 真机实测）。
+  const canOpen = item.source === 'workspace' && !!onOpenAgent
   const busy = canDeleteWorkspace
     ? item.id === agentDeleteBusyId
     : item.id === definitionDeleteBusyId
@@ -208,12 +211,12 @@ export function MasterAgentRow({
             {item.description}
           </Text>
         ) : null}
-        {onOpenAgent || canEdit ? (
+        {canOpen || canEdit ? (
           <View style={styles.agentActionRow}>
-            {onOpenAgent ? (
+            {canOpen ? (
               <Tappable
                 style={styles.agentActionButton}
-                onPress={() => onOpenAgent(item.id)}
+                onPress={() => onOpenAgent?.(item.id)}
                 accessibilityRole="button"
                 accessibilityLabel={`看详情:${item.name}`}
               >
