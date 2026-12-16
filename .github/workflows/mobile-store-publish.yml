@@ -45,9 +45,10 @@ name: Publish Android to Stores
 # (SYSTEM_ALERT_WINDOW 移除 / REQUEST_INSTALL_PACKAGES 保留)。prebuild 会重新生成清单,
 # 把这些已验收的修改冲掉 ⇒ 正式包只跑 gradle,清单以入库版本为准。
 #
-# 版本号:tag 构建走 release 口径(tag 里的语义版本);versionCode 由 UTC YYMMDDHH 派生
-# (与 app.config.js 同规则),也可用 workflow_dispatch 的 version_code 显式覆盖。
-# Play 拒绝同号重传 ⇒ 同一小时内重复发布必须手工填更大的 version_code。
+# 版本号(2026-12-16 单一版本号):对外版本号唯一真源 = 仓库根 app-version.json(两点三段,如 1.33.4);
+# tag 构建要求 tag 去掉前缀 v 与它逐字一致;versionCode 由它按位换算(scripts/app-version-code.mjs,
+# 1.33.4 → 103304000)。不再用 UTC YYMMDDHH 派生,workflow_dispatch 的 version_code 只作核对:
+# 填了就必须等于换算值,否则直接失败 —— 不接受第二套号。
 
 on:
   workflow_dispatch:
@@ -61,7 +62,7 @@ on:
         type: boolean
         default: false
       version_code:
-        description: 'versionCode(留空 = 当前 UTC 时间派生 YYMMDDHH)'
+        description: 'versionCode 核对值(留空 = 由 app-version.json 换算;填了但与换算值不一致会直接失败)'
         required: false
         default: ''
   push:
@@ -127,14 +128,25 @@ jobs:
       - name: Build mobile-rn's workspace deps (topological closure)
         run: pnpm --filter "@ihui/mobile-rn^..." run build
 
-      - name: Resolve version (tag ⇒ release 口径;versionCode = UTC YYMMDDHH 或显式覆盖)
+      - name: Resolve version (app-version.json 唯一真源;versionCode = 版本号按位换算)
+        env:
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
         run: |
-          KIND=nightly
-          TAG=""
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then KIND=release; TAG="$GITHUB_REF_NAME"; fi
-          VERSION=$(node scripts/resolve-mobile-version.mjs --app mobile-rn --kind "$KIND" --tag "$TAG" --emit stdout)
-          VC="${{ inputs.version_code }}"
-          if [ -z "$VC" ]; then VC=$(date -u +%y%m%d%H); fi
+          set -euo pipefail
+          MARKETING="$(node -e "console.log(JSON.parse(require('fs').readFileSync('app-version.json','utf8')).version)")"
+          VERSION="$MARKETING"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG_VER="${GITHUB_REF_NAME#v}"
+            if [ "$TAG_VER" != "$MARKETING" ]; then
+              echo "::error::tag=$GITHUB_REF_NAME 与 app-version.json=$MARKETING 不一致 —— 对外版本号只有 app-version.json 这一串。"
+              exit 1
+            fi
+          fi
+          VC="$(node scripts/app-version-code.mjs --of "$VERSION")"
+          if [ -n "$INPUT_VERSION_CODE" ] && [ "$INPUT_VERSION_CODE" != "$VC" ]; then
+            echo "::error::手工 version_code=$INPUT_VERSION_CODE 与版本号换算值 $VC 不一致 —— 对内对外只有一个版本号,不接受第二套号。"
+            exit 1
+          fi
           {
             echo "IHUI_MOBILE_VERSION=$VERSION"
             echo "EXPO_PUBLIC_IHUI_MOBILE_VERSION=$VERSION"

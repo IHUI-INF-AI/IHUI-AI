@@ -60,6 +60,7 @@ import { resolveCredentials as resolveVivoCredentials } from './submit-store-viv
 import { resolveCredentials as resolveYybCredentials } from './submit-store-yyb.mjs'
 import { resolveCredentials as resolveHonorCredentials } from './submit-store-honor.mjs'
 import { mailTransportState } from './submit-store-apkpure.mjs'
+import { readAppVersion, versionToCode } from './app-version-code.mjs'
 import { loadBundle } from './lib/store-uploader-core.mjs'
 import {
   loadCredentials as loadPlayCredentials,
@@ -411,10 +412,13 @@ export async function executeStores(results, facts, { env = process.env, root = 
   return out
 }
 
-/** UTC YYMMDDHH(与 app.config.js / CI 的 `date -u +%y%m%d%H` 同规则;商店要求每次发布必增)。 */
-export function utcVersionCode(at = new Date()) {
-  const p = (n) => String(n).padStart(2, '0')
-  return `${p(at.getUTCFullYear() % 100)}${p(at.getUTCMonth() + 1)}${p(at.getUTCDate())}${p(at.getUTCHours())}`
+/**
+ * 内部安装序号(2026-12-16 单一版本号):不再有 UTC 时间戳 YYMMDDHH 这类第二套号段,
+ * 一律 = 对外版本号 app-version.json 按位换算(scripts/app-version-code.mjs,1.33.4 → 103304000)。
+ * 商店只认「每次发布单调递增」,而我们的版本号末位个位数规则保证换算号严格单调。
+ */
+export function derivedVersionCode(root = ROOT) {
+  return versionToCode(readAppVersion(root))
 }
 
 /**
@@ -439,7 +443,7 @@ export function runBuild({ versionCode = null, versionName = null, root = ROOT, 
     '-WsBaseUrl',
     'https://api.aizhs.top',
   ]
-  args.push('-VersionCode', String(versionCode || utcVersionCode()))
+  args.push('-VersionCode', String(versionCode || derivedVersionCode(root)))
   if (versionName) args.push('-VersionName', String(versionName))
   const r = run('pwsh', args, { cwd: root, timeout: 3600000 })
   if (r.code === 0) return { ok: true, status: 'built', detail: '正式签名 APK/AAB 已产出(未发布到官网 latest)' }
@@ -605,7 +609,7 @@ export const __test__ = {
   renderHuman,
   renderStepSummary,
   runBuild,
-  utcVersionCode,
+  derivedVersionCode,
   redact,
   tail,
   main,

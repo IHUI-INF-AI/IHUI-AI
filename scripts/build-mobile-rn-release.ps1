@@ -36,18 +36,16 @@
       本脚本在缺凭据时于构建前抛错,产物验收还会再按证书指纹判死(双保险)
 
   用法:
-    pwsh -File scripts/build-mobile-rn-release.ps1                  # 默认双 ABI(arm64-v8a+x86_64)
-    pwsh -File scripts/build-mobile-rn-release.ps1 -VersionCode 2   # 指定版本号(上架必须递增)
+    pwsh -File scripts/build-mobile-rn-release.ps1                  # 默认双 ABI(arm64-v8a+x86_64);versionCode 由 app-version.json 换算
     pwsh -File scripts/build-mobile-rn-release.ps1 -Abi x86_64      # 单 ABI(模拟器/快速验证)
     pwsh -File scripts/build-mobile-rn-release.ps1 -FullAbi         # 含 x86(32位, 一般不必要)
     pwsh -File scripts/build-mobile-rn-release.ps1 -ApiBaseUrl https://www.aizhs.top -WebBaseUrl https://www.aizhs.top -WsBaseUrl https://api.aizhs.top   # 生产包(REST 走 www 快臂,WS 必须钉 api 臂)
     pwsh -File scripts/build-mobile-rn-release.ps1 -ApiBaseUrl http://192.168.1.7:8802 -WebBaseUrl http://192.168.1.7:8801   # 局域网真机联调
     pwsh -File scripts/build-mobile-rn-release.ps1 -AllowLocalBackend   # 本机回环 + adb reverse(不给这旗会被 2.5 拒绝)
 .PARAMETER VersionCode
-  Android versionCode(上架递增)。缺省 0 = **自动**:有机身时取"机上已装版本 + 1",无机身/取不到时回落 1 并大声说明。
-  为什么默认不能是 1:装机取证时 `adb install -r` 遇 versionCode 低于机上值会直接
-  `INSTALL_FAILED_VERSION_DOWNGRADE` —— 装不上又不报错到底,于是那一轮"实测"量的仍是旧包,
-  而账面看起来"构建成功"(2026-09-27 实测撞在这一步)。
+  Android versionCode。缺省 0 = 由对外版本号(app-version.json)按位换算(2026-12-16 立:
+  「对内对外只有一个版本」,1.33.4 → 103304000,换算唯一实现在 scripts/app-version-code.mjs)。
+  显式传值只许等于同一枚换算号,传别的数直接拒绝(不许再出现第二套号段)。
 .PARAMETER ShowVersionCode
   只解析并打印本次会用的 versionCode 与依据,不构建(给取证脚本与人工先确认落点用)
 .PARAMETER Abi
@@ -83,9 +81,8 @@
   **不给这个旗就不许产出连回环的包** —— 缺省直接拒绝构建,而不是等人装到手机上才发现全不通。
 .PARAMETER VersionName
   发布版本名(写进 JS bundle 的 EXPO_PUBLIC_IHUI_MOBILE_VERSION,并作为站点腿/DB 登记的版本)。
-  缺省 = apps/mobile-rn/package.json 的 version(手工构建的旧行为)。
-  自动发版传 `<base>.<UTC yyyyMMddHH>` 形态(4 段,compareVersions 认),每次构建都严格大于上一版,
-  否则 App 端 `latestVersion > currentVersion` 不成立 ⇒ 包发了但没人收到更新提示。
+  缺省 = 仓库根 app-version.json 的对外版本号(唯一真源,当前 1.33.4);显式传入必须与它逐字一致,
+  否则拒绝出包。2026-12-16 起不再有 `<base>.<UTC yyyyMMddHH>` 这类派生版本名,对内对外只有 app-version.json 这一串。
 .PARAMETER NoPublish
   只出包、不发布到公网固定地址(2026-10-29 立的第 5 步默认开启)。
   默认动作:构建+回读+验签全过后,调 `node scripts/publish-mobile-apk.mjs` 发到站点 CDN 腿
@@ -425,45 +422,17 @@ if (-not $RnPackage) {
 }
 Write-Host "  包名(现读):$RnPackage" -ForegroundColor DarkGray
 
-function Resolve-AutoVersionCode {
-  <#
-    返回 @{ Value = <int>; Source = <string> }。
-    三条失败路径一律回落 1 但**必须喊出原因** —— 静默用 1 等于把"装不上"重新藏回构建成功里。
-  #>
-  param([string]$Package)
-  # 第二道锁:即使调用方漏判,空包名也绝不进 dumpsys。
-  if ([string]::IsNullOrWhiteSpace($Package)) {
-    return @{ Value = 1; Source = '包名为空 ⇒ 拒绝查 dumpsys(空包名会 dump 全部应用,把无关 app 的 versionCode 当成本 app 的),回落 1 并在此大声说明' }
-  }
-  $adb = Get-Command adb.exe -ErrorAction SilentlyContinue
-  if (-not $adb) { return @{ Value = 1; Source = 'PATH 里没有 adb.exe ⇒ 无法问机上版本,回落 1' } }
-  $devOut = (& $adb.Source devices 2>$null) -join "`n"
-  # 2026-12-14 修:无线调试的 mDNS 序列号含空格(实测 `adb-c12617dd-BjhBSz (2)._adb-tls-connect._tcp`)。
-  # 原 `^(\S+)\s+device$` 抓不到 ⇒ 判定为零在线设备 ⇒ 回落 vc=1 ⇒ app.config 的 FLOOR 判越界,出包直接失败。
-  # 改为非贪婪整行捕获(序列号里若含 "device" 字样也不会被贪婪截断),并 Trim 行内空白。
-  $serials = @([regex]::Matches($devOut, '(?m)^(.+?)\s+device$') | ForEach-Object { $_.Groups[1].Value.Trim() })
-  if ($serials.Count -eq 0) { return @{ Value = 1; Source = '没有已授权设备在线 ⇒ 无法问机上版本,回落 1' } }
-  # 多设备必须逐个 -s 问:不带 -s 的 adb shell 在 >1 台时直接报 "more than one device",dump 为空 ⇒ 静默回落 1
-  # (实测 2026/10/21:模拟器+真机同连,产出 versionCode=1 的包,装上去是降级)。
-  $installed = @()
-  $unreadable = @()
-  foreach ($s in $serials) {
-    try { $dump = (& $adb.Source -s $s shell "dumpsys package $Package" 2>$null) -join "`n" } catch { $dump = '' }
-    $m = [regex]::Match($dump, 'versionCode=(\d+)')
-    if ($m.Success) { $installed += [int]$m.Groups[1].Value } else { $unreadable += $s }
-  }
-  if ($installed.Count -eq 0) {
-    return @{ Value = 1; Source = "在线设备($($serials -join ', '))上都查不到 $Package 的 versionCode(未装或 dumpsys 形态变) ⇒ 回落 1" }
-  }
-  $max = ($installed | Measure-Object -Maximum).Maximum
-  $where = if ($installed.Count -eq 1) { '单机' } else { "$($installed.Count) 台都有,OEM 取最大" }
-  return @{ Value = $max + 1; Source = "机上 $Package 现装 versionCode=$($installed -join '/')($where;查不到:$($unreadable.Count) 台)⇒ 取 $max +1" }
-}
-
+# ---- versionCode:由对外版本号(单一真源 app-version.json)按位换算,不再另钉第二套号 ----------
+# 2026-12-16 李总定档「对内对外也都只有一个版本」:1.33.4 → 103304000
+# (major*100000000 + minor*100000 + patch*1000,换算唯一实现在 scripts/app-version-code.mjs)。
+$derivedVersionCode = 0
+try { $derivedVersionCode = [int]((& node (Join-Path $RepoRoot 'scripts/app-version-code.mjs') 2>$null) | Select-Object -Last 1) } catch { }
+if (-not ($derivedVersionCode -gt 0)) { throw '取不到 versionCode 换算值(scripts/app-version-code.mjs 无输出),拒绝构建。' }
 if ($VersionCode -le 0) {
-  $auto = Resolve-AutoVersionCode -Package $RnPackage
-  $VersionCode = $auto.Value
-  Write-Host "  versionCode 自动定档:$VersionCode —— $($auto.Source)" -ForegroundColor Cyan
+  $VersionCode = $derivedVersionCode
+  Write-Host "  versionCode 由版本号换算:$VersionCode(对外版本号同源 app-version.json)" -ForegroundColor Cyan
+} elseif ($VersionCode -ne $derivedVersionCode) {
+  throw "拒绝构建:-VersionCode=$VersionCode 与版本号换算出的 $derivedVersionCode 不一致 —— 对内对外只有一个版本号,安装序号只能由它换算。"
 }
 
 if ($ShowVersionCode) {
@@ -658,12 +627,13 @@ if (-not $AllowLocalBackend -and (Test-WsArmCannotUpgrade $Backend.Ws)) {
 }
 
 # ---- 发布版本号:注入 bundle 与登记的唯一来源 -----------------------------------------
-# 自动发版传 -VersionName(形态 `<base>.<UTC yyyyMMddHH>`,4 段);缺省回落 package.json(手工路径不变)。
+# 自动发版传递 -VersionName(必须与 app-version.json 逐字一致);缺省直接取 app-version.json。
+# 2026-12-16 单一版本号:不再接受 `<base>.<UTC yyyyMMddHH>` 之类派生 4 段名,对外只允许两点三段、末位个位数。
 # 为什么必须两端同源:App 端 `decideHasUpdate` 比较的是 bundle 里的 APP_VERSION
 # (= EXPO_PUBLIC_IHUI_MOBILE_VERSION)与服务端 latestVersion;两处差一个字符,结果就是
 # "包发了、DB 登记了、但没有任何用户收到更新提示" —— 这条已在 0.0.12 的手工发布中验证过。
 if ([string]::IsNullOrWhiteSpace($VersionName)) {
-  # 单一真源优先(2026-11-28):app-version.json 的对外展示版本(两段,如 1.28);
+  # 单一真源:app-version.json 的对外版本号(两点三段,如 1.33.4);缺省时取它。
   # 缺失才回落 package.json(语义化三段),保持旧行为。
   $MarketingVersionFile = Join-Path $RepoRoot 'app-version.json'
   $VersionName = if (Test-Path -LiteralPath $MarketingVersionFile) {
@@ -683,8 +653,8 @@ if (Test-Path -LiteralPath $MarketingVersionFile) {
       "对外版本号唯一真源是 app-version.json,请先改它再出包。")
   }
 }
-if ($VersionName -notmatch '^\d+(\.\d+){0,3}$') {
-  throw ("版本名非法:'" + $VersionName + "'(须为 1~4 段纯数字,如 0.0.12.2026110519)")
+if ($VersionName -notmatch '^\d{1,2}\.\d{1,3}\.\d$') {
+  throw ("版本名非法:'" + $VersionName + "'(对外版本号只允许两点三段、末位个位数,如 1.33.4;与并入口径 sync-app-version 一致)")
 }
 # 显式回写,让 Metro 与脚本判决读同一份值(不依赖调用方 shell 里恰好 export 过)。
 $env:IHUI_MOBILE_VERSION = $VersionName

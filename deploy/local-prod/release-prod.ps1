@@ -115,7 +115,12 @@ try {
   if (Test-Path -LiteralPath $verFile) {
     try { $appVersion = [string](Get-Content -LiteralPath $verFile -Raw | ConvertFrom-Json).version } catch { }
   }
-  $buildNumber = (Get-Date).ToUniversalTime().ToString('yyyyMMddHH')
+  # 2026-12-16 李总定档「对内对外只有一个版本」:Web 构建号不再取日期码 YYYYMMDDHH,
+  # 改与安卓 versionCode 同一枚换算号(app-version.json → scripts/app-version-code.mjs;1.33.4 → 103304000)。
+  # 三个端(app/android/web)从此共用同一串版本号、同一枚换算号,不再有第二套号段。
+  $buildNumber = ''
+  try { $buildNumber = (([string]((& node (Join-Path $Root 'scripts/app-version-code.mjs') 2>$null) | Select-Object -Last 1)).Trim()) } catch { }
+  if ($buildNumber -notmatch '^\d+$' -or [int64]$buildNumber -le 0) { throw '取不到 Web 构建号(scripts/app-version-code.mjs 无输出),拒绝发布。' }
 
   if (-not $SkipBuild) {
     $distMain = Join-Path $Web '.next-main'

@@ -1134,7 +1134,11 @@ fn platform_tag() -> &'static str {
 
 fn public_key_from_baked(raw: &str) -> Result<PublicKey, String> {
     // 信任锚常量与 Tauri pubkey 都是 base64 编码后的完整 minisign 公钥文本
-    // （untrusted comment + RWQ... 一行）；from_base64 只吃 RWQ... 那一行。
+    // （untrusted comment + base64 密钥行）；from_base64 只吃密钥行那一行。
+    // 2026-12-16 修(真机 update.log 实锤「signature was created with a different key」):
+    // 密钥行不能按 starts_with("RWQ") 找 —— base64 前三位编码的是「2 字节算法 + key id 最高 2 位」,
+    // 第三位随 key id 变化(A40E 新锚解出来是 "RWRh…" 而不是 "RWQ…"),按 RWQ 找会永远丢掉新锚,
+    // 只剩旧锚报「钥匙不同」把真因盖住。改为「第一条非空、非注释行」。
     let text = if raw.trim_start().starts_with("untrusted comment:") {
         raw.to_string()
     } else {
@@ -1146,8 +1150,12 @@ fn public_key_from_baked(raw: &str) -> Result<PublicKey, String> {
     let key_line = text
         .lines()
         .map(str::trim)
-        .find(|line| line.starts_with("RWQ"))
-        .ok_or_else(|| "minisign public key: RWQ line missing".to_string())?;
+        .find(|line| {
+            !line.is_empty()
+                && !line.starts_with("untrusted comment:")
+                && !line.starts_with("trusted comment:")
+        })
+        .ok_or_else(|| "minisign public key: base64 key line missing".to_string())?;
     PublicKey::from_base64(key_line).map_err(|e| format!("minisign public key: {e}"))
 }
 
@@ -1907,6 +1915,18 @@ mod tests {
     #[test]
     fn bad_signature_is_rejected() {
         assert!(verify_signature(b"payload", "not-a-valid-signature").is_err());
+    }
+
+    #[test]
+    fn baked_update_pubkeys_all_parse() {
+        // 2026-12-16 立:两把信任锚都必须能从内嵌常量解出 PublicKey。
+        // 旧实现按 starts_with("RWQ") 找密钥行,A40E 新锚的行是 "RWRh…" ⇒ 恒失败(真机更新卡 signature 阶段)。
+        for (i, k) in UPDATE_PUBKEYS_B64.iter().enumerate() {
+            assert!(
+                public_key_from_baked(k).is_ok(),
+                "UPDATE_PUBKEYS_B64[{i}] 必须可解析"
+            );
+        }
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

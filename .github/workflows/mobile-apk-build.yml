@@ -146,22 +146,31 @@ jobs:
       - name: Build mobile-rn's workspace deps (topological closure — their exports point at dist)
         run: pnpm --filter "@ihui/mobile-rn^..." run build
 
-      # 2026-10-17 起:版本号自动派生 —— 每次构建都按构建时刻算出一个必然比上次大的版本号。
+      # 2026-12-16 单一版本号(李总定档「对内对外只有一个版本」):版本名唯一真源 = 仓库根
+      # app-version.json(两点三段、末位个位数);versionCode 由它按位换算(scripts/app-version-code.mjs)。
+      # 不再按构建时刻派生 4 段版本名或 UTC 时间戳 versionCode —— 那正是第二套号的来源。
       #   IHUI_MOBILE_VERSION              → app.config.js → build.gradle 的 versionName(原生)
       #   EXPO_PUBLIC_IHUI_MOBILE_VERSION  → metro/babel 内联进 JS bundle(src/lib/config.ts)
-      # 两个变量由**同一次计算**产出 ⇒ 界面显示与用户实际安装的包号永远一致。
-      # 为什么不用 "git commit 计数":本仓主干会被并行会话整谱系重写,计数会缩,
-      # 缩一次就等于给用户发一个版本倒退的包 —— Android 降级保护会直接拒绝覆盖安装
-      # (2026-10-12 实测:CI 包 vc=1 覆盖手机上 vc=4 时 install -r 连拒)。
-      - name: Resolve mobile version (auto-derived from build time)
+      # 两个变量由**同一次读取**产出 ⇒ 界面显示与用户实际安装的包号永远一致。
+      - name: Resolve mobile version (单一真源 app-version.json;versionCode = 按位换算)
         run: |
-          KIND=nightly
-          TAG=""
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then KIND=release; TAG="$GITHUB_REF_NAME"; fi
-          # tag 构建必须把 tag 传进去:否则会算出"下载页显示 v0.1.74、装到手机上 App 内显示 0.0.5"
-          # 那种两号对不上(实测到过)。对外发布的构建,版本号必须与发布它的那个 tag 同源。
-          # tee 到 stdout 的同时写进 $GITHUB_ENV ⇒ 后续 prebuild / gradle 两步都能读到
-          node scripts/resolve-mobile-version.mjs --app mobile-rn --kind "$KIND" --tag "$TAG" --emit github | tee -a "$GITHUB_ENV"
+          set -euo pipefail
+          MARKETING="$(node -e "console.log(JSON.parse(require('fs').readFileSync('app-version.json','utf8')).version)")"
+          VERSION="$MARKETING"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG_VER="${GITHUB_REF_NAME#v}"
+            if [ "$TAG_VER" != "$MARKETING" ]; then
+              echo "::error::tag=$GITHUB_REF_NAME 与 app-version.json=$MARKETING 不一致 —— 对外版本号只有 app-version.json 这一串。"
+              exit 1
+            fi
+          fi
+          VC="$(node scripts/app-version-code.mjs --of "$VERSION")"
+          {
+            echo "IHUI_MOBILE_VERSION=$VERSION"
+            echo "EXPO_PUBLIC_IHUI_MOBILE_VERSION=$VERSION"
+            echo "IHUI_VERSION_CODE=$VC"
+          } >> "$GITHUB_ENV"
+          echo "versionName=$VERSION versionCode=$VC"
 
       # 门→包绑定(2026-11-03 立):与本地 scripts/build-mobile-rn-release.ps1 共用同一份实现。
       # 顺序:RN 闭包 typecheck → RN 闭包测试 → check-mobile-version-code → check-mobile-api-base-bake。

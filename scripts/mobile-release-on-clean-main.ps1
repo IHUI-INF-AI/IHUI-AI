@@ -21,24 +21,16 @@
   Gitee 分片腿 + 站点腿 + app_versions 登记 → 公网 latest 终检），本脚本只负责
   「什么时候该发、发什么版本号、发完记基线」，不复制任何发布判据。
 
-  版本号口径（2026-12-15 收口）：对外版本号唯一真源 = 根目录 `app-version.json`（与
-  `build-mobile-rn-release.ps1` 的校验同源）。本脚本只消费它、绝不自行发明版本号：真源
-  不高于线上 latest 就点名拒绝，提示先提 app-version.json 再等下一轮。旧实现按
-  package.json patch+1 自算，与构建脚本形成第二套口径，实测在 2.5/5 步被拦
-  （"-VersionName=1.33.2 与 app-version.json=1.33.1 不一致"）。
-  versionCode = max(UTC yyMMddHH, 线上 buildNumber+1)。
-
-  号段口径（2026-12-15 修）：线上 buildNumber 才是唯一权威 —— 它就是用户真机可能装着的
-  versionCode 上限，Android 安装器只认单调递增，号一旦写进真机 APK 就回不去。历史实践证明
-  日期码（yyMMddHH）会被脏记录顶死：2026-12-10 上传的 1.31.7 登记成 buildNumber=26160176
-  （不是合法日期码，26年16月01日76时），此后 max(本机时钟, 线上+1) 永远取"线上+1"，而旧判据
-  「超前本机时钟 +1 即拒绝」让发版在数学上永不可能通过（26160177 > 26121502）。
-  因此本脚本放弃「绝不发未来号」，改为：
-    - 线上号在本机时钟号段内 ⇒ versionCode = 本机 yyMMddHH（正常日期语义）；
-    - 线上号已超前本机时钟 ⇒ versionCode = 线上+1 单调递增（号段退化为计数器，每次 +1，
-      直到真实日期码追平；全程打印显著警告，绝不静默）。
-  安全性由「HEAD==origin/main + 构建面干净 + 严格大于线上最新」三判据保证，号段线性递增
-  本身不会造成降级安装（降级闸在 API POST /api/app-version 侧还有一道独立校验）。
+  版本号口径（2026-12-16 终稿 · 李总定档「对内对外只有一个版本」）：
+    对外版本号唯一真源 = 根目录 `app-version.json`（两点三段、末位个位数，如 1.33.4）。
+    安装序号 versionCode 不再有独立号段，直接由它按位换算（换算唯一实现 = `scripts/app-version-code.mjs`）：
+    major*100000000 + minor*100000 + patch*1000，1.33.4 → 103304000，每升一版末位 +1 即 +1000。
+    旧的时间戳 yyMMddHH（26160xxx）、手工覆盖号（30000xxx）、FLOOR 下限、「线上 +1」计数器
+    全部废止 —— 它们正是「对外 1.33.4、对内 26160178 / 30000256 两套号」的来源。
+    Web 构建号（deploy/local-prod/release-prod.ps1）与 iOS buildNumber（app.config.js）用同一枚换算号。
+  本脚本只消费这两项真源、绝不自行发明版本号：真源不高于线上 latest 就点名拒绝，提示先提
+  app-version.json 再等下一轮。安全性由「HEAD==origin/main + 构建面干净 + 换算号严格大于
+  线上最新」三判据保证（降级闸在 API POST /api/app-version 侧还有一道独立校验）。
 
   首轮只建基线不出包（避免刚注册就白跑一轮十分钟构建）；之后只有「新提交里含移动端相关路径」
   才出包。
@@ -347,28 +339,14 @@ try {
     exit 0
   }
 
-  $nowCode = [int64]((Get-Date).ToUniversalTime().ToString('yyMMddHH'))
-  # FLOOR 下限（2026-12-15 修）：线上 latest 可能被外部误写回老版本（实测 11:24 被写成 0.0.9/26102816），
-  # 只取 max(nowCode, latest+1) 会算出低于 FLOOR 的号 → prebuild 拒绝 → 发版失败。
-  # FLOOR 唯一真源 = apps/mobile-rn/app.config.js 的 VERSION_CODE_FLOOR（已写进真机 APK 的物理下限），
-  # 本脚本只读不自算，任何来源把 number 算小了都抬到 FLOOR。
-  $floor = [int64]0
-  $appConfigPath = Join-Path $RepoRoot 'apps/mobile-rn/app.config.js'
-  if (Test-Path -LiteralPath $appConfigPath) {
-    $floorMatch = [regex]::Match((Get-Content -LiteralPath $appConfigPath -Raw -Encoding UTF8), 'VERSION_CODE_FLOOR\s*=\s*(\d+)')
-    if ($floorMatch.Success) { $floor = [int64]$floorMatch.Groups[1].Value }
-  }
-  if ($floor -le 0) { throw "未读到 apps/mobile-rn/app.config.js 的 VERSION_CODE_FLOOR（号段下限唯一真源），拒绝发版。" }
-  $versionCode = [int64][Math]::Max([Math]::Max($nowCode, ($latestBuild + 1)), $floor)
-  # 号段双形态（2026-12-15 修，详见头注 .DESCRIPTION）：
-  #   线上号在本机时钟号段内 ⇒ 日期码语义（nowCode）；
-  #   线上号已超前本机时钟 ⇒ 历史脏号既成事实（已写进真机 APK，versionCode 无法回退），
-  #   只能按「线上 +1」单调递增，号段退化为计数器，直到真实日期码追平。
-  # 旧判据「超前本机时钟 +1 即拒绝」在 latestBuild=26160176 下永远恒真，发版被彻底锁死，
-  # 故移除硬拒绝，改为显著告警 + 单调递增；降级安装风险由「严格大于线上最新」保证（下方 cmp 检查）。
-  $counterMode = $versionCode -gt ($nowCode + 1)
-  if ($counterMode) {
-    Write-Host "[auto-clean] ⚠ 线上 buildNumber=$latestBuild 已超前本机 UTC 号段 $nowCode —— 历史脏号既成事实（26160176 已写进真机 APK，无法回退），本次按「线上+1」发 $versionCode（计数器模式）。" -ForegroundColor Yellow
+  # versionCode 不再有第二套号段（2026-12-16 李总定档「对内对外只有一个版本」）：
+  # 由对外版本号 app-version.json 按位换算（1.33.4 → 103304000），换算唯一实现 = scripts/app-version-code.mjs。
+  # 旧的时间戳 YYMMDDHH / FLOOR 下限 / 「线上 +1」计数器模式全部废止（它们正是 26160xxx 与 30000xxx 两套号的来源）。
+  $versionCode = [int64]0
+  try { $versionCode = [int64]((& node (Join-Path $RepoRoot 'scripts/app-version-code.mjs') 2>$null) | Select-Object -Last 1) } catch { }
+  if ($versionCode -le 0) { throw '取不到 versionCode 换算值（scripts/app-version-code.mjs 无输出），拒绝发版。' }
+  if ($versionCode -le $latestBuild) {
+    throw "换算号 $versionCode 不大于线上 latest buildNumber=$latestBuild —— 版本号未抬升或线上有更高的历史号，拒绝发版（先核对 app-version.json 与线上记录）。"
   }
   if ($versionCode -gt 2100000000) { throw "versionCode=$versionCode 超过 Android 上限。" }
 
@@ -400,7 +378,7 @@ try {
     lastBuiltSha    = $head
     lastVersion     = $version
     lastVersionCode = $versionCode
-    lastVersionCodeMode = $(if ($counterMode) { 'counter' } else { 'datecode' })
+    lastVersionCodeMode = 'derived-from-version'
     lastBuiltUtc    = (Get-Date).ToUniversalTime().ToString('o')
     lastResult      = 'success'
   }

@@ -54,69 +54,58 @@ function hasLlamaRn() {
 }
 
 /**
- * 版本号单调递增的单一数据源(2026-10-12 立,立因是装机实测而非预防):
+ * 内部安装序号(android.versionCode / ios.buildNumber)的唯一来源(2026-12-16 立,
+ * 李总定档「对内对外也都只有一个版本」):由对外版本号(仓库根 app-version.json,
+ * 经 package.json 同步进来)按位换算,不再有第二套号段。
  *
- *   app.json 从未声明 android.versionCode(git 全史 -S 检索零命中)⇒ Expo prebuild
- *   默认 versionCode 恒为 1;iOS 同病(无 ios.buildNumber)⇒ CFBundleVersion 恒为 1。
- *   2026-10-12 实测后果:CI nightly 包(vc=1)覆盖手机上 vc=4 的构建时,Android 16
- *   降级保护连拒 `install -r`、`-r -d`、`uninstall -k` 后的重装(DELETE_KEEP_DATA
- *   残留记录仍记旧 vc),只有全删重装一条路 —— 本地登录态全丢。号段一旦分配出去
- *   就只会单调向上走,这是 Android 更新的硬约束,没有"重新从 1 开始"的选项。
+ *   major*100000000 + minor*100000 + patch*1000 : 1.33.4 → 103304000
+ *   1.33.5 → 103305000 · 1.34.0 → 103400000 · 2.0.0 → 200000000
  *
- * 号段策略:UTC 时钟 YYMMDDHH(8 位,2099-12-31 23 时 = 99123123,低于 2.1B 上限)。
- *   · 小时粒度:同一小时多次构建同号;同号更新(install -r)合法,不构成降级;
- *   · 不取 git commit count:本仓主干会被并行会话整谱系重写,计数会缩,缩一次
- *     就等于给全量已装机用户发一个"永远装不上"的版本;
- *   · 不取 EAS 远端计数器:eas.json appVersionSource=local,EAS 与本函数读同一份号段。
+ * 为什么这样换:
+ *   · 一份真源:对外展示 1.33.4、安装序号 103304000 是同一串的两种写法,没有"第二个版本";
+ *   · 单调:版本号末位个位数规则(1.28.6 后必进 1.29.0)保证换算号只升不降;
+ *   · 跨号段安全:103,304,000 高于历史遗留最大号(真机 30000256 / 线上 26160178),
+ *     老装机覆盖安装不会被「防降级闸」拦死(2026-12-16 前用时间戳 YYMMDDHH 与手工
+ *     覆盖口 IHUI_VERSION_CODE,号段漂成 26160xxx / 30000xxx 两套才把更新链搞哑);
+ *   · ≤ 2100000000(Android/Play 的 versionCode 天花板)。
  *
- * 覆盖口 IHUI_VERSION_CODE(CI/手工受控构建):须为正整数且 ∈ [26010100, 2100000000]。
- *   非法值**抛错**而不是静默回落时间戳 —— 静默回落会把"拼错的环境变量"重新变成
- *   vc=1 事故,而那正是本函数存在的理由。
- *
- * 与 EAS 的边界:eas.json appVersionSource=local ⇒ EAS 构建与 prebuild/CI **同读这一份号段**,
- *   不存在"两套号互相降级"的问题(旧注释写的 remote/永不交叠与在册值相反,已按现读更正)。
- *   同一小时内两条腿各出一枚包时号相同 ⇒ `install -r` 覆盖合法,不构成降级。
+ * 覆盖口 IHUI_VERSION_CODE 保留但只许填「同一枚换算值」:填别的数 = 又造第二个版本,抛错。
+ * 与 scripts/app-version-code.mjs 的 versionToCode 同式(该脚本给 Web 构建号与发版脚本用;
+ * 本文件必须内联 —— 守门 201 在 scratch 目录里单独求值 app.config.js,require 不到仓内脚本)。
  */
-/**
- * 号段边界(唯一真相,尾部 module.exports 再导出给守门 96 check-mobile-version-code 读)。
- *
- * FLOOR 的语义在 2026-12-06 从「防退回 vc=1 时代」升级为「**已发布号基线**」:
- * 1.29.1 已发布 26160107,而时间戳公式 YYMMDDHH 在本年度只产出 26,120,6xx ——
- * 继续按纯时间戳返回,prebuild 后的 build.gradle 会落后于已装机版本,Android 降级保护
- * 直接拒装(只能全删重装,本地登录态全丢)。**每次发版后把 FLOOR 抬到本次号**;
- * 构建命令仍应显式传 IHUI_VERSION_CODE(gradle 侧 -PversionCode),这里是兜底。
- */
-// 实读基线(2026-12-16 二校):线上 latest = 1.33.3 / 26160178(12-15 11:52 登记),但李总真机已被
-// 并发会话的手工构建(IHUI_VERSION_CODE 显式覆盖)装到 versionCode=30000256(1.33.3)。
-// 号段写进真机就回不去:线上一继续「26160178+1 = 26160179」出包,号就低于真机 30000256,
-// 客户端防降级闸(apk-update.ts: latestBuildNumber <= currentBuildNumber 一律不提示)与
-// Android 安装器(INSTALL_FAILED_VERSION_DOWNGRADE)都会把更新拒掉 ⇒ 移动端永远不弹更新。
-// 故把下限抬到真机之上:下一个可发号 = 30000257。发版成功出包后,再把这里抬到实际发出去的号。
-const VERSION_CODE_FLOOR = 30000257
 const VERSION_CODE_CEILING = 2100000000
 
-function resolveBuildNumber() {
+function versionToBuildCode(version) {
+  const m = /^(\d{1,2})\.(\d{1,3})\.(\d)$/.exec(String(version ?? '').trim().replace(/^v/, ''))
+  if (!m) {
+    throw new Error(
+      `[app.config] 版本号 ${JSON.stringify(version)} 不是「两点三段、末位个位数」形态(如 1.33.4),无法换算 versionCode`,
+    )
+  }
+  const code = Number(m[1]) * 100000000 + Number(m[2]) * 100000 + Number(m[3]) * 1000
+  if (code > VERSION_CODE_CEILING) {
+    throw new Error(`[app.config] versionCode ${code} 超过 Android/Play 上限 ${VERSION_CODE_CEILING}`)
+  }
+  return code
+}
+
+/** 对外版本号(来源同 displayVersion 未注入时的兜底:app-version.json → package.json)。 */
+function resolveBuildNumber(baseVersion = readMarketingVersion() || pkg.version) {
+  const code = versionToBuildCode(baseVersion)
   const override = process.env.IHUI_VERSION_CODE
   if (override !== undefined && override !== '') {
-    if (!/^\d+$/.test(override)) {
-      throw new Error(`[app.config] IHUI_VERSION_CODE 非法:'${override}'(须为十进制正整数)`)
-    }
-    const n = Number(override)
-    if (n < VERSION_CODE_FLOOR || n > VERSION_CODE_CEILING) {
+    if (!/^\d+$/.test(override) || Number(override) !== code) {
       throw new Error(
-        `[app.config] IHUI_VERSION_CODE 越界:'${override}'(须 ∈ [${VERSION_CODE_FLOOR}, ${VERSION_CODE_CEILING}];` +
-          '下限 = 已发布号基线防降级,上限是 Android/Play 的 versionCode 天花板)',
+        `[app.config] IHUI_VERSION_CODE='${override}' 与版本号 ${baseVersion} 换算出的 ${code} 不一致 —— ` +
+          '对内对外只有一个版本号,安装序号只能由它换算,不许另钉一个号',
       )
     }
-    return n
   }
-  const now = new Date()
-  const yy = String(now.getUTCFullYear() % 100).padStart(2, '0')
-  const mm = String(now.getUTCMonth() + 1).padStart(2, '0')
-  const dd = String(now.getUTCDate()).padStart(2, '0')
-  const hh = String(now.getUTCHours()).padStart(2, '0')
-  return Math.max(Number(`${yy}${mm}${dd}${hh}`), VERSION_CODE_FLOOR)
+  return code
 }
+
+// 本版本对应的换算号(尾部再导出给守门 201 读:它的判据是 floor ≤ versionCode ≤ ceiling)。
+const VERSION_CODE_FLOOR = versionToBuildCode(readMarketingVersion() || pkg.version)
 
 /**
  * OTA 运行时桶(runtimeVersion)—— 必须与"每次构建自动涨的显示版本"解耦(2026-11-02 立)。
@@ -167,6 +156,26 @@ function hasGoogleServicesClient(packageName) {
   }
 }
 
+/**
+ * 版本号双写一致性判据(2026-12-16 恢复随模块导出,守门镜像测试 P1 直接问它、不另抄一份):
+ *   IHUI_MOBILE_VERSION(原生 versionName)与 EXPO_PUBLIC_IHUI_MOBILE_VERSION(JS bundle 的 APP_VERSION)
+ *   必须成对注入且逐字一致;只给一侧或两侧不等 ⇒ 构建期抛错(否则端内「原生号 ≠ 界面号」,
+ *   更新弹窗会把线上旧版判成有更新、自动拉起安装器卡死 installing)。
+ *   两处都缺省 ⇒ 返回 null,调用方回落单一真源(readMarketingVersion → package.json)。
+ */
+function assertMobileVersionParity(nativeVer, bundleVer) {
+  const a = typeof nativeVer === 'string' ? nativeVer.trim() : ''
+  const b = typeof bundleVer === 'string' ? bundleVer.trim() : ''
+  if (!a && !b) return null
+  if (!a || !b || a !== b) {
+    throw new Error(
+      `[app.config] 版本号双写不一致:IHUI_MOBILE_VERSION='${nativeVer ?? ''}' / ` +
+        `EXPO_PUBLIC_IHUI_MOBILE_VERSION='${bundleVer ?? ''}' —— 两侧必须成对注入且逐字一致。`,
+    )
+  }
+  return a
+}
+
 module.exports = ({ config }) => {
   // 统一从 process.env 读取(单一数据源),fallback 到 app.json extra(向后兼容)
   // eslint 兼容 EAS:WX_APP_APPID 已在 eas.json production env 注入(非 EXPO_PUBLIC_ 前缀,
@@ -197,12 +206,14 @@ module.exports = ({ config }) => {
   // 版本号:android.versionCode 与 ios.buildNumber 同源(见 resolveBuildNumber 头注)。
   // prebuild 时分别写入 build.gradle 与 Info.plist;EAS(remote 源)不读这两个值。
   const buildNumber = resolveBuildNumber()
-  // 显示版本号(2026-10-17 起):CI 每次构建由 scripts/resolve-mobile-version.mjs 派生
-  // (形态 `<base>.<UTC YYYYMMDD>`)并通过 IHUI_MOBILE_VERSION 注入 ⇒ **每次发 APK 自动涨**,
-  // 无需有人记得改 package.json。本地/未注入时回退 package.json,行为与历史一致。
-  // 同名的值还会以 EXPO_PUBLIC_IHUI_MOBILE_VERSION 走进 JS bundle(src/lib/config.ts),
-  // 两端读的是**同一串**,不可能出现"原生号 ≠ 界面号"。
-  const displayVersion = process.env.IHUI_MOBILE_VERSION || readMarketingVersion() || pkg.version
+  // 显示版本号(2026-12-16 单一版本号):唯一真源 = 仓库根 app-version.json(经 readMarketingVersion 读入,
+  // <base>.<UTC YYYYMMDD> 4 段派生命名已废止)。发版脚本注入的 IHUI_MOBILE_VERSION 必须与它逐字一致
+  // (build-mobile-rn-release.ps1 的防版本倒挂闸),同名的 EXPO_PUBLIC_IHUI_MOBILE_VERSION 进入 JS bundle
+  // (src/lib/config.ts),两端读同一串 ⇒ 不存在"原生号 ≠ 界面号"。
+  const displayVersion =
+    assertMobileVersionParity(process.env.IHUI_MOBILE_VERSION, process.env.EXPO_PUBLIC_IHUI_MOBILE_VERSION) ||
+    readMarketingVersion() ||
+    pkg.version
 
   return {
     ...config,
@@ -390,6 +401,7 @@ module.exports = ({ config }) => {
 // 号段边界随模块导出:守门 scripts/check-mobile-version-code.mjs 与上面的覆盖口检查
 // **同读这两个值**,不写第二份(两处算同一件事必漂移,AGENTS §22c)。 Expo/EAS 只调用
 // 上面的函数,附加属性对它们不可见;本仓守门经 createRequire 以 CJS 载入本模块后读取。
-module.exports.VERSION_CODE_FLOOR = VERSION_CODE_FLOOR // 已发布号基线(线上最大 26160178;真机已装 30000256 ⇒ 下一个可发 30000257)
+module.exports.VERSION_CODE_FLOOR = VERSION_CODE_FLOOR // 本版本对应的换算号(如 1.33.4 → 103304000;守门 201 读它当号段下限)
 module.exports.VERSION_CODE_CEILING = VERSION_CODE_CEILING // Android/Play 的 versionCode 天花板
+module.exports.assertMobileVersionParity = assertMobileVersionParity // 版本双写一致性判据(镜像测试 P1 读它)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
