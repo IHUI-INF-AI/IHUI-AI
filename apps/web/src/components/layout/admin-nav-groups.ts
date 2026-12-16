@@ -547,6 +547,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: FileText,
         dynamicLabel: '多语言看板',
       },
+      // 2026-12-17 零入口补登记:多语言对比是看板的对照视图,原先进看板后无入口可直达。
+      {
+        href: '/admin/i18n-dashboard/compare',
+        labelKey: 'dashboard',
+        icon: FileSearch,
+        dynamicLabel: '多语言对比',
+      },
       // 2026-12-11:对象存储配置原先误挂在“客服工单”组,与工单毫无关系,归回系统运营。
       {
         href: '/admin/oss-config',
@@ -655,6 +662,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: ShieldCheck,
         dynamicLabel: '广场举报',
+      },
+      // 2026-12-17 零入口补登记:需求审核是需求广场的审核工作台,原先无任何入口。
+      {
+        href: '/admin/demand-audit',
+        labelKey: 'dashboard',
+        icon: ClipboardCheck,
+        dynamicLabel: '需求审核',
       },
     ],
   },
@@ -794,6 +808,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: Newspaper,
         dynamicLabel: 'AI 资讯采集',
+      },
+      // 2026-12-17 零入口补登记:AI 世界站点管理是真实可用的表格页,原先无任何入口。
+      {
+        href: '/admin/ai-world/sites',
+        labelKey: 'dashboard',
+        icon: Link2,
+        dynamicLabel: 'AI 世界站点',
       },
       // 定价治理台不再单独占用侧栏,从「定价工作台」页内标签进入。
       // P0-5 模型 API 中转站(2026-07-29 立,5 个入口)
@@ -1076,6 +1097,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: MessageSquare,
         dynamicLabel: '工单管理',
+      },
+      // 2026-12-17 零入口补登记:工单回复页是工单处理的落脚页,原先只能手敲地址。
+      {
+        href: '/admin/ticket-reply',
+        labelKey: 'dashboard',
+        icon: MessageSquareReply,
+        dynamicLabel: '工单回复',
       },
       {
         href: '/admin/private-letters',
