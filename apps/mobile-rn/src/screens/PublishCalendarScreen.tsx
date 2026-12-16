@@ -236,9 +236,9 @@ export default function PublishCalendarScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishCalendar.loadFailed')}</Text>
-            <Tappable onPress={() => void load()}>
+            <Button variant="ghost" size="sm" onPress={() => void load()}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : tasks.length === 0 ? (
           <View style={styles.stateBox}>

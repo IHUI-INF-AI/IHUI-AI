@@ -17,7 +17,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Loading, ProgressBar, Tappable } from '@ihui/ui-native'
+import { Button, cardSurface, Loading, ProgressBar } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BarChart3 } from 'lucide-react-native'
@@ -142,9 +142,9 @@ export default function PublishAnalyticsScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishAnalytics.loadFailed')}</Text>
-            <Tappable onPress={() => void load(period)}>
+            <Button variant="ghost" size="sm" onPress={() => void load(period)}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : !hasData ? (
           <View style={styles.stateBox}>

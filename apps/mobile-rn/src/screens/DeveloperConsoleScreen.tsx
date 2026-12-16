@@ -575,14 +575,16 @@ export function DeveloperConsoleScreen() {
                 <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>{g.title}</Text>
                 <Text style={caption}>{g.desc}</Text>
                 {g.route ? (
-                  <Tappable
+                  <Button
+                    variant="ghost"
+                    size="mini"
                     onPress={() => navigation.navigate(g.route as never)}
                     style={styles.guideLink}
                   >
                     <Text style={{ color: tk.brand.DEFAULT, fontSize: rnType.caption.size }}>
                       打开 →
                     </Text>
-                  </Tappable>
+                  </Button>
                 ) : null}
               </View>
             ))}
