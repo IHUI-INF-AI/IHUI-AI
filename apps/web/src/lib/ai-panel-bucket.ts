@@ -23,6 +23,7 @@
  * 因此可被单测直接覆盖,也不会形成循环依赖。
  */
 import * as React from 'react'
+import { DEFAULT_TRIGGER_RATIO } from '@ihui/shared/constants'
 
 /** 形态断点(px)。改这里即改全部调用方;CSS 侧只保留一条同区间兜底规则(见 globals.css)。 */
 export const AI_PANEL_BREAKPOINTS = {
@@ -91,8 +92,9 @@ export function getFloatMinHeight(viewportHeight: number): number {
 /** 默认高度占视口的比例(2026-12-10 用户两次定档:先「屏高 80%,600 太低了」,
  *  同日再定「88%」)。固定 600 在 1080 屏上只占 55%、1440 屏上只占 42%,一开面板像"半扇窗";
  *  88% 在 1000 高的屏上留 120px 上下文,既够用又还能看见背后那页在干什么。
- *  仍过三道收口:不小于当前视口的最小高度、不超 8px 上下边距、拿不到视口时退回固定 600。 */
-export const AI_FLOAT_DEFAULT_HEIGHT_RATIO = 0.88
+ *  仍过三道收口:不小于当前视口的最小高度、不超 8px 上下边距、拿不到视口时退回固定 600。
+ *  88% 与上下文压缩触发阈值同值同源,直接复用 DEFAULT_TRIGGER_RATIO,避免二次写死。 */
+export const AI_FLOAT_DEFAULT_HEIGHT_RATIO = DEFAULT_TRIGGER_RATIO
 
 /** 当前视口下的默认高度(与 getFloatSize 同一套收口,单独导出供 store 首帧与单测使用)。 */
 export function defaultFloatHeightFor(viewportHeight: number): number {
@@ -111,10 +113,7 @@ export function defaultFloatHeightFor(viewportHeight: number): number {
 export const AI_FLOAT_AUTO_COLLAPSE_RATIO = 0.92
 
 /** 缩放结束时是否该自动收起:传最终像素高度与视口高度,拿不到视口一律不收(宁可不收)。 */
-export function shouldAutoCollapseFloat(
-  height: number,
-  viewportHeight: number,
-): boolean {
+export function shouldAutoCollapseFloat(height: number, viewportHeight: number): boolean {
   if (!Number.isFinite(height) || height <= 0) return false
   if (!Number.isFinite(viewportHeight) || viewportHeight <= 0) return false
   return height >= Math.round(viewportHeight * AI_FLOAT_AUTO_COLLAPSE_RATIO)
