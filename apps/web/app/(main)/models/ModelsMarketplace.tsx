@@ -527,7 +527,7 @@ export function ModelsMarketplace({
       {loading && list.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted/30 py-12 text-center">
           <div
-            className="h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground"
+            className="h-5 w-5 animate-spin rounded-full border-2 border-stroke-default border-t-brand-accent"
             aria-hidden
           />
           <p className="text-body text-muted-foreground">{tCommon('loading')}</p>
