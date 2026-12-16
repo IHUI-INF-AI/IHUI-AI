@@ -198,13 +198,9 @@ const styles = StyleSheet.create({
     gap: rpx(16),
   },
   toolBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    ...buttonAppearance(tokens, 'tertiary', 'compact'),
     gap: rpx(6),
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rpx(12),
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
   },
   toolBtnActive: {
     backgroundColor: tokens.brand.cta,

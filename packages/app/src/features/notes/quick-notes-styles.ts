@@ -139,10 +139,8 @@ export function createQuickNoteEditorStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
     },
     cancelBtn: {
+      ...buttonAppearance(tk, 'tertiary', 'regular'),
       paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.muted,
     },
     cancelBtnText: { color: tk.text.secondary, fontSize: rnType.body.size },
     saveBtn: {

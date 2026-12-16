@@ -48,15 +48,9 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['2xs'],
     },
     agentActionButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'secondary', 'mini'),
       gap: rnSpacing['2xs'],
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
     },
     agentActionText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     // ── 删除二次确认弹层(2026-12-08 补)──

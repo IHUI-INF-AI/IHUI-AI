@@ -11,6 +11,7 @@
  *
  * 只在真有轮次时出现入口;采不到的 token 显示「未采到」,不拿字符数估算。
  */
+import { buttonAppearance } from '@ihui/ui-native'
 import { useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -410,13 +411,9 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   inspectorBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    ...buttonAppearance(tokens, 'tertiary', 'mini'),
     gap: rnSpacing.xs,
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
   },
   inspectorText: {
     fontSize: rnType.caption.size,

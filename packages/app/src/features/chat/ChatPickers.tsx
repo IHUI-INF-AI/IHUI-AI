@@ -12,6 +12,7 @@
  * - models / agents / categories 一律按传入顺序渲染，组件不排序；
  * - materials 仅在给了 activeCategory 时按 category 等值过滤，过滤不改组内顺序。
  */
+import { buttonAppearance } from '@ihui/ui-native'
 import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
@@ -411,10 +412,8 @@ function createStyles(tokens: AppThemeTokens) {
       flexGrow: 0,
     },
     removeButton: {
+      ...buttonAppearance(tokens, 'tertiary', 'mini'),
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tokens.surface.muted,
     },
     removeText: {
       fontSize: rnType.caption.size,

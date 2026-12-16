@@ -13,6 +13,7 @@
  *
  * 平台特有:依赖 react-native FlatList/不适合共享层。
  */
+import { buttonAppearance } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 import { Star, ThumbsUp } from 'lucide-react-native'
 import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native'
@@ -310,10 +311,8 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.sm,
   },
   reactionBtn: {
+    ...buttonAppearance(tokens, 'tertiary', 'mini'),
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
   },
   reactionText: {
     fontSize: rnType.label.size,

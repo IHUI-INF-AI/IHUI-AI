@@ -9,6 +9,7 @@
  * running 走品牌主色(与 web `bg-primary` 同档)⇒ 本域不自立第二份色表。
  * 圆角一律取 `rnRadius.*` 角色档(§4 圆角单源),不写 px 字面量。
  */
+import { buttonAppearance } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -89,15 +90,9 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     pagerBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'secondary', 'regular'),
       gap: rnSpacing.xs,
-      paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.strong,
     },
     pagerBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
     pagerBtnTextDisabled: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.medium },

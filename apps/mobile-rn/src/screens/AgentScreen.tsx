@@ -999,13 +999,10 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   loadMoreBtn: {
+    ...buttonAppearance(tokens, 'secondary', 'compact'),
     marginTop: rpx(12),
     marginBottom: rpx(24),
     marginHorizontal: rnSpacing.sm,
-    paddingVertical: rpx(10),
-    alignItems: 'center',
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.card,
   },
   loadMoreText: {
     fontSize: rnType.bodySm.size,

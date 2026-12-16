@@ -12,13 +12,13 @@
  * wrapper 排好），时间列直接展示传入的 timeLabel，本组件不重新分组、不排序。
  * 契约明确禁止滑动手势，删除与收藏用行内显式按钮。
  */
+import { buttonAppearance } from '@ihui/ui-native'
 import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ICON_SIZES,
   rnGeometry,
   rnRadius,
-  rnRadiusFor,
   rnSpacing,
   rnType,
   rnControlHeight,
@@ -376,10 +376,8 @@ function createStyles(tokens: AppThemeTokens) {
       color: tokens.text.medium,
     },
     actionButton: {
+      ...buttonAppearance(tokens, 'secondary', 'mini'),
       paddingHorizontal: rnSpacing['2xs'],
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.surface.card,
     },
     actionText: {
       fontSize: rnType.caption.size,
@@ -397,10 +395,8 @@ function createStyles(tokens: AppThemeTokens) {
       paddingTop: rnSpacing.sm,
     },
     footerButton: {
+      ...buttonAppearance(tokens, 'tertiary', 'mini'),
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tokens.surface.muted,
     },
     footerText: {
       fontSize: rnType.caption.size,

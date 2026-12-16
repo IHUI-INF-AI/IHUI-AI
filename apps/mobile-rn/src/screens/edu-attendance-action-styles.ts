@@ -14,7 +14,7 @@
  */
 import { StyleSheet } from 'react-native'
 import { buttonAppearance } from '@ihui/ui-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { getTokens } from '@ihui/rn-app'
 
 type Tk = ReturnType<typeof getTokens>
@@ -42,17 +42,10 @@ export function createAttendanceActionStyles(tk: Tk) {
      * (教师端「出码」「请假审批」无图标,学生端「扫码签到」带 ScanLine)。
      */
     secondaryBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'secondary', 'regular'),
       gap: rnSpacing.xs,
       marginHorizontal: rnSpacing.lg,
       marginTop: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
-      paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.lg,
     },
     secondaryBtnText: {

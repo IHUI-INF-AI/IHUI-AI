@@ -35,14 +35,9 @@ const styles = StyleSheet.create({
     marginTop: rpx(8),
   },
   newRecordBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    ...buttonAppearance(tokens, 'tertiary', 'touch'),
     gap: rpx(12),
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(24),
-    backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadiusFor.control,
   },
   newRecordText: {
     fontSize: rnType.strong.size,
@@ -91,11 +86,9 @@ const styles = StyleSheet.create({
     color: tokens.error.onBg,
   },
   retryBtn: {
+    ...buttonAppearance(tokens, 'tertiary', 'regular'),
     alignSelf: 'center',
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(16),
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
     marginBottom: rpx(24),
   },
   retryText: {

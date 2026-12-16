@@ -2810,14 +2810,8 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   sharePopupSaveBtn: {
+    ...buttonAppearance(tokens, 'outline', 'touch'),
     flex: 1,
-    borderWidth: 1,
-    borderColor: tokens.stroke.default,
-    borderRadius: rnRadius.md,
-    paddingVertical: rpx(24),
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tokens.surface.bg,
   },
   sharePopupSaveBtnText: {
     fontSize: rnType.body.size,
@@ -2936,14 +2930,8 @@ const styles = StyleSheet.create({
     marginTop: rpx(16),
   },
   editProfileCancelBtn: {
+    ...buttonAppearance(tokens, 'outline', 'touch'),
     flex: 1,
-    backgroundColor: tokens.surface.bg,
-    borderWidth: 1,
-    borderColor: tokens.stroke.default,
-    borderRadius: rnRadius.md,
-    paddingVertical: rpx(24),
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   editProfileCancelBtnText: {
     fontSize: rnType.body.size,
@@ -3053,14 +3041,8 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   unsubscribeCancelBtn: {
+    ...buttonAppearance(tokens, 'outline', 'touch'),
     flex: 1,
-    backgroundColor: tokens.surface.bg,
-    borderWidth: 1,
-    borderColor: tokens.stroke.default,
-    borderRadius: rnRadius.md,
-    paddingVertical: rpx(24),
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   unsubscribeCancelBtnText: {
     fontSize: rnType.body.size,
@@ -3069,12 +3051,8 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   unsubscribeConfirmBtn: {
+    ...buttonAppearance(tokens, 'danger', 'touch'),
     flex: 1,
-    backgroundColor: tokens.danger.DEFAULT,
-    borderRadius: rnRadius.md,
-    paddingVertical: rpx(24),
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   unsubscribeConfirmBtnText: {
     fontSize: rnType.body.size,

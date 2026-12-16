@@ -650,15 +650,9 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       color: tk.brand.ctaForeground,
     },
     outlineBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'secondary', 'regular'),
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.strong,
-      backgroundColor: tk.surface.inputBg,
     },
     outlineBtnText: {
       fontSize: rnType.bodySm.size,
@@ -713,13 +707,9 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       padding: rnSpacing['2xl'],
     },
     secondaryBtn: {
+      ...buttonAppearance(tk, 'secondary', 'regular'),
       alignSelf: 'center',
       paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.strong,
-      backgroundColor: tk.surface.inputBg,
     },
     secondaryBtnText: {
       fontSize: rnType.bodySm.size,

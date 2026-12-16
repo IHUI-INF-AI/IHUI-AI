@@ -260,14 +260,8 @@ export function createPlanStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     secondaryBtn: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: rnSpacing['sm-loose'],
+      ...buttonAppearance(tk, 'secondary', 'medium'),
       paddingHorizontal: rnSpacing.xl,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.strong,
-      backgroundColor: tk.surface.card,
     },
     secondaryBtnText: {
       fontSize: rnType.body.size,

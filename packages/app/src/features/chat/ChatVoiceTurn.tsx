@@ -343,10 +343,8 @@ function createStyles(tokens: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     actionButton: {
+      ...buttonAppearance(tokens, 'tertiary', 'mini'),
       paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tokens.surface.muted,
     },
     actionText: {
       fontSize: rnType.bodySm.size,
@@ -387,10 +385,7 @@ function createStyles(tokens: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     toneButton: {
-      alignItems: 'center',
-      paddingVertical: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tokens.surface.muted,
+      ...buttonAppearance(tokens, 'tertiary', 'touch'),
     },
     toneButtonActive: {
       backgroundColor: tokens.brand.cta,

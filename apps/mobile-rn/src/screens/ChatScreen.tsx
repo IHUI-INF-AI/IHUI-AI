@@ -4927,11 +4927,9 @@ const styles = StyleSheet.create({
     marginBottom: rpx(16),
   },
   tishiBtn: {
+    ...buttonAppearance(tokens, 'tertiary', 'mini'),
     alignSelf: 'flex-start',
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rpx(6),
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
     marginBottom: rpx(8),
   },
   tishiBtnText: {
@@ -5695,11 +5693,8 @@ const styles = StyleSheet.create({
     marginHorizontal: rnSpacing.lg,
   },
   ttsOptionBtn: {
+    ...buttonAppearance(tokens, 'tertiary', 'touch'),
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(28),
-    backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadiusFor.control,
-    alignItems: 'center',
   },
   ttsOptionText: {
     fontSize: rnType.strong.size,

@@ -16,6 +16,7 @@
  * - 选中行 border-l-brand-accent-deep → rowActive.borderLeftColor
  *   (强调描边取 brandAccent,不取墨档 = §4 描边铁律)
  */
+import { buttonAppearance } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -46,15 +47,9 @@ export function createChatWorkbenchStyles(tk: AppThemeTokens) {
     },
     /** 头部轻按钮(新建会话) */
     headBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'secondary', 'mini'),
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.card,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.default,
     },
     headBtnText: { ...rnType.label, color: tk.text.primary },
     /** 会话栏容器(web railClass ⇒ 移动端整屏主体) */

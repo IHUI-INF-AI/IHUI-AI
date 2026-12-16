@@ -11,7 +11,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { ListDialog } from '../common/ListDialog'
 import { Loader2, Mic } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnType, rnSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { buttonAppearance, Tappable } from '@ihui/ui-native'
 
@@ -59,11 +59,8 @@ const styles = StyleSheet.create({
     marginHorizontal: rnSpacing.lg,
   },
   ttsOptionBtn: {
+    ...buttonAppearance(tokens, 'tertiary', 'touch'),
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(28),
-    backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadiusFor.control,
-    alignItems: 'center',
   },
   ttsOptionText: {
     fontSize: rnType.strong.size,
@@ -87,14 +84,9 @@ const styles = StyleSheet.create({
     color: tokens.error.onBg,
   },
   realtimeBtn: {
+    ...buttonAppearance(tokens, 'tertiary', 'touch'),
     marginTop: rpx(10),
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(24),
-    backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadiusFor.control,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
     gap: rpx(8),
   },
   realtimeBtnDisabled: {
@@ -107,14 +99,9 @@ const styles = StyleSheet.create({
   },
   // ── D126 语音回合「按住说话」──
   talkBtn: {
+    ...buttonAppearance(tokens, 'tertiary', 'touch'),
     marginTop: rpx(16),
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(32),
-    backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadiusFor.control,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
     gap: rpx(8),
   },
   turnNoteText: {
