@@ -212,5 +212,52 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     expect(canvas.getAttribute('data-flow-visible-count')).toBe('90')
     expect(screen.queryByRole('button', { name: /显示更早的/ })).toBeNull()
   })
+
+  it('节点框支持一键引用回输入框', () => {
+    const onQuote = vi.fn()
+    render(
+      <ChatFlowCanvas
+        messages={[
+          { id: 'u1', role: 'user', content: '把这段引用回去', createdAt: 1 } as ChatMessage,
+        ]}
+        isStreaming={false}
+        onQuote={onQuote}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '引用到输入框' }))
+    expect(onQuote).toHaveBeenCalledWith('把这段引用回去')
+  })
+
+  it('节点目录可打开并跳转高亮目标框', () => {
+    render(
+      <ChatFlowCanvas
+        messages={[
+          { id: 'u1', role: 'user', content: '第一个问题', createdAt: 1 } as ChatMessage,
+          assistantMessage({ id: 'a1', content: '第一段回答' }),
+        ]}
+        isStreaming={false}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '节点目录' }))
+    const jump = screen.getByRole('button', { name: /跳转到第 2 个框/ })
+    fireEvent.click(jump)
+    expect(screen.queryByRole('button', { name: /跳转到第 2 个框/ })).toBeNull()
+    const target = document.querySelector('[data-flow-node="a1-c-0"]')
+    expect(target?.getAttribute('data-flow-highlighted')).toBe('1')
+  })
+
+  it('画布聚焦后支持键盘 + / 0 快速缩放与复位', () => {
+    render(
+      <ChatFlowCanvas
+        messages={[{ id: 'u1', role: 'user', content: '你好', createdAt: 1 } as ChatMessage]}
+        isStreaming={false}
+      />,
+    )
+    const canvas = screen.getByTestId('chat-flow-canvas')
+    fireEvent.keyDown(canvas, { key: '+' })
+    expect(canvas.getAttribute('data-flow-scale')).toBe('1.20')
+    fireEvent.keyDown(canvas, { key: '0' })
+    expect(canvas.getAttribute('data-flow-scale')).toBe('1.00')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

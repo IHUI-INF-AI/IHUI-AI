@@ -1316,7 +1316,9 @@
   "messageGroup": {
     "title": "グループチャット",
     "empty": "グループチャットがありません",
-    "loadFailed": "グループチャットの読み込みに失敗しました"
+    "loadFailed": "グループチャットの読み込みに失敗しました",
+    "heroSubtitle": "ひらめきや知識を記録して、いつでも見返せます",
+    "heroCountLabel": "件のメモ"
   },
   "messageSystem": {
     "title": "システムメッセージ",
@@ -1405,7 +1407,7 @@
     "typeQuestion": "質問",
     "typeSuggestion": "提案",
     "typeUnknown": "不明な種類",
-    "heroSubtitle": "気づいた問題やご意見をお聞かせください。より良い製品に活かします"
+    "heroSubtitle": ["気づいた問題やご意見をお聞かせください。より良い製品に活かします"]
   },
   "feedbackHistory": {
     "createdAt": "作成日時",
@@ -2069,9 +2071,7 @@
   "noteList": {
     "title": "ノート一覧",
     "empty": "ノートがありません",
-    "loadFailed": "ノートの読み込みに失敗しました",
-    "heroSubtitle": "ひらめきや知識を記録して、いつでも見返せます",
-    "heroCountLabel": "件のメモ"
+    "loadFailed": "ノートの読み込みに失敗しました"
   },
   "articleList": {
     "title": "記事一覧",
@@ -5134,20 +5134,8 @@
       "title": "画像生成",
       "tryThese": "これらを試す",
       "vertical": "縦 1024×1792",
-      "examples": [
-        "可愛い猫",
-        "夕日の山風景",
-        "未来都市",
-        "抽象芸術"
-      ],
-      "styles": [
-        "リアル",
-        "アニメ",
-        "油絵",
-        "水彩",
-        "3D",
-        "ピクセル"
-      ]
+      "examples": ["可愛い猫", "夕日の山風景", "未来都市", "抽象芸術"],
+      "styles": ["リアル", "アニメ", "油絵", "水彩", "3D", "ピクセル"]
     },
     "inputArea": {
       "holdToSpeak": "長押しで話す",
@@ -6245,12 +6233,7 @@
     "filterEmpty": "この区分のエージェントはいません",
     "stats": "{total} 回実行 · 成功 {succeeded} · 失敗 {failed} · 成功率 {rate}",
     "neverRan": "まだ実行していません",
-    "verdict": {
-      "critical": "要対応",
-      "watch": "注意",
-      "healthy": "正常",
-      "idle": "未稼働"
-    }
+    "verdict": { "critical": "要対応", "watch": "注意", "healthy": "正常", "idle": "未稼働" }
   },
   "masterOrg": {
     "title": "組織",

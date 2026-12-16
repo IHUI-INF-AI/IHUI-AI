@@ -3292,6 +3292,8 @@ export function AISidePanel() {
       className={cn('overflow-hidden', inPane ? 'h-full' : 'flex-1')}
       contentClassName="relative"
       flowCanvas
+      flowConversationKey={_paneConversationId ?? storeConversationId ?? 'new'}
+      flowQuote={(text) => useChatStore.setState({ draftInput: text })}
       messages={messages}
       isStreaming={isStreaming}
       onSend={sendMessageWithAttachments}

@@ -1316,7 +1316,9 @@
   "messageGroup": {
     "title": "그룹 채팅",
     "empty": "그룹 채팅이 없습니다",
-    "loadFailed": "그룹 채팅 로드에 실패했습니다"
+    "loadFailed": "그룹 채팅 로드에 실패했습니다",
+    "heroSubtitle": "영감과 지식 조각을 기록하고 언제든 다시 확인하세요",
+    "heroCountLabel": "개 노트"
   },
   "messageSystem": {
     "title": "시스템 메시지",
@@ -2069,9 +2071,7 @@
   "noteList": {
     "title": "노트 목록",
     "empty": "노트 없음",
-    "loadFailed": "노트 로드 실패",
-    "heroSubtitle": "영감과 지식 조각을 기록하고 언제든 다시 확인하세요",
-    "heroCountLabel": "개 노트"
+    "loadFailed": "노트 로드 실패"
   },
   "articleList": {
     "title": "아티클 목록",
@@ -5134,20 +5134,8 @@
       "title": "이미지 생성",
       "tryThese": "이것들 시도",
       "vertical": "세로 1024×1792",
-      "examples": [
-        "귀여운 고양이",
-        "일몰 산 풍경",
-        "미래 도시",
-        "추상 예술"
-      ],
-      "styles": [
-        "실사",
-        "애니메이션",
-        "유화",
-        "수채화",
-        "3D",
-        "픽셀"
-      ]
+      "examples": ["귀여운 고양이", "일몰 산 풍경", "미래 도시", "추상 예술"],
+      "styles": ["실사", "애니메이션", "유화", "수채화", "3D", "픽셀"]
     },
     "inputArea": {
       "holdToSpeak": "누르고 말하기",
@@ -6245,12 +6233,7 @@
     "filterEmpty": "이 분류에 해당하는 에이전트가 없습니다",
     "stats": "{total}회 실행 · 성공 {succeeded} · 실패 {failed} · 성공률 {rate}",
     "neverRan": "아직 실행한 적 없음",
-    "verdict": {
-      "critical": "조치 필요",
-      "watch": "주의",
-      "healthy": "정상",
-      "idle": "미가동"
-    }
+    "verdict": { "critical": "조치 필요", "watch": "주의", "healthy": "정상", "idle": "미가동" }
   },
   "masterOrg": {
     "title": "조직",

@@ -32,11 +32,18 @@ vi.mock('@/components/chat/message-list/MessageList', () => ({
 }))
 
 vi.mock('@/components/chat/chat-flow-canvas', () => ({
-  ChatFlowCanvas: (props: { messages: unknown[]; isStreaming?: boolean }) => (
+  ChatFlowCanvas: (props: {
+    messages: unknown[]
+    isStreaming?: boolean
+    conversationKey?: string
+    onQuote?: (text: string) => void
+  }) => (
     <div
       data-testid="chat-flow-canvas-mock"
       data-count={props.messages.length}
       data-streaming={props.isStreaming ? '1' : '0'}
+      data-conversation-key={props.conversationKey ?? ''}
+      data-has-quote={props.onQuote ? '1' : '0'}
     />
   ),
 }))
@@ -116,6 +123,8 @@ describe('ChatStreamPanel · 唯一共享壳', () => {
       <ChatStreamPanel
         {...baseProps}
         flowCanvas
+        flowConversationKey="conv-1"
+        flowQuote={() => {}}
         messages={[{ id: 'm1', role: 'user', content: 'hi' } as never]}
         isStreaming
       />,
@@ -124,6 +133,8 @@ describe('ChatStreamPanel · 唯一共享壳', () => {
     const canvas = screen.getByTestId('chat-flow-canvas-mock')
     expect(canvas.getAttribute('data-count')).toBe('1')
     expect(canvas.getAttribute('data-streaming')).toBe('1')
+    expect(canvas.getAttribute('data-conversation-key')).toBe('conv-1')
+    expect(canvas.getAttribute('data-has-quote')).toBe('1')
     expect(screen.queryByTestId('chat-stream-message-list')).toBeNull()
     expect(screen.getByTestId('chat-stream-message-input')).toBeTruthy()
   })
