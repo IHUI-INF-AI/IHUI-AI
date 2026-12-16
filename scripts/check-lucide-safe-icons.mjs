@@ -44,6 +44,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { selectFace } from './lib/face-reader.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const BASELINE = resolve(ROOT, 'scripts/data/lucide-safe-icons-baseline.json')
@@ -209,7 +210,12 @@ function loadBaseline() {
 
 const argv = new Set(process.argv.slice(2))
 // 判面：--staged ⇒ 索引 blob；--worktree ⇒ 工作树（人工复核）；否则（含 --head）⇒ HEAD blob。
-const face = argv.has('--staged') ? 'staged' : argv.has('--worktree') ? 'worktree' : 'head'
+const picked = selectFace({ staged: argv.has('--staged'), worktree: argv.has('--worktree'), def: 'head' })
+if (picked.error) {
+  console.error(`[lucide-safe-icons] 用法错:${picked.error}`)
+  process.exit(2)
+}
+const face = picked.face
 
 if (argv.has('--write-baseline')) {
   const pairs = scan(face)
