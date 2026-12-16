@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   useFocusEffect,
+  useIsFocused,
   useNavigation,
   useNavigationState,
   useRoute,
@@ -69,6 +70,8 @@ export function MasterScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'Master'>>()
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
+  // 总管屏失焦（跳去任务/审批/定时等子屏）时停掉本屏的留言条轮询，回来再重读。
+  const isFocused = useIsFocused()
   // 2026-12-16：从「我的任务」失败卡点恢复动作后，带一句预填恢复指令回总管。
   // 落进本地 state 并清掉路由参数：同一条口令只生效一次，退出重进不会把旧话又盖回输入框。
   const [prefill, setPrefill] = useState<{ draft: string; token: number } | null>(null)
@@ -111,6 +114,7 @@ export function MasterScreen() {
     storage,
     sessionId: chat.sessionId,
     pending: pulse.pending,
+    enabled: isFocused,
   })
 
   // 今日总账（2026-12-16）：空态四数字里的「今日定时」由宿主现读，和 Web 同一接口、

@@ -127,4 +127,32 @@ describe('useMasterNudge', () => {
     await waitFor(() => expect(result.current.taskDock).not.toBeNull())
     expect(result.current.taskDock).toEqual({ total: 2, active: 1, latestStatus: 'running' })
   })
+
+  it('屏幕失焦时停轮询，回到总管（enabled 变 true）再重读', async () => {
+    const { storage } = makeStorage()
+    const request = vi.fn(async () => ({
+      success: true,
+      data: {
+        items: [
+          {
+            id: 'done1',
+            status: 'succeeded',
+            createdAt: '2026-12-17T07:00:00.000Z',
+            endedAt: '2026-12-17T07:05:00.000Z',
+          },
+        ],
+      },
+    })) as unknown as MasterRequest
+    const { result, rerender } = renderHook(
+      ({ enabled }) =>
+        useMasterNudge({ request, storage, sessionId: 's1', pollMs: 60_000, enabled }),
+      { initialProps: { enabled: false } },
+    )
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(request).not.toHaveBeenCalled()
+    expect(result.current.taskDock).toBeNull()
+    rerender({ enabled: true })
+    await waitFor(() => expect(result.current.taskDock).not.toBeNull())
+    expect(request).toHaveBeenCalledTimes(1)
+  })
 })
