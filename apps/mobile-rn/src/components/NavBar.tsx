@@ -26,7 +26,7 @@ import {
 } from 'react-native'
 import { AppImage, Button, Tappable } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
-import { ICON_SIZES, FONT_WEIGHTS, rnCssColor, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnCssColor } from '@ihui/design-tokens'
 import { Menu, MessageCircle, Search, X } from 'lucide-react-native'
 import type { AppIcon } from '@ihui/types'
 import { BackChevron } from '@ihui/rn-app'

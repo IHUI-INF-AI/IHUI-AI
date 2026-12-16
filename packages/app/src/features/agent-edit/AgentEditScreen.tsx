@@ -13,7 +13,7 @@ import { PageShell } from '../../components/PageShell'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Button, buttonForeground, Loading, Switch, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading, Switch } from '@ihui/ui-native'
 /**
  * Agent 编辑共享屏 — 跨端唯一功能源(props 注入式，业务状态与取数全在宿主 wrapper)。
  *
