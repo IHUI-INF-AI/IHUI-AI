@@ -14,7 +14,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, cardSurface, AppImage, Refreshable, Tappable, badgeTextStyle } from '@ihui/ui-native'
-import { avatarInitial } from '@ihui/shared'
+import { avatarInitial, rankBadgeText } from '@ihui/shared'
 /** 排行榜/Props 类型 re-export(单一来源 @ihui/types) */
 export type { RankingItem, RankingRange, RankingScreenProps }
 
@@ -124,7 +124,7 @@ export function RankingScreen({
               </Text>
               <Text style={styles.podiumPoints}>{formatAmount(item.points)}</Text>
               <View style={[styles.rankBadge, { backgroundColor: rankColor(item.rank) }]}>
-                <Text style={styles.rankBadgeText}>#{item.rank}</Text>
+                <Text style={styles.rankBadgeText}>{rankBadgeText(item.rank)}</Text>
               </View>
             </Tappable>
           ))}
@@ -149,7 +149,9 @@ export function RankingScreen({
             disabled={!onItemPress}
             onPress={() => onItemPress?.(item)}
           >
-            <Text style={[styles.rankText, { color: rankColor(item.rank) }]}>#{item.rank}</Text>
+            <Text style={[styles.rankText, { color: rankColor(item.rank) }]}>
+              {rankBadgeText(item.rank)}
+            </Text>
             <View style={[styles.listAvatar, { borderColor: rankColor(item.rank) }]}>
               {item.avatar ? (
                 <AppImage source={{ uri: item.avatar }} style={styles.avatarImg} />
