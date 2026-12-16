@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { createJSONStorage, type PersistStorage } from 'zustand/middleware'
+import { createJSONStorage, type PersistStorage, type StorageValue } from 'zustand/middleware'
 import { createLocalStorageTransport } from './storage-adapter'
 
 const noopStorage = {
@@ -18,6 +18,78 @@ export const ssrStorage = createJSONStorage(() => {
   if (typeof window === 'undefined' || !window.localStorage) return noopStorage
   return createLocalStorageTransport()
 })
+
+/**
+ * 2026-12-17 对标 Chrome（写盘合并）：zustand persist 在**每次 set()** 后都会同步触发
+ * storage.setItem —— 拖分隔条时每帧 `setWidth`、拖浮窗时每帧 `setFloatPosition`、
+ * 地址栏每敲一个字 `setAddressInput`，都会把整份 partial 状态重新 JSON.stringify 再写盘
+ * （桌面端工作区还要过一遍 AES 信封 + 异步队列 + localStorage 同步写），
+ * 主线程被这些「内容根本没变或只变一丁点」的写盘白工挤占，交互就发涩。
+ *
+ * 这里把短时间内的多次写入合并为一次尾随写（默认 120ms）；读取时优先返回尚未落盘的最新快照，
+ * getItem 语义等价；`pagehide` / 页面隐藏时立即 flush，关窗/切走不会丢最后一步。
+ * 不改变 partialize 的口径，也不改变任何 store 的状态机。
+ */
+export function createCoalescedPersistStorage<S>(
+  base: PersistStorage<S>,
+  delayMs = 120,
+): PersistStorage<S> {
+  const pending = new Map<string, StorageValue<S>>()
+  const timers = new Map<string, ReturnType<typeof setTimeout>>()
+  const flush = (name: string) => {
+    const t = timers.get(name)
+    if (t !== undefined) {
+      clearTimeout(t)
+      timers.delete(name)
+    }
+    const value = pending.get(name)
+    if (value === undefined) return
+    pending.delete(name)
+    try {
+      const result = base.setItem(name, value)
+      // 桌面端加密信封是异步落盘：吞掉异步拒绝，与原生 persist 的「写盘失败不打断渲染」口径一致
+      if (result && typeof (result as Promise<unknown>).catch === 'function') {
+        ;(result as Promise<unknown>).catch(() => {})
+      }
+    } catch {
+      /* 与 zustand 原生 persist 一致：写盘失败不打断渲染路径 */
+    }
+  }
+  const flushAll = () => {
+    for (const name of Array.from(pending.keys())) flush(name)
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', flushAll)
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flushAll()
+      })
+    }
+  }
+  return {
+    getItem: (name) => {
+      const value = pending.get(name)
+      if (value !== undefined) return value
+      return base.getItem(name)
+    },
+    setItem: (name, value) => {
+      pending.set(name, value)
+      if (!timers.has(name)) {
+        timers.set(name, setTimeout(() => flush(name), delayMs))
+      }
+      return undefined
+    },
+    removeItem: (name) => {
+      pending.delete(name)
+      const t = timers.get(name)
+      if (t !== undefined) {
+        clearTimeout(t)
+        timers.delete(name)
+      }
+      return base.removeItem(name)
+    },
+  }
+}
 
 export function createPersistConfig<T>(
   name: string,

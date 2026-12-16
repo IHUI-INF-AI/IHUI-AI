@@ -6,9 +6,9 @@ import { create } from 'zustand'
 import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace'
 // 79 号票:权限双轴(sandbox_mode × approval_policy)取值对,真源在 @ihui/types
 import type { AxisPair } from '@ihui/types'
-import { persist } from 'zustand/middleware'
+import { persist, type PersistStorage } from 'zustand/middleware'
 
-import { createPersistConfig } from './persist-helpers'
+import { createCoalescedPersistStorage, createPersistConfig, ssrStorage } from './persist-helpers'
 import { useChatStore } from './chat'
 // 形态档唯一真相源(2026-11-11):openPanel 必须按视口能力决定「打开成什么形态」,
 // 不能只把 open 置 true —— 停靠位在 640–1279 不存在,只置 open 等于「点了没反应」。
@@ -333,7 +333,12 @@ export const useAiPanelStore = create<AiPanelState>()(
         // 总管会话 ID 持久化(2026-11-30):刷新后能回读同一会话历史与产物，
         // 不在刷新时把用户扔回空白总管。新建任务会 setMasterSessionId(null) 清掉。
         masterSessionId: s.masterSessionId,
-      })),
+      }),
+      // 2026-12-17 对标 Chrome（写盘合并）：拖分隔条每帧 setWidth / 拖浮窗每帧 setFloatPosition，
+      // zustand persist 每次 set 都会整份 JSON.stringify + localStorage 写盘；合并成 120ms 尾随写。
+      createCoalescedPersistStorage<Partial<AiPanelState>>(
+        ssrStorage as PersistStorage<Partial<AiPanelState>>,
+      )),
       // rehydrate 覆盖(2026-11-11 整理,逐条写清「为什么」):
       // - open=true:"AI 对话框默认弹出"规则(2026-07-20 用户确认),旧 localStorage 残留 open=false 也覆盖。
       // - floatMode / floatPosition 不持久化(2026-08-01 用户规则「默认状态在侧边栏与工作区中间」):
