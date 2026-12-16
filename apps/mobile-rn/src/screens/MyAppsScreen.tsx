@@ -14,7 +14,7 @@ import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, listCapabilityApps } from '@ihui/api-client'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading, Tappable } from '@ihui/ui-native'
 import { BackChevron, PageShell } from '@ihui/rn-app'
 import {
   ICON_SIZES,
@@ -223,23 +223,18 @@ export function MyAppsScreen() {
                 {item.pageCount} 页 · {item.collectionCount} 数据表 · v{item.version}
               </Text>
               <View style={styles.actions}>
-                <Tappable
-                  style={[styles.action, { backgroundColor: tk.brand.cta }]}
+                <Button
+                  variant="default"
+                  size="sm"
                   onPress={() =>
                     navigation.navigate('GenAppView', { appId: item.id, title: item.name } as never)
                   }
                 >
-                  <Text style={{ color: tk.brand.ctaForeground }}>打开</Text>
-                </Tappable>
-                <Tappable
-                  style={[
-                    styles.action,
-                    {
-                      backgroundColor: tk.surface.muted,
-                      borderWidth: 1,
-                      borderColor: tk.stroke.subtle,
-                    },
-                  ]}
+                  打开
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onPress={() =>
                     navigation.navigate('GenAppSettings', {
                       appId: item.id,
@@ -247,8 +242,8 @@ export function MyAppsScreen() {
                     } as never)
                   }
                 >
-                  <Text style={{ color: tk.text.primary }}>设置与数据</Text>
-                </Tappable>
+                  设置与数据
+                </Button>
               </View>
             </View>
           )}
@@ -317,11 +312,6 @@ const styles = StyleSheet.create({
   desc: { ...rnType.bodySm },
   meta: { fontSize: rnType.label.size },
   actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
-  action: {
-    borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rnSpacing['md-loose'],
-    paddingVertical: rnSpacing.sm,
-  },
   hint: { ...rnType.body, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'] },
   retry: {
     fontSize: rnType.body.size,

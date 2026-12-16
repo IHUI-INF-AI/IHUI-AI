@@ -18,7 +18,7 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { cardSurfaceRaised, Loading, AppImage, ProgressBar, Tappable } from '@ihui/ui-native'
+import { Button, cardSurfaceRaised, Loading, AppImage, ProgressBar } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -234,9 +234,9 @@ function renderBlock(block: CapabilityBlock, index: number) {
       ) : null
     case 'button':
       return (
-        <Tappable key={key} style={[styles.button, { backgroundColor: tk.brand.cta }]}>
-          <Text style={{ color: tk.brand.ctaForeground }}>{str(block.label, '继续')}</Text>
-        </Tappable>
+        <Button key={key} variant="default" size="sm" style={{ alignSelf: 'flex-start' }}>
+          {str(block.label, '继续')}
+        </Button>
       )
     case 'tabs':
       return (
@@ -309,12 +309,6 @@ const styles = StyleSheet.create({
   rowValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, flexShrink: 1 },
   code: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight },
   image: { width: '100%', height: 170, borderRadius: rnRadiusFor.card },
-  button: {
-    borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing['sm-loose'],
-    alignSelf: 'flex-start',
-  },
   stack: { gap: rnSpacing.sm },
   divider: { height: rnSpacing.md },
   hint: {

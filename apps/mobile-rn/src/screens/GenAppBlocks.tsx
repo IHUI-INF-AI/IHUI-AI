@@ -12,7 +12,7 @@
 
 import { StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 
 export interface GenAppBlockView {
@@ -75,18 +75,18 @@ export function GenAppBlocks({
                   </Text>
                 ) : null}
                 {array(props.actions).map((action, i) => (
-                  <Tappable
+                  <Button
                     key={`${key}-action-${i}`}
-                    style={[styles.button, { backgroundColor: tk.brand.cta }]}
+                    variant="default"
+                    size="sm"
+                    style={{ alignSelf: 'flex-start' }}
                     onPress={() => {
                       const page = text(action.page)
                       if (page) onOpenPage(page)
                     }}
                   >
-                    <Text style={{ color: tk.brand.ctaForeground }}>
-                      {text(action.label, '进入')}
-                    </Text>
-                  </Tappable>
+                    {text(action.label, '进入')}
+                  </Button>
                 ))}
               </View>
             )
@@ -185,16 +185,18 @@ export function GenAppBlocks({
             )
           case 'button':
             return (
-              <Tappable
+              <Button
                 key={key}
-                style={[styles.button, { backgroundColor: tk.brand.cta }]}
+                variant="default"
+                size="sm"
+                style={{ alignSelf: 'flex-start' }}
                 onPress={() => {
                   const page = text(props.page)
                   if (page) onOpenPage(page)
                 }}
               >
-                <Text style={{ color: tk.brand.ctaForeground }}>{text(props.label, '继续')}</Text>
-              </Tappable>
+                {text(props.label, '继续')}
+              </Button>
             )
           case 'nav':
           case 'tabs':
@@ -310,12 +312,6 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
-  },
-  button: {
-    borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing['sm-loose'],
-    alignSelf: 'flex-start',
   },
   stat: {
     fontSize: rnType.displayXl.size,
