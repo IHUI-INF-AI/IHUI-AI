@@ -227,7 +227,10 @@ export function ProfileScreen({
 
         {menuSections.map((section) => (
           <View key={section.title} style={styles.menuSection}>
-            <Text style={styles.sectionTitle}>{section.title}</Text>
+            <View style={styles.sectionHead}>
+              <View style={styles.sectionAccent} />
+              <Text style={styles.sectionTitle}>{section.title}</Text>
+            </View>
             <View style={styles.menuCard}>
               {section.items.map((item) => (
                 <Tappable
@@ -526,6 +529,14 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.secondary,
     },
     menuSection: { gap: rnSpacing.sm },
+    sectionHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+    sectionAccent: {
+      width: 3,
+      height: rnSpacing.lg,
+      borderRadius: rnRadiusFor.tiny,
+      flexShrink: 0,
+      backgroundColor: tk.brandAccent.deep,
+    },
     // 与设置页同一口径:标题的字号/颜色只由工厂给(改一处两屏同变;字重走默认 400)
     sectionTitle: groupedListSectionTitle(tk),
     // 与设置页同一套:分组卡片 + 行壳全部来自 grouped-list 工厂(改一处全端同变)

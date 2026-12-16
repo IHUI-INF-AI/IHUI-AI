@@ -14,6 +14,9 @@ export { useFontMultiplier } from './MoreLink'
 export { SectionHeader } from './SectionHeader'
 export type { SectionHeaderProps } from './SectionHeader'
 
+export { BrandHero } from './BrandHero'
+export type { BrandHeroMetric, BrandHeroProps } from './BrandHero'
+
 export { BackChevron } from './BackChevron'
 export type { BackChevronProps } from './BackChevron'
 
@@ -23,16 +26,8 @@ export type { PageFrameProps } from './PageFrame'
 export { PageShell } from './PageShell'
 export type { PageShellProps } from './PageShell'
 
-export {
-  HEADER_HEIGHT_PX,
-  HEADER_INSET_PX,
-  PageHeader,
-  HeaderSurface,
-} from './PageHeader'
-export type {
-  PageHeaderProps,
-  HeaderSurfaceProps,
-} from './PageHeader'
+export { HEADER_HEIGHT_PX, HEADER_INSET_PX, PageHeader, HeaderSurface } from './PageHeader'
+export type { PageHeaderProps, HeaderSurfaceProps } from './PageHeader'
 
 /** 页头底边渐隐遮罩:共享 PageFrame(三端同一份渲染)使用的「页面底色→透明」遮罩,数值取 bottom-fade-spec */
 export { EdgeFadeMask } from './EdgeFadeMask'

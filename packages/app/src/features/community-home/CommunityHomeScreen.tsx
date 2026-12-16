@@ -28,7 +28,7 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
-import { ChevronRight, Clock, Image as ImageIcon, Mic, Plus, Sparkle } from 'lucide-react-native'
+import { Clock, Image as ImageIcon, Mic, Plus, Sparkle } from 'lucide-react-native'
 
 /**
  * banner 文案压暗层:1×128 的透明→黑 60% 竖向渐变 PNG(data URI)。
@@ -52,6 +52,7 @@ const BANNER_MASK_URI =
  */
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { SectionHeader } from '../../components/SectionHeader'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -226,25 +227,7 @@ function createStyles(tk: AppThemeTokens) {
     },
 
     section: { marginTop: rnSpacing['2xl'], paddingHorizontal: rnSpacingFor.pagePadX },
-    sectionHead: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: rnSpacing.md,
-    },
-    /**
-     * 区段标题 2026-12-14 收口到唯一档:SectionHeader 那套 16/bold。
-     * 实测量化:全端 44 个屏的 sectionTitle 用了 14/15/16/18/20 五档字号 + semibold/bold 两种字重;
-     * 本屏原为 20/28/semibold,与"我的"页等裸页底组标题不同档,一屏内主标题 24-30 与组标题 20
-     * 只差 4-10 阶,层级读不出来。统一后:页面主标题 > 区段标题(16) > 正文(14) > 辅助(12)。
-     */
-    sectionTitle: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-    },
-    more: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
-    moreRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
+    sectionHeader: { marginBottom: rnSpacing.md },
     bannerRow: { gap: rnSpacing.md, paddingVertical: rnSpacing['2xs'] },
     banner: {
       borderRadius: rnRadiusFor.card,
@@ -582,9 +565,12 @@ export function CommunityHomeScreen({
 
       {categories.length > 0 ? (
         <View style={styles.section}>
-          <View style={styles.sectionHead}>
-            <Text style={[styles.sectionTitle, { color: txt.primary }]}>{labels.categories}</Text>
-          </View>
+          <SectionHeader
+            accent
+            title={labels.categories}
+            colorScheme={colorScheme}
+            style={styles.sectionHeader}
+          />
           {/* 分类胶囊统一走 CategoryMenu(换行平铺);回调仍交回整个分类对象,口径不变 */}
           <CategoryMenu
             items={categories.slice(0, 12).map((c) => ({ id: c.id, label: c.name }))}
@@ -600,15 +586,14 @@ export function CommunityHomeScreen({
       ) : null}
 
       <View style={styles.section}>
-        <View style={styles.sectionHead}>
-          <Text style={[styles.sectionTitle, { color: txt.primary }]}>{labels.recent}</Text>
-          {onPressMore ? (
-            <Tappable onPress={onPressMore} accessibilityRole="button" style={styles.moreRow}>
-              <Text style={[styles.more, { color: txt.secondary }]}>{labels.more}</Text>
-              <ChevronRight size={ICON_SIZES.md} color={txt.secondary} />
-            </Tappable>
-          ) : null}
-        </View>
+        <SectionHeader
+          accent
+          title={labels.recent}
+          moreText={labels.more}
+          onMore={onPressMore}
+          colorScheme={colorScheme}
+          style={styles.sectionHeader}
+        />
         {recent.length > 0 ? (
           <ScrollView
             horizontal
@@ -655,19 +640,14 @@ export function CommunityHomeScreen({
 
       {myAgents.length > 0 ? (
         <View style={styles.section}>
-          <View style={styles.sectionHead}>
-            <Text style={[styles.sectionTitle, { color: txt.primary }]}>{labels.myAgents}</Text>
-            {onPressMoreMyAgents ? (
-              <Tappable
-                onPress={onPressMoreMyAgents}
-                accessibilityRole="button"
-                style={styles.moreRow}
-              >
-                <Text style={[styles.more, { color: txt.secondary }]}>{labels.more}</Text>
-                <ChevronRight size={ICON_SIZES.md} color={txt.secondary} />
-              </Tappable>
-            ) : null}
-          </View>
+          <SectionHeader
+            accent
+            title={labels.myAgents}
+            moreText={labels.more}
+            onMore={onPressMoreMyAgents}
+            colorScheme={colorScheme}
+            style={styles.sectionHeader}
+          />
           {/* 2026-12-14 美化:原实现是一排白底描边胶囊(只有名字、单行堆叠),与上方
               「最近使用」的卡片形态分叉,真机实拍读成一堆按钮而不是一列可用入口。
               改为与最近使用同源的横滑卡(同宽 224、同样的头像点与圆角/描边档),
@@ -701,15 +681,14 @@ export function CommunityHomeScreen({
       ) : null}
 
       <View style={styles.section}>
-        <View style={styles.sectionHead}>
-          <Text style={[styles.sectionTitle, { color: txt.primary }]}>{labels.recommended}</Text>
-          {onPressMore ? (
-            <Tappable onPress={onPressMore} accessibilityRole="button" style={styles.moreRow}>
-              <Text style={[styles.more, { color: txt.secondary }]}>{labels.more}</Text>
-              <ChevronRight size={ICON_SIZES.md} color={txt.secondary} />
-            </Tappable>
-          ) : null}
-        </View>
+        <SectionHeader
+          accent
+          title={labels.recommended}
+          moreText={labels.more}
+          onMore={onPressMore}
+          colorScheme={colorScheme}
+          style={styles.sectionHeader}
+        />
         {recommendedLoading && recommended.length === 0 ? (
           /* 骨架卡(2026-12-11):原实现只渲染一个「…」,真机上等于整片空白,
              和"接口挂了"读不出区别。两张与正式卡同尺寸的骨架卡让加载态可见。 */

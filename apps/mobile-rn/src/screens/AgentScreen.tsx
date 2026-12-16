@@ -36,7 +36,7 @@ import {
 } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
-import { AgentScreen as SharedAgentScreen, type AgentScreenItem } from '@ihui/rn-app'
+import { AgentScreen as SharedAgentScreen, BrandHero, type AgentScreenItem } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 // 头像等站内相对路径必须拼到 Web 底座才可渲染:直接传相对路径 RN <Image> 静默为空,呈现白块
 // (见 lib/web-asset-url.ts 头注)。小程序侧同一含义走 @/utils/web-asset-url。
@@ -64,12 +64,10 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n, t as tStatic } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { rpx } from '../utils/rpx'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import {
   type LucideIcon,
   Bot,
-  ChevronRight,
   Film,
   LayoutGrid,
   Palette,
@@ -82,8 +80,8 @@ import {
   FONT_WEIGHTS,
   rnRadius,
   rnCssLight,
+  rnCssDark,
   rnType,
-  rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
@@ -679,26 +677,22 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
               cssInterop 接管后函数形态被展开成 `{}`,整份样式静默消失,真机上呈现为
               图标在上/标题在下/chevron 更下/左缘贴屏的竖排全宽裸块(四次打包+探针实测)。
               改用 Tappable:内部持 pressed、以数组形态交给原生 Pressable。 */}
-          <Tappable
+          <BrandHero
+            eyebrow="IHUI AI"
+            title={t('nav.master')}
+            subtitle={t('nav.masterHint')}
+            icon={
+              <Sparkles
+                size={ICON_SIZES['2xl']}
+                color={resolvedTheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold}
+              />
+            }
             onPress={() => navigation.navigate('Master')}
-            accessibilityRole="button"
+            colorScheme={resolvedTheme}
             accessibilityLabel={t('nav.master')}
             style={styles.masterEntry}
-            pressedStyle={styles.masterEntryPressed}
-          >
-            <View style={styles.masterEntryIcon}>
-              <Sparkles size={ICON_SIZES['2xl']} color={tokens.brand.ctaForeground} />
-            </View>
-            <View style={styles.masterEntryText}>
-              <Text numberOfLines={1} style={styles.masterEntryTitle}>
-                {t('nav.master')}
-              </Text>
-              <Text numberOfLines={1} style={styles.masterEntryHint}>
-                {t('nav.masterHint')}
-              </Text>
-            </View>
-            <ChevronRight size={ICON_SIZES.xl} color={tokens.text.medium} />
-          </Tappable>
+            testID="master-entry"
+          />
           {banners.length > 0 ? (
             <View style={styles.carouselWrap}>
               <Carousel
@@ -928,44 +922,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   sectionWrap: { marginHorizontal: rnSpacingFor.pagePadX, marginTop: rnSpacing.sm },
-  // 总管入口卡(2026-12-06):AI 首屏顶部常驻,点一下进 Master 屏
-  // 2026-12-10 抖化:升级为屏级主视觉锚点 —— 品牌反转图标块(黑底白字/白底黑字)、
-  // 标题升一档字号、垂直留白放大;在暗色智能体流里读得出"这是总入口"。
+  // 总管入口卡(2026-12-17):共享 BrandHero 承接暖金纸感 / 墨色双主题品牌锚点,
+  // 只保留页面级外边距;卡内排版、图标槽、星芒纹理统一由组件单一源维护。
   masterEntry: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.sm,
     marginTop: rnSpacing['sm-loose'],
     marginHorizontal: rnSpacingFor.pagePadX,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadiusFor.panel,
-    borderWidth: 1,
-    // 暗色下 stroke.subtle(白 8%)在近黑页底上几乎不可见,真机实拍首屏「AI 总管」卡
-    // 读不出边界(2026-12-10);入口卡是首屏唯一的首行动作,描边抬到 default 档(白 12%)。
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.card,
-  },
-  masterEntryPressed: { opacity: 0.6, transform: [{ scale: 0.98 }] },
-  masterEntryIcon: {
-    width: rpx(48),
-    height: rpx(48),
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.brand.cta,
-  },
-  masterEntryText: { flex: 1, minWidth: 0 },
-  masterEntryTitle: {
-    fontSize: rnType.subtitle.size,
-    lineHeight: rnType.subtitle.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
-  masterEntryHint: {
-    marginTop: rnSpacing['2xs'],
-    fontSize: rnType.bodySm.size,
-    color: tokens.text.secondary,
   },
   viewSwitch: {
     marginHorizontal: rnSpacingFor.pagePadX,

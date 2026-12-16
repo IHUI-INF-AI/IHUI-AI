@@ -10,14 +10,18 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
 import {
   FONT_WEIGHTS,
+  ICON_SIZES,
   rnControlHeight,
+  rnCssDark,
+  rnCssLight,
   rnSpacing,
   rnSpacingFor,
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { PageShell } from '@ihui/rn-app'
+import { BrandHero, PageShell, SectionHeader } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
+import { Building2 } from 'lucide-react-native'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { navigateTabBar } from '../navigation/tab-utils'
@@ -72,29 +76,27 @@ export function CompanyMainScreen(): React.JSX.Element {
           showsVerticalScrollIndicator={false}
           overScrollMode="never"
         >
-          <View
-            style={[
-              styles.hero,
-              {
-                backgroundColor: tk.surface.card,
-                borderColor: tk.stroke.subtle,
-                borderWidth: StyleSheet.hairlineWidth,
-              },
-            ]}
-          >
-            <View style={styles.heroRow}>
-              <Text style={[styles.heroNumber, { color: tk.text.primary }]}>
-                {COMPANY_DEPARTMENT_META.length}
-              </Text>
-              <Text style={[styles.heroUnit, { color: tk.text.secondary }]}>大部门</Text>
-            </View>
-            <Text style={[styles.heroTitle, { color: tk.text.primary }]}>一条链路一个部门</Text>
-            <Text style={[styles.heroDesc, { color: tk.text.secondary }]}>
-              从经营决策到交付售后，每个部门各管一段业务，结果统一汇总到总经办。
-            </Text>
-          </View>
+          <BrandHero
+            eyebrow="IHUI AI · COMPANY"
+            metric={{ value: String(COMPANY_DEPARTMENT_META.length), label: '大部门' }}
+            title="一条链路一个部门"
+            subtitle="从经营决策到交付售后，每个部门各管一段业务，结果统一汇总到总经办。"
+            icon={
+              <Building2
+                size={ICON_SIZES['2xl']}
+                color={resolvedTheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold}
+              />
+            }
+            colorScheme={resolvedTheme}
+            testID="company-hero"
+          />
 
-          <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>部门目录</Text>
+          <SectionHeader
+            accent
+            title="部门目录"
+            colorScheme={resolvedTheme}
+            style={styles.sectionHeader}
+          />
 
           <View style={styles.grid}>
             {COMPANY_DEPARTMENT_META.map((department, index) => (
@@ -160,43 +162,7 @@ const styles = StyleSheet.create({
   // 2026-12-15 起不再写死 108 —— 由调用处用 tabBarScrollReserve(insets.bottom) 现算,
   // 与 AgentScreen / CommunityMainScreen 同源;写死值在大安全区机型上会压住末行。
   content: { paddingTop: rnSpacingFor.pagePadTop },
-  hero: {
-    borderRadius: rnRadiusFor.card,
-    paddingVertical: rnSpacing.lg,
-    // 2026-12-15 真机 v125-company 实证:此前只有纵向内边距,大数字/标题/正文全部
-    // 直接贴着卡片左右边缘(左缘与卡片边框重合),肉眼看像文字从卡里溢出来。
-    paddingHorizontal: rnSpacing.lg,
-  },
-  heroRow: { flexDirection: 'row', alignItems: 'flex-end' },
-  heroNumber: {
-    fontSize: rnType.displayLg.size,
-    fontWeight: FONT_WEIGHTS.bold,
-    fontVariant: ['tabular-nums'],
-    lineHeight: rnType.displayLg.lineHeight,
-  },
-  heroUnit: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    marginLeft: rnSpacing['xs-loose'],
-    marginBottom: rnSpacing.xs,
-  },
-  heroTitle: {
-    fontSize: rnType.title.size,
-    fontWeight: FONT_WEIGHTS.semibold,
-    marginTop: rnSpacing.sm,
-  },
-  heroDesc: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    marginTop: rnSpacing['xs-loose'],
-  },
-  // 区段标题 2026-12-14 收口到唯一档 16/bold(与 34 个 feature 屏同源):原 15/600 是全端唯一的端壳偏移档。
-  sectionTitle: {
-    fontSize: rnType.title.size,
-    fontWeight: FONT_WEIGHTS.bold,
-    marginTop: rnSpacing.xl,
-    marginBottom: rnSpacing['sm-loose'],
-  },
+  sectionHeader: { marginTop: rnSpacing.xl, marginBottom: rnSpacing['sm-loose'] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   card: {
     width: '48.6%',

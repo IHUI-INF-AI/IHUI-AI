@@ -47,7 +47,11 @@ export {
   scheduleTriggerText,
   sortScheduleItems,
 } from './features/master/master-schedule-meta'
-export { parseMasterHealthPayload, sortMasterHealthRows, formatHealthRate } from './features/master/master-health-meta'
+export {
+  parseMasterHealthPayload,
+  sortMasterHealthRows,
+  formatHealthRate,
+} from './features/master/master-health-meta'
 export type {
   MasterHealthCounts,
   MasterHealthPayload,
@@ -1518,6 +1522,8 @@ export type { CompanyNativeTarget } from './features/company/company-native-rout
 export type { QuickNotesScreenProps, QuickNoteDraft } from './features/notes/QuickNotesScreen'
 export { SectionHeader } from './components'
 export type { SectionHeaderProps } from './components'
+export { BrandHero } from './components'
+export type { BrandHeroMetric, BrandHeroProps } from './components'
 export { CirclePostScreen } from './features/community/CirclePostScreen'
 export type {
   CircleOption,
