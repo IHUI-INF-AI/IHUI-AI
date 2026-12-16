@@ -489,6 +489,20 @@ const S12_LEGACY_FILTER_IDS = [
   'categoryChipActive',
   'categoryChipText',
   'categoryChipTextActive',
+  // 2026-12-17 ModelPlaza 厂商横滑胶囊迁 CategoryMenu 后,旧厂商筛选形态名一并禁回潮
+  'providerSection',
+  'providerScroll',
+  'providerScrollContent',
+  'providerTab',
+  'providerTabActive',
+  'providerGroupTag',
+  'providerGroupTagText',
+  'providerText',
+  'providerTextActive',
+  'providerCount',
+  'providerCountActive',
+  'providerCountText',
+  'providerCountTextActive',
 ]
 for (const rel of files) {
   const c = readAt(rel)

@@ -365,8 +365,6 @@ export function ModelPlazaScreen({
   )
 }
 
-/** 胶囊 tab 阴影(唯一源 md 档) */
-
 /** 卡片 / 厂商头部阴影(唯一源 md 档) */
 const shadowCard = {
   ...ELEVATION_STEPS.md,
@@ -394,29 +392,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.surface.light,
       lineHeight: rnType.caption.lineHeight,
     },
-    providerText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      color: tk.text.secondary,
-    },
-    providerTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
-    // 厂商模型数徽标(几何走 badgeBox 唯一档,16 高不撑破 32 高的胶囊)
-    providerCount: {
-      ...badgeBox,
-      alignSelf: 'center',
-      minWidth: 18,
-      paddingVertical: 0,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.muted,
-    },
-    providerCountActive: { backgroundColor: tk.brand.cta },
-    providerCountText: {
-      ...badgeTextStyle,
-      color: tk.text.secondary,
-      fontVariant: ['tabular-nums'],
-    },
-    providerCountTextActive: { color: tk.brand.ctaForeground },
     searchWrap: {
       paddingBottom: rnSpacing['xs-loose'],
     },
