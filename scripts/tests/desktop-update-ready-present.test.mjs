@@ -26,6 +26,17 @@ test('更新就绪后自动把主窗口带到前台展示更新胶囊', () => {
   assert.match(hook, /presentReadyWindow/)
 })
 
+test('重启交棒必须用真实退出码 42，并不丢老版本兼容', () => {
+  assert.match(rs, /std::process::exit\(RESTART_EXIT_CODE\)/)
+  assert.ok(
+    !/app\.exit\(RESTART_EXIT_CODE\)/.test(rs),
+    'app.exit(code) 在 Windows 会退成 0，Launcher 不切版本；必须用 std::process::exit(42)',
+  )
+  const launcher = read('../../apps/desktop/launcher/src/main.rs')
+  assert.match(launcher, /legacy_restart_handoff/)
+  assert.match(launcher, /restart: handoff exit=42/)
+})
+
 test('就绪后不自动重启：安装必须由用户点“立即重启”', () => {
   assert.match(rs, /就绪后绝不自动重启/)
   assert.match(rs, /就绪后绝不自动重启：安装必须由用户点“立即重启”完成/)

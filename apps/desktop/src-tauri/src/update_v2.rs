@@ -11,7 +11,8 @@
 //! 4. 只写 `state.pending` + `update-ready.json`，发 `update-v2` 事件，并把主窗口带到前台显示胶囊
 //! 5. 前端常驻胶囊点“立即重启” → 壳 flush 后退出码 42 → Launcher 切指针并重启
 //!
-//! 这里不弹进度窗、不调安装器、不 `std::process::exit` 逼用户退出。
+//! 这里不弹进度窗、不调安装器；后台检查/下载/暂存绝不逼用户退出。
+//! 只有用户明确点击“立即重启”后才用退出码 42 交棒给 Launcher。
 //! 就绪后绝不自动重启：安装必须由用户点“立即重启”完成。
 
 use base64::{engine::general_purpose::STANDARD, Engine as _};
@@ -409,7 +410,11 @@ pub fn update_v2_restart(app: AppHandle) -> Result<(), String> {
     // 只有父 Launcher 还活着，42 才有人接。父进程已退出（用户关掉启动器、
     // 任务管理器结束、首启失败）时再 exit(42) 就是静默关窗，没人会拉起新版本。
     if launcher_parent_alive() {
-        app.exit(RESTART_EXIT_CODE);
+        // Tauri 的 app.exit(code) 只是向事件循环投递 ExitRequested，事件循环退出后
+        // 进程以常规路径结束（Windows 实测退出码恒为 0）——Launcher 会把 0 当作用户关窗
+        // 直接退出，导致点“立即重启”后窗口消失却没有切换版本。交棒必须直接给真实退出码 42。
+        app.cleanup_before_exit();
+        std::process::exit(RESTART_EXIT_CODE);
     } else {
         if let Some(root) = install_root() {
             append_log(

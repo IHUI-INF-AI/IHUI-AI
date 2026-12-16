@@ -361,8 +361,15 @@ fn watch(root: &Path, mut state: State, passthrough: &[String]) -> i32 {
             Some(status) => exit_code(&status),
             None => -1,
         };
+        // 旧版壳（≤1.34.0）在 Windows 调 Tauri app.exit(42) 时实际以 0 退出；它退出前
+        // 刚写过 `[秒] restart: handoff exit=42`。识别这条新鲜日志，老版本点“立即重启”
+        // 也能完成切换；普通关窗/托盘退出不会写这条日志，绝不会被误判成重启。
+        let legacy_handoff = code == 0 && legacy_restart_handoff(root);
 
-        if code == RESTART_EXIT_CODE {
+        if code == RESTART_EXIT_CODE || legacy_handoff {
+            if legacy_handoff {
+                log::line(root, "restart: legacy handoff (exit=0, recent update.log marker)");
+            }
             // 壳已经把草稿/窗口状态 flush 完，用 42 交棒。重新读盘拿它写的 pending。
             let mut fresh = match State::load(root) {
                 Ok(state) => state,
@@ -478,6 +485,29 @@ fn spawn_app(root: &Path, version: &str, passthrough: &[String], focus: bool) ->
 
 fn exit_code(status: &ExitStatus) -> i32 {
     status.code().unwrap_or(-1)
+}
+
+/// 兼容旧版壳在 Windows 上 app.exit(42) 退成 0 的交棒：只在 update.log 最后一行
+/// 恰好是 60 秒内的 `restart: handoff exit=42` 时判真。
+fn legacy_restart_handoff(root: &Path) -> bool {
+    let Ok(body) = fs::read_to_string(root.join("update.log")) else {
+        return false;
+    };
+    let Some(last) = body.lines().rev().find(|line| !line.trim().is_empty()) else {
+        return false;
+    };
+    let Some(rest) = last.strip_prefix('[') else {
+        return false;
+    };
+    let Some((ts, msg)) = rest.split_once(']') else {
+        return false;
+    };
+    let Ok(ts) = ts.trim().parse::<u64>() else {
+        return false;
+    };
+    let now = now_secs();
+    let fresh = ts <= now.saturating_add(5) && now.saturating_sub(ts) <= 60;
+    fresh && msg.trim() == "restart: handoff exit=42"
 }
 
 /// 回滚/失败计数必须落盘：写不进去时不能只在内存里“回滚过”然后继续。
