@@ -396,9 +396,10 @@ describe('forwardToAccountPool', () => {
     expect((q.params as unknown[]).map(String)).toContain('1')
   })
 
-  it('credit 分类:失败透传 + 摘除落库(tempUnschedulable)', async () => {
+  it('credit 分类:失败透传 + 只进临时冷却,不永久摘号(tempUnschedulable 不得落库)', async () => {
     providerRows = [{ providerCode: 'trae', configId: 7 }]
-    accountRows = [accountRow('acct-credit')]
+    const row = accountRow('acct-credit') as { id: string }
+    accountRows = [row]
     registerRelayAdapter(
       fakeAdapter({
         providerCode: 'trae',
@@ -414,7 +415,46 @@ describe('forwardToAccountPool', () => {
     expect(res && res.ok).toBe(false)
     if (!res || res.ok) return
     expect(res.lastHttpStatus).toBe(402)
-    await vi.waitFor(() => expect(updateCalls.some((s) => s.tempUnschedulable === true)).toBe(true))
+    await vi.waitFor(async () => {
+      expect((await getAccountsInCooldown([row.id])).has(row.id)).toBe(true)
+    })
+    // 额度耗尽只该冷却当前号(到期自动恢复),不能把号永久摘除或降健康度卡死。
+    expect(updateCalls.some((s) => s.tempUnschedulable === true)).toBe(false)
+    expect(updateCalls.some((s) => s.healthStatus === 'degraded')).toBe(false)
+    await clearAccountCooldown(row.id)
+  })
+
+  it('credit 换号:前 3 个号额度耗尽,同一请求立刻切到第 4 个可用号成功', async () => {
+    providerRows = [{ providerCode: 'workbuddy', configId: 58 }]
+    const rows = [1, 2, 3, 4].map((n) =>
+      accountRow(`acct-credit-swap-${n}`, { providerCode: 'workbuddy' }),
+    )
+    accountRows = rows
+    registerRelayAdapter(
+      fakeAdapter({
+        providerCode: 'workbuddy',
+        classifyUpstreamFailure: (status) =>
+          status === 429 ? { kind: 'credit' as const } : { kind: 'client' as const },
+      }),
+    )
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('{"error":{"data":{"code":14018,"msg":"额度已用尽"}}}', { status: 429 }))
+      .mockResolvedValueOnce(new Response('{"error":{"data":{"code":14018,"msg":"额度已用尽"}}}', { status: 429 }))
+      .mockResolvedValueOnce(new Response('{"error":{"data":{"code":14018,"msg":"额度已用尽"}}}', { status: 429 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ id: 'cm-swap', object: 'chat.completion', choices: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+    const req = { ...baseReq('workbuddy/hy4flash'), stream: false }
+    const res = await forwardToAccountPool(req, 'workbuddy/hy4flash')
+    expect(res && res.ok).toBe(true)
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+    expect(updateCalls.some((s) => s.tempUnschedulable === true)).toBe(false)
+    for (const row of rows as Array<{ id: string }>) await clearAccountCooldown(row.id)
   })
 
   it('非流式请求 + 上游强制流式:网关侧聚合成 chat.completion', async () => {

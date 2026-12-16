@@ -137,12 +137,16 @@ import { poolUpstreamModelsForModel } from './pool-model-routing-server.js'
 // 常量与进程内状态
 // =============================================================================
 
-const MAX_ACCOUNT_CANDIDATES = 3
+/** 单请求最多尝试的账号候选数(2026-12-17:由 3 提到 6 —— 当日免费额度按号独立,
+ *  一个号用完必须能在同一请求里继续试下一个同渠道号;旧值 3 会把第 4 个可用号漏掉) */
+const MAX_ACCOUNT_CANDIDATES = 6
 /** 进程级熔断:连续失败阈值 / 冷却时长 */
 const BREAKER_FAILURES = 3
 const BREAKER_COOLDOWN_MS = 60_000
 /** 积分耗尽/日上限:12h 冷却(对标 workbuddy CoolHard) */
-const CREDIT_COOLDOWN_MS = 12 * 60 * 60 * 1000
+// 2026-12-17:12h → 1h。WorkBuddy 每日签到(00:05/08:05)会重新发放免费额度,
+// 旧 12h 冷却会把已经到账的次日额度继续挡在门外半天;1h 后自动重试即可恢复。
+const CREDIT_COOLDOWN_MS = 60 * 60 * 1000
 /** 风控命中(4015/4019/4010/4013):30 分钟起冷却,连续命中翻倍,封顶 6h */
 const RISK_COOLDOWN_MS = 30 * 60 * 1000
 const RISK_COOLDOWN_MAX_MS = 6 * 60 * 60 * 1000
@@ -895,8 +899,10 @@ function recordFailure(
     // 上游明确拒收凭据(401/403);换票若也失败,到期列同样收敛到当下
     set.tokenExpiresAt = new Date()
   } else if (kind === 'credit') {
-    set.tempUnschedulable = true
-    set.healthStatus = 'degraded'
+    // 2026-12-17 根治:免费额度耗尽只是临时冷却,绝不能写死 tempUnschedulable。
+    // 旧逻辑把额度号永久摘除,Redis 冷却到期/次日额度重置后账号仍不可调度;
+    // WorkBuddy 每日免费额度按号独立,必须让一个号用完立刻切下一个号。
+    // 这里只保留上面的冷却到期自动恢复,不降健康度也不摘号。
   } else if (kind === 'risk') {
     // 风控命中不永久摘除(冷却到期自动恢复),但健康度降级,让 admin 面板可见
     set.healthStatus = 'degraded'
