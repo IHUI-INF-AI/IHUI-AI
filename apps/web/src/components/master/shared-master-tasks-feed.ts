@@ -10,7 +10,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  isTestDefinition,
+  hierarchyChildrenOf,
+  isMasterTaskNoise,
+  latestHierarchyParent,
   toMasterRunView,
   type MasterHierarchyView,
   type MasterRunView,
@@ -21,7 +23,6 @@ import { masterApi as api } from './master-api'
 import {
   clearMasterSession,
   hideTaskRuns,
-  latestHierarchyParent,
   loadRunSteps,
   readHidden,
   writeHidden,
@@ -70,12 +71,7 @@ export function useMasterTasksFeed() {
       )
       const mapped = (result.items ?? [])
         .map((row) => toMasterRunView(row as Parameters<typeof toMasterRunView>[0]))
-        .filter(
-          (run) =>
-            !isTestDefinition(run.definitionName) &&
-            !/\be2e[-_]/i.test(run.goal) &&
-            !hiddenRef.current.has(run.id),
-        )
+        .filter((run) => !isMasterTaskNoise(run) && !hiddenRef.current.has(run.id))
       setRuns(mapped)
       setError(null)
 
@@ -83,14 +79,7 @@ export function useMasterTasksFeed() {
       if (!parent) {
         setHierarchy(null)
       } else {
-        const children = mapped
-          .filter((run) => run.parentRunId === parent.id)
-          .sort(
-            (a, b) =>
-              ((a.metadata?.conversationTaskIndex ?? 99) as number) -
-                ((b.metadata?.conversationTaskIndex ?? 99) as number) ||
-              a.createdAt.localeCompare(b.createdAt),
-          )
+        const children = hierarchyChildrenOf(mapped, parent)
         const loaded = await Promise.all(
           children.map(async (run) => {
             const result2 = await loadRunSteps(run.id)

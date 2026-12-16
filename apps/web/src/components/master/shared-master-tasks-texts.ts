@@ -68,6 +68,14 @@ export const TEXTS: Record<string, string> = {
   'masterTasks.pause': '暂停',
   'masterTasks.resume': '继续',
   'masterTasks.stop': '停止',
+  // 2026-12-16 补：在跑任务卡「补一句话」与失败卡恢复三选一，与 shared/zh-CN 同字。
+  'masterTasks.talk': '补一句话',
+  'masterTasks.talkPlaceholder': '补一句话，比如：先别改样式，把接口接上',
+  'masterTasks.talkSend': '发出去',
+  'masterTasks.talkFailed': '话没带到，稍后再试',
+  'masterTasks.retry': '原样重试',
+  'masterTasks.reassign': '换人重跑',
+  'masterTasks.takeover': '我接手',
 }
 
 export function t(key: string, values?: Record<string, unknown>): string {

@@ -9,7 +9,10 @@ import { toMasterRunSteps, type MasterRunStep, type MasterRunView } from '@ihui/
 
 import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
-import { HIDDEN_RUNS_KEY, TERMINAL } from './shared-master-tasks-texts'
+import { HIDDEN_RUNS_KEY } from './shared-master-tasks-texts'
+
+// 2026-12-16：层级父任务挑选已上收到 @ihui/shared，旧导入路径继续可用。
+export { latestHierarchyParent } from '@ihui/shared'
 
 export function readHidden(): Set<string> {
   if (typeof window === 'undefined') return new Set()
@@ -29,17 +32,6 @@ export function writeHidden(value: Set<string>) {
   } catch {
     /* 存不进去不影响本次会话 */
   }
-}
-
-/** 最新一个「总管派发」父任务：带 masterSessionId 且不在终点态，或最近创建的那个。 */
-export function latestHierarchyParent(runs: MasterRunView[]): MasterRunView | null {
-  const candidates = runs.filter(
-    (run) => run.metadata?.hierarchy === 'master' || run.metadata?.masterSessionId,
-  )
-  if (candidates.length === 0) return null
-  const active = candidates.filter((run) => !TERMINAL.has(run.status))
-  if (active.length > 0) return active[0] ?? null
-  return candidates[0] ?? null
 }
 
 export async function loadRunSteps(runId: string): Promise<{ steps: MasterRunStep[]; error?: string }> {

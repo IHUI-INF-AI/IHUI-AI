@@ -88,6 +88,8 @@ export * from './agent-registry/run-steps'
 export * from './agent-registry/run-summary'
 // 2026-12-16 上收：失败运行恢复指令文案（Web 失败任务卡与 RN 任务卡共用一份）。
 export * from './agent-registry/run-followup'
+// 2026-12-16 上收：任务账本的派发层级挑选/子任务排序/测试噪音过滤（Web 与 RN 宿主共用）。
+export * from './agent-registry/run-hierarchy'
 export * from './context'
 export * from './spec'
 export * from './plan'

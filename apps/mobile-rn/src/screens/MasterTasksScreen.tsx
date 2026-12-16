@@ -12,8 +12,8 @@
  * traceId 这些记账字段，移动端列表不展示它们；在宿主这一层收敛成视图契约，
  * 屏里就不会散落"取这个字段、忽略那个字段"的判断。
  */
-import { useCallback, useEffect, useState } from 'react'
-import { useNavigation } from '@react-navigation/native'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
 import { fetchApi } from '@ihui/api-client'
@@ -21,8 +21,12 @@ import { MasterTasksScreen as SharedMasterTasksScreen } from '@ihui/rn-app'
 // 视图契约与字段收敛都住在 @ihui/shared（与 Web 宿主同一份映射）
 import {
   buildRunFollowupText,
+  hierarchyChildrenOf,
+  isMasterTaskNoise,
+  latestHierarchyParent,
   toMasterRunSteps,
   toMasterRunView,
+  type MasterHierarchyView,
   type MasterRunView,
   type RawAgentRunRow,
 } from '@ihui/shared'
@@ -42,32 +46,85 @@ export function MasterTasksScreen() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const [runs, setRuns] = useState<MasterRunView[]>([])
+  const [hierarchy, setHierarchy] = useState<MasterHierarchyView | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const inflight = useRef(false)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      // 走 Node 既有的运行账本端点(与 Web 同一条数据面)。ai-service 的
-      // /api/v1/ai/master/runs 在生产 Node 层没有转发腿,真机装起来会 404;
-      // /api/agent-registry/runs 生产在册(实测 401 鉴权失败而非 404 路由缺失)。
-      const res = await fetchApi<RunListPayload>(`${WEB_BASE_URL}/api/agent-registry/runs`, {
-        params: { limit: 20, excludeHidden: 1 },
-      })
-      if (!res.success) throw new Error()
-      const items = res.data?.items ?? []
-      setRuns(items.map(toMasterRunView))
-    } catch {
-      setError(t('masterTasks.loadFailed'))
-    } finally {
-      setLoading(false)
-    }
-  }, [t])
+  const loadSteps = useCallback(async (runId: string) => {
+    const res = await fetchApi<{ items?: Array<{ type?: string; payload?: unknown }> }>(
+      `${WEB_BASE_URL}/api/agent-registry/runs/${encodeURIComponent(runId)}/logs`,
+    )
+    if (!res.success) throw new Error(res.error)
+    return toMasterRunSteps(res.data?.items)
+  }, [])
+
+  const load = useCallback(
+    async (silent = false) => {
+      if (silent && inflight.current) return
+      inflight.current = true
+      if (!silent) {
+        setLoading(true)
+        setError(null)
+      }
+      try {
+        // 走 Node 既有的运行账本端点(与 Web 同一条数据面)。ai-service 的
+        // /api/v1/ai/master/runs 在生产 Node 层没有转发腿,真机装起来会 404;
+        // /api/agent-registry/runs 生产在册(实测 401 鉴权失败而非 404 路由缺失)。
+        const res = await fetchApi<RunListPayload>(`${WEB_BASE_URL}/api/agent-registry/runs`, {
+          params: { limit: 100, excludeHidden: 1 },
+        })
+        if (!res.success) throw new Error()
+        const mapped = (res.data?.items ?? [])
+          .map(toMasterRunView)
+          .filter((run) => !isMasterTaskNoise(run))
+        setRuns(mapped)
+        setError(null)
+
+        // 2026-12-16：与 Web 同源的「总管派发 · 任务分解」层级，选父任务/排子任务/过滤噪音
+        // 全部走 @ihui/shared 的一份判据，移动端不再只看散落的运行条目。
+        const parent = latestHierarchyParent(mapped)
+        if (!parent) {
+          setHierarchy(null)
+        } else {
+          const children = hierarchyChildrenOf(mapped, parent)
+          const loaded = await Promise.all(
+            children.map(async (run) => {
+              try {
+                return { run, steps: await loadSteps(run.id) }
+              } catch (err) {
+                return {
+                  run,
+                  steps: [],
+                  stepsError: err instanceof Error ? err.message : undefined,
+                }
+              }
+            }),
+          )
+          setHierarchy({ parent, children: loaded })
+        }
+      } catch {
+        setError(t('masterTasks.loadFailed'))
+      } finally {
+        inflight.current = false
+        if (!silent) setLoading(false)
+      }
+    },
+    [loadSteps, t],
+  )
 
   useEffect(() => {
     void load()
   }, [load])
+
+  // 2026-12-16：任务页停在眼前时每 5 秒静默跟一次（与 Web 宿主同节拍），
+  // 离开页面即停；不闪骨架屏、不打断正在展开的步骤。
+  useFocusEffect(
+    useCallback(() => {
+      const timer = setInterval(() => void load(true), 5000)
+      return () => clearInterval(timer)
+    }, [load]),
+  )
 
   return (
     <SharedMasterTasksScreen
@@ -85,17 +142,12 @@ export function MasterTasksScreen() {
       searchable
       showStats
       grouped
+      hierarchy={hierarchy}
       onRefresh={() => void load()}
       // 2026-12-09：手机上也「展开看步骤」。日志面与 Web 同一条
       // (`/api/agent-registry/runs/:id/logs`)，过滤/字段守卫统一走 @ihui/shared，
       // 端内不再各写一份；不注入时共享屏的展开按钮等同空转，此前移动端就是这块缺口。
-      onLoadSteps={async (runId) => {
-        const res = await fetchApi<{ items?: Array<{ type?: string; payload?: unknown }> }>(
-          `${WEB_BASE_URL}/api/agent-registry/runs/${encodeURIComponent(runId)}/logs`,
-        )
-        if (!res.success) throw new Error(res.error)
-        return toMasterRunSteps(res.data?.items)
-      }}
+      onLoadSteps={loadSteps}
       // 2026-12-09：手机上也要能暂停/继续/停止。控制面与 Web 同一条；
       // 成功后刷新账本，按钮不用再让用户手动点一次刷新。
       onControlRun={async (runId, action) => {
