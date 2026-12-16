@@ -150,6 +150,7 @@ export const VENDOR_LABEL: Record<string, string> = {
   // === 免费 zero_cost provider ===
   llm7: 'vendor.llm7',
   pollinations: 'vendor.pollinations',
+  swiftapi_image: 'SwiftAPI',
   aihorde: 'vendor.aihorde',
   // === 本地 LLM ===
   ollama: 'vendor.ollama',

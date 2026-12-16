@@ -53,13 +53,26 @@ export default function ModelsPageClient() {
   })
 
   const { active, list } = useMemo(() => {
+    // 2026-12-16 修:上游目录里会冒出没登记在 PROVIDERS 的新 provider_code(gemini/llm7/
+    // pollinations/swiftapi_image 等),旧判据只认 PROVIDERS,导致 ?provider= 这类模型
+    // 回退成「全部」且导航里没有入口。现在只要目录里真有这个 provider 也认。
+    const inCatalog = providerParam != null && MODELS.some((m) => m.provider === providerParam)
     const active: Provider | 'all' =
-      providerParam && (PROVIDERS as string[]).includes(providerParam)
+      providerParam && ((PROVIDERS as string[]).includes(providerParam) || inCatalog)
         ? (providerParam as Provider)
         : 'all'
     const list = active === 'all' ? MODELS : MODELS.filter((m) => m.provider === active)
     return { active, list }
   }, [MODELS, providerParam])
+
+  // 目录里出现但静态分组未登记的 provider → 交给导航渲染为「其他」组,避免有模型却无入口
+  const extraProviders = useMemo(
+    () =>
+      Array.from(new Set(MODELS.map((m) => m.provider as string))).filter(
+        (p) => !(PROVIDERS as string[]).includes(p),
+      ),
+    [MODELS],
+  )
 
   const total = list.length
   // 免费判据单源:与 ModelsMarketplace 的「免费」快筛共用 isFreeModel,避免统计卡与筛选结果对不上
@@ -88,7 +101,7 @@ export default function ModelsPageClient() {
       />
       {/* 2026-08-05 接入:AI 资讯条带(数据源 /api/news/feed → ai_world_items 每日更新,news_articles 为空时自动兜底) */}
       <AiNewsStrip initialNews={[]} />
-      <ModelsNav active={active} />
+      <ModelsNav active={active} extraProviders={extraProviders} />
       <ModelsMarketplace list={list} peakWindows={peakWindows} />
     </PageShell>
   )

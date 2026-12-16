@@ -20,7 +20,7 @@ export const PROVIDER_GROUPS: { key: ProviderGroup; providers: Provider[] }[] = 
       'openai',
       'anthropic',
       'google',
-      'deepseek',
+      'gemini',
       'meta',
       'mistral',
       'xai',
@@ -37,6 +37,7 @@ export const PROVIDER_GROUPS: { key: ProviderGroup; providers: Provider[] }[] = 
       'qwen',
       'zhipu',
       'moonshot',
+      'deepseek',
       'doubao',
       'stepfun',
       'hunyuan',
@@ -123,7 +124,7 @@ export const PROVIDER_GROUPS: { key: ProviderGroup; providers: Provider[] }[] = 
   },
   {
     key: 'aggregator',
-    providers: ['openrouter'],
+    providers: ['openrouter', 'llm7', 'pollinations', 'swiftapi_image'],
   },
   {
     key: 'local',

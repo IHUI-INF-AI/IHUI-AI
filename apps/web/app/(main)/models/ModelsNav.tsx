@@ -6,7 +6,7 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Layers } from 'lucide-react'
+import { Layers, Sparkles } from 'lucide-react'
 
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { cn } from '@/lib/utils'
@@ -16,6 +16,8 @@ import type { Provider, ProviderGroup } from './types'
 
 interface Props {
   active: Provider | 'all'
+  /** 目录里出现、但未登记进静态分组的 provider(兜底成「其他」组,保证有模型必有入口) */
+  extraProviders?: string[]
 }
 
 const GROUP_ORDER: ProviderGroup[] = [
@@ -36,7 +38,7 @@ const GROUP_ORDER: ProviderGroup[] = [
  * - 顶层"全部"独立一行(Layers icon),与分组厂商视觉区分
  * - 整体容器:bg-muted/30 浅灰底,subtle 容器边界,符合"不要单边 border 分割线"规则
  */
-export function ModelsNav({ active }: Props) {
+export function ModelsNav({ active, extraProviders = [] }: Props) {
   const t = useTranslations('models')
   const tChat = useTranslations('chat')
 
@@ -69,13 +71,34 @@ export function ModelsNav({ active }: Props) {
                 key={p}
                 href={`/models?provider=${p}`}
                 label={resolveVendorDisplayName(p, tChat)}
-                icon={<BrandIcon vendor={p} size={14} />}
+                icon={<BrandIcon vendor={p} size={14} fallbackIcon={Sparkles} />}
                 active={active === p}
               />
             ))}
           </div>
         )
       })}
+
+      {/* 未登记进静态分组的上游(目录新增 provider):随时兜底,不掉入口 */}
+      {extraProviders.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span
+            className="inline-flex h-7 items-center rounded-md bg-background px-2 text-size-badge font-semibold uppercase tracking-wider text-muted-foreground"
+            data-group-label="other"
+          >
+            其他
+          </span>
+          {extraProviders.map((p) => (
+            <ProviderPill
+              key={p}
+              href={`/models?provider=${p}`}
+              label={resolveVendorDisplayName(p, tChat)}
+              icon={<BrandIcon vendor={p} size={14} fallbackIcon={Sparkles} />}
+              active={active === p}
+            />
+          ))}
+        </div>
+      )}
     </nav>
   )
 }
