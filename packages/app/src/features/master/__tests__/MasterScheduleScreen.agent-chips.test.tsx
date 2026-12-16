@@ -11,6 +11,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MasterScheduleScreen, type MasterSchedulePayload } from '../MasterScheduleScreen'
 
+const LIGHT_SCHEME = 'light' as const
+
 afterEach(cleanup)
 
 describe('MasterScheduleScreen 智能体建议', () => {
@@ -18,7 +20,7 @@ describe('MasterScheduleScreen 智能体建议', () => {
     const onCreate = vi.fn(async (_payload: MasterSchedulePayload) => ({ ok: true }))
     render(
       <MasterScheduleScreen
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
         items={[]}
         agentNames={['周报整理员', '调研员']}
         onCreate={onCreate}
@@ -39,7 +41,7 @@ describe('MasterScheduleScreen 智能体建议', () => {
     const onCreate = vi.fn(async (_payload: MasterSchedulePayload) => ({ ok: true }))
     render(
       <MasterScheduleScreen
-        colorScheme="light"
+        colorScheme={LIGHT_SCHEME}
         items={[]}
         agentNames={['周报整理员']}
         onCreate={onCreate}

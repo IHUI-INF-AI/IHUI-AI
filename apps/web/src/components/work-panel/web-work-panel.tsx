@@ -1034,9 +1034,10 @@ export function WebWorkPanel() {
       if (panel) ro.observe(panel)
     }
     // 兜底轮询:resize 与 ResizeObserver 已覆盖真实的布局变化,这里只是万一有
-    // 量不到的情况(如父级 transform 动画)不把原生层留在错位置 —— 2s 足够,
-    // 频率降到原来的 1/2.5(每次 setInterval 唤醒都要过一遍事件循环)。
-    const timer = setInterval(() => void sync(), 2000)
+    // 量不到的情况(如父级 transform 动画)不把原生层留在错位置。
+    // 2026-12-17 对标 Chrome：注脚实测脚本已改 ResizeObserver 按帧驱动（Rust 侧权威测量
+    // 即时跟手），这条前端兜底从 2s 放宽到 5s，少做一次白跑的测量 + IPC。
+    const timer = setInterval(() => void sync(), 5000)
     return () => {
       stopped = true
       window.removeEventListener('resize', sync)
@@ -1058,11 +1059,14 @@ export function WebWorkPanel() {
   }, [dockedVisible, effectiveOpen])
 
   // 停靠档地址栏跟随真实落点(登录跳转会换 URL);用户正在输入时不覆盖。
+  // 2026-12-17 对标 Chrome（事件驱动取代轮询）：上面的 `embedded-browser://dock-tabs`
+  // 订阅在切换标签/换地址时会直接推 addressInput；这里只做 8s 兜底（事件丢失/监听就绪前），
+  // 不再每 1.5s 打一次 IPC。
   React.useEffect(() => {
     if (!effectiveOpen || !isDockedMode) return
     let stopped = false
     const timer = setInterval(() => {
-      // 后台(隐藏)不轮询地址栏:回到前台下一拍(≤1.5s)自然会追上。
+      // 后台(隐藏)不轮询地址栏:回到前台下一拍自然会追上。
       if (document.visibilityState === 'hidden') return
       void (async () => {
         const live = await getDockedBrowserUrl()
@@ -1070,7 +1074,7 @@ export function WebWorkPanel() {
         if (document.activeElement?.tagName === 'INPUT') return
         if (live !== useWorkPanelStore.getState().addressInput) setAddressInput(live)
       })()
-    }, 1500)
+    }, 8000)
     return () => {
       stopped = true
       clearInterval(timer)
