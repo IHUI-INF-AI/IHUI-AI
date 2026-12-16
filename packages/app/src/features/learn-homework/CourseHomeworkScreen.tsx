@@ -213,7 +213,6 @@ export function CourseHomeworkScreen({
                     ) : null}
                     <View style={styles.answerActions}>
                       <Button variant="ghost" size="regular"
-                        className="h-auto px-0"
                         style={styles.cancelBtn}
                         onPress={() => onSelect(item.id)}
                       >

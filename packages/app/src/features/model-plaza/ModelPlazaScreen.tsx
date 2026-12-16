@@ -561,9 +561,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
     },
     errorBar: {
-      paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.sm,
-      backgroundColor: tk.surface.card,
     },
     errorText: {
       fontSize: rnType.body.size,

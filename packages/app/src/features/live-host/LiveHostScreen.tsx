@@ -180,7 +180,6 @@ export function LiveHostScreen({
           <View style={styles.productHeader}>
             <Text style={styles.sectionTitle}>{t('liveHost.productManage')}</Text>
             <Button variant="secondary" size="mini"
-              className="h-auto px-0"
               onPress={onAddProduct}
               style={styles.productAddBtn}
             >

@@ -45,6 +45,10 @@
  *   R8(blocking)className 风格的 Tailwind 屏/组件禁写调色板工具类(bg-gray-100 / border-neutral-200 /
  *      text-red-600 / bg-white 等)作容器底/描边/状态字色,必须走语义令牌类;带 `/NN` 透明档的
  *      遮罩浮层(bg-black/40)放行,图片上的白点浮层写 `palette-bg-exempt: <原因>` 豁免。
+ *   R9(blocking)后缀区域容器(Row/Wrap/Body/Content/Area/Section/Block/Group/Inner 结尾)禁铺
+ *      `surface.card`(仅限「无圆角、无固定高度」的满宽平铺形状)—— 2026-12-17 立,ConversationHistory
+ *      的 searchRow/importRow/noticeRow/filterRow、StudyIndex 的 searchBar/scrollTitleWrap 等通栏白带
+ *      即从此词缝漏出。带圆角的卡片、固定高条、弹层内体(popup/sheet/modal 前缀)与 `region-bg-exempt` 放行。
  *
  * 用法:
  *   node scripts/check-rn-surface-layers.mjs            # 判仓库
@@ -146,6 +150,14 @@ const INLINE_RADIUS_RE = /rounded/
 const INLINE_ARRAY_RE = /style=\{\[([^\]]*)\]\}/
 const INLINE_REF_RE = /(?:styles|fallbackMediaStyles|box)\.([A-Za-z0-9_$]+)/g
 
+/** R9 后缀区域键(2026-12-17 扩面):Row/Wrap/Body/Content/Area/Section/Block/Group/Inner 结尾的键
+ *  也是"页面里的一块区域",此前精确枚举漏掉 searchRow/importRow/searchBar/scrollTitleWrap 等换名写法。 */
+const REGION_SUFFIX_RE = /(Row|RowWrap|Wrap|Wrapper|Body|Content|Area|Section|Block|Band|Group|Inner)$/
+/** 弹层/卡片/面板内部的体与行随外层卡面,不归后缀规则管 */
+const REGION_SUFFIX_EXEMPT_CTX_RE = /(popup|sheet|modal|dialog|card|panel)/i
+/** 任意圆角键(borderTopLeftRadius / borderBottomLeftRadius …)都算卡片形状 */
+const ANY_RADIUS_RE = /border(?:TopLeft|TopRight|BottomLeft|BottomRight|StartStart|StartEnd|EndStart|EndEnd)?Radius\s*:/
+/** R9 豁免:区域条确需铺卡面(弹层内条 / 表单块内条) */
 /** 卡片类键:落在这些键上的 surface.bg = 与页底同色卡片
  *  枚举表之外再按后缀兜底(Card/Sheet/Panel/Box 结尾即卡片族),避免"新起个名字就漏判";
  *  不含 Item/Tile 后缀那些是列表行与小件,不是卡片面。 */
@@ -293,6 +305,38 @@ export function judgeSource(src, relPath = '') {
         REGION_BG_OK_RE.test(block.prefix || '')
       if (!floating && !pageRootLike && !okR6) {
         blocking.push({ line: block.line, key: block.key, rule: 'R6', detail: '区域/行容器铺页底色,卡片里会打出与页底同色的洞' })
+      }
+    }
+    // R6 后缀兜底(2026-12-17):新起名的 Row/Wrap/Body/Content 家族铺页底色同样是在打洞。
+    if (!isStub && REGION_SUFFIX_RE.test(block.key) && !REGION_SUFFIX_EXEMPT_CTX_RE.test(block.key) && BG_BG_RE.test(block.text)) {
+      const pageRootLike = (/flex\s*:\s*1\b/.test(block.text) || /flexGrow\s*:/.test(block.text)) && !PAD_RE.test(block.text)
+      const okR6 =
+        PAGE_BG_OK_RE.test(block.text) ||
+        PAGE_BG_OK_RE.test(block.prefix || '') ||
+        REGION_BG_OK_RE.test(block.text) ||
+        REGION_BG_OK_RE.test(block.prefix || '')
+      if (!floating && !pageRootLike && !okR6) {
+        blocking.push({ line: block.line, key: block.key, rule: 'R6', detail: '区域/行容器(后缀族)铺页底色,卡片里会打出与页底同色的洞' })
+      }
+    }
+    // R9(2026-12-17 立):区域容器铺 surface.card 零容忍(只认「满宽平铺、无圆角、无固定高度」的形状)。
+    // 立因(李总 2026-12-17 实报):ConversationHistory 的 searchRow/importRow/noticeRow/filterRow、
+    // StudyIndex 的 searchBar/scrollTitleWrap 等通栏行盒刷 surface.card,页底上横着几条白带;
+    // 区域容器按四层契约应透明(靠间距分组),只有卡片/面板/弹层才铺 card 且必须带圆角。
+    // 弹层内体(popupBody 等)、带圆角的卡片、固定高条、浮层、带 region-bg-exempt 的显式豁免放行。
+    if (
+      !isStub &&
+      REGION_SUFFIX_RE.test(block.key) &&
+      !REGION_SUFFIX_EXEMPT_CTX_RE.test(block.key) &&
+      new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.card\\b`).test(block.text)
+    ) {
+      const shaped =
+        ANY_RADIUS_RE.test(block.text) ||
+        FIXED_HEIGHT_RE.test(block.text) ||
+        /minHeight\s*:\s*(?:[0-9]{1,3}\s*[,}]|rnControlHeight|rnp\()/.test(block.text)
+      const okR9 = REGION_BG_OK_RE.test(block.text) || REGION_BG_OK_RE.test(block.prefix || '')
+      if (!floating && !shaped && !okR9) {
+        blocking.push({ line: block.line, key: block.key, rule: 'R9', detail: '区域容器铺卡片底且无圆角(通栏白带),L1 区域容器应为透明' })
       }
     }
   }
@@ -454,6 +498,17 @@ function selfTest() {
     ['row: { paddingHorizontal: rnSpacing.md, backgroundColor: tokens.surface.bg },', 1, 0],
     ['body: { flex: 1, backgroundColor: tokens.surface.bg },', 0, 0],
     ['row: { paddingHorizontal: rnSpacing.md, backgroundColor: tokens.surface.bg /* region-bg-exempt: 全屏画布页 */ },', 0, 0],
+    // R9(2026-12-17):后缀区域键的通栏行盒禁铺卡片底(无圆角即白带);圆角卡片/固定高条/弹层内体/显式豁免放行
+    ['searchRow: { paddingHorizontal: rnSpacing.md, backgroundColor: tk.surface.card },', 1, 0],
+    ['searchBar: { paddingHorizontal: rnSpacing.md, backgroundColor: tokens.surface.card },', 0, 0],
+    ['infoCard: { paddingHorizontal: rnSpacing.md, borderRadius: rnRadius.md, backgroundColor: tk.surface.card },', 0, 0],
+    ['noticeRow: { height: 44, paddingHorizontal: rnSpacing.md, backgroundColor: tk.surface.card },', 0, 0],
+    ['popupBody: { padding: rnSpacing.md, backgroundColor: tk.surface.card },', 0, 0],
+    ['noticeRow: { padding: rnSpacing.md, backgroundColor: tk.surface.card /* region-bg-exempt: 弹层内条 */ },', 0, 0],
+    // R6 后缀兜底:resultCell/itemRow 等非枚举行键铺页底色同样判红
+    ['itemRow: { padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tokens.surface.bg },', 1, 0],
+    ['cardContent: { padding: rnSpacing.sm, backgroundColor: tk.surface.bg },', 0, 0],
+    ['scrollContent: { flexGrow: 1, backgroundColor: tk.surface.bg },', 0, 0],
     // R7(2026-12-14):描边旧族零容忍,角色档放行
     ['card: { borderWidth: 1, borderColor: tk.border.light },', 1, 0],
     ['card: { borderWidth: 1, borderColor: tk.border.medium },', 1, 0],
@@ -559,7 +614,7 @@ function main() {
   }
 
   if (blocking.length === 0) {
-    console.log(`[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色 / R7 描边旧族 / R8 className 调色板类;${files.length} 个文件)`)
+    console.log(`[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色 / R7 描边旧族 / R8 className 调色板类 / R9 区域容器铺卡片白带;${files.length} 个文件)`)
   } else {
     console.log(`[rn-surface-layers] 红:${blocking.length} 处容器底色违反四层契约`)
     for (const item of blocking) console.log(`  ${item.file}:${item.line} [${item.key}] [${item.rule}] ${item.detail}`)

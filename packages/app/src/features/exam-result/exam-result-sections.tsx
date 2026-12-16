@@ -174,7 +174,6 @@ export function ExamResultActions({
     (onShare ? (
       <Button variant="secondary" size="regular"
         key="share"
-        className="h-auto px-0"
         onPress={onShare}
         style={styles.actionButton}
       >
@@ -210,7 +209,6 @@ export function ExamResultActions({
             key={action.key}
             variant="secondary"
             size="regular"
-            className="h-auto px-0"
             onPress={action.onPress}
             style={styles.actionButton}
           >

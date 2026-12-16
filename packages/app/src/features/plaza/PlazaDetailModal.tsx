@@ -64,7 +64,6 @@ export function PlazaDetailModal({
       scroll
       footer={
         <Button variant="default" size="md"
-          className="h-auto px-0"
           style={styles.btn}
           onPress={() => onOpenDetail(item)}
           accessibilityLabel={tr('plaza.index.viewDetail', '查看详情')}

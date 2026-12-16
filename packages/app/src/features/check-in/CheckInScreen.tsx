@@ -227,7 +227,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     calendarCellUnsigned: {
       borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.muted,
     },
     calendarDate: { fontSize: rnType.body.size },
     calendarDateSigned: { color: tk.surface.light },

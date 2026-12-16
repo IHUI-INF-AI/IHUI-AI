@@ -68,7 +68,7 @@ export function AgentDetailScreen({
           <Text style={styles.category}>{item.category}</Text>
           {/* 编辑入口 — 对齐 web 详情页头右侧的编辑键(PageClient.tsx:193-198)，宿主未接线时不渲染 */}
           {onEdit ? (
-            <Button variant="secondary" size="sm" className="h-auto px-0" style={styles.editBtn} onPress={onEdit}>
+            <Button variant="secondary" size="sm" style={styles.editBtn} onPress={onEdit}>
               <Text style={styles.editBtnText}>{t('common.edit')}</Text>
             </Button>
           ) : null}

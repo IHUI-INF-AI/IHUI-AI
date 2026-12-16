@@ -394,7 +394,6 @@ export function MasterComposer({
         <Button
           variant="outline"
           size="md"
-          className="px-0"
           style={[styles.voiceButton, voiceRecording ? styles.voiceButtonActive : null]}
           onPress={onVoiceToggle}
           disabled={sending || voiceBusy}
@@ -416,7 +415,6 @@ export function MasterComposer({
         <Button
           variant="outline"
           size="md"
-          className="px-0"
           style={[styles.voiceButton, voiceHandsFree ? styles.voiceButtonHandsFree : null]}
           onPress={onVoiceHandsFreeToggle}
           disabled={voiceBusy}
@@ -445,7 +443,6 @@ export function MasterComposer({
       <Button
         variant="default"
         size="md"
-        className="px-0"
         style={[styles.sendButton, canSend ? null : styles.sendButtonDisabled]}
         onPress={onSubmit}
         disabled={!canSend}

@@ -175,7 +175,6 @@ export function HomeScreen({
           <Button
             variant="destructive"
             size="mini"
-            className="h-auto px-0"
             onPress={onRefresh}
             style={styles.errorRetry}
             accessibilityLabel={t('common.retry')}

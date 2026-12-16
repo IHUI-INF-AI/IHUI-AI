@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     // 2× 字号下正文滚动区被头部挤到只剩几行，滚动内容会从按钮行透明区透出来
     // （2026-12-01 首启实拍「不同意」压着正文）。按钮行铺同卡片底色并留出上内边距，
     // 正文严格止于按钮区上沿，滚动条只在文字区可见。
-    backgroundColor: tokens.surface.card,
+    backgroundColor: tokens.surface.card, // region-bg-exempt: 弹窗底部按钮行固铺卡面遮住滚动正文
     paddingTop: rnSpacing.sm,
   } as ViewStyle,
   agreeButton: {

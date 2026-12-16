@@ -168,7 +168,6 @@ export function FavoriteScreen({
             <Button
               variant="outline"
               size="sm"
-              className="h-auto px-0"
               onPress={() => onDelete(item)}
               style={styles.deleteBtn}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}

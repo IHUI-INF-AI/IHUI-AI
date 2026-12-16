@@ -202,7 +202,6 @@ export function PlanFormScreen({
           <View style={styles.cardHead}>
             <Text style={styles.cardTitle}>{t('planPage.formStepsLabel')}</Text>
             <Button
-              className="h-auto px-0"
               style={styles.secondaryBtn}
               accessibilityRole="button"
               accessibilityLabel={t('planPage.addStep')}
@@ -310,7 +309,6 @@ export function PlanFormScreen({
           <View style={styles.formActions}>
             {onCancel ? (
               <Button
-                className="h-auto px-0"
                 style={styles.secondaryBtn}
                 accessibilityRole="button"
                 onPress={onCancel}
@@ -320,7 +318,6 @@ export function PlanFormScreen({
             ) : null}
             <Button
               variant="default"
-              className="h-auto px-0"
               style={styles.primaryBtn}
               onPress={handleSubmit}
             >

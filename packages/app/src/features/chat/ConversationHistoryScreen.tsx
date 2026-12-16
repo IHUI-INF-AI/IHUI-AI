@@ -171,7 +171,6 @@ export function ConversationHistoryScreen({
           <Button
             variant="tertiary"
             size="mini"
-            className="h-auto px-0"
             style={styles.retry}
             onPress={onRetry}
           >
@@ -254,6 +253,7 @@ export function ConversationHistoryScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    // L1 区域容器透明:搜索行是页面里的分区,不是卡片;铺 card 会在页底上多出一条白带
     searchRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -261,7 +261,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacing.sm,
-      backgroundColor: tk.surface.card,
     },
     searchGrow: { flex: 1 },
     clearAll: {
@@ -275,7 +274,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.md,
-      backgroundColor: tk.surface.card,
     },
     importText: {
       flex: 1,
@@ -290,7 +288,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.md,
-      backgroundColor: tk.surface.card,
     },
     noticeText: {
       flex: 1,
@@ -309,7 +306,6 @@ function createStyles(tk: AppThemeTokens) {
     filterRow: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.md,
-      backgroundColor: tk.surface.card,
     },
     listContent: {
       paddingHorizontal: rnSpacingFor.pagePadX,

@@ -233,7 +233,6 @@ export function TeamsScreen({
                 <Button
                   variant="default"
                   size="regular"
-                  className="h-auto px-0"
                   style={styles.enterBtn}
                   onPress={() => onEnterTeam(item.id)}
                 >

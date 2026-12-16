@@ -415,7 +415,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.inputBg,
       alignItems: 'center',
       justifyContent: 'center',
     },

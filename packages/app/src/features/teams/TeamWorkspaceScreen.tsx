@@ -278,7 +278,6 @@ export function TeamWorkspaceScreen({
                   {m.role !== 'owner' ? (
                     <View style={styles.rowActions}>
                       <Button variant="secondary" size="regular"
-                        className="h-auto px-0"
                         style={styles.textBtn}
                         onPress={() =>
                           onRoleChange(m.userId, m.role === 'admin' ? 'member' : 'admin')
@@ -291,7 +290,6 @@ export function TeamWorkspaceScreen({
                         </Text>
                       </Button>
                       <Button variant="secondary" size="regular"
-                        className="h-auto px-0"
                         style={styles.textBtn}
                         accessibilityLabel={t('teamsPage.removeMember')}
                         onPress={() => onRemoveMember(m.userId)}
@@ -374,7 +372,6 @@ export function TeamWorkspaceScreen({
                   </View>
                   {inv.status === 'pending' ? (
                     <Button variant="secondary" size="regular"
-                      className="h-auto px-0"
                       style={styles.textBtn}
                       onPress={() => onCancelInvitation(inv.id)}
                     >

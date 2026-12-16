@@ -448,7 +448,6 @@ export function ChatComposer({
             <Button
               variant="secondary"
               size="regular"
-              className="h-auto px-0"
               style={styles.sendBtnButton}
               onPress={onStop}
               accessibilityRole="button"
@@ -460,7 +459,6 @@ export function ChatComposer({
             <Button
               variant="default"
               size="regular"
-              className="h-auto px-0"
               style={styles.sendBtnButton}
               onPress={handleSubmit}
               disabled={!canSend}

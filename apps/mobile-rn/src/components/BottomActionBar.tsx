@@ -442,7 +442,6 @@ function IconButton({ action }: BottomActionBarItemProps) {
     <Button
       variant="secondary"
       size="md"
-      className="px-0"
       onPress={handlePress}
       disabled={isDisabled || isLoading}
       accessibilityLabel={action.label}
@@ -733,7 +732,6 @@ function ChatInputBar(props: BottomActionBarProps) {
             <Button
               variant="secondary"
               size="regular"
-              className="px-0"
               style={styles.secondaryBtn}
               onPress={onFunctionHandle}
               hitSlop={4}
@@ -751,7 +749,6 @@ function ChatInputBar(props: BottomActionBarProps) {
             <Button
               variant="secondary"
               size="regular"
-              className="px-0"
               style={styles.secondaryBtn}
               onPress={onFangda}
               hitSlop={4}
@@ -767,7 +764,6 @@ function ChatInputBar(props: BottomActionBarProps) {
             <Button
               variant="secondary"
               size="regular"
-              className="px-0"
               style={styles.secondaryBtn}
               onPress={onCompactContext}
               disabled={compactContextLoading}

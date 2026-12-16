@@ -559,7 +559,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.inputBg,
     },
     permChipOn: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
     permText: {
@@ -590,7 +590,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.inputBg,
     },
     rowHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     keyName: {
@@ -679,7 +679,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.inputBg,
     },
     secretRow: { flexDirection: 'row', gap: rnSpacing.sm },
     secretBtn: { flex: 1 },

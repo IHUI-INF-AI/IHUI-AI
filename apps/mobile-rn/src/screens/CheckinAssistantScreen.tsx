@@ -213,7 +213,6 @@ export default function CheckinAssistantScreen() {
                 <Button
                   variant="tertiary"
                   size="md"
-                  className="px-0"
                   style={styles.action}
                   disabled={busyId === acc.id}
                   onPress={() => void checkin(acc)}
@@ -224,7 +223,6 @@ export default function CheckinAssistantScreen() {
                 <Button
                   variant="tertiary"
                   size="md"
-                  className="px-0"
                   style={styles.action}
                   disabled={busyId === acc.id}
                   onPress={() => void toggle(acc)}
@@ -241,7 +239,6 @@ export default function CheckinAssistantScreen() {
                 <Button
                   variant="tertiary"
                   size="md"
-                  className="px-0"
                   style={styles.action}
                   onPress={() => remove(acc)}
                   accessibilityLabel={t('checkinAssistant.delete')}

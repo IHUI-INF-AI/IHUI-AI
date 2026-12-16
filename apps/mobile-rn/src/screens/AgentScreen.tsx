@@ -804,7 +804,6 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
             <Button
               variant="secondary"
               size="sm"
-              className="h-auto"
               style={styles.loadMoreBtn}
               onPress={() => setVisibleCount((n) => n + AGENT_PAGE_STEP)}
               accessibilityLabel={t('resources.loadMore')}

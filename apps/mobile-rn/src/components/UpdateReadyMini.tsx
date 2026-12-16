@@ -50,7 +50,6 @@ function MiniButton({ onRestart }: { onRestart: () => void }): React.JSX.Element
     <Button
       variant="ghost"
       size="regular"
-      className="px-0"
       onPress={onRestart}
       hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
       style={styles.button}

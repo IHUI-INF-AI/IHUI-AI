@@ -167,7 +167,6 @@ export function AIMultimodalScreen({
         <Button
           variant="secondary"
           size="md"
-          className="h-auto px-0"
           style={styles.clearBtn}
           onPress={onClear}
         >

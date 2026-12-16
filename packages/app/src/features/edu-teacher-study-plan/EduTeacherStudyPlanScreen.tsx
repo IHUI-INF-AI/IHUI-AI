@@ -353,7 +353,6 @@ export function EduTeacherStudyPlanScreen({
                     <Button
                       variant="secondary"
                       size="sm"
-                      className="px-0"
                       style={styles.actionBtn}
                       onPress={() => onOpenEdit(plan)}
                     >
@@ -363,7 +362,6 @@ export function EduTeacherStudyPlanScreen({
                       <Button
                         variant="secondary"
                         size="sm"
-                        className="px-0"
                         style={[
                           styles.actionBtn,
                           splittingPlanId === plan.id ? styles.btnDisabled : null,
@@ -383,7 +381,6 @@ export function EduTeacherStudyPlanScreen({
                         <Button
                           variant="destructive-soft"
                           size="sm"
-                          className="px-0"
                           style={styles.actionBtn}
                           onPress={() => {
                             setConfirmingId(null)
@@ -400,7 +397,6 @@ export function EduTeacherStudyPlanScreen({
                         <Button
                           variant="secondary"
                           size="sm"
-                          className="px-0"
                           style={styles.actionBtn}
                           onPress={() => setConfirmingId(null)}
                         >
@@ -411,7 +407,6 @@ export function EduTeacherStudyPlanScreen({
                       <Button
                         variant="secondary"
                         size="sm"
-                        className="px-0"
                         style={styles.actionBtn}
                         onPress={() => setConfirmingId(plan.id)}
                       >

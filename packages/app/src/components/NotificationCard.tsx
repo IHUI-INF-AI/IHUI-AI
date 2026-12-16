@@ -97,7 +97,6 @@ export function NotificationCard({
       {actionLabel ? (
         <Button
           variant="ghost"
-          className="h-auto px-0"
           style={[styles.action, actionPending && styles.actionDisabled]}
           onPress={onAction}
           disabled={actionPending === true}

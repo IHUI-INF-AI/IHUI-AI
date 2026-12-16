@@ -158,7 +158,7 @@ export function AigcPublishScreen({
               </Button>
             </View>
             <Button
-              className="h-auto px-0 bg-transparent"
+              className="bg-transparent"
               style={styles.pickerBtn}
               onPress={onPickImage}
               disabled={uploading}
@@ -206,7 +206,7 @@ export function AigcPublishScreen({
               ))}
               {files.length < 5 ? (
                 <Button
-                  className="h-auto flex-col px-0 bg-transparent"
+                  className="flex-col bg-transparent"
                   style={styles.fileAdd}
                   onPress={onPickImage}
                   disabled={uploading}

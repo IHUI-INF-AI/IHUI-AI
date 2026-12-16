@@ -108,7 +108,6 @@ export function NoteScreen({
             </Text>
             <View style={styles.cardActions}>
               <Button variant="secondary" size="sm"
-                className="h-auto px-0"
                 style={styles.editBtn}
                 onPress={() => onOpenEdit(item)}
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -156,7 +155,6 @@ export function NoteScreen({
         />
         <View style={styles.modalActions}>
           <Button variant="secondary" size="md"
-            className="h-auto px-0"
             style={styles.cancelBtn}
             onPress={onCloseModal}
             disabled={saving}

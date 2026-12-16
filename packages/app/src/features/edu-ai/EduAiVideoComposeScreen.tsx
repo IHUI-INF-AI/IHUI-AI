@@ -347,7 +347,6 @@ export function EduAiVideoComposeScreen({
             />
             <Button
               variant="default"
-              className="h-auto px-0"
               style={[styles.ctaBtn, !prompt.trim() || creating ? styles.ctaBtnDisabled : null]}
               disabled={!prompt.trim() || creating}
               onPress={onCreate}
@@ -455,7 +454,6 @@ export function EduAiVideoComposeScreen({
                     {step.status === 'failed' ? (
                       <Button
                         variant="outline"
-                        className="h-auto px-0"
                         style={[styles.outlineBtn, regenerating ? styles.ctaBtnDisabled : null]}
                         disabled={Boolean(regenerating)}
                         onPress={() => onRegenerate(viewTask.id, stepKey)}

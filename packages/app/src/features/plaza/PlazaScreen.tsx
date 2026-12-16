@@ -241,7 +241,6 @@ export function PlazaScreen({
                 <Button
                   variant="default"
                   size="mini"
-                  className="h-auto px-0"
                   style={styles.chatBtn}
                   onPress={() => {
                     if (onChatPress) {

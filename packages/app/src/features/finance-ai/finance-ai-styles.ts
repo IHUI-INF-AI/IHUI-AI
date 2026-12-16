@@ -94,7 +94,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.inputBg,
     },
     targetChipActive: {
       borderColor: tk.brandAccent.deep,

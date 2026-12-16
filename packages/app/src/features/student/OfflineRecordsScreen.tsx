@@ -106,7 +106,6 @@ export function OfflineRecordsScreen({
       <View style={styles.headerActions}>
         <Button
           variant="outline"
-          className="h-auto px-0"
           style={styles.pagerBtn}
           accessibilityLabel={t('offlineRecordsPage.create')}
           onPress={() => onCreate?.()}
@@ -126,7 +125,6 @@ export function OfflineRecordsScreen({
           {onRefresh ? (
             <Button
               variant="default"
-              className="h-auto px-0"
               style={styles.refreshBtn}
               accessibilityLabel={t('studentPage.retry')}
               onPress={onRefresh}
@@ -211,7 +209,6 @@ export function OfflineRecordsScreen({
             <View style={styles.formActions}>
               <Button
                 variant="default"
-                className="h-auto px-0"
                 style={[styles.ctaBtn, { flex: 1 }]}
                 disabled={saving}
                 accessibilityLabel={t('studentPage.save')}
@@ -221,7 +218,6 @@ export function OfflineRecordsScreen({
               </Button>
               <Button
                 variant="outline"
-                className="h-auto px-0"
                 style={styles.ghostBtn}
                 disabled={saving}
                 accessibilityLabel={t('studentPage.cancel')}

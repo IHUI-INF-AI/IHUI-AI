@@ -124,7 +124,6 @@ export function PayResultScreen({
             <Button
               variant="secondary"
               size="lg"
-              className="px-0"
               onPress={onViewOrders}
               accessibilityLabel={t('payResult.viewOrders')}
             >

@@ -265,7 +265,7 @@ function createStyles(tk: AppThemeTokens) {
     inviteCode: {
       fontSize: rnType.label.size,
       color: tk.brand.DEFAULT,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.muted,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],

@@ -298,7 +298,6 @@ export function TenantAppsScreen() {
               size="regular"
               onPress={() => void load()}
               disabled={loading}
-              className="h-auto px-0"
               style={styles.action}
             >
               <Text style={{ color: tk.text.primary }}>刷新</Text>
@@ -308,7 +307,6 @@ export function TenantAppsScreen() {
               size="regular"
               onPress={() => void importEnv()}
               disabled={busy === 'import'}
-              className="h-auto px-0"
               style={styles.action}
             >
               <Text style={{ color: tk.text.primary }}>
@@ -430,7 +428,6 @@ export function TenantAppsScreen() {
                   variant="secondary"
                   size="regular"
                   onPress={() => patchApp(app.platform, { enabled: !app.enabled })}
-                  className="h-auto px-0"
                   style={styles.action}
                 >
                   <Text style={{ color: tk.text.primary }}>{app.enabled ? '停用' : '启用'}</Text>
@@ -441,7 +438,6 @@ export function TenantAppsScreen() {
                     size="regular"
                     onPress={() => remove(app)}
                     disabled={isBusy}
-                    className="h-auto px-0"
                     style={styles.action}
                   >
                     <Text style={{ color: tk.danger.DEFAULT }}>删除</Text>

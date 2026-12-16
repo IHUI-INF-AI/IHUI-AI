@@ -47,7 +47,6 @@ export function LiveQuickActions({
         <Button
           variant="secondary"
           size="sm"
-          className="h-auto px-0"
           accessibilityLabel={labels.calendar}
           onPress={onPressCalendar}
           style={styles.action}
@@ -61,7 +60,6 @@ export function LiveQuickActions({
       <Button
         variant="secondary"
         size="sm"
-        className="h-auto px-0"
         accessibilityLabel={labels.subscriptions}
         onPress={onPressSubscriptions}
         style={styles.action}

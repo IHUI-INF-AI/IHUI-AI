@@ -150,7 +150,6 @@ export function PlanListScreen({
       <Text>{t('planPage.title')}</Text>
       <Button
         variant="default"
-        className="h-auto px-0"
         style={[
           styles.primaryBtn,
           { paddingVertical: rnSpacing['xs-loose'], paddingHorizontal: rnSpacing.md },

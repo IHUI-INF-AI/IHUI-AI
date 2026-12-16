@@ -88,7 +88,6 @@ export function AvatarEditor({
             <Button
               variant="secondary"
               size="lg"
-              className="px-0"
               style={styles.avatarActionBtn}
               onPress={onPickFromCamera}
               disabled={uploading}

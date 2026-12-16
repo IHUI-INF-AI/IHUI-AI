@@ -121,7 +121,6 @@ export function MasterAgentCreateSheet({
           </Button>
           <Button
             variant="default"
-            className="h-auto px-0"
             style={[styles.confirmButton, styles.editorSaveButton]}
             onPress={() => void submit()}
             disabled={busy}

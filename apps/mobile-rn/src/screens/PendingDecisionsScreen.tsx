@@ -245,7 +245,7 @@ function makeStyles() {
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.popover,
-      backgroundColor: tokens.surface.bg,
+      backgroundColor: tokens.surface.inputBg,
     },
     itemHead: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
     itemSummary: {
