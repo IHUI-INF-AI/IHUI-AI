@@ -1404,7 +1404,8 @@
     "typeOther": "기타",
     "typeQuestion": "질문",
     "typeSuggestion": "제안",
-    "typeUnknown": "유형 알 수 없음"
+    "typeUnknown": "유형 알 수 없음",
+    "heroSubtitle": "겪은 문제나 아이디어를 알려 주시면 더 나은 제품을 만듭니다"
   },
   "feedbackHistory": {
     "createdAt": "생성 시간",
@@ -1442,7 +1443,9 @@
     "title": "도움말 센터",
     "toc": "목차",
     "updatedAt": "업데이트:",
-    "viewCount": "{count}회 읽음"
+    "viewCount": "{count}회 읽음",
+    "heroSubtitle": "자주 묻는 질문과 사용 가이드를 언제든 확인하고 문제를 직접 알려 주세요",
+    "heroCountLabel": "개 가이드"
   },
   "nav": {
     "home": "홈",
@@ -2066,7 +2069,9 @@
   "noteList": {
     "title": "노트 목록",
     "empty": "노트 없음",
-    "loadFailed": "노트 로드 실패"
+    "loadFailed": "노트 로드 실패",
+    "heroSubtitle": "영감과 지식 조각을 기록하고 언제든 다시 확인하세요",
+    "heroCountLabel": "개 노트"
   },
   "articleList": {
     "title": "아티클 목록",
@@ -5129,8 +5134,20 @@
       "title": "이미지 생성",
       "tryThese": "이것들 시도",
       "vertical": "세로 1024×1792",
-      "examples": ["귀여운 고양이", "일몰 산 풍경", "미래 도시", "추상 예술"],
-      "styles": ["실사", "애니메이션", "유화", "수채화", "3D", "픽셀"]
+      "examples": [
+        "귀여운 고양이",
+        "일몰 산 풍경",
+        "미래 도시",
+        "추상 예술"
+      ],
+      "styles": [
+        "실사",
+        "애니메이션",
+        "유화",
+        "수채화",
+        "3D",
+        "픽셀"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "누르고 말하기",
@@ -6228,7 +6245,12 @@
     "filterEmpty": "이 분류에 해당하는 에이전트가 없습니다",
     "stats": "{total}회 실행 · 성공 {succeeded} · 실패 {failed} · 성공률 {rate}",
     "neverRan": "아직 실행한 적 없음",
-    "verdict": { "critical": "조치 필요", "watch": "주의", "healthy": "정상", "idle": "미가동" }
+    "verdict": {
+      "critical": "조치 필요",
+      "watch": "주의",
+      "healthy": "정상",
+      "idle": "미가동"
+    }
   },
   "masterOrg": {
     "title": "조직",

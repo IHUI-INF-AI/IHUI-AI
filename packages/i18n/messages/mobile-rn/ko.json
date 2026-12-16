@@ -4253,7 +4253,8 @@
     "imagesLabel": "문제 스크린샷 업로드(최대 9장)",
     "imagePickFailed": "이미지 선택 실패, 다시 시도해주세요",
     "pickImages": "이미지 선택",
-    "field_contact": "연락처"
+    "field_contact": "연락처",
+    "heroSubtitle": "겪은 문제나 아이디어를 알려 주시면 더 나은 제품을 만듭니다"
   },
   "feedbackDetail": {
     "content": "내용",
@@ -4271,7 +4272,9 @@
   "help": {
     "empty": "도움말이 없습니다",
     "loadFailed": "도움말 불러오기 실패",
-    "title": "도움말 센터"
+    "title": "도움말 센터",
+    "heroSubtitle": "자주 묻는 질문과 사용 가이드를 언제든 확인하고 문제를 직접 알려 주세요",
+    "heroCountLabel": "개 가이드"
   },
   "history": {
     "empty": "기록 없음",
@@ -4389,7 +4392,9 @@
   "noteList": {
     "empty": "노트가 없습니다",
     "loadFailed": "불러오기 실패",
-    "title": "노트"
+    "title": "노트",
+    "heroSubtitle": "영감과 지식 조각을 기록하고 언제든 다시 확인하세요",
+    "heroCountLabel": "개 노트"
   },
   "notificationList": {
     "viewActive": "활성",

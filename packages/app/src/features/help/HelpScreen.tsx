@@ -31,7 +31,8 @@ import {
   Tappable,
   Refreshable,
 } from '@ihui/ui-native'
-import { ChevronLeft, ChevronRight } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight, LifeBuoy } from 'lucide-react-native'
+import { BrandHero } from '../../components/BrandHero'
 /** 帮助列表共享屏 — props 注入式跨端组件 */
 export type { HelpListItem, HelpScreenProps }
 export { filterHelpItems } from './filter-help-items'
@@ -157,7 +158,17 @@ export function HelpScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      <View style={styles.heroWrap}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI HELP"
+          title={t('help.title')}
+          subtitle={subtitle ?? t('help.heroSubtitle')}
+          metric={{ value: String(visibleItems.length), label: t('help.heroCountLabel') }}
+          icon={<LifeBuoy size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          testID="help-hero"
+        />
+      </View>
 
       {error && items.length > 0 ? (
         <View style={styles.errorBar}>
@@ -279,7 +290,7 @@ export function HelpScreen({
           )
         }
         renderItem={({ item }) => (
-          <View style={styles.card}>
+          <View style={styles.card} testID={`help-card-${item.id}`}>
             <Tappable
               accessibilityRole="button"
               style={styles.question}
@@ -317,6 +328,7 @@ export function HelpScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    heroWrap: { marginBottom: rnSpacing.sm },
     title: {
       fontSize: rnType.heading.size,
       lineHeight: rnType.heading.lineHeight,

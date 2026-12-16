@@ -4253,7 +4253,8 @@
     "imagesLabel": "Upload screenshots of the issue (max 9)",
     "imagePickFailed": "Failed to pick images, please retry",
     "pickImages": "Pick images",
-    "field_contact": "Contact"
+    "field_contact": "Contact",
+    "heroSubtitle": "Tell us about issues or ideas so we can make the product better"
   },
   "feedbackDetail": {
     "content": "Content",
@@ -4271,7 +4272,9 @@
   "help": {
     "empty": "No help articles",
     "loadFailed": "Failed to load help",
-    "title": "Help Center"
+    "title": "Help Center",
+    "heroSubtitle": "Browse FAQs and guides anytime, or send us feedback directly",
+    "heroCountLabel": "guides"
   },
   "history": {
     "empty": "No history",
@@ -4389,7 +4392,9 @@
   "noteList": {
     "empty": "No notes",
     "loadFailed": "Failed to load",
-    "title": "Notes"
+    "title": "Notes",
+    "heroSubtitle": "Capture ideas and knowledge snippets to revisit anytime",
+    "heroCountLabel": "notes"
   },
   "notificationList": {
     "viewActive": "Active",

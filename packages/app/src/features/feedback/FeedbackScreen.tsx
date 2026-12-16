@@ -21,7 +21,8 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Button, AppImage, Tappable } from '@ihui/ui-native'
-import { X as CloseIcon } from 'lucide-react-native'
+import { MessageSquareHeart, X as CloseIcon } from 'lucide-react-native'
+import { BrandHero } from '../../components/BrandHero'
 /** 问题截图最多张数(对齐 Uniapp fankui「最多9张」) */
 const MAX_IMAGES = 9
 
@@ -136,6 +137,18 @@ export function FeedbackScreen({
       colorScheme={colorScheme}
     >
       <View style={styles.body}>
+        {!hideHeader ? (
+          <View style={styles.heroWrap}>
+            <BrandHero
+              colorScheme={colorScheme}
+              eyebrow="IHUI FEEDBACK"
+              title={titleText ?? t('feedback.title')}
+              subtitle={t('feedback.heroSubtitle')}
+              icon={<MessageSquareHeart size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+              testID="feedback-hero"
+            />
+          </View>
+        ) : null}
         {topSlot ? <View style={styles.topSlot}>{topSlot}</View> : null}
         <View style={styles.card}>
           <Text style={styles.label}>{t('feedback.type')}</Text>
@@ -255,6 +268,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
+    heroWrap: { marginBottom: rnSpacing.sm },
     topSlot: { paddingBottom: rnSpacing.md },
     card: {
       ...cardSurface(tk),
