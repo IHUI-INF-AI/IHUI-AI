@@ -274,6 +274,64 @@ export function inlineNumericHorizontalViolations(source) {
   return hits
 }
 
+/** R10(2026-12-16 第十一轮):固定顶部区禁再写水平内边距。
+ *
+ * 立因:PageFrame 把「页头之后、主滚动体之前」的每个子节点各包一层 `paddingHorizontal: gut`
+ * (页面水平留白角色)。这一区里的搜索条/筛选条/页签条/说明行若自己再写一份
+ * `paddingHorizontal: rnSpacing.md|sm-loose|lg`,就会在 16dp 之外多缩 10/12/16dp ——
+ * 真机实证:模型广场的搜索框落在 28dp、厂商胶囊 28dp,而同页「选择供应商」标题与模型卡在 16dp,
+ * 一屏四套竖线。判据:样式块名命中固定顶部区名单,且块本身不是有面色块(底色/描边/圆角/阴影/
+ * cardSurface 展开——有面的块自带内距是对的),值不是 0 / pagePadX,行内 `spacing-role-exempt:` 豁免。 */
+const FIXED_TOP_NAMES =
+  /^(searchRow|searchBar|searchWrap|filterRow|filterSection|filterZone|tabRow|head|header|headerBar|headerSection|subtitle|actionRow|customActionRow|topSlot|bannerSlot|modeRow|modelRow|inputRow|tlRow|hintBar|footerBar)$/
+/** 有面(自带底色/描边/圆角/阴影)的块:内部内距不参与页面竖线判定。 */
+const SURFACE_MARK =
+  /(backgroundColor|borderWidth|borderColor|borderRadius|shadowColor|elevation|\.\.\.cardSurface|\.\.\.card\b)/
+
+/** R10:固定顶部区带水平内边距(会与骨架 gut 叠成 24~32dp)的行号;行内 `spacing-role-exempt:` 豁免。 */
+export function fixedTopHorizontalPaddingViolations(source) {
+  const lines = source.split(/\r?\n/)
+  const hits = []
+  // 页头 JSX 区间:页头是自带底色的悬浮卡,卡片内距由页头自己给,不参与页面竖线判定
+  // (2026-12-16 真机实证:AiWorld 页签条挂在 PageShell.Header 的 footer 里,按名判会误伤)。
+  const headerRanges = []
+  for (let idx = 0; ; ) {
+    const open = source.indexOf('<PageShell.Header', idx)
+    if (open < 0) break
+    const close = source.indexOf('</PageShell.Header>', open)
+    if (close < 0) break
+    headerRanges.push([open, close])
+    idx = close + 1
+  }
+  for (let i = 0; i < lines.length; i++) {
+    const decl = lines[i].match(/^\s*(\w+):\s*\{\s*$/)
+    if (!decl || !FIXED_TOP_NAMES.test(decl[1])) continue
+    // 只判真正挂在 JSX 上的样式:零引用样式块属于死代码清理面,不在这里重复计数
+    const uses = [...source.matchAll(new RegExp(`styles\\.${decl[1]}\\b`, 'g'))].map((m) => m.index ?? -1)
+    if (uses.length === 0) continue
+    if (headerRanges.length && uses.every((at) => headerRanges.some(([a, b]) => at > a && at < b))) continue
+    let depth = 1
+    let j = i + 1
+    const body = []
+    while (j < lines.length) {
+      depth += braceDelta(lines[j])
+      if (depth <= 0) break
+      body.push(lines[j])
+      j++
+    }
+    if (!SURFACE_MARK.test(body.join('\n'))) {
+      body.forEach((l, k) => {
+        if (EXEMPT_MARK.test(l)) return
+        if (!/^\s*(paddingHorizontal|paddingLeft|paddingRight)\s*:/.test(l)) return
+        if (/^\s*(paddingHorizontal|paddingLeft|paddingRight)\s*:\s*(0|rnSpacingFor\.pagePadX)\b/.test(l)) return
+        hits.push(i + 2 + k)
+      })
+    }
+    i = j
+  }
+  return hits
+}
+
 /** R3/R5 共用扫描核心:propRe 命中 ⇒ 页面级容器(同行 owner / 向上 12 行回溯)或内联
  *  contentContainerStyle 块内 ⇒ 记违规;行内 `spacing-role-exempt:` 豁免。 */
 function scanPageLevelPadding(source, propRe, allowMatch) {
@@ -404,6 +462,15 @@ function runSelfTest() {
     ['rpx/档位/角色都不算裸数字', inlineNumericHorizontalViolations('  a: { paddingHorizontal: rpx(12) },\n  b: { paddingHorizontal: rnSpacing.sm },\n  c: { paddingHorizontal: rnSpacingFor.pagePadX },\n  d: { paddingHorizontal: pad },\n').length === 0],
     ['裸数字注释行不判', inlineNumericHorizontalViolations('  // 旧写法 paddingHorizontal: 16\n').length === 0],
     ['裸数字行内豁免放行', inlineNumericHorizontalViolations('  a: { paddingHorizontal: 12 }, // spacing-role-exempt: 气泡内缩\n').length === 0],
+    ['固定顶部区搜索条自带水平内距判红', fixedTopHorizontalPaddingViolations("  searchRow: {\n    paddingHorizontal: rnSpacing['sm-loose'],\n  },\n  <View style={styles.searchRow} />\n").length === 1],
+    ['固定顶部区筛选条自带水平内距判红', fixedTopHorizontalPaddingViolations('  filterRow: {\n    paddingHorizontal: rnSpacing.md,\n  },\n  <View style={styles.filterRow} />\n').length === 1],
+    ['零引用样式块不在 R10 计数面', fixedTopHorizontalPaddingViolations('  headerBar: {\n    paddingHorizontal: rnSpacing.lg,\n  },\n').length === 0],
+    ['挂在页头卡里的页签条不算固定顶部区', fixedTopHorizontalPaddingViolations("  tabRow: {\n    paddingHorizontal: rnSpacing.lg,\n  },\n  <PageShell.Header footer={<ScrollView contentContainerStyle={styles.tabRow} />}></PageShell.Header>\n").length === 0],
+    ['有面色块自带内距放行', fixedTopHorizontalPaddingViolations('  header: {\n    backgroundColor: tk.surface.card,\n    paddingHorizontal: rnSpacing.md,\n  },\n').length === 0],
+    ['cardSurface 展开的面块放行', fixedTopHorizontalPaddingViolations('  header: {\n    ...cardSurface(tk),\n    paddingHorizontal: rnSpacing.md,\n  },\n').length === 0],
+    ['固定顶部区 0 / pagePadX 放行', fixedTopHorizontalPaddingViolations('  searchRow: {\n    paddingHorizontal: 0,\n  },\n  tabRow: {\n    paddingHorizontal: rnSpacingFor.pagePadX,\n  },\n').length === 0],
+    ['非固定顶部区名字(card)不判', fixedTopHorizontalPaddingViolations('  card: {\n    paddingHorizontal: rnSpacing.md,\n  },\n').length === 0],
+    ['固定顶部区行内豁免放行', fixedTopHorizontalPaddingViolations('  searchRow: {\n    paddingHorizontal: rnSpacing.sm, // spacing-role-exempt: 输入框凹槽\n  },\n').length === 0],
   ]
   const failed = cases.filter(([, ok]) => !ok).map(([name]) => name)
   console.log(`[self-test] ${failed.length === 0 ? 'PASS' : 'FAIL'} 页面级垂直+水平留白判据(${cases.length} 例)${failed.length ? ' 失败: ' + failed.join('、') : ''}`)
@@ -504,6 +571,7 @@ let r6Count = 0
 let r7Count = 0
 let r8Count = 0
 let r9Count = 0
+let r10Count = 0
 const screenFiles = listScreenFiles()
 if (STAGED) ensureStaged(screenFiles)
 for (const rel of screenFiles) {
@@ -575,6 +643,16 @@ if (/<PageShell|<PageFrame/.test(src)) {
         )
       }
     }
+    const fixedTopHits = fixedTopHorizontalPaddingViolations(src)
+    for (const line of fixedTopHits) {
+      r10Count++
+      if (r10Count <= R3_LIMIT) {
+        errors.push(
+          `R10 ${rel}:${line} 固定顶部区(搜索条/筛选条/页签条/说明行)自己又写了水平内边距 ` +
+            '(PageFrame 已给这一区每个子节点包 16dp,再写一份就叠成 24~32dp,同页竖线对不齐;删掉本行即由骨架单源给留白)',
+        )
+      }
+    }
   }
 }
 if (r3Count > R3_LIMIT) errors.push(`R3 共 ${r3Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
@@ -583,6 +661,7 @@ if (r6Count > R3_LIMIT) errors.push(`R6 共 ${r6Count} 处违规(仅列前 ${R3_
 if (r7Count > R3_LIMIT) errors.push(`R7 共 ${r7Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r8Count > R3_LIMIT) errors.push(`R8 共 ${r8Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r9Count > R3_LIMIT) errors.push(`R9 共 ${r9Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+if (r10Count > R3_LIMIT) errors.push(`R10 共 ${r10Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r3Unread > 0) {
   // 铁律 3「没判≠判过」:读不到正文绝不能按 0 违规记绿(2026-12-16 实测 ENAMETOOLONG 盲绿就出在这)
   console.error(
