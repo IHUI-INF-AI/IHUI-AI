@@ -17,6 +17,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -83,12 +84,20 @@ export function FavoriteScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('favorite.title')}</Text>
-          <Text style={styles.statsText}>
-            {t('favorite.total')} {items.length} {t('favorite.items_unit')}
-          </Text>
         </PageShell.Header>
       }
     >
+      <View style={styles.heroWrap}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI FAVORITES"
+          title={t('favorite.title')}
+          subtitle={t('favorite.heroSubtitle')}
+          metric={{ value: String(items.length), label: t('favorite.heroCountLabel') }}
+          icon={<Star size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          testID="favorite-hero"
+        />
+      </View>
       {/* 收藏类型切换走全仓唯一分段页签(六格走 dense 档,不另立第二种形态) */}
       <SegmentedTabs
         testID="favorite-tab-switch"
@@ -140,12 +149,12 @@ export function FavoriteScreen({
           ) : null
         }
         renderItem={({ item }) => (
-          <View style={styles.card}>
+          <View style={styles.card} testID={`favorite-card-${item.id}`}>
             {item.cover ? (
               <AppImage source={{ uri: item.cover }} style={styles.coverImg} resizeMode="cover" />
             ) : (
               <View style={styles.coverPlaceholder}>
-                <Star size={ICON_SIZES['2xl']} color={tk.text.medium} />
+                <Star size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />
               </View>
             )}
             <View style={styles.cardInfo}>
@@ -163,6 +172,7 @@ export function FavoriteScreen({
               onPress={() => onDelete(item)}
               style={styles.deleteBtn}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              testID={`favorite-delete-${item.id}`}
             >
               <Text style={styles.deleteBtnText}>{t('favorites.remove')}</Text>
             </Button>
@@ -182,14 +192,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    statsText: {
-      marginLeft: 'auto',
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
+    heroWrap: {
+      marginBottom: rnSpacing.sm,
     },
     tabsSwitch: {
-      marginVertical: rnSpacing.sm,
+      marginBottom: rnSpacing.sm,
     },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,

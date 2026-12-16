@@ -11,6 +11,7 @@
   "items": {
     "C:\\ProgramData\\IHUI-Tools\\recycle-purge\\purge.bat": ["rebuild", "回收站清理小工具，旧机放 ProgramData，应改为仓库脚本并由计划任务调用"],
     "C:\\Users\\Administrator\\.ihui\\device-run.vbs": ["drop", "旧 Administrator 账户临时物，本机无此账户"],
+    "C:\\Users\\Administrator\\.ihui-silent-guard\\windows-console-watcher.py": ["copy-from-repo", "静默守卫：Windows 控制台窗口监视器（源 deploy/silent-guard/windows-console-watcher.py，装机器时复制到当前用户 .ihui-silent-guard）"],
     "C:\\Users\\Administrator\\ihui-tmp\\build-wt.cmd": ["drop", "旧账户一次性构建脚本"],
     "C:\\Users\\Administrator\\ihui-tmp\\run-desktop-build.cmd": ["drop", "旧账户一次性构建脚本"],
     "C:\\Users\\Administrator\\run-fix-install.cmd": ["drop", "旧账户一次性修复脚本"],

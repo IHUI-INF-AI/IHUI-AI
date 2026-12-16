@@ -19,7 +19,7 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Loading, Tappable, Input } from '@ihui/ui-native'
+import { Button, Loading, Input } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -180,24 +180,18 @@ export function KnowledgeGraphScreen() {
             ]}
           />
           <View style={styles.actions}>
-            <Tappable
+            <Button
+              variant="default"
+              size="sm"
               disabled={building}
+              style={{ flex: 1 }}
               onPress={() => void build()}
-              style={[
-                styles.primary,
-                { backgroundColor: tk.brand.cta, opacity: building ? 0.6 : 1 },
-              ]}
             >
-              <Text style={{ color: tk.brand.ctaForeground }}>
-                {building ? '构建中…' : '构建图谱'}
-              </Text>
-            </Tappable>
-            <Tappable
-              onPress={clearAll}
-              style={[styles.secondary, { borderWidth: 1, borderColor: tk.stroke.subtle }]}
-            >
-              <Text style={{ color: tk.danger.deepText }}>清空</Text>
-            </Tappable>
+              {building ? '构建中…' : '构建图谱'}
+            </Button>
+            <Button variant="destructive-outline" size="sm" onPress={clearAll}>
+              清空
+            </Button>
           </View>
           {message ? (
             <Text style={[styles.message, { color: tk.text.secondary }]}>{message}</Text>
@@ -294,17 +288,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
   },
   actions: { flexDirection: 'row', gap: rnSpacing['sm-loose'], alignItems: 'center' },
-  primary: {
-    flex: 1,
-    borderRadius: rnRadiusFor.card,
-    paddingVertical: rnSpacing.md,
-    alignItems: 'center',
-  },
-  secondary: {
-    borderRadius: rnRadiusFor.card,
-    paddingVertical: rnSpacing.md,
-    paddingHorizontal: rnSpacing.lg,
-  },
   message: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   section: {
     fontSize: rnType.strong.size,

@@ -23,7 +23,7 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Tappable, Loading } from '@ihui/ui-native'
+import { Button, Tappable, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -224,23 +224,19 @@ export function McpProjectsScreen() {
                     {server.transport.toUpperCase()} · {server.url}
                   </Text>
                   <View style={styles.actionRow}>
-                    <Tappable
-                      onPress={() => void toggleServer(server)}
-                      style={[styles.action, { borderWidth: 1, borderColor: tk.stroke.default }]}
-                    >
-                      <Text style={{ color: tk.text.primary }}>
-                        {busy === server.id ? '处理中…' : connected ? '断开' : '连接'}
-                      </Text>
-                    </Tappable>
-                    <Tappable
+                    <Button variant="outline" size="mini" onPress={() => void toggleServer(server)}>
+                      {busy === server.id ? '处理中…' : connected ? '断开' : '连接'}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="mini"
                       onPress={() => {
                         setActiveServer(server)
                         setTab('tools')
                       }}
-                      style={[styles.action, { borderWidth: 1, borderColor: tk.stroke.default }]}
                     >
-                      <Text style={{ color: tk.text.primary }}>看工具</Text>
-                    </Tappable>
+                      看工具
+                    </Button>
                   </View>
                 </View>
               )
@@ -340,19 +336,17 @@ export function McpProjectsScreen() {
           </View>
         ) : null}
 
-        <Tappable
+        <Button
+          variant="secondary"
+          size="sm"
           onPress={() => {
             if (tab === 'tools' && activeServer) void loadTools(activeServer)
             else if (tab === 'prompts') void loadPrompts()
             else void loadServers()
           }}
-          style={[
-            styles.action,
-            { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
-          ]}
         >
-          <Text style={{ color: tk.text.primary }}>刷新</Text>
-        </Tappable>
+          刷新
+        </Button>
       </ScrollView>
     </PageShell>
   )
@@ -381,12 +375,6 @@ const styles = StyleSheet.create({
   headRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   meta: { fontSize: rnType.bodySm.size },
   actionRow: { flexDirection: 'row', gap: rnSpacing.xs, marginTop: rnSpacing['2xs'] },
-  action: {
-    alignItems: 'center',
-    borderRadius: rnRadius.md,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xs'],
-  },
   banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

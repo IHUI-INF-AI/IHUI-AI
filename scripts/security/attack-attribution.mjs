@@ -21,6 +21,7 @@
  *   node scripts/security/attack-attribution.mjs --no-enrich  # 不查外部归属(离线)
  *   node scripts/security/attack-attribution.mjs --json
  */
+import { legacyPath } from '../lib/legacy-paths.mjs'
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, copyFileSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -32,7 +33,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..', '..')
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 const HUORONG_DB = 'C:\\ProgramData\\Huorong\\Sysdiag\\log.db'
-const ROUTER_LOG = 'D:\\DevEnv\\logs\\svc-web-router.log'
+const ROUTER_LOG = legacyPath('D:\\DevEnv\\logs\\svc-web-router.log')
 const GEO_CACHE = join(STATE_DIR, 'attack-attribution-geo.json')
 
 const toIso = (ts) => new Date(Number(ts) * 1000).toISOString()

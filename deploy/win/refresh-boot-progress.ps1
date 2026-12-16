@@ -1,4 +1,4 @@
-﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
@@ -26,12 +26,14 @@ function Test-Http([string]$url) {
   }
 }
 
-$stateDir = 'D:\DevEnv\state'
+$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$devenvRoot = if ($env:IHUI_DEVENV_ROOT) { $env:IHUI_DEVENV_ROOT } elseif (Test-Path 'D:\DevEnv') { 'D:\DevEnv' } else { Split-Path -Parent $repoRoot }
+$stateDir = Join-Path $devenvRoot 'state'
 $guardPath = Join-Path $stateDir 'production-guard.json'
 $bootPath = Join-Path $stateDir 'boot-progress.json'
 $now = (Get-Date).ToString('o')
 
-$bluegreen = Get-Content (Join-Path 'D:\DevEnv\ihui-prod\deploy\run' 'web-bluegreen.json') -Raw -ErrorAction SilentlyContinue |
+$bluegreen = Get-Content (Join-Path $repoRoot 'deploy\run\web-bluegreen.json') -Raw -ErrorAction SilentlyContinue |
   ConvertFrom-Json
 $active = if ($bluegreen.active -eq 'blue') { 'blue' } else { 'green' }
 $webPort = if ($active -eq 'blue') { 8851 } else { 8852 }

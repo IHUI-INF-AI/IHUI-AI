@@ -14,7 +14,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 import { BackChevron, PageShell } from '@ihui/rn-app'
 import {
   ICON_SIZES,
@@ -213,29 +213,22 @@ export function GenAppDataScreen() {
               ))}
               {canManage && item.status === 'pending' ? (
                 <View style={styles.actions}>
-                  <Tappable
+                  <Button
+                    variant="default"
+                    size="sm"
                     disabled={acting === item.id}
                     onPress={() => void review(item, 'approved')}
-                    style={[styles.action, { backgroundColor: tk.brand.cta }]}
                   >
-                    <Text style={{ color: tk.brand.ctaForeground }}>
-                      {acting === item.id ? '处理中…' : '通过'}
-                    </Text>
-                  </Tappable>
-                  <Tappable
+                    {acting === item.id ? '处理中…' : '通过'}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     disabled={acting === item.id}
                     onPress={() => void review(item, 'rejected')}
-                    style={[
-                      styles.action,
-                      {
-                        backgroundColor: tk.surface.muted,
-                        borderWidth: 1,
-                        borderColor: tk.stroke.subtle,
-                      },
-                    ]}
                   >
-                    <Text style={{ color: tk.text.primary }}>驳回</Text>
-                  </Tappable>
+                    驳回
+                  </Button>
                 </View>
               ) : null}
             </View>
@@ -277,11 +270,6 @@ const styles = StyleSheet.create({
   fieldKey: { fontSize: rnType.caption.size },
   fieldValue: { fontSize: rnType.body.size },
   actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
-  action: {
-    borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rnSpacing['md-loose'],
-    paddingVertical: rnSpacing.sm,
-  },
   hint: { ...rnType.body, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'] },
   retry: {
     fontSize: rnType.body.size,

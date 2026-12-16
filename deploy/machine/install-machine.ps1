@@ -86,7 +86,7 @@ if ($Apply) {
     }
 }
 
-$PathRe = '[A-Za-z]:[\\/][^"''\s;|<>]+?\.(?:ps1|psm1|mjs|cjs|js|bat|cmd|exe|vbs|yml|yaml|conf|cfg|json|sql|txt)\b'
+$PathRe = '[A-Za-z]:[\\/][^"''\s;|<>]+?\.(?:ps1|psm1|mjs|cjs|js|bat|cmd|exe|vbs|py|yml|yaml|conf|cfg|json|sql|txt)\b'
 
 function Map-Paths {
     param([string]$Text)
@@ -176,6 +176,7 @@ if ($Apply) {
         $dest = $tpl
         if ($tpl -match '^<repo>\\') { $dest = Join-Path $RepoRoot ($tpl.Substring(7) -replace '\\', '/') }
         elseif ($tpl -match '^<devenv>\\') { $dest = Join-Path $devenvRoot ($tpl.Substring(9) -replace '\\', '/') }
+        elseif ($tpl -match '^<home>\\') { $dest = Join-Path $env:USERPROFILE ($tpl.Substring(7) -replace '\\', '/') }
         elseif ($tpl -match '^<repo>/') { $dest = Join-Path $RepoRoot ($tpl.Substring(6) -replace '\\', '/') }
         elseif ($tpl -match '^<devenv>/') { $dest = Join-Path $devenvRoot ($tpl.Substring(8) -replace '\\', '/') }
         $srcExists = Test-Path -LiteralPath $src -PathType Leaf

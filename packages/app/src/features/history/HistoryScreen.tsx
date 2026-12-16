@@ -17,6 +17,7 @@ import { History, Trash2 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HistoryItem, HistoryScreenProps, HistoryTargetType } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
@@ -115,6 +116,17 @@ export function HistoryScreen({
           contentContainerStyle={styles.listBody}
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
+          <View style={styles.heroWrap}>
+            <BrandHero
+              colorScheme={colorScheme}
+              eyebrow="IHUI HISTORY"
+              title={t('history.title')}
+              subtitle={t('history.heroSubtitle')}
+              metric={{ value: String(items.length), label: t('history.heroCountLabel') }}
+              icon={<History size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+              testID="history-hero"
+            />
+          </View>
           {items.length === 0 ? (
             <EmptyState
               icon={<History size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
@@ -130,6 +142,7 @@ export function HistoryScreen({
                   style={styles.card}
                   onPress={() => onPressItem(item)}
                   colorScheme={colorScheme}
+                  testID={`history-card-${item.id}`}
                 >
                   {item.thumbnail ? (
                     <AppImage
@@ -158,6 +171,7 @@ export function HistoryScreen({
                     onPress={() => onDeleteItem(item)}
                     style={styles.deleteBtn}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    testID={`history-delete-${item.id}`}
                   >
                     <Trash2
                       size={ICON_SIZES.md}
@@ -201,6 +215,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     listBody: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
+    heroWrap: { marginBottom: rnSpacing.md },
     subtitle: {
       paddingBottom: rnSpacing.xs,
       fontSize: rnType.caption.size,
@@ -242,11 +257,11 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.success.deepText,
+      color: tk.brandAccent.deep,
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.success.light,
+      backgroundColor: tk.surface.muted,
       overflow: 'hidden',
     },
     cardTime: {

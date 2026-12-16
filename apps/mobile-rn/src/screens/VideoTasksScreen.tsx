@@ -18,7 +18,7 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Loading, openExternal, Tappable } from '@ihui/ui-native'
+import { Button, Loading, openExternal } from '@ihui/ui-native'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -162,9 +162,9 @@ export function VideoTasksScreen() {
                   {dateText(item.createdAt)}
                 </Text>
                 {videoUrl ? (
-                  <Tappable onPress={() => void openExternal(videoUrl)}>
-                    <Text style={[styles.action, { color: tk.text.primary }]}>查看视频</Text>
-                  </Tappable>
+                  <Button variant="ghost" size="mini" onPress={() => void openExternal(videoUrl)}>
+                    查看视频
+                  </Button>
                 ) : item.status === 'success' ? (
                   <Text style={[styles.detail, { color: tk.text.secondary }]}>
                     已完成，但未解析到视频地址
@@ -176,29 +176,25 @@ export function VideoTasksScreen() {
           ListFooterComponent={
             pages > 1 ? (
               <View style={styles.pager}>
-                <Tappable disabled={page <= 1} onPress={() => void load(page - 1)}>
-                  <Text
-                    style={[
-                      styles.action,
-                      { color: tk.text.primary, opacity: page <= 1 ? 0.4 : 1 },
-                    ]}
-                  >
-                    上一页
-                  </Text>
-                </Tappable>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={page <= 1}
+                  onPress={() => void load(page - 1)}
+                >
+                  上一页
+                </Button>
                 <Text style={[styles.detail, { color: tk.text.secondary }]}>
                   {page} / {pages}
                 </Text>
-                <Tappable disabled={page >= pages} onPress={() => void load(page + 1)}>
-                  <Text
-                    style={[
-                      styles.action,
-                      { color: tk.text.primary, opacity: page >= pages ? 0.4 : 1 },
-                    ]}
-                  >
-                    下一页
-                  </Text>
-                </Tappable>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={page >= pages}
+                  onPress={() => void load(page + 1)}
+                >
+                  下一页
+                </Button>
               </View>
             ) : null
           }
@@ -241,12 +237,6 @@ const styles = StyleSheet.create({
   },
   status: { fontSize: rnType.label.size },
   detail: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight },
-  action: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    paddingTop: rnSpacing.xs,
-  },
   pager: {
     flexDirection: 'row',
     alignItems: 'center',

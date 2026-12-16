@@ -39,7 +39,7 @@ import type {
   ProgressOverview,
 } from '@ihui/types'
 import { ChevronLeft, BarChart3, BookOpen, PenLine, Smartphone, Users } from 'lucide-react-native'
-import { badgeTextStyle, badgeBox, cardSurface, AppImage, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
 /** 课程分类(对齐 Uniapp learn.vue) */
 export interface CourseCategory {
   id: string
@@ -319,17 +319,14 @@ export function CourseTabScreen({
                   <Text style={styles.pageIndicator}>
                     {page} / {totalPages}
                   </Text>
-                  <Tappable
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onPress={() => onPageChange(Math.min(totalPages, page + 1))}
                     disabled={page >= totalPages}
-                    hitSlop={8}
                   >
-                    <Text
-                      style={[styles.pageBtn, page >= totalPages ? styles.pageBtnDisabled : null]}
-                    >
-                      下一页
-                    </Text>
-                  </Tappable>
+                    下一页
+                  </Button>
                 </View>
               ) : null}
             </View>
@@ -611,11 +608,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginTop: rnSpacing.sm,
     } as ViewStyle,
-    pageBtn: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      color: tk.text.primary,
-    } as TextStyle,
     pageBtnDisabled: {
       opacity: 0.4,
     } as TextStyle,

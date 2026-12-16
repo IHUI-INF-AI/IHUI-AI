@@ -18,6 +18,7 @@
  * 退出码:0=ok / 1=drift / 2=undetermined(取不到输入,**不是通过**)。
  * 只读:本脚本绝不写生产目录、不重启服务 —— 修复走 sync-prod-parity.mjs --apply。
  */
+import { legacyPath } from '../lib/legacy-paths.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -27,7 +28,7 @@ import { PROD_PARITY_FILES, PARITY_STATE, judgeParity, classifyDrift, remediatio
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
-const PROD_ROOT = process.env.IHUI_PROD_ROOT ? resolve(process.env.IHUI_PROD_ROOT) : 'D:\\DevEnv\\ihui-prod'
+const PROD_ROOT = process.env.IHUI_PROD_ROOT ? resolve(process.env.IHUI_PROD_ROOT) : legacyPath('D:\\DevEnv\\ihui-prod')
 
 function git(args, opts = {}) {
   // §5b:派生 git 必须显式接管 stdio(不写时本机实测 0/30 成功并抛 EBUSY);门 [193] 按此判。

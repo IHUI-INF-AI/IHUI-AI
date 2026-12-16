@@ -2238,7 +2238,9 @@
     "empty": "暫無收藏",
     "loadFailed": "載入收藏失敗",
     "deleteTitle": "刪除收藏",
-    "deleteFailed": "刪除失敗"
+    "deleteFailed": "刪除失敗",
+    "heroSubtitle": "收藏的內容隨時回來查看",
+    "heroCountLabel": "項已收藏"
   },
   "follow": {
     "title": "關注與粉絲",
@@ -4277,7 +4279,9 @@
       "live": "直播",
       "note": "筆記",
       "post": "貼文"
-    }
+    },
+    "heroSubtitle": "最近瀏覽過的內容都在這裡",
+    "heroCountLabel": "筆紀錄"
   },
   "legalDoc": {
     "updatedAt": "更新時間"

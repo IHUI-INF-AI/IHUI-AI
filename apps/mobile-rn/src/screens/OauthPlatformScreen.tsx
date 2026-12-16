@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -93,20 +93,18 @@ export function OauthPlatformScreen() {
           ))}
         </View>
 
-        <Tappable
-          onPress={() => navigation.navigate('SecurityCenter')}
-          style={[styles.primary, { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
-        >
-          <Text style={{ color: tk.brand.ctaForeground }}>查看我的授权</Text>
-        </Tappable>
+        <Button variant="default" size="md" onPress={() => navigation.navigate('SecurityCenter')}>
+          查看我的授权
+        </Button>
 
         <Text style={caption}>{t('oauthPlatform.manageHint')}</Text>
-        <Tappable
+        <Button
+          variant="outline"
+          size="md"
           onPress={() => navigation.navigate('AdminConsole', { route: 'admin/oauth/apps' })}
-          style={[styles.secondary, { borderWidth: 1, borderColor: tk.stroke.default }]}
         >
-          <Text style={{ color: tk.text.primary }}>{t('oauthPlatform.manageApps')}</Text>
-        </Tappable>
+          {t('oauthPlatform.manageApps')}
+        </Button>
       </ScrollView>
     </PageShell>
   )
@@ -120,15 +118,5 @@ const styles = StyleSheet.create({
   },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.sm, padding: rnSpacing.md },
   item: { gap: rnSpacing['2xs'] },
-  primary: {
-    alignItems: 'center',
-    borderRadius: rnRadiusFor.control,
-    paddingVertical: rnSpacing.sm,
-  },
-  secondary: {
-    alignItems: 'center',
-    borderRadius: rnRadiusFor.control,
-    paddingVertical: rnSpacing.sm,
-  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
