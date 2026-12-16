@@ -10,7 +10,7 @@ import {
   NewsletterScreen as SharedNewsletterScreen,
   type NewsletterSubscribeInput,
 } from '@ihui/rn-app'
-import { openExternal } from '@ihui/ui-native'
+import { openWebWithSso } from '../lib/open-web-sso'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -56,7 +56,7 @@ export function NewsletterScreen() {
       onBack={() => navigation.goBack()}
       onSubmit={submit}
       onOpenArticle={(slug) => {
-        void openExternal(`${WEB_BASE_URL}/blog/${slug}`)
+        void openWebWithSso(`${WEB_BASE_URL}/blog/${slug}`)
       }}
       onOpenPrivacy={() => {
         // 隐私协议在 App 内已有原生承载（web /agreement/[type] ↔ RN AgreementByType），

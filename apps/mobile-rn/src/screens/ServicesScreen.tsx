@@ -6,7 +6,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
 import { ServicesScreen as SharedServicesScreen } from '@ihui/rn-app'
-import { openExternal } from '@ihui/ui-native'
+import { openWebWithSso } from '../lib/open-web-sso'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -33,7 +33,7 @@ export function ServicesScreen() {
       colorScheme={resolvedTheme}
       onBack={() => navigation.goBack()}
       onOpenHref={(href) => {
-        void openExternal(`${WEB_BASE_URL}${href}`)
+        void openWebWithSso(`${WEB_BASE_URL}${href}`)
       }}
     />
   )

@@ -6,7 +6,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
 import { AffiliatesScreen as SharedAffiliatesScreen } from '@ihui/rn-app'
-import { openExternal } from '@ihui/ui-native'
+import { openWebWithSso } from '../lib/open-web-sso'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -32,7 +32,7 @@ export function AffiliatesScreen() {
       colorScheme={resolvedTheme}
       onBack={() => navigation.goBack()}
       onOpenUrl={(url) => {
-        void openExternal(url)
+        void openWebWithSso(url)
       }}
     />
   )

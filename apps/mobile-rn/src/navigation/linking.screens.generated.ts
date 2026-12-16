@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=dc4251ac20a81c0bc4490764755a999e63b6433870772127afb0e08356a9a2ca navigator=0d5d3affc6f4b316ee55433144c6c0b3c923ad4a63add1abbe03d9d71c117a61 overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
+// inputSha256: contract=589ceff0b2687b5ce21b5be675878dfb35eb47c0de9d37cace534b908e76800e navigator=0d5d3affc6f4b316ee55433144c6c0b3c923ad4a63add1abbe03d9d71c117a61 overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -71,7 +71,9 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/customer-service',
       'admin/database-optimization',
       'admin/demand-audit',
+      'admin/demand-audit/:id',
       'admin/demand-square',
+      'admin/demand-square/:id',
       'admin/deploy-diagnosis',
       'admin/developer',
       'admin/developer-link',
@@ -210,6 +212,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/recommendation-config',
       'admin/redis-monitor',
       'admin/refund',
+      'admin/refund/:id',
       'admin/relay',
       'admin/relay-param-ops',
       'admin/relay/account-pool',

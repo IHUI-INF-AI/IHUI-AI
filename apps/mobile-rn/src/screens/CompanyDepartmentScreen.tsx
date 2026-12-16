@@ -9,7 +9,7 @@ import {
   CompanyDepartmentScreen as SharedCompanyDepartmentScreen,
   companyNativeTargetOf,
 } from '@ihui/rn-app'
-import { openExternal } from '@ihui/ui-native'
+import { openWebWithSso } from '../lib/open-web-sso'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -53,7 +53,7 @@ export function CompanyDepartmentScreen() {
           navigation.navigate({ name: target.route, params: target.params } as never)
           return
         }
-        void openExternal(`${WEB_BASE_URL}${href}`)
+        void openWebWithSso(`${WEB_BASE_URL}${href}`)
       }}
     />
   )

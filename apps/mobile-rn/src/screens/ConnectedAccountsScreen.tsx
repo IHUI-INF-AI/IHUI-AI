@@ -18,7 +18,7 @@ import { WEB_BASE_URL } from '../lib/config'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
-import { openExternal } from '@ihui/ui-native/open-external'
+import { openWebWithSso } from '../lib/open-web-sso'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /**
@@ -137,7 +137,7 @@ export default function ConnectedAccountsScreen() {
     try {
       // canOpenURL 对 tel:/mailto: 需要 iOS Info.plist 白名单登记,本仓只登记了微信系
       // ⇒ 前置探测会把能打开的目标判成打不开。判据只认 openURL 自己被拒(见 open-external 头注)。
-      const ok = await openExternal(url)
+      const ok = await openWebWithSso(url)
       if (!ok) appAlert(t('common.error'), t('connectedAccounts.openBrowserFailed'))
     } catch {
       appAlert(t('common.error'), t('connectedAccounts.openBrowserFailed'))

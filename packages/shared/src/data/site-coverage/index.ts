@@ -175,14 +175,6 @@ export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
     kind: 'detail-page',
   },
   {
-    web: 'admin/demand-audit/[id]',
-    kind: 'detail-page',
-  },
-  {
-    web: 'admin/demand-square/[id]',
-    kind: 'detail-page',
-  },
-  {
     web: 'admin/edu/exam/questions/[type]',
     kind: 'detail-page',
   },
@@ -196,10 +188,6 @@ export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
   },
   {
     web: 'admin/gen/[specId]',
-    kind: 'detail-page',
-  },
-  {
-    web: 'admin/refund/[id]',
     kind: 'detail-page',
   },
   {
@@ -270,8 +258,8 @@ export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
 
 /** 台账读数镜像（total / 有原生屏 / 只在桌面端），单测与台账逐值比对 */
 export const SITE_COVERAGE_SUMMARY = {
-  total: 848,
-  native: 791,
-  desktop: 57,
+  total: 849,
+  native: 795,
+  desktop: 54,
 } as const
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

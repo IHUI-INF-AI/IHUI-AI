@@ -8,9 +8,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { PageShell } from '@ihui/rn-app'
-import { Tappable, openExternal } from '@ihui/ui-native'
+import { Tappable } from '@ihui/ui-native'
+import { openWebWithSso } from '../lib/open-web-sso'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { navigateTabBar } from '../navigation/tab-utils'
@@ -57,7 +65,7 @@ export function CompanyMainScreen(): React.JSX.Element {
     // 2026-12-13:落到 (float) 路由组的嵌入版 —— 只要公司内容,不套站点壳(MainShell 的
     // 侧栏/顶栏/移动底栏套进系统浏览器就是桌面信息架构,和手机端看到的是两份版式)。
     // `/company` 仍留给官网自己的公司大厅入口,两处共用同一个 CompanyOverview 组件。
-    void openExternal(`${WEB_BASE_URL}/company-float`)
+    void openWebWithSso(`${WEB_BASE_URL}/company-float`)
   }, [])
 
   return (

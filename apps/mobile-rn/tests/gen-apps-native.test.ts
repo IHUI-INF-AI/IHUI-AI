@@ -1003,9 +1003,9 @@ describe('我的公司原生承载（web /company/capabilities + /company/depart
       '<RootStack.Screen name="CompanyDepartment" component={CompanyDepartmentScreen} />',
     )
     expect(HOST_CAPS).toContain('onOpenDepartment')
-    expect(HOST_CAPS).toContain('openExternal')
+    expect(HOST_CAPS).toContain('openWebWithSso')
     expect(HOST_DEPT).toContain('navigation.setParams({ deptId: next })')
-    expect(HOST_DEPT).toContain('openExternal')
+    expect(HOST_DEPT).toContain('openWebWithSso')
   })
 
   it('公司一级入口的部门卡跳原生详情，不再整站丢给浏览器', () => {
@@ -1137,7 +1137,7 @@ describe('官网营销四页原生承载（web /products /services /sponsor /res
       expect(NAV).toContain(`<RootStack.Screen name="${route}" component={${route}Screen} />`)
     }
     for (const [name, src] of Object.entries(HOSTS)) {
-      expect(src, name).toContain('openExternal')
+      expect(src, name).toContain('openWebWithSso')
       expect(src, name).toContain('colorScheme={resolvedTheme}')
     }
     // 关于页把四个原生屏接入 marketingEntries（App 用户不先跳浏览器）
@@ -1200,7 +1200,7 @@ describe('增长/生态四页原生屏（第 14 批）', () => {
     // 市场入口只走原生路由，空串才回落外链
     expect(HOSTS.expertPacks).toContain("case 'AiSkill'")
     expect(HOSTS.expertPacks).toContain("case 'McpStore'")
-    expect(HOSTS.expertPacks).toContain('openExternal')
+    expect(HOSTS.expertPacks).toContain('openWebWithSso')
   })
 
   it('生态计数走原生接口 hook（五端点三态）', () => {
@@ -1316,7 +1316,7 @@ describe('OpenClaw 网关原生屏（第 16 批）', () => {
   it('路由已注册，端壳只用原生出口（不内嵌网页）', () => {
     expect(NAV).toContain('OpenClaw: undefined')
     expect(NAV).toContain('name="OpenClaw" component={OpenClawScreen}')
-    expect(HOST).toContain('openExternal')
+    expect(HOST).toContain('openWebWithSso')
     expect(HOST).not.toContain('<WebView')
     // 一键部署走 App 内原生导航，不把用户丢去网页
     expect(HOST).toContain("navigation.navigate('LlmSettings')")
@@ -1526,11 +1526,11 @@ describe('站点承载说明原生屏（逐条说明哪些网页不在 App 承�
   })
 
   it('台账读数与清单 summary 一致', () => {
-    expect(ledgerExcluded.length).toBe(57)
-    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(791)
-    expect(DATA).toContain('total: 848')
-    expect(DATA).toContain('native: 791')
-    expect(DATA).toContain('desktop: 57')
+    expect(ledgerExcluded.length).toBe(54)
+    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(795)
+    expect(DATA).toContain('total: 849')
+    expect(DATA).toContain('native: 795')
+    expect(DATA).toContain('desktop: 54')
   })
 
   it('八类归类都出现，路径映射补齐 admin 前缀与根页', () => {
@@ -1555,7 +1555,7 @@ describe('站点承载说明原生屏（逐条说明哪些网页不在 App 承�
     expect(SHARED).not.toMatch(/from 'expo-/)
     expect(SHARED).not.toContain('openExternal')
     expect(read('src/screens/SiteCoverageScreen.tsx')).toContain(
-      'openExternal(`${WEB_BASE_URL}${path}`)',
+      'openWebWithSso(`${WEB_BASE_URL}${path}`)',
     )
   })
 

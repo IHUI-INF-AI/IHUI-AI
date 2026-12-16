@@ -69,7 +69,9 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   'customer-service': { label: '在线客服', endpoint: '/api/admin/customer-service/stats' },
   'database-optimization': { label: '数据库监控', endpoint: '/api/admin/db-opt/tables' },
   'demand-audit': { label: '需求审核', endpoint: '/api/admin/examine' },
+  'demand-audit/[id]': { label: '需求审核详情', endpoint: '/api/admin/examine' },
   'demand-square': { label: '需求广场', endpoint: '/api/admin/demand-square/stats' },
+  'demand-square/[id]': { label: '需求广场详情', endpoint: '/api/admin/demand-square' },
   'deploy-diagnosis': { label: '部署诊断', endpoint: '/api/admin/deploy-diagnosis' },
   developer: { label: 'developer', endpoint: '/api/developer/api-keys' },
   'developer-link': { label: '开发者链接', endpoint: '/api/admin/developer-link' },
@@ -247,6 +249,7 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   },
   'redis-monitor': { label: 'Redis 监控', endpoint: '/api/admin/monitor/redis' },
   refund: { label: '退款审核管理', endpoint: '/api/admin/refunds/stats' },
+  'refund/[id]': { label: '退款详情', endpoint: '/api/refunds' },
   relay: { label: 'relay', endpoint: '/api/admin/relay/models/stats' },
   'relay-param-ops': { label: '参数覆盖', endpoint: '/api/admin/relay-param-ops' },
   'relay/account-pool': {
@@ -361,8 +364,6 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
 /** 读侧没有 GET 端点、或交互面只在桌面的页（详情页 / 画布编辑器 / 图表工作台 / 写操作台 / 跳板页）。 */
 export const ADMIN_DESKTOP_ONLY: readonly string[] = [
   'crew/[id]',
-  'demand-audit/[id]',
-  'demand-square/[id]',
   'distribution',
   'distribution/orders',
   'distribution/rules',
@@ -385,7 +386,6 @@ export const ADMIN_DESKTOP_ONLY: readonly string[] = [
   'member/unaudited',
   'menu-permission',
   'notification-dispatch',
-  'refund/[id]',
   'roles/auth-user',
   'roles/select-user',
   'saas/[slug]',

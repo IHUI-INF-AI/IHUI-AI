@@ -5,7 +5,7 @@
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { OpenClawScreen as SharedOpenClawScreen } from '@ihui/rn-app'
-import { openExternal } from '@ihui/ui-native'
+import { openWebWithSso } from '../lib/open-web-sso'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -32,7 +32,7 @@ export function OpenClawScreen() {
       onDeploy={() => navigation.navigate('LlmSettings')}
       onOpenDocs={() => {
         // 文档是 web 侧的说明页（不是 App 业务页），交系统浏览器；路由在 web 确有 `/docs/models`
-        void openExternal(`${WEB_BASE_URL}/docs/models`)
+        void openWebWithSso(`${WEB_BASE_URL}/docs/models`)
       }}
     />
   )

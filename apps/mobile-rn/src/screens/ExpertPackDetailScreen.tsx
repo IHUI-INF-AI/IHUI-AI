@@ -12,7 +12,7 @@ import {
   type EcosystemMarketKey,
 } from '@ihui/shared/data/ecosystem'
 import { ExpertPackDetailScreen as SharedExpertPackDetailScreen } from '@ihui/rn-app'
-import { openExternal } from '@ihui/ui-native'
+import { openWebWithSso } from '../lib/open-web-sso'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -59,7 +59,7 @@ export function ExpertPackDetailScreen() {
           break
       }
     }
-    void openExternal(`${WEB_BASE_URL}${market.webHref}`)
+    void openWebWithSso(`${WEB_BASE_URL}${market.webHref}`)
   }
 
   return (
@@ -72,7 +72,7 @@ export function ExpertPackDetailScreen() {
       onOpenMarket={openMarket}
       onOpenPackList={() => navigation.navigate('ExpertPacks')}
       onOpenHub={() => {
-        void openExternal(`${WEB_BASE_URL}${ECOSYSTEM_HUB_HREF}`)
+        void openWebWithSso(`${WEB_BASE_URL}${ECOSYSTEM_HUB_HREF}`)
       }}
     />
   )

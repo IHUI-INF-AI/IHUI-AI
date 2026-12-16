@@ -5,7 +5,7 @@
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { SiteCoverageScreen as SharedSiteCoverageScreen } from '@ihui/rn-app'
-import { openExternal } from '@ihui/ui-native'
+import { openWebWithSso } from '../lib/open-web-sso'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -27,7 +27,7 @@ export function SiteCoverageScreen() {
       onBack={() => navigation.goBack()}
       onOpenWeb={(path) => {
         // 这些是桌面端网页本体（不是 App 业务页），交系统浏览器
-        void openExternal(`${WEB_BASE_URL}${path}`)
+        void openWebWithSso(`${WEB_BASE_URL}${path}`)
       }}
     />
   )

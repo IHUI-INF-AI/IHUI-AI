@@ -24,6 +24,13 @@ import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useDeepLinkSubPath } from '../lib/deep-link-path'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import {
+  AdminActionDetail,
+  actionDetailFromPath,
+  actionKindOfPage,
+  actionListEndpointOf,
+  type AdminActionKind,
+} from '../components/AdminActionDetail'
 import { ADMIN_DESKTOP_ONLY, ADMIN_PAGES } from './admin-pages.generated'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -195,6 +202,10 @@ export function AdminConsoleScreen() {
   const initialKey = resolveAdminPageKey(deepLinkAdminPath ?? webRoute ?? '')
   const [pageKey, setPageKey] = useState(initialKey)
   const pageDef = pageKey ? ADMIN_PAGES[pageKey] : undefined
+  /** 3 条原桌面专属、2026-12-16 改判原生的 admin 单条处置页：列表点一行进入原生面板 */
+  const [detail, setDetail] = useState<{ kind: AdminActionKind; id: string } | null>(() =>
+    actionDetailFromPath(initialKey, deepLinkAdminPath ?? webRoute ?? ''),
+  )
 
   const [active, setActive] = useState<AdminSection>(
     // 带 web 路由进来就落 page 段：命中 ADMIN_PAGES 走读端点，未命中显示「该页手机端未适配」明确出路。
@@ -208,6 +219,7 @@ export function AdminConsoleScreen() {
     const resolved = resolveAdminPageKey(raw)
     if (!resolved) return
     setPageKey(resolved)
+    setDetail(actionDetailFromPath(resolved, raw))
     setActive('page')
   }, [webRoute, deepLinkAdminPath])
   const [keyword, setKeyword] = useState('')
@@ -242,12 +254,15 @@ export function AdminConsoleScreen() {
         if (!def) return '/api/admin/stats/detailed'
         // 导航壳页没有自己的读端点（static）：不发请求，由目录承载
         if (def.static) return ''
+        // 3 条可处置页走 Web 列表页同一端点（生成表记的是 stats / 无参入口）
+        const listEndpoint = actionListEndpointOf(pageKey)
+        if (listEndpoint) return listEndpoint
         // 通用承载段不猜后端 query 契约：一律原样取，搜索在本地对这页已取回的列表做过滤
         return def.endpoint
       }
       return '/api/hr-attendance/employees'
     },
-    [keyword, today, pageDef],
+    [keyword, pageKey, today, pageDef],
   )
 
   const load = useCallback(async () => {
@@ -357,6 +372,8 @@ export function AdminConsoleScreen() {
   ]
   const rowDivider = { borderTopWidth: 1, borderColor: tk.stroke.subtle }
 
+  const pageActionKind = active === 'page' ? actionKindOfPage(pageKey) : null
+
   const primaryKeys: readonly string[] =
     active === 'attendance'
       ? ['employeeName', 'employeeId', 'name']
@@ -375,7 +392,13 @@ export function AdminConsoleScreen() {
                   : active === 'theme'
                     ? ['name', 'title', 'key', 'id']
                     : active === 'page'
-                      ? ['name', 'title', 'label', 'nickname', 'code', 'id']
+                      ? pageActionKind === 'demand-audit'
+                        ? ['agentName', 'startName', 'id']
+                        : pageActionKind === 'demand-square'
+                          ? ['title', 'id']
+                          : pageActionKind === 'refund'
+                            ? ['orderNo', 'id']
+                            : ['name', 'title', 'label', 'nickname', 'code', 'id']
                       : ['nickname', 'email', 'phone', 'id']
 
   const secondaryKeys: readonly string[] =
@@ -396,7 +419,13 @@ export function AdminConsoleScreen() {
                   : active === 'theme'
                     ? ['mode', 'status', 'updatedAt']
                     : active === 'page'
-                      ? ['status', 'type', 'category', 'email', 'phone', 'createdAt']
+                      ? pageActionKind === 'demand-audit'
+                        ? ['status', 'examineTime', 'startTime']
+                        : pageActionKind === 'demand-square'
+                          ? ['status', 'type', 'createdAt']
+                          : pageActionKind === 'refund'
+                            ? ['status', 'refundAmount', 'createdAt']
+                            : ['status', 'type', 'category', 'email', 'phone', 'createdAt']
                       : ['phone', 'email', 'roleId', 'status']
 
   return (
@@ -417,7 +446,10 @@ export function AdminConsoleScreen() {
             return (
               <Tappable
                 key={item.key}
-                onPress={() => setActive(item.key)}
+                onPress={() => {
+                  setDetail(null)
+                  setActive(item.key)
+                }}
                 style={[
                   styles.chip,
                   {
@@ -447,7 +479,7 @@ export function AdminConsoleScreen() {
               全部后台页（{Object.keys(ADMIN_PAGES).length}）
             </Text>
             <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-              点一条即按该页的读端点取数；写操作仍在桌面端完成。
+              点一条即按该页的读端点取数；需求审核、需求广场、退款可点开单条原生处置，其余写操作仍在桌面端完成。
             </Text>
             {Object.entries(ADMIN_PAGES)
               .filter(([key, def]) => {
@@ -459,6 +491,7 @@ export function AdminConsoleScreen() {
                 <Tappable
                   key={key}
                   onPress={() => {
+                    setDetail(null)
                     setPageKey(key)
                     setKeyword('')
                     setActive('page')
@@ -488,7 +521,12 @@ export function AdminConsoleScreen() {
               <View key={key} style={styles.dirRow}>
                 <Text
                   numberOfLines={1}
-                  style={{ color: tk.text.secondary, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, flex: 1 }}
+                  style={{
+                    color: tk.text.secondary,
+                    fontSize: rnType.bodySm.size,
+                    lineHeight: rnType.bodySm.lineHeight,
+                    flex: 1,
+                  }}
                 >
                   {key}
                 </Text>
@@ -503,7 +541,15 @@ export function AdminConsoleScreen() {
           </View>
         ) : null}
 
-        {active === 'page' ? (
+        {active === 'page' && detail ? (
+          <AdminActionDetail
+            kind={detail.kind}
+            id={detail.id}
+            colorScheme={resolvedTheme}
+            onBack={() => setDetail(null)}
+            onChanged={() => void load()}
+          />
+        ) : active === 'page' ? (
           <View style={[styles.card, card]}>
             <Text style={{ color: tk.text.primary, fontSize: rnType.body.size }}>
               {pageDef ? pageDef.label : webRoute ? `未适配：${webRoute}` : '未登记的页面'}
@@ -513,13 +559,19 @@ export function AdminConsoleScreen() {
                 ? '该后台页在手机端没有原生读端点：管理数据只对桌面端 / 内网开放，公网一律 403。请到桌面端处理这一页。'
                 : pageDef.static
                   ? '该页是导航壳，没有自己的数据；请在下面目录里选具体模块看数。'
-                  : `数据源 ${pageDef.endpoint}`}
+                  : `数据源 ${actionListEndpointOf(pageKey) ?? pageDef.endpoint}`}
             </Text>
             {!pageDef ? (
               /* 出路必须是原生可达的：顺手给一张回目录的票，别把人留在空页上。
                  这里刻意不上浏览器兜底 —— AdminConsole 一旦出现 web 地址，
                  gen-apps-native 的防退化锁就失效了，管理台会慢慢漂回网页。 */
-              <Tappable onPress={() => setActive('directory')} style={styles.dirRow}>
+              <Tappable
+                onPress={() => {
+                  setDetail(null)
+                  setActive('directory')
+                }}
+                style={styles.dirRow}
+              >
                 <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
                   回全部页面
                 </Text>
@@ -537,6 +589,7 @@ export function AdminConsoleScreen() {
                     <Tappable
                       key={k}
                       onPress={() => {
+                        setDetail(null)
                         setPageKey(k)
                         setActive('page')
                       }}
@@ -561,7 +614,7 @@ export function AdminConsoleScreen() {
           </View>
         ) : null}
 
-        {active === 'directory' || active === 'page' || active === 'users' ? (
+        {active === 'directory' || active === 'users' || (active === 'page' && !detail) ? (
           <View style={styles.searchRow}>
             <Input
               plain
@@ -809,30 +862,50 @@ export function AdminConsoleScreen() {
                 return hay.includes(kw)
               })
               .slice(0, 60)
-              .map((row, index) => (
-                <View
-                  key={`${text(row, ['id'])}-${index}`}
-                  style={[styles.row, rowDivider]}
-                >
-                  <Text
-                    style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}
-                    numberOfLines={1}
-                  >
-                    {text(row, primaryKeys)}
-                  </Text>
-                  <Text
-                    style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}
-                    numberOfLines={1}
-                  >
-                    {text(row, secondaryKeys)}
-                  </Text>
-                </View>
-              ))}
+              .map((row, index) => {
+                const rowId = text(row, ['id'])
+                const actionable = active === 'page' && pageActionKind && rowId !== '—'
+                const body = (
+                  <>
+                    <Text
+                      style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}
+                      numberOfLines={1}
+                    >
+                      {text(row, primaryKeys)}
+                    </Text>
+                    <Text
+                      style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}
+                      numberOfLines={1}
+                    >
+                      {text(row, secondaryKeys)}
+                    </Text>
+                  </>
+                )
+                if (actionable && pageActionKind) {
+                  return (
+                    <Tappable
+                      key={`${rowId}-${index}`}
+                      onPress={() => setDetail({ kind: pageActionKind, id: rowId })}
+                      style={[styles.row, styles.actionRow, rowDivider]}
+                    >
+                      <View style={styles.flex1}>{body}</View>
+                      <Text style={{ color: tk.brand.cta, fontSize: rnType.caption.size }}>
+                        点开处置
+                      </Text>
+                    </Tappable>
+                  )
+                }
+                return (
+                  <View key={`${rowId}-${index}`} style={[styles.row, rowDivider]}>
+                    {body}
+                  </View>
+                )
+              })}
           </View>
         )}
 
         <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-          手机端为只读视图；批量编辑、导入与审批仍请在桌面端完成。
+          手机端以只读视图为主；需求审核、需求广场与退款支持单条原生处置，其余批量编辑与导入仍在桌面端完成。
         </Text>
       </ScrollView>
     </PageShell>
@@ -886,5 +959,6 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', justifyContent: 'space-between' },
   dirRow: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
   row: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
+  actionRow: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.xs },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
