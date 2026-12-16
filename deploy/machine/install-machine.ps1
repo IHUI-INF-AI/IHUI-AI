@@ -17,11 +17,15 @@
 #   pwsh -File deploy/machine/install-machine.ps1 -Apply          # 安装 copy-from-repo + rebuild 在位项
 #   pwsh -File deploy/machine/install-machine.ps1 -Apply -Force   # 目标已存在且内容不同时覆盖
 #   pwsh -File deploy/machine/install-machine.ps1 -Apply -Json    # 机器可读结果（含 applied 明细）
+#   pwsh -File deploy/machine/install-machine.ps1 -Register -DryRun   # 只看计划任务注册计划（不落盘）
+#   pwsh -File deploy/machine/install-machine.ps1 -Register           # 注册清单里「主体已是 SYSTEM(S-1-5-18)」的计划任务（映射路径后；不覆盖同名）
 param(
     [switch]$Json,
     [switch]$Strict,
     [switch]$Apply,
     [switch]$Force,
+    [switch]$Register,
+    [switch]$DryRun,
     [string]$Manifest = '',
     [string]$InstallMap = '',
     [string]$Disposition = ''
@@ -194,6 +198,64 @@ if ($Apply) {
     }
 }
 
+# -Register：只注册清单里「主体已是 SYSTEM(S-1-5-18)」的计划任务（路径按同一映射改写；同名任务已存在不覆盖）。
+#   旧机管理员 SID（S-1-5-21-…-500）主体的任务不碰（改 SYSTEM 还是补凭据属取舍，交人工决定）；
+#   服务注册需 nssm 类服务宿主（本档不做）。-DryRun 只看计划不落盘。
+$registerLog = New-Object System.Collections.ArrayList
+$registerCounts = [ordered]@{
+    total = 0; registered = 0; wouldRegister = 0; alreadyRegistered = 0; skippedNeedsDecision = 0; failed = 0
+}
+function Convert-ManifestText {
+    param([string]$Text)
+    if (-not $Text) { return $Text }
+    $repoWin = $RepoRoot.TrimEnd('\'); $devWin = $devenvRoot.TrimEnd('\')
+    $repoFwd = $repoWin -replace '\\', '/'; $devFwd = $devWin -replace '\\', '/'
+    $t = $Text
+    $t = [regex]::Replace($t, '(?i)d:\\devenv\\ihui-prod\\', ($repoWin + '\'))
+    $t = [regex]::Replace($t, '(?i)d:\\ihui-ai\\', ($repoWin + '\'))
+    $t = [regex]::Replace($t, '(?i)c:\\ihui-ai\\', ($repoWin + '\'))
+    $t = [regex]::Replace($t, '(?i)d:\\devenv\\', ($devWin + '\'))
+    $t = [regex]::Replace($t, '(?i)d:/devenv/ihui-prod/', ($repoFwd + '/'))
+    $t = [regex]::Replace($t, '(?i)d:/ihui-ai/', ($repoFwd + '/'))
+    $t = [regex]::Replace($t, '(?i)d:/devenv/', ($devFwd + '/'))
+    if ($env:USERPROFILE) {
+        $up = $env:USERPROFILE.TrimEnd('\')
+        $t = [regex]::Replace($t, '(?i)c:\\users\\administrator\\', ($up + '\'))
+    }
+    return $t
+}
+if ($Register) {
+    foreach ($t in $m.tasks) {
+        $tname = ([string]$t.name).TrimStart('\')
+        $xml = [string]$t.xml
+        $registerCounts.total++
+        if ($xml -notmatch '<UserId>\s*S-1-5-18\s*</UserId>') {
+            $registerCounts.skippedNeedsDecision++
+            [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'skipped-needs-decision'; detail = '旧机管理员 SID 主体，未自动改为 SYSTEM' })
+            continue
+        }
+        if ($null -ne $taskSet -and $taskSet.ContainsKey($tname.ToLower())) {
+            $registerCounts.alreadyRegistered++
+            [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'already-registered'; detail = '' })
+            continue
+        }
+        if ($DryRun) {
+            $registerCounts.wouldRegister++
+            [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'would-register'; detail = '' })
+            continue
+        }
+        try {
+            $newXml = Convert-ManifestText $xml
+            Register-ScheduledTask -TaskName $tname -Xml $newXml -ErrorAction Stop | Out-Null
+            $registerCounts.registered++
+            [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'registered'; detail = '' })
+        } catch {
+            $registerCounts.failed++
+            [void]$registerLog.Add([pscustomobject]@{ name = $tname; status = 'failed'; detail = $_.Exception.Message })
+        }
+    }
+}
+
 $summary = [ordered]@{
     generatedAt = (Get-Date).ToString('o')
     repoRoot = $RepoRoot; devenvRoot = $devenvRoot; manifest = $Manifest
@@ -217,8 +279,13 @@ $summary = [ordered]@{
         mapError = $installMapError
         counts = $installCounts
     }
+    register = [ordered]@{
+        enabled = [bool]$Register
+        dryRun = [bool]$DryRun
+        counts = $registerCounts
+    }
 }
-$report = [ordered]@{ summary = $summary; services = $services; tasks = $tasks; install = $installLog }
+$report = [ordered]@{ summary = $summary; services = $services; tasks = $tasks; install = $installLog; register = $registerLog }
 
 if ($Json) {
     $report | ConvertTo-Json -Depth 8
@@ -237,6 +304,10 @@ if ($Json) {
     if ($Apply) {
         Write-Output ("[install-machine] -Apply: 共 {0} / 新装 {1} / 原地在位 {2} / 已一致 {3} / 已存在不同 {4} / 源缺失 {5} / 失败 {6}" -f $installCounts.total, $installCounts.installed, $installCounts.inPlace, $installCounts.alreadyInstalled, $installCounts.existsDifferent, $installCounts.missingSource, $installCounts.failed)
         foreach ($x in $installLog) { Write-Output ("  [{0}] {1} -> {2}" -f $x.status, $x.source, $x.dest) }
+    }
+    if ($Register) {
+        Write-Output ("[install-machine] -Register: 共 {0} / 已注册 {1} / 将注册 {2} / 已存在 {3} / 跳过待定 {4} / 失败 {5}" -f $registerCounts.total, $registerCounts.registered, $registerCounts.wouldRegister, $registerCounts.alreadyRegistered, $registerCounts.skippedNeedsDecision, $registerCounts.failed)
+        foreach ($x in $registerLog) { if ($x.status -eq 'failed') { Write-Output ("  [failed] {0} :: {1}" -f $x.name, $x.detail) } }
     }
 }
 
