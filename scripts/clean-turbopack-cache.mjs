@@ -47,6 +47,7 @@ import { spawnSync } from 'node:child_process'
 
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { resolvePowerShell } from './lib/pwsh-bin.mjs'
+import { removePaths } from './lib/clean-delete.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(__dirname, '..')
@@ -103,9 +104,8 @@ async function selfTest() {
     // 阈值判定:默认 8GB 不触发,1MB 触发
     check('阈值判定', toMB(actualBytes) > 1, '1MB 阈值应触发')
 
-    await fs.rm(fakeTarget, { recursive: true, force: true })
-    const gone = !(await fs.access(fakeTarget).then(() => true).catch(() => false))
-    check('删除清理', gone, '目录已消失')
+    const delProbe = removePaths([fakeTarget])
+    check('删除清理', delProbe.ok, '目录已消失')
   } finally {
     // 原语义为 best-effort 清理(清理失败不得影响自测结论),故保留吞异常。
     try {
@@ -180,7 +180,8 @@ if (args.force || sizeMB > args.thresholdMB) {
   console.log(`[turbopack-cache] 超出阈值,清理 ${sizeMB.toFixed(0)} MB ...`)
   let cleaned = false
   try {
-    await fs.rm(TARGET, { recursive: true, force: true })
+    const first = removePaths([TARGET])
+    if (!first.ok) throw new Error(first.stderr || `clean-run 退出码 ${first.code}`)
     cleaned = true
     console.log('[turbopack-cache] 清理完成')
   } catch (err) {
@@ -208,17 +209,15 @@ if (args.force || sizeMB > args.thresholdMB) {
       for (let i = 1; i <= 3 && !cleaned; i++) {
         await new Promise((r) => setTimeout(r, 2000))
         try {
-          await fs.rm(TARGET, { recursive: true, force: true })
-          cleaned = true
+          if (removePaths([TARGET]).ok) cleaned = true
         } catch {}
       }
       if (!cleaned) {
-        const rd = spawnSync(
-          'cmd.exe',
-          ['/d', '/s', '/c', `rd /s /q "${TARGET}"`],
-          { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout: 120_000 },
-        )
-        cleaned = rd.status === 0
+        try {
+          cleaned = removePaths([TARGET]).ok
+        } catch {
+          cleaned = false
+        }
       }
       if (cleaned) {
         console.log('[turbopack-cache] 清理完成(陈旧句柄自愈:退避重试 + rd 兜底)')
