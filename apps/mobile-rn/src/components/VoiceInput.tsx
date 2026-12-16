@@ -32,7 +32,7 @@ import {
   VOICE_INPUT_BTN_MIN_HEIGHT_PX,
   VOICE_INPUT_RECORD_ROW_GAP_PX,
 } from '@ihui/shared/ui/voice-input-spec'
-import { voiceSttFromFileUri } from '../lib/voice-stt'
+import { VOICE_STT_BASE_URL, voiceSttFromFileUri } from '../lib/voice-stt'
 import { getToken } from '../lib/token'
 import type { VoiceInputMinimalProps } from '@ihui/types'
 
@@ -48,7 +48,7 @@ import { Tappable } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 
 export interface VoiceInputProps extends VoiceInputMinimalProps {
-  /** ai-service URL(默认 http://localhost:8803) */
+  /** STT 基址(缺省 VOICE_STT_BASE_URL = API_BASE_URL 同源反代;旧值 localhost:8803 已废) */
   aiServiceUrl?: string
   /** 语言提示(默认 zh) */
   language?: string
@@ -65,7 +65,7 @@ export function VoiceInput({
   onChange,
   disabled = false,
   placeholder,
-  aiServiceUrl = 'http://localhost:8803',
+  aiServiceUrl = VOICE_STT_BASE_URL,
   language = 'zh',
 }: VoiceInputProps) {
   const { t } = useI18n()

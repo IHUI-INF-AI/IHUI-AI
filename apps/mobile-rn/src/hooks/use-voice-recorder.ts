@@ -29,6 +29,7 @@ import {
   useAudioRecorder,
 } from '@/platform/audio'
 import { voiceSttFromFileUri } from '../lib/voice-stt'
+import { VOICE_STT_BASE_URL } from '../lib/voice-stt'
 import { isCredentialRejected, runWithFreshToken } from '../lib/token'
 import { log } from '@ihui/ui-native'
 
@@ -64,7 +65,7 @@ export interface UseVoiceRecorderOptions {
    * false = 原始录音模式:跳过 STT,走 onRecorded(录音消息)。
    */
   transcribe?: boolean
-  /** ai-service URL(默认 http://localhost:8803,与 VoiceInput 一致) */
+  /** STT 基址(缺省 `VOICE_STT_BASE_URL`,即 API_BASE_URL 同源反代;旧值 localhost:8803 已废) */
   aiServiceUrl?: string
   /** 语言提示(默认 zh) */
   language?: string
@@ -84,7 +85,7 @@ export function useVoiceRecorder({
   onSttFailed,
   onRecorded,
   transcribe = true,
-  aiServiceUrl = 'http://localhost:8803',
+  aiServiceUrl = VOICE_STT_BASE_URL,
   language = 'zh',
   autoStopOnSilenceMs = 0,
   silenceThresholdDb = -40,

@@ -16,12 +16,25 @@
  */
 import { voiceSttFromReactNative } from '@ihui/api-client'
 import { File } from '../platform/fs'
+import { API_BASE_URL } from './config'
 
 export interface VoiceSttMobileOptions {
   language?: string
   aiServiceUrl?: string
   token?: string
 }
+
+/**
+ * STT 基址的单源(2026-12-16 立)。
+ *
+ * 立因:`@ihui/api-client` 的缺省值是 `http://localhost:8803`(web 直连 ai-service 的形态),
+ * 而 RN 设备上的 `localhost` 是手机自己 ⇒ release 包实测:
+ * `java.net.UnknownServiceException: CLEARTEXT communication to localhost not permitted`。
+ * web 与 RN 都不该各自记一个端口号:同源反代(`/api/voice/*` → 8803)在 `apps/web/next.config.ts`
+ * 里已经存在,`API_BASE_URL` 就是那条前门的基址(开发 `http://localhost:8802`、
+ * 生产 `https://www.aizhs.top`),所以 STT 跟着它走,不再有第二份地址。
+ */
+export const VOICE_STT_BASE_URL = API_BASE_URL
 
 export function voiceSttFromFileUri(
   fileUri: string,
@@ -35,6 +48,10 @@ export function voiceSttFromFileUri(
     // 无原生模块的预览环境构造失败时退回旧式对象，由 api-client 按旧路径发送。
     file = undefined
   }
-  return voiceSttFromReactNative(fileUri, file ? { ...options, file } : options)
+  const resolved: VoiceSttMobileOptions = {
+    ...options,
+    aiServiceUrl: options?.aiServiceUrl ?? VOICE_STT_BASE_URL,
+  }
+  return voiceSttFromReactNative(fileUri, file ? { ...resolved, file } : resolved)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
