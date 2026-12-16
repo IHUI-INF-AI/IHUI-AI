@@ -7,9 +7,11 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { InviteInfo, InviteRecordItem, InviteScreenProps } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
+import { Gift } from 'lucide-react-native'
 
 import { cardSurface, Button, buttonForeground, Refreshable } from '@ihui/ui-native'
 /** 邀请记录/Props 类型 re-export(单一来源 @ihui/types) */
@@ -46,6 +48,20 @@ export function InviteScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <View style={styles.heroWrap}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI INVITE"
+          title={t('invite.title')}
+          subtitle={t('invite.heroSubtitle')}
+          metric={{
+            value: String(info?.totalInvited ?? records.length),
+            label: t('invite.heroCountLabel'),
+          }}
+          icon={<Gift size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          testID="invite-hero"
+        />
+      </View>
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && !info ? (
@@ -90,7 +106,7 @@ export function InviteScreen({
           }
           ListEmptyComponent={<EmptyState title={t('invite.empty')} colorScheme={colorScheme} />}
           renderItem={({ item }) => (
-            <View style={styles.card}>
+            <View style={styles.card} testID={`invite-card-${item.id}`}>
               <View style={styles.titleRow}>
                 <Text style={styles.cardName} numberOfLines={1}>
                   {item.nickname}
@@ -133,6 +149,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
+    heroWrap: { marginBottom: rnSpacing.sm },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
@@ -172,7 +189,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.heading.size,
       lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
-      color: tk.success.deepText,
+      color: tk.brandAccent.deep,
     },
     statLabel: {
       marginTop: rnSpacing.sm,
@@ -234,7 +251,7 @@ function createStyles(tk: AppThemeTokens) {
     cardReward: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: tk.success.deepText,
+      color: tk.brandAccent.deep,
     },
   })
 }

@@ -2399,7 +2399,9 @@
     "expired": "期限切れ",
     "amount": "金額",
     "minSpend": "最低利用額",
-    "validUntil": "有効期限"
+    "validUntil": "有効期限",
+    "heroSubtitle": "注文前にクーポンを取得して、毎回お得に",
+    "heroCountLabel": "枚のクーポン"
   },
   "ranking": {
     "anonymous": "匿名ユーザー",

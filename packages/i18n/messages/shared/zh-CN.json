@@ -2513,7 +2513,9 @@
     "expired": "已过期",
     "amount": "金额",
     "minSpend": "满减门槛",
-    "validUntil": "有效期至"
+    "validUntil": "有效期至",
+    "heroSubtitle": "领好券再下单，每一笔都更划算",
+    "heroCountLabel": "张优惠券"
   },
   "ranking": {
     "anonymous": "匿名用户",

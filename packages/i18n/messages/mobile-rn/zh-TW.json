@@ -1973,7 +1973,9 @@
     "title": "我的優惠券",
     "validUntil": "有效期至",
     "use": "立即使用",
-    "couponCenter": "領券中心"
+    "couponCenter": "領券中心",
+    "heroSubtitle": "領好券再下單，每一筆都更划算",
+    "heroCountLabel": "張優惠券"
   },
   "courseAnnex": {
     "title": "課程附件",
@@ -2302,7 +2304,9 @@
     "statusCompleted": "已完成",
     "statusPending": "待完成",
     "loadFailed": "載入邀請失敗",
-    "shareText": "加入智匯 AI,一起學習進步"
+    "shareText": "加入智匯 AI,一起學習進步",
+    "heroSubtitle": "邀請好友加入，雙方都能獲得獎勵",
+    "heroCountLabel": "人已邀請"
   },
   "learnDevelop": {
     "title": "學習開發",

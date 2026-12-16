@@ -1973,7 +1973,9 @@
     "title": "내 쿠폰",
     "validUntil": "유효기간",
     "use": "지금 사용",
-    "couponCenter": "쿠폰센터"
+    "couponCenter": "쿠폰센터",
+    "heroSubtitle": "결제 전에 쿠폰을 챙겨 매번 더 알뜰하게",
+    "heroCountLabel": "장 쿠폰"
   },
   "courseAnnex": {
     "title": "강좌 첨부 자료",
@@ -2302,7 +2304,9 @@
     "statusCompleted": "완료",
     "statusPending": "대기 중",
     "loadFailed": "초대 불러오기 실패",
-    "shareText": "지혜 AI 함께 배워요!"
+    "shareText": "지혜 AI 함께 배워요!",
+    "heroSubtitle": "친구를 초대하면 둘 다 보상을 받아요",
+    "heroCountLabel": "명 초대됨"
   },
   "learnDevelop": {
     "title": "학습 개발",

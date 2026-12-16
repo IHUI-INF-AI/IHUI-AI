@@ -7,10 +7,12 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CouponItem, CouponScreenProps, CouponStatus } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
+import { Ticket } from 'lucide-react-native'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
@@ -66,10 +68,20 @@ export function CouponScreen({
             style={styles.backBtn}
           />
           <Text style={styles.title}>{t('coupon.title')}</Text>
-          <Text style={styles.subtitle}>{t('coupon.subtitle')}</Text>
         </PageShell.Header>
       }
     >
+      <View style={styles.heroWrap}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI COUPONS"
+          title={t('coupon.title')}
+          subtitle={t('coupon.heroSubtitle')}
+          metric={{ value: String(items.length), label: t('coupon.heroCountLabel') }}
+          icon={<Ticket size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          testID="coupon-hero"
+        />
+      </View>
       {/* 券状态切换走全仓唯一分段页签 */}
       <SegmentedTabs
         testID="coupon-tab-switch"
@@ -99,7 +111,7 @@ export function CouponScreen({
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           ListEmptyComponent={<EmptyState title={t('coupon.empty')} colorScheme={colorScheme} />}
           renderItem={({ item }) => (
-            <View style={styles.card}>
+            <View style={styles.card} testID={`coupon-card-${item.id}`}>
               <View style={styles.cardLeft}>
                 <Text style={styles.amountText}>¥{item.amount}</Text>
                 <Text style={styles.minText}>
@@ -162,6 +174,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
+    heroWrap: { marginBottom: rnSpacing.sm },
     tabsSwitch: {
       marginVertical: rnSpacing.sm,
     },
@@ -194,7 +207,7 @@ function createStyles(tk: AppThemeTokens) {
     cardLeft: {
       width: 96,
       padding: rnSpacing.lg,
-      backgroundColor: tk.success.light,
+      backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -202,7 +215,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.heading.size,
       lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
-      color: tk.success.deepText,
+      color: tk.brandAccent.deep,
     },
     minText: {
       marginTop: rnSpacing.sm,
