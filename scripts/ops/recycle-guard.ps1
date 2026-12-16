@@ -70,11 +70,18 @@ if ($envTempLower -and -not $envTempLower.EndsWith('\')) { $envTempLower += '\' 
 
 $projectRoots = @(
   $repoRoot,
+  'c:\devenv\',
+  'd:\devenv\',
   'd:\devenv\ihui-prod\',
   'd:\devenv\trash\',
   'd:\devenv\tmp\',
   'd:\devenv\logs\',
   'd:\devenv\cache\',
+  'c:\devenv\ihui-prod\',
+  'c:\devenv\trash\',
+  'c:\devenv\tmp\',
+  'c:\devenv\logs\',
+  'c:\devenv\cache\',
   'd:\ihui-ai\',
   'c:\ihui-ai\',
   'c:\ihui-pgdata\',
@@ -126,24 +133,36 @@ function Get-LongPath([string]$path) {
   return $path
 }
 
+$script:purgedCount = 0
+$script:purgedSample = ''
+
 function Remove-Entry([string]$dir, [string]$iName, [string]$reason) {
   $suffix = $iName.Substring(2)
   $iPath = Join-Path $dir $iName
   $rPath = Join-Path $dir ('$R' + $suffix)
   $ok = $false
-  for ($attempt = 0; $attempt -lt 3 -and -not $ok; $attempt++) {
-    try {
-      if (Test-Path -LiteralPath $rPath) {
-        Remove-Item -LiteralPath (Get-LongPath $rPath) -Recurse -Force -ErrorAction Stop
-      }
-      $ok = $true
-    } catch {
-      Start-Sleep -Milliseconds 80
+  try {
+    $target = Get-LongPath $rPath
+    if ([System.IO.Directory]::Exists($target)) {
+      [System.IO.Directory]::Delete($target, $true)
+    } elseif ([System.IO.File]::Exists($target)) {
+      [System.IO.File]::SetAttributes($target, [System.IO.FileAttributes]::Normal)
+      [System.IO.File]::Delete($target)
     }
+    $ok = $true
+  } catch {
+    # Locked by a live process (for example a sandboxed bulk move still winding
+    # down): leave the entry intact and retry on the next tick without blocking.
+    $ok = $false
   }
   if ($ok) {
-    try { Remove-Item -LiteralPath $iPath -Force -ErrorAction SilentlyContinue } catch { }
-    Write-Log ("purged reason={0} entry={1}" -f $reason, $rPath)
+    try {
+      $meta = Get-LongPath $iPath
+      [System.IO.File]::SetAttributes($meta, [System.IO.FileAttributes]::Normal)
+      [System.IO.File]::Delete($meta)
+    } catch { }
+    $script:purgedCount++
+    if (-not $script:purgedSample) { $script:purgedSample = $rPath }
   }
   return $ok
 }
@@ -191,39 +210,136 @@ if ($ClearAll) {
   exit 0
 }
 
+$coreCode = @'
+using System;
+using System.IO;
+using System.Text;
+
+public static class IhuiRecycleGuardCore
+{
+    static string ReadOriginalPath(string iPath)
+    {
+        try
+        {
+            byte[] b = File.ReadAllBytes(iPath);
+            if (b.Length < 30) return null;
+            uint chars = BitConverter.ToUInt32(b, 24);
+            if (chars <= 1 || chars > 32767) return null;
+            long need = 28L + ((long)chars * 2L);
+            if (b.Length < need) return null;
+            return Encoding.Unicode.GetString(b, 28, (int)chars * 2).TrimEnd('\0');
+        }
+        catch { return null; }
+    }
+
+    static bool ShouldPurge(string originalPath, string[] roots)
+    {
+        if (string.IsNullOrWhiteSpace(originalPath)) return false;
+        string p = originalPath.Replace('/', '\\').ToLowerInvariant();
+        if (p.StartsWith("c:\\$recycle.bin\\") || p.StartsWith("d:\\$recycle.bin\\")) return false;
+        for (int i = 0; i < roots.Length; i++)
+        {
+            string pre = roots[i];
+            if (!string.IsNullOrEmpty(pre) && pre.Length > 4 && p.StartsWith(pre)) return true;
+        }
+        if (p.Contains("\\node_modules\\") || p.EndsWith("\\node_modules")) return true;
+        if (p.Contains("\\.pnpm\\")) return true;
+        if (p.EndsWith(".tsbuildinfo")) return true;
+        return false;
+    }
+
+    public static string Sweep(string[] bins, string[] roots)
+    {
+        int total = 0;
+        string sample = "";
+        for (int bi = 0; bi < bins.Length; bi++)
+        {
+            string dir = bins[bi];
+            string[] files;
+            try { files = Directory.GetFiles(dir, "$I*"); } catch { continue; }
+            for (int fi = 0; fi < files.Length; fi++)
+            {
+                string iPath = files[fi];
+                try
+                {
+                    string name = Path.GetFileName(iPath);
+                    if (name.Length < 4) continue;
+                    string orig = ReadOriginalPath(iPath);
+                    if (orig == null) continue;
+                    if (!ShouldPurge(orig, roots)) continue;
+                    string rPath = Path.Combine(dir, "$R" + name.Substring(2));
+                    bool exists = Directory.Exists(rPath) || File.Exists(rPath);
+                    if (exists)
+                    {
+                        bool ok = false;
+                        try
+                        {
+                            if (Directory.Exists(rPath))
+                            {
+                                Directory.Delete(rPath, true);
+                            }
+                            else
+                            {
+                                File.SetAttributes(rPath, FileAttributes.Normal);
+                                File.Delete(rPath);
+                            }
+                            ok = true;
+                        }
+                        catch { ok = false; }
+                        if (!ok) continue;
+                        try
+                        {
+                            File.SetAttributes(iPath, FileAttributes.Normal);
+                            File.Delete(iPath);
+                        }
+                        catch { }
+                        total++;
+                        if (sample.Length == 0) sample = rPath;
+                    }
+                    else
+                    {
+                        try
+                        {
+                            DateTime t = File.GetLastWriteTime(iPath);
+                            if ((DateTime.Now - t).TotalSeconds > 30)
+                            {
+                                File.SetAttributes(iPath, FileAttributes.Normal);
+                                File.Delete(iPath);
+                                total++;
+                                if (sample.Length == 0) sample = iPath;
+                            }
+                        }
+                        catch { }
+                    }
+                }
+                catch { }
+            }
+        }
+        return total.ToString() + "|" + sample;
+    }
+}
+'@
+try { Add-Type -TypeDefinition $coreCode -ErrorAction Stop } catch {
+  Write-Log ("guard core compile failed: " + $_.Exception.Message)
+  exit 3
+}
+
 $mutex = New-Object System.Threading.Mutex($false, 'Local\IHUI-RecycleGuard')
 if (-not $mutex.WaitOne(0)) { exit 0 }
 
 Write-Log ("guard started pid={0} dirs={1}" -f $PID, ($binDirs -join ';'))
 
 while ($true) {
-  foreach ($dir in $binDirs) {
-    $iFiles = @()
-    try { $iFiles = [System.IO.Directory]::GetFiles($dir, '$I*') } catch { continue }
-    foreach ($iPath in $iFiles) {
-      $iName = [System.IO.Path]::GetFileName($iPath)
-      if ($iName.Length -lt 4) { continue }
-      $orig = Read-OriginalPath $iPath
-      if ($null -eq $orig) {
-        # Metadata may still be being written by the deleting process; retry next tick.
-        continue
-      }
-      $rPath = Join-Path $dir ('$R' + $iName.Substring(2))
-      if (Test-ShouldPurge $orig) {
-        if (Test-Path -LiteralPath $rPath) {
-          [void](Remove-Entry $dir $iName 'project')
-        } else {
-          try {
-            $age = (Get-Date) - [System.IO.File]::GetLastWriteTime($iPath)
-            if ($age.TotalSeconds -gt 30) {
-              Remove-Item -LiteralPath $iPath -Force -ErrorAction SilentlyContinue
-              Write-Log ("purged reason=orphan-meta entry={0}" -f $iPath)
-            }
-          } catch { }
-        }
-      }
-    }
+  $res = '0|'
+  try { $res = [IhuiRecycleGuardCore]::Sweep($binDirs, $projectRoots) } catch { $res = '0|' }
+  $parts = $res.Split('|', 2)
+  $n = 0
+  [void][int]::TryParse($parts[0], [ref]$n)
+  if ($n -gt 0) {
+    Write-Log ("purged reason=project count={0} sample={1}" -f $n, $parts[1])
+    Start-Sleep -Milliseconds 30
+  } else {
+    Start-Sleep -Milliseconds $PollMilliseconds
   }
-  Start-Sleep -Milliseconds $PollMilliseconds
 }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
