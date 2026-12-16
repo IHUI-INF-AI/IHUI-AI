@@ -18,6 +18,7 @@ import {
   AlertTriangle,
   Bell,
   BellOff,
+  BookOpen,
   ChevronRight,
   CircleHelp,
   Clock,
@@ -123,10 +124,17 @@ export interface MasterPulseRailProps {
   ) => void
   /** 打开全员体检（2026-12-14）：只读账本，独立一档，不混进注册台那几个视图。 */
   onOpenHealth?: () => void
+  /** 打开经营账本（2026-12-17）：产出与成本一屏，独立一档，同体检。 */
+  onOpenLedger?: () => void
   className?: string
 }
 
-export function MasterPulseRail({ onOpen, onOpenHealth, className }: MasterPulseRailProps) {
+export function MasterPulseRail({
+  onOpen,
+  onOpenHealth,
+  onOpenLedger,
+  className,
+}: MasterPulseRailProps) {
   const pending = useMasterPendingCount()
   const pulse = useMasterRunPulse()
   const [scheduleOpen, setScheduleOpen] = React.useState(false)
@@ -378,6 +386,18 @@ export function MasterPulseRail({ onOpen, onOpenHealth, className }: MasterPulse
                   {sickCount}
                 </span>
               ) : null}
+            </Button>
+            {/* 账本入口（2026-12-17）：产出与成本一屏，与「体检」同档；
+                同样窄屏只留图标（aria-label 说全），拓到 2xl 再出字。 */}
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => onOpenLedger?.()}
+              aria-label="经营账本：产出与成本"
+              className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+            >
+              <BookOpen className="h-3 w-3" aria-hidden />
+              <span className="hidden 2xl:inline">账本</span>
             </Button>
           </div>
         </header>

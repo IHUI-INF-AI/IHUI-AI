@@ -30,6 +30,9 @@ export const metadata: Metadata = {
  * 2026-12-17 补 `schedule`：定时任务此前只有动态栏「待办」里的弹窗一条路，
  * 手机端早有独立屏、桌面端既不能直接指过去、命令面板也搜不到；补成深链，
  * 打开驾驶舱并直接弹「待办（定时任务与待你确认）」。
+ *
+ * 2026-12-17 再补 `ledger`：经营账本（产出与成本）只读一屏，与 `health` 同档，
+ * 让命令面板和外部链接都能直接指到这屏。
  */
 const DEEP_LINK_VIEWS: ReadonlySet<string> = new Set([
   'artifacts',
@@ -37,6 +40,7 @@ const DEEP_LINK_VIEWS: ReadonlySet<string> = new Set([
   'collab',
   'health',
   'schedule',
+  'ledger',
 ])
 
 export default async function Page({
@@ -49,7 +53,7 @@ export default async function Page({
   const view = Array.isArray(raw) ? raw[0] : raw
   const initialView =
     view && DEEP_LINK_VIEWS.has(view)
-      ? (view as 'artifacts' | 'tasks' | 'collab' | 'health' | 'schedule')
+      ? (view as 'artifacts' | 'tasks' | 'collab' | 'health' | 'schedule' | 'ledger')
       : undefined
   return <MasterCockpit initialView={initialView} />
 }

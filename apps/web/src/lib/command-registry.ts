@@ -17,6 +17,7 @@ import {
   Code2,
   GitCompare,
   Bot,
+  BookOpen,
   Plug,
   Store,
   Library,
@@ -125,6 +126,14 @@ export const BUILTIN_COMMANDS: CommandDef[] = [
     group: 'navigate',
     icon: Clock,
     action: { type: 'navigate', href: '/master?view=schedule' },
+  },
+  // 2026-12-17 补「经营账本」：产出与成本一屏（/master?view=ledger），
+  // 搜「账本 / 成本 / 积分 / 花费」都能一步到位。
+  {
+    id: 'masterLedger',
+    group: 'navigate',
+    icon: BookOpen,
+    action: { type: 'navigate', href: '/master?view=ledger' },
   },
   {
     id: 'search',

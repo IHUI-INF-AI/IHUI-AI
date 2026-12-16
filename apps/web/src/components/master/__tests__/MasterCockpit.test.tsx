@@ -46,6 +46,9 @@ vi.mock('../MasterPersonaSettings', () => ({
 vi.mock('../MasterHealthBoard', () => ({
   MasterHealthBoard: () => <div data-testid="health-board">体检面板</div>,
 }))
+vi.mock('../MasterLedgerBoard', () => ({
+  MasterLedgerBoard: () => <div data-testid="ledger-board">经营账本面板</div>,
+}))
 vi.mock('../MasterScheduleDialog', () => ({
   MasterScheduleDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
     open ? (
@@ -205,6 +208,15 @@ describe('MasterCockpit', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByTestId('master-schedule-dialog')).toBeNull()
+  })
+
+  it('深链 ?view=ledger 进页直接铺经营账本（只读一层，不是注册台抽屉），Esc 可收起', () => {
+    render(<MasterCockpit initialView="ledger" />)
+    expect(screen.getByTestId('ledger-board')).toBeTruthy()
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('ledger-board')).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

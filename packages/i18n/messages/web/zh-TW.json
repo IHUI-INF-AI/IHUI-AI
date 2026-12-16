@@ -13580,6 +13580,11 @@
         "label": "定時任務",
         "description": "檢視與管理總管的定時提醒和自動派活：到點提醒你，或按時讓智慧體幹活",
         "keywords": ["定時", "提醒", "計畫", "自動派活", "schedule", "master"]
+      },
+      "masterLedger": {
+        "label": "經營帳本",
+        "description": "看近 7 天的產出與成本：派了多少活、成功率、消耗的積分與 Token、每個員工誰在產出",
+        "keywords": ["帳本", "成本", "積分", "產出", "花費", "ledger", "token", "master"]
       }
     },
     "keyboardHint": "↑↓ 選擇 · Enter 執行",
