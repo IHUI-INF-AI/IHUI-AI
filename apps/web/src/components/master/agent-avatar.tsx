@@ -11,7 +11,7 @@
  * 这里只做三件事，不引入第二套头像/状态体系：
  *  1. 名字首字（中文取前两个汉字，英文取前两个词首字母）—— 一眼区分；
  *  2. 确定性中性底色（按名字哈希取 master-soft-2/3/4，不写裸色）；
- *  3. 2px 状态环：在跑金 / 失败红 / 暂停琥珀；可用与闲置不画环，避免满屏彩色。
+ *  3. 1px 状态环：在跑金 / 失败红 / 暂停琥珀；可用与闲置不画环（落回内层 1px 中性描边），避免满屏彩色。
  *
  * 状态环只回答「当前或最近一次运行的结局」，不替代卡片上的健康徽章：
  * 健康徽章看 7 天成功率，状态环看「此刻在不在跑、上次是不是崩了」。
@@ -57,7 +57,7 @@ export function AgentAvatar({
       data-testid="agent-avatar"
       data-status={status}
       aria-hidden="true"
-      className={cn('inline-flex shrink-0 rounded-lg p-0.5', RING_CLASS[status], className)}
+      className={cn('inline-flex shrink-0 rounded-lg p-px', RING_CLASS[status], className)}
     >
       <span
         className={cn(

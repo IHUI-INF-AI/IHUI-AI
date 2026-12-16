@@ -42,6 +42,7 @@
  *   R26 手写按钮外观块          → 按钮容器展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size)
  *   R34 <Button> 叠旧外观        → Button 外观走 variant/size 属性,不再挂 buttonAppearance 样式块
  *   R35 <Button> 手写视觉覆盖    → 底色/描边/圆角/字号一律走 variant/size,样式键只留布局
+ *   R36 头像描边超档            → 头像描边一律 1px + stroke.subtle/default/selected;名次/状态色不套头像框
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -486,6 +487,17 @@ const RULES = [
     label: 'Button 仍叠手写视觉覆盖(底色/描边/圆角/字号)',
     count: countButtonWithVisualOverride,
     fix: 'Button 外观只走 variant/size,样式键只留定位/尺寸/间距/flex/gap;品类身份色等确需例外时在样式键或标签上方写 `button-exempt: 原因`',
+  },
+  // R36:头像描边超档(2026-12-17 立,李总真机追问「头像框为什么有那么粗、跟背景色高对比的描边」)。
+  // 头像框是分隔线不是装饰框:宽度只许 1px(0 / hairline 放行),颜色只许 stroke 中性/强调角色
+  // (subtle / default / selected,后者对齐小程序资料编辑卡);名次色(amberText)与运行期内联
+  // `{ borderColor: rankColor(...) }` 一律不许套回头像框。总管状态环是唯一登记的状态色例外,
+  // 且宽度同样只许 1px。新档从 0 起判(收口当日即 0),不进基线。
+  {
+    id: 'R36',
+    label: '头像描边超档(非 1px / 非 stroke 角色色 / 内联名次色覆盖 / 伪描边环)',
+    count: countAvatarBorder,
+    fix: '头像描边一律 1px + stroke.subtle / stroke.default(stroke.selected 仅登录资料编辑卡对齐小程序);名次/状态色只进名次徽章或小圆点,不得套在头像框上;总管状态环只在 master-agent-avatar.tsx 一处且宽度固定 1px,禁 padding + backgroundColor 伪描边环',
   },
 ]
 
@@ -2073,6 +2085,113 @@ function countSemanticColor(clean, rel, raw) {
 }
 
 /** 单文件按规则计数 */
+/**
+ * R36 专用计数:头像描边超档(2026-12-17 立)。
+ *
+ * 立因(李总真机追问「头像框为什么有那么粗、跟背景色高对比的描边」):
+ *   样式规范「容器描边默认 1px、取 stroke 角色」在 RN 头像上整片失效 ——
+ *   门 323 的宽度判据只扫 packages/ui-react/src(Web),RN 的 borderWidth: 1.5/2/3 一条不判;
+ *   门 342 的 R7 只拦旧族 border.light/medium,stroke.strong 与运行期 rankColor(...) 内联色都不判;
+ *   门 344 此前没有头像档(R33 只管同名影子组件)。于是头像框长出 2dp 名次色框、1.5dp 分隔环、
+ *   3dp stroke.strong 粗环,以及 padding + backgroundColor 铺出来的「伪描边环」。
+ *
+ * 判据(三处取材,同一把尺):
+ *   ① 样式键名含 avatar 的样式块(avatar / podiumAvatar / listAvatar / miniAvatar / avatarWrap …):
+ *      - borderWidth(含各边)只许 `0` / `1` / `StyleSheet.hairlineWidth`,且必须写数字字面量
+ *        (走常量如 AVATAR_BORDER_WIDTH 静态门看不见值,同样判红);
+ *      - borderColor 只许 stroke.subtle / stroke.default / stroke.selected(资料编辑卡对齐小程序 stroke-selected);
+ *   ② JSX 内联覆写:同一行同时出现 avatar 与 borderColor / borderWidth 的(样式数组二次覆盖,
+ *      如 `style={[styles.podiumAvatar, { borderColor: rankColor(item.rank) }]}`),按同一把尺判;
+ *   ③ 文件名含 avatar 的源文件(master-agent-avatar.tsx / avatar.tsx …):全文件所有
+ *      borderWidth / borderColor 行都按同一把尺判,防止把描边写进匿名内联 style 逃出样式键规则;
+ *      其中总管状态环 master-agent-avatar.tsx 是唯一登记可取状态语义色(金/红/琥珀)的文件,宽度仍只许 1。
+ * 新档从 0 起判:收口当日全仓即 0,不进基线。
+ */
+const R36_AVATAR_KEY = /avatar/i
+const R36_AVATAR_FILE = /(?:^|\/)[^/]*avatar[^/]*$/i
+const R36_STATUS_RING_FILE = /\/features\/master\/master-agent-avatar\.tsx$/
+const R36_WIDTH_OK = /^(?:0|1|StyleSheet\.hairlineWidth)$/
+const R36_COLOR_OK = /\bstroke\.(?:subtle|default|selected)\b/
+const R36_WIDTH_PROP = /border(?:Top|Bottom|Left|Right|Start|End)?Width\s*:\s*([^,\n}]+)/
+const R36_COLOR_PROP = /border(?:Top|Bottom|Left|Right|Start|End)?Color\s*:\s*([^,\n}]+)/
+const R36_ANY_BORDER_PROP = /border(?:Top|Bottom|Left|Right|Start|End)?(?:Width|Color)\s*:/
+
+function countAvatarBorder(text, rel, raw) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  const source = raw ?? text
+  const mask = stripAllCommentsKeepLen(source)
+  const allowStatusColor = R36_STATUS_RING_FILE.test(rel || '')
+  const fileIsAvatar = R36_AVATAR_FILE.test(rel || '')
+  let n = 0
+
+  // ① 样式键含 avatar 的样式块(花括号配平,跳过引号内字符)
+  const lines = mask.split('\n')
+  const blockLines = new Set()
+  const blockRe = /([A-Za-z0-9_$]+)\s*:\s*\{/g
+  let m
+  while ((m = blockRe.exec(mask))) {
+    if (!R36_AVATAR_KEY.test(m[1])) continue
+    const open = blockRe.lastIndex - 1
+    let depth = 0
+    let quote = null
+    let close = -1
+    for (let i = open; i < mask.length; i++) {
+      const c = mask[i]
+      if (quote) {
+        if (c === '\\') i++
+        else if (c === quote) quote = null
+        continue
+      }
+      if (c === "'" || c === '"' || c === '`') {
+        quote = c
+        continue
+      }
+      if (c === '{') depth++
+      else if (c === '}') {
+        depth--
+        if (depth === 0) {
+          close = i
+          break
+        }
+      }
+    }
+    if (close < 0) continue
+    let startLine = 0
+    for (let k = 0; k < open; k++) if (mask[k] === '\n') startLine++
+    let endLine = startLine
+    for (let k = open; k <= close; k++) if (mask[k] === '\n') endLine++
+    for (let k = startLine; k <= endLine; k++) blockLines.add(k)
+    const body = mask.slice(open + 1, close)
+    let w
+    const wRe = /border(?:Top|Bottom|Left|Right|Start|End)?Width\s*:\s*([^,\n}]+)/g
+    while ((w = wRe.exec(body))) {
+      if (!R36_WIDTH_OK.test(w[1].trim())) n += 1
+    }
+    if (!allowStatusColor) {
+      let c
+      const cRe = /border(?:Top|Bottom|Left|Right|Start|End)?Color\s*:\s*([^,\n}]+)/g
+      while ((c = cRe.exec(body))) {
+        if (!R36_COLOR_OK.test(c[1])) n += 1
+      }
+    }
+  }
+
+  // ②③ 行级:内联覆写(行内出现 avatar 关键字)或 avatar 命名文件里的所有描边行
+  for (let i = 0; i < lines.length; i++) {
+    if (blockLines.has(i)) continue
+    const line = lines[i]
+    if (!R36_ANY_BORDER_PROP.test(line)) continue
+    if (!fileIsAvatar && !R36_AVATAR_KEY.test(line)) continue
+    const w = R36_WIDTH_PROP.exec(line)
+    if (w && !R36_WIDTH_OK.test(w[1].trim())) n += 1
+    if (!allowStatusColor) {
+      const c = R36_COLOR_PROP.exec(line)
+      if (c && !R36_COLOR_OK.test(c[1])) n += 1
+    }
+  }
+  return n
+}
+
 function countInText(text, rule, rel) {
   const clean = stripComments(text)
   if (typeof rule.count === 'function') return rule.count(clean, rel, text)
@@ -3032,6 +3151,97 @@ function selfTest() {
       id: 'R35',
       want: 0,
       rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    // R36:头像描边只许 1px + stroke.subtle/default/selected;名次/状态色、超宽、常量宽度、内联覆写与伪环都拦
+    {
+      text: "const s = StyleSheet.create({\n  podiumAvatar: {\n    width: 48,\n    borderWidth: 2,\n    borderColor: tk.stroke.default,\n  },\n})",
+      id: 'R36',
+      want: 1,
+      rel: 'packages/app/src/x.tsx',
+    },
+    {
+      text: "const s = StyleSheet.create({\n  listAvatar: {\n    borderWidth: 1.5,\n    borderColor: tk.stroke.default,\n  },\n})",
+      id: 'R36',
+      want: 1,
+      rel: 'packages/app/src/x.tsx',
+    },
+    {
+      text: "const s = StyleSheet.create({\n  avatar: {\n    borderWidth: AVATAR_BORDER_WIDTH,\n    borderColor: tokens.stroke.default,\n  },\n})",
+      id: 'R36',
+      want: 1,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    {
+      text: "const s = StyleSheet.create({\n  miniAvatar: {\n    borderWidth: 1,\n    borderColor: tk.surface.light,\n  },\n})",
+      id: 'R36',
+      want: 1,
+      rel: 'packages/app/src/x.tsx',
+    },
+    {
+      text: "const s = StyleSheet.create({\n  avatar: {\n    borderWidth: 1,\n    borderColor: tokens.stroke.strong,\n  },\n})",
+      id: 'R36',
+      want: 1,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    {
+      text: "const s = StyleSheet.create({\n  podiumAvatar: {\n    borderWidth: 1,\n    borderColor: tk.stroke.default,\n  },\n})",
+      id: 'R36',
+      want: 0,
+      rel: 'packages/app/src/x.tsx',
+    },
+    {
+      text: "const s = StyleSheet.create({\n  avatar: {\n    borderWidth: 1,\n    borderColor: tokens.stroke.selected,\n  },\n})",
+      id: 'R36',
+      want: 0,
+      rel: 'apps/mobile-rn/src/LoginPopUp.tsx',
+    },
+    {
+      text: "const s = StyleSheet.create({\n  avatarWrap: {\n    borderWidth: StyleSheet.hairlineWidth,\n    borderColor: tokens.stroke.subtle,\n  },\n})",
+      id: 'R36',
+      want: 0,
+      rel: 'apps/mobile-rn/src/UserInfoCard.tsx',
+    },
+    {
+      text: "const s = StyleSheet.create({\n  avatarUrlInput: {\n    borderWidth: 1,\n    borderColor: tk.stroke.default,\n  },\n})",
+      id: 'R36',
+      want: 0,
+      rel: 'packages/app/src/x.tsx',
+    },
+    {
+      text: '<View style={[styles.podiumAvatar, { borderColor: rankColor(item.rank) }]}>',
+      id: 'R36',
+      want: 1,
+      rel: 'packages/app/src/x.tsx',
+    },
+    {
+      text: "const styles = StyleSheet.create({\n  row: {\n    borderWidth: 2,\n    borderColor: tk.stroke.default,\n  },\n})",
+      id: 'R36',
+      want: 0,
+      rel: 'packages/app/src/x.tsx',
+    },
+    {
+      text: "export function MasterAgentAvatar() {\n  const ring = status === 'running' ? tk.vip.goldText : tk.stroke.default\n  return <View style={{ borderWidth: 1, borderColor: ring }} />\n}",
+      id: 'R36',
+      want: 0,
+      rel: 'packages/app/src/features/master/master-agent-avatar.tsx',
+    },
+    {
+      text: "export function MasterAgentAvatar() {\n  const ring = status === 'running' ? tk.vip.goldText : tk.stroke.default\n  return <View style={{ borderWidth: 2, borderColor: ring }} />\n}",
+      id: 'R36',
+      want: 1,
+      rel: 'packages/app/src/features/master/master-agent-avatar.tsx',
+    },
+    {
+      text: "export function FooAvatar() {\n  return <View style={{ borderColor: tk.warning.amberText }} />\n}",
+      id: 'R36',
+      want: 1,
+      rel: 'packages/app/src/features/foo/FooAvatar.tsx',
+    },
+    {
+      text: "// 头像 borderWidth: 2 只写在注释里不算\nexport function FooAvatar() {\n  return <View style={{ borderWidth: 1, borderColor: tk.stroke.default }} />\n}",
+      id: 'R36',
+      want: 0,
+      rel: 'packages/app/src/features/foo/FooAvatar.tsx',
     },
   ]
   let bad = 0

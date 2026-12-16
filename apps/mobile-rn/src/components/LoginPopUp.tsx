@@ -138,8 +138,8 @@ export interface LoginPopUpProps {
 
 // 可见几何数字唯一源在 @ihui/shared/ui/login-popup-spec(与小程序端同表,逐档裁决见该文件注释);
 // RN 单位是 dp,与逻辑 px 1:1,故本文件直接取用。
-// 头像描边环宽度 3dp:RN 独有形态(小程序端头像是 1px border 类,不走本档),不属跨端对账几何。
-const AVATAR_BORDER_WIDTH = 3
+// 头像描边对齐小程序端(rounded-2xl border border-stroke-selected):1px + stroke.selected 强调档;
+// 原先 RN 独有的 3dp + stroke.strong 粗环已收口(门 344 R36 头像描边档,宽度只写 1)。
 
 /** 中英文校验:汉字计 1 单位,字母/数字计 0.5 单位,上限 3 单位(对齐原 vue onInput)。 */
 function filterNickname(raw: string): string {
@@ -732,8 +732,8 @@ const styles = StyleSheet.create({
     width: LOGIN_POPUP_AVATAR_BOX_PX,
     height: LOGIN_POPUP_AVATAR_BOX_PX,
     borderRadius: rnRadius['2xl'],
-    borderWidth: AVATAR_BORDER_WIDTH,
-    borderColor: tokens.stroke.strong,
+    borderWidth: 1,
+    borderColor: tokens.stroke.selected,
     backgroundColor: tokens.surface.card,
     alignItems: 'center',
     justifyContent: 'center',
