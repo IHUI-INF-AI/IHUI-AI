@@ -1288,6 +1288,10 @@ export function LoginScreen() {
                   placeholderTextColor={tokens.text.tertiary}
                   autoCapitalize="none"
                   autoCorrect={false}
+                  // 令牌是一次性粘贴的长串：关掉系统自动填充/密码建议（MIUI 自动填充浮层会盖住这个框，
+                  // 2026-12-16 真机复测时点框中心点到浮层、把手机号错填进手机号栏）
+                  autoComplete="off"
+                  importantForAutofill="no"
                   multiline
                   numberOfLines={3}
                   accessibilityLabel="访问令牌输入框"
