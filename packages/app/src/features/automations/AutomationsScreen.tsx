@@ -43,6 +43,42 @@ export interface AutomationItem {
   terminalReason: AutomationTerminalReason | null
 }
 
+/**
+ * 「上次运行」摘要的展示归一(纯展示,不改数据)。
+ * 立因(2026-12-16 真机):后端 `lastResult.summary` 会原样带 ```json 围栏与截断的 JSON,
+ * 卡片上直接显示成「上次运行: ```json {」这种代码块残渣。这里只做三件事:
+ * 1) 剥掉 ```lang 围栏;2) 若是 JSON 对象就取 summary/message/text/output/result/content 里第一个非空字符串;
+ * 3) 折叠换行与连续空格,超长按 maxLen 截断加省略号。判不开(截断 JSON)就退化成紧凑原文裁剪。
+ */
+export function summarizeLastResult(raw: string | null | undefined, maxLen = 60): string | null {
+  if (!raw) return null
+  let text = String(raw)
+  const fenced = /```[a-zA-Z]*\n?([\s\S]*?)```/.exec(text)
+  if (fenced && typeof fenced[1] === 'string') text = fenced[1]
+  text = text
+    .replace(/^\s*```[a-zA-Z]*\s*/, '')
+    .replace(/```/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!text) return null
+  if (text.startsWith('{') || text.startsWith('[')) {
+    try {
+      const parsed: unknown = JSON.parse(text)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const box = parsed as Record<string, unknown>
+        const hit = ['summary', 'message', 'text', 'output', 'result', 'content']
+          .map((k) => box[k])
+          .find((v): v is string => typeof v === 'string' && v.trim().length > 0)
+        if (hit) text = hit.replace(/\s+/g, ' ').trim()
+      }
+    } catch {
+      // 截断的 JSON 解不开 —— 保留原文,靠下面的长度裁剪兜住
+    }
+  }
+  if (!text) return null
+  return text.length > maxLen ? `${text.slice(0, maxLen)}…` : text
+}
+
 /** AutomationsScreen props(注入式:wrapper 保留 API/导航/主题与 RN 专属空态组件) */
 export interface AutomationsScreenProps {
   t: TFunction
@@ -172,7 +208,9 @@ export function AutomationsScreen({
           {detail.lastResultSummary ? (
             <View style={styles.block}>
               <Text style={styles.blockLabel}>{t('automations.lastRunAt')}</Text>
-              <Text style={styles.blockValue}>{detail.lastResultSummary}</Text>
+              <Text style={styles.blockValue}>
+                {summarizeLastResult(detail.lastResultSummary, 400)}
+              </Text>
             </View>
           ) : null}
         </View>
@@ -188,7 +226,9 @@ export function AutomationsScreen({
       contentContainerStyle={styles.body}
       refreshControl={refreshControl}
     >
-      {items.map((item) => (
+      {items.map((item) => {
+        const lastSummary = summarizeLastResult(item.lastResultSummary)
+        return (
         <Tappable
           key={item.id}
           style={styles.card}
@@ -200,13 +240,14 @@ export function AutomationsScreen({
           {miniRow(`${t('automations.schedule')}:`, item.scheduleText)}
           {miniRow(`${t('automations.nextRun')}:`, item.nextRunText)}
           <Text style={styles.summary} numberOfLines={2}>
-            {item.lastResultSummary
-              ? `${t('automations.lastRunAt')}: ${item.lastResultSummary}`
+            {lastSummary
+              ? `${t('automations.lastRunAt')}: ${lastSummary}`
               : t('automations.noResult')}
           </Text>
           {cardExtra?.(item)}
         </Tappable>
-      ))}
+        )
+      })}
     </ScrollView>
   )
 }

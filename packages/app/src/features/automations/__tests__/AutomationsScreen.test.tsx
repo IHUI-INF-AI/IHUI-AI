@@ -62,7 +62,7 @@ vi.mock('react-native', async () => {
   }
 })
 
-import { AutomationsScreen, type AutomationItem } from '../AutomationsScreen'
+import { AutomationsScreen, summarizeLastResult, type AutomationItem } from '../AutomationsScreen'
 
 const tk = getRnTokens('light')
 
@@ -159,6 +159,33 @@ describe('G-241 终态徽章(RN 共享屏 AutomationsScreen)', () => {
     expect(screen.queryByText('已完成')).toBeNull()
     expect(screen.getByText('已暂停')).toBeTruthy()
     cleanup()
+  })
+})
+
+/**
+ * 「上次运行」摘要归一 —— 后端 `lastResult.summary` 原样落屏会显示成 ```json { 代码块残渣
+ * (2026-12-16 真机取证),这里锁住剥围栏 / 取可读字段 / 折叠空白 / 截断四条行为。
+ */
+describe('summarizeLastResult(自动化上次运行摘要归一)', () => {
+  it('剥掉 ```json 围栏并取 JSON 里的可读字段', () => {
+    const raw = '```json\n{"ok":true,"summary":"生成了 3 条今日简报","items":[]}\n```'
+    expect(summarizeLastResult(raw)).toBe('生成了 3 条今日简报')
+  })
+
+  it('残缺/截断 JSON 退化为折叠原文,不抛错', () => {
+    expect(summarizeLastResult('```json { "ok": tr')).toBe('{ "ok": tr')
+  })
+
+  it('纯文本折叠换行与连续空格', () => {
+    expect(summarizeLastResult('  第一行\n\n第二行  ')).toBe('第一行 第二行')
+  })
+
+  it('超长截断加省略号,空白与空值回 null', () => {
+    const long = 'a'.repeat(80)
+    expect(summarizeLastResult(long)).toHaveLength(61)
+    expect(summarizeLastResult(long)?.endsWith('…')).toBe(true)
+    expect(summarizeLastResult('   ')).toBeNull()
+    expect(summarizeLastResult(null)).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
