@@ -251,9 +251,9 @@ export default function InvoicesScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('invoices.loadFailed')}</Text>
-            <Tappable onPress={() => void load(page)}>
+            <Button variant="ghost" size="sm" onPress={() => void load(page)}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : rows.length === 0 ? (
           <View style={styles.stateBox}>

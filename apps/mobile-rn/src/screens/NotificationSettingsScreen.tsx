@@ -5,7 +5,7 @@
 import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -224,9 +224,9 @@ export function NotificationSettingsScreen() {
         ) : error ? (
           <View style={styles.centerBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <Tappable onPress={reload}>
+            <Button variant="ghost" size="sm" onPress={reload}>
               <Text style={styles.retryText}>{t('common.retry')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : (
           <SharedNotificationSettingsScreen
