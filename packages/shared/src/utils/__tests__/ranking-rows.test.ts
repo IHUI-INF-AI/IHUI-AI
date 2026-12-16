@@ -24,8 +24,8 @@ describe('toRankingRows', () => {
     expect(rows).toHaveLength(2)
     expect(rows[0]).toMatchObject({ id: '1e24b6cb-3ace-40a6-81df-9a6c28c914d4', rank: 1, points: 11310, level: 5 })
     // 缺昵称时兜底「用户+末四位」,绝不留空字符串
-    expect(rows[0].nickname).toBe('用户14d4')
-    expect(rows[1].rank).toBe(2)
+    expect(rows[0]?.nickname).toBe('用户14d4')
+    expect(rows[1]?.rank).toBe(2)
   })
 
   it('线上旧 /api/ranking 原文形状(信封 + nickname/avatar/无积分)不丢身份字段', () => {
@@ -45,16 +45,16 @@ describe('toRankingRows', () => {
     }
     const rows = toRankingRows(payload)
     expect(rows.map((r) => r.nickname)).toEqual(['ops-recovery', '智汇AI丨5081'])
-    expect(rows[0].avatar).toBe('https://www.aizhs.top/images/default-avatar.jpg')
-    expect(rows[1].avatar).toBeNull()
-    expect(rows[0].points).toBe(0)
+    expect(rows[0]?.avatar).toBe('https://www.aizhs.top/images/default-avatar.jpg')
+    expect(rows[1]?.avatar).toBeNull()
+    expect(rows[0]?.points).toBe(0)
   })
 
   it('裸数组、items、rows、data 四种载体一视同仁', () => {
     expect(toRankingRows([{ id: 'a', nickname: 'A', points: 3 }])).toHaveLength(1)
-    expect(toRankingRows({ items: [{ id: 'b', nickname: 'B' }] })[0].nickname).toBe('B')
-    expect(toRankingRows({ rows: [{ id: 'c', nickname: 'C' }] })[0].nickname).toBe('C')
-    expect(toRankingRows({ data: { list: [{ id: 'd', nickname: 'D' }] } })[0].nickname).toBe('D')
+    expect(toRankingRows({ items: [{ id: 'b', nickname: 'B' }] })[0]?.nickname).toBe('B')
+    expect(toRankingRows({ rows: [{ id: 'c', nickname: 'C' }] })[0]?.nickname).toBe('C')
+    expect(toRankingRows({ data: { list: [{ id: 'd', nickname: 'D' }] } })[0]?.nickname).toBe('D')
   })
 
   it('异常载荷一律返回空数组,绝不抛错(RN 侧靠这一点才不会把 loading 卡死)', () => {
