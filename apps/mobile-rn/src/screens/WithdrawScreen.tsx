@@ -15,7 +15,7 @@ import type { WithdrawBankCardOption } from '@ihui/types'
 import { rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -219,9 +219,13 @@ export function WithdrawScreen() {
           alignItems: 'flex-end',
         }}
       >
-        <Tappable onPress={() => navigation.navigate('WithdrawalRecords', { title: '提现记录' })}>
-          <Text style={{ color: tk.text.primary, fontSize: rnType.body.size }}>提现记录</Text>
-        </Tappable>
+        <Button
+          variant="ghost"
+          size="mini"
+          onPress={() => navigation.navigate('WithdrawalRecords', { title: '提现记录' })}
+        >
+          提现记录
+        </Button>
       </View>
       <SharedWithdrawScreen
         t={t}
