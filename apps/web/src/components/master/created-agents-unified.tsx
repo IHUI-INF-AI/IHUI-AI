@@ -109,15 +109,10 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
         </div>
       ) : unified ? (
         <>
-          <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-master-line bg-master-soft px-3 py-2 text-size-label text-master-ink-muted">
-            <span className="font-semibold text-master-ink">共 {unified.counts.total} 个</span>
-            <span>注册表 {unified.counts.registry}</span>
-            <span className="text-master-ink-faint">·</span>
-            <span>工作台 {unified.counts.workspace}</span>
-            <span className="text-master-ink-faint">·</span>
-            <span>子智能体角色 {unified.counts.subagentRole}</span>
-            {/* 两种看法：清单用来操作，组织用来看编制。 */}
-            <div className="ml-auto inline-flex rounded-md border border-master-line bg-master-surface p-0.5">
+          {/* 总账三套读数已提到页头常驻（created-agents-header 的 master-counts-line），
+              这里不再重复列一遍，只留「清单 / 组织」两种看法切换。 */}
+          <div className="mb-3 flex justify-end">
+            <div className="inline-flex rounded-md border border-master-line bg-master-surface p-0.5">
               {(
                 [
                   { key: 'list', label: '清单' },

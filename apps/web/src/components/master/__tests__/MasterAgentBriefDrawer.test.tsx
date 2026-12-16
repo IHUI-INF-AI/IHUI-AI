@@ -16,13 +16,14 @@ import type { UnifiedAgentItem } from '../master-types'
  * 锁的是「它靠谱吗、这次为什么失败」这条判断链：
  *  1. 读不到履历不能挡「派一件活」—— 抽屉的用处是帮人决定派不派，不是拦人。
  *  2. 没接调度的条目要说清「没有记录」而不是「没有数据」。
- *  3. 点「派一件活」仍旧只预填不发消息。
+ *  3. 点「派一件活」就地弹输入框，写完任务回车直接交给总管派发（2026-12-16 起）。
  */
 
 const spies = vi.hoisted(() => ({
   masterApi: vi.fn(),
   setPendingAiPrompt: vi.fn(),
   openMaster: vi.fn(),
+  enqueue: vi.fn(),
 }))
 
 vi.mock('../master-api', () => ({ masterApi: spies.masterApi }))
@@ -31,6 +32,9 @@ vi.mock('@/lib/ai-handoff-pending', () => ({
 }))
 vi.mock('@/stores/ai-panel', () => ({
   useAiPanelStore: { getState: () => ({ openMaster: spies.openMaster }) },
+}))
+vi.mock('@/stores/master-followup', () => ({
+  useMasterFollowupStore: { getState: () => ({ enqueue: spies.enqueue }) },
 }))
 
 function makeItem(over: Partial<UnifiedAgentItem> = {}): UnifiedAgentItem {
@@ -91,6 +95,7 @@ beforeEach(() => {
   spies.masterApi.mockReset()
   spies.setPendingAiPrompt.mockReset()
   spies.openMaster.mockReset()
+  spies.enqueue.mockReset()
   spies.masterApi.mockResolvedValue({ items: RUNS })
 })
 
@@ -126,8 +131,17 @@ describe('MasterAgentBriefDrawer', () => {
     expect(await screen.findByText(/这次没读到履历/)).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: /派一件活/ }))
-    expect(spies.setPendingAiPrompt).toHaveBeenCalledWith('@代码助手 ')
+    // 不再只预填：就地弹输入框，写完任务回车才派
+    expect(spies.setPendingAiPrompt).not.toHaveBeenCalled()
+    expect(spies.openMaster).not.toHaveBeenCalled()
+
+    const input = screen.getByTestId('master-dispatch-input')
+    fireEvent.change(input, { target: { value: '把登录页的按钮对齐修一下' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
     expect(spies.openMaster).toHaveBeenCalledTimes(1)
+    expect(spies.enqueue).toHaveBeenCalledWith('@代码助手 把登录页的按钮对齐修一下')
+    expect(spies.setPendingAiPrompt).not.toHaveBeenCalled()
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 

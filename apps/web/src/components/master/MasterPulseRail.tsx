@@ -19,11 +19,15 @@ import {
   Bell,
   BellOff,
   ChevronRight,
+  CircleHelp,
   Clock,
   History,
   ListTodo,
+  Loader2,
+  Pause,
   RefreshCw,
   ShieldCheck,
+  Square,
   Stethoscope,
 } from 'lucide-react'
 
@@ -39,6 +43,12 @@ import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { MasterScheduleDialog } from './MasterScheduleDialog'
 import { MasterRunErrorNotice } from './master-run-error'
+import { describeMasterError } from './master-error-text'
+import {
+  controlMasterRun,
+  describeRunControlResult,
+  isPositiveRunOutcome,
+} from './master-run-control'
 import { agentLabel } from './my-tasks-labels'
 import { formatMonthDayTime } from '@/lib/format'
 import {
@@ -147,6 +157,38 @@ export function MasterPulseRail({ onOpen, onOpenHealth, className }: MasterPulse
     setNotifyOn(true)
     toast.success('已开启桌面通知', { description: '页面切到后台时，任务完成或待确认会弹系统通知' })
   }, [notifyOn])
+
+  /**
+   * 在跑条目就地控制（2026-12-16）：暂停 / 停止 / 查原因不用再跳任务页。
+   * 请求走与 MasterRunControlPanel 同一条控制面（master-run-control.ts），
+   * 结果码→人话也在那一处翻译，动态栏只负责弹提示与补一拍读数。
+   */
+  const [controllingRunId, setControllingRunId] = React.useState('')
+  const controlRun = React.useCallback(
+    async (runId: string, action: 'pause' | 'stop') => {
+      if (controllingRunId) return
+      setControllingRunId(runId)
+      try {
+        const result = await controlMasterRun(runId, action)
+        const text = describeRunControlResult(result)
+        if (isPositiveRunOutcome(result)) toast.success(text)
+        else toast.error(text)
+        refreshMasterRunPulse()
+      } catch (err) {
+        toast.error('没控制成', { description: describeMasterError(err, '稍后再试') })
+      } finally {
+        setControllingRunId('')
+      }
+    },
+    [controllingRunId],
+  )
+  /** 查原因：把运行编号交给总管对话，让它去读日志讲清楚卡在哪、为什么。 */
+  const askWhyRun = React.useCallback((runId: string, agentName: string) => {
+    useAiPanelStore.getState().openMaster()
+    useMasterFollowupStore
+      .getState()
+      .enqueue(`帮我看看运行 ${runId}（${agentName}）现在卡在哪/出了什么问题，讲清楚原因`)
+  }, [])
 
   const unavailable = pulse.unavailable
   const loading = pulse.settled === false
@@ -351,15 +393,22 @@ export function MasterPulseRail({ onOpen, onOpenHealth, className }: MasterPulse
             <ul className="mt-1.5 space-y-1">
               {activeRuns.slice(0, 4).map((run) => {
                 const elapsed = elapsedText(run.startedAt ?? run.createdAt)
+                const agentName = runAgentLabel(run)
+                const busyThis = controllingRunId === run.id
                 return (
-                  <li key={run.id}>
+                  <li
+                    key={run.id}
+                    className="flex items-center gap-0.5 rounded-md bg-master-green-soft pr-1 transition hover:opacity-95"
+                  >
+                    {/* 主区仍是一整块可点：点了去任务页看这条的详情；
+                        旁边三枚小图标是就地动作（暂停 / 停止 / 查原因），兄弟节点不嵌套。 */}
                     <TapTarget
                       type="button"
                       onClick={() => onOpen?.('tasks', { runId: run.id })}
-                      aria-label={['查看正在跑的任务', runAgentLabel(run), elapsed]
+                      aria-label={['查看正在跑的任务', agentName, elapsed]
                         .filter(Boolean)
                         .join('：')}
-                      className="w-full rounded-md bg-master-green-soft px-2 py-1.5 text-left transition hover:opacity-85"
+                      className="min-w-0 flex-1 rounded-md px-2 py-1.5 text-left transition hover:opacity-85"
                     >
                       <span className="flex items-center gap-1.5">
                         <span
@@ -367,12 +416,42 @@ export function MasterPulseRail({ onOpen, onOpenHealth, className }: MasterPulse
                           aria-hidden
                         />
                         <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
-                          {runAgentLabel(run)}
+                          {agentName}
                         </span>
                         <span className="shrink-0 text-size-badge tabular-nums text-master-green">
                           {elapsed}
                         </span>
                       </span>
+                    </TapTarget>
+                    <TapTarget
+                      type="button"
+                      disabled={busyThis}
+                      onClick={() => void controlRun(run.id, 'pause')}
+                      aria-label={`暂停「${agentName}」这条正在跑的任务`}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
+                    >
+                      {busyThis ? (
+                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                      ) : (
+                        <Pause className="h-3 w-3" aria-hidden />
+                      )}
+                    </TapTarget>
+                    <TapTarget
+                      type="button"
+                      disabled={busyThis}
+                      onClick={() => void controlRun(run.id, 'stop')}
+                      aria-label={`停止「${agentName}」这条正在跑的任务`}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-red transition hover:bg-master-surface disabled:opacity-40"
+                    >
+                      <Square className="h-3 w-3" aria-hidden />
+                    </TapTarget>
+                    <TapTarget
+                      type="button"
+                      onClick={() => askWhyRun(run.id, agentName)}
+                      aria-label={`问总管「${agentName}」这条任务卡在哪`}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink"
+                    >
+                      <CircleHelp className="h-3 w-3" aria-hidden />
                     </TapTarget>
                   </li>
                 )

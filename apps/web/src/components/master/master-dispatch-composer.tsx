@@ -1,0 +1,207 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 派活小弹层（2026-12-16 立）：卡片/清单/履历/空态点「派活」就地弹一个小输入框，
+ * 填完回车直接发给总管（`@名字 任务`），不再只预填「@名字 」让人再切面板补完再发。
+ *
+ * 为什么仍要输入框而不是"点一下直接发"：2026-12-14 实测过直发「帮我做：」会白烧
+ * 一轮模型还换来一句「你要做什么」。这里让用户先把任务写出来再发，一步不少、一步也不多。
+ *
+ * 单一出口：所有入口共用本文件的 trigger + composer，禁止各页面再写一份浮层。
+ */
+'use client'
+
+import * as React from 'react'
+import { ArrowUp, Sparkles } from 'lucide-react'
+
+import { PortalPanel } from '@/components/feedback/portal-panel'
+import { TapTarget } from '@ihui/ui-react'
+import { useAiPanelStore } from '@/stores/ai-panel'
+import { useMasterFollowupStore } from '@/stores/master-followup'
+import { MasterButton, type MasterButtonProps } from './master-button'
+
+/** 真正派活的那一下：打开总管面板，把「@名字 任务」放进 followup 队列由对话面板取走即发。 */
+export function dispatchToMaster(agentName: string, task: string): boolean {
+  const name = agentName.trim()
+  const body = task.trim()
+  if (!name || !body) return false
+  useAiPanelStore.getState().openMaster()
+  useMasterFollowupStore.getState().enqueue(`@${name} ${body}`)
+  return true
+}
+
+interface ComposerState {
+  anchorRef: React.RefObject<HTMLButtonElement | null>
+  close: () => void
+  open: boolean
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>
+}
+
+function useComposer(): ComposerState {
+  const anchorRef = React.useRef<HTMLButtonElement | null>(null)
+  const [open, setOpen] = React.useState(false)
+  const close = React.useCallback(() => setOpen(false), [])
+  return { anchorRef, close, open, setOpen }
+}
+
+function DispatchComposerPopover({
+  agentName,
+  anchorRef,
+  open,
+  onClose,
+  onSubmitted,
+}: {
+  agentName: string
+  anchorRef: React.RefObject<HTMLButtonElement | null>
+  open: boolean
+  onClose: () => void
+  onSubmitted?: () => void
+}) {
+  const [task, setTask] = React.useState('')
+  const inputRef = React.useRef<HTMLTextAreaElement | null>(null)
+
+  React.useEffect(() => {
+    if (!open) {
+      setTask('')
+      return
+    }
+    // PortalPanel 首帧先藏屏外测量；下一帧再聚焦，避免焦点丢回页面顶部。
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 0)
+    return () => window.clearTimeout(timer)
+  }, [open])
+
+  const submit = () => {
+    if (!dispatchToMaster(agentName, task)) return
+    onSubmitted?.()
+    onClose()
+  }
+
+  return (
+    <PortalPanel
+      open={open}
+      anchorRef={anchorRef}
+      side="bottom"
+      align="center"
+      onClose={onClose}
+      role="dialog"
+      testId="master-dispatch-composer"
+      className="w-[320px] rounded-xl border border-master-line-3 bg-master-surface p-3 shadow-elevation-xl"
+    >
+      <p className="text-size-label font-semibold text-master-ink">
+        派活给「{agentName}」
+      </p>
+      <textarea
+        ref={inputRef}
+        rows={3}
+        value={task}
+        maxLength={8000}
+        onChange={(event) => setTask(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault()
+            submit()
+          }
+        }}
+        placeholder="要它做什么？写完回车直接交给总管派发"
+        aria-label={`要派给「${agentName}」的任务`}
+        data-testid="master-dispatch-input"
+        className="mt-2 w-full resize-none rounded-md border border-master-line bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-line-2"
+      />
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <span className="text-size-badge text-master-ink-faint">回车直接发 · Shift+回车换行</span>
+        <MasterButton
+          tone="inkSolid"
+          size="compact"
+          disabled={!task.trim()}
+          onClick={submit}
+          className="text-size-caption"
+        >
+          <ArrowUp className="h-3 w-3" />
+          派活
+        </MasterButton>
+      </div>
+    </PortalPanel>
+  )
+}
+
+export type MasterDispatchButtonProps = {
+  agentName: string
+  onSubmitted?: () => void
+  /** 按钮文字，默认「派活」；履历抽屉里沿用「派一件活」。 */
+  label?: string
+} & Omit<MasterButtonProps, 'onClick' | 'children' | 'type'>
+
+/** 描边按钮形态的「派活」：点击就地弹出任务输入框，回车即发。 */
+export function MasterDispatchButton({
+  agentName,
+  onSubmitted,
+  disabled,
+  label = '派活',
+  ...buttonProps
+}: MasterDispatchButtonProps) {
+  const composer = useComposer()
+  return (
+    <>
+      <MasterButton
+        {...buttonProps}
+        ref={composer.anchorRef}
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-expanded={composer.open}
+        onClick={() => composer.setOpen((value) => !value)}
+      >
+        <Sparkles className="h-3.5 w-3.5" />
+        {label}
+      </MasterButton>
+      <DispatchComposerPopover
+        agentName={agentName}
+        anchorRef={composer.anchorRef}
+        open={composer.open}
+        onClose={composer.close}
+        onSubmitted={onSubmitted}
+      />
+    </>
+  )
+}
+
+/** 纯文字链接形态的「派活」（空态清单里那一条），浮层与按钮形态共用同一个组件。 */
+export function MasterDispatchTextTrigger({
+  agentName,
+  onSubmitted,
+  className,
+  ariaLabel,
+  children,
+}: {
+  agentName: string
+  onSubmitted?: () => void
+  className?: string
+  ariaLabel?: string
+  children: React.ReactNode
+}) {
+  const composer = useComposer()
+  return (
+    <>
+      <TapTarget
+        type="button"
+        ref={composer.anchorRef}
+        onClick={() => composer.setOpen((value) => !value)}
+        aria-haspopup="dialog"
+        aria-expanded={composer.open}
+        aria-label={ariaLabel ?? `派一件活给${agentName}`}
+        className={className}
+      >
+        {children}
+      </TapTarget>
+      <DispatchComposerPopover
+        agentName={agentName}
+        anchorRef={composer.anchorRef}
+        open={composer.open}
+        onClose={composer.close}
+        onSubmitted={onSubmitted}
+      />
+    </>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

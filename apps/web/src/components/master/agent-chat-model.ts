@@ -3,10 +3,17 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 总管 · 单聊抽屉的会话层（2026-12-10 O76 第二十二刀）。
+ * 总管 · 单聊抽屉的会话层（2026-12-10 O76 第二十二刀；2026-12-16 补齐历史对话）。
  *
- * 消息态、会话 ID 三处同步、历史回放与 SSE 收发从抽屉原样搬出，
- * 抽屉只剩空态文案与骨架。
+ * 消息态、会话 ID 三处同步、历史回放与 SSE 收发都在这里，抽屉只剩界面骨架。
+ *
+ * 2026-12-16 改动：
+ * - 会话列表从服务端来（GET `/api/master/chat/{id}/chat/sessions`，经 next rewrite 转到
+ *   ai-service 的 `agents/{id}/chat/sessions`），可以切回旧对话、删掉不要的对话；
+ * - localStorage 里的 `ihui.master.agentchat.<id>` 退为「上次看到哪段」的指针（兼旧数据回退），
+ *   不再是唯一的历史线索；
+ * - 顺带修掉单聊 404：流式路径仍是 `/api/master/chat/{id}/chat/stream`，由 next.config.ts
+ *   更具体的 rewrite 改写到 `agents/{id}/chat/stream`。
  */
 'use client'
 
@@ -16,7 +23,12 @@ import { fetchApi } from '@ihui/api-client'
 import type { ChatMessage } from '@/stores/chat'
 import { describeMasterError } from './master-error-text'
 import { runMasterChatStream } from './master-chat-stream-reader'
-import { SESSION_KEY_PREFIX, type AgentChatTarget, type HistoryRow } from './agent-chat-types'
+import {
+  SESSION_KEY_PREFIX,
+  type AgentChatSession,
+  type AgentChatTarget,
+  type HistoryRow,
+} from './agent-chat-types'
 
 export function useAgentChat({
   agent,
@@ -26,26 +38,103 @@ export function useAgentChat({
   displayName: string
 }) {
   const storageKey = `${SESSION_KEY_PREFIX}${agent.id}`
+  const basePath = `/api/master/chat/${encodeURIComponent(agent.id)}/chat`
   const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [, setSessionId] = useState<string | undefined>(undefined)
+  const [sessionId, setSessionId] = useState<string | undefined>(undefined)
+  const [sessions, setSessions] = useState<AgentChatSession[]>([])
+  const [sessionsLoading, setSessionsLoading] = useState(false)
+  const [historyLoading, setHistoryLoading] = useState(false)
   const [sending, setSending] = useState(false)
   const sendingRef = useRef(false)
   const abortRef = useRef<AbortController | null>(null)
   const idRef = useRef(0)
   const sessionIdRef = useRef<string | undefined>(undefined)
+  /** 连续切会话时只认最后一次回放，防止慢响应把新会话的消息盖回去。 */
+  const loadSeqRef = useRef(0)
 
-  /** 会话 ID 三处同步：ref 供本次发送读、state 供渲染、（调用方另存 localStorage）。 */
-  const commitSession = useCallback((sid: string) => {
-    sessionIdRef.current = sid
-    setSessionId(sid)
-  }, [])
+  /** 会话 ID 三处同步：ref 供本次发送读、state 供渲染、localStorage 记住「上次看到哪段」。 */
+  const commitSession = useCallback(
+    (sid: string) => {
+      sessionIdRef.current = sid
+      setSessionId(sid)
+      try {
+        window.localStorage.setItem(storageKey, sid)
+      } catch {
+        // 存不下只影响下次打开默认落点，不影响这一轮
+      }
+    },
+    [storageKey],
+  )
+
+  const clearSession = useCallback(() => {
+    loadSeqRef.current += 1
+    sessionIdRef.current = undefined
+    setSessionId(undefined)
+    setMessages([])
+    setHistoryLoading(false)
+    try {
+      window.localStorage.removeItem(storageKey)
+    } catch {
+      // 清不掉只影响下次打开时是否续上，不影响现在重开
+    }
+  }, [storageKey])
 
   const nextId = useCallback((role: string) => {
     idRef.current += 1
     return `${role}-${Date.now()}-${idRef.current}`
   }, [])
 
-  /** 回放历史：读不出来就当新会话，不阻断继续说话。 */
+  const reloadSessions = useCallback(async (): Promise<AgentChatSession[]> => {
+    setSessionsLoading(true)
+    try {
+      const payload = await fetchApi<{ sessions?: AgentChatSession[] }>(`${basePath}/sessions`)
+      if (payload.success && payload.data) {
+        const list = Array.isArray(payload.data.sessions) ? payload.data.sessions : []
+        setSessions(list)
+        return list
+      }
+    } catch {
+      // 列表读失败不打断对话；界面显示空列表即可
+    } finally {
+      setSessionsLoading(false)
+    }
+    return []
+  }, [basePath])
+
+  /** 回放某一段历史：读不出来就当空会话，不阻断继续说话。 */
+  const loadSession = useCallback(
+    async (sid: string) => {
+      const seq = ++loadSeqRef.current
+      commitSession(sid)
+      setHistoryLoading(true)
+      try {
+        const payload = await fetchApi<{ messages?: HistoryRow[] }>(
+          `/api/master/chat/history?session_id=${encodeURIComponent(sid)}`,
+        )
+        if (seq !== loadSeqRef.current) return
+        const restored: ChatMessage[] = []
+        if (payload.success && payload.data) {
+          for (const row of payload.data.messages ?? []) {
+            if (row.role !== 'user' && row.role !== 'assistant') continue
+            restored.push({
+              id: nextId(row.role),
+              role: row.role,
+              content: String(row.content ?? ''),
+              createdAt: row.created_at ? Date.parse(row.created_at) : Date.now(),
+            })
+          }
+        }
+        setMessages(restored)
+      } catch {
+        if (seq === loadSeqRef.current) setMessages([])
+      } finally {
+        if (seq === loadSeqRef.current) setHistoryLoading(false)
+      }
+    },
+    [commitSession, nextId],
+  )
+
+  /** 打开抽屉：先拉会话列表，再回放「上次那段」；没有指针就落最新一段。 */
   useEffect(() => {
     let cancelled = false
     let saved = ''
@@ -54,40 +143,69 @@ export function useAgentChat({
     } catch {
       saved = ''
     }
-    if (!saved) return
     void (async () => {
+      setSessionsLoading(true)
+      let list: AgentChatSession[] = []
       try {
-        const payload = await fetchApi<{ messages?: HistoryRow[] }>(
-          `/api/master/chat/history?session_id=${encodeURIComponent(saved)}`,
-        )
-        if (cancelled || !payload.success || !payload.data) return
-        const restored: ChatMessage[] = []
-        for (const row of payload.data.messages ?? []) {
-          if (row.role !== 'user' && row.role !== 'assistant') continue
-          restored.push({
-            id: nextId(row.role),
-            role: row.role,
-            content: String(row.content ?? ''),
-            createdAt: row.created_at ? Date.parse(row.created_at) : Date.now(),
-          })
+        const payload = await fetchApi<{ sessions?: AgentChatSession[] }>(`${basePath}/sessions`)
+        if (payload.success && payload.data && Array.isArray(payload.data.sessions)) {
+          list = payload.data.sessions
         }
-        setSessionId(saved)
-        sessionIdRef.current = saved
-        setMessages(restored)
       } catch {
-        // 历史读失败保持空白，不影响发新消息
+        // 列表读失败退回只看本地指针
       }
+      if (cancelled) return
+      setSessions(list)
+      setSessionsLoading(false)
+      const target = saved || list[0]?.session_id || ''
+      if (target) await loadSession(target)
     })()
     return () => {
       cancelled = true
+      loadSeqRef.current += 1
     }
-  }, [nextId, storageKey])
+  }, [basePath, loadSession, storageKey])
 
   useEffect(() => {
     return () => {
       abortRef.current?.abort()
     }
   }, [])
+
+  const switchSession = useCallback(
+    (sid: string) => {
+      if (sendingRef.current || !sid) return
+      abortRef.current?.abort()
+      void loadSession(sid)
+    },
+    [loadSession],
+  )
+
+  const startNewSession = useCallback(() => {
+    abortRef.current?.abort()
+    clearSession()
+  }, [clearSession])
+
+  /** 删除一段历史：成功后若是当前这段就清空回新会话，并重拉列表。 */
+  const deleteSession = useCallback(
+    async (sid: string): Promise<boolean> => {
+      if (sendingRef.current || !sid) return false
+      try {
+        const payload = await fetchApi<{ session_id?: string }>(
+          `${basePath}/sessions/${encodeURIComponent(sid)}`,
+          { method: 'DELETE' },
+        )
+        if (!payload.success) return false
+        if (sessionIdRef.current === sid) clearSession()
+        await reloadSessions()
+        return true
+      } catch {
+        return false
+      }
+    },
+    [basePath, clearSession, reloadSessions],
+  )
+
   const sendMessage = useCallback(
     (content: string) => {
       const message = content.trim()
@@ -131,7 +249,7 @@ export function useAgentChat({
       void (async () => {
         try {
           await runMasterChatStream({
-            path: `/api/master/chat/${encodeURIComponent(agent.id)}/chat/stream`,
+            path: `${basePath}/stream`,
             body: JSON.stringify({ message, session_id: sessionIdRef.current }),
             signal: controller.signal,
             handlers: {
@@ -146,11 +264,8 @@ export function useAgentChat({
                 const sid = String(payload.session_id ?? '').trim()
                 if (sid) {
                   commitSession(sid)
-                  try {
-                    window.localStorage.setItem(storageKey, sid)
-                  } catch {
-                    // 存不下只影响下次能否续上，不影响这一轮
-                  }
+                  // 新会话第一次落库后列表里才有它：补一拍让「历史对话」立刻能看到。
+                  void reloadSessions()
                 }
                 const text = String(payload.final_response ?? '').trim()
                 upsert(text || answer || `（${displayName}没有返回文本）`)
@@ -182,17 +297,26 @@ export function useAgentChat({
 
       return true
     },
-    [agent.id, commitSession, displayName, nextId, storageKey],
+    [basePath, commitSession, displayName, nextId, reloadSessions],
   )
 
   return {
     abortRef,
+    deleteSession,
+    historyLoading,
     messages,
+    reloadSessions,
     sendMessage,
     sending,
+    sessionId,
     sessionIdRef,
+    sessions,
+    sessionsLoading,
     setMessages,
     setSessionId,
+    startNewSession,
     storageKey,
+    switchSession,
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MasterCreatedAgentsPanel } from '../MasterCreatedAgentsPanel'
 import { resetPendingAiPrompt, takePendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { useMasterFollowupStore } from '@/stores/master-followup'
 
 // 空态里的「交给 AI」按钮依赖 next-intl provider（真站有，单测没有）；本文件只验列表与接口接缝。
 vi.mock('@/components/ai/ai-assist', () => ({ AiAssistButton: () => null }))
@@ -137,6 +138,7 @@ const baseUnifiedCounts = unifiedPayload.counts
 beforeEach(() => {
   calls = []
   resetPendingAiPrompt()
+  useMasterFollowupStore.setState({ pending: null })
   definitionItems = [activeDefinition, disabledDefinition]
   unifiedFail = false
   linkReactivated = false
@@ -237,6 +239,25 @@ beforeEach(() => {
       if (url.endsWith('/precheck-delete')) {
         return ok({ precheckToken: 'pc_token_1234567890' })
       }
+      if (url.includes('/subagents/roles/custom/role-1') && init?.method === 'PUT') {
+        const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
+        return ok({ role: { id: 'role-1', ...body } })
+      }
+      if (
+        url.includes('/subagents/roles/custom/role-1') &&
+        (!init?.method || init.method === 'GET')
+      ) {
+        return ok({
+          role: {
+            id: 'role-1',
+            role: 'reviewer',
+            displayName: '审稿人',
+            systemPrompt: '你是审稿人，逐条挑错。',
+            skills: ['校对', '审稿'],
+            recommendedTasks: ['帮你审一遍稿子'],
+          },
+        })
+      }
       if (url.includes('/subagents/roles/custom/role-1') && init?.method === 'DELETE') {
         return ok({ deleted: true })
       }
@@ -292,6 +313,18 @@ describe('MasterCreatedAgentsPanel', () => {
     const definitionsCall = calls.find((call) => call.url.includes('/definitions?mine=1'))
     expect(definitionsCall?.url).toContain('mine=1')
     expect(calls.some((call) => call.url.includes('/runs'))).toBe(false)
+  })
+
+  it('头部常驻三套总账读数：不用切到「全部（三套）」也能看到一共多少只手', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    const line = await screen.findByTestId('master-counts-line')
+    expect(line.textContent).toContain('共 3 个')
+    expect(line.textContent).toContain('注册表 1')
+    expect(line.textContent).toContain('工作台 1')
+    expect(line.textContent).toContain('子智能体角色 1')
+    // 「在用的」页签也要拉 /unified，否则页头总账会缺数
+    expect(calls.some((call) => call.url.endsWith('/api/agent-registry/unified'))).toBe(true)
   })
 
   it('每个自建智能体都能停用、启用和删除', async () => {
@@ -424,8 +457,46 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.getAllByRole('button', { name: /对话/ }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('button', { name: /编辑/ }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('link', { name: /去工作台/ }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: /去子智能体/ }).length).toBeGreaterThan(0)
+    // 2026-12-16：角色不再外链到 /subagents（那是派单页、不是角色管理），改成就地「编辑角色」。
+    expect(screen.getByRole('button', { name: /编辑角色/ })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /去子智能体/ })).toBeNull()
     expect(screen.getByRole('button', { name: /删除角色/ })).toBeTruthy()
+  })
+
+  it('子智能体角色能就地编辑：读详情、改完 PUT 回去并刷新清单', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 \d+ 个/)
+
+    fireEvent.click(screen.getByRole('button', { name: /编辑角色/ }))
+    const dialog = await screen.findByRole('dialog', { name: /编辑角色「审稿人」/ })
+    const nameInput = (await within(dialog).findByLabelText('角色显示名称')) as HTMLInputElement
+    await waitFor(() => expect(nameInput.value).toBe('审稿人'))
+
+    fireEvent.change(nameInput, { target: { value: '资深审稿人' } })
+    fireEvent.change(within(dialog).getByLabelText('角色系统提示词'), {
+      target: { value: '你是资深审稿人，逐条挑错并给改法。' },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: '保存修改' }))
+
+    await waitFor(() => {
+      const put = calls.find(
+        (call) =>
+          call.url.includes('/subagents/roles/custom/role-1') && call.init?.method === 'PUT',
+      )
+      expect(put).toBeTruthy()
+      expect(JSON.parse(String(put?.init?.body))).toMatchObject({
+        role: 'reviewer',
+        displayName: '资深审稿人',
+        systemPrompt: '你是资深审稿人，逐条挑错并给改法。',
+        skills: ['校对', '审稿'],
+        recommendedTasks: ['帮你审一遍稿子'],
+      })
+    })
+    // 保存成功后弹层收起，并给一条人话确认
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /编辑角色「审稿人」/ })).toBeNull())
+    expect(screen.getByText(/已更新角色「资深审稿人」/)).toBeTruthy()
   })
 
   it('全部清单能按名字/描述筛条目，清空后恢复全量', async () => {
@@ -524,7 +595,7 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(await screen.findByRole('dialog', { name: '内容策划助手的履历' })).toBeTruthy()
   })
 
-  it('全部（三套）里能派活的行直接给「派活」，只预填 @名字 不发送', async () => {
+  it('全部（三套）里能派活的行就地弹输入框，写完回车交给总管派发', async () => {
     render(<MasterCreatedAgentsPanel />)
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
     fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
@@ -533,8 +604,20 @@ describe('MasterCreatedAgentsPanel', () => {
     const row = await screen.findByTestId('unified-row-registry-d-active')
     fireEvent.click(within(row).getByRole('button', { name: /派活/ }))
 
-    await waitFor(() => expect(takePendingAiPrompt()).toBe('@内容策划助手 '))
+    // 先弹输入框问「要它做什么」，此刻还没有打开总管、也没有发任何消息
+    expect(useAiPanelStore.getState().masterMode).not.toBe(true)
+    const input = screen.getByTestId('master-dispatch-input')
+    fireEvent.change(input, { target: { value: '整理一份这周的内容排期' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    await waitFor(() =>
+      expect(useMasterFollowupStore.getState().consume()).toBe(
+        '@内容策划助手 整理一份这周的内容排期',
+      ),
+    )
     expect(useAiPanelStore.getState().masterMode).toBe(true)
+    // 旧预填槽不再使用
+    expect(takePendingAiPrompt()).toBeNull()
     // 派活≠单独对话：不该顺手把对话抽屉也打开。
     expect(screen.queryByRole('dialog', { name: '派活对话抽屉' })).toBeNull()
     // 未接调度的工作台智能体不能派，不给点不动的入口。
@@ -904,7 +987,7 @@ describe('MasterCreatedAgentsPanel', () => {
     })
   })
 
-  it('O71 建完即派活：成功条把「@名字」交给总管对话，不打开单独对话', async () => {
+  it('O71 建完即派活：成功条就地弹输入框，写完回车交给总管对话，不打开单独对话', async () => {
     render(<MasterCreatedAgentsPanel />)
 
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
@@ -914,17 +997,26 @@ describe('MasterCreatedAgentsPanel', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: '创建' }))
 
-    // 2026-12-15 改口径：原来这枚按钮叫「立即派活」，点开却是「不派单」的单独对话 ——
-    // 文案与行为对不上。现在它把「@名字 」预填进总管对话（只填不发），派活只有这一条路。
-    const dispatch = await screen.findByRole('button', { name: /交给总管派活/ })
-    expect(screen.getByText(/「周报整理员」建好了，交给总管就能派第一件活/)).toBeTruthy()
+    // 2026-12-16 再进一步：不再只预填「@名字 」，成功条上点「派活」就地弹输入框，
+    // 填完任务回车一步交给总管派发（旧预填槽不再走）。
+    const banner = (await screen.findByText(/「周报整理员」建好了，交给总管就能派第一件活/))
+      .parentElement as HTMLElement
+    const dispatch = within(banner).getByRole('button', { name: /派活/ })
 
     fireEvent.click(dispatch)
+    const input = screen.getByTestId('master-dispatch-input')
+    fireEvent.change(input, { target: { value: '每周五整理一份本周工作周报' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
 
-    await waitFor(() => expect(takePendingAiPrompt()).toBe('@周报整理员 '))
+    await waitFor(() =>
+      expect(useMasterFollowupStore.getState().consume()).toBe(
+        '@周报整理员 每周五整理一份本周工作周报',
+      ),
+    )
     expect(useAiPanelStore.getState().masterMode).toBe(true)
+    expect(takePendingAiPrompt()).toBeNull()
     // 成功条收掉，不再重复引导。
-    await waitFor(() => expect(screen.queryByRole('button', { name: /交给总管派活/ })).toBeNull())
+    await waitFor(() => expect(screen.queryByText(/「周报整理员」建好了/)).toBeNull())
     // 单独对话抽屉不该被这条路径打开。
     expect(screen.queryByRole('dialog', { name: '派活对话抽屉' })).toBeNull()
   })
@@ -944,12 +1036,16 @@ describe('MasterCreatedAgentsPanel', () => {
       })
     })
 
-    const dispatch = await screen.findByRole('button', { name: /交给总管派活/ })
-    expect(screen.getByText(/「内容策划助手 副本」建好了/)).toBeTruthy()
+    const banner = (await screen.findByText(/「内容策划助手 副本」建好了/)).parentElement as HTMLElement
+    fireEvent.click(within(banner).getByRole('button', { name: /派活/ }))
+    const input = screen.getByTestId('master-dispatch-input')
+    fireEvent.change(input, { target: { value: '照着原版再做一版' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
 
-    fireEvent.click(dispatch)
-    await waitFor(() => expect(takePendingAiPrompt()).toBe('@内容策划助手 副本 '))
-    await waitFor(() => expect(screen.queryByRole('button', { name: /交给总管派活/ })).toBeNull())
+    await waitFor(() =>
+      expect(useMasterFollowupStore.getState().consume()).toBe('@内容策划助手 副本 照着原版再做一版'),
+    )
+    await waitFor(() => expect(screen.queryByText(/「内容策划助手 副本」建好了/)).toBeNull())
   })
 
   it('全部（三套）视图里注册表项也能一键复制', async () => {

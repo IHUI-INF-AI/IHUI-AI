@@ -1,0 +1,106 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { MASTER_PERSONA_CHANGED_EVENT } from '@/hooks/use-master-persona'
+import { MasterTierPicker } from '../master-tier-picker'
+
+/**
+ * 模型档位选择器回归锁（2026-12-16）：
+ * 对话工具条里只留这一处能改「自动 / 快档 / 强档」，选中即写进总管偏好（与人格设置同一份），
+ * 并广播给同页其它持有 useMasterPersona 的组件。
+ */
+
+const store = { modelTier: 'fast' as 'auto' | 'fast' | 'strong' | null }
+const calls: Array<{ url: string; method?: string; body?: string }> = []
+
+function envelope(payload: unknown): Response {
+  const body = JSON.stringify(payload)
+  return {
+    ok: true,
+    status: 200,
+    headers: new Headers({ 'content-type': 'application/json' }),
+    text: async () => body,
+    json: async () => JSON.parse(body),
+  } as Response
+}
+
+beforeEach(() => {
+  store.modelTier = 'fast'
+  calls.length = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      calls.push({ url: String(url), method: init?.method, body: init?.body as string | undefined })
+      if (init?.method === 'PUT') {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>
+        store.modelTier = (body.modelTier as 'auto' | 'fast' | 'strong' | null) ?? null
+      }
+      return Promise.resolve(
+        envelope({
+          code: 0,
+          message: 'ok',
+          data: {
+            style: null,
+            proactivity: null,
+            preferredName: null,
+            modelTier: store.modelTier,
+          },
+        }),
+      )
+    }),
+  )
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('MasterTierPicker', () => {
+  it('先显示当前档位，点开列三项，选「强档」保存到偏好并广播', async () => {
+    const seen: Array<unknown> = []
+    const onChanged = (event: Event) => seen.push((event as CustomEvent).detail)
+    window.addEventListener(MASTER_PERSONA_CHANGED_EVENT, onChanged)
+    try {
+      render(<MasterTierPicker />)
+
+      const trigger = await screen.findByTestId('master-tier-picker-trigger')
+      await waitFor(() => expect(trigger.getAttribute('aria-label')).toContain('快档'))
+
+      fireEvent.click(trigger)
+      expect(screen.getByRole('option', { name: /自动/ })).toBeTruthy()
+      expect(screen.getByRole('option', { name: /强档/ })).toBeTruthy()
+
+      fireEvent.click(screen.getByRole('option', { name: /强档/ }))
+
+      await waitFor(() => {
+        const put = calls.find((call) => call.url.endsWith('/api/master/profile') && call.method === 'PUT')
+        expect(put).toBeTruthy()
+        expect(JSON.parse(String(put?.body ?? '{}'))).toMatchObject({ modelTier: 'strong' })
+      })
+      await waitFor(() => expect(trigger.getAttribute('aria-label')).toContain('强档'))
+      expect(seen.at(-1)).toMatchObject({ modelTier: 'strong' })
+    } finally {
+      window.removeEventListener(MASTER_PERSONA_CHANGED_EVENT, onChanged)
+    }
+  })
+
+  it('选「自动档」时把 modelTier 存成 null（回到跟随部署默认）', async () => {
+    render(<MasterTierPicker />)
+    const trigger = await screen.findByTestId('master-tier-picker-trigger')
+    await waitFor(() => expect(trigger.getAttribute('aria-label')).toContain('快档'))
+
+    fireEvent.click(trigger)
+    fireEvent.click(screen.getByRole('option', { name: /自动/ }))
+
+    await waitFor(() => {
+      const put = calls.find((call) => call.url.endsWith('/api/master/profile') && call.method === 'PUT')
+      expect(JSON.parse(String(put?.body ?? '{}'))).toMatchObject({ modelTier: null })
+    })
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

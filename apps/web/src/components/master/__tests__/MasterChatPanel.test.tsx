@@ -181,6 +181,8 @@ describe('MasterChatPanel', () => {
     })
     // 轮次预算由服务端唯一决定：前端再写一份，调预算就会漏改回旧上限。
     expect(firstBody).not.toHaveProperty('max_iterations')
+    // 2026-12-16：对话里不再做 per-turn 的 model 覆盖 —— 选腿只剩人格档位一条路。
+    expect(firstBody).not.toHaveProperty('model')
 
     fireEvent.change(input, { target: { value: '看最近一次运行' } })
     fireEvent.click(screen.getByTestId('send-button'))
@@ -193,6 +195,14 @@ describe('MasterChatPanel', () => {
     })
   })
 
+  it('对话工具条的模型位接的是档位选择器，不再带 per-turn 模型覆盖', () => {
+    const panel = readFileSync(join(process.cwd(), 'src/components/master/MasterChatPanel.tsx'), 'utf8')
+    expect(panel).toContain('modelSlot: <MasterTierPicker')
+    expect(panel).not.toContain('setModel(')
+    const input = readFileSync(join(process.cwd(), 'src/components/chat/message-input.tsx'), 'utf8')
+    // 通用 MessageInput 留出一个可替换的模型槽，默认仍是原来的 ModelSelector
+    expect(input).toContain('{props.modelSlot ?? (')
+  })
   it('页面上下文默认带上，胶囊显示当前页与可见提示', async () => {
     const calls: Array<{ url: string; body: Record<string, unknown> }> = []
     vi.stubGlobal(

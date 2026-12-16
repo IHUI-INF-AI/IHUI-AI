@@ -31,7 +31,7 @@ import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import type { CreatedAgentsCtx } from './created-agents-data'
 import { AgentAvatar } from './agent-avatar'
 import { HIDDEN_STATUS, isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
-import { prefillMasterDispatch } from './prefill-master-dispatch'
+import { MasterDispatchTextTrigger } from './master-dispatch-composer'
 
 const SHOW_LIMIT = 4
 /**
@@ -94,16 +94,12 @@ export function CreatedAgentsEmptyStart({
   const visible = expanded ? starters : starters.slice(0, SHOW_LIMIT)
 
   /**
-   * 派活＝打开总管对话、把「@名字 」填进输入框，等你补完要干什么再自己发。
+   * 派活＝就地弹一个小输入框，把「要它做什么」写清楚再回车交给总管（2026-12-16）。
    *
-   * 2026-12-14 实测改口径：原先走 followup 队列（`enqueue`），那条路是**直接发送**——
-   * 点一下就把「@代码助手 帮我做：」真发出去，白烧一轮模型还换来一句「你要做什么」。
-   * 预填用全站同一条交接槽（AiAssistButton 也走它），不新增通道、不发消息。
+   * 2026-12-14 实测改口径：原先走 followup 队列点一下就直发「@代码助手 帮我做：」，
+   * 白烧一轮模型还换来一句「你要做什么」。所以不再直发，但也不该只预填「@名字 」
+   * 让人再切面板补完 —— 输入框就在按钮旁边，填完回车一步到总管。
    */
-  const dispatchTo = (name: string) => {
-    prefillMasterDispatch(name)
-  }
-
   return (
     <div className="flex flex-col gap-2 pt-4">
       <div className="flex items-start gap-2.5">
@@ -186,15 +182,14 @@ export function CreatedAgentsEmptyStart({
                       2026-12-15 前这里是 px-1.5 py-0.5 + rounded + group-hover:bg-master-soft,
                       被判成「TapTarget 实为按钮形态」(门 343 第三组)—— 有底色有圆角就该走
                       MasterButton,而这里要的是列表行里一条不抢戏的动作,故收成带下划线的文字链。 */}
-                  <TapTarget
-                    type="button"
-                    onClick={() => dispatchTo(title)}
-                    aria-label={`派一件活给${title}`}
+                  <MasterDispatchTextTrigger
+                    agentName={title}
+                    ariaLabel={`派一件活给${title}`}
                     className="inline-flex shrink-0 items-center gap-0.5 text-size-caption text-master-gold underline underline-offset-2 transition hover:text-master-ink"
                   >
                     派一件活
                     <ArrowRight className="h-3 w-3" aria-hidden />
-                  </TapTarget>
+                  </MasterDispatchTextTrigger>
                 </li>
               )
             })}

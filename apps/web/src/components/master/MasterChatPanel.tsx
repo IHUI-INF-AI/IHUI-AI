@@ -38,6 +38,7 @@ import { fetchApi } from '@ihui/api-client'
 import type { MasterChatPanelProps, MasterHistoryReply } from './master-chat-panel-types'
 import { MasterChatWelcome } from './master-chat-welcome'
 import { MasterSessionBar } from './master-session-bar'
+import { MasterTierPicker } from './master-tier-picker'
 import { useMasterChatSend } from './use-master-chat-send'
 
 export type { MasterChatPanelProps } from './master-chat-panel-types'
@@ -52,7 +53,11 @@ export function MasterChatPanel({
 }: MasterChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [sessionId, setSessionId] = useState<string | undefined>(initialSessionId)
-  const [model, setModel] = useState('auto')
+  // 2026-12-16：对话里不再做 per-turn 的模型覆盖（通用模型下拉会把人格设置里的档位架空）。
+  // 选腿只剩一处：工具条上的 MasterTierPicker → 保存到 /api/master/profile 的 modelTier；
+  // 这里固定传 'auto'，让 buildMasterChatBody 不发 model 字段，后端按 persona 档位选。
+  const model = 'auto'
+  const handleModelChange = useCallback(() => {}, [])
   // 用户点 × 撤下页面上下文时记下是哪一页；换一页自动重新带上，回到原页
   // 仍保持撤下，直到点「恢复」。这样「这次不带」不会变成永久失明。
   const [pageContextOffPath, setPageContextOffPath] = useState<string | null>(null)
@@ -220,7 +225,7 @@ export function MasterChatPanel({
         onStop={stop}
         placeholder={`给${masterName}发消息，或者说说你今天想完成什么`}
         model={model}
-        onModelChange={setModel}
+        onModelChange={handleModelChange}
         messageListBefore={
           <MasterSessionBar
             sessionId={sessionId}
@@ -261,7 +266,12 @@ export function MasterChatPanel({
           ),
           assistantLabel: masterName,
         }}
-        inputProps={{ forceToolbarText: true, focusOnMount }}
+        inputProps={{
+          forceToolbarText: true,
+          focusOnMount,
+          // 工具条右侧的模型位换成总管自己的档位选择器（同一份 modelTier，选中即保存）。
+          modelSlot: <MasterTierPicker disabled={sending} />,
+        }}
       />
     </ChatPaneProvider>
   )
