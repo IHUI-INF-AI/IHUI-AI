@@ -34,11 +34,23 @@ import type { UseChatReturn, ChatActionContext } from './use-chat/types'
 
 export type { UseChatReturn } from './use-chat/types'
 
-export function useChat(): UseChatReturn {
+export interface UseChatOptions {
+  /**
+   * 是否在调用方订阅 messages(默认 true,行为不变)。
+   * 流式输出每来一个 token 都会换 messages 数组引用;根级大组件(AISidePanel)传 false 后
+   * 不再跟着每 token 整树重渲染,消息区改由内部按需订阅消息的组件自己更新。
+   */
+  subscribeMessages?: boolean
+}
+
+const EMPTY_MESSAGES: never[] = []
+
+export function useChat(options?: UseChatOptions): UseChatReturn {
+  const subscribeMessages = options?.subscribeMessages !== false
   // 票60 步序四:窗格寻址入口。无 ChatPaneProvider 时恒返回单例 useChatStore,
   // 行为与改造前逐字节等价;Provider 内返回该窗格的独立实例。
   const chatStore = usePaneChatStore()
-  const messages = chatStore((s) => s.messages)
+  const messages = chatStore((s) => (subscribeMessages ? s.messages : EMPTY_MESSAGES))
   const currentModel = chatStore((s) => s.currentModel)
   const isStreaming = chatStore((s) => s.isStreaming)
   const error = chatStore((s) => s.error)

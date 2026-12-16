@@ -4,6 +4,7 @@
 
 'use client'
 
+import { memo } from 'react'
 import { ArrowUp, Square, Zap, ListFilter, ListTodo } from 'lucide-react'
 import { ICON_BUTTON_ACTION_BASE_CLASS, ICON_BUTTON_ACTION_DISABLED_CLASS } from '@ihui/design-tokens'
 
@@ -102,7 +103,7 @@ import { InputStatusSlot } from './input-status-slot'
 import { AiSkillInvokeDialog, AiSkillResultDialog } from '@/components/chat/skill-library'
 import { CONNECTORS_TOOL_ID, PromptPolishEntry, useMessageInputController, type MessageInputProps } from './use-message-input-controller'
 export { PromptPolishEntry }
-export function MessageInput(props: MessageInputProps) {
+function MessageInputImpl(props: MessageInputProps) {
   const {
     addFileReference,
     addMenuMode,
@@ -941,6 +942,13 @@ return (
     </div>
   )
 }
+
+/**
+ * 性能(2026-12-17 对标 Chrome):对话流式每来一个 token 都会重渲染外层宿主,
+ * 输入框自身状态全在内部、入参都是稳定回调/字符串 —— 用 memo 挡住这波无效重渲染。
+ */
+export const MessageInput = memo(MessageInputImpl)
+MessageInput.displayName = 'MessageInput'
 
 export default MessageInput
 

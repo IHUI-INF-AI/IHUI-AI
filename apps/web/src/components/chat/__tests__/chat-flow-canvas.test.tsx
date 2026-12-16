@@ -17,12 +17,17 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }))
 
+const markdownRenderCounts = vi.hoisted(() => new Map<string, number>())
+
 vi.mock('@/components/ai/markdown-stream', () => ({
-  MarkdownStream: (props: { content: string; isStreaming?: boolean }) => (
-    <div data-testid="flow-markdown" data-streaming={props.isStreaming ? '1' : '0'}>
-      {props.content}
-    </div>
-  ),
+  MarkdownStream: (props: { content: string; isStreaming?: boolean }) => {
+    markdownRenderCounts.set(props.content, (markdownRenderCounts.get(props.content) ?? 0) + 1)
+    return (
+      <div data-testid="flow-markdown" data-streaming={props.isStreaming ? '1' : '0'}>
+        {props.content}
+      </div>
+    )
+  },
 }))
 
 vi.mock('@/components/chat/message-list/EmptyState', () => ({
@@ -37,6 +42,7 @@ import {
   ChatFlowCanvas,
   buildFlowNodes,
   splitFlowContentBlocks,
+  type FlowBuildCache,
 } from '@/components/chat/chat-flow-canvas'
 
 class ResizeObserverStub {
@@ -258,6 +264,54 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     expect(canvas.getAttribute('data-flow-scale')).toBe('1.20')
     fireEvent.keyDown(canvas, { key: '0' })
     expect(canvas.getAttribute('data-flow-scale')).toBe('1.00')
+  })
+})
+
+describe('流式画布性能 · 节点复用(2026-12-17 对标 Chrome)', () => {
+  it('流式增量只改最后一块时,未变节点对象引用保持不变', () => {
+    const cache: FlowBuildCache = { byMessageId: new Map() }
+    const user = { id: 'u1', role: 'user', content: '问题', createdAt: 1 } as ChatMessage
+    const first = buildFlowNodes(
+      [user, assistantMessage({ content: '第一段\n\n第二段' })],
+      true,
+      cache,
+    )
+    const second = buildFlowNodes(
+      [user, assistantMessage({ content: '第一段\n\n第二段继续增长' })],
+      true,
+      cache,
+    )
+    // 用户框 + 第一段输出框都没变 → 复用同一对象,下游 React.memo 直接跳过重渲染
+    expect(second[0]).toBe(first[0])
+    expect(second[1]).toBe(first[1])
+    expect(second[2]).not.toBe(first[2])
+    expect(second[2]?.text).toBe('第二段继续增长')
+  })
+
+  it('完全没变的旧消息直接命中缓存,不再重新拆块', () => {
+    const cache: FlowBuildCache = { byMessageId: new Map() }
+    const messages = [
+      { id: 'u1', role: 'user', content: '问题', createdAt: 1 } as ChatMessage,
+      assistantMessage({ content: '回答' }),
+    ]
+    const first = buildFlowNodes(messages, true, cache)
+    const second = buildFlowNodes(messages, true, cache)
+    expect(second).toEqual(first)
+    second.forEach((node, index) => expect(node).toBe(first[index]))
+  })
+
+  it('流式每来一个 token 只重渲染最后一块,已落成的前序输出框不重渲染', () => {
+    markdownRenderCounts.clear()
+    const first = assistantMessage({ content: '第一段\n\n第二段' })
+    const { rerender } = render(<ChatFlowCanvas messages={[first]} isStreaming />)
+    expect(markdownRenderCounts.get('第一段')).toBe(1)
+    expect(markdownRenderCounts.get('第二段')).toBe(1)
+
+    markdownRenderCounts.clear()
+    const grown = assistantMessage({ content: '第一段\n\n第二段继续增长' })
+    rerender(<ChatFlowCanvas messages={[grown]} isStreaming />)
+    expect(markdownRenderCounts.get('第一段') ?? 0).toBe(0)
+    expect(markdownRenderCounts.get('第二段继续增长')).toBe(1)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
