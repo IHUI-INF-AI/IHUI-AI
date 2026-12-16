@@ -12,7 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { Refreshable, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
+import { Button, Refreshable, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 /**
  * McpStoreScreen — 跨端共享「MCP 商店 / 已注册 Server 管理屏」(G-921 第三枚,2026-10-21)。
  *
@@ -209,46 +209,37 @@ export function McpStoreScreen({
                   <View style={styles.actions}>
                     {item.installed ? (
                       <>
-                        <Tappable
+                        <Button
+                          variant="default"
+                          size="sm"
                           disabled={busy}
                           onPress={() => onToggle(item)}
-                          style={[styles.actionBtn, styles.actionSolid]}
-                          accessibilityRole="button"
                           accessibilityLabel={
                             item.enabled ? t('mcpStore.disable') : t('mcpStore.enable')
                           }
                         >
-                          <Text style={styles.actionSolidText}>
-                            {item.enabled ? t('mcpStore.disable') : t('mcpStore.enable')}
-                          </Text>
-                        </Tappable>
-                        <Tappable
+                          {item.enabled ? t('mcpStore.disable') : t('mcpStore.enable')}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
                           disabled={busy}
                           onPress={() => onUninstall(item)}
-                          style={[styles.actionBtn, styles.actionOutline]}
-                          accessibilityRole="button"
                           accessibilityLabel={t('mcpStore.uninstall')}
                         >
-                          <Text style={styles.actionOutlineText}>{t('mcpStore.uninstall')}</Text>
-                        </Tappable>
+                          {t('mcpStore.uninstall')}
+                        </Button>
                       </>
                     ) : (
-                      <Tappable
+                      <Button
+                        variant="default"
+                        size="sm"
                         disabled={busy || Boolean(blockedKey)}
                         onPress={() => onInstall(item)}
-                        style={[
-                          styles.actionBtn,
-                          blockedKey ? styles.actionDisabled : styles.actionSolid,
-                        ]}
-                        accessibilityRole="button"
                         accessibilityLabel={t('mcpStore.install')}
                       >
-                        <Text
-                          style={blockedKey ? styles.actionDisabledText : styles.actionSolidText}
-                        >
-                          {t('mcpStore.install')}
-                        </Text>
-                      </Tappable>
+                        {t('mcpStore.install')}
+                      </Button>
                     )}
                   </View>
                 </View>
@@ -289,8 +280,16 @@ function createStyles(tk: AppThemeTokens) {
     },
     filterChipOn: { backgroundColor: tk.brand.DEFAULT },
     filterChipOff: { backgroundColor: tk.surface.muted },
-    filterChipOnText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.foreground },
-    filterChipOffText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    filterChipOnText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.brand.foreground,
+    },
+    filterChipOffText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     body: { flex: 1 },
     bodyContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     card: {
@@ -313,32 +312,41 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
-    gradeTagText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
-    desc: { marginTop: rnSpacing.xs, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    gradeTagText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    desc: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     metaRow: {
       marginTop: rnSpacing.sm,
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
     },
-    meta: { marginRight: rnSpacing.md, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
-    itemError: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.error.onBg },
-    actions: { marginTop: rnSpacing.md, flexDirection: 'row', alignItems: 'center' },
-    actionBtn: {
-      marginRight: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.control,
+    meta: {
+      marginRight: rnSpacing.md,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
     },
-    actionSolid: { backgroundColor: tk.brand.DEFAULT },
-    actionOutline: {
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.strong,
+    itemError: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.error.onBg,
     },
-    actionDisabled: { backgroundColor: tk.surface.muted },
-    actionSolidText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.foreground },
-    actionOutlineText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
-    actionDisabledText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    actions: {
+      marginTop: rnSpacing.md,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

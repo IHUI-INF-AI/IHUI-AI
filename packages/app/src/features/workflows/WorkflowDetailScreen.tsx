@@ -36,7 +36,14 @@ import type { WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { badgeBox, badgeTextStyle, cardSurface, Button, Tappable, Refreshable} from '@ihui/ui-native'
+import {
+  badgeBox,
+  badgeTextStyle,
+  cardSurface,
+  Button,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 export interface WorkflowInfoInput {
   name: string
@@ -147,7 +154,12 @@ export function WorkflowDetailScreen({
       <PageShell style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
-          <Button variant="secondary" size="regular" style={styles.secondaryBtn} onPress={onRefresh}>
+          <Button
+            variant="secondary"
+            size="regular"
+            style={styles.secondaryBtn}
+            onPress={onRefresh}
+          >
             <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
           </Button>
         </View>
@@ -293,14 +305,18 @@ export function WorkflowDetailScreen({
                 ))}
               </View>
               <View style={styles.formActions}>
-                <Button variant="secondary" size="regular"
+                <Button
+                  variant="secondary"
+                  size="regular"
                   style={styles.secondaryBtn}
                   disabled={busy}
                   onPress={() => setEditInfoMode(false)}
                 >
                   <Text style={styles.secondaryBtnText}>{t('workflowsPage.cancelAction')}</Text>
                 </Button>
-                <Button variant="default" size="regular"
+                <Button
+                  variant="default"
+                  size="regular"
                   style={[styles.primaryBtn, busy && styles.btnDisabled]}
                   disabled={busy}
                   onPress={() => void handleSaveInfo()}
@@ -311,7 +327,9 @@ export function WorkflowDetailScreen({
             </View>
           ) : (
             <View style={styles.actionRow}>
-              <Button variant="secondary" size="regular"
+              <Button
+                variant="secondary"
+                size="regular"
                 style={styles.outlineBtn}
                 disabled={busy}
                 onPress={startEditInfo}
@@ -319,7 +337,9 @@ export function WorkflowDetailScreen({
                 <Info size={ICON_SIZES.sm} color={tk.text.medium} strokeWidth={2} />
                 <Text style={styles.outlineBtnText}>{t('workflowsPage.editInfo')}</Text>
               </Button>
-              <Button variant="secondary" size="regular"
+              <Button
+                variant="secondary"
+                size="regular"
                 style={styles.outlineBtn}
                 disabled={busy}
                 onPress={() => void runAction(() => onToggleActive(!wf.isActive))}
@@ -328,7 +348,9 @@ export function WorkflowDetailScreen({
                   {wf.isActive ? t('workflowsPage.deactivate') : t('workflowsPage.activate')}
                 </Text>
               </Button>
-              <Button variant="default" size="regular"
+              <Button
+                variant="default"
+                size="regular"
                 style={[styles.primaryBtn, (busy || !wf.isActive) && styles.btnDisabled]}
                 disabled={busy || !wf.isActive}
                 onPress={() => void runAction(onTrigger)}
@@ -358,7 +380,9 @@ export function WorkflowDetailScreen({
                 {t('workflowsPage.deleteConfirmText', { name: wf.name })}
               </Text>
               <View style={styles.formActions}>
-                <Button variant="secondary" size="regular"
+                <Button
+                  variant="secondary"
+                  size="regular"
                   style={styles.secondaryBtn}
                   onPress={() => setDeleteConfirm(false)}
                 >
@@ -429,17 +453,19 @@ export function WorkflowDetailScreen({
                     </Text>
                   ) : null}
                   <View style={styles.instActions}>
-                    <Tappable
+                    <Button
+                      variant="ghost"
+                      size="mini"
                       style={styles.linkBtn}
-                      accessibilityRole="button"
                       onPress={() => onOpenInstance(i.id)}
                     >
                       <Text style={styles.linkBtnText}>{t('workflowsPage.viewInstance')}</Text>
-                    </Tappable>
+                    </Button>
                     {(i.status === 'running' || i.status === 'pending') && (
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        size="mini"
                         style={styles.linkBtn}
-                        accessibilityRole="button"
                         disabled={busy}
                         onPress={() => void runAction(() => onCancelInstance(i.id))}
                       >
@@ -447,17 +473,18 @@ export function WorkflowDetailScreen({
                         <Text style={[styles.linkBtnText, { color: tk.warning.amberText }]}>
                           {t('workflowsPage.cancelAction')}
                         </Text>
-                      </Tappable>
+                      </Button>
                     )}
                     {(i.status === 'failed' || i.status === 'cancelled') && (
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        size="mini"
                         style={styles.linkBtn}
-                        accessibilityRole="button"
                         disabled={busy}
                         onPress={() => void runAction(() => onRetryInstance(i.id))}
                       >
                         <Text style={styles.linkBtnText}>{t('common.retry')}</Text>
-                      </Tappable>
+                      </Button>
                     )}
                   </View>
                 </View>
@@ -465,9 +492,10 @@ export function WorkflowDetailScreen({
             )}
             {totalPages > 1 ? (
               <View style={styles.pageRow}>
-                <Tappable
+                <Button
+                  variant="ghost"
+                  size="sm"
                   style={styles.pageBtn}
-                  accessibilityRole="button"
                   disabled={instPage <= 1}
                   onPress={() => onPage(Math.max(1, instPage - 1))}
                 >
@@ -479,11 +507,12 @@ export function WorkflowDetailScreen({
                   <Text style={[styles.pageBtnText, instPage <= 1 && styles.pageBtnDisabled]}>
                     {t('workflowsPage.prev')}
                   </Text>
-                </Tappable>
+                </Button>
                 <Text style={styles.pageInfo}>{`${instPage} / ${totalPages}`}</Text>
-                <Tappable
+                <Button
+                  variant="ghost"
+                  size="sm"
                   style={styles.pageBtn}
-                  accessibilityRole="button"
                   disabled={instPage >= totalPages}
                   onPress={() => onPage(Math.min(totalPages, instPage + 1))}
                 >
@@ -497,7 +526,7 @@ export function WorkflowDetailScreen({
                     color={instPage >= totalPages ? tk.text.secondary : tk.text.medium}
                     strokeWidth={2.4}
                   />
-                </Tappable>
+                </Button>
               </View>
             ) : null}
           </View>
@@ -511,14 +540,18 @@ export function WorkflowDetailScreen({
               </Text>
               {editStepsMode ? (
                 <View style={styles.formActions}>
-                  <Button variant="secondary" size="regular"
+                  <Button
+                    variant="secondary"
+                    size="regular"
                     style={styles.secondaryBtn}
                     disabled={busy}
                     onPress={() => setEditStepsMode(false)}
                   >
                     <Text style={styles.secondaryBtnText}>{t('workflowsPage.cancelAction')}</Text>
                   </Button>
-                  <Button variant="default" size="regular"
+                  <Button
+                    variant="default"
+                    size="regular"
                     style={[styles.primaryBtn, busy && styles.btnDisabled]}
                     disabled={busy}
                     onPress={() => void handleSaveSteps()}
@@ -527,7 +560,12 @@ export function WorkflowDetailScreen({
                   </Button>
                 </View>
               ) : (
-                <Button variant="secondary" size="regular" style={styles.outlineBtn} onPress={startEditSteps}>
+                <Button
+                  variant="secondary"
+                  size="regular"
+                  style={styles.outlineBtn}
+                  onPress={startEditSteps}
+                >
                   <Text style={styles.outlineBtnText}>{t('workflowsPage.editSteps')}</Text>
                 </Button>
               )}
