@@ -355,7 +355,15 @@ export function MasterAgentBriefDrawer({
             </span>
           )}
           {reg ? (
-            <MasterButton onClick={() => ctx.setChatTarget(reg)} disabled={reg.status !== 'active'}>
+            <MasterButton
+              onClick={() => {
+                ctx.setChatTarget(reg)
+                // 履历抽屉是盖在清单上的模态，点「对话」打开单聊抽屉后要自己先退场，
+                // 否则它会继续压在最上面，用户看不到刚打开的对话。
+                onClose()
+              }}
+              disabled={reg.status !== 'active'}
+            >
               <MessageCircle className="h-3.5 w-3.5" />
               对话
             </MasterButton>

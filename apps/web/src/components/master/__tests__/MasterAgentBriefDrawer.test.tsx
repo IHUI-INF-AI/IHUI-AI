@@ -324,5 +324,16 @@ describe('MasterAgentBriefDrawer 键盘可达', () => {
     expect(screen.getByText('· 3 个产物')).toBeTruthy()
     expect(screen.getAllByText(/个产物/)).toHaveLength(1)
   })
+
+  it('点「对话」打开单聊抽屉的同时收起履历，不让两层盖在一起', async () => {
+    const def = { id: 'd1', name: '代码助手', displayName: '代码助手', status: 'active' }
+    const ctx = makeCtx({ defById: new Map([['d1', def]]) })
+    const onClose = vi.fn()
+    render(<MasterAgentBriefDrawer item={makeItem()} ctx={ctx} onClose={onClose} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /对话/ }))
+    expect(ctx.setChatTarget).toHaveBeenCalledWith(def)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

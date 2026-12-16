@@ -672,5 +672,61 @@ describe('MasterChatPanel', () => {
     // 内部 errorCode / HTTP 状态码不上屏：用户只该看到一句能懂的话。
     expect(screen.queryByText(/HTTP 403/)).toBeNull()
   })
+
+  it('历史会话读取失败时退回上一段并提示，不把正在看的对话清空', async () => {
+    const fetchMock = vi.fn((url: string) => {
+      const u = String(url)
+      if (u.includes('/chat/sessions')) {
+        return okEnvelope({
+          total: 2,
+          sessions: [
+            {
+              session_id: 'master-1',
+              title: '上一段对话',
+              last_message: '还在跑',
+              updated_at: '2026-12-02T10:00:00Z',
+            },
+            {
+              session_id: 'master-2',
+              title: '读不出来的那段',
+              last_message: '内容暂时取不到',
+              updated_at: '2026-12-01T10:00:00Z',
+            },
+          ],
+        })
+      }
+      if (u.includes('/chat/history') && u.includes('master-2')) {
+        return failEnvelope('历史记录暂时不可用', 503)
+      }
+      if (u.includes('/chat/history') && u.includes('master-1')) {
+        return okEnvelope({
+          session_id: 'master-1',
+          messages: [
+            {
+              role: 'user',
+              content: '上一段的问题还在屏幕上',
+              created_at: '2026-12-02T10:00:00Z',
+            },
+          ],
+        })
+      }
+      return okEnvelope({})
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderPanel('master-1')
+    await screen.findByText('上一段的问题还在屏幕上')
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('读不出来的那段')
+    fireEvent.click(screen.getByText('读不出来的那段'))
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some((call) => String(call[0]).includes('session_id=master-2'))).toBe(
+        true,
+      ),
+    )
+    // 失败不能让画面变空：上一段的内容与当前会话都要退回来
+    await waitFor(() => expect(screen.getByText('上一段的问题还在屏幕上')).toBeTruthy())
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

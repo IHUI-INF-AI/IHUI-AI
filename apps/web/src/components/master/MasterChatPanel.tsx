@@ -27,6 +27,7 @@ import { MasterNudge } from './MasterNudge'
 import { MasterMorningBrief } from './MasterMorningBrief'
 import { MasterContextCapsule } from './master-context-capsule'
 import { useMasterFollowupStore } from '@/stores/master-followup'
+import { toast } from '@/components/common/Toaster'
 import {
   buildPlanConfirmText,
   CONFIRM_PLAN_EVENT,
@@ -109,11 +110,22 @@ export function MasterChatPanel({
     async (sid: string) => {
       if (sendingRef.current) return
       if (sid === sessionId) return
+      const previousSid = sessionId
+      const previousMessages = messagesRef.current
       setSessionId(sid)
       onSessionIdChange?.(sid)
       setMessages([])
       const restored = await loadHistory(sid)
-      setMessages(restored ?? [])
+      if (restored === null) {
+        // 读不到就退回上一段：不能让一次点击把用户正在看的对话清空，
+        // 也不要把 sessionId 留在一个没读出来的会话上。
+        setSessionId(previousSid)
+        onSessionIdChange?.(previousSid ?? null)
+        setMessages(previousMessages)
+        toast.error('这段对话没读出来', { description: '先留在上一段，稍后再试一次。' })
+        return
+      }
+      setMessages(restored)
     },
     [loadHistory, onSessionIdChange, sessionId],
   )
