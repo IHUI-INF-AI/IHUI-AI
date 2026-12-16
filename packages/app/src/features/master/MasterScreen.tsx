@@ -18,7 +18,7 @@
  */
 
 import { useMemo } from 'react'
-import { FlatList, Text, View } from 'react-native'
+import { FlatList, ScrollView, Text, View } from 'react-native'
 import { MoreHorizontal, Plus } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
@@ -50,6 +50,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     onNewSession,
     onBack,
     welcomeLines = DEFAULT_WELCOME,
+    starterPrompts,
     placeholder = '跟总管说点什么…',
     sendLabel = '发送',
     newSessionLabel = '新对话',
@@ -126,11 +127,18 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     >
       <KeyboardAware style={styles.container}>
         {messages.length === 0 ? (
-          <View style={styles.emptyHost}>
+          <ScrollView
+            style={styles.emptyHost}
+            contentContainerStyle={styles.emptyScrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
             <MasterEmptyState
               styles={styles}
               restoring={restoring}
               welcomeLines={welcomeLines}
+              starterPrompts={starterPrompts}
+              onPickStarter={ui.setDraft}
               originLabel={ui.originLabel}
               tk={tk}
               pulse={pulse}
@@ -139,7 +147,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
               onRefreshTodayBoard={onRefreshTodayBoard}
               todayBoardRefreshing={todayBoardRefreshing}
             />
-          </View>
+          </ScrollView>
         ) : (
           <FlatList
             style={styles.list}

@@ -52,6 +52,7 @@
  *   IHUI_API_GUARDIAN_DRY_RUN=1   只判定不动作（演练用）
  *   IHUI_API_GUARDIAN_DEDUPE_HOURS 发信去重窗口（默认 24）
  */
+import { legacyPath } from './lib/legacy-paths.mjs'
 import { readFileSync, writeFileSync, renameSync, existsSync, appendFileSync, mkdirSync, statSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -64,7 +65,7 @@ const LEDGER = join(STATE_DIR, 'api-upstream-guardian.jsonl')
 const LOCK = join(STATE_DIR, 'api-upstream-guardian.lock')
 const STATE_FILE =
   process.env.IHUI_API_BG_STATE?.trim() ||
-  'D:\\DevEnv\\ihui-prod\\deploy\\run\\api-bluegreen.json'
+  legacyPath('D:\\DevEnv\\ihui-prod\\deploy\\run\\api-bluegreen.json')
 const NSSM = 'C:\\Windows\\System32\\nssm.exe'
 const DEFAULT_PORTS = { blue: 8842, green: 8843 }
 const HEALTH_PATH = '/api/health'

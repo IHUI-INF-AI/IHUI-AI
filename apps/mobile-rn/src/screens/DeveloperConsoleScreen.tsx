@@ -733,14 +733,13 @@ export function DeveloperConsoleScreen() {
                     <Text style={caption}>
                       {hook.event ?? '*'} · {hook.active === false ? '停用' : '启用'}
                     </Text>
-                    <Tappable
+                    <Button
+                      variant="destructive-outline"
+                      size="mini"
                       onPress={() => void removeHook(hook.id)}
-                      style={[styles.tinyBtn, { borderColor: tk.danger.DEFAULT, borderWidth: 1 }]}
                     >
-                      <Text style={{ color: tk.danger.deepText, fontSize: rnType.caption.size }}>
-                        删除
-                      </Text>
-                    </Tappable>
+                      删除
+                    </Button>
                   </View>
                 </View>
               ))}
@@ -797,49 +796,37 @@ export function DeveloperConsoleScreen() {
                       {key.tokenBalance ?? '—'} token
                     </Text>
                     <View style={styles.hookFoot}>
-                      <Tappable
+                      <Button
+                        variant="outline"
+                        size="mini"
                         onPress={() => confirmKeyAction(key.id, 'reset')}
-                        style={[styles.tinyBtn, { borderColor: tk.stroke.default, borderWidth: 1 }]}
                       >
-                        <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
-                          轮换
-                        </Text>
-                      </Tappable>
+                        轮换
+                      </Button>
                       {revoked ? (
-                        <Tappable
+                        <Button
+                          variant="outline"
+                          size="mini"
                           onPress={() => void runKeyAction(key.id, 'restore')}
-                          style={[
-                            styles.tinyBtn,
-                            { borderColor: tk.stroke.default, borderWidth: 1 },
-                          ]}
                         >
-                          <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
-                            恢复启用
-                          </Text>
-                        </Tappable>
+                          恢复启用
+                        </Button>
                       ) : (
-                        <Tappable
+                        <Button
+                          variant="destructive-outline"
+                          size="mini"
                           onPress={() => confirmKeyAction(key.id, 'revoke')}
-                          style={[
-                            styles.tinyBtn,
-                            { borderColor: tk.danger.DEFAULT, borderWidth: 1 },
-                          ]}
                         >
-                          <Text
-                            style={{ color: tk.danger.deepText, fontSize: rnType.caption.size }}
-                          >
-                            吊销
-                          </Text>
-                        </Tappable>
+                          吊销
+                        </Button>
                       )}
-                      <Tappable
+                      <Button
+                        variant="destructive-outline"
+                        size="mini"
                         onPress={() => confirmKeyAction(key.id, 'delete')}
-                        style={[styles.tinyBtn, { borderColor: tk.danger.DEFAULT, borderWidth: 1 }]}
                       >
-                        <Text style={{ color: tk.danger.deepText, fontSize: rnType.caption.size }}>
-                          彻底删除
-                        </Text>
-                      </Tappable>
+                        彻底删除
+                      </Button>
                     </View>
                   </View>
                 )
@@ -974,11 +961,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
-  },
-  tinyBtn: {
-    borderRadius: rnRadiusFor.control,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xs'],
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

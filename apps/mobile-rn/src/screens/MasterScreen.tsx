@@ -25,7 +25,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
 import { fetchApi } from '@ihui/api-client'
-import { countTodaySchedules, type TodayScheduleLite } from '@ihui/shared'
+import { countTodaySchedules, MASTER_STARTER_PROMPTS, type TodayScheduleLite } from '@ihui/shared'
 import {
   MasterScreen as SharedMasterScreen,
   parseMasterHealthPayload,
@@ -230,6 +230,7 @@ export function MasterScreen() {
       sending={chat.sending}
       errorText={chat.errorText || undefined}
       restoring={chat.restoring}
+      starterPrompts={MASTER_STARTER_PROMPTS}
       sessions={chat.sessions}
       sessionsLoading={chat.sessionsLoading}
       currentSessionId={chat.sessionId}

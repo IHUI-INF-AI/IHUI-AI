@@ -23,6 +23,7 @@
  *
  * 退出码: 0 一致 | 1 有新增/变更 | 2 未判定
  */
+import { REPO_ROOT } from '../lib/legacy-paths.mjs'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -41,7 +42,7 @@ import {
 } from './lib/service-drift.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT = 'D:/IHUI-AI'
+const ROOT = REPO_ROOT
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 const BASELINE = join(STATE_DIR, 'service-baseline.json')
 const LEDGER = join(STATE_DIR, 'service-drift.jsonl')

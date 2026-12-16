@@ -22,12 +22,11 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { AppImage, Input, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Input, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-type Tone = 'primary' | 'ghost' | 'danger'
 
 interface SnapshotElement {
   ref: number
@@ -154,30 +153,6 @@ export function ComputerUseScreen() {
     [run],
   )
 
-  const actionStyle = (tone: Tone) => {
-    if (tone === 'primary')
-      return [
-        styles.action,
-        // r3-cta-exempt: tone 助手与 actionText 同按 primary 成对(→ tk.brand.ctaForeground),函数式配色判据够不着 until 2027-02-14
-        { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-      ]
-    if (tone === 'danger')
-      return [
-        styles.action,
-        { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
-      ]
-    return [
-      styles.action,
-      { borderWidth: 1, backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
-    ]
-  }
-  const actionText = (tone: Tone) =>
-    tone === 'primary'
-      ? tk.brand.ctaForeground
-      : tone === 'danger'
-        ? tk.danger.DEFAULT
-        : tk.text.primary
-
   return (
     <PageShell
       title="云端浏览器"
@@ -210,36 +185,54 @@ export function ComputerUseScreen() {
         />
 
         <View style={styles.row}>
-          <Tappable disabled={busy} onPress={() => void openPage()} style={actionStyle('primary')}>
-            <Text style={{ color: actionText('primary') }}>{busy ? '处理中…' : '打开'}</Text>
-          </Tappable>
-          <Tappable
+          <Button
+            variant="default"
+            size="sm"
             disabled={busy}
+            style={{ flex: 1 }}
+            onPress={() => void openPage()}
+          >
+            {busy ? '处理中…' : '打开'}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            style={{ flex: 1 }}
             onPress={() => void takeScreenshot()}
-            style={actionStyle('ghost')}
           >
-            <Text style={{ color: actionText('ghost') }}>截图</Text>
-          </Tappable>
-          <Tappable
+            截图
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             disabled={busy}
+            style={{ flex: 1 }}
             onPress={() => setFullPage((v) => !v)}
-            style={actionStyle('ghost')}
           >
-            <Text style={{ color: actionText('ghost') }}>{fullPage ? '整页 ✓' : '整页'}</Text>
-          </Tappable>
+            {fullPage ? '整页 ✓' : '整页'}
+          </Button>
         </View>
 
         <View style={styles.row}>
-          <Tappable disabled={busy} onPress={() => void extractText()} style={actionStyle('ghost')}>
-            <Text style={{ color: actionText('ghost') }}>抓正文</Text>
-          </Tappable>
-          <Tappable
+          <Button
+            variant="ghost"
+            size="sm"
             disabled={busy}
-            onPress={() => void closeBrowser()}
-            style={actionStyle('danger')}
+            style={{ flex: 1 }}
+            onPress={() => void extractText()}
           >
-            <Text style={{ color: actionText('danger') }}>关闭</Text>
-          </Tappable>
+            抓正文
+          </Button>
+          <Button
+            variant="destructive"
+            size="sm"
+            disabled={busy}
+            style={{ flex: 1 }}
+            onPress={() => void closeBrowser()}
+          >
+            关闭
+          </Button>
         </View>
 
         <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>{status}</Text>
@@ -367,12 +360,6 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xs,
   },
   row: { flexDirection: 'row', gap: rnSpacing.sm },
-  action: {
-    alignItems: 'center',
-    borderRadius: rnRadiusFor.control,
-    flex: 1,
-    paddingVertical: rnSpacing.xs,
-  },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   item: {
     alignItems: 'center',

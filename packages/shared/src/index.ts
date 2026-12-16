@@ -98,6 +98,8 @@ export * from './agent-registry/agent-draft'
 export * from './agent-registry/morning-brief'
 // 2026-12-17 上收：总管主动留言「刚有结果 / 最近失败」的运行挑选判据（Web 与移动端同一份）。
 export * from './agent-registry/run-nudge'
+// 2026-12-17 上收：总管空态三句「开口示例」（Web 空态与移动端总管同一份，点选只预填不直发）。
+export * from './agent-registry/master-starters'
 export * from './context'
 export * from './spec'
 export * from './plan'

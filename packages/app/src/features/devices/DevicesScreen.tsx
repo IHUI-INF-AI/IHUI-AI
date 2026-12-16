@@ -17,7 +17,6 @@
  * 这是 AGENTS.md §0.3「拿不准就不给动作」的落地 —— 撤销设备这种不可逆动作绝不能因为
  * 宿主没接线就静默执行。
  */
-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ScrollView, Text, View } from 'react-native'
@@ -48,16 +47,13 @@ import {
   type DeviceRow,
   type DeviceTaskRow,
 } from '@ihui/api-client'
-
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
-
 import { assertRequiredPort } from '../../host/ports'
 import type { DeviceTaskExecutionPayload, DeviceTaskFileDiff, OnToast } from '@ihui/types'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { DEVICE_TASK_STATUS_KEY } from './device-task-status'
 import { createStyles } from './devices-styles'
-
 import { Button, Input, Loading, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 /** 屏体端口:文案、时区语言、主题档、返回、轻提示、不可逆动作确认。 */
@@ -84,7 +80,6 @@ export interface DevicesScreenProps {
    */
   renderTopSlot?: () => ReactNode
 }
-
 /** 任务状态 → i18n 键(与 RN 旧屏 / Web devices 页同序) */
 export function DevicesScreen({
   t,
@@ -98,7 +93,6 @@ export function DevicesScreen({
 }: DevicesScreenProps) {
   assertRequiredPort('onToast', onToast)
   assertRequiredPort('onConfirm', onConfirm)
-
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 

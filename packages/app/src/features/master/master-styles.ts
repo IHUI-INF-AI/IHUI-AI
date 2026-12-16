@@ -72,6 +72,8 @@ export function createMasterStyles(tk: AppThemeTokens) {
       // 剩余空间留在最下面,输入框浮在屏幕中段)。
       /* 空态壳 2026-12-15 改名 emptyHost:它只负责 flex:1 撑满,空态本体由 MasterEmptyState 专用组件承载(欢迎语+恢复中状态) */
       emptyHost: { flex: 1 },
+      // 空态卡片（欢迎语 + 开口示例 + 今日总账）在小屏/横屏/大字号下可滚动，不被输入条遮住。
+      emptyScrollContent: { flexGrow: 1 },
       listContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
       bubbleRowUser: { flexDirection: 'row', justifyContent: 'flex-end' },
       bubbleRowAssistant: { flexDirection: 'row', justifyContent: 'flex-start' },
@@ -133,6 +135,25 @@ export function createMasterStyles(tk: AppThemeTokens) {
         fontWeight: FONT_WEIGHTS.bold,
         color: tk.text.primary,
         marginTop: rnSpacing.sm,
+      },
+      // 开口示例：点一下只填进输入框（不直发），虚线感用实线细描边更稳，不另铺底色。
+      starterBox: { gap: rnSpacing.xs },
+      starterHint: {
+        fontSize: rnType.caption.size,
+        lineHeight: rnType.caption.lineHeight,
+        color: tk.text.secondary,
+      },
+      starterItem: {
+        paddingHorizontal: rnSpacing.sm,
+        paddingVertical: rnSpacing.xs,
+        borderRadius: rnRadiusFor.control,
+        borderWidth: 1,
+        borderColor: tk.stroke.default,
+      },
+      starterText: {
+        fontSize: rnType.caption.size,
+        lineHeight: rnType.caption.lineHeight,
+        color: tk.text.primary,
       },
       composer: {
         flexDirection: 'row',

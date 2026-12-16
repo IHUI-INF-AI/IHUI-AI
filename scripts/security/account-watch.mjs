@@ -27,6 +27,7 @@
  *
  * 退出码: 0 与基线一致 | 1 有新增 | 2 未判定(无基线或采集失败)
  */
+import { REPO_ROOT } from '../lib/legacy-paths.mjs'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -40,7 +41,7 @@ import {
   ACCOUNT_STATE,
 } from './lib/account-drift.mjs'
 
-const ROOT = 'D:/IHUI-AI'
+const ROOT = REPO_ROOT
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 const BASELINE = join(STATE_DIR, 'account-baseline.json')
 const LEDGER = join(STATE_DIR, 'account-drift.jsonl')

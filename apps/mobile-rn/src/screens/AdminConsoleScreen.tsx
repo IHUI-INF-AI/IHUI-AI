@@ -17,7 +17,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { Input, Refreshable, Tappable } from '@ihui/ui-native'
+import { Button, Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { useDeepLinkSubPath } from '../lib/deep-link-path'
@@ -697,17 +697,9 @@ export function AdminConsoleScreen() {
               onSubmitEditing={() => void load()}
               style={[inputStyle, styles.flex1]}
             />
-            <Tappable
-              onPress={() => void load()}
-              style={[
-                styles.searchBtn,
-                { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta, borderWidth: 1 },
-              ]}
-            >
-              <Text style={{ color: tk.brand.ctaForeground, fontSize: rnType.caption.size }}>
-                搜索
-              </Text>
-            </Tappable>
+            <Button variant="default" size="sm" onPress={() => void load()}>
+              搜索
+            </Button>
           </View>
         ) : null}
 
@@ -721,17 +713,14 @@ export function AdminConsoleScreen() {
                 <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
                   未绑定 TOTP 前管理数据接口一律拒绝；绑定后回到本页下拉刷新即可看到数据。
                 </Text>
-                <Tappable
+                <Button
+                  variant="default"
+                  size="sm"
+                  style={{ alignSelf: 'flex-start' }}
                   onPress={() => navigation.navigate('SecurityCenter')}
-                  style={[
-                    styles.errorAction,
-                    { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta, borderWidth: 1 },
-                  ]}
                 >
-                  <Text style={{ color: tk.brand.ctaForeground, fontSize: rnType.bodySm.size }}>
-                    去安全中心绑定 TOTP
-                  </Text>
-                </Tappable>
+                  去安全中心绑定 TOTP
+                </Button>
               </>
             ) : adminErrorRemedyOf(error) === 'none' ? (
               <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>

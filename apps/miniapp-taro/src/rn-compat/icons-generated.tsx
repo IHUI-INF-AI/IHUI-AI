@@ -452,6 +452,8 @@ const S = {
   Subtitles:
     '<!-- @license lucide-static v1.31.0 - ISC -->\n<svg\n  class="lucide lucide-subtitles"\n  xmlns="http://www.w3.org/2000/svg"\n  width="24"\n  height="24"\n  viewBox="0 0 24 24"\n  fill="none"\n  stroke="#000000"\n  stroke-width="2"\n  stroke-linecap="round"\n  stroke-linejoin="round"\n>\n  <rect width="18" height="14" x="3" y="5" rx="2" ry="2" />\n  <path d="M7 15h4M15 15h2M7 11h2M13 11h4" />\n</svg>\n',
   Sun: '<!-- @license lucide-static v1.31.0 - ISC -->\n<svg\n  class="lucide lucide-sun"\n  xmlns="http://www.w3.org/2000/svg"\n  width="24"\n  height="24"\n  viewBox="0 0 24 24"\n  fill="none"\n  stroke="#000000"\n  stroke-width="2"\n  stroke-linecap="round"\n  stroke-linejoin="round"\n>\n  <circle cx="12" cy="12" r="4" />\n  <path d="M12 2v2" />\n  <path d="M12 20v2" />\n  <path d="m4.93 4.93 1.41 1.41" />\n  <path d="m17.66 17.66 1.41 1.41" />\n  <path d="M2 12h2" />\n  <path d="M20 12h2" />\n  <path d="m6.34 17.66-1.41 1.41" />\n  <path d="m19.07 4.93-1.41 1.41" />\n</svg>\n',
+  Sunrise:
+    '<!-- @license lucide-static v1.31.0 - ISC -->\n<svg\n  class="lucide lucide-sunrise"\n  xmlns="http://www.w3.org/2000/svg"\n  width="24"\n  height="24"\n  viewBox="0 0 24 24"\n  fill="none"\n  stroke="#000000"\n  stroke-width="2"\n  stroke-linecap="round"\n  stroke-linejoin="round"\n>\n  <path d="M12 2v8" />\n  <path d="m4.93 10.93 1.41 1.41" />\n  <path d="M2 18h2" />\n  <path d="M20 18h2" />\n  <path d="m19.07 10.93-1.41 1.41" />\n  <path d="M22 22H2" />\n  <path d="m8 6 4-4 4 4" />\n  <path d="M16 18a4 4 0 0 0-8 0" />\n</svg>\n',
   Tag: '<!-- @license lucide-static v1.31.0 - ISC -->\n<svg\n  class="lucide lucide-tag"\n  xmlns="http://www.w3.org/2000/svg"\n  width="24"\n  height="24"\n  viewBox="0 0 24 24"\n  fill="none"\n  stroke="#000000"\n  stroke-width="2"\n  stroke-linecap="round"\n  stroke-linejoin="round"\n>\n  <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />\n  <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />\n</svg>\n',
   Target:
     '<!-- @license lucide-static v1.31.0 - ISC -->\n<svg\n  class="lucide lucide-target"\n  xmlns="http://www.w3.org/2000/svg"\n  width="24"\n  height="24"\n  viewBox="0 0 24 24"\n  fill="none"\n  stroke="#000000"\n  stroke-width="2"\n  stroke-linecap="round"\n  stroke-linejoin="round"\n>\n  <circle cx="12" cy="12" r="10" />\n  <circle cx="12" cy="12" r="6" />\n  <circle cx="12" cy="12" r="2" />\n</svg>\n',
@@ -754,6 +756,7 @@ export const StickyNote = makeIcon('StickyNote', src('StickyNote'))
 export const Store = makeIcon('Store', src('Store'))
 export const Subtitles = makeIcon('Subtitles', src('Subtitles'))
 export const Sun = makeIcon('Sun', src('Sun'))
+export const Sunrise = makeIcon('Sunrise', src('Sunrise'))
 export const Tag = makeIcon('Tag', src('Tag'))
 export const Target = makeIcon('Target', src('Target'))
 export const Terminal = makeIcon('Terminal', src('Terminal'))

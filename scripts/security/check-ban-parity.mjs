@@ -15,6 +15,7 @@
 //   node scripts/security/check-ban-parity.mjs --json     # 机读
 //   node scripts/security/check-ban-parity.mjs --alert    # 非 ok 时走邮件(独立身份,不占其它告警的去重窗口)
 //   node scripts/security/check-ban-parity.mjs --no-edge  # 只对账防火墙这一腿(断网/凭据轮换时用)
+import { REPO_ROOT } from '../lib/legacy-paths.mjs'
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -23,7 +24,7 @@ import { defaultStatePath, infraIps, loadState } from './lib/blocklist.mjs'
 import { EDGE_DEFAULT_PER_RULE, selectEdgeTargets } from './lib/edge-blocklist.mjs'
 import { BAN_PARITY_STATE, describeParity, ipsOfEdgeRules, judgeBanParity, parseNetshAtkRules } from './lib/ban-parity.mjs'
 
-const ROOT = 'D:/IHUI-AI'
+const ROOT = REPO_ROOT
 const ZONE = 'zone-3wda9amx52v0'
 const ENTITY = '@ZoneLevel@domain'
 const STATE = defaultStatePath(ROOT)

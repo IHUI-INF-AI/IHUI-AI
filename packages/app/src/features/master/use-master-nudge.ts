@@ -55,6 +55,9 @@ export interface UseMasterNudgeOptions {
 }
 
 const REPORT_KEY_PREFIX = 'master:run-report-at:'
+const ACTIVE_SET: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
+/** 有顶层任务在跑时加快到 3 秒一拍（对齐 Web 的 useSmartPoll），空闲仍按 pollMs 慢拍省电。 */
+const ACTIVE_POLL_MS = 3000
 
 function titleOf(run: MasterNudgeRun): string {
   return stripInternalIds(run.goal || run.definitionName || '').trim() || '刚才那件'
@@ -138,11 +141,17 @@ export function useMasterNudge({
   const [runs, setRuns] = useState<MasterNudgeRun[] | null>(null)
   const [report, setReport] = useState<MasterNudgeView | null>(null)
   const [dismissed, setDismissed] = useState(false)
+  const hasActiveRun = Boolean(
+    runs?.some((run) => !run.parentRunId && ACTIVE_SET.has(String(run.status))),
+  )
 
   useEffect(() => {
     setRuns(null)
     setReport(null)
     setDismissed(false)
+  }, [sessionId, enabled])
+
+  useEffect(() => {
     if (!sessionId || !enabled) return
     let alive = true
     const load = async () => {
@@ -156,12 +165,13 @@ export function useMasterNudge({
       }
     }
     void load()
-    const timer = setInterval(() => void load(), pollMs)
+    const interval = hasActiveRun ? Math.min(pollMs, ACTIVE_POLL_MS) : pollMs
+    const timer = setInterval(() => void load(), interval)
     return () => {
       alive = false
       clearInterval(timer)
     }
-  }, [sessionId, request, pollMs, enabled])
+  }, [sessionId, request, pollMs, enabled, hasActiveRun])
 
   useEffect(() => {
     if (!sessionId || !runs || !storage) return
@@ -218,10 +228,9 @@ export function useMasterNudge({
       .slice()
       .sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
     if (top.length === 0) return null
-    const activeSet: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
     return {
       total: top.length,
-      active: top.filter((run) => activeSet.has(String(run.status))).length,
+      active: top.filter((run) => ACTIVE_SET.has(String(run.status))).length,
       latestStatus: top[0]?.status ?? null,
     }
   }, [runs])
