@@ -19,6 +19,7 @@ import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -145,13 +146,15 @@ export function AiWorldCollectionScreen({
         contentContainerStyle={styles.listContent}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ListHeaderComponent={
-          <View style={styles.hero}>
-            <View style={styles.heroTitleRow}>
-              <Icon size={ICON_SIZES['2xl']} color={tk.brand.DEFAULT} strokeWidth={2} />
-              <Text style={styles.heroTitle}>{title}</Text>
-            </View>
-            <Text style={styles.heroSubtitle}>{subtitle}</Text>
-          </View>
+          <BrandHero
+            colorScheme={colorScheme}
+            eyebrow="IHUI AI"
+            title={title}
+            subtitle={subtitle}
+            icon={<Icon size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} strokeWidth={2} />}
+            style={{ marginBottom: rnSpacing.sm }}
+            testID="ai-world-collection-hero"
+          />
         }
         ListEmptyComponent={<EmptyState title={emptyText} colorScheme={colorScheme} />}
         renderItem={({ item }) => (

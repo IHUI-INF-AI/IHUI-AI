@@ -28,6 +28,7 @@ import { badgeBox, cardSurface, Tappable, badgeTextStyle, Button } from '@ihui/u
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 export interface FreeAiScreenProps {
   t: TFunction
@@ -71,14 +72,15 @@ export function FreeAiScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.hero}>
-          <View style={styles.badge}>
-            <Rocket size={ICON_SIZES.xs} color={tk.text.secondary} />
-            <Text style={styles.badgeText}>{t('freeAi.heroBadge')}</Text>
-          </View>
-          <Text style={styles.h1}>{t('freeAi.heroTitle')}</Text>
-          <Text style={styles.subtitle}>{t('freeAi.heroSub')}</Text>
-        </View>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('freeAi.heroTitle')}
+          subtitle={t('freeAi.heroSub')}
+          icon={<Rocket size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="free-ai-hero"
+        />
 
         {FREE_AI_PATHS.map((path) => {
           const Icon = path.icon === 'cloud' ? Cloud : Cpu

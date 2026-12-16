@@ -12,9 +12,10 @@ import { Button } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { iconOfMarketing } from './marketing-icons'
 import { createMarketingStyles } from './marketing-styles'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 export interface ProductsScreenProps {
   t: TFunction
@@ -44,14 +45,15 @@ export function ProductsScreen({ t, colorScheme, onBack, onOpenUrl }: ProductsSc
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.hero}>
-          <View style={styles.badge}>
-            <ShoppingBag size={ICON_SIZES.xs} color={tk.text.secondary} />
-            <Text style={styles.badgeText}>{t('products.heroBadge')}</Text>
-          </View>
-          <Text style={styles.h1}>{t('products.heroTitle')}</Text>
-          <Text style={styles.subtitle}>{t('products.heroSubtitle')}</Text>
-        </View>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('products.heroTitle')}
+          subtitle={t('products.heroSubtitle')}
+          icon={<ShoppingBag size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="products-hero"
+        />
 
         {MARKETING_PRODUCTS.map(({ id, iconName, popular }) => {
           const Icon = iconOfMarketing(iconName)

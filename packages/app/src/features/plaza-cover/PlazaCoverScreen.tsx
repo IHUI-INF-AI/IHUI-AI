@@ -18,6 +18,7 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurfaceRaised, Button } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
@@ -55,13 +56,15 @@ export function PlazaCoverScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.hero}>
-          <Globe size={64} color={tk.text.primary} />
-          <Text style={styles.heroTitle}>AI 需求广场</Text>
-          <Text style={styles.heroSubtitle}>
-            一站式 AI 需求发布与对接平台,连接企业与开发者,让创意快速落地
-          </Text>
-        </View>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title="AI 需求广场"
+          subtitle="一站式 AI 需求发布与对接平台,连接企业与开发者,让创意快速落地"
+          icon={<Globe size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="plaza-cover-hero"
+        />
 
         <View style={styles.featureGrid}>
           {FEATURES.map((feature) => (
@@ -81,10 +84,7 @@ export function PlazaCoverScreen({
           <Button variant="default" onPress={onEnter}>
             <Text style={styles.primaryBtnText}>进入广场</Text>
           </Button>
-          <Button variant="secondary" size="touch"
-            className="bg-transparent"
-            onPress={onPublish}
-          >
+          <Button variant="secondary" size="touch" className="bg-transparent" onPress={onPublish}>
             <Text style={styles.secondaryBtnText}>发布需求 ＋</Text>
           </Button>
         </View>

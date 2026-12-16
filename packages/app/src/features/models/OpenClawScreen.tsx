@@ -20,6 +20,7 @@ import { OPENCLAW_CLI_LINES, OPENCLAW_FEATURE_KEYS, OPENCLAW_STEPS } from '@ihui
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 export interface OpenClawScreenProps {
   t: TFunction
@@ -60,12 +61,16 @@ export function OpenClawScreen({
         {/* 页面导语（web 页头副标题 subtitle） */}
         <Text style={styles.lead}>{t('models.openclaw.subtitle')}</Text>
 
-        <View style={styles.hero}>
-          <View style={styles.heroIcon}>
-            <Rocket size={ICON_SIZES['2xl']} color={tk.brand.ctaForeground} />
-          </View>
-          <Text style={styles.h1}>{t('models.openclaw.hero.title')}</Text>
-          <Text style={styles.subtitle}>{t('models.openclaw.hero.desc')}</Text>
+        <>
+          <BrandHero
+            colorScheme={colorScheme}
+            eyebrow="IHUI AI"
+            title={t('models.openclaw.hero.title')}
+            subtitle={t('models.openclaw.hero.desc')}
+            icon={<Rocket size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+            style={{ marginBottom: rnSpacing.sm }}
+            testID="openclaw-hero"
+          />
           <View style={styles.ctaRow}>
             <Button
               variant="default"
@@ -88,7 +93,7 @@ export function OpenClawScreen({
               <Text style={styles.ghostText}>{t('models.openclaw.hero.docs')}</Text>
             </Button>
           </View>
-        </View>
+        </>
 
         <Text style={styles.sectionTitle}>{t('models.openclaw.featuresTitle')}</Text>
         {OPENCLAW_FEATURE_KEYS.map((key) => (

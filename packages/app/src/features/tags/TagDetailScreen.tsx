@@ -22,6 +22,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { createTagsStyles } from './tags-styles'
 import type { TagCloudItem } from './TagsScreen'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
 
 export interface TagDetailResourceItem {
@@ -148,14 +149,17 @@ export function TagDetailScreen({
           onRefresh ? <Refreshable refreshing={loading} onRefresh={onRefresh} /> : undefined
         }
       >
-        <View style={styles.hero}>
-          <Text style={styles.heroTitle}>{tag.name}</Text>
-          <Text style={styles.heroSubtitle}>
-            {t('tagsPage.resourceCount', { count: list.length })} ·{' '}
-            {t('tagsPage.usageCount', { count: tag.usageCount })}
-          </Text>
+        <>
+          <BrandHero
+            colorScheme={colorScheme}
+            eyebrow="IHUI AI"
+            title={tag.name}
+            subtitle={`${t('tagsPage.resourceCount', { count: list.length })} · ${t('tagsPage.usageCount', { count: tag.usageCount })}`}
+            style={{ marginBottom: rnSpacing.sm }}
+            testID="tag-detail-hero"
+          />
           {tag.description ? <Text style={styles.descText}>{tag.description}</Text> : null}
-        </View>
+        </>
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('tagsPage.resourcesTitle')}</Text>

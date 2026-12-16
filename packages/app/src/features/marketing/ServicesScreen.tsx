@@ -18,9 +18,10 @@ import { Button } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { iconOfMarketing } from './marketing-icons'
 import { createMarketingStyles } from './marketing-styles'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 export interface ServicesScreenProps {
   t: TFunction
@@ -62,23 +63,24 @@ export function ServicesScreen({ t, colorScheme, onBack, onOpenHref }: ServicesS
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.hero}>
-          <View style={styles.badge}>
-            <Sparkles size={ICON_SIZES.xs} color={tk.text.secondary} />
-            <Text style={styles.badgeText}>{t('services.hero.cta')}</Text>
-          </View>
-          <Text style={styles.h1}>{t('services.hero.title')}</Text>
-          <Text style={styles.subtitle}>{t('services.hero.subtitle')}</Text>
-          <Button
-            variant="default"
-            size="md"
-            accessibilityRole="button"
-            style={styles.cta}
-            onPress={() => onOpenHref('/enterprise/inquiry')}
-          >
-            <Text style={styles.ctaText}>{t('services.hero.cta')}</Text>
-          </Button>
-        </View>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('services.hero.title')}
+          subtitle={t('services.hero.subtitle')}
+          icon={<Sparkles size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="services-hero"
+        />
+        <Button
+          variant="default"
+          size="md"
+          accessibilityRole="button"
+          style={styles.cta}
+          onPress={() => onOpenHref('/enterprise/inquiry')}
+        >
+          <Text style={styles.ctaText}>{t('services.hero.cta')}</Text>
+        </Button>
 
         {MARKETING_SERVICE_CARDS.map(({ key, iconName }) => {
           const Icon = iconOfMarketing(iconName)

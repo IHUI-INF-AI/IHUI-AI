@@ -28,13 +28,14 @@ import { BackChevron } from '../../components/BackChevron'
 import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styles'
 import { useWrapFocus } from '../../hooks/use-wrap-focus'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { Button, Input, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 /** 与 web /edu-ai 四目录页同构的四个入口(aigc-tools / certification / courses / policy)。 */
 export type EduAiTab = 'aigc' | 'cert' | 'courses' | 'policy'
 
@@ -554,10 +555,14 @@ export function EduAiHubScreen({
       contentContainerStyle={styles.scroll}
       refreshControl={<Refreshable refreshing={s.loading} onRefresh={() => onRefresh(tab)} />}
     >
-      <View style={styles.hero}>
-        <Text style={styles.heroTitle}>{heroTitle}</Text>
-        <Text style={styles.heroSubtitle}>{heroSubtitle}</Text>
-      </View>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={heroTitle}
+        subtitle={heroSubtitle}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="edu-ai-hero"
+      />
       {searchBox(tab, searchPlaceholder, s.keyword)}
       {s.loading && s.rows.length === 0 ? (
         <View style={styles.card}>

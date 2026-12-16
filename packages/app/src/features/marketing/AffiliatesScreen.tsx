@@ -12,9 +12,10 @@ import { Button } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { iconOfMarketing } from './marketing-icons'
 import { createMarketingStyles } from './marketing-styles'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
 export interface AffiliatesScreenProps {
   t: TFunction
@@ -43,14 +44,15 @@ export function AffiliatesScreen({ t, colorScheme, onBack, onOpenUrl }: Affiliat
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.hero}>
-          <View style={styles.badge}>
-            <Wrench size={ICON_SIZES.xs} color={tk.text.secondary} />
-            <Text style={styles.badgeText}>{t('affiliates.heroBadge')}</Text>
-          </View>
-          <Text style={styles.h1}>{t('affiliates.heroTitle')}</Text>
-          <Text style={styles.subtitle}>{t('affiliates.heroSubtitle')}</Text>
-        </View>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('affiliates.heroTitle')}
+          subtitle={t('affiliates.heroSubtitle')}
+          icon={<Wrench size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="affiliates-hero"
+        />
 
         {MARKETING_AFFILIATES.map(({ id, iconName, url }) => {
           const Icon = iconOfMarketing(iconName)
