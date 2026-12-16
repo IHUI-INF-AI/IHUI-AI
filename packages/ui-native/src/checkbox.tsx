@@ -25,6 +25,10 @@ export interface CheckboxProps {
   checkedColor?: string
   /** 勾号颜色,默认 `brand.ctaForeground`。 */
   checkColor?: string
+  /** 勾选框边长,默认 `rnSpacing.lg`(16);调用方有共享档位时可显式传入同一档。 */
+  boxSize?: number
+  /** 勾号图形盒边长,默认 `rnSpacing.md`(12);与 boxSize 同源缩放。 */
+  markSize?: number
   style?: StyleProp<ViewStyle>
   accessibilityLabel?: string
   testID?: string
@@ -38,6 +42,8 @@ export function Checkbox({
   error = false,
   checkedColor,
   checkColor,
+  boxSize = rnSpacing.lg,
+  markSize = rnSpacing.md,
   style,
   accessibilityLabel,
   testID,
@@ -49,8 +55,8 @@ export function Checkbox({
   const markColor = checkColor ?? tk.brand.ctaForeground
 
   const boxStyle = {
-    width: 16,
-    height: 16,
+    width: boxSize,
+    height: boxSize,
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: checked ? 'transparent' : error ? tk.stroke.danger : tk.stroke.field,
@@ -61,15 +67,24 @@ export function Checkbox({
   const mark = checked ? (
     <View
       style={{
-        width: 5,
-        height: 9,
-        marginTop: -rnSpacing['2xs'],
-        borderRightWidth: 2,
-        borderBottomWidth: 2,
-        borderColor: markColor,
-        transform: [{ rotate: '45deg' }],
+        width: markSize,
+        height: markSize,
+        alignItems: 'center',
+        justifyContent: 'center',
       }}
-    />
+    >
+      <View
+        style={{
+          width: Math.round((markSize * 5) / 12),
+          height: Math.round((markSize * 9) / 12),
+          marginTop: -rnSpacing['2xs'],
+          borderRightWidth: 2,
+          borderBottomWidth: 2,
+          borderColor: markColor,
+          transform: [{ rotate: '45deg' }],
+        }}
+      />
+    </View>
   ) : null
 
   if (!onCheckedChange) {
