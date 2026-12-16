@@ -1118,6 +1118,17 @@ fn views(app: &AppHandle) -> Vec<DockTab> {
         .collect()
 }
 
+/// 停靠标签 `(id, url)` 快照：给后台任务（税局会话保活）按域筛选标签用。
+pub(crate) fn tab_urls(app: &AppHandle) -> Vec<(u64, String)> {
+    let s = state(app);
+    s.tabs.iter().map(|t| (t.id, t.url.clone())).collect()
+}
+
+/// 停靠标签 webview 的 label（与 `tab_label` 同源，供外部模块取 webview）。
+pub(crate) fn webview_label(id: u64) -> String {
+    tab_label(id)
+}
+
 fn emit_tabs(app: &AppHandle) {
     let tabs = views(app);
     let _ = app.emit_to(
@@ -2702,6 +2713,12 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
                                 let _ = wv.eval(
                                     "setTimeout(function(){try{location.reload()}catch(e){}},500)",
                                 );
+                            } else {
+                                // 2026-12-17 税局会话保活：页面就绪即挂同源心跳（每 8 分钟续期），
+                                // 并启动后台保活环（续 Cookie 为 30 天持久 + 回写 etax-session.json）。
+                                let _ = wv.eval(crate::tax_session_keepalive::TAX_KEEPALIVE_SCRIPT);
+                                crate::tax_session_keepalive::ensure_started(&app_seed);
+                                crate::tax_session_keepalive::save_snapshot(&app_seed, id);
                             }
                         }
                     });

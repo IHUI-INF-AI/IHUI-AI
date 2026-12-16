@@ -39,7 +39,6 @@ export interface MasterSessionTasksProps {
   className?: string
 }
 
-
 export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksProps) {
   const { busy, control, expanded, logs, notice, openLogsFor, runs, setExpanded, toggleLogs } =
     useSessionTasks(sessionId)
@@ -114,7 +113,8 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                 </div>
                 <div className="mt-1 flex items-center gap-1">
                   {controllable && (
-                    <Button variant="outline"
+                    <Button
+                      variant="outline"
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void control(run.id, 'pause')}
@@ -125,7 +125,8 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                     </Button>
                   )}
                   {resumable && (
-                    <Button variant="outline"
+                    <Button
+                      variant="outline"
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void control(run.id, 'resume')}
@@ -135,11 +136,12 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                       继续
                     </Button>
                   )}
-                  <Button variant="outline"
+                  <Button
+                    variant="outline"
                     type="button"
                     onClick={() => void toggleLogs(run.id)}
                     aria-expanded={openLogsFor === run.id}
-                    className="inline-flex items-center gap-0.5 rounded border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                    className="inline-flex items-center gap-0.5 rounded-md border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                   >
                     <FileText className="h-2.5 w-2.5" aria-hidden />
                     日志
@@ -155,7 +157,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                         variant="outline"
                         type="button"
                         onClick={() => followup('retry', run)}
-                        className="inline-flex items-center gap-0.5 rounded border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                        className="inline-flex items-center gap-0.5 rounded-md border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                       >
                         原样重试
                       </Button>
@@ -163,7 +165,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                         variant="outline"
                         type="button"
                         onClick={() => followup('reassign', run)}
-                        className="inline-flex items-center gap-0.5 rounded border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                        className="inline-flex items-center gap-0.5 rounded-md border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                       >
                         换人重跑
                       </Button>
@@ -171,7 +173,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                         variant="outline"
                         type="button"
                         onClick={() => followup('takeover', run)}
-                        className="inline-flex items-center gap-0.5 rounded border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                        className="inline-flex items-center gap-0.5 rounded-md border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                       >
                         我接手
                       </Button>

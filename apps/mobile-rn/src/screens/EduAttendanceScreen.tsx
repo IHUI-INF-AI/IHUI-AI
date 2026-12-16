@@ -60,6 +60,7 @@ import {
 } from '../components/edu-attendance-stats'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { ICON_SIZES, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
@@ -676,8 +677,9 @@ const styles = StyleSheet.create({
     padding: rnSpacing['2xl'],
   },
   modalCard: {
-    borderRadius: rnRadius['2xl'],
+    borderRadius: rnRadius.lg,
     borderWidth: StyleSheet.hairlineWidth,
+    borderColor: tokens.stroke.default,
     gap: rnSpacing.md,
     maxWidth: 420,
     padding: rnSpacing.xl,
