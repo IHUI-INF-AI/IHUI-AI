@@ -49,7 +49,7 @@ import {
   redactCredentialText,
   redactErrorForLog,
 } from './utils/redact-credential-text.js'
-import { causeChainText } from './utils/error-cause-chain.js'
+import { adminImmutabilityMessage, causeChainText } from './utils/error-cause-chain.js'
 import { llmVerifyKeyRoutes } from './routes/llm-verify-key.js'
 import { downloadsRoutes } from './routes/downloads.js'
 import { crashReportsRoutes } from './routes/crash-reports.js'
@@ -248,11 +248,17 @@ function errorHandler(error: FastifyError, _request: FastifyRequest, reply: Fast
 
   const isZodErr =
     error.name === 'ZodError' && Array.isArray((error as { issues?: unknown[] }).issues)
-  const statusCode = isZodErr
+  // 2026-12-16:系统管理员行被触发器拒绝(PG P0001)是**设计内的拒绝**,不是服务端故障。
+  // 之前它在两处都表现成 500「服务器错误」:安全中心点「启用两步验证」、设置页改昵称。
+  // 这里提前改判成 400 + 中文说明,别把「不允许」伪装成「坏了」。
+  const adminImmutableMsg = adminImmutabilityMessage(error)
+  const statusCode = adminImmutableMsg
     ? 400
-    : error.statusCode && error.statusCode >= 400 && error.statusCode < 600
-      ? error.statusCode
-      : 500
+    : isZodErr
+      ? 400
+      : error.statusCode && error.statusCode >= 400 && error.statusCode < 600
+        ? error.statusCode
+        : 500
 
   if (statusCode >= 500) {
     logger.error({ err: errorForLog(error) }, 'Unhandled error')
@@ -269,19 +275,21 @@ function errorHandler(error: FastifyError, _request: FastifyRequest, reply: Fast
   const zodMsg = (error as { issues?: Array<{ message?: string }> }).issues?.[0]?.message
   const rawAppMsg = isAppError(error) ? error.message : undefined
   const rawErrMsg = error.message
-  const message = isZodErr
-    ? isMostlyEnglish(zodMsg)
-      ? '参数错误'
-      : (zodMsg ?? '参数错误')
-    : statusCode >= 500
-      ? '服务器错误'
-      : isAppError(error)
-        ? isMostlyEnglish(rawAppMsg)
-          ? '操作失败,请稍后重试'
-          : (rawAppMsg ?? '操作失败,请稍后重试')
-        : isMostlyEnglish(rawErrMsg)
-          ? '操作失败,请稍后重试'
-          : rawErrMsg || '操作失败,请稍后重试'
+  const message = adminImmutableMsg
+    ? adminImmutableMsg
+    : isZodErr
+      ? isMostlyEnglish(zodMsg)
+        ? '参数错误'
+        : (zodMsg ?? '参数错误')
+      : statusCode >= 500
+        ? '服务器错误'
+        : isAppError(error)
+          ? isMostlyEnglish(rawAppMsg)
+            ? '操作失败,请稍后重试'
+            : (rawAppMsg ?? '操作失败,请稍后重试')
+          : isMostlyEnglish(rawErrMsg)
+            ? '操作失败,请稍后重试'
+            : rawErrMsg || '操作失败,请稍后重试'
 
   reply.status(statusCode).send({
     code: statusCode,

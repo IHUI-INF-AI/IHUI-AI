@@ -14,7 +14,11 @@
  *  3) message/detail 里的凭据串必须打码(它是一条自由文本出口,和 logger 同口径)。
  */
 import { describe, expect, it } from 'vitest'
-import { causeChainText } from '../src/utils/error-cause-chain.js'
+import {
+  ADMIN_IMMUTABLE_MESSAGE,
+  adminImmutabilityMessage,
+  causeChainText,
+} from '../src/utils/error-cause-chain.js'
 
 describe('causeChainText', () => {
   it('把 wrapper 与 PG 根因(含 code/detail)拼进同一行', () => {
@@ -59,6 +63,41 @@ describe('causeChainText', () => {
     const text = causeChainText(e)
     expect(text).not.toContain('abcdef')
     expect(text).toContain('token=')
+  })
+})
+
+/**
+ * 「管理员行不可变」的改判(2026-12-16)。
+ *
+ * 这类拒绝原本会以 500「服务器错误」到达用户(安全中心点启用两步验证、设置页改昵称
+ * 都是这个面孔),用户完全看不出是自己碰了锁定字段。判据:命中就给固定中文文案,
+ * 不命中一律 null(不能把别的 P0001 也吞成这句话)。
+ */
+describe('adminImmutabilityMessage', () => {
+  it('沿 cause 链认出 PG P0001 + is immutable', () => {
+    const root = Object.assign(new Error('system admin (id=abc) is immutable: ...'), {
+      code: 'P0001',
+    })
+    const wrapper = new Error('Failed query: update "users" set ...', { cause: root })
+    expect(adminImmutabilityMessage(wrapper)).toBe(ADMIN_IMMUTABLE_MESSAGE)
+  })
+
+  it('直接抛出的 P0001 也认', () => {
+    const e = Object.assign(new Error('system admin (id=abc) is immutable and cannot be deleted'), {
+      code: 'P0001',
+    })
+    expect(adminImmutabilityMessage(e)).toBe(ADMIN_IMMUTABLE_MESSAGE)
+  })
+
+  it('别的 P0001 不吞:只有 message 命中才给文案', () => {
+    const e = Object.assign(new Error('some other plpgsql rejection'), { code: 'P0001' })
+    expect(adminImmutabilityMessage(e)).toBeNull()
+  })
+
+  it('普通错误与非错误值一律 null', () => {
+    expect(adminImmutabilityMessage(new Error('boom'))).toBeNull()
+    expect(adminImmutabilityMessage(undefined)).toBeNull()
+    expect(adminImmutabilityMessage('P0001 is immutable')).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

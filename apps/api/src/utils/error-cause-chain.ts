@@ -21,8 +21,7 @@
  */
 import { redactCredentialText } from './redact-credential-text.js'
 
-export function causeChainText(error: unknown, maxDepth = 4): string {
-  const parts: string[] = []
+export function causeChainText(error: unknown, maxDepth = 4): string {  const parts: string[] = []
   let cur: unknown = error
   let depth = 0
   while (cur !== undefined && cur !== null && depth < maxDepth) {
@@ -44,5 +43,39 @@ export function causeChainText(error: unknown, maxDepth = 4): string {
     depth += 1
   }
   return parts.join(' <- ')
+}
+
+/**
+ * 系统管理员行不可变(PG `P0001`)→ 面向用户的中文文案(2026-12-16)。
+ *
+ * 立因:同一次排查里看到的两副面孔 —— 写 2FA 字段时是 500「服务器错误」,
+ * 改昵称/手机号时同样是 500「服务器错误」。用户视角都一样:点了没反应。
+ * 但这其实是**设计内的拒绝**(系统管理员身份字段由触发器锁定),应该给 4xx 和
+ * 一句能看懂的话,而不是伪装成服务端故障。
+ *
+ * 判据:沿 `cause` 链找 `code === 'P0001'` 且 message 含 `is immutable` 的那一层
+ * (drizzle 会把 PG 错误包一层,真实错误在 cause 上)。命中即返回文案,否则 null。
+ */
+export const ADMIN_IMMUTABLE_MESSAGE =
+  '系统管理员账号的身份信息由系统锁定:只允许修改密码、头像和两步验证设置。'
+
+export function adminImmutabilityMessage(error: unknown, maxDepth = 4): string | null {
+  let cur: unknown = error
+  let depth = 0
+  while (cur !== undefined && cur !== null && depth < maxDepth) {
+    if (cur instanceof Error) {
+      const code = (cur as { code?: unknown }).code
+      if (code === 'P0001' && /is immutable/i.test(cur.message ?? '')) {
+        return ADMIN_IMMUTABLE_MESSAGE
+      }
+      const next = (cur as { cause?: unknown }).cause
+      if (next === cur) break
+      cur = next
+    } else {
+      break
+    }
+    depth += 1
+  }
+  return null
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
