@@ -41,6 +41,8 @@ export type ChatMessage = Record<string, unknown>
 // 拿到 undefined ⇒ "avatarInitial is not a function",套件红在生产代码看起来的样子,
 // 实际是替身缺项(my-agents 实测 3 例)。
 export { avatarInitial } from '../../../../packages/shared/src/utils/avatar-initial'
+// 任务标题类型前缀剥离(AgentMyApps/AgentRecentUsed 同用)
+export { stripTypePrefix } from '../../../../packages/shared/src/utils/task-title'
 
 // ─── @ihui/shared/stores ──────────────────────────────────────────────────────
 // Re-exported from a dynamic import when needed for ThemeContext/auth-store tests.

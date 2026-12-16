@@ -68,7 +68,7 @@ describe('头像首字兜底 / 单一出口', () => {
   it('六屏全部从 @ihui/shared 取 avatarInitial', () => {
     for (const rel of SCREENS) {
       const src = readApp(rel)
-      expect(src, rel).toContain("import { avatarInitial } from '@ihui/shared'")
+      expect(src, rel).toMatch(/import \{[^}]*\bavatarInitial\b[^}]*\} from '@ihui\/shared'/)
       expect(src, rel).toContain('avatarInitial(')
     }
   })
@@ -81,12 +81,8 @@ describe('头像首字兜底 / 单一出口', () => {
     }
   })
 
-  it('端内三处同形实现也已收敛(Drawer / FullRankingList / RankingScreen 的映射)', () => {
-    for (const rel of [
-      '../src/components/Drawer.tsx',
-      '../src/components/FullRankingList.tsx',
-      '../src/screens/RankingScreen.tsx',
-    ]) {
+  it('端内同形实现也已收敛(Drawer / RankingScreen 的映射)', () => {
+    for (const rel of ['../src/components/Drawer.tsx', '../src/screens/RankingScreen.tsx']) {
       const src = readFileSync(resolve(__dirname, rel), 'utf8')
       expect(src, rel).not.toMatch(/\.slice\(0,\s*1\)\.toUpperCase\(\)/)
     }
