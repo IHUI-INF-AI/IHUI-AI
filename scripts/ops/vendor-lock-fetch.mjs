@@ -35,7 +35,8 @@ for (const v of lock.vendors) {
   }
   if (!fs.existsSync(outFile) || !v.sha256) {
     console.log(`GET   ${v.name}  ${v.url}`)
-    const res = await fetch(v.url)
+    // 单文件 240s 无进展即中断（2026-12-16 实测：开发机到 GitHub release CDN 会挂死无超时）
+    const res = await fetch(v.url, { signal: AbortSignal.timeout(240000) })
     if (!res.ok) { console.log(`FAIL  ${v.name}  HTTP ${res.status}`); bad++; continue }
     const buf = Buffer.from(await res.arrayBuffer())
     fs.mkdirSync(outDir, { recursive: true })

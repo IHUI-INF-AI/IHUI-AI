@@ -12,7 +12,7 @@
     },
     {
       "name": "loki",
-      "version": "latest",
+      "version": "3.7.11",
       "url": "https://github.com/grafana/loki/releases/download/v3.7.11/loki-windows-amd64.exe.zip",
       "sha256": null,
       "target": "monitor/loki/loki-windows-amd64.exe"
@@ -26,21 +26,21 @@
     },
     {
       "name": "windows_exporter",
-      "version": "latest",
+      "version": "0.32.2",
       "url": "https://github.com/prometheus-community/windows_exporter/releases/download/v0.32.2/windows_exporter-0.32.2-amd64.exe",
       "sha256": null,
       "target": "monitor/bin/windows_exporter.exe"
     },
     {
       "name": "postgres_exporter",
-      "version": "latest",
+      "version": "0.21.1",
       "url": "https://github.com/prometheus-community/postgres_exporter/releases/download/v0.21.1/postgres_exporter-0.21.1.windows-amd64.zip",
       "sha256": null,
       "target": "monitor/bin/postgres_exporter.exe"
     },
     {
       "name": "redis_exporter",
-      "version": "latest",
+      "version": "1.100.0",
       "url": "https://github.com/oliver006/redis_exporter/releases/download/v1.100.0/redis_exporter-v1.100.0.windows-amd64.zip",
       "sha256": null,
       "target": "monitor/bin/redis_exporter.exe"
@@ -54,35 +54,35 @@
     },
     {
       "name": "node22-lts",
-      "version": "22",
-      "url": "https://nodejs.org/dist/latest-v22.x/node-v22.24.0-win-x64.zip",
+      "version": "22.24.0",
+      "url": "https://nodejs.org/dist/v22.24.0/node-v22.24.0-win-x64.zip",
       "sha256": null,
       "target": "runtimes/node22-lts"
     },
     {
       "name": "redis-windows",
-      "version": "latest",
+      "version": "5.0.14.1",
       "url": "https://github.com/tporadowski/redis/releases/download/v5.0.14.1/Redis-x64-5.0.14.1.msi",
       "sha256": null,
       "target": "runtimes/redis"
     },
     {
       "name": "python",
-      "version": "3.12",
-      "url": "uv 管理（已装 cpython-3.12.16，不入下载锁）",
+      "version": "uv 0.13.16",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.13.16/uv-x86_64-pc-windows-msvc.zip",
       "sha256": null,
       "target": "runtimes/python"
     },
     {
       "name": "rsshub",
-      "version": "latest",
-      "url": "npm 自建：https://github.com/DIYgod/RSSHub（pnpm build）",
+      "version": "v2026.12.16-8882.g522a3fa",
+      "url": "https://github.com/DIYgod/RSSHub/archive/refs/tags/v2026.12.16-8882.g522a3fa.tar.gz",
       "sha256": null,
       "target": "tools/rsshub/RSSHub"
     },
     {
       "name": "pwsh",
-      "version": "7.x",
+      "version": "7.7.1",
       "url": "https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/PowerShell-7.7.1-win-x64.zip",
       "sha256": null,
       "target": "system"
