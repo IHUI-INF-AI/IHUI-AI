@@ -35,6 +35,11 @@ describe('画布节点注册表(Web/RN 单一真相源)', () => {
     const grouped = groupCanvasNodeSpecs()
     expect(grouped.reduce((sum, group) => sum + group.specs.length, 0)).toBe(CANVAS_NODE_SPECS.length)
     expect(grouped.some((group) => group.group === '对话')).toBe(true)
+    const descriptions = AI_PANEL_TOOL_TABS.map((tab) => getCanvasNodeSpec(`ai-panel:${tab.key}`).description)
+    expect(new Set(descriptions).size).toBe(27)
+    expect(descriptions.every((desc) => desc.length >= 8 && !desc.startsWith('AI 面板组件 ·'))).toBe(
+      true,
+    )
   })
 })
 

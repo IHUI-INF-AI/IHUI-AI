@@ -12,7 +12,7 @@
  * - 云端项目列表/自动保存/冲突处理/轮询同步;旧 DAG 整图运行保留为次级面板
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigation } from '@react-navigation/native'
+import { CommonActions, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
   AppState,
@@ -885,6 +885,9 @@ export function AgentCanvasScreen() {
             edges={doc.edges}
             store={store}
             onClose={() => setSheet('none')}
+            onOpenNativeScreen={(target) =>
+              navigation.dispatch(CommonActions.navigate(target.route))
+            }
           />
         ) : null}
 
