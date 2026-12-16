@@ -46,6 +46,23 @@ def test_combo_chain_priority_strategy():
     assert chain.chain == ["kimi-k2", "glm-4-flash"]
 
 
+def test_select_chain_dedupes_weight_expanded_duplicates():
+    """2026-12-16:权重写法展开出的同名条目必须去重,不能自环回退。
+
+    `DEFAULT_CHAT_MODEL_POOL=nvidia/…ultra=3` 解析成三段同名 chain;上游 404 时
+    日志里就是 `model_fallback primary=…ultra backup=…ultra`(自己兜自己),
+    三轮重试全打同一条死腿,真正的互备腿被挤到第 4 位。
+    """
+    router = ComboRouter()
+    combo = ComboChain(
+        name="dup",
+        strategy=ComboStrategy.PRIORITY,
+        chain=["nvidia/ultra", "nvidia/ultra", "nvidia/ultra", "glm-5.4"],
+    )
+    selected = router._select_chain_by_strategy(combo, primary="nvidia/ultra")
+    assert selected == ["nvidia/ultra", "glm-5.4"]
+
+
 def test_combo_chain_fusion_strategy_with_judge():
     """fusion 策略需要 judge model。"""
     chain = ComboChain(

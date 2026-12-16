@@ -248,15 +248,24 @@ try {
   # 所以把它也纳入自愈，别让「功能好像做了但没效果」这种状态长期存在。
   Stop-DuplicateListeners 8803 '*--host 127.0.0.1*'
 
-  # 契约校验：8803 只认 --host 127.0.0.1（只监听环回，.env 里的 HOST 和 package.json 的 dev
-  # 参数都是 0.0.0.0，任何绕过 run-ai-prod 的启动都会把网关暴露到局域网）。更麻烦的是它和
+  # 契约校验：8803 只认「监听环回」（.env 里的 HOST 和 package.json 的 dev 参数都是
+  # 0.0.0.0，任何按这几个默认值启动的实例都会把网关暴露到局域网）。更麻烦的是它和
   # 契约实例抢同一端口：先绑上的赢，而 Test-Port 命中即算「已起」，于是野形态一旦占了端口，
-  # 契约实例就永远起不来。这里先收敛掉非契约形态，再按契约拉起。
+  # 契约实例就永远起不来。这里先收敛掉「确证监听通配地址」的形态，再按契约拉起。
+  #
+  # 2026-12-16 修（现场：8803 每 5 分钟被杀一次，评测跑批整片拿到 WinError 10061）：
+  # 旧判据是「命令行里没有 --host 127.0.0.1 就杀」。但同一个合法环回实例有四种写法——
+  # `--host 127.0.0.1`、`--host=127.0.0.1`、`-H 127.0.0.1`，以及 `uv run uvicorn …`
+  # 时被 uv 重新 exec 出来的真实监听进程（它的命令行是 uv 的 bootstrap，压根不带 host 参数）。
+  # 后两种会被误判成野形态杀掉，杀掉后 residency 30 分钟、watchdog 5 分钟各拉起一次，
+  # 于是 8803 长期处于「刚起就被杀」的抖动里，所有经 /api/agents/execute 的产品分跑批
+  # 都变成连接被拒。改为**只杀确证通配**：命令行里明确出现 0.0.0.0 / :: / * 作为 host
+  # 值时才动手；命令行取不到或看不出 host 的，一律放行（宁可漏杀一次，也不能误杀在役实例）。
   $aiOwners = @(Get-PortOwnerPids 8803)
   foreach ($o in $aiOwners) {
     $cl = (Get-CimInstance Win32_Process -Filter "ProcessId=$o" -ErrorAction SilentlyContinue).CommandLine
-    if ($cl -and $cl -notlike '*--host 127.0.0.1*') {
-      Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} dedupe port 8803: killed pid={1} (非契约 host 形态)" -f (Get-Date), $o)
+    if ($cl -and ($cl -match '(--host[ =]+(0\.0\.0\.0|::|\*))' -or $cl -match '(-H[ =]+(0\.0\.0\.0|::|\*))')) {
+      Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} dedupe port 8803: killed pid={1} (确证通配 host 形态: {2})" -f (Get-Date), $o, $cl)
       Stop-Process -Id $o -Force -ErrorAction SilentlyContinue
       Start-Sleep -Milliseconds 400
     }

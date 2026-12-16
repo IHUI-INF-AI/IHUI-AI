@@ -445,6 +445,13 @@ class ComboRouter:
         """
         chain = list(combo.chain)
 
+        # 2026-12-16:去重(保持首次出现顺序)。DEFAULT_CHAT_MODEL_POOL 用
+        # `model=3` 这种权重写法表达「同一模型多份配额」,展开后 chain 里会出现
+        # 三个同名条目;上游 404 时三轮重试全打同一个死腿,日志里就是
+        # `model_fallback primary=…ultra backup=…ultra`(自环),既浪费时间又把
+        # 真正的互备腿挤到后面。去重后同一模型只尝试一次,故障时才轮到下一腿。
+        chain = list(dict.fromkeys(chain))
+
         # primary 优先(若在 chain 中)
         if primary and primary in chain:
             chain.remove(primary)
