@@ -307,7 +307,7 @@ export function SupportScreen({
           onPress={() => editable && setStars(n)}
         >
           <Star
-            size={22}
+            size={ICON_SIZES['2xl']}
             color={n <= value ? RATING_AMBER : tk.text.secondary}
             fill={n <= value ? RATING_AMBER : undefined}
             strokeWidth={2}
@@ -607,7 +607,7 @@ export function SupportScreen({
             >
               <View style={styles.cardHead}>
                 <View style={styles.iconBox}>
-                  <Ticket size={17} color={tk.brandAccent.deep} strokeWidth={2} />
+                  <Ticket size={ICON_SIZES.lg} color={tk.brandAccent.deep} strokeWidth={2} />
                 </View>
                 <View style={styles.rowMain}>
                   <Text style={styles.rowTitle}>{ticket.title}</Text>

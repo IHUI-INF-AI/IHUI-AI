@@ -766,7 +766,7 @@ function PhoneTabContent({
               >
                 <Text style={styles.areaText}>{phoneHead}</Text>
                 <ChevronDown
-                  size={10}
+                  size={ICON_SIZES.xs}
                   color={tk.text.secondary}
                   style={{ marginLeft: rnSpacing['xs-loose'] }}
                 />

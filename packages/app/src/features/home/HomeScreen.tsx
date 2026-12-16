@@ -188,7 +188,7 @@ export function HomeScreen({
       {nothingToShow ? (
         <View style={styles.section}>
           <EmptyState
-            icon={<BookOpen size={26} color={tk.text.secondary} />}
+            icon={<BookOpen size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
             title={t('home.progressEmpty')}
             actionLabel={t('nav.courses')}
             onAction={onNavigateCourses}
@@ -226,7 +226,7 @@ export function HomeScreen({
               </Tappable>
             ) : (
               <EmptyState
-                icon={<BookOpen size={26} color={tk.text.secondary} />}
+                icon={<BookOpen size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
                 title={t('home.progressEmpty')}
                 actionLabel={t('nav.courses')}
                 onAction={onNavigateCourses}
@@ -245,7 +245,7 @@ export function HomeScreen({
             />
             {lives.length === 0 ? (
               <EmptyState
-                icon={<Video size={26} color={tk.text.secondary} />}
+                icon={<Video size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
                 title={t('live.empty')}
                 colorScheme={colorScheme}
               />
@@ -293,7 +293,7 @@ export function HomeScreen({
             />
             {recommends.length === 0 ? (
               <EmptyState
-                icon={<BookOpen size={26} color={tk.text.secondary} />}
+                icon={<BookOpen size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
                 title={t('course.empty')}
                 colorScheme={colorScheme}
               />

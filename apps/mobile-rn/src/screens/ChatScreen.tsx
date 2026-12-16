@@ -3338,7 +3338,7 @@ export function ChatScreen() {
                 style={styles.imgsListClose}
                 accessibilityLabel={t('chat.imageDelete')}
               >
-                <X size={10} color={tokens.surface.light} />
+                <X size={ICON_SIZES.xs} color={tokens.surface.light} />
               </Tappable>
             </View>
           ))}

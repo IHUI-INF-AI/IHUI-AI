@@ -235,7 +235,7 @@ export default function LearnReviewScreen() {
             {!current ? (
               <View style={styles.finishedCard}>
                 <View style={styles.finishedIcon}>
-                  <CheckCircle2 size={30} color={tokens.success.deep} />
+                  <CheckCircle2 size={ICON_SIZES['4xl']} color={tokens.success.deep} />
                 </View>
                 <Text style={styles.finishedTitle}>
                   {reviews.length === 0

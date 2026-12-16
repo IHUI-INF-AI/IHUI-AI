@@ -155,7 +155,7 @@ export function EduShopScreen({
             />
           ) : courses.length === 0 && !coursesLoading ? (
             <EmptyState
-              icon={<Package size={26} color={tk.text.secondary} />}
+              icon={<Package size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
               title={t('eduShop.emptyCourses')}
               colorScheme={colorScheme}
             />

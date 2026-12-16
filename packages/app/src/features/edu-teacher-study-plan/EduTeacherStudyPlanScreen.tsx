@@ -531,7 +531,11 @@ export function EduTeacherStudyPlanScreen({
                     >
                       <View style={[styles.checkbox, item.completed ? styles.checkboxOn : null]}>
                         {item.completed ? (
-                          <Check size={11} color={styles.checkboxOnText.color} strokeWidth={3} />
+                          <Check
+                            size={ICON_SIZES.xs}
+                            color={styles.checkboxOnText.color}
+                            strokeWidth={3}
+                          />
                         ) : null}
                       </View>
                       <View style={styles.itemMain}>
@@ -571,7 +575,11 @@ export function EduTeacherStudyPlanScreen({
                           ]}
                         >
                           {child.completed ? (
-                            <Check size={11} color={styles.checkboxOnText.color} strokeWidth={3} />
+                            <Check
+                              size={ICON_SIZES.xs}
+                              color={styles.checkboxOnText.color}
+                              strokeWidth={3}
+                            />
                           ) : null}
                         </View>
                         <View style={styles.itemMain}>

@@ -196,14 +196,14 @@ export function NewsCategoryScreen({
                 <AppImage source={{ uri: item.coverImage }} style={styles.cover} />
               ) : (
                 <View style={[styles.cover, styles.coverFallback]}>
-                  <Newspaper size={22} color={tk.text.secondary} strokeWidth={2} />
+                  <Newspaper size={ICON_SIZES['2xl']} color={tk.text.secondary} strokeWidth={2} />
                 </View>
               )}
               <View style={styles.cardBody}>
                 <View style={styles.titleRow}>
                   {item.isPinned ? (
                     <View style={styles.pinBadge}>
-                      <Pin size={10} color={tk.brand.DEFAULT} strokeWidth={2.4} />
+                      <Pin size={ICON_SIZES.xs} color={tk.brand.DEFAULT} strokeWidth={2.4} />
                       <Text style={styles.pinText}>{t('news.categoryPinned')}</Text>
                     </View>
                   ) : null}

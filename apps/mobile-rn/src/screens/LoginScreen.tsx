@@ -1332,7 +1332,7 @@ export function LoginScreen() {
               accessibilityLabel={t('login.closeCarrier')}
             >
               {/* 2026-12-12:字符 × 换矢量图标(门 102 GA1 型),观感与原来的 28 号字对齐 */}
-              <X size={22} color={getTokens(resolvedTheme).text.secondary} />
+              <X size={ICON_SIZES['2xl']} color={getTokens(resolvedTheme).text.secondary} />
             </Tappable>
           </View>
           {carrierWebUrl ? (

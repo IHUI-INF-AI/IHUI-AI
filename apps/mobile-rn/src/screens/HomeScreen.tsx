@@ -1907,7 +1907,7 @@ export function HomeScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t('home.closeBtn')}
                 >
-                  <CloseIcon size={22} color={tokens.text.medium} />
+                  <CloseIcon size={ICON_SIZES['2xl']} color={tokens.text.medium} />
                 </Tappable>
               </View>
               {/* 搜索框:头部搜索图标开关控制展开/收起(收起即清词);非空时跨全部分类过滤 */}
@@ -2031,7 +2031,7 @@ export function HomeScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('home.closeBtn')}
               >
-                <CloseIcon size={22} color={tokens.text.medium} />
+                <CloseIcon size={ICON_SIZES['2xl']} color={tokens.text.medium} />
               </Tappable>
             </View>
             <MaterialList

@@ -157,7 +157,7 @@ export function ChatDrawer({
 
           {conversations.length === 0 ? (
             <EmptyState
-              icon={<MessageSquare size={26} color={tokens.text.secondary} />}
+              icon={<MessageSquare size={ICON_SIZES['3xl']} color={tokens.text.secondary} />}
               title={t('drawer.noHistory')}
               colorScheme={colorScheme}
             />

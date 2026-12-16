@@ -688,7 +688,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
             pressedStyle={styles.masterEntryPressed}
           >
             <View style={styles.masterEntryIcon}>
-              <Sparkles size={22} color={tokens.brand.ctaForeground} />
+              <Sparkles size={ICON_SIZES['2xl']} color={tokens.brand.ctaForeground} />
             </View>
             <View style={styles.masterEntryText}>
               <Text numberOfLines={1} style={styles.masterEntryTitle}>

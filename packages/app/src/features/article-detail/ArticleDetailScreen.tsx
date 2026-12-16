@@ -8,7 +8,14 @@ import { Heart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ArticleDetailItem, ArticleDetailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
@@ -78,8 +85,14 @@ export function ArticleDetailScreen({
               gap: rnSpacing.xs,
             }}
           >
-            <Heart size={11} color={tk.text.secondary} />
-            <Text style={{ fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary }}>
+            <Heart size={ICON_SIZES.xs} color={tk.text.secondary} />
+            <Text
+              style={{
+                fontSize: rnType.caption.size,
+                lineHeight: rnType.caption.lineHeight,
+                color: tk.text.secondary,
+              }}
+            >
               {item.likes}
             </Text>
           </View>
@@ -116,7 +129,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    meta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     statRow: { flexDirection: 'row', gap: rnSpacing.md, marginBottom: rnSpacing.md },
     stat: {
       ...cardSurface(tk),

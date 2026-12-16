@@ -411,7 +411,7 @@ export function LlmCompareDialog({
                     {/* 默认模型皇冠:金色走单一色源 rnTokens.warning.amberText(#f59e0b 亮/#fbbf24 暗),
                         此前是手抄 #f59e0b 字面量,跨端令牌对账判红。 */}
                     {o.model.isDefault ? (
-                      <Crown size={11} color={rnTokens.warning.amberText} />
+                      <Crown size={ICON_SIZES.xs} color={rnTokens.warning.amberText} />
                     ) : null}
                   </Tappable>
                 )
@@ -490,7 +490,7 @@ export function LlmCompareDialog({
                       marginTop: rnSpacing.xs,
                     }}
                   >
-                    <X size={10} color={tone.text.tertiary} />
+                    <X size={ICON_SIZES.xs} color={tone.text.tertiary} />
                     <Text
                       style={{
                         fontSize: rnType.caption.size,

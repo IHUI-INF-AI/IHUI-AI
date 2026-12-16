@@ -765,7 +765,7 @@ export function ProfileScreen() {
                           accessibilityRole="button"
                           accessibilityLabel={t('profile.allFunctions')}
                         >
-                          <LayoutGrid size={17} color={tokens.text.secondary} />
+                          <LayoutGrid size={ICON_SIZES.lg} color={tokens.text.secondary} />
                           <Text style={styles.quickAllText}>{t('profile.allFunctions')}</Text>
                           <ChevronRight size={ICON_SIZES.sm} color={tokens.text.secondary} />
                         </PressScale>

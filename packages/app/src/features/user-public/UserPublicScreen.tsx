@@ -109,7 +109,7 @@ export function UserPublicScreen({
           />
         ) : !user ? (
           <EmptyState
-            icon={<User size={26} color={tk.text.secondary} />}
+            icon={<User size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
             title={t('userPublic.notFound')}
             colorScheme={colorScheme}
           />

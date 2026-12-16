@@ -193,13 +193,13 @@ function MaterialRow({
     ) : (
       <View style={[styles.thumb, styles.thumbPlaceholder]}>
         {item.type === 'audio' ? (
-          <Music size={22} color={tokens.text.secondary} strokeWidth={1.5} />
+          <Music size={ICON_SIZES['2xl']} color={tokens.text.secondary} strokeWidth={1.5} />
         ) : item.type === 'video' ? (
-          <Video size={22} color={tokens.text.secondary} strokeWidth={1.5} />
+          <Video size={ICON_SIZES['2xl']} color={tokens.text.secondary} strokeWidth={1.5} />
         ) : item.type === 'image' ? (
-          <ImageIcon size={22} color={tokens.text.secondary} strokeWidth={1.5} />
+          <ImageIcon size={ICON_SIZES['2xl']} color={tokens.text.secondary} strokeWidth={1.5} />
         ) : (
-          <FileText size={22} color={tokens.text.secondary} strokeWidth={1.5} />
+          <FileText size={ICON_SIZES['2xl']} color={tokens.text.secondary} strokeWidth={1.5} />
         )}
       </View>
     )

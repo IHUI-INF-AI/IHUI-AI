@@ -270,7 +270,7 @@ export function WorkflowListScreen({
               >
                 <View style={styles.cardHead}>
                   <View style={styles.iconBox}>
-                    <Workflow size={17} color={tk.brandAccent.deep} strokeWidth={2} />
+                    <Workflow size={ICON_SIZES.lg} color={tk.brandAccent.deep} strokeWidth={2} />
                   </View>
                   <Text style={styles.cardTitleText} numberOfLines={1}>
                     {w.name}

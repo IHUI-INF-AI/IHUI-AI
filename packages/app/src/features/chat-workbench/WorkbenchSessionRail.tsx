@@ -58,7 +58,9 @@ export function WorkbenchSessionRail({
     return (
       <View style={styles.center}>
         <EmptyState
-          icon={<MessageSquare size={22} color={tk.text.secondary} strokeWidth={2} />}
+          icon={
+            <MessageSquare size={ICON_SIZES['2xl']} color={tk.text.secondary} strokeWidth={2} />
+          }
           title={emptyTitle}
           colorScheme={colorScheme}
         />

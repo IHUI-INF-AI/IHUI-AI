@@ -193,7 +193,7 @@ export function ChatActionBar({
                   onPress={() => onImageRemove(index)}
                   accessibilityLabel={t('chat.imageDelete')}
                 >
-                  <CloseIcon size={10} color={tk.surface.onBrand} />
+                  <CloseIcon size={ICON_SIZES.xs} color={tk.surface.onBrand} />
                 </Tappable>
               ) : null}
             </View>

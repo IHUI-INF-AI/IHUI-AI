@@ -156,7 +156,7 @@ export function DistributionOrderListScreen({
             />
           ) : (
             <EmptyState
-              icon={<ClipboardList size={26} color={tk.text.secondary} />}
+              icon={<ClipboardList size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
               title="暂无订单数据"
               colorScheme={colorScheme}
             />

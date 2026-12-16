@@ -137,7 +137,7 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
         {visibleSections.length === 0 ? (
           <View style={styles.empty}>
             <View style={styles.emptyIcon}>
-              <SearchX size={26} color={tokens.text.medium} strokeWidth={1.7} />
+              <SearchX size={ICON_SIZES['3xl']} color={tokens.text.medium} strokeWidth={1.7} />
             </View>
             <Text style={styles.emptyText}>{t('profile.noFunctionsFound')}</Text>
           </View>
@@ -189,7 +189,7 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
                           {typeof Icon === 'string' ? (
                             <Text style={styles.menuIconText}>{Icon}</Text>
                           ) : (
-                            <Icon size={19} color={tokens.text.primary} />
+                            <Icon size={ICON_SIZES.xl} color={tokens.text.primary} />
                           )}
                           <Text style={styles.menuLabel} numberOfLines={1}>
                             {item.label}

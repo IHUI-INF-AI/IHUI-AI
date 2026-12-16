@@ -103,9 +103,9 @@ export function SearchScreen({
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             {searchOpened ? (
-              <X size={22} color={tk.brandAccent.deep} />
+              <X size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />
             ) : (
-              <Search size={22} color={tk.text.primary} />
+              <Search size={ICON_SIZES['2xl']} color={tk.text.primary} />
             )}
           </Tappable>
         </PageShell.Header>
@@ -183,7 +183,7 @@ export function SearchScreen({
             ]}
           >
             <View style={styles.discoverIcon}>
-              <Search size={30} color={tk.brandAccent.deep} />
+              <Search size={ICON_SIZES['4xl']} color={tk.brandAccent.deep} />
             </View>
             <Text style={styles.discoverHint}>{t('search.scope')}</Text>
           </Animated.View>

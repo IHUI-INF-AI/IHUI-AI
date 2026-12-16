@@ -104,7 +104,7 @@ export function CartScreen({
         <AppImage source={{ uri: item.coverUrl }} style={styles.cover} />
       ) : (
         <View style={[styles.cover, styles.coverFallback]}>
-          <Package size={22} color={tk.text.secondary} strokeWidth={2} />
+          <Package size={ICON_SIZES['2xl']} color={tk.text.secondary} strokeWidth={2} />
         </View>
       )}
       <View style={styles.info}>

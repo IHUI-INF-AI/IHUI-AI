@@ -285,7 +285,7 @@ export default function PublishCalendarScreen() {
                     </View>
                   </View>
                   <View style={styles.metaRow}>
-                    <Clock size={11} color={tokens.text.secondary} />
+                    <Clock size={ICON_SIZES.xs} color={tokens.text.secondary} />
                     <Text style={styles.meta}>{fmtDate(taskTime(task), true)}</Text>
                   </View>
                   <Text style={styles.meta} numberOfLines={1}>

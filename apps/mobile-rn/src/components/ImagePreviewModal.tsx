@@ -48,7 +48,7 @@ import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
 
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
 /** 盒尺寸(dp)。RN 的 onLayout / onLoad 给的都是这个量纲,与平移量同一坐标系。 */
 export interface ImagePreviewBox {
   readonly width: number
@@ -208,7 +208,12 @@ export default function ImagePreviewModal({
   }
 
   return (
-    <AppModal visible={visible} variant="fade" statusBarTranslucent={false} onRequestClose={onClose}>
+    <AppModal
+      visible={visible}
+      variant="fade"
+      statusBarTranslucent={false}
+      onRequestClose={onClose}
+    >
       {/* pressable-exempt: 全屏遮罩关闭层,点空白关预览,不应有按压缩放 */}
       <Pressable style={styles.overlay} onPress={onClose}>
         <View style={styles.closeBtn}>
@@ -218,7 +223,7 @@ export default function ImagePreviewModal({
             accessibilityRole="button"
             accessibilityLabel={t('common.close')}
           >
-            <X size={30} color={HUD_COLOR} />
+            <X size={ICON_SIZES['4xl']} color={HUD_COLOR} />
           </Tappable>
         </View>
         {/*
@@ -282,7 +287,7 @@ export default function ImagePreviewModal({
                   accessibilityRole="button"
                   accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.prev`)}
                 >
-                  <ChevronLeft size={26} color={HUD_COLOR} />
+                  <ChevronLeft size={ICON_SIZES['3xl']} color={HUD_COLOR} />
                 </Tappable>
                 <Tappable
                   onPress={() => go(1)}
@@ -290,7 +295,7 @@ export default function ImagePreviewModal({
                   accessibilityRole="button"
                   accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.next`)}
                 >
-                  <ChevronRight size={26} color={HUD_COLOR} />
+                  <ChevronRight size={ICON_SIZES['3xl']} color={HUD_COLOR} />
                 </Tappable>
               </>
             ) : null}
@@ -300,7 +305,7 @@ export default function ImagePreviewModal({
               accessibilityRole="button"
               accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.zoomOut`)}
             >
-              <Minus size={22} color={HUD_COLOR} />
+              <Minus size={ICON_SIZES['2xl']} color={HUD_COLOR} />
             </Tappable>
             <Text style={styles.hudText}>{`${Math.round(zoom * 100)}%`}</Text>
             <Tappable
@@ -309,7 +314,7 @@ export default function ImagePreviewModal({
               accessibilityRole="button"
               accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.zoomIn`)}
             >
-              <Plus size={22} color={HUD_COLOR} />
+              <Plus size={ICON_SIZES['2xl']} color={HUD_COLOR} />
             </Tappable>
             {onTransfer ? (
               <>
@@ -319,7 +324,7 @@ export default function ImagePreviewModal({
                   accessibilityRole="button"
                   accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.save`)}
                 >
-                  <Download size={22} color={HUD_COLOR} />
+                  <Download size={ICON_SIZES['2xl']} color={HUD_COLOR} />
                 </Tappable>
                 <Tappable
                   onPress={() => void transfer('copy')}
@@ -327,7 +332,7 @@ export default function ImagePreviewModal({
                   accessibilityRole="button"
                   accessibilityLabel={t(`${ELEMENT_PACK_NAMESPACE}.imagePreview.copy`)}
                 >
-                  <Copy size={22} color={HUD_COLOR} />
+                  <Copy size={ICON_SIZES['2xl']} color={HUD_COLOR} />
                 </Tappable>
               </>
             ) : null}

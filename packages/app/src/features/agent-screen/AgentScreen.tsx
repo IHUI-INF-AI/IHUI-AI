@@ -7,7 +7,14 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentScreenProps, AgentScreenItem } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
@@ -246,7 +253,7 @@ export function AgentScreen({
           {visibleItems.map((item, index) => renderCard(item, index))}
           {visibleItems.length === 0 ? (
             <EmptyState
-              icon={<Bot size={22} color={getTokens(colorScheme).text.medium} />}
+              icon={<Bot size={ICON_SIZES['2xl']} color={getTokens(colorScheme).text.medium} />}
               title={t('common.empty')}
               colorScheme={colorScheme}
             />
@@ -276,7 +283,7 @@ export function AgentScreen({
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         ListEmptyComponent={
           <EmptyState
-            icon={<Bot size={22} color={getTokens(colorScheme).text.medium} />}
+            icon={<Bot size={ICON_SIZES['2xl']} color={getTokens(colorScheme).text.medium} />}
             title={t('common.empty')}
             colorScheme={colorScheme}
           />

@@ -170,7 +170,7 @@ export function DistributionScreen({
         />
       ) : !info ? (
         <EmptyState
-          icon={<Wallet size={26} color={tk.text.secondary} />}
+          icon={<Wallet size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
           title={t('distribution.empty')}
           colorScheme={colorScheme}
         />
@@ -312,7 +312,7 @@ export function DistributionScreen({
           <View style={styles.productsList}>
             {(info.products ?? []).length === 0 ? (
               <EmptyState
-                icon={<Package size={26} color={tk.text.secondary} />}
+                icon={<Package size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
                 title={t('distribution.empty')}
                 colorScheme={colorScheme}
               />

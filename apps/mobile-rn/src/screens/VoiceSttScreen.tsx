@@ -174,7 +174,7 @@ export default function VoiceSttScreen() {
               disabled={busy}
               accessibilityRole="button"
             >
-              <Upload size={30} color={tokens.text.secondary} />
+              <Upload size={ICON_SIZES['4xl']} color={tokens.text.secondary} />
               <Text style={styles.uploadTitle}>{t('voiceStt.selectFile')}</Text>
               <Text style={styles.uploadHint}>{t('voiceStt.supported')}</Text>
             </Tappable>

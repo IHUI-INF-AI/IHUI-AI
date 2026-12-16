@@ -31,7 +31,14 @@ import { badgeBox, cardSurfaceRaised, AppImage, Tappable } from '@ihui/ui-native
 import { tokens } from '../theme/active-tokens'
 import { Check } from 'lucide-react-native'
 
-import { rnMotion, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  rnMotion,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import Empty from './common/Empty'
 
@@ -165,7 +172,7 @@ function Row({
       <View style={styles.rowRight}>
         {selected ? (
           <Animated.View style={[styles.selectedIcon, { transform: [{ scale }] }]}>
-            <Check size={11} color={tokens.brand.ctaForeground} />
+            <Check size={ICON_SIZES.xs} color={tokens.brand.ctaForeground} />
           </Animated.View>
         ) : null}
       </View>

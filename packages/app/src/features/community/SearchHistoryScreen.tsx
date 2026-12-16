@@ -99,7 +99,7 @@ export function SearchHistoryScreen({
           <Text style={styles.error}>{error}</Text>
         ) : rows.length === 0 ? (
           <View style={styles.centerBlock}>
-            <Search size={30} color={tk.text.secondary} />
+            <Search size={ICON_SIZES['4xl']} color={tk.text.secondary} />
             <Text style={styles.muted}>{t('searchHistoryPage.empty')}</Text>
           </View>
         ) : (

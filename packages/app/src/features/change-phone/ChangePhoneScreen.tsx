@@ -8,7 +8,15 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ChangePhoneScreenProps } from '../../types'
 import { ChevronDown } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { Button, Tappable } from '@ihui/ui-native'
 
@@ -103,7 +111,11 @@ export function ChangePhoneScreen({
             accessibilityLabel={t('changePhone.selectNation')}
           >
             <Text style={styles.areaText}>{phoneHead}</Text>
-            <ChevronDown size={10} color={tk.text.secondary} style={{ marginLeft: rnSpacing.sm }} />
+            <ChevronDown
+              size={ICON_SIZES.xs}
+              color={tk.text.secondary}
+              style={{ marginLeft: rnSpacing.sm }}
+            />
           </Tappable>
           <TextField
             colorScheme={colorScheme}
@@ -223,7 +235,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       backgroundColor: tk.surface.inputBg,
     },
-    oldPhoneText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.secondary },
+    oldPhoneText: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.secondary,
+    },
     inputBox: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -240,8 +256,17 @@ function createStyles(tk: AppThemeTokens) {
       paddingRight: rnSpacing.md,
       marginRight: rnSpacing.md,
     },
-    areaText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.medium },
-    areaArrow: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.medium, marginLeft: rnSpacing.sm },
+    areaText: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.medium,
+    },
+    areaArrow: {
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.medium,
+      marginLeft: rnSpacing.sm,
+    },
     input: {
       flex: 1,
       fontSize: rnType.title.size,
@@ -276,9 +301,22 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       gap: rnSpacing.md,
     },
-    nationTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
-    nationCode: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
-    tipText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, marginBottom: rnSpacing.md },
+    nationTitle: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
+    nationCode: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
+    tipText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      marginBottom: rnSpacing.md,
+    },
     submitBtn: {
       marginTop: rnSpacing.sm,
     },

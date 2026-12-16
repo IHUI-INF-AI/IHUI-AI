@@ -173,7 +173,7 @@ export function CirclePostScreen({
                 {uploading ? (
                   <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
                 ) : (
-                  <Plus size={22} color={tk.text.secondary} />
+                  <Plus size={ICON_SIZES['2xl']} color={tk.text.secondary} />
                 )}
               </Tappable>
             ) : null}

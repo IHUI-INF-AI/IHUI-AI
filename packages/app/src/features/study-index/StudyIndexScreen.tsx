@@ -410,7 +410,7 @@ export function StudyIndexScreen({
               />
             ) : (
               <EmptyState
-                icon={<Clapperboard size={26} color={tk.text.secondary} />}
+                icon={<Clapperboard size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
                 title={emptyText}
                 askAiLabel={askAiLabel}
                 onAskAi={onAskAi}

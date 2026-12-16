@@ -132,7 +132,7 @@ export function QuickNotesScreen({
         keyExtractor={(item) => item.id}
         ListEmptyComponent={
           <EmptyState
-            icon={<StickyNote size={26} color={tk.text.secondary} />}
+            icon={<StickyNote size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
             title={t('quickNotes.empty')}
             actionLabel={t('quickNotes.new')}
             onAction={onStartCreate}

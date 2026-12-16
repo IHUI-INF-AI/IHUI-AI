@@ -118,7 +118,7 @@ export function LearnScreen({
             {renderSectionHeader('学习路径', onOpenBrowse)}
             {paths.length === 0 ? (
               <EmptyState
-                icon={<BookOpen size={26} color={tk.text.secondary} />}
+                icon={<BookOpen size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
                 title={t('learnMapPage.empty')}
                 colorScheme={colorScheme}
               />
@@ -178,7 +178,7 @@ export function LearnScreen({
             {renderSectionHeader('推荐课程', onOpenBrowse)}
             {recommended.length === 0 ? (
               <EmptyState
-                icon={<BookOpen size={26} color={tk.text.secondary} />}
+                icon={<BookOpen size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
                 title="暂无推荐"
                 colorScheme={colorScheme}
               />

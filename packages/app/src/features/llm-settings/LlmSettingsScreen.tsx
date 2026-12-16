@@ -371,7 +371,7 @@ export function LlmSettingsScreen({
         ) : providers.length === 0 ? (
           <View style={styles.emptyWrap}>
             <EmptyState
-              icon={<KeyRound size={26} color={tk.text.secondary} />}
+              icon={<KeyRound size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
               title={t('llmSettings.empty')}
               desc={t('llmSettings.emptyDesc')}
               colorScheme={colorScheme}

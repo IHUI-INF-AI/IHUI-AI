@@ -180,7 +180,7 @@ export default function AgentCategoriesScreen() {
                   <View style={styles.badgeRow}>
                     {cat.isPaid ? (
                       <View style={styles.paidBadge}>
-                        <CreditCard size={10} color={tokens.warning.amberText} />
+                        <CreditCard size={ICON_SIZES.xs} color={tokens.warning.amberText} />
                         <Text style={styles.paidText}>{t('agentCategories.paid')}</Text>
                       </View>
                     ) : null}
@@ -216,7 +216,7 @@ export default function AgentCategoriesScreen() {
               </View>
               {panel.isPaid ? (
                 <View style={styles.paidBadge}>
-                  <CreditCard size={10} color={tokens.warning.amberText} />
+                  <CreditCard size={ICON_SIZES.xs} color={tokens.warning.amberText} />
                   <Text style={styles.paidText}>{t('agentCategories.paid')}</Text>
                 </View>
               ) : null}
@@ -239,7 +239,7 @@ export default function AgentCategoriesScreen() {
               <Text style={styles.errorText}>{t('agentCategories.agentsLoadFailed')}</Text>
             ) : agents.length === 0 ? (
               <View style={styles.agentsEmpty}>
-                <Sparkles size={22} color={tokens.text.secondary} />
+                <Sparkles size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
                 <Text style={styles.hint}>{t('agentCategories.noAgents')}</Text>
               </View>
             ) : (

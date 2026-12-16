@@ -117,7 +117,7 @@ export function HistoryScreen({
         >
           {items.length === 0 ? (
             <EmptyState
-              icon={<History size={26} color={tk.text.secondary} />}
+              icon={<History size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
               title={emptyTitle ?? t('history.empty')}
               askAiLabel={askAiLabel}
               onAskAi={onAskAi}

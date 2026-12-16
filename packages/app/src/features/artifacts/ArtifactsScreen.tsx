@@ -374,7 +374,7 @@ export function ArtifactsScreen({
             </View>
           ) : items.length === 0 ? (
             <EmptyState
-              icon={<PackageOpen size={26} color={tk.text.secondary} />}
+              icon={<PackageOpen size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
               title={t('artifacts.empty')}
               colorScheme={colorScheme}
             />

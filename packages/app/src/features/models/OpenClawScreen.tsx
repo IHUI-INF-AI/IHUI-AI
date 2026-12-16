@@ -63,7 +63,7 @@ export function OpenClawScreen({
 
         <View style={styles.hero}>
           <View style={styles.heroIcon}>
-            <Rocket size={22} color={tk.brand.ctaForeground} />
+            <Rocket size={ICON_SIZES['2xl']} color={tk.brand.ctaForeground} />
           </View>
           <Text style={styles.h1}>{t('models.openclaw.hero.title')}</Text>
           <Text style={styles.subtitle}>{t('models.openclaw.hero.desc')}</Text>

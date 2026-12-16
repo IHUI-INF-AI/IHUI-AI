@@ -147,7 +147,7 @@ export function AiWorldCollectionScreen({
         ListHeaderComponent={
           <View style={styles.hero}>
             <View style={styles.heroTitleRow}>
-              <Icon size={22} color={tk.brand.DEFAULT} strokeWidth={2} />
+              <Icon size={ICON_SIZES['2xl']} color={tk.brand.DEFAULT} strokeWidth={2} />
               <Text style={styles.heroTitle}>{title}</Text>
             </View>
             <Text style={styles.heroSubtitle}>{subtitle}</Text>

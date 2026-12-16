@@ -212,7 +212,7 @@ export function ApiKeysScreen({
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.header}>
-        <KeyRound size={22} color={tk.brand.cta} />
+        <KeyRound size={ICON_SIZES['2xl']} color={tk.brand.cta} />
         <Text style={styles.headerTitle}>{t('apiKeys.title')}</Text>
       </View>
       <Text style={styles.subtitle}>{t('apiKeys.subtitle')}</Text>

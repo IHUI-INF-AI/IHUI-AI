@@ -99,7 +99,7 @@ export function LettersScreen({
               <Text style={styles.error}>{error}</Text>
             ) : rows.length === 0 ? (
               <View style={styles.centerBlock}>
-                <MessageSquare size={30} color={tk.text.secondary} />
+                <MessageSquare size={ICON_SIZES['4xl']} color={tk.text.secondary} />
                 <Text style={styles.muted}>{t('lettersPage.empty')}</Text>
               </View>
             ) : (

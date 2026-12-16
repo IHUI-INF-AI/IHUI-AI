@@ -131,7 +131,7 @@ export default function LearnMapScreen() {
           <>
             <View style={styles.summaryCard}>
               <View style={styles.summaryIcon}>
-                <MapIcon size={22} color={tokens.brandAccent.deep} />
+                <MapIcon size={ICON_SIZES['2xl']} color={tokens.brandAccent.deep} />
               </View>
               <View style={styles.summaryMain}>
                 <Text style={styles.summaryLabel}>{t('learnMap.total', { total })}</Text>
