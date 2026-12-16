@@ -28,7 +28,8 @@ import { cn } from '@/lib/utils'
 
 const WORLD_MAX_WIDTH = 760
 const WORLD_MIN_WIDTH = 300
-const FLOW_BLOCK_SOFT_LIMIT = 160
+const FLOW_BLOCK_SOFT_LIMIT = 140
+const FLOW_VISIBLE_STEP = 80
 const MIN_SCALE = 0.4
 const MAX_SCALE = 1.8
 
@@ -57,6 +58,8 @@ export interface ChatFlowCanvasProps {
   className?: string
   /** 嵌入无限画布节点等窄容器时使用:空态更紧凑、工具栏更克制 */
   compact?: boolean
+  /** 会话标识:用于切换会话时重置画布视图(不传则退回首条消息 id) */
+  conversationKey?: string
   isLoading?: boolean
   loadingLabel?: string
   emptyTitle?: string
@@ -519,6 +522,7 @@ export function ChatFlowCanvas({
   isStreaming,
   className,
   compact = false,
+  conversationKey,
   isLoading,
   loadingLabel,
   emptyTitle,
@@ -547,6 +551,11 @@ export function ChatFlowCanvas({
   const followRef = React.useRef(true)
   const [copiedId, setCopiedId] = React.useState<string | null>(null)
   const copyTimerRef = React.useRef<number | null>(null)
+  /** 超长会话只铺开最近的窗口,往上可一键展开更早的节点(避免几百个框同时挂载卡顿) */
+  const [visibleFloor, setVisibleFloor] = React.useState(0)
+  const effectiveFloor = Math.max(0, Math.min(visibleFloor, nodes.length - 1))
+  const visibleNodes = effectiveFloor > 0 ? nodes.slice(effectiveFloor) : nodes
+  const hiddenNodeCount = effectiveFloor
 
   const worldWidth =
     viewportSize.w > 0
@@ -587,17 +596,18 @@ export function ChatFlowCanvas({
     return () => ro.disconnect()
   }, [hasNodes])
 
-  // 切换会话或首次出现消息:回到画布顶部并重新开启跟随
-  const firstMessageId = messages[0]?.id ?? ''
-  const prevFirstMessageIdRef = React.useRef('')
+  // 切换会话或首次出现消息:回到画布顶部并重新开启跟随;超长会话只铺开最近一段节点框
+  const resetKey = conversationKey ?? messages[0]?.id ?? ''
+  const prevResetKeyRef = React.useRef('')
   React.useEffect(() => {
-    if (prevFirstMessageIdRef.current === firstMessageId) return
-    prevFirstMessageIdRef.current = firstMessageId
+    if (prevResetKeyRef.current === resetKey) return
+    prevResetKeyRef.current = resetKey
+    setVisibleFloor(Math.max(0, nodes.length - FLOW_VISIBLE_STEP))
     followRef.current = true
     setFollow(true)
     setTransform({ x: 0, y: 16, scale: 1 })
     requestAnimationFrame(() => followLatest())
-  }, [firstMessageId, followLatest])
+  }, [resetKey, nodes.length, followLatest])
 
   // 流式开始 → 自动恢复跟随最新
   const prevStreamingRef = React.useRef(isStreaming)
@@ -668,6 +678,13 @@ export function ChatFlowCanvas({
     requestAnimationFrame(() => followLatest())
   }, [followLatest])
 
+  /** 恢复自动跟随并滚到最新输出(工具栏、底部悬浮按钮共用) */
+  const resumeFollow = React.useCallback(() => {
+    followRef.current = true
+    setFollow(true)
+    requestAnimationFrame(() => followLatest())
+  }, [followLatest])
+
   // 滚轮:普通滚轮平移画布,Ctrl/⌘ + 滚轮以光标为中心缩放
   React.useEffect(() => {
     const viewport = viewportRef.current
@@ -695,7 +712,7 @@ export function ChatFlowCanvas({
     return () => viewport.removeEventListener('wheel', handleWheel)
   }, [zoomBy, hasNodes])
 
-  // 指针拖拽平移(输入控件、可选中文本与按钮不触发)
+  // 指针拖拽平移 + 触屏双指捏合缩放(输入控件、可选中文本与按钮不触发)
   const dragRef = React.useRef<{
     pointerId: number
     startX: number
@@ -703,8 +720,17 @@ export function ChatFlowCanvas({
     startTx: number
     startTy: number
   } | null>(null)
+  const pointersRef = React.useRef<Map<number, { x: number; y: number }>>(new Map())
+  const pinchRef = React.useRef<{
+    dist: number
+    scale: number
+    worldX: number
+    worldY: number
+    midX: number
+    midY: number
+  } | null>(null)
   const handlePointerDown = React.useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return
+    if (event.button !== 0 && event.pointerType === 'mouse') return
     const target = event.target as HTMLElement | null
     if (
       target?.closest(
@@ -715,6 +741,32 @@ export function ChatFlowCanvas({
     }
     const viewport = viewportRef.current
     if (!viewport) return
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    try {
+      viewport.setPointerCapture(event.pointerId)
+    } catch {
+      // 捕获失败不阻断拖拽
+    }
+    if (pointersRef.current.size >= 2) {
+      const points = Array.from(pointersRef.current.values()).slice(0, 2)
+      const rect = viewport.getBoundingClientRect()
+      const midX = (points[0]!.x + points[1]!.x) / 2 - rect.left
+      const midY = (points[0]!.y + points[1]!.y) / 2 - rect.top
+      const dist = Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y)
+      const current = transformRef.current
+      pinchRef.current = {
+        dist: Math.max(dist, 1),
+        scale: current.scale,
+        worldX: (midX - current.x) / current.scale,
+        worldY: (midY - current.y) / current.scale,
+        midX,
+        midY,
+      }
+      dragRef.current = null
+      followRef.current = false
+      setFollow(false)
+      return
+    }
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -722,16 +774,31 @@ export function ChatFlowCanvas({
       startTx: transformRef.current.x,
       startTy: transformRef.current.y,
     }
-    try {
-      viewport.setPointerCapture(event.pointerId)
-    } catch {
-      // 捕获失败不阻断拖拽
-    }
     followRef.current = false
     setFollow(false)
   }, [])
 
   const handlePointerMove = React.useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (pointersRef.current.has(event.pointerId)) {
+      pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    }
+    const pinch = pinchRef.current
+    if (pinch && pointersRef.current.size >= 2) {
+      const viewport = viewportRef.current
+      if (!viewport) return
+      const points = Array.from(pointersRef.current.values()).slice(0, 2)
+      const rect = viewport.getBoundingClientRect()
+      const midX = (points[0]!.x + points[1]!.x) / 2 - rect.left
+      const midY = (points[0]!.y + points[1]!.y) / 2 - rect.top
+      const dist = Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y)
+      const nextScale = clamp(pinch.scale * (dist / pinch.dist), MIN_SCALE, MAX_SCALE)
+      setTransform({
+        scale: nextScale,
+        x: midX - pinch.worldX * nextScale,
+        y: midY - pinch.worldY * nextScale,
+      })
+      return
+    }
     const drag = dragRef.current
     if (!drag || drag.pointerId !== event.pointerId) return
     const dx = event.clientX - drag.startX
@@ -744,9 +811,10 @@ export function ChatFlowCanvas({
   }, [])
 
   const endDrag = React.useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(event.pointerId)
+    if (pointersRef.current.size < 2) pinchRef.current = null
     const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return
-    dragRef.current = null
+    if (drag && drag.pointerId === event.pointerId) dragRef.current = null
     try {
       viewportRef.current?.releasePointerCapture(event.pointerId)
     } catch {
@@ -830,6 +898,7 @@ export function ChatFlowCanvas({
       data-testid="chat-flow-canvas"
       data-flow-scale={transform.scale.toFixed(2)}
       data-flow-node-count={nodes.length}
+      data-flow-visible-count={visibleNodes.length}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={endDrag}
@@ -874,16 +943,32 @@ export function ChatFlowCanvas({
                 size="2xs"
                 variant="outline"
                 disabled={Boolean(loadingMoreHistory)}
-                onClick={onLoadMoreHistory}
+                onClick={() => {
+                  setVisibleFloor(0)
+                  onLoadMoreHistory()
+                }}
               >
                 {loadingMoreHistory ? '加载历史中…' : '加载更早的对话'}
               </Button>
             </div>
           )}
 
-          {nodes.map((node, index) => (
+          {hiddenNodeCount > 0 && (
+            <div className="flex justify-center" data-flow-no-pan>
+              <Button
+                type="button"
+                size="2xs"
+                variant="outline"
+                onClick={() => setVisibleFloor((prev) => Math.max(0, prev - FLOW_VISIBLE_STEP))}
+              >
+                {`显示更早的 ${Math.min(hiddenNodeCount, FLOW_VISIBLE_STEP)} 个框（还有 ${hiddenNodeCount} 个）`}
+              </Button>
+            </div>
+          )}
+
+          {visibleNodes.map((node, index) => (
             <div key={node.id} className="relative">
-              {index > 0 && (
+              {(index > 0 || hiddenNodeCount > 0) && (
                 <span
                   aria-hidden
                   className="pointer-events-none absolute -top-6 left-1/2 h-6 w-px -translate-x-1/2 bg-stroke-strong"
@@ -915,7 +1000,9 @@ export function ChatFlowCanvas({
           className="pointer-events-auto flex items-center gap-1.5 rounded-lg border border-stroke-default bg-card px-2 py-1 shadow-elevation-sm"
           data-flow-no-pan
         >
-          <span className="text-size-caption font-medium text-foreground">无限画布</span>
+          {!compact && (
+            <span className="text-size-caption font-medium text-foreground">无限画布</span>
+          )}
           <span className="text-size-badge tabular-nums text-muted-foreground">
             {nodes.length} 个框
           </span>
@@ -939,9 +1026,27 @@ export function ChatFlowCanvas({
           >
             缩小
           </Button>
-          <span className="min-w-9 text-center text-size-badge tabular-nums text-muted-foreground">
+          <Button
+            type="button"
+            size="2xs"
+            variant="ghost"
+            className="min-w-10 tabular-nums"
+            onClick={() => {
+              const viewport = viewportRef.current
+              if (!viewport) return
+              const vw = viewport.clientWidth
+              followRef.current = false
+              setFollow(false)
+              setTransform((prev) => ({
+                scale: 1,
+                x: (vw - worldWidthRef.current) / 2,
+                y: prev.y,
+              }))
+            }}
+            aria-label="重置缩放为百分之百"
+          >
             {Math.round(transform.scale * 100)}%
-          </span>
+          </Button>
           <Button
             type="button"
             size="2xs"
@@ -954,21 +1059,25 @@ export function ChatFlowCanvas({
           <Button type="button" size="2xs" variant="outline" onClick={fitView}>
             适应
           </Button>
+        </div>
+      </div>
+
+      {!follow && (
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center"
+          data-flow-no-pan
+        >
           <Button
             type="button"
             size="2xs"
-            variant={follow ? 'default' : 'outline'}
-            onClick={() => {
-              const next = !followRef.current
-              followRef.current = next
-              setFollow(next)
-              if (next) requestAnimationFrame(() => followLatest())
-            }}
+            variant="default"
+            className="pointer-events-auto rounded-full shadow-elevation-md"
+            onClick={resumeFollow}
           >
-            {follow ? '跟随最新' : '回到最新'}
+            回到最新输出
           </Button>
         </div>
-      </div>
+      )}
     </div>
   )
 }
