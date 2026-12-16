@@ -12,8 +12,6 @@ import { useTranslations } from 'next-intl'
 import {
   Lock,
   Loader2,
-  Maximize2,
-  Minimize2,
   PictureInPicture2,
   Plus,
   X,
@@ -26,6 +24,7 @@ import {
   FolderOpen,
   FileText,
 } from 'lucide-react'
+import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
 import { useWorkPanelStore, normalizeUrl } from '@/stores/work-panel'
 import { useMounted } from '@/hooks/use-mounted'
@@ -208,7 +207,7 @@ const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
           value={addressInput}
           onChange={onChange}
           placeholder={placeholder}
-          className="h-5 border-0 bg-transparent px-0 text-xs shadow-none outline-none"
+          className="font-[weight:inherit] h-5 border-0 bg-transparent px-0 text-label shadow-none outline-none"
         />
         {isLoading && <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />}
       </div>
