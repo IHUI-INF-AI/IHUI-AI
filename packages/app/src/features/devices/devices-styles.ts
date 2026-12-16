@@ -68,7 +68,7 @@ export function createStyles(tokens: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,
-      backgroundColor: tokens.surface.bg,
+      backgroundColor: tokens.surface.inputBg,
     },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
@@ -108,7 +108,7 @@ export function createStyles(tokens: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tokens.surface.bg,
+      backgroundColor: tokens.surface.inputBg,
     },
     rowHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     deviceName: {
@@ -246,7 +246,7 @@ export function createStyles(tokens: AppThemeTokens) {
     patchScroll: {
       maxHeight: 220,
       marginTop: rnSpacing['2xs'],
-      backgroundColor: tokens.surface.bg,
+      backgroundColor: tokens.surface.inputBg,
       borderRadius: rnRadius.md,
     },
     patchText: {

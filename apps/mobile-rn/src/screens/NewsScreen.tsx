@@ -33,7 +33,7 @@ import { FREE_RESOURCE_URL } from '../constants/links'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
-import { ArticleListScreen as SharedArticleListScreen } from '@ihui/rn-app'
+import { ArticleListScreen as SharedArticleListScreen, CategoryMenu } from '@ihui/rn-app'
 import type { ArticleListItem, CategoryItem } from '@ihui/types'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
@@ -262,7 +262,8 @@ export default function NewsScreenWrapper() {
     () => [
       {
         icon: ExternalLink,
-        label: t('share.title'),
+        // 页头右侧同时承载分类菜单,分享入口收为图标 + 无障碍语义,避免 4 字标题与右侧按钮叠印
+        a11yLabel: t('share.title'),
         onPress: () => {
           const nav = navigation.getParent<RootNav>() ?? navigation
           nav.navigate('Share')
@@ -464,6 +465,16 @@ export default function NewsScreenWrapper() {
           title={t('news.title')}
           leftActions={leftActions}
           rightActions={rightActions}
+          rightAction={
+            /* 页面级单轴分类筛选统一放顶部标题栏右侧动作槽;hideHeader 共享列表不再重复渲染 */
+            <CategoryMenu
+              items={categoriesForShared.map((c) => ({ id: c.id, label: c.label }))}
+              selectedId={selectedCategory}
+              onSelect={handleSelectCategory}
+              colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+              testID="news-category-bar"
+            />
+          }
           // 同 PlazaScreen:根 tab 传 onBack 会与抽屉菜单键并列成两条返回键
         />
       </NavChrome>

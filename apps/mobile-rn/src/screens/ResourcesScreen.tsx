@@ -385,7 +385,25 @@ export function ResourcesScreen() {
   return (
     <View className="flex-1 bg-background">
       <NavChrome>
-        <NavBar title={t('resources.title')} onBack={detail ? closeDetail : undefined} />
+        <NavBar
+          title={t('resources.title')}
+          onBack={detail ? closeDetail : undefined}
+          rightAction={
+            !detail && categories.length > 0 ? (
+              /* 页面级单轴分类筛选统一放顶部标题栏右侧动作槽;'all'=全部 */
+              <CategoryMenu
+                items={[
+                  { id: 'all', label: t('resources.allCategories') },
+                  ...categories.map((category) => ({ id: category.id, label: category.name })),
+                ]}
+                selectedId={categoryId}
+                onSelect={setCategoryId}
+                colorScheme={resolvedTheme}
+                testID="resources-category-bar"
+              />
+            ) : undefined
+          }
+        />
       </NavChrome>
 
       {detail ? (
@@ -401,23 +419,6 @@ export function ResourcesScreen() {
               placeholder={t('resources.searchPlaceholder')}
             />
           </View>
-
-          {categories.length > 0 ? (
-            <View className="px-4 pb-2">
-              {/* 分类筛选统一走共享 CategoryMenu(横滑条);'all'=全部 */}
-              <CategoryMenu
-                items={[
-                  { id: 'all', label: t('resources.allCategories') },
-                  ...categories.map((category) => ({ id: category.id, label: category.name })),
-                ]}
-                selectedId={categoryId}
-                onSelect={setCategoryId}
-                colorScheme={resolvedTheme}
-
-                testID="resources-category-bar"
-              />
-            </View>
-          ) : null}
 
           {/* 新建/编辑入口（对齐 web /resources/edit）：表单在原生 ResourceEdit 屏 */}
           <View className="px-4 pb-2">

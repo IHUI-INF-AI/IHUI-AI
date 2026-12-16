@@ -238,7 +238,6 @@ export function IntroducePopup({
           <Button
             variant="ghost"
             size="mini"
-            className="px-0"
             style={styles.closeButton}
             hitSlop={8}
             onPress={requestClose}

@@ -132,7 +132,6 @@ export function BankCardScreen({
           <Text style={styles.title}>{t('bankCard.title')}</Text>
           {onAddCard ? (
             <Button variant="secondary" size="sm"
-              className="h-auto px-0"
               style={styles.addBtn}
               onPress={() => (adding ? resetForm() : setAdding(true))}
               disabled={formBusy}

@@ -117,25 +117,28 @@ export default function PublishAnalyticsScreen() {
   return (
     <View style={styles.container}>
       <NavChrome>
-        <NavBar title={t('publishAnalytics.title')} onBack={() => navigation.goBack()} />
+        <NavBar
+          title={t('publishAnalytics.title')}
+          onBack={() => navigation.goBack()}
+          rightAction={
+            /* 页面级周期筛选统一放顶部标题栏右侧动作槽 */
+            <CategoryMenu
+              items={[
+                { id: '7d', label: t('publishAnalytics.period7d') },
+                { id: '30d', label: t('publishAnalytics.period30d') },
+                { id: '90d', label: t('publishAnalytics.period90d') },
+              ]}
+              selectedId={period}
+              onSelect={(id) => setPeriod(id as Period)}
+              colorScheme={resolvedTheme}
+              testID="publish-analytics-period-bar"
+            />
+          }
+        />
       </NavChrome>
 
       <ScrollView contentContainerStyle={styles.body}>
         <Text style={styles.subtitle}>{t('publishAnalytics.subtitle')}</Text>
-
-        {/* 统计周期选择统一走共享 CategoryMenu(横滑条) */}
-        <CategoryMenu
-          items={[
-            { id: '7d', label: t('publishAnalytics.period7d') },
-            { id: '30d', label: t('publishAnalytics.period30d') },
-            { id: '90d', label: t('publishAnalytics.period90d') },
-          ]}
-          selectedId={period}
-          onSelect={(id) => setPeriod(id as Period)}
-          colorScheme={resolvedTheme}
-
-          testID="publish-analytics-period-bar"
-        />
 
         {loading ? (
           <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />

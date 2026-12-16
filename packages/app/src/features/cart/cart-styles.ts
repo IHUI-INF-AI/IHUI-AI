@@ -76,7 +76,7 @@ export function createCartStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.inputBg,
     },
     qtyBtnDisabled: { opacity: 0.5 },
     qtyValue: {

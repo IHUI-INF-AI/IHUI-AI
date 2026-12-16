@@ -316,7 +316,6 @@ export function ArtifactsScreen({
         </View>
         <View style={styles.actionRow}>
           <Button variant="outline" size="mini"
-            className="h-auto px-0"
             testID={`download-artifact-${item.id}`}
             style={[styles.actionBtn, (!canDownload || downloading) && styles.actionBtnDisabled]}
             accessibilityLabel={t('artifacts.download')}
@@ -328,7 +327,6 @@ export function ArtifactsScreen({
           </Button>
           {item.kind === 'html_report' && onPreview ? (
             <Button variant="outline" size="mini"
-              className="h-auto px-0"
               testID={`preview-artifact-${item.id}`}
               style={styles.actionBtn}
               accessibilityLabel={t('artifacts.preview')}
@@ -381,7 +379,6 @@ export function ArtifactsScreen({
               {t('artifacts.countSummary', { loaded: items.length, total })}
             </Text>
             <Button variant="outline" size="mini"
-              className="h-auto px-0"
               style={styles.refreshBtn}
               accessibilityLabel={t('artifacts.refresh')}
               disabled={loadingMore}

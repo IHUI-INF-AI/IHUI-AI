@@ -179,5 +179,38 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     fireEvent.click(screen.getByRole('button', { name: '缩小画布' }))
     expect(screen.getByTestId('chat-flow-canvas').getAttribute('data-flow-scale')).toBe('1.00')
   })
+
+  it('缩放后出现「回到最新输出」悬浮按钮,点击后恢复跟随并可一键重置 100%', () => {
+    render(
+      <ChatFlowCanvas
+        messages={[{ id: 'u1', role: 'user', content: '你好', createdAt: 1 } as ChatMessage]}
+        isStreaming={false}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: '回到最新输出' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '放大画布' }))
+    expect(screen.getByRole('button', { name: '回到最新输出' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '回到最新输出' }))
+    expect(screen.queryByRole('button', { name: '回到最新输出' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '重置缩放为百分之百' }))
+    expect(screen.getByTestId('chat-flow-canvas').getAttribute('data-flow-scale')).toBe('1.00')
+  })
+
+  it('超长会话默认只铺开最近 80 个框,可一键展开更早节点', () => {
+    const messages = Array.from({ length: 90 }, (_, index) => ({
+      id: `u${index}`,
+      role: 'user',
+      content: `第 ${index} 条`,
+      createdAt: index + 1,
+    })) as ChatMessage[]
+    render(<ChatFlowCanvas messages={messages} isStreaming={false} />)
+    const canvas = screen.getByTestId('chat-flow-canvas')
+    expect(canvas.getAttribute('data-flow-node-count')).toBe('90')
+    expect(canvas.getAttribute('data-flow-visible-count')).toBe('80')
+    const expand = screen.getByRole('button', { name: /显示更早.*10.*个框/ })
+    fireEvent.click(expand)
+    expect(canvas.getAttribute('data-flow-visible-count')).toBe('90')
+    expect(screen.queryByRole('button', { name: /显示更早的/ })).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -88,7 +88,6 @@ export function MyLessonsScreen({
           {onRefresh ? (
             <Button
               variant="default"
-              className="h-auto px-0"
               style={styles.refreshBtn}
               accessibilityLabel={t('studentPage.retry')}
               onPress={onRefresh}

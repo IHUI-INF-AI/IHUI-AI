@@ -116,7 +116,6 @@ export function PromoteScreen({
               <View style={styles.linkActions}>
                 <Button
                   variant="default"
-                  className="h-auto px-0"
                   style={styles.linkBtn}
                   onPress={onCopy}
                 >

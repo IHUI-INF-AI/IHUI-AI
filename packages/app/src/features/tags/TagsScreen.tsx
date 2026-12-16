@@ -103,7 +103,6 @@ export function TagsScreen({
           {onRefresh ? (
             <Button
               variant="default"
-              className="h-auto px-0"
               style={styles.refreshBtn}
               accessibilityLabel={L.refresh}
               onPress={onRefresh}

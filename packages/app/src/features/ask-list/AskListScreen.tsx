@@ -4,11 +4,21 @@
 
 import { useMemo } from 'react'
 import { FlatList, Text, View, StyleSheet } from 'react-native'
+import { MessagesSquare } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AskListScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  ICON_SIZES,
+  rnControlHeight,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { BrandHero } from '../../components/BrandHero'
 import {
   EmptyState,
   ErrorState,
@@ -38,6 +48,20 @@ export function AskListScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
+  const hero = (
+    <View style={styles.heroWrap}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI Q&A"
+        title={t('askList.title')}
+        subtitle={t('askList.heroSubtitle')}
+        metric={{ value: String(items.length), label: t('askList.heroCountLabel') }}
+        icon={<MessagesSquare size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+        testID="ask-hero"
+      />
+    </View>
+  )
+
   if (loading && items.length === 0) {
     return <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
   }
@@ -52,6 +76,7 @@ export function AskListScreen({
           </PageShell.Header>
         }
       >
+        {hero}
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -79,6 +104,7 @@ export function AskListScreen({
         </PageShell.Header>
       }
     >
+      {hero}
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
@@ -91,16 +117,22 @@ export function AskListScreen({
             onPress={() => onPressItem(item.id)}
             style={styles.card}
             colorScheme={colorScheme}
+            testID={`ask-card-${item.id}`}
           >
-            <Text style={styles.cardTitle} numberOfLines={2}>
-              {item.title}
-            </Text>
-            <View style={styles.row}>
-              <Text style={styles.author}>{item.author}</Text>
-              <Text style={styles.meta}>
-                {t('askList.answers', { count: item.answerCount })} ·{' '}
-                {t('askList.views', { count: item.views })}
+            <View style={styles.cardIcon}>
+              <MessagesSquare size={ICON_SIZES.md} color={tk.brandAccent.deep} />
+            </View>
+            <View style={styles.cardMain}>
+              <Text style={styles.cardTitle} numberOfLines={2}>
+                {item.title}
               </Text>
+              <View style={styles.row}>
+                <Text style={styles.author}>{item.author}</Text>
+                <Text style={styles.meta}>
+                  {t('askList.answers', { count: item.answerCount })} ·{' '}
+                  {t('askList.views', { count: item.views })}
+                </Text>
+              </View>
             </View>
           </PressableCard>
         )}
@@ -129,9 +161,25 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       ...cardSurface(tk),
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: rnSpacing.sm,
       padding: rnSpacingFor.cardPad,
       marginBottom: rnSpacing.md,
     },
+    cardIcon: {
+      width: rnControlHeight.medium,
+      height: rnControlHeight.medium,
+      flexShrink: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: rnRadiusFor.card,
+      borderWidth: 1,
+      borderColor: tk.stroke.subtle,
+      backgroundColor: tk.surface.muted,
+    },
+    cardMain: { flex: 1, minWidth: 0 },
+    heroWrap: { marginBottom: rnSpacing.sm },
     cardTitle: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
@@ -139,8 +187,16 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     row: { flexDirection: 'row', justifyContent: 'space-between', marginTop: rnSpacing.sm },
-    author: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
-    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    author: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    meta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

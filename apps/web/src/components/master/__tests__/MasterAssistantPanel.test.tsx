@@ -72,6 +72,21 @@ describe('MasterAssistantPanel', () => {
     )
   })
 
+  it('有角标的入口自动顶到最前：待你确认第一、我的任务第二，不被横滑挡住', async () => {
+    render(<MasterAssistantPanel />)
+    await waitFor(() =>
+      expect(screen.getByTestId('master-running-badge').textContent).toContain('2'),
+    )
+    const approvals = screen.getByTestId('master-open-approvals')
+    const tasks = screen.getByTestId('master-open-tasks')
+    const artifacts = screen.getByTestId('master-open-artifacts')
+    const comesBefore = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(comesBefore(approvals, tasks)).toBe(true)
+    expect(comesBefore(tasks, artifacts)).toBe(true)
+    expect(comesBefore(approvals, artifacts)).toBe(true)
+  })
+
   it('改名成功后,面板里的名字跟着变', async () => {
     render(<MasterAssistantPanel />)
     await waitFor(() => expect(screen.getByRole('heading', { name: '总管' })).toBeTruthy())

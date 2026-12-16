@@ -230,7 +230,6 @@ export function VipBenefitScreen({
             </ScrollView>
             <Button
               variant="ghost"
-              className="h-auto px-0"
               style={styles.popupAction}
               onPress={popup.onPrimary}
             >

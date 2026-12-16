@@ -419,7 +419,6 @@ export function DevicesScreen({
               <Text style={styles.error}>{loadError}</Text>
               <Button
                 variant="outline"
-                className="h-auto px-0"
                 style={styles.outlineButton}
                 onPress={() => void load()}
               >

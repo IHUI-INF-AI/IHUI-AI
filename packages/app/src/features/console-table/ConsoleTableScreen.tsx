@@ -146,7 +146,6 @@ export function ConsoleTableScreen({
             ))}
             {hasMore && onLoadMore ? (
               <Button variant="tertiary" size="regular"
-                className="h-auto px-0"
                 onPress={onLoadMore}
               >
                 <Text style={styles.moreBtnText}>{t('common.loadMore')}</Text>

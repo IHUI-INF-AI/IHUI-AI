@@ -13585,13 +13585,20 @@
         "label": "待你确认",
         "description": "处理总管等你拿主意的请求：删除、发布、改动确认",
         "keywords": ["确认", "审批", "待办", "approval", "master"]
+      },
+      "masterSchedule": {
+        "label": "定时任务",
+        "description": "查看与管理总管的定时提醒和自动派活：到点提醒你，或按时让智能体干活",
+        "keywords": ["定时", "提醒", "计划", "自动派活", "schedule", "master"]
       }
     },
     "keyboardHint": "↑↓ 选择 · Enter 执行",
     "noResults": "未找到匹配的命令",
     "resultCount": "{count} 个结果",
     "searchPlaceholder": "搜索命令...",
-    "recentGroup": "最近使用"
+    "recentGroup": "最近使用",
+    "agentsGroup": "智能体",
+    "agentsActionHint": "打开对话"
   },
   "comments": {
     "adminReply": "管理员回复",

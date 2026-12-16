@@ -99,7 +99,6 @@ export function SubscriptionsScreen({
           <Button
             variant="outline"
             size="sm"
-            className="h-auto px-0"
             style={styles.cancelBtn}
             onPress={() => onCancel(item)}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -139,7 +138,6 @@ export function SubscriptionsScreen({
         <Button
           variant="outline"
           size="sm"
-          className="h-auto px-0"
           style={styles.cancelBtn}
           onPress={() => onCancel(item)}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}

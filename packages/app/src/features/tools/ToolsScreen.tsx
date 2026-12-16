@@ -110,7 +110,6 @@ export function ToolsScreen({
           {onRefresh ? (
             <Button
               variant="default"
-              className="h-auto px-0"
               style={styles.refreshBtn}
               accessibilityLabel={t('toolsPage.refresh')}
               onPress={onRefresh}

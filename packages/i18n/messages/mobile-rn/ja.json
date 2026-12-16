@@ -4034,7 +4034,9 @@
     "empty": "質問がありません",
     "loadFailed": "読み込みに失敗",
     "title": "Q&A",
-    "views": "閲覧数"
+    "views": "閲覧数",
+    "heroSubtitle": "みんなの質問を見て、自分の質問も投稿しましょう",
+    "heroCountLabel": "件の質問"
   },
   "auth": {
     "account": "アカウント",
@@ -4086,7 +4088,9 @@
       "note": "ノート",
       "other": "その他",
       "post": "投稿"
-    }
+    },
+    "heroSubtitle": "あとで見返したいコンテンツをここに保存",
+    "heroCountLabel": "件のしおり"
   },
   "certificate": {
     "empty": "証明書がありません",
@@ -5774,7 +5778,9 @@
     "cannotInstall": "インストールできません",
     "loadFailed": "MCPストアの読み込みに失敗",
     "actionFailed": "操作に失敗しました。再試行してください",
-    "empty": "MCPサーバーはありません"
+    "empty": "MCPサーバーはありません",
+    "heroSubtitle": "AI の能力を拡張する MCP サービスを探して、インストール・管理",
+    "heroInstalledLabel": "件インストール済み"
   },
   "connectors": {
     "title": "コネクター",

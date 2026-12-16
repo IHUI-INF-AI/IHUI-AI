@@ -119,6 +119,20 @@ export function CapabilityMarketScreen() {
               ? `MCP 工具 / 资源 / 提示词，共 ${total} 项`
               : 'IHUI 落位路径能力清单'}
           </Text>
+          {/* 页面级单轴分类筛选统一放页头右侧动作槽;能力总览 tab 不显示 */}
+          {tab === 'market' && categories.length > 0 ? (
+            <CategoryMenu
+              items={[
+                { id: 'all', label: '全部' },
+                ...categories.map((cat) => ({ id: cat, label: cat })),
+              ]}
+              selectedId={category || 'all'}
+              onSelect={(id) => setCategory(id === 'all' ? '' : id)}
+              colorScheme={resolvedTheme}
+              placeholder="全部"
+              testID="capability-market-category"
+            />
+          ) : null}
         </PageShell.Header>
       }
     >
@@ -144,19 +158,6 @@ export function CapabilityMarketScreen() {
               onSubmit={() => setQuery(input)}
               placeholder="搜索能力名或描述"
             />
-            {categories.length > 0 ? (
-              <CategoryMenu
-                items={[
-                  { id: 'all', label: '全部' },
-                  ...categories.map((cat) => ({ id: cat, label: cat })),
-                ]}
-                selectedId={category || 'all'}
-                onSelect={(id) => setCategory(id === 'all' ? '' : id)}
-                colorScheme={resolvedTheme}
-                placeholder="全部"
-                testID="capability-market-category"
-              />
-            ) : null}
           </View>
           {loading ? (
             <View style={styles.center}>

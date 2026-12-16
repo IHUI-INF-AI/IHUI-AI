@@ -179,7 +179,19 @@ export function TopicListScreen() {
   return (
     <View style={styles.container}>
       <NavChrome>
-        <NavBar title={t('topic.list.pageTitle')} onBack={() => navigation.goBack()} />
+        <NavBar
+          title={t('topic.list.pageTitle')}
+          onBack={() => navigation.goBack()}
+          rightAction={
+            /* 页面级单轴分类筛选统一放顶部标题栏右侧动作槽 */
+            <CategoryMenu
+              items={tabs.map((tab) => ({ id: tab.key, label: tab.label }))}
+              selectedId={activeTab}
+              onSelect={(id) => setActiveTab(id as TabKey)}
+              colorScheme={resolvedTheme}
+            />
+          }
+        />
       </NavChrome>
       <FlatList
         keyboardShouldPersistTaps="handled"
@@ -199,14 +211,6 @@ export function TopicListScreen() {
               onChangeText={setSearchText}
               placeholder={t('topic.list.searchPlaceholder')}
               onSubmit={onSubmitSearch}
-            />
-            <CategoryMenu
-              items={tabs.map((tab) => ({ id: tab.key, label: tab.label }))}
-              selectedId={activeTab}
-              onSelect={(id) => setActiveTab(id as TabKey)}
-              colorScheme={resolvedTheme}
-
-              style={styles.tabRow}
             />
           </View>
         }

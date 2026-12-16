@@ -172,7 +172,6 @@ export function KnowledgeBaseScreen({
             variant="ghost"
             size="sm"
             onPress={onToggleSelectionMode}
-            className="px-0"
             accessibilityLabel={
               selectionMode ? t('knowledgeBase.selectionDone') : t('knowledgeBase.selectionStart')
             }
@@ -185,7 +184,6 @@ export function KnowledgeBaseScreen({
                 variant="ghost"
                 size="sm"
                 onPress={onToggleSelectAll}
-                className="px-0"
                 accessibilityLabel={
                   allSelected
                     ? t('knowledgeBase.selectionClearAll')

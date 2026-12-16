@@ -4034,7 +4034,9 @@
     "empty": "질문이 없습니다",
     "loadFailed": "불러오기 실패",
     "title": "Q&A",
-    "views": "조회수"
+    "views": "조회수",
+    "heroSubtitle": "다른 사람들의 질문을 보고 내 질문도 올려 보세요",
+    "heroCountLabel": "개 질문"
   },
   "auth": {
     "account": "계정",
@@ -4086,7 +4088,9 @@
       "note": "노트",
       "other": "기타",
       "post": "게시물"
-    }
+    },
+    "heroSubtitle": "나중에 다시 볼 콘텐츠를 여기에 모아 두세요",
+    "heroCountLabel": "개 북마크"
   },
   "certificate": {
     "empty": "자격증이 없습니다",
@@ -5774,7 +5778,9 @@
     "cannotInstall": "설치할 수 없음",
     "loadFailed": "MCP 스토어 불러오기 실패",
     "actionFailed": "작업 실패, 다시 시도",
-    "empty": "MCP 서버 없음"
+    "empty": "MCP 서버 없음",
+    "heroSubtitle": "AI 기능을 확장하는 MCP 서비스를 찾고 설치하고 관리하세요",
+    "heroInstalledLabel": "개 설치됨"
   },
   "connectors": {
     "title": "커넥터",

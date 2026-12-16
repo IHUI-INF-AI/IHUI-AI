@@ -140,7 +140,6 @@ export function DeveloperScreen({
         {statusText ? <Text style={styles.statusText}>{statusText}</Text> : null}
         <Button
           variant="default"
-          className="h-auto px-0"
           style={styles.ctaBtn}
           onPress={onBecomeDeveloper}
         >
@@ -217,7 +216,6 @@ export function DeveloperScreen({
       {footerAction ? (
         <Button
           variant="default"
-          className="h-auto px-0"
           style={styles.footerBtn}
           onPress={footerAction.onPress}
         >

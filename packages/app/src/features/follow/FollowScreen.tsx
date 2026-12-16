@@ -110,7 +110,6 @@ export function FollowScreen({
                 <Button
                   variant="default"
                   size="regular"
-                  className="h-auto px-0"
                   style={styles.emptyAction}
                   onPress={emptyAction.onPress}
                   accessibilityLabel={emptyAction.label}
@@ -159,7 +158,6 @@ export function FollowScreen({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-auto px-0"
                   accessibilityRole="button"
                   onPress={() => onUnfollow(item)}
                   style={styles.unfollowBtn}

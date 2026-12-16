@@ -136,7 +136,6 @@ export function CouponScreen({
         <Button
           variant="default"
           size="touch"
-          className="h-auto px-0"
           style={styles.couponCenterBtn}
           onPress={onOpenCouponCenter}
         >

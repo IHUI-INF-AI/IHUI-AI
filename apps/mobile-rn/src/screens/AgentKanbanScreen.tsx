@@ -127,12 +127,8 @@ export function AgentKanbanScreen() {
       onBack={() => navigation.goBack()}
       backLabel="返回"
       colorScheme={resolvedTheme}
-    >
-      <ScrollView contentContainerStyle={styles.body}>
-        <Text style={[styles.lead, { color: tk.text.secondary }]}>
-          按状态浏览 Agent 任务。点「流转」选目标状态,合法性由服务端判定。
-        </Text>
-
+      actions={
+        /* 页面级状态筛选统一放页头右侧动作槽 */
         <CategoryMenu
           items={[
             { id: 'all', label: '全部' },
@@ -144,6 +140,12 @@ export function AgentKanbanScreen() {
           placeholder="全部状态"
           testID="agent-kanban-status"
         />
+      }
+    >
+      <ScrollView contentContainerStyle={styles.body}>
+        <Text style={[styles.lead, { color: tk.text.secondary }]}>
+          按状态浏览 Agent 任务。点「流转」选目标状态,合法性由服务端判定。
+        </Text>
 
         {error ? (
           <View

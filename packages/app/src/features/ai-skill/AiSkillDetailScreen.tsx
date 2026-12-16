@@ -214,7 +214,6 @@ export function AiSkillDetailScreen({
             {onExport ? (
               <View style={styles.actionRow}>
                 <Button variant="secondary" size="regular"
-                  className="h-auto px-0"
                   style={[styles.secondaryBtn, exporting ? styles.btnDisabled : null]}
                   disabled={exporting}
                   onPress={onExport}

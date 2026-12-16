@@ -175,7 +175,6 @@ export function ConnectorsScreen({
                     </View>
                     <Button
                       variant="default"
-                      className="h-auto px-0"
                       disabled={!candidate.available || candidate.connected || connecting}
                       onPress={() => onConnectManaged?.(candidate)}
                       style={[
@@ -238,7 +237,6 @@ export function ConnectorsScreen({
                   <View style={styles.actions}>
                     <Button
                       variant="default"
-                      className="h-auto px-0"
                       disabled={busy}
                       onPress={() => onToggle(item)}
                       style={styles.actionBtn}
@@ -252,7 +250,6 @@ export function ConnectorsScreen({
                     </Button>
                     <Button
                       variant="outline"
-                      className="h-auto px-0"
                       disabled={busy}
                       onPress={() => onSync(item)}
                       style={styles.actionBtn}
@@ -262,7 +259,6 @@ export function ConnectorsScreen({
                     </Button>
                     <Button
                       variant="outline"
-                      className="h-auto px-0"
                       disabled={busy}
                       onPress={() => onDelete(item)}
                       style={styles.actionBtn}

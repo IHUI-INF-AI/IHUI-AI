@@ -152,6 +152,49 @@ const BUTTON_MIN_HEIGHT: Record<string, number> = {
   touch: rnControlHeight.touch,
 }
 
+/**
+ * 调用方 `style` 覆盖了哪几组外观 → 从 className 里摘掉对应工具类。
+ *
+ * 2026-12-17 立因(NativeWind 合并顺序实证):react-native-css-interop 把 className 样式
+ * 以 `[styleProp, classNameStyle]` 追加在 `style` 之后,同名属性 className 永远胜出。
+ * 于是此前 118 处 `className="h-auto px-0" + style={{ paddingHorizontal: 18 }}` 的按钮
+ * 横向内边距被 px-0 吃成 0(真机「重试」二字贴边裁字),42 处 button-exempt 的品类身份色
+ * (VIP 金/微信绿)也被 variant 的 bg-* 盖掉 —— 作者写的 style 全部静默失效。
+ * 现在按「style 里有哪组属性,className 就让位」处理:style 成为最终权威,
+ * Button 基座的 variant/size 只在调用方没覆盖时生效。
+ */
+export function stripOverriddenButtonClasses(cls: string, flatStyle: Record<string, unknown>): string {
+  if (!flatStyle || Object.keys(flatStyle).length === 0) return cls
+  const drop: RegExp[] = []
+  if ('backgroundColor' in flatStyle) drop.push(/^bg-/)
+  if ('borderColor' in flatStyle) drop.push(/^border-(?!0$|2$|4$|8$|\[)/)
+  if ('borderWidth' in flatStyle) drop.push(/^border(?:-[0-9]+)?$/)
+  if ('borderRadius' in flatStyle) drop.push(/^rounded/)
+  if ('paddingHorizontal' in flatStyle || 'padding' in flatStyle) drop.push(/^px-/, /^p-/)
+  if ('paddingVertical' in flatStyle || 'padding' in flatStyle) drop.push(/^py-/, /^p-/)
+  if ('paddingTop' in flatStyle) drop.push(/^pt-/, /^p-/)
+  if ('paddingBottom' in flatStyle) drop.push(/^pb-/, /^p-/)
+  if ('paddingLeft' in flatStyle || 'paddingStart' in flatStyle) drop.push(/^pl-/, /^p-/)
+  if ('paddingRight' in flatStyle || 'paddingEnd' in flatStyle) drop.push(/^pr-/, /^p-/)
+  if ('height' in flatStyle || 'minHeight' in flatStyle) drop.push(/^h-/)
+  if (drop.length === 0) return cls
+  return cls
+    .split(/\s+/)
+    .filter((t) => t.length > 0 && !drop.some((re) => re.test(t)))
+    .join(' ')
+}
+
+/** 把 style / style 数组展平成普通对象;函数式 style 无法预读,原样跳过(交回 className 默认档)。 */
+function flattenButtonStyle(style: unknown): Record<string, unknown> {
+  if (!style || typeof style === 'function') return {}
+  if (Array.isArray(style)) {
+    const out: Record<string, unknown> = {}
+    for (const item of style) Object.assign(out, flattenButtonStyle(item))
+    return out
+  }
+  return typeof style === 'object' ? (style as Record<string, unknown>) : {}
+}
+
 function renderButtonLabel(children: ReactNode, variant: string): ReactNode {
   const tone = BUTTON_LABEL_TONE[variant] ?? BUTTON_LABEL_TONE.outline
   const labelClass = cn('text-sm font-medium leading-none', tone)
@@ -214,20 +257,21 @@ export function Button({
     return () => handle.dispose()
   }, [register])
 
-  const baseStyle = { minHeight: BUTTON_MIN_HEIGHT[size ?? 'md'] }
+  const flatStyle = flattenButtonStyle(style)
+  const ownHeight = 'height' in flatStyle || 'minHeight' in flatStyle
+  const baseStyle = ownHeight ? {} : { minHeight: BUTTON_MIN_HEIGHT[size ?? 'md'] }
   const resolvedStyle =
     typeof style === 'function'
       ? (state: PressableStateCallbackType) => [baseStyle, style(state)]
       : [baseStyle, style]
+  const boxClassName = stripOverriddenButtonClasses(
+    cn(buttonVariants({ variant, size }), 'active:opacity-60', disabled && 'opacity-50', className),
+    flatStyle,
+  )
 
   return (
     <Pressable
-      className={cn(
-        buttonVariants({ variant, size }),
-        'active:opacity-60',
-        disabled && 'opacity-50',
-        className,
-      )}
+      className={boxClassName}
       disabled={disabled || loading}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}

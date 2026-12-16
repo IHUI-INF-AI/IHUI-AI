@@ -82,7 +82,7 @@ export function PlazaCoverScreen({
             <Text style={styles.primaryBtnText}>进入广场</Text>
           </Button>
           <Button variant="secondary" size="touch"
-            className="h-auto px-0 bg-transparent"
+            className="bg-transparent"
             onPress={onPublish}
           >
             <Text style={styles.secondaryBtnText}>发布需求 ＋</Text>

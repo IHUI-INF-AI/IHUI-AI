@@ -423,6 +423,126 @@ _LOCAL_ACTIONS = frozenset(
 _BACKGROUND_TASKS: set[asyncio.Task[Any]] = set()
 
 
+def _short_text(value: Any, limit: int) -> str:
+    text = " ".join(str(value or "").split())
+    if len(text) <= limit:
+        return text
+    return text[: max(1, limit - 1)] + "…"
+
+
+def _background_done_text(
+    *,
+    goal: str,
+    label: str,
+    outcome: Any,
+    failure: BaseException | None,
+) -> str:
+    """后台派发收口后写回总管会话的正文（给用户看，不摆内部错误码）。
+
+    2026-12-17：master.md 让总管说「已经安排上了，跑完我回来汇报」，此前后台 task
+    跑完只在账本落终态，会话里没有任何落地记录；这里按终态说人话，成功带一段产物摘要，
+    失败带原因，停掉就明说停掉。
+    """
+    shown = _short_text(goal or label or "刚才那件事", 60)
+    if failure is not None:
+        message = getattr(failure, "message", None) or str(failure)
+        return (
+            f"刚才安排在后台的「{shown}」没跑成：{_short_text(message, 300)}。"
+            "要我换个做法就说一声。"
+        )
+    data = outcome if isinstance(outcome, dict) else {}
+    status = str(data.get("runStatus") or data.get("status") or "")
+    if status in ("succeeded", "completed"):
+        lines = [f"刚才安排在后台的「{shown}」做完了。"]
+        output = str(data.get("output") or "").strip()
+        if output:
+            lines.append(_short_text(output, 1500))
+        lines.append("完整过程和产物在「我的任务」里能看；要看细节或接着做下一件事，说一声。")
+        return "\n\n".join(lines)
+    if status in ("canceled", "cancelled"):
+        return f"刚才安排在后台的「{shown}」已经停掉了。"
+    if status in ("failed",):
+        reason = data.get("errorMessage") or data.get("error") or "没有返回原因"
+        return (
+            f"刚才安排在后台的「{shown}」没跑成：{_short_text(reason, 300)}。"
+            "要我换个做法就说一声。"
+        )
+    return f"刚才安排在后台的「{shown}」有结果了（状态：{status or '未知'}）。"
+
+
+async def _notify_background_done(
+    *,
+    user_id: str,
+    master_session_id: str,
+    mode: str,
+    run_id: str,
+    goal: str,
+    label: str,
+    outcome: Any,
+    failure: BaseException | None,
+) -> None:
+    """后台派发收口 → 写回发起它的总管会话（绑了 IM 会同步推一条）。"""
+    from ..master_notify import notify_master
+
+    text = _background_done_text(goal=goal, label=label, outcome=outcome, failure=failure)
+    try:
+        await notify_master(
+            user_id=user_id,
+            text=text,
+            session_id=master_session_id,
+            title="后台安排的事有结果了",
+            source="agent_ops_async",
+            metadata={"runId": run_id, "mode": mode},
+        )
+    except Exception as error:  # noqa: BLE001 -- 汇报失败不能拖垮事件循环
+        logger.warning("[master-ops] 后台派发汇报失败 run=%s: %s", run_id, error)
+
+
+def _track_background(
+    task: asyncio.Task[Any],
+    *,
+    user_id: str,
+    master_session_id: str | None,
+    mode: str,
+    run_id: str,
+    goal: str,
+    label: str,
+) -> None:
+    """登记后台派发任务，并在它收口后把结果写回发起这次派发的总管会话。
+
+    只有从总管对话发起的派发（带 master_session_id）才汇报；控制台/测试直接调
+    工具时没有会话可写，保持原有行为。
+    """
+    _BACKGROUND_TASKS.add(task)
+    if not master_session_id:
+        task.add_done_callback(_BACKGROUND_TASKS.discard)
+        return
+
+    def _on_done(done: asyncio.Task[Any]) -> None:
+        _BACKGROUND_TASKS.discard(done)
+        try:
+            outcome = None if done.cancelled() else done.result()
+            failure = None if done.cancelled() else done.exception()
+        except BaseException as error:  # noqa: BLE001 -- 取结果失败也要照常汇报
+            outcome, failure = None, error
+        reporter = asyncio.create_task(
+            _notify_background_done(
+                user_id=user_id,
+                master_session_id=master_session_id,
+                mode=mode,
+                run_id=run_id,
+                goal=goal,
+                label=label,
+                outcome=outcome,
+                failure=failure,
+            )
+        )
+        _BACKGROUND_TASKS.add(reporter)
+        reporter.add_done_callback(_BACKGROUND_TASKS.discard)
+
+    task.add_done_callback(_on_done)
+
+
 def _truthy(value: Any) -> bool:
     """工具参数可能来自 JSON bool，也可能被模型写成字符串；两种都认。"""
     if isinstance(value, bool):
@@ -1913,8 +2033,15 @@ class AgentOpsTool:
                         run_id=run_id,
                     )
                 )
-                _BACKGROUND_TASKS.add(background)
-                background.add_done_callback(_BACKGROUND_TASKS.discard)
+                _track_background(
+                    background,
+                    user_id=user_id,
+                    master_session_id=master_session_id,
+                    mode=mode,
+                    run_id=run_id,
+                    goal=str(payload.get("goal") or "").strip(),
+                    label=_MODE_LABELS.get(mode, mode),
+                )
                 return {
                     "runId": run_id,
                     "mode": mode,
@@ -2116,8 +2243,15 @@ class AgentOpsTool:
 
         if _truthy(payload.get("async")):
             background = asyncio.create_task(execute())
-            _BACKGROUND_TASKS.add(background)
-            background.add_done_callback(_BACKGROUND_TASKS.discard)
+            _track_background(
+                background,
+                user_id=user_id,
+                master_session_id=master_session_id,
+                mode="single",
+                run_id=run_id,
+                goal=goal,
+                label=definition.name,
+            )
             return {
                 "runId": run_id,
                 "traceId": trace_id,

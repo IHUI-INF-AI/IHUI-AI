@@ -112,7 +112,6 @@ export function UserInfoCard({
           <Button
             variant={isFollowing ? 'outline' : 'default'}
             size="sm"
-            className="h-auto px-0"
             style={styles.followBtn}
             onPress={onFollowPress}
           >

@@ -430,7 +430,6 @@ export function PdfToolsHubScreen({
       <View style={styles.submitRow}>
         <Button
           variant="default"
-          className="h-auto px-0"
           style={[
             styles.submitBtn,
             mergeItems.length < 2 || proc.merge.loading ? styles.submitBtnDisabled : null,
@@ -506,7 +505,6 @@ export function PdfToolsHubScreen({
       <View style={styles.submitRow}>
         <Button
           variant="default"
-          className="h-auto px-0"
           style={[
             styles.submitBtn,
             !splitFile || proc.split.loading ? styles.submitBtnDisabled : null,
@@ -636,7 +634,6 @@ export function PdfToolsHubScreen({
       <View style={styles.submitRow}>
         <Button
           variant="default"
-          className="h-auto px-0"
           style={[
             styles.submitBtn,
             !wmFile || proc.watermark.loading ? styles.submitBtnDisabled : null,

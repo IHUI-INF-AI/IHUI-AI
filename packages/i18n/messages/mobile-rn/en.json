@@ -4034,7 +4034,9 @@
     "empty": "No questions",
     "loadFailed": "Failed to load",
     "title": "Q&A",
-    "views": "Views"
+    "views": "Views",
+    "heroSubtitle": "See what people are asking and share your own question",
+    "heroCountLabel": "questions"
   },
   "auth": {
     "account": "Account",
@@ -4086,7 +4088,9 @@
       "note": "Note",
       "other": "Other",
       "post": "Post"
-    }
+    },
+    "heroSubtitle": "Everything you want to revisit later is saved here",
+    "heroCountLabel": "bookmarks"
   },
   "certificate": {
     "empty": "No certificates",
@@ -5774,7 +5778,9 @@
     "cannotInstall": "Cannot install",
     "loadFailed": "Failed to load MCP store",
     "actionFailed": "Action failed, please retry",
-    "empty": "No MCP servers"
+    "empty": "No MCP servers",
+    "heroSubtitle": "Discover, install and manage MCP services that extend AI capabilities",
+    "heroInstalledLabel": "installed"
   },
   "connectors": {
     "title": "Connectors",

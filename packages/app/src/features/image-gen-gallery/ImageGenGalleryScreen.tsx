@@ -116,7 +116,6 @@ export function ImageGenGalleryScreen({
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{error}</Text>
           <Button variant="outline" size="sm"
-            className="h-auto px-0"
             style={styles.retryBtn}
             onPress={onRetry}
             accessibilityLabel={t('imageGenGallery.retry')}

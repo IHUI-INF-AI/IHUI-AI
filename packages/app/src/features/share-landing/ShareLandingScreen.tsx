@@ -285,7 +285,6 @@ export function ShareLandingScreen({
               </Button>
               <Button
                 variant="tertiary"
-                className="h-auto px-0"
                 style={styles.actionButton}
                 onPress={onShareFriend}
               >

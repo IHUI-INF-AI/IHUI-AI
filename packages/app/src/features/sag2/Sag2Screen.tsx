@@ -186,7 +186,6 @@ function SearchPanel({
       <Button
         variant="default"
         size="regular"
-        className="h-auto px-0"
         onPress={onSearch}
         disabled={loading}
       >
@@ -228,7 +227,6 @@ function SearchPanel({
         <View style={styles.fuseBlock}>
           <Button
             variant="brand-outline"
-            className="h-auto px-0"
             style={styles.fuseBtn}
             onPress={onFuse}
           >

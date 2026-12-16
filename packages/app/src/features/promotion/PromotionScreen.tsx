@@ -96,7 +96,6 @@ export function PromotionScreen({
                 <Button
                   variant="default"
                   size="sm"
-                  className="h-auto px-0"
                   style={styles.useBtn}
                   onPress={() => onUse(item)}
                 >

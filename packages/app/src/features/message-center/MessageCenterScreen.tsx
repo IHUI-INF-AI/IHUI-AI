@@ -319,7 +319,6 @@ export function MessageCenterScreen({
                 <Button
                   variant="secondary"
                   size="regular"
-                  className="h-auto px-0"
                   style={[styles.loadMoreBtn, loadingMore === true && styles.loadMoreBtnDisabled]}
                   onPress={onLoadMore}
                   disabled={loadingMore === true}

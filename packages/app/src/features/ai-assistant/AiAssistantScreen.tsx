@@ -50,6 +50,16 @@ export function AiAssistantScreen({
       subtitle={t('aiAssistant.subtitle')}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
+      actions={
+        /* 页面级分类筛选统一放页头右侧动作槽 */
+        <CategoryMenu
+          items={categories}
+          selectedId={category}
+          onSelect={onCategoryChange}
+          colorScheme={colorScheme}
+          testID="ai-assistant-category-bar"
+        />
+      }
     >
       <View style={styles.searchRow}>
         <SearchInput
@@ -59,17 +69,6 @@ export function AiAssistantScreen({
           placeholder={t('aiAssistant.searchPlaceholder')}
         />
       </View>
-
-      {/* 分类菜单统一走 CategoryMenu,不再端内手搓 chip */}
-      <CategoryMenu
-        items={categories}
-        selectedId={category}
-        onSelect={onCategoryChange}
-        colorScheme={colorScheme}
-
-        style={styles.catScroll}
-        testID="ai-assistant-category-bar"
-      />
 
       <ErrorToast message={error} />
 

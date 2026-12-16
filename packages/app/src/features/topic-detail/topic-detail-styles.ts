@@ -59,7 +59,6 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
-      backgroundColor: tk.surface.card,
     },
     publishText: {
       flex: 1,

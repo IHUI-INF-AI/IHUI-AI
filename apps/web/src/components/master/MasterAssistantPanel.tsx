@@ -17,6 +17,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import type { LucideIcon } from 'lucide-react'
 import { Gauge, ListTodo, PackageOpen, ShieldCheck, Users, UsersRound } from 'lucide-react'
 
 import { MasterChatPanel } from './MasterChatPanel'
@@ -140,6 +141,71 @@ export function MasterAssistantPanel() {
     }
   }
 
+  // 2026-12-17：「压着事」的入口自动顶到最前（待你确认 > 我的任务），有角标就能第一眼看见；
+  // 没有角标时保持原顺序（当前对话产物 → 我的智能体 → 我的任务 → 待你确认 → 协作团队）。
+  // 稳定排序：同档位按上面写的先后排，不改其余入口的相对位置。
+  interface PanelLink {
+    key: string
+    testId: string
+    href: string
+    icon: LucideIcon
+    label: string
+    badge: number | null
+    badgeClassName?: string
+    badgeTestId?: string
+    priority: number
+  }
+  const panelLinks: PanelLink[] = [
+    {
+      key: 'artifacts',
+      testId: 'master-open-artifacts',
+      href: '/master?view=artifacts',
+      icon: PackageOpen,
+      label: '当前对话产物',
+      badge: null,
+      priority: 2,
+    },
+    {
+      key: 'agents',
+      testId: 'master-open-agents',
+      href: '/master',
+      icon: Users,
+      label: '我的智能体',
+      badge: null,
+      priority: 2,
+    },
+    {
+      key: 'tasks',
+      testId: 'master-open-tasks',
+      href: '/master?view=tasks',
+      icon: ListTodo,
+      label: '我的任务',
+      badge: running > 0 ? running : null,
+      badgeClassName: 'bg-master-green-soft text-master-green',
+      badgeTestId: 'master-running-badge',
+      priority: running > 0 ? 1 : 2,
+    },
+    {
+      key: 'approvals',
+      testId: 'master-open-approvals',
+      href: '/master/approvals',
+      icon: ShieldCheck,
+      label: '待你确认',
+      badge: pending > 0 ? pending : null,
+      badgeClassName: 'bg-master-gold-soft text-master-gold',
+      priority: pending > 0 ? 0 : 2,
+    },
+    {
+      key: 'teams',
+      testId: 'master-open-teams',
+      href: '/master?view=collab',
+      icon: UsersRound,
+      label: '协作团队',
+      badge: null,
+      priority: 2,
+    },
+  ].sort((a, b) => a.priority - b.priority)
+
   return (
     <section
       className="flex h-full min-h-0 flex-1 flex-col bg-master-surface"
@@ -166,60 +232,30 @@ export function MasterAssistantPanel() {
         {/* 五个入口从「带描边底色的胶囊 + flex-wrap」收成一条横滑工具条（2026-12-15）：
             这排原在 380px 的右栏里会折成三行、占掉约 100px，把真正要看的对话挤到很矮。
             它们是「跳去别处」的次级导航，不是主操作，用 hover 底 + 单行横滑就够；
-            屏再窄也不折行，最右侧两项靠横滑取。 */}
-        <Link
-          href="/master?view=artifacts"
-          data-testid="master-open-artifacts"
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
-        >
-          <PackageOpen className="h-3.5 w-3.5" />
-          当前对话产物
-        </Link>
-        <Link
-          href="/master"
-          data-testid="master-open-agents"
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
-        >
-          <Users className="h-3.5 w-3.5" />
-          我的智能体
-        </Link>
-        <Link
-          href="/master?view=tasks"
-          data-testid="master-open-tasks"
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
-        >
-          <ListTodo className="h-3.5 w-3.5" />
-          我的任务
-          {running > 0 && (
-            <span
-              data-testid="master-running-badge"
-              className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-green-soft px-1 text-size-badge tabular-nums text-master-green"
+            屏再窄也不折行。2026-12-17 起：有角标的入口（待你确认 / 我的任务）顶到最前，
+            不再被滑到屏幕外面。 */}
+        {panelLinks.map((link) => {
+          const Icon = link.icon
+          return (
+            <Link
+              key={link.key}
+              href={link.href}
+              data-testid={link.testId}
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
             >
-              {running}
-            </span>
-          )}
-        </Link>
-        <Link
-          href="/master/approvals"
-          data-testid="master-open-approvals"
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
-        >
-          <ShieldCheck className="h-3.5 w-3.5" />
-          待你确认
-          {pending > 0 && (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-gold-soft px-1 text-size-badge tabular-nums text-master-gold">
-              {pending}
-            </span>
-          )}
-        </Link>
-        <Link
-          href="/master?view=collab"
-          data-testid="master-open-teams"
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
-        >
-          <UsersRound className="h-3.5 w-3.5" />
-          协作团队
-        </Link>
+              <Icon className="h-3.5 w-3.5" />
+              {link.label}
+              {link.badge !== null && link.badge > 0 && (
+                <span
+                  data-testid={link.badgeTestId}
+                  className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge tabular-nums ${link.badgeClassName ?? ''}`}
+                >
+                  {link.badge}
+                </span>
+              )}
+            </Link>
+          )
+        })}
       </div>
 
       <div className="min-h-0 flex-1">

@@ -958,7 +958,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     treeLevelBadge: {
       ...badgeBox,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.muted,
     },
     treeLevelText: {
       fontSize: rnType.badge.size,

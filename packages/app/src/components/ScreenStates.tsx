@@ -354,7 +354,6 @@ export function EmptyState({
       {actionLabel && onAction ? (
         <Button
           variant="default"
-          className="h-auto px-0"
           style={styles.stateBtn}
           onPress={onAction}
         >
@@ -364,7 +363,6 @@ export function EmptyState({
       {askSlot ? (
         <Button
           variant="outline"
-          className="h-auto px-0"
           style={styles.stateGhostBtn}
           onPress={askSlot.handler}
         >
@@ -431,14 +429,13 @@ export function ErrorState({
       </View>
       <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{message}</Text>
       {onRetry ? (
-        <Button variant="default" className="h-auto px-0" style={styles.stateBtn} onPress={onRetry}>
+        <Button variant="default" style={styles.stateBtn} onPress={onRetry}>
           <Text style={styles.stateBtnText}>{retryLabel}</Text>
         </Button>
       ) : null}
       {askSlot ? (
         <Button
           variant="outline"
-          className="h-auto px-0"
           style={styles.stateGhostBtn}
           onPress={askSlot.handler}
         >

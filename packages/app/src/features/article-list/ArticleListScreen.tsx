@@ -160,6 +160,15 @@ export function ArticleListScreen({
           <PageShell.Header>
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
             <Text style={styles.title}>{t('articleList.title')}</Text>
+            {/* 页面级分类筛选统一放页头右侧动作槽;hideHeader 时由宿主导航栏承载 */}
+            {categories && categories.length > 0 && onSelectCategory ? (
+              <CategoryMenu
+                items={categories}
+                selectedId={selectedCategory ?? null}
+                onSelect={onSelectCategory}
+                colorScheme={colorScheme}
+              />
+            ) : null}
           </PageShell.Header>
         ) : null
       }
@@ -184,16 +193,6 @@ export function ArticleListScreen({
               colorScheme={colorScheme}
             />
           </View>
-        ) : null}
-
-        {/* 分类栏:与广场屏复用同一份 CategoryMenu,不重复实现 */}
-        {categories && categories.length > 0 && onSelectCategory ? (
-          <CategoryMenu
-            items={categories}
-            selectedId={selectedCategory ?? null}
-            onSelect={onSelectCategory}
-            colorScheme={colorScheme}
-          />
         ) : null}
 
         {/* 内容区:根据状态条件渲染,header 框架始终可见 */}

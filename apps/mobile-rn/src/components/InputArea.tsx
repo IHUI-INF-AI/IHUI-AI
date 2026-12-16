@@ -488,7 +488,6 @@ export function InputArea({
       <Button
         variant="destructive"
         size="regular"
-        className="px-0"
         style={styles.sendInShell}
         onPress={onStop}
         accessibilityRole="button"
@@ -500,7 +499,6 @@ export function InputArea({
       <Button
         variant="default"
         size="regular"
-        className="px-0"
         style={styles.sendInShell}
         onPress={handleSubmit}
         disabled={!canSend}
@@ -796,7 +794,6 @@ export function InputArea({
           <Button
             variant="destructive"
             size="touch"
-            className="px-0"
             style={styles.sendButton}
             onPress={onStop}
             accessibilityRole="button"
@@ -808,7 +805,6 @@ export function InputArea({
           <Button
             variant="default"
             size="touch"
-            className="px-0"
             style={styles.sendButton}
             onPress={handleSubmit}
             disabled={!canSend}

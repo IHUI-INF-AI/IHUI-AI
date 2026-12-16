@@ -75,7 +75,6 @@ export function VoiceBubble({
       <Button
         variant={isUser ? 'inverse' : 'default'}
         size="sm"
-        className="px-0"
         style={styles.playBtn}
         onPress={onToggle}
         hitSlop={6}

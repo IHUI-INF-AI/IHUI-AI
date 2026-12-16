@@ -140,7 +140,6 @@ export function NotificationListScreen({
           <Button
             variant="ghost"
             size="mini"
-            className="h-auto"
             accessibilityRole="button"
             accessibilityLabel={t(
               isArchivedView ? 'notificationList.restore' : 'notificationList.hide',

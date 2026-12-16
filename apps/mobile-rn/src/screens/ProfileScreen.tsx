@@ -1955,7 +1955,6 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
             <Button
               variant="default"
               size="regular"
-              className="px-0"
               onPress={togglePlay}
               style={styles.audioPlayBtn}
               accessibilityLabel={status.playing ? t('player.pause') : t('player.play')}
@@ -1994,7 +1993,6 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
             <Button
               variant="tertiary"
               size="sm"
-              className="px-0"
               hitSlop={2}
               onPress={onDownload}
               style={styles.audioDownloadBtn}
@@ -2068,7 +2066,6 @@ function ImagePreviewModal({
         <Button
           variant="ghost"
           size="md"
-          className="px-0"
           onPress={onClose}
           style={styles.previewCloseBtn}
           accessibilityLabel={t('common.close')}
@@ -2269,7 +2266,6 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
               <Button
                 variant="ghost"
                 size="md"
-                className="px-0"
                 onPress={onClose}
                 style={styles.videoModalClose}
                 accessibilityLabel={t('common.close')}

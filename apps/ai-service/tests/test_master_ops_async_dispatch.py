@@ -243,4 +243,152 @@ async def test_multi_mode_async_returns_queued_and_runs_in_background(
     release.set()
     await asyncio.sleep(0.1)
     assert finished["done"] is True
+
+
+@pytest.fixture()
+def notified(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    calls: list[dict[str, Any]] = []
+
+    async def _fake_notify(**kwargs: Any) -> dict[str, Any]:
+        calls.append(kwargs)
+        return {"ok": True}
+
+    monkeypatch.setattr("app.services.master_notify.notify_master", _fake_notify)
+    return calls
+
+
+async def _wait_for(calls: list[dict[str, Any]]) -> None:
+    for _ in range(50):
+        if calls:
+            return
+        await asyncio.sleep(0.01)
+
+
+@pytest.mark.asyncio
+async def test_async_single_reports_result_back_to_master_session(
+    monkeypatch: pytest.MonkeyPatch,
+    notified: list[dict[str, Any]],
+) -> None:
+    """2026-12-17：后台派发收口后要把结果写回发起它的总管会话（跑完我回来汇报）。"""
+    from app.services.agent_orchestrator import AgentOrchestrator, AgentStepResult
+
+    async def quick_run(self, agent, user_input, *args, **kwargs):  # type: ignore[no-untyped-def]
+        return AgentStepResult(
+            agent_name=agent.name, input=user_input, output="报告写完了", status="completed"
+        )
+
+    monkeypatch.setattr(AgentOrchestrator, "_run_agent", quick_run)
+
+    envelope = await _tool(_handler).handle(
+        {
+            "action": "dispatch",
+            "definitionId": "11111111-1111-4111-8111-111111111111",
+            "goal": "写一份长报告",
+            "async": True,
+        },
+        user_id="user-1",
+        master_session_id="master-abc",
+    )
+    # 带 master_session_id 时回执被收成 readable view：状态是中文标签 + runId。
+    assert envelope["data"]["runId"]
+    assert envelope["data"]["statusLabel"] == "已排队"
+
+    await _wait_for(notified)
+    assert len(notified) == 1
+    call = notified[0]
+    assert call["session_id"] == "master-abc"
+    assert call["user_id"] == "user-1"
+    assert call["source"] == "agent_ops_async"
+    assert "报告写完了" in call["text"]
+    assert "长报告" in call["text"]
+
+
+@pytest.mark.asyncio
+async def test_async_multi_reports_result_back_to_master_session(
+    monkeypatch: pytest.MonkeyPatch,
+    notified: list[dict[str, Any]],
+) -> None:
+    """并行/分层这类编排的 async 同样要在收口后写回会话。"""
+    from types import SimpleNamespace
+
+    from app.services.agent_orchestrator import AgentOrchestrator
+
+    def _fake_result() -> Any:
+        return SimpleNamespace(
+            status="completed",
+            final_output="两份都写完了",
+            total_duration_ms=0.2,
+            steps=[
+                SimpleNamespace(
+                    agent_name="slow-writer",
+                    status="completed",
+                    duration_ms=0.1,
+                    output="A/B 完成",
+                    run_id=None,
+                    error=None,
+                    error_code=None,
+                    children=[],
+                )
+            ],
+        )
+
+    async def quick_parallel(self, agent_inputs, *args, **kwargs):  # type: ignore[no-untyped-def]
+        return _fake_result()
+
+    monkeypatch.setattr(AgentOrchestrator, "run_parallel", quick_parallel)
+
+    definition_id = "11111111-1111-4111-8111-111111111111"
+    envelope = await _tool(_handler).handle(
+        {
+            "action": "dispatch",
+            "mode": "parallel",
+            "goal": "并行写两份",
+            "agents": [
+                {"definitionId": definition_id, "goal": "A"},
+                {"definitionId": definition_id, "goal": "B"},
+            ],
+            "async": True,
+        },
+        user_id="user-1",
+        master_session_id="master-xyz",
+    )
+    assert envelope["data"]["runId"]
+    assert envelope["data"]["statusLabel"] == "已排队"
+
+    await _wait_for(notified)
+    assert len(notified) == 1
+    call = notified[0]
+    assert call["session_id"] == "master-xyz"
+    assert "两份都写完了" in call["text"]
+
+
+@pytest.mark.asyncio
+async def test_async_failure_reports_plain_reason(
+    monkeypatch: pytest.MonkeyPatch,
+    notified: list[dict[str, Any]],
+) -> None:
+    """后台任务抛错也要写回会话：说清没跑成，不装成功。"""
+    from app.services.agent_orchestrator import AgentOrchestrator
+
+    async def broken_run(self, agent, user_input, *args, **kwargs):  # type: ignore[no-untyped-def]
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(AgentOrchestrator, "_run_agent", broken_run)
+
+    await _tool(_handler).handle(
+        {
+            "action": "dispatch",
+            "definitionId": "11111111-1111-4111-8111-111111111111",
+            "goal": "写一份长报告",
+            "async": True,
+        },
+        user_id="user-1",
+        master_session_id="master-bad",
+    )
+
+    await _wait_for(notified)
+    assert len(notified) == 1
+    call = notified[0]
+    assert call["session_id"] == "master-bad"
+    assert "没跑成" in call["text"]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

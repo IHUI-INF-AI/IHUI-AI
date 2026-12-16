@@ -118,7 +118,18 @@ export function KnowledgeBaseListScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{titleText ?? t('knowledgeBase.title')}</Text>
-          <View style={styles.headerSpacer} />
+          {/* 页面级分类筛选统一放页头右侧动作槽;计数走统一徽章,不再拼进文案 */}
+          <CategoryMenu
+            items={chips.map((chip) => ({
+              id: chip.id,
+              label: chip.name,
+              count: chip.count,
+            }))}
+            selectedId={activeCategoryId}
+            onSelect={onCategoryChange}
+            colorScheme={colorScheme}
+            testID="knowledge-base-category-bar"
+          />
         </PageShell.Header>
       }
     >
@@ -156,20 +167,6 @@ export function KnowledgeBaseListScreen({
                 value={keyword}
                 onChangeText={onKeywordChange}
                 placeholder={t('common.searchPlaceholder')}
-              />
-              {/* 分类菜单统一走 CategoryMenu:计数走统一徽章,不再拼进文案 */}
-              <CategoryMenu
-                items={chips.map((chip) => ({
-                  id: chip.id,
-                  label: chip.name,
-                  count: chip.count,
-                }))}
-                selectedId={activeCategoryId}
-                onSelect={onCategoryChange}
-                colorScheme={colorScheme}
-
-                style={styles.chipRow}
-                testID="knowledge-base-category-bar"
               />
             </View>
           }

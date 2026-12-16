@@ -117,6 +117,15 @@ export const BUILTIN_COMMANDS: CommandDef[] = [
     icon: ShieldCheck,
     action: { type: 'navigate', href: '/master/approvals' },
   },
+  // 2026-12-17 补「定时任务」：此前只在驾驶舱右栏「待办」弹窗里，桌面端没有
+  // 直接落点；补上深链（/master?view=schedule）并挂进命令面板，搜「定时/提醒/派活」
+  // 都能一步到位。
+  {
+    id: 'masterSchedule',
+    group: 'navigate',
+    icon: Clock,
+    action: { type: 'navigate', href: '/master?view=schedule' },
+  },
   {
     id: 'search',
     group: 'navigate',

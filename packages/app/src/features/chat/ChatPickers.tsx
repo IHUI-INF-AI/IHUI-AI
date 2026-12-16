@@ -286,7 +286,6 @@ export function ChatPickers({
                     </View>
                     {onMaterialRemove ? (
                       <Button variant="tertiary" size="mini"
-                        className="h-auto px-0"
                         style={styles.removeButton}
                         onPress={(event) => {
                           event.stopPropagation()

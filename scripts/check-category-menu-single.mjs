@@ -19,6 +19,11 @@
  *  S10 分类面板容器永久贴合内容:禁止 contentPaddingHorizontal 覆盖内边距;
  *     面板内边距/选项间距/锚点间距必须走 rnSpacing 统一档(全部照抄同一份常量),
  *     少分类宽度必须走 choosePanelWidth 实测贴合、不得回退固定 240。
+ *  S11 分类按钮位置锁(2026-12-17 李总定案):全仓每一处 <CategoryMenu> 必须在
+ *     scripts/data/rn-category-menu-placement.json 逐处登记位置类型;
+ *     header 必须在顶部标题栏右侧动作槽(PageShell.Header 右侧 / PageShell actions /
+ *     NavBar.rightAction),页面级单轴分类禁止落在正文或 ListHeaderComponent;
+ *     field/local/multiFilter 也须与真实位置一致;未登记/新增/删改后未同步台账即红。
  * 任一不成立 exit 1;取不到输入 exit 2(未判定)。
  */
 import fs from 'node:fs'
@@ -44,7 +49,9 @@ let files = []
 try {
   files = listFaceFiles(ROOT, FACE, { paths: walkDirs }).filter((p) => /\.(ts|tsx)$/.test(p))
 } catch (e) {
-  console.error(`[category-menu-single] 未判定:判定面文件清单取不到(${String(e?.message || e).split('\n')[0]})`)
+  console.error(
+    `[category-menu-single] 未判定:判定面文件清单取不到(${String(e?.message || e).split('\n')[0]})`,
+  )
   process.exit(2)
 }
 
@@ -53,9 +60,15 @@ const blobCache = (() => {
   if (FACE === 'worktree') return null
   const prefix = FACE === 'staged' ? ':' : 'HEAD:'
   try {
-    return catBatch(ROOT, files.map((p) => prefix + p), { timeout: 120000 })
+    return catBatch(
+      ROOT,
+      files.map((p) => prefix + p),
+      { timeout: 120000 },
+    )
   } catch (e) {
-    console.error(`[category-menu-single] 未判定:判定面 blob 一次批量预取失败(${String(e?.message || e).split('\n')[0]})`)
+    console.error(
+      `[category-menu-single] 未判定:判定面 blob 一次批量预取失败(${String(e?.message || e).split('\n')[0]})`,
+    )
     process.exit(2)
   }
 })()
@@ -86,9 +99,11 @@ for (const rel of files) {
   const c = readAt(rel)
   if (c === null) continue
   if (/\bCategoryInlineBar\b|\bCategoryDropdown\b/.test(c)) problems.push(`S2 旧标识符残留: ${rel}`)
-  if (/CategoryItemContent/.test(c) && !rel.endsWith('category/category-bar-core.tsx')) coreConsumers.push(rel)
+  if (/CategoryItemContent/.test(c) && !rel.endsWith('category/category-bar-core.tsx'))
+    coreConsumers.push(rel)
   if (rel.endsWith('category/CategoryMenu.tsx')) {
-    if (/horizontal=\{?true/.test(c) || /FlatList/.test(c)) problems.push('S4 CategoryMenu  reintroduce 横滑第二形态')
+    if (/horizontal=\{?true/.test(c) || /FlatList/.test(c))
+      problems.push('S4 CategoryMenu  reintroduce 横滑第二形态')
   }
 }
 const only = coreConsumers.filter((r) => !r.endsWith('category/CategoryMenu.tsx'))
@@ -120,12 +135,189 @@ if (menuSrc === null) {
     !/computePanelStyle\(\{[^}]*panelWidth/s.test(menuSrc) ||
     !/onLayout=\{.*recordChipWidth\(/s.test(menuSrc)
   )
-    problems.push('S10 面板宽度必须按选项实测贴合内容(choosePanelWidth + onLayout),不得回退固定 240')
+    problems.push(
+      'S10 面板宽度必须按选项实测贴合内容(choosePanelWidth + onLayout),不得回退固定 240',
+    )
 }
 for (const rel of files) {
   const c = readAt(rel)
   if (c !== null && /contentPaddingHorizontal/.test(c)) {
     problems.push(`S10 第二份内边距覆盖口: ${rel}`)
+  }
+}
+
+// ── S11: 分类按钮位置锁(台账 + 结构双验) ──
+// 所有 <CategoryMenu> 逐处登记位置类型;header 必须在顶部标题栏右侧动作槽,
+// 禁止页面级单轴分类留在正文/ListHeaderComponent;未登记或数量漂移即红。
+const PLACEMENT_MANIFEST = 'scripts/data/rn-category-menu-placement.json'
+const VALID_PLACEMENTS = new Set(['header', 'field', 'local', 'multiFilter'])
+let placementManifest = null
+try {
+  placementManifest = JSON.parse(fs.readFileSync(path.join(ROOT, PLACEMENT_MANIFEST), 'utf8'))
+} catch (e) {
+  console.error(
+    `[category-menu-single] 未判定:S11 位置台账取不到(${String(e?.message || e).split('\n')[0]})`,
+  )
+  process.exit(2)
+}
+if (!placementManifest || !Array.isArray(placementManifest.entries)) {
+  console.error('[category-menu-single] 未判定:S11 位置台账格式错误(缺 entries)')
+  process.exit(2)
+}
+
+/** 从 `{` 起做括号配对,跳过字符串/模板/行注释/块注释。 */
+function findMatchingBrace(src, open) {
+  let depth = 0
+  let i = open
+  while (i < src.length) {
+    const ch = src[i]
+    const next = src[i + 1]
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const q = ch
+      i++
+      while (i < src.length) {
+        if (src[i] === '\\') {
+          i += 2
+          continue
+        }
+        if (src[i] === q) {
+          i++
+          break
+        }
+        i++
+      }
+      continue
+    }
+    if (ch === '/' && next === '/') {
+      while (i < src.length && src[i] !== '\n') i++
+      continue
+    }
+    if (ch === '/' && next === '*') {
+      i += 2
+      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i++
+      i += 2
+      continue
+    }
+    if (ch === '{') depth++
+    else if (ch === '}') {
+      depth--
+      if (depth === 0) return i
+    }
+    i++
+  }
+  return -1
+}
+
+function collectBraceRanges(src, token) {
+  const ranges = []
+  let from = 0
+  while (from < src.length) {
+    const idx = src.indexOf(token, from)
+    if (idx < 0) break
+    const open = idx + token.length - 1
+    const close = findMatchingBrace(src, open)
+    if (close > open) ranges.push([open, close])
+    from = idx + token.length
+  }
+  return ranges
+}
+
+function collectHeaderRanges(src) {
+  const ranges = []
+  // PageShell.Header 成对标签区间(非嵌套)
+  const tagRe = /<\/?PageShell\.Header\b/g
+  let openAt = -1
+  let m
+  while ((m = tagRe.exec(src)) !== null) {
+    if (m[0].startsWith('</')) {
+      if (openAt >= 0) {
+        ranges.push([openAt, m.index + m[0].length])
+        openAt = -1
+      }
+    } else if (openAt < 0) {
+      openAt = m.index
+    }
+  }
+  // PageShell actions / NavBar rightAction(rightActions 也收在内的通用动作槽)
+  for (const token of ['actions={', 'rightAction={', 'rightActions={']) {
+    ranges.push(...collectBraceRanges(src, token))
+  }
+  return ranges
+}
+
+const actualOccurrences = new Map()
+for (const rel of files) {
+  const c = readAt(rel)
+  if (c === null) continue
+  const idxs = []
+  const re = /<CategoryMenu(?=[\s/>])/g
+  let m
+  while ((m = re.exec(c)) !== null) idxs.push(m.index)
+  if (idxs.length) actualOccurrences.set(rel, { src: c, idxs })
+}
+
+const manifestByFile = new Map()
+for (const entry of placementManifest.entries) {
+  if (!entry || typeof entry.file !== 'string' || !Array.isArray(entry.placements)) {
+    problems.push(`S11 位置台账条目格式错误: ${JSON.stringify(entry).slice(0, 120)}`)
+    continue
+  }
+  if (manifestByFile.has(entry.file)) {
+    problems.push(`S11 位置台账重复文件: ${entry.file}`)
+    continue
+  }
+  manifestByFile.set(entry.file, entry.placements)
+}
+
+for (const [rel, entry] of manifestByFile) {
+  if (!actualOccurrences.has(rel)) {
+    problems.push(`S11 位置台账登记了不存在的调用(或已删未同步): ${rel}`)
+    continue
+  }
+  const expected = entry
+  const actual = actualOccurrences.get(rel)
+  if (expected.length !== actual.idxs.length) {
+    problems.push(
+      `S11 调用数与位置台账不符: ${rel} 实际 ${actual.idxs.length} 处,台账 ${expected.length} 处(新增/删除后必须同步登记位置)`,
+    )
+  }
+}
+for (const [rel] of actualOccurrences) {
+  if (!manifestByFile.has(rel)) {
+    problems.push(`S11 未登记位置的分类菜单调用: ${rel}(必须在 ${PLACEMENT_MANIFEST} 登记位置类型)`)
+  }
+}
+
+for (const [rel, { src, idxs }] of actualOccurrences) {
+  const placements = manifestByFile.get(rel)
+  if (!placements) continue
+  const headerRanges = collectHeaderRanges(src)
+  const listHeaderRanges = collectBraceRanges(src, 'ListHeaderComponent={')
+  const inAny = (ranges, idx) => ranges.some(([s, e]) => idx > s && idx < e)
+  for (let i = 0; i < idxs.length; i++) {
+    const idx = idxs[i]
+    const placement = placements[i]
+    if (!VALID_PLACEMENTS.has(placement)) {
+      problems.push(`S11 未知位置类型: ${rel} 第 ${i + 1} 处 = ${String(placement)}`)
+      continue
+    }
+    const inHeader = inAny(headerRanges, idx)
+    const inListHeader = inAny(listHeaderRanges, idx)
+    if (inListHeader && placement !== 'local' && placement !== 'multiFilter') {
+      problems.push(
+        `S11 页面级分类菜单落在 ListHeaderComponent 正文: ${rel} 第 ${i + 1} 处(应迁到页头动作槽并登记 header)`,
+      )
+    }
+    if (placement === 'header' && !inHeader) {
+      problems.push(
+        `S11 登记为 header 但不在顶部标题栏右侧动作槽(PageShell.Header 右侧 / PageShell actions / NavBar.rightAction): ${rel} 第 ${i + 1} 处`,
+      )
+    }
+    if (placement !== 'header' && inHeader) {
+      problems.push(
+        `S11 位置登记不符: ${rel} 第 ${i + 1} 处实际在顶部动作槽,却登记为 ${placement}(应改登记 header 或移回对应区域)`,
+      )
+    }
   }
 }
 
@@ -156,7 +348,8 @@ const S5_WHITELIST = [
   {
     file: 'packages/app/src/features/ai-world/AiWorldScreen.tsx',
     id: 'tabTextActive',
-    reason: 'AI 世界 7 项(工具/应用/资讯/论文/项目/榜单/全球模型榜)横滑页签,改收起式会牺牲可发现性,按「不得产生坏影响」保留横滑形态',
+    reason:
+      'AI 世界 7 项(工具/应用/资讯/论文/项目/榜单/全球模型榜)横滑页签,改收起式会牺牲可发现性,按「不得产生坏影响」保留横滑形态',
   },
   {
     file: 'packages/app/src/features/ai-world/AiWorldScreen.tsx',
@@ -166,7 +359,8 @@ const S5_WHITELIST = [
   {
     file: 'apps/mobile-rn/src/screens/HomeScreen.tsx',
     id: 'modelModalTab',
-    reason: '模型选择弹层里 8 个「图标 + 分类名」横滑分类条(全部/文本/图像/…),等宽压缩到 8 格会把分类名截断,收起成触发器则一眼看不全模型分类;按「不得产生坏影响」保留横滑,与 AI 世界那 7 项同一型',
+    reason:
+      '模型选择弹层里 8 个「图标 + 分类名」横滑分类条(全部/文本/图像/…),等宽压缩到 8 格会把分类名截断,收起成触发器则一眼看不全模型分类;按「不得产生坏影响」保留横滑,与 AI 世界那 7 项同一型',
   },
   {
     file: 'apps/mobile-rn/src/screens/HomeScreen.tsx',
@@ -195,7 +389,10 @@ else {
 }
 
 const segImplsRel = files.filter((p) => /SegmentedTab.*\.tsx$/.test(path.basename(p)))
-if (segImplsRel.length > 1 || (segImplsRel.length === 1 && !segImplsRel[0].endsWith('common/SegmentedTabs.tsx')))
+if (
+  segImplsRel.length > 1 ||
+  (segImplsRel.length === 1 && !segImplsRel[0].endsWith('common/SegmentedTabs.tsx'))
+)
   problems.push(`S7 分段页签出现第二份实现: ${segImplsRel.join(', ')}`)
 
 // S8:设计系统里曾有第二份分段页签 packages/ui-native/src/tabs.tsx(清单 surface.muted 底、
@@ -230,11 +427,13 @@ for (const rel of files) {
 const S9_ROLE_TAB_ALLOW = [
   {
     file: 'packages/app/src/features/chat/ChatPanels.tsx',
-    reason: '聊天面板是「图标格子」不是页签:多格并排、可同时展开多项(非互斥),role=tab 只是借用语义给读屏分格',
+    reason:
+      '聊天面板是「图标格子」不是页签:多格并排、可同时展开多项(非互斥),role=tab 只是借用语义给读屏分格',
   },
   {
     file: 'packages/app/src/features/chat/ChatComposer.tsx',
-    reason: '输入区功能开关(联网/深度思考这类,点击取反、可全部同时开),互斥性不成立,不属两族任何一族',
+    reason:
+      '输入区功能开关(联网/深度思考这类,点击取反、可全部同时开),互斥性不成立,不属两族任何一族',
   },
   {
     file: 'packages/app/src/features/chat/ChatActionBar.tsx',
@@ -242,11 +441,13 @@ const S9_ROLE_TAB_ALLOW = [
   },
   {
     file: 'packages/app/src/features/login/LoginScreen.tsx',
-    reason: '二维码登录平台图标选择器(qrPlatformTab):选的是「用哪家 App 扫码」,控件形态是图标格,已在结论里作为例外保留',
+    reason:
+      '二维码登录平台图标选择器(qrPlatformTab):选的是「用哪家 App 扫码」,控件形态是图标格,已在结论里作为例外保留',
   },
   {
     file: 'apps/mobile-rn/src/screens/HomeScreen.tsx',
-    reason: '模型选择弹层 8 项图标分类横滑条,理由见 S5 白名单同一处(等宽压缩会截断分类名、收起会看不全)',
+    reason:
+      '模型选择弹层 8 项图标分类横滑条,理由见 S5 白名单同一处(等宽压缩会截断分类名、收起会看不全)',
   },
 ]
 for (const rel of files) {

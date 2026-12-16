@@ -111,6 +111,8 @@ export interface StudyIndexScreenProps {
    * 这里按可选补上：宿主不传卡片退化为不可点（不再假装能点），传了才响应。
    */
   onVideoClick?: (item: StudyVideoItem) => void
+  /** 宿主已把赛道分类放进顶部标题栏右侧动作槽时传 true,共享屏不再重复渲染 */
+  hideCategoryMenu?: boolean
 }
 
 /** 网格封面高度(对齐 Uniapp study_list .video height: 178rpx ≈ 89dp) */
@@ -154,6 +156,7 @@ export function StudyIndexScreen({
   onAskAi,
   onPublish,
   onVideoClick,
+  hideCategoryMenu = false,
 }: StudyIndexScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -283,15 +286,17 @@ export function StudyIndexScreen({
         </View>
       ) : null}
 
-      {/* 赛道分类 chip 切换 */}
-      <View style={styles.scrollTitleWrap}>
-        <CategoryMenu
-          items={trackCategoryItems}
-          selectedId={activeCategory}
-          colorScheme={colorScheme}
-          onSelect={onCategoryChange}
-        />
-      </View>
+      {/* 赛道分类 chip 切换(宿主已放页头右侧时不重复渲染) */}
+      {hideCategoryMenu ? null : (
+        <View style={styles.scrollTitleWrap}>
+          <CategoryMenu
+            items={trackCategoryItems}
+            selectedId={activeCategory}
+            colorScheme={colorScheme}
+            onSelect={onCategoryChange}
+          />
+        </View>
+      )}
 
       {/* 内容区 */}
       {pageType === 'index' ? (
@@ -496,7 +501,6 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     // 赛道分类 chip 切换
     scrollTitleWrap: {
-      backgroundColor: tk.surface.card,
       paddingVertical: rnSpacing.sm,
     } as ViewStyle,
     // index 预览态容器

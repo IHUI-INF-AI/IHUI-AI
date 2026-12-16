@@ -177,7 +177,6 @@ export function StatusScreen({
           {onRefresh ? (
             <Button
               variant="default"
-              className="h-auto px-0"
               style={styles.refreshBtn}
               accessibilityLabel={t('statusPage.refresh')}
               onPress={onRefresh}

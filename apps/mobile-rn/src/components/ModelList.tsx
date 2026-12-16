@@ -444,7 +444,6 @@ const styles = StyleSheet.create({
   sectionHeader: {
     paddingHorizontal: rnSpacing.lg,
     paddingVertical: rnSpacing.sm,
-    backgroundColor: tokens.surface.bg,
   },
   sectionHeaderText: {
     // 分组头字号唯一源在 spec(与小程序折叠区/分组标题同档,规则 4:非档值就近吸附到 12)
