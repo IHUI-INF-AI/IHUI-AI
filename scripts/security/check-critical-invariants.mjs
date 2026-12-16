@@ -20,18 +20,40 @@
  * 锚点失效要红得明白(不许 indexOf=-1 式恒假)。
  *
  * 用法:
- *   node scripts/security/check-critical-invariants.mjs [--json]
- * 退出码:0 全部在位 | 1 有缺失 | 2 清单读不到/为空
+ *   node scripts/security/check-critical-invariants.mjs [--json]                # 判工作树文件(security-audit 原口径)
+ *   node scripts/security/check-critical-invariants.mjs --ref=<commit-ish> [--json] # 判某提交/合并树(合并后强制校验用)
+ * 退出码:0 全部在位 | 1 有缺失 | 2 清单读不到/为空/--ref 取不到(未判定,不折绿)
+ *
+ * 2026-12-17 补 --ref 面(合并后强制校验):git-sync-converge 落合并提交后、update-ref 前,
+ * 拿同一份清单核**合并结果树**。此前只判工作树:worktree-preserving 收敛不 checkout,
+ * 工作树常年落后 HEAD,既可能把"合并把锚点吞了"漏掉,也可能拿旧工作树误报;判面必须与
+ * 被审面同轮同代 —— 清单仍是唯一判据,这里只多一个取材面,不另立第二份检查。
  */
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gitRaw } from '../lib/face-reader.mjs'
 
-const ROOT = process.env.IHUI_INVARIANTS_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const ROOT = process.env.IHUI_INVARIANTS_ROOT || REPO_ROOT
 const REGISTRY = process.env.IHUI_CRITICAL_INVARIANTS || join(ROOT, 'scripts', 'data', 'critical-invariants.json')
 
 function main() {
   const asJson = process.argv.includes('--json')
+  const refArg = process.argv.find((a) => a.startsWith('--ref='))
+  const ref = refArg ? refArg.slice('--ref='.length).trim() : ''
+  if (refArg && !ref) {
+    console.log('[critical-invariants] ❔ 未判定:--ref 给了空值(例:--ref=HEAD 或 --ref=<提交sha>)')
+    return 2
+  }
+  if (ref) {
+    try {
+      gitRaw(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], REPO_ROOT, { timeout: 60_000 })
+    } catch {
+      console.log(`[critical-invariants] ❔ 未判定:--ref=${ref} 在本仓取不到对应提交(不折成绿)`)
+      return 2
+    }
+  }
   if (!existsSync(REGISTRY)) {
     console.log('[critical-invariants] ❔ 未判定:清单不存在(这不是"没有要守的东西")')
     return 2
@@ -58,12 +80,26 @@ function main() {
       missing.push({ path: rel || '(空路径)', anchor: '(空锚点清单)', why: '清单条目本身不完整' })
       continue
     }
-    const abs = join(ROOT, rel)
-    if (!existsSync(abs)) {
-      missing.push({ path: rel, anchor: '(文件不存在)', why: entry.why ?? '' })
-      continue
+    let text = null
+    if (ref) {
+      // 判面 = 提交树里的 blob(合并后强制校验):git 取不到该路径 ⇒ 按"文件不存在"判红(失效方向不放绿)
+      try {
+        text = gitRaw(['show', `${ref}:${rel}`], REPO_ROOT, { maxBuffer: 1 << 28, timeout: 60_000 })
+      } catch {
+        text = null
+      }
+      if (text === null) {
+        missing.push({ path: rel, anchor: '(文件在判定面不存在)', why: entry.why ?? '' })
+        continue
+      }
+    } else {
+      const abs = join(ROOT, rel)
+      if (!existsSync(abs)) {
+        missing.push({ path: rel, anchor: '(文件不存在)', why: entry.why ?? '' })
+        continue
+      }
+      text = readFileSync(abs, 'utf8')
     }
-    const text = readFileSync(abs, 'utf8')
     let hit = 0
     for (const anchor of anchors) {
       if (text.includes(anchor)) {
@@ -75,10 +111,25 @@ function main() {
     checked.push({ path: rel, anchors: anchors.length, hit })
   }
 
+  const anchorTotal = checked.reduce((n, c) => n + c.anchors, 0)
   if (asJson) {
-    console.log(JSON.stringify({ ok: missing.length === 0, files: checked.length, missing }, null, 2))
+    console.log(
+      JSON.stringify(
+        {
+          ok: missing.length === 0,
+          face: ref ? `ref:${ref}` : 'worktree',
+          files: checked.length,
+          anchors: anchorTotal,
+          missing,
+        },
+        null,
+        2,
+      ),
+    )
   } else {
-    console.log(`[critical-invariants] 受保护文件 ${checked.length} 个 / 锚点 ${checked.reduce((n, c) => n + c.anchors, 0)} 枚`)
+    console.log(
+      `[critical-invariants] 受保护文件 ${checked.length} 个 / 锚点 ${anchorTotal} 枚(判面:${ref ? `提交 ${ref}` : '工作树'})`,
+    )
     for (const m of missing) {
       console.log(`  ✗ ${m.path} 缺少: ${m.anchor}`)
       if (m.why) console.log(`      为什么必须有:${m.why}`)

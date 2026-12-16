@@ -4,7 +4,11 @@
   "entries": [
     {
       "path": "scripts/security/lib/evidence-chain.mjs",
-      "mustContain": ["function acquireLock(", "Number(last.seq) + 1", "export function resolveChainPath"],
+      "mustContain": [
+        "function acquireLock(",
+        "Number(last.seq) + 1",
+        "export function resolveChainPath"
+      ],
       "why": "证据链并发分叉根治:追加锁 + seq 取链尾 + v1/v2 选链。历史:该实现于 2026-12-05 被合并整段删除,导致旧链 68 重号/69 孤儿。",
       "since": "2026-12-10"
     },
@@ -31,6 +35,87 @@
       "mustContain": ["锚失效"],
       "why": "装车锁的锚必须自证存在:旧锚 getOpt('--branch' 被 symbolic-ref 推导取代后 indexOf=-1,整条锁恒假了很长一段时间。",
       "since": "2026-12-10"
+    },
+    {
+      "path": "packages/i18n/messages/shared/en.json",
+      "mustContain": ["\"capabilityEntry\"", "\"featureEntry\"", "\"plazaEntry\""],
+      "why": "生态聚合页三入口(能力市场/功能中心/广场)五语词条:23cb669d2 补齐 → b86afeb6d 并发收敛整段回退(与修复前祖先 blob 逐字相等) → e84555f00 重补。词条再被抹掉时先由本清单点名。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "packages/i18n/messages/shared/ja.json",
+      "mustContain": ["\"capabilityEntry\"", "\"featureEntry\"", "\"plazaEntry\""],
+      "why": "生态聚合页三入口五语词条(ja):同 en 条目,2026-12-15 被 b86afeb6d 并发回退、e84555f00 重补。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "packages/i18n/messages/shared/ko.json",
+      "mustContain": ["\"capabilityEntry\"", "\"featureEntry\"", "\"plazaEntry\""],
+      "why": "生态聚合页三入口五语词条(ko):同 en 条目,2026-12-15 被 b86afeb6d 并发回退、e84555f00 重补。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "packages/i18n/messages/shared/zh-CN.json",
+      "mustContain": ["\"capabilityEntry\"", "\"featureEntry\"", "\"plazaEntry\""],
+      "why": "生态聚合页三入口五语词条(zh-CN):同 en 条目,2026-12-15 被 b86afeb6d 并发回退、e84555f00 重补。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "packages/i18n/messages/shared/zh-TW.json",
+      "mustContain": [
+        "\"capabilityEntry\"",
+        "\"featureEntry\"",
+        "\"plazaEntry\"",
+        "瀏覽並啟用平臺自研能力,擴展智慧體工具集",
+        "依分類查看平臺全部功能,快速直達所需頁面"
+      ],
+      "why": "生态聚合页三入口五语词条(zh-TW)+ 用字修订取值:词条于 2026-12-15 被 b86afeb6d 并发回退、e84555f00 重补;两处译文取值于 cb3d8f7fe 修正后离线语言包没重生(2026-12-17 门 G5/B2 报 stale),已同批重生成。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "apps/web/app/(main)/admin/tax-session/page.tsx",
+      "mustContain": ["shadow-elevation-sm"],
+      "why": "税局页三处阴影收编设计令牌:24e90e83f 落地后被并发合并回退成 shadow-sm,46150f07c 重落;再退回旧类名时本清单点名。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "packages/i18n/messages/miniapp-taro/zh-CN.json",
+      "mustContain": ["\"historyTitle\": \"版本历史\"", "\"diffTitle\": \"差异对比\""],
+      "why": "Spec 六项文案与 RN 口径对齐(feed636d1):历史/差异标题等曾被并发回退成旧词「导入历史」「版本对比」,再回旧词时本清单点名。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "packages/app/src/features/wallet/WalletScreen.tsx",
+      "mustContain": ["convertSection", "wallet.convertTitle"],
+      "why": "余额兑换积分 UI 被上一合并吞掉后由 842863e64 重落;再被合并静默吞掉时本清单点名。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "apps/mobile-rn/src/screens/WalletScreen.tsx",
+      "mustContain": ["'wallet.convertTitle': '余额兑换积分'"],
+      "why": "移动端钱包屏余额兑换文案,842863e64 重落(上一合并把内容吞掉);再被吞时本清单点名。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "apps/miniapp-taro/src/constants/ui-routes.generated.ts",
+      "mustContain": [
+        "IHUI-GEN-PIN-BEGIN",
+        "generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs"
+      ],
+      "why": "四端 ui-routes 产物自述钉必须由生成器写出:手写壳/旧底稿回潮时没有生成器自述钉,check-miniapp-generated 自述钉对账会红(2026-12-16/17 两次残红);本清单先点名。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "apps/miniapp-taro/src/i18n/generated/remote-locales.gen.ts",
+      "mustContain": ["IHUI-GEN-PIN-BEGIN", "generator: scripts/gen-i18n-compressed.mjs"],
+      "why": "小程序离线语言包由 gen-i18n-compressed 重生并带钉:2026-12-17 zh-TW 改字后未重生导致 G5/B2 红;派生件退回旧壳/手写时本清单点名。",
+      "since": "2026-12-17"
+    },
+    {
+      "path": "apps/miniapp-taro/src/i18n/generated/remote-locale-manifest.gen.ts",
+      "mustContain": ["IHUI-GEN-PIN-BEGIN", "generator: scripts/gen-i18n-compressed.mjs"],
+      "why": "离线语言包清单与 remote-locales.gen.ts 同批派生同钉对账,判据同上。",
+      "since": "2026-12-17"
     }
   ]
 }

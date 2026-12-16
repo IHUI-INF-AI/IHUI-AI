@@ -13,7 +13,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -21,8 +21,8 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..', '..')
 const CHECKER = join(ROOT, 'scripts', 'security', 'check-critical-invariants.mjs')
 
-function runChecker(env = {}) {
-  return spawnSync(process.execPath, [CHECKER, '--json'], {
+function runChecker(env = {}, args = ['--json']) {
+  return spawnSync(process.execPath, [CHECKER, ...args], {
     cwd: ROOT,
     encoding: 'utf8',
     windowsHide: true,
@@ -63,5 +63,49 @@ test('空清单:未判定,不得读成绿', () => {
   writeFileSync(registry, JSON.stringify({ version: 1, entries: [] }), 'utf8')
   const r = runChecker({ IHUI_CRITICAL_INVARIANTS: registry, IHUI_INVARIANTS_ROOT: dir })
   assert.equal(r.status, 2, '空清单必须 exit 2')
+})
+
+test('--ref 面:提交树为准,锚点全在位判绿并报出判面与锚点数', () => {
+  const r = runChecker({}, ['--ref=HEAD', '--json'])
+  assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+  const out = JSON.parse(r.stdout)
+  assert.equal(out.ok, true)
+  assert.equal(out.face, 'ref:HEAD', '判面必须显式写明是提交树而不是工作树')
+  assert.ok(out.anchors >= 8, `锚点数应≥8,实得 ${out.anchors}`)
+})
+
+test('--ref 面:缺锚点判红并点名(读的是提交树 blob,不读磁盘)', () => {
+  const dir = join(ROOT, '.ihui-agent', 'tmp', `invariants-ref-test-${Date.now()}-${process.pid}`)
+  mkdirSync(dir, { recursive: true })
+  try {
+    const registry = join(dir, 'registry.json')
+    writeFileSync(
+      registry,
+      JSON.stringify({
+        version: 1,
+        entries: [
+          {
+            path: 'scripts/security/check-critical-invariants.mjs',
+            mustContain: ['process.exit(main())', '这枚锚点在提交树里不存在-xyz'],
+            why: '测试夹具',
+          },
+        ],
+      }),
+      'utf8',
+    )
+    const r = runChecker({ IHUI_CRITICAL_INVARIANTS: registry }, ['--ref=HEAD', '--json'])
+    assert.equal(r.status, 1, '缺一枚锚点必须判红')
+    const out = JSON.parse(r.stdout)
+    assert.equal(out.ok, false)
+    assert.equal(out.missing.length, 1)
+    assert.equal(out.missing[0].anchor, '这枚锚点在提交树里不存在-xyz', '必须点名缺的是哪一枚锚')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('--ref 取不到提交 ⇒ 未判定 exit 2,不折成绿', () => {
+  const r = runChecker({}, ['--ref=0000000000000000000000000000000000000000', '--json'])
+  assert.equal(r.status, 2, '--ref 取不到必须 exit 2')
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
