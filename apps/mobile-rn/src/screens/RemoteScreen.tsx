@@ -38,7 +38,7 @@ import {
   stopHosting,
 } from '../lib/remote-host'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { PageShell, InlineAiAsk } from '@ihui/rn-app'
+import { BrandHero, PageShell, InlineAiAsk } from '@ihui/rn-app'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -225,6 +225,12 @@ export function RemoteScreen() {
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={() => void onRefresh()} />}
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title="远程控制"
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         <Text className="text-xs" style={faint}>
           在电脑上打开智汇AI 桌面端并登录同一账号，它就会出现在下面；点一下即可接管键鼠。
         </Text>

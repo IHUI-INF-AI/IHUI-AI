@@ -36,6 +36,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { cardSurface, AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { SearchInput } from '../../components/SearchInput'
+import { BrandHero } from '../../components/BrandHero'
 export type {
   ConversationHistoryFilter,
   ConversationHistoryGroup,
@@ -142,6 +143,12 @@ export function ConversationHistoryScreen({
 
   return (
     <View style={styles.container}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={tt('ai.historyPage.title', '会话历史')}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       <View style={styles.searchRow}>
         <View style={styles.searchGrow}>
           <SearchInput
@@ -168,12 +175,7 @@ export function ConversationHistoryScreen({
           <Text style={styles.noticeText}>
             {tt('ai.historyPage.fallbackNotice', '服务端会话加载失败，当前显示本机历史记录')}
           </Text>
-          <Button
-            variant="tertiary"
-            size="mini"
-            style={styles.retry}
-            onPress={onRetry}
-          >
+          <Button variant="tertiary" size="mini" style={styles.retry} onPress={onRetry}>
             <Text style={styles.retryText}>{tt('common.retry', '重试')}</Text>
           </Button>
         </View>

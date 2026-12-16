@@ -6,14 +6,8 @@ import { useCallback, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, PageShell, TextField } from '@ihui/rn-app'
-import {
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { BrandHero, getTokens, PageShell, TextField } from '@ihui/rn-app'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Button, ProgressBar } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -88,6 +82,12 @@ export function AgentPlanProgressScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('planProgress.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         <View style={styles.searchRow}>
           <TextField
             value={planId}

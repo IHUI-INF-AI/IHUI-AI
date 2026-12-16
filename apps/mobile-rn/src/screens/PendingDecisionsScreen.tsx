@@ -12,6 +12,7 @@
 // 超时提醒:createdAt 距今超过 30 分钟 → 醒目「超时未处理」标记(纯前端计算,不新增后端)。
 // 落点说明:共享通知屏(packages/app)无头部插槽且本车道禁改,故收件箱落独立屏 + 设置入口。
 import { useCallback, useEffect, useState } from 'react'
+import { BrandHero } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   badgeTextStyle,
@@ -39,6 +40,7 @@ import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
+import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -78,6 +80,7 @@ function fmt(iso: string | null, locale: string): string {
 }
 
 export default function PendingDecisionsScreen() {
+  const { resolvedTheme } = useTheme()
   const { t, locale } = useI18n()
   const navigation = useNavigation<NavigationProp>()
   const [items, setItems] = useState<PendingDecisionItem[]>([])
@@ -136,6 +139,13 @@ export default function PendingDecisionsScreen() {
           />
         }
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('pendingDecisions.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
+
         <View style={styles.card}>
           <View style={styles.cardTitleRow}>
             <ListTodo size={ICON_SIZES.md} color={tokens.text.secondary} />

@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnSpacingFor } from '@ihui/design-tokens'
+import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useCallback, useEffect, useState } from 'react'
 import { FlatList, Text, View } from 'react-native'
 import { Button, KeyboardAware, Tappable, Refreshable } from '@ihui/ui-native'
@@ -24,7 +24,7 @@ import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { PageShell, SearchInput } from '@ihui/rn-app'
+import { BrandHero, PageShell, SearchInput } from '@ihui/rn-app'
 import Loading from '../components/common/Loading'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -240,18 +240,26 @@ export function KnowledgeRagScreen() {
             data={chunks}
             keyExtractor={(c) => String(c.id)}
             ListHeaderComponent={
-              <View className="mb-3">
-                <Text className={`text-xs ${metaCls}`}>
-                  {doc.chunkCount} {t('knowledgeDoc.chunksTotal')}
-                  {doc.createdAt ? ` · ${String(doc.createdAt).slice(0, 10)}` : ''}
-                </Text>
-                <Text className={`mt-1 text-xs ${metaCls}`}>
-                  {t('knowledgeDoc.source')}: {doc.sourceType}
-                </Text>
-                <Text className={`mb-2 mt-5 text-sm font-medium text-foreground`}>
-                  {t('knowledgeDoc.preview')}
-                </Text>
-              </View>
+              <>
+                <BrandHero
+                  colorScheme={resolvedTheme}
+                  eyebrow="IHUI AI"
+                  title={doc?.title ?? t('knowledgeDoc.title')}
+                  style={{ marginBottom: rnSpacing.sm }}
+                />
+                <View className="mb-3">
+                  <Text className={`text-xs ${metaCls}`}>
+                    {doc.chunkCount} {t('knowledgeDoc.chunksTotal')}
+                    {doc.createdAt ? ` · ${String(doc.createdAt).slice(0, 10)}` : ''}
+                  </Text>
+                  <Text className={`mt-1 text-xs ${metaCls}`}>
+                    {t('knowledgeDoc.source')}: {doc.sourceType}
+                  </Text>
+                  <Text className={`mb-2 mt-5 text-sm font-medium text-foreground`}>
+                    {t('knowledgeDoc.preview')}
+                  </Text>
+                </View>
+              </>
             }
             ListEmptyComponent={
               <View className="items-center py-10">
@@ -314,6 +322,14 @@ export function KnowledgeRagScreen() {
             <FlatList
               data={items}
               keyExtractor={(item) => String(item.id)}
+              ListHeaderComponent={
+                <BrandHero
+                  colorScheme={resolvedTheme}
+                  eyebrow="IHUI AI"
+                  title={t('knowledgeRag.title')}
+                  style={{ marginBottom: rnSpacing.sm }}
+                />
+              }
               refreshControl={
                 <Refreshable
                   refreshing={refreshing}
@@ -369,6 +385,14 @@ export function KnowledgeRagScreen() {
           <FlatList
             data={hits}
             keyExtractor={(hit) => String(hit.id)}
+            ListHeaderComponent={
+              <BrandHero
+                colorScheme={resolvedTheme}
+                eyebrow="IHUI AI"
+                title={t('knowledgeRag.title')}
+                style={{ marginBottom: rnSpacing.sm }}
+              />
+            }
             ListEmptyComponent={
               <View className="items-center py-16">
                 <Text className="text-sm text-muted-foreground">

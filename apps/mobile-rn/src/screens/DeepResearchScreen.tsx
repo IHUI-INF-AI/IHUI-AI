@@ -16,8 +16,9 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
+import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Refreshable } from '@ihui/ui-native'
-import { TextField } from '@ihui/rn-app'
+import { BrandHero, TextField } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import {
   getResearchReport,
@@ -175,6 +176,13 @@ export function DeepResearchScreen() {
         className="flex-1"
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('deepResearch.title')}
+          style={{ marginBottom: rnSpacing.sm, marginHorizontal: rnSpacingFor.pagePadX }}
+        />
+
         <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
           {/* search-exempt: 研究命题输入区(multiline 3 行),不是搜索框——40 高单行搜索井会把多行输入压成一行 */}
           <TextField

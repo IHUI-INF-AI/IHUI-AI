@@ -26,7 +26,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { TextField, SegmentedTabs } from '@ihui/rn-app'
+import { BrandHero, TextField, SegmentedTabs } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -244,6 +244,13 @@ export default function PurchaseScreen() {
       </NavChrome>
 
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('purchase.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
+
         <Text style={styles.subtitle}>{t('purchase.subtitle')}</Text>
 
         {/* 订阅/充值切换走全仓唯一分段页签 */}

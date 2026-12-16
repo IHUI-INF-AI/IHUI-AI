@@ -24,7 +24,7 @@ import { BarChart3 } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
-import { CategoryMenu } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -138,6 +138,13 @@ export default function PublishAnalyticsScreen() {
       </NavChrome>
 
       <ScrollView contentContainerStyle={styles.body}>
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('publishAnalytics.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
+
         <Text style={styles.subtitle}>{t('publishAnalytics.subtitle')}</Text>
 
         {loading ? (

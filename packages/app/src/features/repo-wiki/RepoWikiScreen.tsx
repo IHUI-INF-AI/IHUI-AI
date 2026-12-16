@@ -40,6 +40,7 @@ import {
   Refreshable,
   badgeTextStyle,
 } from '@ihui/ui-native'
+import { BrandHero } from '../../components/BrandHero'
 export type RepoWikiKind = 'overview' | 'module'
 
 export interface RepoWikiDocView {
@@ -209,6 +210,12 @@ export function RepoWikiScreen({
           )
         }
       >
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('repoWiki.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         {viewingId ? (
           <>
             <View style={styles.detailHead}>

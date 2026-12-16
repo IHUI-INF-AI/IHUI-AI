@@ -13,7 +13,7 @@ import { useMemo } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { PageShell, getTokens } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -66,6 +66,12 @@ export function VipLicenseScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView contentContainerStyle={styles.body}>
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title="授权与使用范围"
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         <Text style={[styles.lead, { color: tk.text.primary }]}>
           这份说明回答一个具体问题：您用 IHUI AI 产出的内容，能不能拿去赚钱。
         </Text>

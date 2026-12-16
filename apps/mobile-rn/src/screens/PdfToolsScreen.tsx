@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnSpacingFor } from '@ihui/design-tokens'
+import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, Tappable, shareContent } from '@ihui/ui-native'
@@ -16,7 +16,7 @@ import { convertFileToMarkdown, uploadFileBase64 } from '@ihui/api-client'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { PageShell } from '@ihui/rn-app'
+import { BrandHero, PageShell } from '@ihui/rn-app'
 import {
   fileExtOf,
   mimeOfExt,
@@ -114,13 +114,15 @@ export function PdfToolsScreen() {
         }}
         keyboardShouldPersistTaps="handled"
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('pdfTools.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         <Text className="text-xs text-muted-foreground">{t('pdfTools.hint')}</Text>
 
-        <Button
-          onPress={() => void onPick()}
-          disabled={converting}
-          className="mt-3"
-        >
+        <Button onPress={() => void onPick()} disabled={converting} className="mt-3">
           {converting ? t('pdfTools.converting') : t('pdfTools.pick')}
         </Button>
 
@@ -133,19 +135,11 @@ export function PdfToolsScreen() {
         {markdown ? (
           <View className="mt-4">
             <View className="flex-row items-center justify-between">
-              <Text
-                className="text-xs font-medium text-muted-foreground"
-                numberOfLines={1}
-              >
+              <Text className="text-xs font-medium text-muted-foreground" numberOfLines={1}>
                 {outName}
               </Text>
-              <Tappable
-                onPress={onShare}
-                hitSlop={{ top: 6, bottom: 6 }}
-              >
-                <Text className="text-xs font-medium text-foreground">
-                  {t('pdfTools.share')}
-                </Text>
+              <Tappable onPress={onShare} hitSlop={{ top: 6, bottom: 6 }}>
+                <Text className="text-xs font-medium text-foreground">{t('pdfTools.share')}</Text>
               </Tappable>
             </View>
             <View className="mt-2 rounded-md bg-muted p-3">

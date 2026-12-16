@@ -23,7 +23,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -131,6 +131,15 @@ export function LearnTopicsScreen() {
           data={items}
           keyExtractor={(item) => `${item.type}:${item.id}`}
           contentContainerStyle={styles.list}
+
+          ListHeaderComponent={
+            <BrandHero
+              colorScheme={resolvedTheme}
+              eyebrow="IHUI AI"
+              title={'学习专题'}
+              style={{ marginBottom: rnSpacing.sm }}
+            />
+          }
           ListEmptyComponent={
             <Text style={[styles.hint, { color: tk.text.secondary }]}>
               {error || '还没有学习专题'}

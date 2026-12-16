@@ -11,7 +11,7 @@
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { CapabilityDocItem } from '@ihui/shared'
-import { CategoryMenu, getTokens, SearchInput } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, getTokens, SearchInput } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 interface Props {
@@ -20,6 +20,8 @@ interface Props {
   categoryLabel: Record<string, string>
   sourceLabel?: Record<string, string>
   lead: string
+  /** 可选品牌主卡标题;提供时在列表顶部渲染统一 BrandHero */
+  heroTitle?: string
 }
 
 const MATURITY_TONE: Record<string, 'success' | 'warning' | 'secondary'> = {
@@ -28,7 +30,14 @@ const MATURITY_TONE: Record<string, 'success' | 'warning' | 'secondary'> = {
   C: 'secondary',
 }
 
-export function CapabilityDocList({ colorScheme, items, categoryLabel, sourceLabel, lead }: Props) {
+export function CapabilityDocList({
+  colorScheme,
+  items,
+  categoryLabel,
+  sourceLabel,
+  lead,
+  heroTitle,
+}: Props) {
   const tk = useMemo(() => getTokens(colorScheme), [colorScheme])
   const [q, setQ] = useState('')
   const [category, setCategory] = useState<string>('all')
@@ -50,7 +59,16 @@ export function CapabilityDocList({ colorScheme, items, categoryLabel, sourceLab
 
   return (
     <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-      <Text style={[styles.lead, { color: tk.text.secondary }]}>{lead}</Text>
+      {heroTitle ? (
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={heroTitle}
+          subtitle={lead}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
+      ) : null}
+      {heroTitle ? null : <Text style={[styles.lead, { color: tk.text.secondary }]}>{lead}</Text>}
 
       <SearchInput
         colorScheme={colorScheme}

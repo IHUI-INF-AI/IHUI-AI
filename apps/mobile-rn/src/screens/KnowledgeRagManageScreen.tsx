@@ -15,7 +15,15 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, Checkbox, Loading, Tappable, Refreshable, Button } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  Checkbox,
+  Loading,
+  Tappable,
+  Refreshable,
+  Button,
+} from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FileText, Trash2 } from 'lucide-react-native'
@@ -33,7 +41,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { SearchInput } from '@ihui/rn-app'
+import { BrandHero, SearchInput } from '@ihui/rn-app'
 import Empty from '../components/common/Empty'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -277,6 +285,13 @@ export default function KnowledgeRagManageScreen() {
         onEndReachedThreshold={0.3}
         ListHeaderComponent={
           <View style={styles.header}>
+            <BrandHero
+              colorScheme={resolvedTheme}
+              eyebrow="IHUI AI"
+              title={t('knowledgeRagManage.title')}
+              style={{ marginBottom: rnSpacing.sm }}
+            />
+
             <Text style={styles.subtitle}>{t('knowledgeRagManage.subtitle')}</Text>
             <SearchInput
               colorScheme={resolvedTheme}

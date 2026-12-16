@@ -16,7 +16,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import { BrandHero, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -99,6 +99,13 @@ export default function PlazaNewScreen() {
         <NavBar title={t('plazaNew.title')} onBack={() => navigation.goBack()} />
       </NavChrome>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('plazaNew.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+        />
+
         <Text style={styles.hint}>{t('plazaNew.subtitle')}</Text>
 
         <Text style={styles.label}>{t('plazaNew.fieldTitle')}</Text>

@@ -22,7 +22,7 @@ import type { RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { CategoryMenu, PageShell, getTokens } from '@ihui/rn-app'
+import { BrandHero, CategoryMenu, PageShell, getTokens } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -527,6 +527,12 @@ export function DeveloperConsoleScreen() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<Refreshable refreshing={loading} onRefresh={() => void load()} />}
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title="开发者控制台"
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         <View style={styles.sectionFilter}>
           <CategoryMenu
             items={SECTIONS.map((item) => ({ id: item.key, label: item.label }))}

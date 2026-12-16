@@ -42,6 +42,7 @@ import {
   Tappable,
   badgeTextStyle,
 } from '@ihui/ui-native'
+import { BrandHero } from '../../components/BrandHero'
 /** ApiKeys 共享屏:RN / 小程序 / web 三端同源渲染;平台件全部由宿主注入 */
 export type { ApiKeyUsage }
 
@@ -211,11 +212,14 @@ export function ApiKeysScreen({
       contentContainerStyle={styles.body}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.header}>
-        <KeyRound size={ICON_SIZES['2xl']} color={tk.brand.cta} />
-        <Text style={styles.headerTitle}>{t('apiKeys.title')}</Text>
-      </View>
-      <Text style={styles.subtitle}>{t('apiKeys.subtitle')}</Text>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('apiKeys.title')}
+        subtitle={t('apiKeys.subtitle')}
+        icon={<KeyRound size={ICON_SIZES['2xl']} color={tk.brand.cta} />}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
 
       {secret ? (
         <View style={styles.card}>

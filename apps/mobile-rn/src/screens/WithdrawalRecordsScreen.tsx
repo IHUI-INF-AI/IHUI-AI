@@ -24,7 +24,7 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPriceCny } from '@ihui/shared/utils/format'
-import { BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -130,51 +130,59 @@ export function WithdrawalRecordsScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           ListHeaderComponent={
-            <View style={styles.summaryRow}>
-              <View
-                style={[
-                  styles.summaryCard,
-                  {
-                    borderWidth: 1,
-                    backgroundColor: tk.surface.card,
-                    borderColor: tk.stroke.subtle,
-                  },
-                ]}
-              >
-                <Text style={[styles.label, { color: tk.text.secondary }]}>累计提现</Text>
-                <Text style={[styles.value, { color: tk.text.primary }]}>
-                  {yuan(summary.totalWithdrawn)}
-                </Text>
+            <>
+              <BrandHero
+                colorScheme={resolvedTheme}
+                eyebrow="IHUI AI"
+                title={title}
+                style={{ marginBottom: rnSpacing.sm }}
+              />
+              <View style={styles.summaryRow}>
+                <View
+                  style={[
+                    styles.summaryCard,
+                    {
+                      borderWidth: 1,
+                      backgroundColor: tk.surface.card,
+                      borderColor: tk.stroke.subtle,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.label, { color: tk.text.secondary }]}>累计提现</Text>
+                  <Text style={[styles.value, { color: tk.text.primary }]}>
+                    {yuan(summary.totalWithdrawn)}
+                  </Text>
+                </View>
+                <View
+                  style={[
+                    styles.summaryCard,
+                    {
+                      borderWidth: 1,
+                      backgroundColor: tk.surface.card,
+                      borderColor: tk.stroke.subtle,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.label, { color: tk.text.secondary }]}>处理中</Text>
+                  <Text style={[styles.value, { color: tk.text.primary }]}>
+                    {yuan(summary.pendingAmount)}
+                  </Text>
+                </View>
+                <View
+                  style={[
+                    styles.summaryCard,
+                    {
+                      borderWidth: 1,
+                      backgroundColor: tk.surface.card,
+                      borderColor: tk.stroke.subtle,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.label, { color: tk.text.secondary }]}>记录数</Text>
+                  <Text style={[styles.value, { color: tk.text.primary }]}>{total}</Text>
+                </View>
               </View>
-              <View
-                style={[
-                  styles.summaryCard,
-                  {
-                    borderWidth: 1,
-                    backgroundColor: tk.surface.card,
-                    borderColor: tk.stroke.subtle,
-                  },
-                ]}
-              >
-                <Text style={[styles.label, { color: tk.text.secondary }]}>处理中</Text>
-                <Text style={[styles.value, { color: tk.text.primary }]}>
-                  {yuan(summary.pendingAmount)}
-                </Text>
-              </View>
-              <View
-                style={[
-                  styles.summaryCard,
-                  {
-                    borderWidth: 1,
-                    backgroundColor: tk.surface.card,
-                    borderColor: tk.stroke.subtle,
-                  },
-                ]}
-              >
-                <Text style={[styles.label, { color: tk.text.secondary }]}>记录数</Text>
-                <Text style={[styles.value, { color: tk.text.primary }]}>{total}</Text>
-              </View>
-            </View>
+            </>
           }
           ListEmptyComponent={
             <Text style={[styles.hint, { color: tk.text.secondary }]}>还没有提现记录</Text>

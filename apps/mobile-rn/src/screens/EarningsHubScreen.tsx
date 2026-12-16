@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell, getTokens } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, ProgressBar } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -144,6 +144,12 @@ export function EarningsHubScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView contentContainerStyle={styles.body}>
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title="挣钱中心"
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         {loading ? (
           <Text style={[styles.hint, { color: tk.text.secondary }]}>加载中…</Text>
         ) : error ? (

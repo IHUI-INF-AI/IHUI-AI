@@ -13,7 +13,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
-import { PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
+import { BrandHero, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -201,6 +201,12 @@ export function A2AConsoleScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title="A2A 智能体协作"
+          style={{ marginBottom: rnSpacing.sm }}
+        />
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
           让一个智能体把任务交给另一个智能体：先登记能力，再按能力发任务。
         </Text>

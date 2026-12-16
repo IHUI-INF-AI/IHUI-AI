@@ -24,7 +24,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -162,6 +162,12 @@ export function KnowledgeGraphScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          <BrandHero
+            colorScheme={resolvedTheme}
+            eyebrow="IHUI AI"
+            title={"知识图谱"}
+            style={{ marginBottom: rnSpacing.sm }}
+          />
           <Input
             plain
             value={text}

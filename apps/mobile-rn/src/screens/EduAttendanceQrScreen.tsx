@@ -27,8 +27,15 @@ import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { QrCode, RefreshCw, ScanLine } from 'lucide-react-native'
 import QRCodeSvg from 'react-native-qrcode-svg'
 import { eduAttendanceQrcode, eduAttendanceQrcodeCheckIn, eduClassList } from '@ihui/api-client'
-import { getTokens, BackChevron, CategoryMenu, EmptyState, PageShell } from '@ihui/rn-app'
-import { Button, Loading, Tappable, openAppSettings } from '@ihui/ui-native'
+import {
+  BrandHero,
+  getTokens,
+  BackChevron,
+  CategoryMenu,
+  EmptyState,
+  PageShell,
+} from '@ihui/rn-app'
+import { Button, Loading, openAppSettings } from '@ihui/ui-native'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -207,6 +214,12 @@ export function EduAttendanceQrScreen() {
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={resolvedTheme}
+        eyebrow="IHUI AI"
+        title={t('eduAttendanceQr.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       {loadingClasses ? (
         <View style={styles.center}>
           <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
@@ -408,14 +421,15 @@ export function EduAttendanceScanScreen() {
         <Text style={styles.camHint}>
           {submitting ? t('eduAttendanceQr.scanSubmitting') : t('eduAttendanceQr.scanHint')}
         </Text>
-        <Tappable
+        <Button
+          variant="overlay"
+          size="regular"
           onPress={() => navigation.goBack()}
-          pressedStyle={styles.pressed}
           accessibilityRole="button"
           style={styles.camCancel}
         >
           <Text style={styles.camCancelText}>{t('common.cancel')}</Text>
-        </Tappable>
+        </Button>
       </View>
     </View>
   )
@@ -573,14 +587,9 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     cornerTR: { top: 0, right: 0, borderLeftWidth: 0, borderBottomWidth: 0 },
     cornerBL: { bottom: 0, left: 0, borderRightWidth: 0, borderTopWidth: 0 },
     cornerBR: { bottom: 0, right: 0, borderLeftWidth: 0, borderTopWidth: 0 },
-    // button-exempt: 相机取景层半透明反色按钮，特殊叠加场景
+    // 相机取景层反色取消钮:半透明黑底/白描边走共享 Button overlay 变体,这里只留横向内距
     camCancel: {
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: rnCssLight.white70,
-      backgroundColor: rnCssLight.black40,
       paddingHorizontal: rnSpacing.xl,
-      paddingVertical: rnSpacing.sm,
     },
     camCancelText: {
       color: CAMERA_TEXT,

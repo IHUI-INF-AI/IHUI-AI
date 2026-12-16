@@ -21,7 +21,7 @@ import {
 } from '@ihui/api-client/endpoints/mcp'
 import { IHUI_CAPABILITY_DOCS } from '@ihui/shared'
 import { Button, Loading } from '@ihui/ui-native'
-import { BackChevron, CategoryMenu, SegmentedTabs, SearchInput, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, CategoryMenu, SegmentedTabs, SearchInput, PageShell } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -180,6 +180,12 @@ export function CapabilityMarketScreen() {
             </View>
           ) : (
             <ScrollView contentContainerStyle={styles.list}>
+              <BrandHero
+                colorScheme={resolvedTheme}
+                eyebrow="IHUI AI"
+                title={"能力市场"}
+                style={{ marginBottom: rnSpacing.sm }}
+              />
               {items.map((cap) => (
                 <View
                   key={cap.id}

@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BackChevron, CategoryMenu, SearchInput, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, CategoryMenu, SearchInput, PageShell } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -121,6 +121,12 @@ export function AppSquareScreen() {
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={resolvedTheme}
+        eyebrow="IHUI AI"
+        title={'应用广场'}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       <View style={styles.head}>
         <SearchInput
           colorScheme={resolvedTheme}

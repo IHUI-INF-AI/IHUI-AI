@@ -29,7 +29,7 @@ import {
   eduHomeworkSubmissionStats,
   eduTermList,
 } from '@ihui/api-client'
-import { BackChevron, CategoryMenu, PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, CategoryMenu, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -218,35 +218,43 @@ export function EduHomeworkManagementScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           ListHeaderComponent={
-            <View style={styles.summaryRow}>
-              {[
-                { label: '提交总数', value: stats.totalSubmissions ?? 0 },
-                { label: '已批改', value: stats.gradedCount ?? 0 },
-                { label: '平均分', value: stats.averageScore ?? '-' },
-                {
-                  label: '完成率',
-                  value:
-                    stats.completionRate !== null && stats.completionRate !== undefined
-                      ? `${stats.completionRate}%`
-                      : '-',
-                },
-              ].map((card) => (
-                <View
-                  key={card.label}
-                  style={[
-                    styles.summaryCard,
-                    {
-                      borderWidth: 1,
-                      backgroundColor: tk.surface.card,
-                      borderColor: tk.stroke.subtle,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.label, { color: tk.text.secondary }]}>{card.label}</Text>
-                  <Text style={[styles.value, { color: tk.text.primary }]}>{card.value}</Text>
-                </View>
-              ))}
-            </View>
+            <>
+              <BrandHero
+                colorScheme={resolvedTheme}
+                eyebrow="IHUI AI"
+                title={'作业管理'}
+                style={{ marginBottom: rnSpacing.sm }}
+              />
+              <View style={styles.summaryRow}>
+                {[
+                  { label: '提交总数', value: stats.totalSubmissions ?? 0 },
+                  { label: '已批改', value: stats.gradedCount ?? 0 },
+                  { label: '平均分', value: stats.averageScore ?? '-' },
+                  {
+                    label: '完成率',
+                    value:
+                      stats.completionRate !== null && stats.completionRate !== undefined
+                        ? `${stats.completionRate}%`
+                        : '-',
+                  },
+                ].map((card) => (
+                  <View
+                    key={card.label}
+                    style={[
+                      styles.summaryCard,
+                      {
+                        borderWidth: 1,
+                        backgroundColor: tk.surface.card,
+                        borderColor: tk.stroke.subtle,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.label, { color: tk.text.secondary }]}>{card.label}</Text>
+                    <Text style={[styles.value, { color: tk.text.primary }]}>{card.value}</Text>
+                  </View>
+                ))}
+              </View>
+            </>
           }
           ListEmptyComponent={
             <Text style={[styles.hint, { color: tk.text.secondary }]}>

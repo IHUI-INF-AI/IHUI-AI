@@ -113,6 +113,7 @@ export function AutomationsScreen() {
       <SharedAutomationsScreen
         t={t}
         tk={getTokens(resolvedTheme)}
+        colorScheme={resolvedTheme}
         items={items}
         detail={detail}
         loading={loading}

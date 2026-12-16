@@ -21,8 +21,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
-import { TextField } from '@ihui/rn-app'
-import { rnSpacingFor } from '@ihui/design-tokens'
+import { BrandHero, TextField } from '@ihui/rn-app'
+import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import {
   cancelAgentRuntime,
@@ -225,6 +225,13 @@ export function AgentRuntimeScreen() {
         contentContainerStyle={{ paddingTop: rnSpacingFor.pagePadTop }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
+        <BrandHero
+          colorScheme={resolvedTheme}
+          eyebrow="IHUI AI"
+          title={t('agentRuntime.title')}
+          style={{ marginBottom: rnSpacing.sm, marginHorizontal: rnSpacingFor.pagePadX }}
+        />
+
         <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
           <Text className="mb-2 text-sm font-semibold text-foreground">
             {t('agentRuntime.probeTitle')}
@@ -249,19 +256,9 @@ export function AgentRuntimeScreen() {
                 <Tappable
                   key={mode}
                   onPress={() => setProbeMode(mode)}
-                  className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
-                    active
-                      ? 'bg-cta'
-                      : 'bg-muted'
-                  }`}
+                  className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${active ? 'bg-cta' : 'bg-muted'}`}
                 >
-                  <Text
-                    className={`text-xs ${
-                      active
-                        ? 'text-cta-foreground'
-                        : 'text-foreground'
-                    }`}
-                  >
+                  <Text className={`text-xs ${active ? 'text-cta-foreground' : 'text-foreground'}`}>
                     {t(words.title)}
                   </Text>
                 </Tappable>
@@ -269,9 +266,7 @@ export function AgentRuntimeScreen() {
             })}
           </View>
 
-          <Text className="mb-1 text-xs text-muted-foreground">
-            {t('agentRuntime.probeLevel')}
-          </Text>
+          <Text className="mb-1 text-xs text-muted-foreground">{t('agentRuntime.probeLevel')}</Text>
           <View className="flex-row flex-wrap">
             {DANGER_LEVELS.map((level) => {
               const active = probeLevel === level
@@ -279,19 +274,9 @@ export function AgentRuntimeScreen() {
                 <Tappable
                   key={level}
                   onPress={() => setProbeLevel(level)}
-                  className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
-                    active
-                      ? 'bg-cta'
-                      : 'bg-muted'
-                  }`}
+                  className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${active ? 'bg-cta' : 'bg-muted'}`}
                 >
-                  <Text
-                    className={`text-xs ${
-                      active
-                        ? 'text-cta-foreground'
-                        : 'text-foreground'
-                    }`}
-                  >
+                  <Text className={`text-xs ${active ? 'text-cta-foreground' : 'text-foreground'}`}>
                     {t(dangerLevelKey(level))}
                   </Text>
                 </Tappable>
@@ -325,7 +310,9 @@ export function AgentRuntimeScreen() {
               </Text>
             </View>
           ) : (
-            <Text className="mt-2 text-xs text-muted-foreground">{t('agentRuntime.probeHint')}</Text>
+            <Text className="mt-2 text-xs text-muted-foreground">
+              {t('agentRuntime.probeHint')}
+            </Text>
           )}
         </View>
 
@@ -373,9 +360,7 @@ export function AgentRuntimeScreen() {
                   {session.model ? ` · ${t('agentRuntime.model')}: ${session.model}` : ''}
                 </Text>
                 {session.error ? (
-                  <Text className="mt-1 text-xs text-danger-text">
-                    {session.error}
-                  </Text>
+                  <Text className="mt-1 text-xs text-danger-text">{session.error}</Text>
                 ) : null}
 
                 {expanded && live ? (

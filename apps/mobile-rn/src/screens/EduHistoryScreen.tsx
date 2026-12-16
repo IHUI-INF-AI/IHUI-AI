@@ -23,7 +23,7 @@ import {
   eduHistorySources,
   eduHistoryStudents,
 } from '@ihui/api-client'
-import { PageShell, getTokens, SegmentedTabs } from '@ihui/rn-app'
+import { BrandHero, PageShell, getTokens, SegmentedTabs } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -257,6 +257,12 @@ function OverviewTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
+      <BrandHero
+        colorScheme={resolvedTheme}
+        eyebrow="IHUI AI"
+        title={'飞书历史数据'}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       <View style={styles.grid}>
         {[
           { label: '学生', value: String(overview.students) },
@@ -419,6 +425,12 @@ function StudentsTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
+      <BrandHero
+        colorScheme={resolvedTheme}
+        eyebrow="IHUI AI"
+        title={'飞书历史数据'}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load(page)} /> : null}
       {loading ? (
         <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
@@ -500,6 +512,12 @@ function PaymentsTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
+      <BrandHero
+        colorScheme={resolvedTheme}
+        eyebrow="IHUI AI"
+        title={'飞书历史数据'}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load(page)} /> : null}
       <Text style={[styles.pageHint, { color: tk.text.secondary }]}>
         已确认缴费合计 {money(sumAmount)}
@@ -574,6 +592,12 @@ function AttendanceTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
+      <BrandHero
+        colorScheme={resolvedTheme}
+        eyebrow="IHUI AI"
+        title={'飞书历史数据'}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load(page)} /> : null}
       {loading ? (
         <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
@@ -628,6 +652,12 @@ function MealsTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
+      <BrandHero
+        colorScheme={resolvedTheme}
+        eyebrow="IHUI AI"
+        title={'飞书历史数据'}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load()} /> : null}
       {loading ? (
         <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
@@ -701,6 +731,12 @@ function IssuesTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body}>
+      <BrandHero
+        colorScheme={resolvedTheme}
+        eyebrow="IHUI AI"
+        title={'飞书历史数据'}
+        style={{ marginBottom: rnSpacing.sm }}
+      />
       {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load()} /> : null}
       {loading ? (
         <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
