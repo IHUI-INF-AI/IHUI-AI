@@ -954,6 +954,7 @@ function verifyBindOAuthState(state: string): BindOAuthStatePayload | null {
     if (!BIND_OAUTH_PLATFORMS.includes(parsed.p as BindOAuthPlatform)) return null
     if (parsed.c !== 'web' && parsed.c !== 'mobile-rn') return null
     if (typeof parsed.e !== 'number' || parsed.e <= Date.now()) return null
+    if (typeof parsed.n !== 'string' || !parsed.n) return null
     return parsed as BindOAuthStatePayload
   } catch {
     return null

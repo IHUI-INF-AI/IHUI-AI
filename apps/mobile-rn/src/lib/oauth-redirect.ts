@@ -84,7 +84,7 @@ export async function consumePendingOAuthState(): Promise<string | null> {
 /** 从回调 URL 解析 code 和 state(支持 query string)。
  *  支付宝回调参数名为 auth_code(非 code),同样解析。
  *  返回 error 字段表示 OAuth provider 返回的错误(如 ?error=access_denied) */
-function parseCallbackUrl(url: string): {
+export function parseCallbackUrl(url: string): {
   code?: string
   state?: string
   error?: string

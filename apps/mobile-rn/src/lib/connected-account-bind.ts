@@ -19,7 +19,7 @@
 import { fetchApi } from '@ihui/api-client'
 import { WebBrowser } from '@/platform/linking'
 import { WEB_BASE_URL } from './config'
-import { OAUTH_APP_RETURN_URI } from './oauth-redirect'
+import { OAUTH_APP_RETURN_URI, parseCallbackUrl } from './oauth-redirect'
 
 export type ConnectedBindPlatform = 'wechat' | 'github' | 'google'
 
@@ -29,20 +29,6 @@ export interface ConnectedBindResult {
   cancelled?: boolean
   error?: string
   alreadyBound?: boolean
-}
-
-function parseCallbackUrl(url: string): { code?: string; state?: string; error?: string } {
-  try {
-    const u = new URL(url)
-    const p = u.searchParams
-    return {
-      code: p.get('code') ?? p.get('auth_code') ?? undefined,
-      state: p.get('state') ?? undefined,
-      error: p.get('error') ?? undefined,
-    }
-  } catch {
-    return {}
-  }
 }
 
 export async function bindConnectedAccount(
