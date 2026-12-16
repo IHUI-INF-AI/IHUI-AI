@@ -4,7 +4,7 @@
 
 import { useTt } from '@/i18n'
 import { View, ScrollView, Image, Text } from '@tarojs/components'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { cn, TARO_RPX_PER_PX } from '@ihui/design-tokens'
 import {
   carouselDefaultHeightPx,
@@ -46,10 +46,21 @@ export interface CarouselProps {
   variant?: 'default' | 'course' | 'banner'
   /** course variant 专用:与 items 同长的元数据数组,覆盖在轮播图上 */
   courseMeta?: CourseMetaItem[]
+  /** 单张远端图的「存活判据」宽限(毫秒)。到点仍未 onLoad 的 slide 视为取不到图并摘除,
+   *  与 RN 端同名 prop 同义,缺省 6000。 */
+  loadTimeoutMs?: number
+  /** 传入的 items 非空、但所有 slide 都取不到图(被摘光)时回调一次,
+   *  与 RN 端同名 prop 同义;调用方据此切到本地兜底素材。 */
+  onAllSlidesFailed?: () => void
 }
 
 /** 失败图源集合的初始值:模块级常量,避免每次 render 造一个新 Set 打穿 useMemo 依赖。 */
 const NO_FAILED_SOURCES: ReadonlySet<string> = new Set<string>()
+
+/** 只有远端 http(s) 图源参与超时判死;本地资源不会被计时器误杀。 */
+function isRemoteImage(img?: string): boolean {
+  return typeof img === 'string' && /^https?:\/\//i.test(img)
+}
 
 /**
  * Carousel 通用轮播 / 课程专用轮播
@@ -70,6 +81,8 @@ export default function Carousel({
   className = '',
   variant = 'default',
   courseMeta = [],
+  loadTimeoutMs = 6000,
+  onAllSlidesFailed,
 }: CarouselProps) {
   const tt = useTt()
   /**
@@ -90,6 +103,12 @@ export default function Carousel({
     setFailedSources((prev) => (prev.has(uri) ? prev : new Set<string>(prev).add(uri)))
   }, [])
 
+  /** 已经真正加载完成的图源;与 RN 端同口径,只有远端图源参与超时判死。 */
+  const [loadedSources, setLoadedSources] = useState<ReadonlySet<string>>(NO_FAILED_SOURCES)
+  const markSourceLoaded = useCallback((uri: string) => {
+    setLoadedSources((prev) => (prev.has(uri) ? prev : new Set<string>(prev).add(uri)))
+  }, [])
+
   const slides = useMemo(
     () =>
       items
@@ -102,6 +121,29 @@ export default function Carousel({
         ),
     [items, failedSources, variant],
   )
+
+  /** 超时兜底:到点仍未 onLoad 的远端 slide 按「取不到图」摘除,与 RN 端同一处置。 */
+  useEffect(() => {
+    const pending = slides.filter(({ item }) => {
+      if (!isRemoteImage(item.img)) return false
+      return !loadedSources.has(item.img) && !failedSources.has(item.img)
+    })
+    if (pending.length === 0) return
+    const timer = setTimeout(() => {
+      setFailedSources((prev) => {
+        const next = new Set(prev)
+        for (const { item } of pending) next.add(item.img)
+        return next
+      })
+    }, loadTimeoutMs)
+    return () => clearTimeout(timer)
+  }, [slides, loadedSources, failedSources, loadTimeoutMs])
+
+  /** items 有货但一张都没站住 → 通知调用方换本地兜底素材(调用方负责只切一次)。 */
+  const hasItems = items.length > 0
+  useEffect(() => {
+    if (hasItems && slides.length === 0) onAllSlidesFailed?.()
+  }, [hasItems, slides.length, onAllSlidesFailed])
 
   const { current, setCurrent } = useAutoPlay(slides.length, interval, autoplay)
   const total = slides.length
@@ -133,11 +175,7 @@ export default function Carousel({
      */
     return (
       <View
-        className={cn(
-          'w-full overflow-hidden bg-muted',
-          'rounded-2xl',
-          className,
-        )}
+        className={cn('w-full overflow-hidden bg-muted', 'rounded-2xl', className)}
         style={{ height: heightStyle }}
       />
     )
@@ -155,11 +193,7 @@ export default function Carousel({
     // 不同层取值,跨端对账门只配组件文件因而配不到真值,用户实拍的"两端不一样"长期无人看守。
     // 调用点不得再各写一档,那等于把本行的单点声明绕开。
     <View
-      className={cn(
-        'relative w-full overflow-hidden bg-muted',
-        'rounded-2xl',
-        className,
-      )}
+      className={cn('relative w-full overflow-hidden bg-muted', 'rounded-2xl', className)}
       style={{ height: heightStyle }}
     >
       <ScrollView
@@ -225,7 +259,7 @@ export default function Carousel({
                     src={item.img}
                     mode="aspectFill"
                     className="h-full w-full"
-                    lazyLoad
+                    onLoad={() => markSourceLoaded(item.img)}
                     onError={() => markSourceFailed(item.img)}
                   />
                 ) : null}

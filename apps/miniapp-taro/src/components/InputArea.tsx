@@ -88,6 +88,8 @@ export interface InputAreaProps {
   imgsList?: InputFileItem[]
   /** 仅禁用发送按钮,不禁用 textarea */
   disabled?: boolean
+  /** 文本为空时仍允许发送(如仅带图片/附件时),与 RN 端同名 prop 同义 */
+  extraCanSend?: boolean
   maxLength?: number
   autoFocus?: boolean
   /** 样式变体:'default'(旧)/ 'ai-home'(首页专用,对齐原项目 .input-area) */
@@ -187,6 +189,7 @@ export default function InputArea({
   onVoiceRelease,
   onImageAdd,
   disabled = false,
+  extraCanSend = false,
   maxLength = 50000,
   autoFocus = false,
   variant = 'default',
@@ -331,11 +334,11 @@ export default function InputArea({
 
   const handleSend = useCallback(() => {
     const v = value.trim()
-    if (!v || disabled) return
+    if ((!v && !extraCanSend) || disabled) return
     onSend?.(v)
     onInput?.('')
     setShowEmoji(false)
-  }, [value, disabled, onSend, onInput])
+  }, [value, extraCanSend, disabled, onSend, onInput])
 
   const handleEmojiPick = useCallback(
     (emoji: string) => {
@@ -375,7 +378,7 @@ export default function InputArea({
     voiceRecorder.cancelRecording()
   }, [recording])
 
-  const canSend = value.trim().length > 0 && !disabled
+  const canSend = (value.trim().length > 0 || extraCanSend) && !disabled
 
   if (variant === 'ai-home') {
     // ===== ai-home 模式:三层嵌套,完全对齐原项目 InputArea.vue 结构 =====
@@ -766,9 +769,9 @@ export default function InputArea({
                 style={{
                   position: 'absolute',
                   // right: 6rpx(=3)—— 本处是"3"在小程序侧的唯一出处;RN 侧的 3 是波形条 gap / width,
-              // 不同元素巧合同值。若本处改指具名档,小程序侧 3 消失 ⇒ 台账当场多一条「仅 RN 3」
-              // 假分叉(同类机制见 INPUT_AREA_VOICE_BTN_GAP_PX 的注),故留端内并在此留痕。
-              right: rpx(6),
+                  // 不同元素巧合同值。若本处改指具名档,小程序侧 3 消失 ⇒ 台账当场多一条「仅 RN 3」
+                  // 假分叉(同类机制见 INPUT_AREA_VOICE_BTN_GAP_PX 的注),故留端内并在此留痕。
+                  right: rpx(6),
                   bottom: 'calc(50% - 26rpx)',
                   display: 'flex',
                   justifyContent: 'space-around',
