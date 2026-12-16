@@ -51,9 +51,6 @@ vi.mock('../src/lib/apk-update', () => ({
   isApkPromptVisible: () => false,
 }))
 vi.mock('../src/lib/auto-install', () => ({ tryAutoApplyApk: vi.fn(async () => false) }))
-vi.mock('../src/components/AutoInstallGuide', () => ({
-  AutoInstallGuide: () => createElement('div', { 'data-testid': 'auto-install-guide' }),
-}))
 vi.mock('../src/components/ApkUpdatePrompt', () => ({
   ApkUpdatePromptView: () => null,
   isApkPromptVisible: () => false,
@@ -91,6 +88,10 @@ vi.mock('@ihui/design-tokens', () => ({
   rnLightTokens: tokenProxy(),
   rnDarkTokens: tokenProxy(),
   rnSpacing: tokenProxy(),
+  // 2026-12-16:图标实绘尺寸单一档 ICON_SIZES 收口后,UpdatePrompt 在 StyleSheet/JSX 里读它
+  ICON_SIZES: tokenProxy(),
+  // 2026-12-16:动画时长 token 收口后 UpdatePrompt 读 rnMotion.slow / rnMotion.fast
+  rnMotion: tokenProxy(),
   // pagePadX 唯一角色(2026-12-14):页面骨架收口后屏里按 rnSpacingFor.pagePadX 取横向留白
   rnSpacingFor: tokenProxy(),
   rnRadius: tokenProxy(),
@@ -251,6 +252,14 @@ describe('UpdatePrompt:mandatory 强制更新呈现', () => {
     fireEvent.click(screen.getByLabelText('appUpdate.restartNow'))
     // handleUpdate 先等 600ms 再 applyOtaUpdate
     await vi.waitFor(() => expect(ota.applyOtaUpdate).toHaveBeenCalledTimes(1))
+  })
+
+  it('⑤ 空闲态不自动弹任何引导（首次打开不再弹自动安装/无障碍引导，只留设置页单入口）', () => {
+    setOta({ state: 'idle', mandatory: false, dismissed: false })
+    const { container } = render(createElement(UpdatePrompt))
+    // 没有任何更新卡、也没有从前的自动安装引导浮层
+    expect(container.innerHTML).toBe('')
+    expect(screen.queryByLabelText('开启全自动更新')).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

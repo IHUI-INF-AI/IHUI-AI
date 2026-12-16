@@ -39,7 +39,6 @@ import {
   useApkUpdate,
 } from '../lib/apk-update'
 import { tryAutoApplyApk } from '../lib/auto-install'
-import { AutoInstallGuide } from './AutoInstallGuide'
 import { ApkUpdatePromptView, isApkPromptVisible } from './ApkUpdatePrompt'
 import { UPDATE_CARD_STYLES } from './update-card-styles'
 import { UpdateCardGlow } from './update-card-glow'
@@ -64,7 +63,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
    */
   const isAuthenticated = useAuthStore(selectIsAuthenticated)
   // 2026-11-23:绝对定位浮层不吃父级 SafeAreaView 的 paddingTop,顶部卡片会压住状态栏。
-  // 顶部横幅的 top 一律 = insets.top + 间距(与 AutoInstallGuide 同一口径)。
+  // 顶部横幅的 top 一律 = insets.top + 间距(与其它顶部浮层同一口径)。
   const insets = useSafeAreaInsets()
 
   // APK 卡的挂载保持:isApkPromptVisible 变 false(关闭/状态推进)后,APK 卡要播完滑出动画才能卸载,
@@ -305,8 +304,9 @@ export function UpdatePrompt(): React.JSX.Element | null {
     )
   }
 
-  // 没有更新卡占浮层时,提醒一次"开启自动安装"(一次性动作,开了之后整条链才真正 0 点击)
-  if (state !== 'ready' && !downloading) return <AutoInstallGuide />
+  // 2026-12-16 机主定案:首次打开不再自动弹「开启自动安装（无障碍）」引导卡,
+  // 只保留「设置 → 自动安装权限」单独入口,由用户自己决定。
+  if (state !== 'ready' && !downloading) return null
 
   // 退场动画播放期间 render 仍为 true,待滑出结束才卸载;此处据此放行 OTA 卡
   if (!render) return null

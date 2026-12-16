@@ -17,6 +17,7 @@ import type {
 } from '@ihui/rn-app'
 import { fetchApi, resolveFileUrl, updatePassword } from '@ihui/api-client'
 import { NavBar } from '../components/NavBar'
+import { AutoInstallConsentModal } from '../components/AutoInstallConsentModal'
 import { NavChrome } from '../components/NavChrome'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
@@ -25,6 +26,8 @@ import { checkOtaUpdate, runningBundle } from '../lib/ota-update'
 import { apkSnapshot, checkApkUpdate } from '../lib/apk-update'
 import {
   getAutoInstallStatus,
+  grantA11yConsent,
+  hasA11yConsent,
   hasAutoInstallStatusModule,
   openAutoInstallSettingsSmart,
 } from '../lib/auto-install'
@@ -49,9 +52,14 @@ export default function SettingsScreen() {
     email: false,
   })
   // 设置页「自动安装权限」行右侧读数(2026-11-23):常驻入口原本只负责跳系统页,
-  // 用户从无障碍页回来仍不知道自己到底开没开 —— 右侧显示真实状态,并与引导卡同一判据
+  // 用户从无障碍页回来仍不知道自己到底开没开 —— 右侧显示真实状态,读的是系统真实状态
   // (服务自报心跳)。读不到(null)时不渲染读数,不用"未开启"冒充"没读到"。
   const [a11yOn, setA11yOn] = useState<boolean | null>(null)
+  // 2026-12-16:Android 13+ 的「受限制的设置」风险,决定用途说明弹窗里是否补一段解除受限的引导。
+  const [a11yRestricted, setA11yRestricted] = useState(false)
+  // 2026-12-16:首次打开不再自动弹自动安装引导卡,用途说明与明示同意只在用户主动点
+  // 「设置 → 自动安装权限」时出现,由用户自己决定是否开启。
+  const [autoInstallConsentOpen, setAutoInstallConsentOpen] = useState(false)
 
   // 进页回读真实偏好:原实现直接拿硬编码默认值渲染(push:true/message:true/email:false),
   // 用户看到的开关状态与后端里的实际配置无关。
@@ -87,6 +95,7 @@ export default function SettingsScreen() {
       void getAutoInstallStatus().then((s) => {
         if (cancelled) return
         setA11yOn(s.source === 'native' ? (s.enabled ?? null) : null)
+        setA11yRestricted(s.restrictedRisk === true)
       })
     }
     read()
@@ -234,13 +243,30 @@ export default function SettingsScreen() {
     },
     {
       titleKey: 'settings.groupGeneral',
-      keys: ['CheckUpdate', 'AutoInstallPermission', 'ConversationImport', 'SubPackageIndex', 'FunctionCatalog'],
+      keys: [
+        'CheckUpdate',
+        'AutoInstallPermission',
+        'ConversationImport',
+        'SubPackageIndex',
+        'FunctionCatalog',
+      ],
     },
     { titleKey: 'settings.groupHelp', keys: ['Help', 'Feedback'] },
-    { titleKey: 'settings.groupPrivacy', keys: ['Agreement', 'Privacy', 'AppPermission', 'UsageRules'] },
+    {
+      titleKey: 'settings.groupPrivacy',
+      keys: ['Agreement', 'Privacy', 'AppPermission', 'UsageRules'],
+    },
     {
       titleKey: 'settings.groupAbout',
-      keys: ['BusinessLicense', 'IcpRecord', 'ModelRecord', 'OnDeviceModel', 'Announcement', 'Status', 'About'],
+      keys: [
+        'BusinessLicense',
+        'IcpRecord',
+        'ModelRecord',
+        'OnDeviceModel',
+        'Announcement',
+        'Status',
+        'About',
+      ],
     },
   ]
 
@@ -304,16 +330,32 @@ export default function SettingsScreen() {
     ])
   }
 
+  const onAutoInstallConsentCancel = () => {
+    setAutoInstallConsentOpen(false)
+  }
+
+  const onAutoInstallConsentAgree = () => {
+    setAutoInstallConsentOpen(false)
+    void grantA11yConsent().then(() => openAutoInstallSettingsSmart())
+  }
+
   const onMenuPress = (key: string) => {
     // 端侧模型管理(2026-11-28):下载/导入/删除 GGUF,不把 1.1GB 塞进安装包
     if (key === 'OnDeviceModel') {
       navigation.navigate('OnDeviceModel')
       return
     }
-    // 自动安装权限(2026-11-06 常驻入口):跳转与引导卡共用同一出口;
+    // 自动安装权限(2026-11-06 常驻入口,2026-12-16 成为唯一入口):
+    // 首次打开不再自动弹引导卡;用户点这里先看用途说明并明示同意,再跳系统页。
     // 2026-11-23 起受限风险时先送应用信息页(那里才有"允许受限制的设置")
     if (key === 'AutoInstallPermission') {
-      void openAutoInstallSettingsSmart()
+      void hasA11yConsent().then((ok) => {
+        if (ok) {
+          void openAutoInstallSettingsSmart()
+          return
+        }
+        setAutoInstallConsentOpen(true)
+      })
       return
     }
     // 检查更新(2026-10-27 修真):此前这里只弹一句「已是最新版本」—— 无论有没有更新、
@@ -432,6 +474,12 @@ export default function SettingsScreen() {
         // (双层页头收敛 2026-09-27),本页页头 = 上方 NavBar(标题 + 返回)唯一一条;
         // 2026-12-12 收编:右上 ☰ → SideMenu 的第二套菜单已删,菜单只此一份(见 menuItems)。
         onBack={() => navigation.goBack()}
+      />
+      <AutoInstallConsentModal
+        visible={autoInstallConsentOpen}
+        restricted={a11yRestricted}
+        onCancel={onAutoInstallConsentCancel}
+        onAgree={onAutoInstallConsentAgree}
       />
     </View>
   )

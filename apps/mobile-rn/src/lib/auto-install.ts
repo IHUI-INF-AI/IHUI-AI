@@ -171,11 +171,6 @@ export async function getAutoInstallStatus(): Promise<AutoInstallStatus> {
   }
 }
 
-/** 「我已开启」的真实检测:null = 读不到,不能用"没读到"判"没开"。 */
-export async function verifyAutoInstallEnabled(): Promise<boolean | null> {
-  return (await getAutoInstallStatus()).enabled
-}
-
 /** 打开本应用的系统「应用信息」页(Android 13+ 解除受限设置的第一步)。 */
 export async function openAppDetailsSettings(packageName?: string | null): Promise<void> {
   if (Platform.OS !== 'android') return
@@ -205,10 +200,6 @@ export async function openAutoInstallSettingsSmart(): Promise<'app-details' | 'a
   return 'accessibility'
 }
 
-const GUIDE_KEY = 'ihui:a11y:guide-ack-at'
-/** 引导卡:点过「已开启/稍后」后 7 天内不再打扰(没开成也不会天天糊脸)。 */
-const GUIDE_RESURFACE_MS = 7 * 24 * 60 * 60 * 1000
-
 /** 无障碍服务用途说明的明示同意(2026-11-18 立):没同意过就不跳系统设置。 */
 const CONSENT_KEY = 'ihui:a11y:consent-at'
 
@@ -229,36 +220,6 @@ export async function grantA11yConsent(): Promise<void> {
     await AsyncStorage.setItem(CONSENT_KEY, String(Date.now()))
   } catch {
     /* 存不下就下次再问一次,绝不按"已同意"处理 */
-  }
-}
-
-/**
- * 该不该弹"开启自动安装"的引导。
- *
- * 2026-11-23 改口径:先读系统真实状态 —— 服务已经在跑就**永不打扰**(旧实现只能看
- * "用户确认过",于是开好了还照样弹);读不到 / 确实没开时才走 7 天节流。
- * 读不到时宁可多弹一次也不假装已开启:假绿会让用户以为自动安装在生效,实际每次都停在安装器。
- */
-export async function shouldShowAutoInstallGuide(): Promise<boolean> {
-  if (Platform.OS !== 'android') return false
-  const status = await getAutoInstallStatus()
-  if (status.enabled === true) return false
-  try {
-    const raw = await AsyncStorage.getItem(GUIDE_KEY)
-    const at = raw ? Number(raw) : 0
-    if (!Number.isFinite(at) || at <= 0) return true
-    return Date.now() - at >= GUIDE_RESURFACE_MS
-  } catch {
-    return false
-  }
-}
-
-/** 记下"用户已处理过引导"(点了去开启或我已开启都算),避免每次冷启动都弹。 */
-export async function ackAutoInstallGuide(): Promise<void> {
-  try {
-    await AsyncStorage.setItem(GUIDE_KEY, String(Date.now()))
-  } catch {
-    /* 存储不可用时下次再弹一次,不阻断主流程 */
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
