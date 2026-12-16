@@ -11,18 +11,18 @@
  * 最小用法（本机验证，不上传）：
  *   node scripts/desktop-release-v2.mjs \
  *     --exe C:\IHUI-Build\target\release\ihui-desktop.exe \
- *     --version 0.1.94 \
- *     --base-url https://github.com/OWNER/REPO/releases/download/desktop-v0.1.94
+ *     --version 1.33.4 \
+ *     --base-url https://github.com/OWNER/REPO/releases/download/desktop-v1.33.4
  *
  * 真正发布（需要 gh 已登录 + TAURI_SIGNING_PRIVATE_KEY / PASSWORD）：
- *   node scripts/desktop-release-v2.mjs ... --github-release OWNER/REPO@desktop-v0.1.94 \
+ *   node scripts/desktop-release-v2.mjs ... --github-release OWNER/REPO@desktop-v1.33.4 \
  *     --rollout 5 --ts-out apps/web/src/config/desktop-feed-v2.generated.ts
  *
  * 产出：dist/ihui-<ver>-windows-x86_64.zip、.zip.sig、desktop-feed-v2.json。
  * 注意：这只是**文件字节**的 minisign 签名，不等于 Authenticode；正式对外发版仍需
  * SignPath/EV 对 exe 做代码签名，否则 SmartScreen 信誉会下降。
  */
-import { existsSync, mkdirSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -77,6 +77,20 @@ function main() {
   const args = process.argv.slice(2)
   const exe = resolve(take(args, '--exe'))
   const version = take(args, '--version').replace(/^v/, '')
+  // 版本号只有一套：发出去的桌面 feed 版本必须逐字等于全端版本真源 app-version.json。
+  // 2026-12-16 复盘：桌面 v2 feed 曾单独沿用 0.1.x 号段（最后 0.1.98），而全端真源已走到
+  // 1.33.x，客户端拿安装记录 1.33.2 跟 0.1.98 比永远判“已是最新”，更新弹窗从此哑火。
+  // 所以在这个唯一发布入口硬拦异号段 —— 不再靠人记着“这次该敲哪个号”。
+  const truthRaw = String(
+    JSON.parse(readFileSync(join(ROOT, 'app-version.json'), 'utf8')).version,
+  ).replace(/^v/, '')
+  const truth = truthRaw.split('.').length === 2 ? `${truthRaw}.0` : truthRaw
+  if (version !== truth) {
+    throw new Error(
+      `桌面发布版本 ${version} 与全端版本真源 app-version.json (${truth}) 不一致 —— ` +
+        `对外版本号只允许这一套（先改 app-version.json 并跑 node scripts/sync-app-version.mjs）`,
+    )
+  }
   if (!existsSync(exe)) throw new Error(`exe 不存在：${exe}`)
   const platform = take(args, '--platform', 'windows-x86_64')
   const outDir = resolve(take(args, '--out-dir', join(ROOT, 'dist')))
