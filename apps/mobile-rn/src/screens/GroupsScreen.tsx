@@ -90,7 +90,10 @@ export default function GroupsScreen() {
         if (!res.success) throw new Error(res.error || t('groups.saveFailed'))
         await load()
       } catch (e) {
-        appAlert(t('common.error'), e instanceof Error && e.message ? e.message : t('groups.saveFailed'))
+        appAlert(
+          t('common.error'),
+          e instanceof Error && e.message ? e.message : t('groups.saveFailed'),
+        )
         throw e
       }
     },
@@ -107,7 +110,10 @@ export default function GroupsScreen() {
         if (!res.success) throw new Error(res.error || t('groups.saveFailed'))
         await load()
       } catch (e) {
-        appAlert(t('common.error'), e instanceof Error && e.message ? e.message : t('groups.saveFailed'))
+        appAlert(
+          t('common.error'),
+          e instanceof Error && e.message ? e.message : t('groups.saveFailed'),
+        )
         throw e
       }
     },

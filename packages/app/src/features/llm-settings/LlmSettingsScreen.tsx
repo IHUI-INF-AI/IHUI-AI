@@ -302,8 +302,7 @@ export function LlmSettingsScreen({
                   },
                   ...groups.map((g) => ({
                     id: g.group,
-                    label:
-                      g.groupLabel + (typeof g.count === 'number' ? ` ${g.count}` : ''),
+                    label: g.groupLabel + (typeof g.count === 'number' ? ` ${g.count}` : ''),
                   })),
                 ]}
                 selectedId={activeGroup ?? '__all__'}
@@ -895,6 +894,11 @@ function createStyles(tk: AppThemeTokens) {
 
     headerActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+    chipText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     chipOnText: {
       fontSize: rnType.label.size,
       color: tk.brand.ctaForeground,

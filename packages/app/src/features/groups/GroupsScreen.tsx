@@ -42,7 +42,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { badgeBox, cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
 export type GroupFilter = 'all' | 'mine'
 
 export interface GroupView {

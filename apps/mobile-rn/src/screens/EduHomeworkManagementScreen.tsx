@@ -225,7 +225,10 @@ export function EduHomeworkManagementScreen() {
                 { label: '平均分', value: stats.averageScore ?? '-' },
                 {
                   label: '完成率',
-                  value: stats.completionRate != null ? `${stats.completionRate}%` : '-',
+                  value:
+                    stats.completionRate !== null && stats.completionRate !== undefined
+                      ? `${stats.completionRate}%`
+                      : '-',
                 },
               ].map((card) => (
                 <View
@@ -268,7 +271,7 @@ export function EduHomeworkManagementScreen() {
               </Text>
               <Text style={[styles.detail, { color: tk.text.secondary }]}>
                 提交于 {dateText(item.submittedAt)}
-                {item.score != null ? ` · 得分 ${item.score}` : ''}
+                {item.score !== null ? ` · 得分 ${item.score}` : ''}
                 {item.comment ? ` · ${item.comment}` : ''}
               </Text>
             </View>

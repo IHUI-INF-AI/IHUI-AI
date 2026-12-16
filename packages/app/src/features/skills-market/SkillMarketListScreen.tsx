@@ -29,7 +29,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { badgeBox, Button, buttonForeground, Tappable } from '@ihui/ui-native'
+import { badgeBox, Button, buttonForeground } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 export type { SkillMarketEntryView, SkillMarketListScreenProps }
 

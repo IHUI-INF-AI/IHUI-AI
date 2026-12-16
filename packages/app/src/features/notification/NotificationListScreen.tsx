@@ -11,7 +11,6 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { Bell } from 'lucide-react-native'
 import { formatNotificationTime } from '@ihui/shared/utils/date-utils'
