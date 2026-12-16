@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -105,17 +105,14 @@ export function EnterpriseScreen() {
           </Text>
         </View>
 
-        <Tappable
+        <Button
+          variant="default"
+          size="md"
           onPress={() => navigation.navigate('CustomerService')}
-          accessibilityRole="button"
           accessibilityLabel="咨询企业服务"
-          style={[
-            styles.cta,
-            { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta, borderWidth: 1 },
-          ]}
         >
-          <Text style={[styles.ctaText, { color: tk.brand.ctaForeground }]}>咨询企业服务</Text>
-        </Tappable>
+          咨询企业服务
+        </Button>
         <Text style={[caption, styles.center]}>
           也可以在公司能力库的「客户服务」里留言，同一条工单链路。
         </Text>
@@ -134,12 +131,6 @@ const styles = StyleSheet.create({
   bulletRow: { flexDirection: 'row', gap: rnSpacing.xs },
   bullet: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
   bulletText: { flex: 1 },
-  cta: {
-    alignItems: 'center',
-    borderRadius: rnRadiusFor.control,
-    paddingVertical: rnSpacing.sm,
-  },
-  ctaText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   center: { textAlign: 'center' },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

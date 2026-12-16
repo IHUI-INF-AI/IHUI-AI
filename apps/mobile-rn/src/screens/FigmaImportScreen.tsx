@@ -16,7 +16,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { Input, Tappable } from '@ihui/ui-native'
+import { Button, Input, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -157,16 +157,15 @@ export function FigmaImportScreen() {
           })}
         </View>
 
-        <Tappable
+        <Button
+          variant="default"
+          size="regular"
+          loading={busy}
           disabled={busy}
           onPress={() => void run()}
-          style={[
-            styles.primary,
-            { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-          ]}
         >
-          <Text style={{ color: tk.brand.ctaForeground }}>{busy ? '转码中…' : '开始转码'}</Text>
-        </Tappable>
+          {busy ? '转码中…' : '开始转码'}
+        </Button>
 
         {error ? (
           <View style={[styles.card, card, { borderColor: tk.danger.DEFAULT }]}>
@@ -234,11 +233,6 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.chip,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
-  },
-  primary: {
-    alignItems: 'center',
-    borderRadius: rnRadiusFor.control,
-    paddingVertical: rnSpacing.sm,
   },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
 })

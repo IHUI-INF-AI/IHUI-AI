@@ -17,7 +17,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { Input, Refreshable, Tappable } from '@ihui/ui-native'
+import { Button, Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -335,18 +335,15 @@ export function ForgeScreen() {
               )
             })}
           </View>
-          <Tappable
-            onPress={() => void startRun()}
+          <Button
+            variant="default"
+            size="regular"
+            loading={submitting}
             disabled={submitting}
-            style={[
-              styles.primaryBtn,
-              { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta, borderWidth: 1 },
-            ]}
+            onPress={() => void startRun()}
           >
-            <Text style={{ color: tk.brand.ctaForeground, fontSize: rnType.caption.size }}>
-              {submitting ? '提交中…' : '发起锻造'}
-            </Text>
-          </Tappable>
+            {submitting ? '提交中…' : '发起锻造'}
+          </Button>
         </View>
 
         {selectedId ? (
@@ -420,12 +417,6 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xs,
   },
   objectiveInput: { minHeight: 72, textAlignVertical: 'top' },
-  primaryBtn: {
-    alignItems: 'center',
-    borderRadius: rnRadiusFor.control,
-    justifyContent: 'center',
-    paddingVertical: rnSpacing.sm,
-  },
   detailHead: {
     alignItems: 'center',
     flexDirection: 'row',

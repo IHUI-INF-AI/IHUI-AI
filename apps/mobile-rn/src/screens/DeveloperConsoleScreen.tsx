@@ -31,7 +31,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Input, Refreshable, Tappable } from '@ihui/ui-native'
+import { Button, Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 import { ChevronRight } from 'lucide-react-native'
 import { useTheme } from '../context/ThemeContext'
@@ -406,8 +406,7 @@ export function DeveloperConsoleScreen() {
       })
       if (!res.success || !res.data) throw new Error(res.error || '创建密钥失败')
       const credential =
-        res.data.credential ||
-        [res.data.apiKey?.key, res.data.secret].filter(Boolean).join(' / ')
+        res.data.credential || [res.data.apiKey?.key, res.data.secret].filter(Boolean).join(' / ')
       setIssuedCredential(credential)
       setNewKeyName('')
       setNotice('已创建密钥，明文只显示这一次，请立即复制保存')
@@ -652,17 +651,9 @@ export function DeveloperConsoleScreen() {
                 onSubmitEditing={() => void load()}
                 style={[inputStyle, styles.flex1]}
               />
-              <Tappable
-                onPress={() => void load()}
-                style={[
-                  styles.searchBtn,
-                  { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta, borderWidth: 1 },
-                ]}
-              >
-                <Text style={{ color: tk.brand.ctaForeground, fontSize: rnType.caption.size }}>
-                  搜索
-                </Text>
-              </Tappable>
+              <Button variant="default" size="sm" onPress={() => void load()}>
+                搜索
+              </Button>
             </View>
             <View style={[styles.card, card]}>
               {logs.length === 0 && !loading ? (
@@ -725,17 +716,9 @@ export function DeveloperConsoleScreen() {
                 autoCorrect={false}
                 style={[inputStyle, styles.flex1]}
               />
-              <Tappable
-                onPress={() => void addHook()}
-                style={[
-                  styles.searchBtn,
-                  { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta, borderWidth: 1 },
-                ]}
-              >
-                <Text style={{ color: tk.brand.ctaForeground, fontSize: rnType.caption.size }}>
-                  新增
-                </Text>
-              </Tappable>
+              <Button variant="default" size="sm" onPress={() => void addHook()}>
+                新增
+              </Button>
             </View>
             <View style={[styles.card, card]}>
               {hooks.length === 0 && !loading ? <Text style={caption}>还没有订阅。</Text> : null}
@@ -784,17 +767,9 @@ export function DeveloperConsoleScreen() {
                 placeholderTextColor={tk.text.tertiary}
                 style={[inputStyle, styles.flex1]}
               />
-              <Tappable
-                onPress={() => void issueKey()}
-                style={[
-                  styles.searchBtn,
-                  { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta, borderWidth: 1 },
-                ]}
-              >
-                <Text style={{ color: tk.brand.ctaForeground, fontSize: rnType.caption.size }}>
-                  创建密钥
-                </Text>
-              </Tappable>
+              <Button variant="default" size="sm" onPress={() => void issueKey()}>
+                创建密钥
+              </Button>
             </View>
             {issuedCredential ? (
               <View style={[styles.card, card]}>
@@ -831,7 +806,10 @@ export function DeveloperConsoleScreen() {
                       {revoked ? (
                         <Tappable
                           onPress={() => void runKeyAction(key.id, 'restore')}
-                          style={[styles.tinyBtn, { borderColor: tk.stroke.default, borderWidth: 1 }]}
+                          style={[
+                            styles.tinyBtn,
+                            { borderColor: tk.stroke.default, borderWidth: 1 },
+                          ]}
                         >
                           <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
                             恢复启用
@@ -840,7 +818,10 @@ export function DeveloperConsoleScreen() {
                       ) : (
                         <Tappable
                           onPress={() => confirmKeyAction(key.id, 'revoke')}
-                          style={[styles.tinyBtn, { borderColor: tk.danger.DEFAULT, borderWidth: 1 }]}
+                          style={[
+                            styles.tinyBtn,
+                            { borderColor: tk.danger.DEFAULT, borderWidth: 1 },
+                          ]}
                         >
                           <Text
                             style={{ color: tk.danger.deepText, fontSize: rnType.caption.size }}
@@ -974,11 +955,6 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', gap: rnSpacing['2xs'] },
   flex1: { flex: 1 },
-  searchBtn: {
-    borderRadius: rnRadiusFor.control,
-    justifyContent: 'center',
-    paddingHorizontal: rnSpacing.md,
-  },
   input: {
     borderRadius: rnRadiusFor.control,
     fontSize: rnType.bodySm.size,
