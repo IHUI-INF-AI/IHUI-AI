@@ -4,11 +4,22 @@
 
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
+import { Coins, ListTodo } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  ICON_SIZES,
+  rnCssDark,
+  rnCssLight,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { BrandHero } from '../../components/BrandHero'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -60,19 +71,31 @@ export function TaskCenterScreen({
   }
 
   const filtered = tasks.filter((task) => task.type === activeTab)
+  const doneCount = filtered.filter((task) => task.completed || task.claimed).length
+  const masterGold = colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold
 
   return (
     <PageShell
       title={t('taskCenter.title')}
       onBack={onBack}
-      subtitle={t('taskCenter.subtitle')}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
       <ScrollView
         style={styles.container}
+        contentContainerStyle={styles.body}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
+        {/* 2026-12-17 品牌化:当前周期完成进度收进共享 BrandHero,任务卡片强化奖励徽章与进度条层次 */}
+        <BrandHero
+          eyebrow="IHUI TASKS"
+          title={t('taskCenter.subtitle')}
+          metric={{ value: `${doneCount}/${filtered.length}`, label: t(TAB_KEYS[activeTab]) }}
+          icon={<ListTodo size={ICON_SIZES['2xl']} color={masterGold} />}
+          colorScheme={colorScheme}
+          testID="task-center-hero"
+        />
+
         {/* 任务周期切换走全仓唯一分段页签 */}
         <SegmentedTabs
           testID="task-center-tab-switch"
@@ -103,13 +126,17 @@ export function TaskCenterScreen({
             filtered.map((task) => {
               const progressPct =
                 task.target > 0 ? Math.min(100, Math.round((task.progress / task.target) * 100)) : 0
+              const done = task.completed || task.claimed
               return (
-                <View key={task.id} style={styles.card}>
+                <View
+                  key={task.id}
+                  style={[styles.card, done && styles.cardDone]}
+                  testID={`task-card-${task.id}`}
+                >
                   <View style={styles.cardHeader}>
-                    <Text style={styles.taskTitle} numberOfLines={1}>
-                      {task.title}
-                    </Text>
+                    <Text style={styles.taskTitle}>{task.title}</Text>
                     <View style={styles.rewardBadge}>
+                      <Coins size={ICON_SIZES.xs} color={tk.success.deepText} />
                       <Text style={styles.rewardText}>+{task.reward}</Text>
                     </View>
                   </View>
@@ -118,8 +145,9 @@ export function TaskCenterScreen({
                     <ProgressBar
                       value={progressPct}
                       radius={rnRadiusFor.card}
-                      fillColor={tk.success.DEFAULT}
+                      fillColor={done ? tk.success.DEFAULT : tk.brandAccent.deep}
                       style={styles.progressBarBg}
+                      testID={`task-progress-${task.id}`}
                     />
                     <Text style={styles.progressText}>
                       {t('taskCenter.progress', {
@@ -168,6 +196,11 @@ export function TaskCenterScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    body: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+      gap: rnSpacing['sm-loose'],
+    },
     errorText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -179,59 +212,55 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
-    tabsSwitch: {
-      marginVertical: rnSpacing.sm,
-    },
+    tabsSwitch: {},
     errorBar: {
       paddingVertical: rnSpacing.sm,
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
+      gap: rnSpacing.sm,
     },
     retryText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    list: {
-      paddingTop: rnSpacingFor.pagePadTop,
-      paddingBottom: rnSpacingFor.pageBottom,
-    },
+    list: { gap: rnSpacing.md },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      marginBottom: rnSpacing.md,
+      gap: rnSpacing.sm,
     },
+    cardDone: { borderColor: tk.brandAccent.deep },
     cardHeader: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      alignItems: 'center',
+      alignItems: 'flex-start',
+      gap: rnSpacing.sm,
     },
     taskTitle: {
       flex: 1,
+      minWidth: 0,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
-      marginRight: rnSpacing.sm,
     },
     rewardBadge: {
       ...badgeBox,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing['2xs'],
+      flexShrink: 0,
       backgroundColor: tk.success.light,
     },
     rewardText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.success.deepText,
     },
     taskDesc: {
-      marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
@@ -239,7 +268,6 @@ function createStyles(tk: AppThemeTokens) {
     progressRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginTop: rnSpacing.sm,
       gap: rnSpacing.sm,
     },
     progressBarBg: { flex: 1 },
@@ -248,7 +276,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
-    actionBtn: { marginTop: rnSpacing['sm-loose'] },
+    actionBtn: {},
     actionBtnText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
