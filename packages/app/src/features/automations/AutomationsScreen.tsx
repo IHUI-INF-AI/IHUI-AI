@@ -45,9 +45,11 @@ export interface AutomationItem {
 
 /**
  * 「上次运行」摘要的展示归一(纯展示,不改数据)。
- * 立因(2026-12-16 真机):后端 `lastResult.summary` 会原样带 ```json 围栏与截断的 JSON,
+ * 立因(2026-12-16 真机):后端 `lastResult.summary` 会原样带 ```json 围栏的整段 JSON,
  * 卡片上直接显示成「上次运行: ```json {」这种代码块残渣。这里只做三件事:
- * 1) 剥掉 ```lang 围栏;2) 若是 JSON 对象就取 summary/message/text/output/result/content 里第一个非空字符串;
+ * 1) 剥掉 ```lang 围栏与行内反引号;2) 若是 JSON 对象就按「人话优先」取字段 ——
+ *    summary/message/text/output/result/content/detail/error 这类正文字段 → diagnosis/issues/
+ *    next_steps 这类列表字段的第一条(后端失败诊断常常只有这个是人话) → 最后才退 reason 枚举;
  * 3) 折叠换行与连续空格,超长按 maxLen 截断加省略号。判不开(截断 JSON)就退化成紧凑原文裁剪。
  */
 export function summarizeLastResult(raw: string | null | undefined, maxLen = 60): string | null {
@@ -61,26 +63,47 @@ export function summarizeLastResult(raw: string | null | undefined, maxLen = 60)
     .replace(/\s+/g, ' ')
     .trim()
   if (!text) return null
+  /** 取「人话」候选:字符串直接用,字符串数组取第一条非空(后端 diagnosis 就是数组) */
+  const firstText = (value: unknown): string | null => {
+    if (typeof value === 'string') return value.trim() ? value : null
+    if (Array.isArray(value)) {
+      const hit = value.find((v): v is string => typeof v === 'string' && v.trim().length > 0)
+      return hit ?? null
+    }
+    return null
+  }
   if (text.startsWith('{') || text.startsWith('[')) {
     try {
       const parsed: unknown = JSON.parse(text)
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         const box = parsed as Record<string, unknown>
-        const hit = ['summary', 'message', 'text', 'output', 'result', 'content']
-          .map((k) => box[k])
-          .find((v): v is string => typeof v === 'string' && v.trim().length > 0)
-        if (hit) text = hit.replace(/\s+/g, ' ').trim()
+        /** 正文字段优先(后端给的是给人看的一句话) */
+        const TEXT_KEYS = ['summary', 'message', 'text', 'output', 'result', 'content', 'detail', 'error']
+        /** 列表字段次之:失败诊断里往往只有 diagnosis[0] 是中文人话,reason 是英文枚举 */
+        const LIST_KEYS = ['diagnosis', 'issues', 'next_steps', 'steps', 'errors']
+        const hit =
+          TEXT_KEYS.map((k) => firstText(box[k])).find((v): v is string => !!v) ??
+          LIST_KEYS.map((k) => firstText(box[k])).find((v): v is string => !!v) ??
+          firstText(box.reason)
+        if (hit) text = hit
       }
     } catch {
       // 截断的 JSON 解不开(后端 summary 只存了前若干字符)—— 退化为「只留字符串值」,
       // 至少不把花括号、字段名、引号糊在卡片上:{"status":"failed","reason":"xxx…
-      const values = Array.from(text.matchAll(/:\s*"([^"]*)"/g), (m) => m[1].trim()).filter(Boolean)
+      const values = Array.from(text.matchAll(/:\s*"([^"]*)"/g), (m) => (m[1] ?? '').trim()).filter(Boolean)
       const tail = /:\s*"([^"]*)$/.exec(text)
-      if (tail && tail[1].trim()) values.push(tail[1].trim())
+      if (tail && (tail[1] ?? '').trim()) values.push((tail[1] ?? '').trim())
       if (values.length > 0) text = values.join(' · ')
       else text = text.replace(/[{}[\]"]/g, ' ').replace(/\s*[:,]\s*/g, ' ').trim()
     }
   }
+  if (!text) return null
+  // Markdown 行内 `代码` 记号不该糊在卡片上:去掉反引号只留内容
+  text = text
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/`/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
   if (!text) return null
   if (text.length <= maxLen) return text
   // 英文/数字串按词边界截,避免把 external_dependencies_unava 这种词切成半截口号
