@@ -27,6 +27,7 @@ import {
   RefreshCw,
   Sparkles,
   Timer,
+  UserPlus,
   X,
 } from 'lucide-react'
 
@@ -37,6 +38,7 @@ import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { modeLabel } from './my-tasks-labels'
+import { EXPAND_PROMPT } from './master-expand-kits'
 import { formatMonthDayTime } from '@/lib/format'
 
 const timeText = formatMonthDayTime
@@ -44,10 +46,6 @@ const timeText = formatMonthDayTime
 /** 递话给总管：要它用账本真数字算账，再给能当场动手的增收动作，不许编。 */
 const LEDGER_PROMPT =
   '把经营账本读一遍：用 run_summary 和每只智能体的战绩数字，说清近 7 天派了多少活、成功率多少、花了多少积分和 Token，谁产出最高、谁在拖后腿；再给最多三条能当场执行的下一步（该加谁、该停谁、该把什么排成定时任务）。取不到就直说取不到，不要编。'
-
-/** 一人公司扩编入口：先盘点、问方向、缺岗补岗、再问要不要排班（流程口径在 master.md「一人公司」一节）。 */
-const EXPAND_PROMPT =
-  '帮我扩编数字员工团队：先盘点我现在能派活的智能体和自定义角色，再问我要做什么方向，然后照目标拆出缺哪些岗、缺什么就建什么（常驻的建智能体，临时顶班的建自定义角色），并问我要不要给这些岗排定时任务。'
 
 /** 积分：整数直接千分位；不足 100 的保留至多两位小数，不摆 4 位尾巴。 */
 function costText(value: number): string {
@@ -82,9 +80,12 @@ const EMPLOYEE_LIMIT = 20
 
 export function MasterLedgerBoard({
   onClose,
+  onOpenExpand,
   className,
 }: {
   onClose: () => void
+  /** 打开扩编面板（现成班组套件一键补岗）；不传就不出这颗按钮。 */
+  onOpenExpand?: () => void
   className?: string
 }) {
   const ledger = useMasterLedger()
@@ -296,6 +297,21 @@ export function MasterLedgerBoard({
       </div>
 
       <div className="shrink-0 bg-master-soft px-2 py-2">
+        {onOpenExpand ? (
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={onOpenExpand}
+            className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+            aria-label="打开扩编套件：按现成班组一键补齐缺的岗位"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <UserPlus className="h-3 w-3" aria-hidden />
+              一键补岗：现成班组套件（缺什么补什么）
+            </span>
+            <ChevronRight className="h-3 w-3" aria-hidden />
+          </Button>
+        ) : null}
         <Button
           variant="ghost"
           size="xs"

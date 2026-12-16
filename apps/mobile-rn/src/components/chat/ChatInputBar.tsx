@@ -13,8 +13,20 @@
 // ChatScreen 的入参契约(`BottomActionBarProps`)保持不变 —— 它不用改一行就能换皮。
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { Folder, Library, Scissors, Slash, SquareFunction } from 'lucide-react-native'
-import { ICON_GROUP_ITEMS, type BottomActionBarProps } from '../../components/BottomActionBar'
+import {
+  Camera,
+  Folder,
+  Image as ImageIcon,
+  Library,
+  MessageCircle,
+  Scissors,
+  Slash,
+  SquareFunction,
+} from 'lucide-react-native'
+import type {
+  BottomActionBarIconType,
+  BottomActionBarProps,
+} from '../../components/BottomActionBar'
 import { AddPanel, type AddPanelItem } from '../../components/AddPanel'
 import { InputArea, type InputImageItem } from '../../components/InputArea'
 import { InputDock } from '../../components/InputDock'
@@ -47,6 +59,18 @@ export interface ChatInputBarProps extends BottomActionBarProps {
 
 const PANEL_ICON_SIZE = 24
 
+/** 图标按钮组清单(相机/相册/本地文件/微信文件):输入栏「+」面板唯一一份,不另抄。 */
+const ICON_GROUP_ITEMS: ReadonlyArray<{
+  type: BottomActionBarIconType
+  label: string
+  Icon: typeof Camera
+}> = [
+  { type: 'camera', label: 'bab.camera', Icon: Camera },
+  { type: 'album', label: 'bab.album', Icon: ImageIcon },
+  { type: 'file', label: 'bab.localFile', Icon: Folder },
+  { type: 'wxfile', label: 'bab.wxFile', Icon: MessageCircle },
+]
+
 export function ChatInputBar(props: ChatInputBarProps) {
   const { t } = useI18n()
   const [paletteVisible, setPaletteVisible] = useState(false)
@@ -72,7 +96,7 @@ export function ChatInputBar(props: ChatInputBarProps) {
     props.onOpenSlashCommands?.()
   }
 
-  // 图标组(相机/相册/本地文件/微信文件):清单与 BottomActionBar 同一份,不另抄
+  // 图标组(相机/相册/本地文件/微信文件):清单定义在本文件顶部,单一真相源
   const iconItems: AddPanelItem[] = ICON_GROUP_ITEMS.map((item) => ({
     key: item.type,
     label: t(item.label),

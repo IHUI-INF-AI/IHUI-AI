@@ -13595,6 +13595,11 @@
         "label": "Business ledger",
         "description": "See output and cost over the last 7 days: runs, success rate, points and tokens spent, and which agent delivers",
         "keywords": ["ledger", "cost", "points", "output", "spend", "token", "master"]
+      },
+      "masterExpand": {
+        "label": "Expand team",
+        "description": "Fill missing roles from ready-made business crews: content studio, e-commerce, market research, software delivery, boss office — create dispatchable digital employees in one click",
+        "keywords": ["expand", "hire", "recruit", "team", "crew", "roles", "employees", "master"]
       }
     },
     "keyboardHint": "↑↓ Navigate · Enter Execute",

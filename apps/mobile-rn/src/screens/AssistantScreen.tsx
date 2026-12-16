@@ -34,7 +34,7 @@ import {
   type ChatRoomMessageItem,
 } from '@ihui/rn-app'
 import { safeDecodeURIComponent } from '@ihui/shared'
-import { BottomActionBar, type BottomActionBarIconType } from '../components/BottomActionBar'
+import { ChatInputBar } from '../components/chat/ChatInputBar'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -118,9 +118,6 @@ function buildMockHistory(roomName: string): ChatRoomMessageItem[] {
     return { ...m, mediaType, mediaUrl }
   })
 }
-
-/** BottomActionBarIconType → 共享 ChatRoomIconType(枚举值一致,直通) */
-const toChatRoomIconType = (type: BottomActionBarIconType): ChatRoomIconType => type
 
 export default function AssistantScreen() {
   const navigation = useNavigation<Nav>()
@@ -275,14 +272,14 @@ export default function AssistantScreen() {
       userNickname={userNickname}
       bottomBar={
         chat ? (
-          <BottomActionBar
+          <ChatInputBar
             prompt={inputContent}
             onPromptChange={setInputContent}
             onSend={handleSend}
             onPlusToggle={handlePlusToggle}
             plusActive={showAttach}
             isShowIcon={showAttach}
-            onIconClick={(type) => handleIconClick(toChatRoomIconType(type))}
+            onIconClick={handleIconClick}
           />
         ) : undefined
       }

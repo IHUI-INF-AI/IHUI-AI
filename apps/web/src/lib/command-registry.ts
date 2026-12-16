@@ -32,6 +32,7 @@ import {
   Image as ImageIcon,
   ListChecks,
   ShieldCheck,
+  UserPlus,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import type { IDETabType } from '@ihui/types'
@@ -134,6 +135,14 @@ export const BUILTIN_COMMANDS: CommandDef[] = [
     group: 'navigate',
     icon: BookOpen,
     action: { type: 'navigate', href: '/master?view=ledger' },
+  },
+  // 2026-12-17 补「扩编团队」：现成班组套件一键补岗（/master?view=expand），
+  // 搜「扩编 / 招聘 / 岗位 / 班组 / 员工」都能一步到位。
+  {
+    id: 'masterExpand',
+    group: 'navigate',
+    icon: UserPlus,
+    action: { type: 'navigate', href: '/master?view=expand' },
   },
   {
     id: 'search',

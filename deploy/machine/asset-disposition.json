@@ -63,6 +63,7 @@
     "D:\\DevEnv\\wb-egress\\start-hidden.vbs": ["drop", "临时出口试验脚本"],
     "D:\\IHUI-AI\\.tmp\\run-export.ps1": ["drop", "一次性导出脚本"],
     "D:\\IHUI-AI\\.tmp\\run-js-only.ps1": ["drop", "一次性构建脚本"],
+    "D:\\DevEnv\\ihui-prod\\scripts\\etax\\etax_keepalive.py": ["drop", "旧机电子税务局保活脚本：旧机计划任务本身处于禁用状态、仓库从未收录该脚本，不恢复"],
     "D:\\IHUI-AI\\scripts\\desktop\\etax-dock-reflow.ps1": ["rebuild", "桌面端电子税务局停靠重排功能脚本"],
     "D:\\IHUI-AI\\scripts\\desktop\\etax-tab-autoswitch.ps1": ["rebuild", "桌面端电子税务局标签自动切换功能脚本"],
     "D:\\IHUI-AI\\scripts\\env-egress-probe.mjs": ["rebuild", "出口探测脚本"],

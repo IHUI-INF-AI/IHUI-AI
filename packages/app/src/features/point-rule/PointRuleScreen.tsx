@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { View, Text, FlatList, StyleSheet } from 'react-native'
@@ -10,8 +10,10 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { PointRuleItem, PointRuleScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
+import { ListChecks } from 'lucide-react-native'
 
-import { Refreshable } from '@ihui/ui-native'
+import { Refreshable, cardSurface } from '@ihui/ui-native'
 /** 积分规则/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointRuleItem, PointRuleScreenProps }
 
@@ -44,6 +46,17 @@ export function PointRuleScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <View style={styles.heroWrap}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI POINTS"
+          title={t('pointRule.title')}
+          subtitle={t('pointRule.heroSubtitle')}
+          metric={{ value: String(items.length), label: t('pointRule.heroCountLabel') }}
+          icon={<ListChecks size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          testID="point-rule-hero"
+        />
+      </View>
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
@@ -57,7 +70,7 @@ export function PointRuleScreen({
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           ListEmptyComponent={<EmptyState title={t('pointRule.empty')} colorScheme={colorScheme} />}
           renderItem={({ item }) => (
-            <View style={styles.card}>
+            <View style={styles.card} testID={`point-rule-card-${item.id}`}>
               <View style={styles.titleRow}>
                 <Text style={styles.cardAction} numberOfLines={1}>
                   {item.action}
@@ -105,11 +118,10 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     separator: { height: rnSpacingFor.cardGap },
+    heroWrap: { marginBottom: rnSpacing.sm },
     card: {
+      ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
     },
     titleRow: {
       flexDirection: 'row',

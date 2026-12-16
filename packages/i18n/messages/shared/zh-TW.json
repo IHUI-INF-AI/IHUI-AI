@@ -2182,7 +2182,9 @@
     "empty": "暫無積分記錄",
     "loadFailed": "載入積分失敗",
     "balance": "餘額",
-    "dailyGrantNote": "每日贈送的積分不進明細，僅當日有效，次日自動清零"
+    "dailyGrantNote": "每日贈送的積分不進明細，僅當日有效，次日自動清零",
+    "heroSubtitle": "每一筆積分增減都記錄在這裡，隨時對帳",
+    "heroCountLabel": "筆流水"
   },
   "noteList": {
     "title": "筆記列表",
@@ -2267,7 +2269,9 @@
   "pointRule": {
     "title": "積分規則",
     "empty": "暫無積分規則",
-    "loadFailed": "載入積分規則失敗"
+    "loadFailed": "載入積分規則失敗",
+    "heroSubtitle": "了解積分怎麼賺、怎麼用，規則都在這裡",
+    "heroCountLabel": "條規則"
   },
   "vipLevel": {
     "title": "VIP 等級",
@@ -6302,7 +6306,8 @@
     "subtitle": "登入後即可管理你的 API 金鑰"
   },
   "apiSettings": {
-    "capabilitiesTitle": "能力"
+    "capabilitiesTitle": "能力",
+    "heroSubtitle": "設定模型介面與金鑰，接入你自己的 AI 能力"
   },
   "ask": {
     "create": {
@@ -7179,5 +7184,9 @@
         }
       }
     }
+  },
+  "switchPrefs": {
+    "heroSubtitle": "依你的習慣開關各項能力，設定即時生效",
+    "heroCountLabel": "項設定"
   }
 }

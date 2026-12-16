@@ -7,9 +7,11 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { PointsRecordItem, PointsRecordScreenProps, PointsRecordType } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
+import { Coins } from 'lucide-react-native'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
@@ -63,6 +65,17 @@ export function PointsRecordScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <View style={styles.heroWrap}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI POINTS"
+          title={t('pointsRecord.title')}
+          subtitle={t('pointsRecord.heroSubtitle')}
+          metric={{ value: String(items.length), label: t('pointsRecord.heroCountLabel') }}
+          icon={<Coins size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          testID="points-record-hero"
+        />
+      </View>
       <View style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>{t('pointsRecord.balance')}</Text>
         <Text style={styles.balanceValue}>{balance}</Text>
@@ -93,7 +106,7 @@ export function PointsRecordScreen({
             <EmptyState title={t('pointsRecord.empty')} colorScheme={colorScheme} />
           }
           renderItem={({ item }) => (
-            <View style={styles.card}>
+            <View style={styles.card} testID={`points-record-card-${item.id}`}>
               <View style={styles.titleRow}>
                 <Text style={styles.cardSource} numberOfLines={1}>
                   {item.source}
@@ -131,22 +144,22 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
+    heroWrap: { marginBottom: rnSpacing.sm },
     balanceCard: {
-      padding: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.success.light,
+      ...cardSurface(tk),
+      padding: rnSpacingFor.cardPad,
       alignItems: 'center',
     },
     balanceLabel: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
-      color: tk.success.deepText,
+      color: tk.text.secondary,
     },
     balanceValue: {
-      marginTop: rnSpacing.sm,
+      marginTop: rnSpacing.xs,
       fontSize: rnType.displayLg.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: tk.success.deepText,
+      color: tk.brandAccent.deep,
     },
     tabsSwitch: {
       marginVertical: rnSpacing.md,

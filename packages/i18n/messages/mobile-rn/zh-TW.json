@@ -1893,7 +1893,8 @@
     "resetDone": "已重設",
     "saveFailed": "儲存失敗",
     "saved": "儲存成功",
-    "tokenRequired": "請填寫權杖"
+    "tokenRequired": "請填寫權杖",
+    "heroSubtitle": "設定模型介面與金鑰，接入你自己的 AI 能力"
   },
   "appPermission": {
     "intro": "本 APP 嚴格遵循最小必要原則申請系統權限,所有權限均由您主動授權,您可隨時在手機系統「設定 - 權限管理」中查看、調整或撤回授權。撤回非必要權限不影響 APP 其他功能的正常使用。"
@@ -2457,7 +2458,9 @@
     "balance": "目前餘額",
     "empty": "暫無明細記錄",
     "balanceAfter": "變動後餘額",
-    "loadFailed": "載入積分紀錄失敗"
+    "loadFailed": "載入積分紀錄失敗",
+    "heroSubtitle": "收入與支出明細一目了然，積分去向清清楚楚",
+    "heroCountLabel": "筆記錄"
   },
   "postCreate": {
     "title": "發布貼文",
@@ -4453,12 +4456,16 @@
     "empty": "暫無積分紀錄",
     "loadFailed": "載入積分失敗",
     "title": "積分紀錄",
-    "dailyGrantNote": "每日贈送的積分不進明細，僅當日有效，次日自動清零"
+    "dailyGrantNote": "每日贈送的積分不進明細，僅當日有效，次日自動清零",
+    "heroSubtitle": "每一筆積分增減都記錄在這裡，隨時對帳",
+    "heroCountLabel": "筆流水"
   },
   "pointRule": {
     "empty": "暫無積分規則",
     "loadFailed": "載入規則失敗",
-    "title": "積分規則"
+    "title": "積分規則",
+    "heroSubtitle": "了解積分怎麼賺、怎麼用，規則都在這裡",
+    "heroCountLabel": "條規則"
   },
   "pointsMall": {
     "balance": "目前積分",
@@ -9062,5 +9069,9 @@
   },
   "masterArtifacts": {
     "openFailed": "這個產物暫時打不開，請重試或下載後查看。"
+  },
+  "switchPrefs": {
+    "heroSubtitle": "依你的習慣開關各項能力，設定即時生效",
+    "heroCountLabel": "項設定"
   }
 }

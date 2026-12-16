@@ -156,6 +156,7 @@
 - 返回键/更多入口/箭头只用矢量图标(禁字符 `› » → ‹ ←` 或「返回」两字当箭头);三端唯一实现与豁免通道(`back-label-exempt` 等)、守门 `check-glyph-arrow-icon.mjs`(102)/门 102 S0 见归档。
 ### 其他 UI 硬规则(强制)
 - **分类菜单单一源头(强制;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)**:RN/共享端分类菜单唯一组件 `packages/app/src/components/category/CategoryMenu.tsx`(收起触发按钮 + 锚定网格面板,无第二形态,各屏禁手写分类 chip/胶囊/下拉);守门 `scripts/check-category-menu-single.mjs`(341)。细则见归档。
+- **分类菜单位置锁(2026-12-17 立,S11)**:页面级单轴分类/排序/周期筛选统一放顶部标题栏右侧动作槽(`PageShell.Header` 右侧 / `PageShell actions` / `NavBar.rightAction`),禁止落在正文或 `ListHeaderComponent`;表单字段选择、局部筛选、多轴筛选组留在各自语义区。全仓每处 `<CategoryMenu>` 必须在 `scripts/data/rn-category-menu-placement.json` 逐处登记位置类型,新增/删改未同步或登记 header 却不在页头动作槽一律判红(守门 S11)。
 - **空态唯一出口(2026-12-15 立;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)**:Web `apps/web/src/components/common/Empty.tsx` ↔ RN `ScreenStates.tsx` 的 `EmptyState` 共用 `@ihui/shared/ui/empty-state-spec` 几何档,屏内禁手写整套空态;RN 唯一实现是 `ScreenStates.EmptyState`;判据 `scripts/check-cross-end-spec-coverage.mjs` 的 `empty-state` 原子。几何档数值见归档。
 - **错误态同一份几何(2026-12-15 立;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)**:错误态不另立规格、复用空态几何;RN 唯一实现 `ScreenStates.ErrorState`、Web 唯一实现 `apps/web/src/components/common/ErrorState.tsx`;失败提示条走 `AiAlert`/`Alert`,整屏/卡片占位才走 `ErrorState`。细则见归档。
 - **手搓空态零容忍(2026-12-15 立,门 344 R31;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)**:RN 三根面禁自绘空态样式键,一律走 `ScreenStates.EmptyState` 三档(完整/dense/bare);守门 `scripts/check-rn-ui-single-source.mjs` R31(基线 0),留痕豁免 `empty-exempt: <原因>`。细则见归档。

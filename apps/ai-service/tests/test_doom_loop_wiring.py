@@ -17,6 +17,11 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
+from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+
+
 _LOOP_FILE = (
     Path(__file__).resolve().parents[1] / 'app' / 'services' / 'agent_loop_v2.py'
 )
@@ -69,4 +74,87 @@ def test_主链路不得二次声明策略数字() -> None:
         'DOOM_ALERT_ROUNDS_TO_TERMINATE',
     ):
         assert not re.search(rf'^\s*{name}\s*=\s*\d', src, re.M), f'{name} 在 agent_loop_v2 被重新抄了一份'
+
+
+async def _repeat_tool_executor(args):
+    return {"ok": True, "n": args.get("n")}
+
+
+def _repeat_tool() -> ToolDefinition:
+    return ToolDefinition(
+        name="mutate_phase",
+        description="测试用非只读工具",
+        parameters={
+            "type": "object",
+            "properties": {"n": {"type": "integer"}},
+            "required": ["n"],
+        },
+        executor=_repeat_tool_executor,
+    )
+
+
+async def test_doom_loop_first_hit_concludes_with_final_answer() -> None:
+    """首次命中死循环:回填被拦截的调用、关闭工具面、让模型纯文本收尾。"""
+    calls = {"llm": 0, "tools_counts": [], "saw_stop_prompt": False, "executed": 0}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        calls["llm"] += 1
+        calls["tools_counts"].append(len(tools or []))
+        if any(
+            "系统检测到重复工具调用" in str(m.get("content") or "")
+            for m in messages
+        ):
+            calls["saw_stop_prompt"] = True
+            return {"content": "已完成部分查询，未生成最终文件。", "tool_calls": None}
+        return {
+            "content": "继续调用",
+            "tool_calls": [
+                {"id": f"c{calls['llm']}", "name": "mutate_phase", "args": {"n": 1}}
+            ],
+        }
+
+    async def counting_executor(args):
+        calls["executed"] += 1
+        return {"ok": True, "n": args.get("n")}
+
+    tool = ToolDefinition(
+        name="mutate_phase",
+        description="测试用非只读工具",
+        parameters={"type": "object", "properties": {"n": {"type": "integer"}}},
+        executor=counting_executor,
+    )
+    loop = AgentLoopV2(mock_llm, [tool], max_iterations=10)
+    result = await loop.run([{"role": "user", "content": "测试死循环收尾"}])
+
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert result.final_response == "已完成部分查询，未生成最终文件。"
+    assert result.error is None
+    assert calls["saw_stop_prompt"] is True
+    # 收尾轮不再向模型提供任何工具,防止再次被拖回工具循环。
+    assert calls["tools_counts"][-1] == 0
+    # 命中终止的那一轮调用不得真实执行(只回填拦截结果)。
+    assert calls["executed"] < calls["llm"]
+
+
+async def test_doom_loop_second_hit_still_hard_fails() -> None:
+    """模型无视停止指令仍继续请求工具:第二次命中走硬失败,保证有界退出。"""
+    calls = {"llm": 0}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        calls["llm"] += 1
+        return {
+            "content": "继续调用",
+            "tool_calls": [
+                {"id": f"c{calls['llm']}", "name": "mutate_phase", "args": {"n": 1}}
+            ],
+        }
+
+    loop = AgentLoopV2(mock_llm, [_repeat_tool()], max_iterations=10)
+    result = await loop.run([{"role": "user", "content": "测试死循环硬失败"}])
+
+    assert result.success is False
+    assert result.stop_reason == "error"
+    assert "doom loop detected" in str(result.error or "")
+    assert calls["llm"] <= 6
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

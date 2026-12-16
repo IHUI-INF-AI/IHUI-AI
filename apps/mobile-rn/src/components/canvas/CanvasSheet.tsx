@@ -3,18 +3,27 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 画布底部面板容器:全屏遮罩 + 底部圆角面板 + 可滚动内容。
- * 不用原生 Modal(遵守 RN UI 单源),通过绝对定位覆盖在画布屏根节点上。
+ * 画布底部面板容器 —— 收口为 `@ihui/ui-native` 的 `Sheet` 薄壳(2026-12-17)。
+ *
+ * 收编前本文件自画一套全屏遮罩(硬编码 rgba)+ 底圆角面板 + 标题行「关闭」钮,
+ * 与 ui-native `Sheet` 的遮罩色/圆角/高度档/抓手条/关闭逻辑是第二份实现;
+ * 现遮罩、动画、圆角、滚动、高度封顶全部走 `Sheet`,本文件只保留画布面板的
+ * 内容间距与内页样式工厂 `useCanvasSheetStyles`(消费方 import 路径不变)。
  */
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Button, Tappable } from '@ihui/ui-native'
+import { StyleSheet, View } from 'react-native'
+import { Button, Sheet } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { useTheme } from '../../context/ThemeContext'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
-import { useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 
 type AppTokens = ReturnType<typeof getTokens>
 
@@ -24,84 +33,32 @@ interface CanvasSheetProps {
   children: ReactNode
 }
 
-export function CanvasSheet({ title, onClose, children }: CanvasSheetProps) {
-  const { resolvedTheme } = useTheme()
-  const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
-  const styles = useMemo(() => makeStyles(tk), [tk])
-  const panelMaxHeightStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall)
-  return (
-    <View style={styles.backdrop}>
-      <Tappable style={styles.backdropTap} onPress={onClose} accessibilityLabel="关闭面板" />
-      <View style={[styles.panel, panelMaxHeightStyle]}>
-        <View style={styles.head}>
-          <Text style={[styles.title, { color: tk.text.primary }]}>{title}</Text>
-          <Button variant="outline" size="sm" onPress={onClose}>
-            关闭
-          </Button>
-        </View>
-        <ScrollView
-          style={styles.sheetScroll}
-          contentContainerStyle={styles.scrollBody}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {children}
-        </ScrollView>
-      </View>
-    </View>
-  )
-}
+const styles = StyleSheet.create({
+  body: {
+    gap: rnSpacing.md,
+    paddingBottom: rnSpacing.lg,
+  },
+})
 
-function makeStyles(tk: AppTokens) {
-  return StyleSheet.create({
-    backdrop: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: 'rgba(0, 0, 0, 0.4)',
-      justifyContent: 'flex-end',
-      zIndex: 30,
-    },
-    backdropTap: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-    },
-    panel: {
-      maxHeight: undefined, // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall) 叠加
-      borderTopLeftRadius: rnRadiusFor.panel,
-      borderTopRightRadius: rnRadiusFor.panel,
-      borderWidth: 1,
-      backgroundColor: tk.surface.card,
-      borderColor: tk.stroke.default,
-    },
-    head: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
-    title: {
-      ...rnType.subtitle,
-      flexShrink: 1,
-    },
-    sheetScroll: {
-      flexShrink: 1,
-    },
-    scrollBody: {
-      gap: rnSpacing.md,
-      paddingHorizontal: rnSpacing.md,
-      paddingTop: rnSpacing.xs,
-      paddingBottom: rnSpacing.xl,
-    },
-  })
+export function CanvasSheet({ title, onClose, children }: CanvasSheetProps) {
+  return (
+    <Sheet
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+      title={title}
+      heightRatio={DIALOG_HEIGHT_RATIOS.tall}
+      contentGap={false}
+      headerAction={
+        <Button variant="outline" size="sm" onPress={onClose}>
+          关闭
+        </Button>
+      }
+    >
+      <View style={styles.body}>{children}</View>
+    </Sheet>
+  )
 }
 
 /** 供各业务面板复用的画布面板内样式工厂(单一源,避免每个面板各写一套留白) */
@@ -165,7 +122,7 @@ function makePanelStyles(tk: AppTokens) {
       textAlignVertical: 'top',
     },
     fieldMono: {
-      fontFamily: 'monospace',
+      fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
     },
@@ -189,4 +146,3 @@ function makePanelStyles(tk: AppTokens) {
     },
   })
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

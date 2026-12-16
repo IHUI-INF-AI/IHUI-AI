@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { UnifiedAgentItem } from '@/components/master/master-types'
-import { buildLedgerEmployees, foldLedgerSchedule } from '../use-master-ledger'
+import { buildLedgerEmployees, buildLedgerStaff, foldLedgerSchedule } from '../use-master-ledger'
 
 function item(over: Partial<UnifiedAgentItem>): UnifiedAgentItem {
   return {
@@ -121,6 +121,41 @@ describe('buildLedgerEmployees', () => {
 
     expect(rows.map((r) => r.id)).toEqual(['high', 'low'])
     expect(rows[1]?.costPoints7d).toBe(0)
+  })
+})
+
+describe('buildLedgerStaff', () => {
+  it('三套体系全收、总管本人除外；标题与账本同一套拆分口径', () => {
+    const staff = buildLedgerStaff([
+      item({ id: 'master', name: 'master', displayName: '总管' }),
+      item({ id: 'def-a', displayName: '口播写手:短视频文案', role: 'custom' }),
+      item({
+        id: 'ws-1',
+        source: 'workspace',
+        sourceLabel: '工作台',
+        name: '市场智能体',
+        displayName: '',
+        status: 'published',
+        role: '',
+      }),
+      item({
+        id: 'role-1',
+        source: 'subagent-role',
+        sourceLabel: '自定义角色',
+        name: '编剧',
+        displayName: '编剧',
+        status: 'active',
+      }),
+    ])
+
+    expect(staff.map((s) => s.id)).toEqual(['def-a', 'ws-1', 'role-1'])
+    expect(staff[0]?.title).toBe('口播写手')
+    expect(staff[1]?.title).toBe('市场智能体')
+    expect(staff[2]?.source).toBe('subagent-role')
+  })
+
+  it('清单是空数组时给空花名册，不抛错', () => {
+    expect(buildLedgerStaff([])).toEqual([])
   })
 })
 

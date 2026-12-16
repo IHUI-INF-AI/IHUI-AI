@@ -47,7 +47,19 @@ vi.mock('../MasterHealthBoard', () => ({
   MasterHealthBoard: () => <div data-testid="health-board">体检面板</div>,
 }))
 vi.mock('../MasterLedgerBoard', () => ({
-  MasterLedgerBoard: () => <div data-testid="ledger-board">经营账本面板</div>,
+  MasterLedgerBoard: ({ onOpenExpand }: { onOpenExpand?: () => void }) => (
+    <div data-testid="ledger-board">
+      经营账本面板
+      {onOpenExpand ? (
+        <button type="button" onClick={onOpenExpand}>
+          打开扩编
+        </button>
+      ) : null}
+    </div>
+  ),
+}))
+vi.mock('../MasterExpandBoard', () => ({
+  MasterExpandBoard: () => <div data-testid="expand-board">扩编面板</div>,
 }))
 vi.mock('../MasterScheduleDialog', () => ({
   MasterScheduleDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
@@ -216,6 +228,22 @@ describe('MasterCockpit', () => {
     expect(screen.queryByTestId('master-workspace')).toBeNull()
 
     fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('ledger-board')).toBeNull()
+  })
+
+  it('深链 ?view=expand 进页直接铺扩编面板，Esc 可收起', () => {
+    render(<MasterCockpit initialView="expand" />)
+    expect(screen.getByTestId('expand-board')).toBeTruthy()
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('expand-board')).toBeNull()
+  })
+
+  it('经营账本里的「一键补岗」入口就地切到扩编面板（同一层抽屉）', () => {
+    render(<MasterCockpit initialView="ledger" />)
+    fireEvent.click(screen.getByRole('button', { name: '打开扩编' }))
+    expect(screen.getByTestId('expand-board')).toBeTruthy()
     expect(screen.queryByTestId('ledger-board')).toBeNull()
   })
 })
