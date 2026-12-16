@@ -18,7 +18,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { __test__ as liveMeta } from '../downloads-live-meta'
 import { __test__ as liveIo } from '../downloads-live'
-import { preferMirroredDesktopAsset } from '../downloads.config'
+import { desktopAssetFileName, preferMirroredDesktopAsset } from '../downloads.config'
 import { DESKTOP_FEED } from '../desktop-feed.generated'
 
 const {
@@ -684,7 +684,8 @@ describe('resolveMirroredDesktop —— 本地四件齐全才算 live,缺一件�
     prev = process.env.IHUI_DOWNLOADS_DIR
     mkdirSync(join(root, 'desktop'), { recursive: true })
     for (const asset of DESKTOP_FEED.assets) {
-      const name = String(asset.href).split('/').pop() ?? ''
+      // 夹具与生产同判据(CDN 形态 href 的文件名在 file 参数里),不在这里另写一套取数
+      const name = desktopAssetFileName(asset.href)
       writeFileSync(join(root, 'desktop', name), 'x')
     }
     process.env.IHUI_DOWNLOADS_DIR = root
@@ -701,10 +702,7 @@ describe('resolveMirroredDesktop —— 本地四件齐全才算 live,缺一件�
     for (const asset of info?.assets ?? []) expect(asset.href).toMatch(/^\/downloads\/desktop\//)
   })
   it('缺一件 ⇒ null(交回 GitHub,不把半套镜像说成完整)', () => {
-    const first =
-      String(DESKTOP_FEED.assets[0]?.href ?? '')
-        .split('/')
-        .pop() ?? ''
+    const first = desktopAssetFileName(String(DESKTOP_FEED.assets[0]?.href ?? ''))
     rmSync(join(root, 'desktop', first), { force: true })
     expect(liveIo.resolveMirroredDesktop(NOW)).toBeNull()
   })

@@ -123,8 +123,18 @@ export function cmpVer(a: string, b: string): number {
   return 0
 }
 
-/** asset 名里版本号的分隔形态两种都命中:`_0.1.58_` 与 `-0.1.58-` */
-function nameMatchesVersion(name: string, version: string): boolean {
+/**
+ * "a 是否旧于 b"的唯一对外口径(2026-12-16 立)。
+ *
+ * 立因:线上 `/download/desktop` 曾把 GitHub 上落后的 desktop-v0.1.96 当运行期真值,
+ * 压过本站已发布的 1.33.4 ⇒ 对外出现两个版本。调用方只许问这一句,
+ * 不许各自再写一份分段比较(§0.6 零复算;`downloads-live.ts` 的形状锁会拦)。
+ */
+export function isVersionOlder(a: string, b: string): boolean {
+  return cmpVer(a, b) < 0
+}
+
+/** asset 名里版本号的分隔形态两种都命中:`_0.1.58_` 与 `-0.1.58-` */function nameMatchesVersion(name: string, version: string): boolean {
   return (
     name.includes(`_${version}_`) || name.includes(`-${version}-`) || name.endsWith(`_${version}`)
   )

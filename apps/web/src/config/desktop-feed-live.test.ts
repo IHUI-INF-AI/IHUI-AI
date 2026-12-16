@@ -16,6 +16,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   cmpVer,
+  isVersionOlder,
   pickLatestDesktopRelease,
   buildLiveSource,
   liveToDesktopFeed,
@@ -44,6 +45,14 @@ describe('cmpVer', () => {
     expect(cmpVer('0.1.9', '0.1.10')).toBeLessThan(0)
     expect(cmpVer('0.2.0', '0.1.99')).toBeGreaterThan(0)
     expect(cmpVer('1.0', '1.0.0')).toBe(0)
+  })
+})
+
+describe('isVersionOlder —— 上游落后于本站快照时不许把页面拽回旧号', () => {
+  it('0.1.96 旧于 1.33.4(2026-12-16 线上真出现过的形态)', () => {
+    expect(isVersionOlder('0.1.96', '1.33.4')).toBe(true)
+    expect(isVersionOlder('1.33.4', '1.33.4')).toBe(false)
+    expect(isVersionOlder('1.33.5', '1.33.4')).toBe(false)
   })
 })
 

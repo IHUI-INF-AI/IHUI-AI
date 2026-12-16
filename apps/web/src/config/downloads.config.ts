@@ -428,8 +428,29 @@ const DESKTOP_MIRRORED_ASSETS = new Set([
 
 /** GitHub Release 资产 → 本地 `/downloads/desktop` 同文件名;未镜像的保持原链。 */
 export function preferMirroredDesktopAsset(href: string): string {
-  const name = String(href).split('/').pop()?.split('?')[0] ?? ''
+  const name = desktopAssetFileName(href)
   return DESKTOP_MIRRORED_ASSETS.has(name) ? `/downloads/desktop/${name}` : href
+}
+
+/**
+ * 资产 href → 落地文件名(唯一定义,镜像判定与测试夹具都读这一份)。
+ *
+ * 2026-12-16 立:本站 1.33.4 的桌面包走统一出口 `https://www.aizhs.top/dl/update?file=ihui-…zip`,
+ * 文件名在 **query 的 file 参数**里、路径末段只是 `update`。旧的 `split('/').pop()` 取数会得到
+ * `update`,于是"本地已镜像"这一格永远判不出来(页面退回旧快照也毫无提示)。
+ * 这里按"先看 file 参数,再看路径末段"归一,两种 href 形态共用同一判据。
+ */
+export function desktopAssetFileName(href: string): string {
+  const raw = String(href ?? '')
+  if (raw === '') return ''
+  try {
+    const url = new URL(raw, 'https://placeholder.invalid')
+    const named = url.searchParams.get('file')
+    const fallback = url.pathname.split('/').filter(Boolean).pop() ?? ''
+    return decodeURIComponent((named ?? fallback).trim())
+  } catch {
+    return raw.split('?')[0]?.split('/').pop() ?? ''
+  }
 }
 
 /**

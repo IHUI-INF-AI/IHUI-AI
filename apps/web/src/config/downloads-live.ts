@@ -34,7 +34,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
 
-import { fetchJson, resolveLiveDesktopFeed } from './desktop-feed-live'
+import { fetchJson, isVersionOlder, resolveLiveDesktopFeed } from './desktop-feed-live'
 import {
   applyProbedAssetSize,
   judgeAppVersionRow,
@@ -53,6 +53,7 @@ import {
   IOS_POINTER_KEY as IOS_LATEST_KEY,
   IHUI_GITHUB_REPO as DEFAULT_REPO,
   IOS_RELEASE_TAG,
+  desktopAssetFileName,
   preferMirroredDesktopAsset,
   type DownloadPlatform,
 } from './downloads.config'
@@ -481,7 +482,8 @@ function resolveMirroredDesktop(nowIso: string): LivePlatformInfo | null {
   const dir = join(downloadsDirOf(process.cwd()), DESKTOP_DIR_RELATIVE)
   const assets = []
   for (const asset of staticAssets) {
-    const name = String(asset.href).split('/').pop()?.split('?')[0] ?? ''
+    // 文件名判据只住 downloads.config.desktopAssetFileName 一处(CDN 形态 href 的文件名在 file 参数里)
+    const name = desktopAssetFileName(asset.href)
     const file = join(dir, name)
     if (!name || !existsSync(file)) return null
     const size = statSync(file).size
@@ -510,6 +512,18 @@ async function resolveDesktop(nowIso: string): Promise<LivePlatformInfo> {
   const resolved = await resolveLiveDesktopFeed()
   if (resolved.source === 'live') {
     const info = toDesktopLiveInfo(resolved.data, nowIso, resolved.data.scan)
+    // 2026-12-16 立(真实浏览器复验抓到的"对外两个版本"):线上 /download/desktop 曾显示 v0.1.96,
+    // 而站点/安卓/扩展都是 1.33.4 —— GitHub 上最新的 desktop-v* release 停在 11-26 的 0.1.96,
+    // 1.33.4 的包只发到了本站。运行期真值的职责是报最新,不能让落后的上游腿把页面拽回旧号;
+    // 上游旧于本站已发布快照 ⇒ 交回底稿快照,并把谁比谁旧写进 reason(排查不用猜)。
+    if (DESKTOP_FEED.version && info.version && isVersionOlder(info.version, DESKTOP_FEED.version)) {
+      return {
+        platform: 'desktop',
+        source: 'snapshot',
+        reason: `desktop-live-older-than-site-feed:${info.version}<${DESKTOP_FEED.version}`.slice(0, 160),
+        resolvedAt: nowIso,
+      }
+    }
     // 已镜像进 /downloads/desktop 的资产改走本地 CDN;未镜像的保持 GitHub 原链。
     return {
       ...info,
