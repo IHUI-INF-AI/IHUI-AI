@@ -3288,10 +3288,6 @@ export function ChatScreen() {
     }
   }
 
-  // ── 跳转个人中心(对齐 Uniapp goToMyPage,Share2 按钮承载 share-image 跳转) ──
-  const goToMyPage = (): void => {
-    rootNav?.navigate('Main', { screen: 'ProfileMain' })
-  }
   const handleShareClick = async (): Promise<void> => {
     await shareContent({ message: t('chat.inviteShareBody') }, () =>
       showToast('error', t('common.shareFailed')),
@@ -3661,7 +3657,7 @@ export function ChatScreen() {
 
   // ── 分享智汇值弹窗自动触发(对齐 Uniapp checkFirstShareStatus API 自动检查) ──
   // Uniapp:用户进页面时若未领过智汇值则由 API 自动弹出 share-points 弹窗。
-  // mobile-rn:Share2 按钮改为跳个人中心(对齐 goToMyPage),弹窗改由本 effect 自动触发。
+  // mobile-rn:Share2 按钮曾跳个人中心(2026-12-16 从顶栏撤掉,入口在抽屉与底栏);弹窗改由本 effect 自动触发。
   //
   // 待后端积分系统接入后启用(接口契约,对齐原项目 /resource/first/share/show):
   //   GET  /api/user/share/first-status → { data: { claimed: boolean } }  // 是否已领
@@ -3906,13 +3902,9 @@ export function ChatScreen() {
               >
                 <Bot size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
               </Tappable>
-              <Tappable
-                hitSlop={8}
-                onPress={goToMyPage}
-                accessibilityLabel={t('chat.topBarProfile')}
-              >
-                <Share2 size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
-              </Tappable>
+              {/* 2026-12-16 真机 v382:「我的」按钮(Share2→goToMyPage)从顶栏撤掉 —— 5 枚 20dp 图标
+                  (间隔 16dp=164dp 宽)在 360dp 屏上从屏心 180dp 起排,把绝对居中的「智汇AI」标题压住。
+                  个人中心入口侧边抽屉与底部「我的」Tab 都有,不丢入口;4 枚后宽 116dp,左缘 228dp 不再碰标题。 */}
               <Tappable
                 hitSlop={8}
                 onPress={showQrCode}
@@ -4799,7 +4791,8 @@ const styles = StyleSheet.create({
   navRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(32),
+    // 2026-12-16:16 → 12(剩 4 枚图标时整组宽 116dp,与居中标题留出气口)
+    gap: rnSpacing.md,
   },
   // ── 对话页顶部「查看卡片」折叠区(对齐 Uniapp ai_index2.vue tishi_block) ──
   tishiBlock: {

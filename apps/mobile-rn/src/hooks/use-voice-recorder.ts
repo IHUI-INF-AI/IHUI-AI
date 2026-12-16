@@ -105,20 +105,10 @@ export function useVoiceRecorder({
   // 录音选项在实例创建时定型 —— 常开比"开关切了却读不到音量"安全,开销可忽略。
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY!, isMeteringEnabled: true })
 
-  // 请求麦克风权限 + 配置音频模式
-  useEffect(() => {
-    void (async () => {
-      try {
-        const status = await AudioModule.requestRecordingPermissionsAsync()
-        permissionRef.current = status.granted
-        if (status.granted) {
-          await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true })
-        }
-      } catch {
-        permissionRef.current = false
-      }
-    })()
-  }, [])
+  // 2026-12-16:原「挂载预请求麦克风权限」effect 已删 —— 它让任何挂了本 hook 的屏(对话页/首页/
+  // AgentChat/VoiceNote)一进入就弹系统授权窗,ChatScreen 还同时挂了 useChatInput 的预请求 ⇒ 连弹两次。
+  // 授权只在 start()(用户长按语音键的手势)里懒补办;permissionRef 起始 false ⇒ 首次按下必走一次请求,
+  // 授权成功后置真并配置音频模式,后续按下短路(逻辑见 start 内「授权懒补办」段)。
 
   // 卸载时停止录音并清理计时器
   useEffect(
@@ -232,9 +222,9 @@ export function useVoiceRecorder({
     if (recordingRef.current) return
     const epoch = ++startEpochRef.current
     void (async () => {
-      // 授权懒补办:挂载期的预请求在 web 端没有用户手势上下文(浏览器要求权限弹窗必须
-      // 挂在手势上),一旦失败 permissionRef 恒 false ⇒ 此后长按永远静默无反应(web 预览
-      // 实测病灶)。长按本身就是手势,在这里补一次请求;真机已授权时此分支零开销。
+      // 授权懒补办(2026-12-16 起是唯一入口,不再有挂载期预请求):长按语音键本身就是手势,
+      // 浏览器/web 要求权限弹窗必须挂在手势上;permissionRef 起始 false ⇒ 首次按下必请求一次,
+      // 授权成功后置真,后续按下短路零开销。真机已授权时此分支也只是同步返回 granted。
       if (!permissionRef.current) {
         try {
           // Promise.race 兜底:授权永不 resolve 的环境(无麦克风设备的内嵌浏览器)按无权限处理,

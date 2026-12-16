@@ -152,24 +152,10 @@ export function useChatInput(options?: UseChatInputOptions): UseChatInputResult 
     }
   }
 
-  // 首次进入:申请麦克风权限 + 配置音频模式(静默模式 + 允许录音)
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      try {
-        const status = await AudioModule.requestRecordingPermissionsAsync()
-        if (cancelled) return
-        if (status.granted) {
-          await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true })
-        }
-      } catch {
-        // 权限失败不阻塞 UI,语音按钮按下时再次校验
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  // 2026-12-16 真机 v382:原「首次进入即申请麦克风权限」的挂载 effect 已删 —— 进入对话页
+  // 立刻弹系统授权窗(且 ChatScreen 同时挂 useChatInput + useVoiceRecorder 两枚 hook ⇒ 连弹两次),
+  // 用户还没按语音就吓一跳。改为按下语音键时在 onInputVoiceStart 里按需请求(与 useVoiceRecorder
+  // 的懒补办同构),首次授权窗口挂在用户手势上。
 
   // 卸载:若仍在录音则强制停止
   useEffect(
@@ -279,6 +265,12 @@ export function useChatInput(options?: UseChatInputOptions): UseChatInputResult 
         }
         appAlert('permission denied', 'microphone permission required')
         return
+      }
+      // 懒补办路径:原挂载 effect 里的音频模式配置搬到这里(授权成功后、prepare 之前)
+      try {
+        await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true })
+      } catch {
+        /* 音频模式配置失败不拦录音,prepareToRecordAsync 自己会报 */
       }
       await recorder.prepareToRecordAsync()
       // prepare 期间用户可能已松开 → 不再开始

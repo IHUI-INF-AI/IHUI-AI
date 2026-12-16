@@ -77,22 +77,12 @@ export function VoiceInput({
   const waveAnim = useRef(new Animated.Value(0)).current
   const recordingRef = useRef(false)
   const permissionRef = useRef(false)
+  // 长按异步续体的代次:等授权/等 prepare 期间用户松开会推进代次,续体据此放弃开始
+  const startEpochRef = useRef(0)
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY!)
 
-  // 请求麦克风权限 + 配置音频模式
-  useEffect(() => {
-    void (async () => {
-      try {
-        const status = await AudioModule.requestRecordingPermissionsAsync()
-        permissionRef.current = status.granted
-        if (status.granted) {
-          await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true })
-        }
-      } catch {
-        permissionRef.current = false
-      }
-    })()
-  }, [])
+  // 2026-12-16:原「挂载预请求麦克风权限」effect 已删 —— 打开分享页即弹系统授权窗。
+  // 改为长按手势里按需请求(与 useVoiceRecorder/useChatInput 的懒补办同构)。
 
   // 卸载时停止录音
   useEffect(
@@ -175,14 +165,34 @@ export function VoiceInput({
 
   const handleLongPress = useCallback(() => {
     if (disabled || recordingRef.current) return
-    if (!permissionRef.current) {
-      onComplete?.('')
-      return
-    }
-    recordingRef.current = true
-    setRecording(true)
-    setDuration(0)
+    const epoch = ++startEpochRef.current
     void (async () => {
+      // 授权懒补办:只在长按手势上请求(浏览器要求授权窗挂在手势上)
+      if (!permissionRef.current) {
+        try {
+          const status = await AudioModule.requestRecordingPermissionsAsync()
+          permissionRef.current = status.granted
+          if (status.granted) {
+            try {
+              await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true })
+            } catch {
+              /* 音频模式配置失败不拦录音,prepareToRecordAsync 自己会报 */
+            }
+          }
+        } catch {
+          permissionRef.current = false
+        }
+      }
+      // 授权等待期间用户已松开 ⇒ 不要凭空进入录音态
+      if (epoch !== startEpochRef.current) return
+      if (!permissionRef.current) {
+        onComplete?.('')
+        return
+      }
+      if (recordingRef.current) return
+      recordingRef.current = true
+      setRecording(true)
+      setDuration(0)
       try {
         await recorder.prepareToRecordAsync()
         if (!recordingRef.current) {
@@ -206,6 +216,8 @@ export function VoiceInput({
   }, [disabled, recorder, onComplete])
 
   const handlePressOut = useCallback(() => {
+    // 推进代次:让仍在等授权/prepare 的长按续体放弃开始
+    startEpochRef.current += 1
     if (!recordingRef.current) return
     void finalize()
   }, [finalize])
@@ -346,6 +358,7 @@ const styles = StyleSheet.create({
     marginLeft: VOICE_INPUT_RECORD_ROW_GAP_PX,
     // 与小程序 text-sm(14)同档
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.danger.deepText,
   } as TextStyle,
   transcribingText: {

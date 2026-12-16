@@ -111,27 +111,30 @@ describe('useVoiceRecorder — 失败路径必须有用户可见反馈(不再静
     mocks.isCredentialRejected.mockReturnValue(false)
   })
 
-  it('挂载预请求被拒后,长按懒补办仍被拒 → onUnavailable("permission-denied") + onComplete("")', async () => {
+  it('挂载不预请求权限(进屏不弹授权窗);长按按下才请求一次 → 被拒则 onUnavailable("permission-denied") + onComplete("")', async () => {
     mocks.requestRecordingPermissionsAsync.mockResolvedValue({ granted: false })
     const onComplete = vi.fn()
     const onUnavailable = vi.fn()
     const apiRef: { current: HarnessApi | null } = { current: null }
     const { container } = render(createElement(Harness, { onComplete, onUnavailable, apiRef }))
-    await flushMicrotasks() // 冲掉挂载期预请求
+    await flushMicrotasks() // 冲掉挂载期 effect(2026-12-16 起不再发预请求)
+
+    // 2026-12-16 真机 v382:一进对话页就弹系统麦克风授权窗(ChatScreen 同挂两枚 hook 连弹两次),
+    // 挂载期必须零请求,授权只挂在长按手势上
+    expect(mocks.requestRecordingPermissionsAsync).not.toHaveBeenCalled()
 
     act(() => {
       apiRef.current?.start()
     })
     await flushMicrotasks()
 
-    // 挂载 1 次 + 长按懒补办 1 次:懒补办真的发生了,而不是复用挂载失败的旧结论
-    expect(mocks.requestRecordingPermissionsAsync).toHaveBeenCalledTimes(2)
+    expect(mocks.requestRecordingPermissionsAsync).toHaveBeenCalledTimes(1)
     expect(onUnavailable).toHaveBeenCalledWith('permission-denied')
     expect(onComplete).toHaveBeenCalledWith('')
     expect(recordingAttr(container)).toBe('false')
   })
 
-  it('挂载期预请求失败(web 无手势病灶)→ 长按懒补办成功:进录音态、record()、stop 后走 STT', async () => {
+  it('长按懒补办请求抛错 → 本次判无权限;再次长按仍会重试,成功则进录音态、record()、stop 后走 STT', async () => {
     mocks.requestRecordingPermissionsAsync
       .mockRejectedValueOnce(new Error('permissions must be requested from a user gesture'))
       .mockResolvedValueOnce({ granted: true })
@@ -139,14 +142,23 @@ describe('useVoiceRecorder — 失败路径必须有用户可见反馈(不再静
     const onUnavailable = vi.fn()
     const apiRef: { current: HarnessApi | null } = { current: null }
     const { container } = render(createElement(Harness, { onComplete, onUnavailable, apiRef }))
-    await flushMicrotasks() // 挂载期预请求拒绝落定
+    await flushMicrotasks()
     expect(recordingAttr(container)).toBe('false')
 
     act(() => {
       apiRef.current?.start()
     })
     await flushMicrotasks()
+    expect(onUnavailable).toHaveBeenCalledWith('permission-denied')
+    expect(recordingAttr(container)).toBe('false')
 
+    onUnavailable.mockClear()
+    act(() => {
+      apiRef.current?.start()
+    })
+    await flushMicrotasks()
+
+    expect(mocks.requestRecordingPermissionsAsync).toHaveBeenCalledTimes(2)
     expect(mocks.prepareToRecordAsync).toHaveBeenCalledTimes(1)
     expect(mocks.record).toHaveBeenCalledTimes(1)
     expect(recordingAttr(container)).toBe('true')
@@ -205,14 +217,14 @@ describe('useVoiceRecorder — 失败路径必须有用户可见反馈(不再静
     const onUnavailable = vi.fn()
     const apiRef: { current: HarnessApi | null } = { current: null }
     const { container } = render(createElement(Harness, { onComplete, onUnavailable, apiRef }))
-    await flushMicrotasks() // 挂载期预请求成功 → permissionRef 已置真
+    await flushMicrotasks() // 挂载期无预请求(2026-12-16 起)
 
     act(() => {
       apiRef.current?.start()
     })
     await flushMicrotasks()
 
-    // 已授权时空按短路懒补办,不再发起第二次请求
+    // 挂载 0 次 + 按下懒补办 1 次:授权只挂在手势上
     expect(mocks.requestRecordingPermissionsAsync).toHaveBeenCalledTimes(1)
     expect(onUnavailable).toHaveBeenCalledWith('record-failed')
     expect(onComplete).toHaveBeenCalledWith('')

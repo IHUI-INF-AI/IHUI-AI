@@ -143,7 +143,7 @@ describe('useChatInput — 录音失败必须有用户可见反馈(不再静默)
     expect(mocks.alert).not.toHaveBeenCalled()
   })
 
-  it('⑤ 渲染冒烟:Hook 挂载不炸(权限预请求静默失败不阻塞 UI)', async () => {
+  it('⑤ 渲染冒烟:Hook 挂载不炸且不预请求麦克风权限(进对话页不弹授权窗)', async () => {
     mocks.requestRecordingPermissionsAsync.mockRejectedValue(new Error('no web context'))
     const apiRef = { current: null as ReturnType<typeof useChatInput> | null }
     function Harness() {
@@ -155,6 +155,8 @@ describe('useChatInput — 录音失败必须有用户可见反馈(不再静默)
     await flushMicrotasks()
     expect(apiRef.current).not.toBeNull()
     expect(apiRef.current!.isVoiceMode).toBe(false)
+    // 2026-12-16 真机 v382:授权只在按下语音键(onInputVoiceStart)时请求
+    expect(mocks.requestRecordingPermissionsAsync).not.toHaveBeenCalled()
   })
 
   it('⑥ prepare 期间松开 → 不 record、不进录音态(松开竞态守卫保留)', async () => {
