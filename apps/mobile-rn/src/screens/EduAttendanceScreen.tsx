@@ -62,7 +62,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { ICON_SIZES, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadius, rnType } from '@ihui/design-tokens'
 
 // 状态档三枚出口已提到端内单源(屏与统计面板共用,互相 import 会成环)——
 // 三屏(本人/孩子)仍从本文件取,实现只有一份,这里只 re-export。
@@ -691,7 +691,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   modalCard: {
-    borderRadius: 16,
+    borderRadius: rnRadius['2xl'],
     borderWidth: StyleSheet.hairlineWidth,
     gap: 12,
     maxWidth: 420,
