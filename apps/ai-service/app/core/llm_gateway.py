@@ -1436,8 +1436,10 @@ def _model_declares_tools(model_id: str, meta: dict[str, Any] | None) -> bool:
     的实证判据仍在 tool_capability.is_empirically_tool_capable(带 tools 的故障转移)。
     """
     caps = (meta or {}).get("caps")
-    if isinstance(caps, dict) and isinstance(caps.get("supports_tools"), bool):
-        return caps["supports_tools"]
+    if isinstance(caps, dict):
+        declared = caps.get("supports_tools")
+        if isinstance(declared, bool):
+            return declared
     return _supports_tool_calling(model_id)
 
 
