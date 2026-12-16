@@ -122,9 +122,16 @@ if (logArg) {
       JSON.parse(readFileSync(join(repoRoot, 'scripts/data/lucide-safe-icons-baseline.json'), 'utf8')).dangerousIcons,
     )
     const seen = new Map()
-    for (const m of readFileSync(logFile, 'utf8').matchAll(/Attempted import error: '([^']+)' is not exported from/g)) {
+    // 判据单一源 = apps/web/src/config/lucide-barrel-guard.ts（next.config.ts 的 LucideBarrelGuard
+    // 构建期硬闸同口径）。构建日志里是 Next format-webpack-messages 改写后的形态
+    // （Attempted import error: 'X' is not exported from '__barrel_optimize__…'），也兼容
+    // webpack 原始 message 形态（export 'X' … was not found in '__barrel_optimize__…'）。
+    const barrelLostRe =
+      /(?:Attempted import error: '([^']+)' is not exported from|export '([^']+)' \(imported as '[^']+'\) was not found in|export '([^']+)' was not found in) '__barrel_optimize__/g
+    for (const m of readFileSync(logFile, 'utf8').matchAll(barrelLostRe)) {
+      const name = m[1] ?? m[2] ?? m[3]
       // 同一名字会按模块重复报，去重后计数才有意义
-      seen.set(m[1], (seen.get(m[1]) ?? 0) + 1)
+      seen.set(name, (seen.get(name) ?? 0) + 1)
     }
     const unknown = [...seen.keys()].filter((n) => !known.has(n))
     notes.push(`R5 构建日志桶优化告警 ${seen.size} 个名字（已知存量 ${[...seen.keys()].filter((n) => known.has(n)).length}）`)

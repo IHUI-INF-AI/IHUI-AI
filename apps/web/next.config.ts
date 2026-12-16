@@ -11,6 +11,11 @@ import { buildAiServiceEdgeRewrites } from './src/config/ai-service-edge'
 import { buildCsp } from './src/config/csp'
 import { PUBLIC_HTML_CACHE_RULES } from './src/config/public-html-cache'
 import { resolveBasePath } from './src/config/base-path'
+import {
+  extractLucideBarrelLostNames,
+  lucideBarrelGuardErrorMessage,
+  unknownLucideBarrelLostNames,
+} from './src/config/lucide-barrel-guard'
 
 // GitHub Pages 部署需要 basePath(仓库名作为路径前缀)。取值口径住 src/config/base-path.ts,
 // 本文件不再写第二份仓库名;同一值经 `env` 注入给客户端(见 nextConfig.env)。
@@ -118,6 +123,27 @@ const staticDistDir = isStaticExport ? '.next-static' : '.next'
 // 构建通过后再停服务执行 .next ← staging 交换,把停机窗口从「整个构建长
 // 度」压缩到「秒级目录交换」。服务端正式构建仍默认 .next(复用 staticDistDir)。
 const buildDistDir = process.env.IHUI_BUILD_DIST || staticDistDir
+
+// ── LucideBarrelGuard 的已知名单读取（2026-12-16 立）──────────────────────────────────
+// 单源 = scripts/data/lucide-safe-icons-baseline.json 的 dangerousIcons（与守门
+// scripts/check-lucide-safe-icons.mjs 同一份）。读不到返回 null ⇒ 构建期闸 fail-open
+// （只提醒、不阻断）：名单缺文件是仓库布局问题，不该把无关构建判死。
+let knownLucideBarrelLostNames: Set<string> | null | undefined
+function readKnownLucideBarrelLostNames(): Set<string> | null {
+  if (knownLucideBarrelLostNames !== undefined) return knownLucideBarrelLostNames
+  try {
+    const baselinePath = join(__dirname, '..', '..', 'scripts', 'data', 'lucide-safe-icons-baseline.json')
+    const parsed = JSON.parse(readFileSync(baselinePath, 'utf8')) as { dangerousIcons?: unknown }
+    const dangerous = parsed?.dangerousIcons
+    knownLucideBarrelLostNames =
+      Array.isArray(dangerous) && dangerous.every((name): name is string => typeof name === 'string')
+        ? new Set<string>(dangerous)
+        : null
+  } catch {
+    knownLucideBarrelLostNames = null
+  }
+  return knownLucideBarrelLostNames
+}
 
 const nextConfig: NextConfig = {
   // [临时] 2026-12-02: 用于恢复 8801 生产构建的临时开关 —— 主树当前工作分支存在 ui-native 类型错误,
@@ -329,6 +355,57 @@ const nextConfig: NextConfig = {
               }),
             )
           }
+        })
+      },
+    })
+    // ── LucideBarrelGuard：lucide 桶优化失配告警的构建期硬闸（2026-12-16 立）────────────
+    // 为何必须在这里拦：上方 ignoreWarnings 把 `Attempted import error` 降成了 warning，
+    // 构建照样绿；但该类告警里出现「不在已知 13 个黑洞名单」的新名字时，它在生产产物
+    // 里就是 undefined，SSR 抛 `Element type is invalid`（HTTP 仍 200）——2026-12-15
+    // settings 两页就是这么崩的（见 src/components/icons/lucide-safe.tsx 头部）。
+    // 判据单一源 = src/config/lucide-barrel-guard.ts（R5 构建日志验收共用同一正则）。
+    // 已知名字属存量不拦（差值棘轮）；未知名字直接抛错让本次构建失败。
+    config.plugins.push({
+      apply(compiler: {
+        hooks: {
+          afterEmit: {
+            tap: (
+              name: string,
+              fn: (compilation: {
+                warnings?: ReadonlyArray<string | { message?: string }>
+              }) => void,
+            ) => void
+          }
+        }
+      }) {
+        compiler.hooks.afterEmit.tap('LucideBarrelGuard', (compilation) => {
+          const warnings = compilation?.warnings ?? []
+          const lost = warnings.length
+            ? extractLucideBarrelLostNames(
+                warnings.map((w) => (typeof w === 'string' ? w : String(w?.message ?? ''))),
+              )
+            : []
+          if (!lost.length) {
+            console.log(
+              `[LucideBarrelGuard] 本次编译未发现 lucide 桶优化失配告警（compilation.warnings=${warnings.length}）`,
+            )
+            return
+          }
+          const known = readKnownLucideBarrelLostNames()
+          if (!known) {
+            console.warn(
+              '[LucideBarrelGuard] 读不到 scripts/data/lucide-safe-icons-baseline.json，本次跳过未知桶优化名字拦截',
+            )
+            return
+          }
+          const unknown = unknownLucideBarrelLostNames(lost, known)
+          if (!unknown.length) {
+            console.log(
+              `[LucideBarrelGuard] 桶优化失配告警 ${lost.length} 个名字全在已知名单内（差值棘轮通过）：${lost.join(', ')}`,
+            )
+            return
+          }
+          throw new Error(lucideBarrelGuardErrorMessage(unknown))
         })
       },
     })
