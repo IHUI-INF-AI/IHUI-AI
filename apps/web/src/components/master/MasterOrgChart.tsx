@@ -32,7 +32,7 @@ const ORG_PAGE_SIZE = 12
 const SOURCE_HINTS: Record<UnifiedAgentItem['source'], string> = {
   registry: '能派单、有版本与运行账本',
   workspace: '上架在市场，接进派单面后才归总管调度',
-  'subagent-role': '自定义子智能体角色（只存在服务进程里）',
+  'subagent-role': '自定义子智能体角色（长期保存，可编辑或删除）',
 }
 
 /** 在用不画状态徽章（那是默认态）；其余状态统一走共享的中文映射。 */

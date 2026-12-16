@@ -6235,7 +6235,7 @@
     "viewBrief": "이력 보기 ›",
     "openBrief": "{name}의 이력과 최근 실행 보기",
     "briefUnavailable": "이 에이전트에는 조회할 이력이 없습니다",
-    "briefUnavailableHint": "사용자 정의 하위 에이전트 역할은 서비스 프로세스에만 있어 실행 기록이 없습니다",
+    "briefUnavailableHint": "사용자 정의 하위 에이전트 역할은 영구 저장되며 실행 기록이 없습니다",
     "briefEmpty": "이 에이전트는 아직 실행한 적이 없습니다",
     "briefEmptyHint": "한 번 실행하면 최근 12회 상태와 결과가 여기에 표시됩니다",
     "briefLoadFailed": "이력을 불러오지 못했습니다. 네트워크를 확인 후 다시 시도하세요",

@@ -14,14 +14,16 @@
  * 口径不变：不用分割线（靠留白与圆角浮层分层）、不用原生 prompt（行内输入）、
  * 删除两段式（点一次进待删态，3 秒内再点才真删）。
  */
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { History, Plus, Search, X } from 'lucide-react'
 
 import type { MasterSessionSummary } from './master-chat-panel-types'
 import { MasterSessionList } from './master-session-list'
+import { describeMasterError } from './master-error-text'
 import { Button } from '@ihui/ui-react'
 import { apiOrThrow } from '@ihui/api-client'
+import { toast } from '@/components/common/Toaster'
 
 export interface MasterSessionBarProps {
   /** 当前会话；行高亮与「删的就是当前这条」都按它判。 */
@@ -55,6 +57,29 @@ export function MasterSessionBar({
   const [renameBusy, setRenameBusy] = useState(false)
   const queryClient = useQueryClient()
 
+  // 待删确认态 3 秒后自动复位：用户点了一下「删除」只是误触或临时改主意，
+  // 不能让那一行一直挂着一个一点就真删的「确认」按钮。
+  useEffect(() => {
+    if (!pendingDeleteId) return
+    const timer = window.setTimeout(() => setPendingDeleteId(null), 3000)
+    return () => window.clearTimeout(timer)
+  }, [pendingDeleteId])
+
+  // Esc 只关历史下拉、不穿到底下把 AI 面板也收掉。
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      setOpen(false)
+      setPendingDeleteId(null)
+      setRenamingId(null)
+      setRenamingText('')
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open])
+
   /** 历史列表：只在抽屉打开时拉，避免每次打开面板都扫一遍会话空间。 */
   const sessionsQuery = useQuery({
     queryKey: ['master-chat-sessions'],
@@ -83,8 +108,9 @@ export function MasterSessionBar({
         await queryClient.invalidateQueries({ queryKey: ['master-chat-sessions'] })
         setRenamingId(null)
         setRenamingText('')
-      } catch {
-        // 失败保持列表原样，行内输入留着让用户重试
+      } catch (err) {
+        // 失败保留行内输入让用户重试，同时明确告诉他没改成，不要静默吞掉。
+        toast.error('名称没改成', { description: describeMasterError(err, '稍后再试一次') })
       } finally {
         setRenameBusy(false)
       }
@@ -102,8 +128,9 @@ export function MasterSessionBar({
         })
         if (sid === sessionId) onCurrentDeleted()
         await queryClient.invalidateQueries({ queryKey: ['master-chat-sessions'] })
-      } catch {
-        // 失败保持列表原样：下次打开抽屉会重新拉，用户能看见它还在
+      } catch (err) {
+        // 失败保持列表原样，并给一句明确反馈。
+        toast.error('没删掉这段对话', { description: describeMasterError(err, '稍后再试一次') })
       } finally {
         setPendingDeleteId(null)
       }
@@ -139,7 +166,14 @@ export function MasterSessionBar({
         <Button
           variant="bare"
           type="button"
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => {
+            if (open) {
+              setPendingDeleteId(null)
+              setRenamingId(null)
+              setRenamingText('')
+            }
+            setOpen((value) => !value)
+          }}
           aria-expanded={open}
           className="h-auto font-[weight:inherit] relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
         >
@@ -153,9 +187,19 @@ export function MasterSessionBar({
                 正在读取…
               </p>
             ) : sessionsQuery.isError ? (
-              <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
-                会话列表读取失败，稍后再试。
-              </p>
+              <div className="px-3 py-5 text-center">
+                <p className="font-[weight:inherit] text-label text-master-ink-muted">
+                  会话列表读取失败，稍后再试。
+                </p>
+                <Button
+                  variant="bare"
+                  type="button"
+                  onClick={() => void sessionsQuery.refetch()}
+                  className="mt-1.5 h-auto rounded-md border border-master-line px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+                >
+                  重新读取
+                </Button>
+              </div>
             ) : (sessionsQuery.data?.length ?? 0) === 0 ? (
               <p className="font-[weight:inherit] px-3 py-6 text-center text-label leading-5 text-master-ink-muted">
                 还没有历史对话。从这里开始，你跟我说过的每一段都会记在这。

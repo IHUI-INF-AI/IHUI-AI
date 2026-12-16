@@ -80,7 +80,7 @@ const SOURCE_ORDER = ['registry', 'workspace', 'subagent-role'] as const
 const SOURCE_HINTS: Record<string, string> = {
   registry: '能派单、有版本与运行账本',
   workspace: '上架在市场，接进派单面后才归总管调度',
-  'subagent-role': '自定义子智能体角色（只存在服务进程里）',
+  'subagent-role': '自定义子智能体角色（长期保存，可编辑或删除）',
 }
 
 /** 把统一清单折成 来源 → 角色 两层分组；总管本人不计入下属。 */

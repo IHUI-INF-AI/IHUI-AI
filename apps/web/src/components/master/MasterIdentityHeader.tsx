@@ -39,6 +39,7 @@ export function MasterIdentityHeader({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  const sectionRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (!editing) setDraft(name)
@@ -50,6 +51,20 @@ export function MasterIdentityHeader({
       inputRef.current?.select()
     }
   }, [editing])
+
+  // 点弹层外面就收起改名弹层，跟其它轻浮层一致；保存中不打断。
+  useEffect(() => {
+    if (!editing) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (saving) return
+      if (sectionRef.current?.contains(event.target as Node)) return
+      setDraft(name)
+      setError('')
+      setEditing(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [editing, saving, name])
 
   function beginEdit() {
     setDraft(name)
@@ -101,7 +116,7 @@ export function MasterIdentityHeader({
   }
 
   return (
-    <section className="relative flex shrink-0 flex-col items-center px-4 pt-5">
+    <section ref={sectionRef} className="relative flex shrink-0 flex-col items-center px-4 pt-5">
       <div className="group flex min-w-[250px] items-center gap-3 rounded-xl border border-master-line-3 bg-master-surface py-2 pl-2.5 pr-4 shadow-elevation-md">
         <MasterPixelAvatar />
         <div className="min-w-0">
@@ -116,6 +131,7 @@ export function MasterIdentityHeader({
             <TapTarget
               type="button"
               aria-label="重命名"
+              aria-expanded={editing}
               onClick={beginEdit}
               className="flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint opacity-0 transition hover:bg-master-soft-3 hover:text-master-ink-muted group-hover:opacity-100 focus-visible:opacity-100"
             >
@@ -177,7 +193,7 @@ export function MasterIdentityHeader({
               {draft.length}/{maxLength}
             </span>
           </div>
-          {error && <p className="mt-2 text-size-caption leading-4 text-red-600">{error}</p>}
+          {error && <p className="mt-2 text-size-caption leading-4 text-master-red">{error}</p>}
         </div>
       )}
     </section>

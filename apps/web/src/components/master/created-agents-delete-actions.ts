@@ -83,8 +83,8 @@ export function createDeleteActions(src: CreatedAgentsSource) {
   }
 
   /**
-   * 子智能体角色删除：它不是数据库记录，只存在服务进程的 Map 里，
-   * 没有回收站也没有恢复接口；所以这里单独走一次确认，不在通用删除弹层里复用。
+   * 子智能体角色删除：角色落 Postgres（subagent_custom_roles），没有回收站也没有恢复接口；
+   * 所以这里单独走一次确认，不在通用删除弹层里复用。
    */
   async function confirmRoleDelete() {
     if (!roleDeleteTarget || roleDeleteBusy) return
@@ -95,7 +95,7 @@ export function createDeleteActions(src: CreatedAgentsSource) {
         method: 'DELETE',
       })
       setNotice(
-        `已删除角色「${roleDeleteTarget.displayName}」。它只存在服务进程里，这一删不可恢复；需要时请在子智能体页重新创建。`,
+        `已删除角色「${roleDeleteTarget.displayName}」。删掉不能恢复，正在用这个角色的派单可能中断；需要时只能重新创建。`,
       )
       setRoleDeleteTarget(null)
       await loadUnified(true)

@@ -10,10 +10,71 @@
  * 一行有三种形态：正常（点开/改名/两段式删除）、行内改名输入、以及"没有匹配"的提示。
  * 抽出来只为一件事：让会话工具条保持"一条横栏"的体量，而不是把列表渲染也塞进去。
  */
+import { useEffect, useRef } from 'react'
 import { Check, Pencil, Trash2, X } from 'lucide-react'
 
 import { formatSessionTime, type MasterSessionSummary } from './master-chat-panel-types'
 import { TapTarget } from '@ihui/ui-react'
+
+function SessionRenameEditor({
+  sessionId,
+  value,
+  busy,
+  onChange,
+  onCancel,
+  onSave,
+}: {
+  sessionId: string
+  value: string
+  busy: boolean
+  onChange: (text: string) => void
+  onCancel: () => void
+  onSave: (sid: string, title: string) => void
+}) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  // 进入改名态时自动聚焦并全选旧名（不用 autoFocus 属性，避免整页渲染时抢焦点）。
+  useEffect(() => {
+    inputRef.current?.focus()
+    inputRef.current?.select()
+  }, [])
+  return (
+    <div className="flex items-center gap-1 rounded-md bg-master-soft px-2 py-1.5">
+      <input
+        ref={inputRef}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') onSave(sessionId, value)
+          if (event.key === 'Escape') {
+            // 先只退出改名，别让 Esc 继续冒泡把整个历史下拉也关了。
+            event.stopPropagation()
+            onCancel()
+          }
+        }}
+        maxLength={60}
+        aria-label="会话新名称"
+        className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-master-surface px-1.5 py-0.5 text-label text-master-ink outline-none focus:border-stroke-focus"
+      />
+      <TapTarget
+        type="button"
+        disabled={busy}
+        onClick={() => onSave(sessionId, value)}
+        aria-label="保存名称"
+        className="shrink-0 rounded p-1 text-master-green transition-colors hover:bg-master-green-soft disabled:opacity-50"
+      >
+        <Check className="h-3.5 w-3.5" aria-hidden />
+      </TapTarget>
+      <TapTarget
+        type="button"
+        onClick={onCancel}
+        aria-label="取消改名"
+        className="shrink-0 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
+      >
+        <X className="h-3.5 w-3.5" aria-hidden />
+      </TapTarget>
+    </div>
+  )
+}
 
 export interface MasterSessionListProps {
   sessions: MasterSessionSummary[]
@@ -59,37 +120,14 @@ export function MasterSessionList({
       {sessions.map((item) => (
         <li key={item.session_id} className="relative">
           {renamingId === item.session_id ? (
-            <div className="flex items-center gap-1 rounded-md bg-master-soft px-2 py-1.5">
-              <input
-                autoFocus
-                value={renamingText}
-                onChange={(event) => onRenamingTextChange(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') onRename(item.session_id, renamingText)
-                  if (event.key === 'Escape') onCancelRename()
-                }}
-                maxLength={60}
-                aria-label="会话新名称"
-                className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-master-surface px-1.5 py-0.5 text-label text-master-ink outline-none focus:border-stroke-focus"
-              />
-              <TapTarget
-                type="button"
-                disabled={renameBusy}
-                onClick={() => onRename(item.session_id, renamingText)}
-                aria-label="保存名称"
-                className="shrink-0 rounded p-1 text-master-green transition-colors hover:bg-master-green-soft disabled:opacity-50"
-              >
-                <Check className="h-3.5 w-3.5" aria-hidden />
-              </TapTarget>
-              <TapTarget
-                type="button"
-                onClick={onCancelRename}
-                aria-label="取消改名"
-                className="shrink-0 rounded p-1 text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden />
-              </TapTarget>
-            </div>
+            <SessionRenameEditor
+              sessionId={item.session_id}
+              value={renamingText}
+              busy={renameBusy}
+              onChange={onRenamingTextChange}
+              onCancel={onCancelRename}
+              onSave={onRename}
+            />
           ) : (
             <>
               <TapTarget

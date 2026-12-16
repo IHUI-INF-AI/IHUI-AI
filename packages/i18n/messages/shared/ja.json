@@ -6235,7 +6235,7 @@
     "viewBrief": "履歴を見る ›",
     "openBrief": "{name}の履歴と直近の実行を見る",
     "briefUnavailable": "このエージェントには確認できる履歴がありません",
-    "briefUnavailableHint": "カスタム子エージェント役割はサービスのみに存在し、実行記録はありません",
+    "briefUnavailableHint": "カスタム子エージェント役割は永続保存され、実行記録はありません",
     "briefEmpty": "このエージェントはまだ実行していません",
     "briefEmptyHint": "一度実行すると、直近 12 回の状態と結果がここに表示されます",
     "briefLoadFailed": "履歴を取得できませんでした。通信を確認して再試行してください",
