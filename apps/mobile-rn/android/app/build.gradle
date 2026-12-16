@@ -98,12 +98,32 @@ def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 // 版本号(2026-09-03 P2): 显示版本优先 -PversionName(自动发版注入), 缺省读仓库根 app-version.json
 // (对外唯一真源,2026-12-09 立;上次事故:界面 1.29.2 / 原生 1.30.1 分裂导致降级安装)。
 // 缺失才回落 apps/mobile-rn/package.json。
-// versionCode 支持 -PversionCode=N 覆盖(脚本内自增), 缺省沿用模板值。
+// versionCode 不再有"模板值/脚本自增"两套号(2026-12-16 李总定档「对内对外只有一个版本」):
+// 一律由对外版本号按位换算(major*100000000+minor*100000+patch*1000,1.33.4 → 103304000),
+// 与 scripts/app-version-code.mjs、apps/mobile-rn/app.config.js 同式。
+// -PversionCode=N 只在 N 恰好等于换算值时被接受;填别的数直接报错 —— 那是又造第二个版本。
 // runtimeVersion 仍由 package.json version 决定(app.config.js), 两者解耦是刻意为之。
 // ⚠️ 必须让 appVersionName 保持 **String** 类型;禁止 `new File(...)` 包裹(AGP 会置 null)。
 def ihuiMarketingVersionFile = new File(rootProject.projectDir, '../../../app-version.json')
 def appVersionNameRaw = findProperty('versionName') ?: (ihuiMarketingVersionFile.exists() ? new groovy.json.JsonSlurper().parse(ihuiMarketingVersionFile).version : ["node", "--print", "require('./package.json').version"].execute(null, rootDir.getAbsoluteFile().getParentFile()).text.trim())
 def appVersionName = appVersionNameRaw.toString()
+def ihuiVersionCodeFromVersion = { String raw ->
+    def v = (raw ?: '').trim().replaceFirst(/^v/, '')
+    if (!(v ==~ /\d{1,2}\.\d{1,3}\.\d/)) {
+        throw new GradleException("[build.gradle] 版本号 ${raw} 不是「两点三段、末位个位数」形态(如 1.33.4),无法换算 versionCode")
+    }
+    def parts = v.split(/\./)
+    def code = parts[0].toInteger() * 100000000 + parts[1].toInteger() * 100000 + parts[2].toInteger() * 1000
+    if (code > 2100000000) {
+        throw new GradleException("[build.gradle] versionCode ${code} 超过 Android/Play 上限 2100000000")
+    }
+    return code
+}
+def derivedVersionCode = ihuiVersionCodeFromVersion(appVersionName)
+def injectedVersionCode = findProperty('versionCode')
+if (injectedVersionCode != null && injectedVersionCode.toString().trim() != derivedVersionCode.toString()) {
+    throw new GradleException("[build.gradle] -PversionCode=${injectedVersionCode} 与版本号 ${appVersionName} 换算值 ${derivedVersionCode} 不一致:拒绝构建(同一版本只允许一个号)")
+}
 
 android {
 // [IHUI abi-splits] 按 reactNativeArchitectures 逐 ABI 出包,禁止 universal APK
@@ -127,11 +147,7 @@ android {
         applicationId 'zh.ai.sq'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // 2026-12-14：默认档抬到 27000010 —— 多会在同一棵树里并发打包，缺省值若低于机上已装版本，
-        // adb install 直接 INSTALL_FAILED_VERSION_DOWNGRADE，要么装不上、要么被迫卸载清数据
-        //（当天实测：机上被并发会话装到 26999999/27000001，缺省 26160218 的包一律装不进去）。
-        // 改这里只影响"没显式 -PversionCode"的构建，上架仍按 -PversionCode 显式递增。
-        versionCode((findProperty('versionCode') ?: '27000010').toString().toInteger())
+        versionCode(derivedVersionCode)
         versionName appVersionName
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
