@@ -43,7 +43,7 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu } from '@ihui/rn-app'
 import { useTheme } from '../../context/ThemeContext'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 
 export interface SpecAdvancedPanelProps {
   t: TFunction
@@ -93,6 +93,10 @@ function parseSpecStatus(spec: string): string {
   return 'draft'
 }
 
+/**
+ * 规格高级面板的动作按钮:2026-12-16 收编为统一 Button(此前是一枚自养 Tappable 按钮)。
+ * tone 四档只做语义翻译:dark/green → default(主按钮),red → destructive,light → outline。
+ */
 function ActionButton({
   label,
   busy,
@@ -106,29 +110,18 @@ function ActionButton({
   onPress: () => void
   tone?: 'dark' | 'green' | 'red' | 'light'
 }) {
-  const toneClass = tone === 'red' ? 'bg-danger' : tone === 'light' ? 'bg-muted' : 'bg-cta'
-  const textClass =
-    tone === 'red'
-      ? 'text-danger-foreground'
-      : tone === 'light'
-        ? 'text-foreground'
-        : 'text-cta-foreground'
+  const variant = tone === 'red' ? 'destructive' : tone === 'light' ? 'outline' : 'default'
   return (
-    <Tappable
-      onPress={onPress}
+    <Button
+      variant={variant}
+      size="sm"
+      loading={busy}
       disabled={disabled || busy}
-      className={`mb-2 mr-2 flex-row items-center justify-center rounded-md px-4 py-2.5 ${toneClass} ${
-        disabled || busy ? 'opacity-50' : ''
-      }`}
+      onPress={onPress}
+      className="mr-2 mb-2"
     >
-      {busy ? (
-        <Loading
-          size={20}
-          color={tone === 'green' || tone === 'red' ? '#fff' : tokens.brand.DEFAULT}
-        />
-      ) : null}
-      <Text className={`ml-2 text-sm font-semibold ${textClass}`}>{label}</Text>
-    </Tappable>
+      {label}
+    </Button>
   )
 }
 

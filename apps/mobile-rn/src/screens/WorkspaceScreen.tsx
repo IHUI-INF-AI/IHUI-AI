@@ -20,7 +20,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight } from 'lucide-react-native'
@@ -322,14 +322,9 @@ export function WorkspaceScreen() {
         {tab === 'projects' ? (
           <>
             <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
-              <Tappable
-                onPress={() => setFormOpen((v) => !v)}
-                className="self-start rounded-md bg-cta px-4 py-2"
-              >
-                <Text className="text-xs text-cta-foreground">
-                  {t('workspace.newProject')}
-                </Text>
-              </Tappable>
+              <Button size="sm" className="self-start" onPress={() => setFormOpen((v) => !v)}>
+                {t('workspace.newProject')}
+              </Button>
 
               {formOpen ? (
                 <View className="mt-3">
@@ -351,21 +346,14 @@ export function WorkspaceScreen() {
                     placeholderTextColor={tokens.text.secondary}
                     className="mt-2 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
                   />
-                  <Tappable
+                  <Button
+                    size="sm"
+                    className="mt-2 self-start"
                     disabled={creating}
                     onPress={onSubmitProject}
-                    className={`mt-2 self-start rounded-md px-4 py-2 ${
-                      creating
-                        ? 'bg-muted'
-                        : 'bg-cta'
-                    }`}
                   >
-                    <Text
-                      className={`text-xs ${creating ? 'text-muted-foreground' : 'text-cta-foreground'}`}
-                    >
-                      {creating ? t('workspace.creating') : t('workspace.create')}
-                    </Text>
-                  </Tappable>
+                    {creating ? t('workspace.creating') : t('workspace.create')}
+                  </Button>
                 </View>
               ) : null}
             </View>
@@ -377,14 +365,9 @@ export function WorkspaceScreen() {
             ) : error ? (
               <View className="mx-4 mb-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3">
                 <Text className="mb-3 text-xs text-danger-text">{error}</Text>
-                <Tappable
-                  onPress={() => void loadProjects()}
-                  className="self-start rounded-md bg-cta px-4 py-2"
-                >
-                  <Text className="text-xs text-cta-foreground">
-                    {t('common.retry')}
-                  </Text>
-                </Tappable>
+                <Button size="sm" className="self-start" onPress={() => void loadProjects()}>
+                  {t('common.retry')}
+                </Button>
               </View>
             ) : projects.length === 0 ? (
               <View className="items-center py-12">
@@ -421,14 +404,14 @@ export function WorkspaceScreen() {
                     </View>
                     <ChevronRight size={16} color={tokens.text.secondary} strokeWidth={2} />
                   </Tappable>
-                  <Tappable
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-3 self-start"
                     onPress={() => onDeleteProject(item)}
-                    className="mt-3 self-start rounded-md border border-stroke-default px-3 py-1.5"
                   >
-                    <Text className="text-xs text-foreground">
-                      {t('common.delete')}
-                    </Text>
-                  </Tappable>
+                    {t('common.delete')}
+                  </Button>
                 </View>
               ))
             )}
@@ -452,14 +435,9 @@ export function WorkspaceScreen() {
             ) : permError ? (
               <View className="mx-4 mb-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3">
                 <Text className="mb-3 text-xs text-danger-text">{permError}</Text>
-                <Tappable
-                  onPress={() => void loadPermissions()}
-                  className="self-start rounded-md bg-cta px-4 py-2"
-                >
-                  <Text className="text-xs text-cta-foreground">
-                    {t('common.retry')}
-                  </Text>
-                </Tappable>
+                <Button size="sm" className="self-start" onPress={() => void loadPermissions()}>
+                  {t('common.retry')}
+                </Button>
               </View>
             ) : permissions.length === 0 ? (
               <View className="items-center py-12">
@@ -495,15 +473,15 @@ export function WorkspaceScreen() {
                       {words ? t(words.desc) : ''}
                     </Text>
                     {renderModeChips(perm.mode, (mode) => onSwitchMode(perm, mode))}
-                    <Tappable
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="self-start"
                       disabled={busyKey === perm.id}
                       onPress={() => onDeletePermission(perm)}
-                      className="self-start rounded-md border border-stroke-default px-3 py-1.5"
                     >
-                      <Text className="text-xs text-foreground">
-                        {t('workspace.permDelete')}
-                      </Text>
-                    </Tappable>
+                      {t('workspace.permDelete')}
+                    </Button>
                   </View>
                 )
               })

@@ -16,7 +16,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { SearchInput, TextField } from '@ihui/rn-app'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { appAlert } from '../components/BottomPops'
@@ -245,15 +245,9 @@ export function TeamMemoryScreen() {
                 placeholder={t('teamMemory.searchPlaceholder')}
               />
             </View>
-            <Tappable
-              disabled={loading}
-              onPress={onSearch}
-              className="rounded-md bg-cta px-3 py-2"
-            >
-              <Text className="text-xs text-cta-foreground">
-                {t('teamMemory.searchBtn')}
-              </Text>
-            </Tappable>
+            <Button size="sm" disabled={loading} onPress={onSearch}>
+              {t('teamMemory.searchBtn')}
+            </Button>
           </View>
           <View className="mt-2 flex-row flex-wrap">
             {(['', ...KINDS] as const).map((k) => {
@@ -289,11 +283,9 @@ export function TeamMemoryScreen() {
           <Text className="text-sm font-semibold text-foreground">
             {t('teamMemory.listTitle')}
           </Text>
-          <Tappable onPress={startCreate} disabled={saving}>
-            <Text className="text-xs text-foreground">
-              {t('teamMemory.newBtn')}
-            </Text>
-          </Tappable>
+          <Button variant="ghost" size="sm" onPress={startCreate} disabled={saving}>
+            {t('teamMemory.newBtn')}
+          </Button>
         </View>
 
         {editing ? (
@@ -346,23 +338,12 @@ export function TeamMemoryScreen() {
               })}
             </View>
             <View className="mt-1 flex-row items-center">
-              <Tappable
-                disabled={saving}
-                onPress={onSave}
-                className="mr-2 rounded-md bg-cta px-3 py-1.5"
-              >
-                <Text className="text-xs text-cta-foreground">
-                  {t('teamMemory.saveBtn')}
-                </Text>
-              </Tappable>
-              <Tappable
-                onPress={() => setEditing(null)}
-                className="rounded-md border border-stroke-default px-3 py-1.5"
-              >
-                <Text className="text-xs text-foreground">
-                  {t('teamMemory.cancelBtn')}
-                </Text>
-              </Tappable>
+              <Button size="sm" className="mr-2" disabled={saving} onPress={onSave}>
+                {t('teamMemory.saveBtn')}
+              </Button>
+              <Button variant="outline" size="sm" onPress={() => setEditing(null)}>
+                {t('teamMemory.cancelBtn')}
+              </Button>
             </View>
           </View>
         ) : null}
@@ -402,24 +383,17 @@ export function TeamMemoryScreen() {
                   <Text className="mt-1 text-xs text-muted-foreground">{row.tags.join(' · ')}</Text>
                 ) : null}
                 <View className="mt-3 flex-row items-center">
-                  <Tappable
-                    disabled={saving}
-                    onPress={() => startEdit(row)}
-                    className="mr-2 rounded-md bg-cta px-3 py-1.5"
-                  >
-                    <Text className="text-xs text-cta-foreground">
-                      {t('teamMemory.editBtn')}
-                    </Text>
-                  </Tappable>
-                  <Tappable
+                  <Button size="sm" className="mr-2" disabled={saving} onPress={() => startEdit(row)}>
+                    {t('teamMemory.editBtn')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     disabled={busyId === row.id}
                     onPress={() => onDelete(row)}
-                    className="rounded-md border border-stroke-default px-3 py-1.5"
                   >
-                    <Text className="text-xs text-foreground">
-                      {t('teamMemory.deleteBtn')}
-                    </Text>
-                  </Tappable>
+                    {t('teamMemory.deleteBtn')}
+                  </Button>
                 </View>
               </View>
             ))}

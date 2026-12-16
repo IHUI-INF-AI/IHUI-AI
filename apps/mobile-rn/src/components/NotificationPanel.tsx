@@ -13,7 +13,7 @@ import { formatShortDateTime } from '../utils/date-utils'
 import { Bell, X } from 'lucide-react-native'
 import { useI18n, t as tStatic } from '../i18n'
 import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 
 /**
  * 通知面板(mobile-rn 端)。
@@ -39,20 +39,12 @@ export default function NotificationPanel() {
       scroll={false}
       headerAction={
         <View className="flex-row items-center gap-2">
-          <Tappable
-            className="px-2.5 py-1 rounded-md border border-stroke-default"
-            onPress={markAllRead}
-          >
-            <Text className="text-xs text-foreground">
-              {t('notification.markAllRead')}
-            </Text>
-          </Tappable>
-          <Tappable
-            className="px-2.5 py-1 rounded-md border border-stroke-default"
-            onPress={clearAll}
-          >
-            <Text className="text-xs text-foreground">{t('chat.clearOk')}</Text>
-          </Tappable>
+          <Button variant="outline" size="sm" onPress={markAllRead}>
+            {t('notification.markAllRead')}
+          </Button>
+          <Button variant="outline" size="sm" onPress={clearAll}>
+            {t('chat.clearOk')}
+          </Button>
         </View>
       }
     >

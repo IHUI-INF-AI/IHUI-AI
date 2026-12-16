@@ -16,7 +16,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Refreshable } from '@ihui/ui-native'
 import { TextField } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -207,25 +207,13 @@ export function DeepResearchScreen() {
               <Text className="text-xs text-foreground">+</Text>
             </Button>
             <View className="flex-1" />
-            <Tappable
+            <Button
+              size="sm"
               disabled={starting || query.trim().length === 0}
               onPress={onStart}
-              className={`rounded-md px-4 py-2 ${
-                starting || query.trim().length === 0
-                  ? 'bg-muted'
-                  : 'bg-cta'
-              }`}
             >
-              <Text
-                className={`text-xs ${
-                  starting || query.trim().length === 0
-                    ? 'text-muted-foreground'
-                    : 'text-cta-foreground'
-                }`}
-              >
-                {starting ? t('deepResearch.starting') : t('deepResearch.start')}
-              </Text>
-            </Tappable>
+              {starting ? t('deepResearch.starting') : t('deepResearch.start')}
+            </Button>
           </View>
         </View>
 

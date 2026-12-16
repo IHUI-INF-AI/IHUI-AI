@@ -41,7 +41,7 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { SpecAdvancedPanel } from './SpecAdvancedPanel'
 import { SpecOpsPanel } from './SpecOpsPanel'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading, Tappable  } from '@ihui/ui-native'
 
 import { copyText } from '../../lib/clipboard-copy'
 export interface SpecGeneratePanelProps {
@@ -506,20 +506,14 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           <Text className="mt-2 text-xs text-success-text">{notice}</Text>
         ) : null}
 
-        <Tappable
-          onPress={() => void onGenerate()}
+        <Button
+          className="mt-3"
+          loading={busy}
           disabled={busy || preparing}
-          className={`mt-3 flex-row items-center justify-center rounded-lg px-4 py-2.5 ${
-            busy || preparing
-              ? 'bg-muted'
-              : 'bg-cta'
-          }`}
+          onPress={() => void onGenerate()}
         >
-          {busy ? <Loading size={20} color={tokens.text.inverse} /> : null}
-          <Text className="ml-2 text-sm font-semibold text-cta-foreground">
-            {busy ? t('spec.generating') : t('spec.generate')}
-          </Text>
-        </Tappable>
+          {busy ? t('spec.generating') : t('spec.generate')}
+        </Button>
 
         {result ? (
           <View className="mt-4 border-t border-stroke-default pt-3">
@@ -527,14 +521,9 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
               <Text className="text-sm font-semibold text-foreground">
                 {t('spec.resultTitle')}
               </Text>
-              <Tappable
-                onPress={() => void copySpec()}
-                className="rounded-md border border-stroke-default px-2 py-1"
-              >
-                <Text className="text-xs text-foreground">
-                  {t('spec.copySpec')}
-                </Text>
-              </Tappable>
+              <Button variant="outline" size="sm" onPress={() => void copySpec()}>
+                {t('spec.copySpec')}
+              </Button>
             </View>
             {copyNotice ? (
               <Text className="mt-1 text-xs text-success-text">
@@ -609,11 +598,9 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 <Text className="text-xs font-semibold text-foreground">
                   {t('spec.historyTitle')}
                 </Text>
-                <Tappable onPress={() => void refreshHistory()} disabled={historyBusy}>
-                  <Text className="text-xs text-muted-foreground">
-                    {t(historyBusy ? 'common.loading' : 'common.retry')}
-                  </Text>
-                </Tappable>
+                <Button variant="ghost" size="sm" onPress={() => void refreshHistory()} disabled={historyBusy}>
+                  {t(historyBusy ? 'common.loading' : 'common.retry')}
+                </Button>
               </View>
               {historyError ? (
                 <Text className="mt-2 text-xs text-danger-text">{historyError}</Text>
@@ -714,14 +701,9 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   {t('spec.tasksTitle')}
                 </Text>
                 {tasks?.tasks.length ? (
-                  <Tappable
-                    onPress={() => void copyTasks()}
-                    className="rounded-md border border-stroke-default px-2 py-1"
-                  >
-                    <Text className="text-xs text-foreground">
-                      {t('spec.tasksCopy')}
-                    </Text>
-                  </Tappable>
+                  <Button variant="outline" size="sm" onPress={() => void copyTasks()}>
+                    {t('spec.tasksCopy')}
+                  </Button>
                 ) : null}
               </View>
               {tasksNotice ? (
@@ -860,20 +842,14 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 }}
                 className="mt-1 min-h-28 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
               />
-              <Tappable
-                onPress={() => void runRequirement()}
+              <Button
+                className="mt-2"
+                loading={requirementBusy}
                 disabled={requirementBusy}
-                className={`mt-2 flex-row items-center justify-center rounded-lg px-4 py-2.5 ${
-                  requirementBusy
-                    ? 'bg-muted'
-                    : 'bg-cta'
-                }`}
+                onPress={() => void runRequirement()}
               >
-                {requirementBusy ? <Loading size={20} color={tokens.text.inverse} /> : null}
-                <Text className="ml-2 text-sm font-semibold text-cta-foreground">
-                  {t(requirementBusy ? 'spec.requirementRunning' : 'spec.requirementRun')}
-                </Text>
-              </Tappable>
+                {t(requirementBusy ? 'spec.requirementRunning' : 'spec.requirementRun')}
+              </Button>
               {requirementError ? (
                 <Text className="mt-1 text-xs text-danger-text">
                   {requirementError}
@@ -895,14 +871,9 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   >
                     {requirementResult.spec}
                   </Text>
-                  <Tappable
-                    onPress={adoptRequirement}
-                    className="mt-2 flex-row items-center justify-center rounded-lg bg-cta px-4 py-2.5"
-                  >
-                    <Text className="text-sm font-semibold text-cta-foreground">
-                      {t('spec.requirementAdopt')}
-                    </Text>
-                  </Tappable>
+                  <Button className="mt-2" onPress={adoptRequirement}>
+                    {t('spec.requirementAdopt')}
+                  </Button>
                   {requirementAdopted ? (
                     <Text className="mt-1 text-xs text-success-text">
                       {t('spec.requirementAdopted')}

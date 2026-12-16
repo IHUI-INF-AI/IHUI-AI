@@ -20,7 +20,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { TextField } from '@ihui/rn-app'
 import { rnSpacingFor } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
@@ -299,25 +299,14 @@ export function AgentRuntimeScreen() {
             })}
           </View>
 
-          <Tappable
+          <Button
+            size="sm"
+            className="mt-1 self-start"
             disabled={probing || probeTool.trim().length === 0}
             onPress={onProbe}
-            className={`mt-1 self-start rounded-md px-4 py-2 ${
-              probing || probeTool.trim().length === 0
-                ? 'bg-muted'
-                : 'bg-cta'
-            }`}
           >
-            <Text
-              className={`text-xs ${
-                probing || probeTool.trim().length === 0
-                  ? 'text-muted-foreground'
-                  : 'text-cta-foreground'
-              }`}
-            >
-              {probing ? t('agentRuntime.probeChecking') : t('agentRuntime.probeCheck')}
-            </Text>
-          </Tappable>
+            {probing ? t('agentRuntime.probeChecking') : t('agentRuntime.probeCheck')}
+          </Button>
 
           {probeResult ? (
             <View className="mt-3 rounded-md bg-muted p-3">
@@ -350,14 +339,9 @@ export function AgentRuntimeScreen() {
         ) : error ? (
           <View className="mx-4 mb-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
             <Text className="mb-3 text-xs text-danger-text">{error}</Text>
-            <Tappable
-              onPress={() => void load()}
-              className="self-start rounded-md bg-cta px-4 py-2"
-            >
-              <Text className="text-xs text-cta-foreground">
-                {t('common.retry')}
-              </Text>
-            </Tappable>
+            <Button size="sm" className="self-start" onPress={() => void load()}>
+              {t('common.retry')}
+            </Button>
           </View>
         ) : sessions.length === 0 ? (
           <View className="items-center py-12">
@@ -401,24 +385,22 @@ export function AgentRuntimeScreen() {
                 ) : null}
 
                 <View className="mt-3 flex-row items-center">
-                  <Tappable
+                  <Button
+                    size="sm"
+                    className="mr-2"
                     disabled={busyKey === session.sessionId}
                     onPress={() => onResume(session)}
-                    className="mr-2 rounded-md bg-cta px-3 py-1.5"
                   >
-                    <Text className="text-xs text-cta-foreground">
-                      {t('agentRuntime.resume')}
-                    </Text>
-                  </Tappable>
-                  <Tappable
+                    {t('agentRuntime.resume')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     disabled={busyKey === session.sessionId}
                     onPress={() => onCancel(session)}
-                    className="rounded-md border border-stroke-default px-3 py-1.5"
                   >
-                    <Text className="text-xs text-foreground">
-                      {t('agentRuntime.cancel')}
-                    </Text>
-                  </Tappable>
+                    {t('agentRuntime.cancel')}
+                  </Button>
                 </View>
               </Tappable>
             )

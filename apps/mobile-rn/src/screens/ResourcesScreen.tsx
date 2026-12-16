@@ -23,7 +23,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Tappable, Refreshable, openExternal } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
 import { CategoryMenu, SearchInput } from '@ihui/rn-app'
 import Loading from '../components/common/Loading'
 import { appAlert } from '../components/BottomPops'
@@ -210,9 +210,7 @@ export function ResourcesScreen() {
       return (
         <View className="flex-1 items-center justify-center px-6">
           <Text className="mb-3 text-sm text-muted-foreground text-foreground">{list.error}</Text>
-          <Tappable onPress={list.refresh} className="rounded-md bg-cta px-4 py-2">
-            <Text className="text-sm text-cta-foreground">{t('common.retry')}</Text>
-          </Tappable>
+          <Button onPress={list.refresh}>{t('common.retry')}</Button>
         </View>
       )
     }
@@ -260,15 +258,15 @@ export function ResourcesScreen() {
         ))}
 
         {list.hasMore ? (
-          <Tappable
+          <Button
+            variant="outline"
+            size="sm"
             disabled={list.loadingMore}
             onPress={list.loadMore}
-            className="mx-4 mb-6 items-center rounded-md border border-stroke-default py-2"
+            className="mx-4 mb-6"
           >
-            <Text className="text-xs text-foreground">
-              {list.loadingMore ? t('common.loading') : t('resources.loadMore')}
-            </Text>
-          </Tappable>
+            {list.loadingMore ? t('common.loading') : t('resources.loadMore')}
+          </Button>
         ) : null}
       </ScrollView>
     )
@@ -324,15 +322,15 @@ export function ResourcesScreen() {
           ) : null}
 
           {/* 编辑入口：本资源 id 带进原生编辑屏（web 侧对应 /resources/edit?id=…） */}
-          <Tappable
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-3"
             onPress={() => navigation.navigate('ResourceEdit', { id: resource.id })}
-            className="mt-3 items-center rounded-md border border-stroke-default py-2"
             accessibilityLabel={t('resourceEdit.editTitle')}
           >
-            <Text className="text-xs text-foreground">
-              {t('resourceEdit.editTitle')}
-            </Text>
-          </Tappable>
+            {t('resourceEdit.editTitle')}
+          </Button>
         </View>
 
         <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-4">
@@ -370,15 +368,13 @@ export function ResourcesScreen() {
         ) : null}
 
         {canDownload ? (
-          <Tappable
+          <Button
             disabled={downloading}
             onPress={() => onDownload(resource)}
-            className="mx-4 mb-6 items-center rounded-md bg-cta py-2.5"
+            className="mx-4 mb-6"
           >
-            <Text className="text-sm text-cta-foreground">
-              {t('resources.download')}
-            </Text>
-          </Tappable>
+            {t('resources.download')}
+          </Button>
         ) : (
           <Text className="mx-4 mb-6 text-xs text-muted-foreground">{t('resources.noFile')}</Text>
         )}
@@ -425,15 +421,14 @@ export function ResourcesScreen() {
 
           {/* 新建/编辑入口（对齐 web /resources/edit）：表单在原生 ResourceEdit 屏 */}
           <View className="px-4 pb-2">
-            <Tappable
+            <Button
+              variant="outline"
+              size="sm"
               onPress={() => navigation.navigate('ResourceEdit', {})}
-              className="items-center rounded-md border border-stroke-default py-2"
               accessibilityLabel={t('resourceEdit.createTitle')}
             >
-              <Text className="text-xs text-foreground">
-                {t('resourceEdit.createTitle')}
-              </Text>
-            </Tappable>
+              {t('resourceEdit.createTitle')}
+            </Button>
           </View>
 
           {listContent()}

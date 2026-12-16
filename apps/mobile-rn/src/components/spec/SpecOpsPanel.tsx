@@ -532,15 +532,14 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                 </Text>
               )}
             </Button>
-            <Tappable
-              onPress={() => void startWatch()}
+            <Button
+              size="sm"
+              className="mb-2"
               disabled={watchBusy}
-              className="mb-2 rounded-lg bg-cta px-3 py-2"
+              onPress={() => void startWatch()}
             >
-              <Text className="text-xs font-semibold text-cta-foreground">
-                {t(watchBusy ? 'spec.watchStarting' : 'spec.watchStart')}
-              </Text>
-            </Tappable>
+              {t(watchBusy ? 'spec.watchStarting' : 'spec.watchStart')}
+            </Button>
           </View>
           {watchError ? (
             <Text className="mt-1 text-xs text-danger-text">{watchError}</Text>
@@ -552,15 +551,14 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                   <Text className="flex-1 text-xs font-semibold text-foreground">
                     {watcher.watchId} · {t('spec.watchActive')}
                   </Text>
-                  <Tappable
-                    onPress={() => void stopWatch(watcher.watchId)}
+                  <Button
+                    variant="destructive"
+                    size="sm"
                     disabled={watchStopId === watcher.watchId}
-                    className="rounded-md bg-destructive/10 px-2 py-1"
+                    onPress={() => void stopWatch(watcher.watchId)}
                   >
-                    <Text className="text-caption font-semibold text-danger-text">
-                      {t(watchStopId === watcher.watchId ? 'spec.watchStopping' : 'spec.watchStop')}
-                    </Text>
-                  </Tappable>
+                    {t(watchStopId === watcher.watchId ? 'spec.watchStopping' : 'spec.watchStop')}
+                  </Button>
                 </View>
                 <Text
                   selectable

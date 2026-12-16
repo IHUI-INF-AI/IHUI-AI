@@ -234,12 +234,13 @@ export function SubagentsScreen() {
           }}
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          <Tappable
+          <Button
+            variant="outline"
+            className="mb-3"
             onPress={() => navigation.navigate('SubagentDispatchCreate')}
-            className="mb-3 items-center rounded-lg border border-stroke-subtle py-3"
           >
-            <Text className={`text-sm font-medium ${textPrimary}`}>+ 新建派单</Text>
-          </Tappable>
+            + 新建派单
+          </Button>
           {tab === 'overview' ? (
             <>
               {/* 概览:StatsCards(总调度/运行中/成功率/队列长度) */}
@@ -335,17 +336,16 @@ export function SubagentsScreen() {
                       <Text className={`text-xs ${textTertiary}`}>
                         {new Date(d.createdAt).toLocaleString()}
                       </Text>
-                      <Tappable
+                      <Button
+                        variant="destructive"
+                        size="sm"
                         onPress={() => onCancelDispatch(d)}
                         disabled={cancellingId === d.id}
-                        className="rounded-md border border-destructive/40 px-3 py-1"
                       >
-                        <Text className="text-xs text-danger-text">
-                          {cancellingId === d.id
-                            ? t('subagents.cancelling')
-                            : t('subagents.cancelBtn')}
-                        </Text>
-                      </Tappable>
+                        {cancellingId === d.id
+                          ? t('subagents.cancelling')
+                          : t('subagents.cancelBtn')}
+                      </Button>
                     </View>
                   </View>
                 ))
