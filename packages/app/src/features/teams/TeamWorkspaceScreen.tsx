@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
+import { badgeTextStyle } from '@ihui/ui-native'
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
@@ -278,8 +278,7 @@ export function TeamWorkspaceScreen({
                   </View>
                   {m.role !== 'owner' ? (
                     <View style={styles.rowActions}>
-                      <Button
-                        variant="ghost"
+                      <Button variant="secondary" size="regular"
                         className="h-auto px-0"
                         style={styles.textBtn}
                         onPress={() =>
@@ -292,8 +291,7 @@ export function TeamWorkspaceScreen({
                             : t('teamsPage.makeAdmin')}
                         </Text>
                       </Button>
-                      <Button
-                        variant="ghost"
+                      <Button variant="secondary" size="regular"
                         className="h-auto px-0"
                         style={styles.textBtn}
                         accessibilityLabel={t('teamsPage.removeMember')}
@@ -376,8 +374,7 @@ export function TeamWorkspaceScreen({
                     </Text>
                   </View>
                   {inv.status === 'pending' ? (
-                    <Button
-                      variant="ghost"
+                    <Button variant="secondary" size="regular"
                       className="h-auto px-0"
                       style={styles.textBtn}
                       onPress={() => onCancelInvitation(inv.id)}
@@ -531,7 +528,6 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeTextStyle,
     },
     textBtn: {
-      ...buttonAppearance(tk, 'secondary', 'regular'),
       paddingHorizontal: rnSpacing.sm,
     },
     textBtnText: {

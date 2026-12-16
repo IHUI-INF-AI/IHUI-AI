@@ -19,7 +19,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, cardSurface, Button, Loading, buttonAppearance } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Loading} from '@ihui/ui-native'
 /**
  * 邀请奖励共享屏 —— 承载 web /invitations(同口径:邀请码卡列表 + 被邀请人列表 + 生成码)。
  * 平台无关:取数(GET /api/invitations、/api/invitations/invitees)、生成(POST)与
@@ -108,8 +108,7 @@ export function InvitationsScreen({
         <Text style={styles.loginHint}>{loginRequiredText}</Text>
       ) : (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <Button
-            variant="default"
+          <Button variant="default" size="regular"
             style={styles.generateBtn}
             onPress={onGenerate}
             disabled={generating}
@@ -269,7 +268,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     scroll: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     generateBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
       gap: rnSpacing.sm,
     },
     generateText: {

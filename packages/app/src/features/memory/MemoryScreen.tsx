@@ -26,7 +26,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { cardSurface, Sheet, Button, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, Sheet, Button, Tappable, Refreshable} from '@ihui/ui-native'
 /** MemoryScreen props(注入式:wrapper 保留 fetchApi/Alert/导航/登录态) */
 export interface MemoryScreenProps {
   t: TFunction
@@ -227,8 +227,7 @@ export function MemoryScreen({
         </Tappable>
         <View style={styles.rowActions}>
           {onOpenDetail ? (
-            <Button
-              variant="outline"
+            <Button variant="outline" size="mini"
               style={styles.detailBtn}
               onPress={() => onOpenDetail(item.id)}
               accessibilityLabel={t('memory.detail')}
@@ -274,8 +273,7 @@ export function MemoryScreen({
       </Text>
       <View style={styles.rowActions}>
         {onLongTermImportant ? (
-          <Button
-            variant="outline"
+          <Button variant="outline" size="mini"
             style={styles.detailBtn}
             onPress={() => onLongTermImportant(item.memory_id)}
           >
@@ -505,7 +503,7 @@ export function MemoryScreen({
           style={styles.chipsRowTight}
           testID="memory-new-scope-bar"
         />
-        <Button style={styles.saveBtn} onPress={onCreateSubmit} disabled={saving}>
+        <Button variant="default" size="touch" style={styles.saveBtn} onPress={onCreateSubmit} disabled={saving}>
           <Text style={styles.saveBtnText}>{saving ? t('common.loading') : t('memory.save')}</Text>
         </Button>
       </Sheet>
@@ -629,7 +627,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     detailBtn: {
-      ...buttonAppearance(tk, 'outline', 'mini'),
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing.sm,
     },
@@ -671,7 +668,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     saveBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.lg,
     },
     saveBtnText: {

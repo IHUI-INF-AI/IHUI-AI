@@ -24,7 +24,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { AppImage, Button, buttonAppearance, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Tappable } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { ICON_SIZES, FONT_WEIGHTS, rnCssColor } from '@ihui/design-tokens'
 import { Menu, MessageCircle, Search, X } from 'lucide-react-native'
@@ -383,7 +383,7 @@ export function NavBar({
             />
           ) : null}
           {onJoinClick ? (
-            <Button onPress={onJoinClick} hitSlop={ACTION_HIT_SLOP} style={styles.joinButton}>
+            <Button variant="secondary" size="touch" onPress={onJoinClick} hitSlop={ACTION_HIT_SLOP} style={styles.joinButton}>
               <Text style={styles.joinButtonText} numberOfLines={1}>
                 {joinText ?? t('NavBar.z1')}
               </Text>
@@ -561,7 +561,6 @@ const styles = StyleSheet.create({
   joinButton: {
     // 2026-12-14 收编:原手写 1.5px 品牌强调描边 + 卡底,与其余次按钮不是一张脸;
     // 形状统一取 secondary/touch(44,正好等于 NAVBAR_ROW_HEIGHT_PX),只留宽度与内边距。
-    ...buttonAppearance(tokens, 'secondary', 'touch'),
     minWidth: NAVBAR_SIDE_PLACEHOLDER_PX,
     paddingHorizontal: rnSpacing.sm,
   },

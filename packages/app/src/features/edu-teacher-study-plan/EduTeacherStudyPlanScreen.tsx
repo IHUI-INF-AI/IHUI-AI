@@ -349,9 +349,7 @@ export function EduTeacherStudyPlanScreen({
                   </View>
 
                   <View style={styles.actionRow}>
-                    <Button
-                      variant="ghost"
-                      size="sm"
+                    <Button variant="secondary" size="sm"
                       className="px-0"
                       style={styles.actionBtn}
                       onPress={() => onOpenEdit(plan)}
@@ -359,9 +357,7 @@ export function EduTeacherStudyPlanScreen({
                       <Text style={styles.actionText}>{t('eduTeacherStudyPlan.edit')}</Text>
                     </Button>
                     {isUnsplitted(plan) ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
+                      <Button variant="secondary" size="sm"
                         className="px-0"
                         style={[
                           styles.actionBtn,
@@ -379,24 +375,24 @@ export function EduTeacherStudyPlanScreen({
                     ) : null}
                     {confirmingId === plan.id ? (
                       <>
-                        <Tappable
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="px-0"
                           style={[styles.actionBtn, styles.actionDanger]}
                           onPress={() => {
                             setConfirmingId(null)
                             onDeletePlan(plan)
                           }}
                           disabled={deletingPlanId === plan.id}
-                          accessibilityRole="button"
                         >
                           <Text style={[styles.actionText, styles.actionDangerText]}>
                             {deletingPlanId === plan.id
                               ? t('eduTeacherStudyPlan.deleting')
                               : t('eduTeacherStudyPlan.deleteConfirm')}
                           </Text>
-                        </Tappable>
-                        <Button
-                          variant="ghost"
-                          size="sm"
+                        </Button>
+                        <Button variant="secondary" size="sm"
                           className="px-0"
                           style={styles.actionBtn}
                           onPress={() => setConfirmingId(null)}
@@ -405,9 +401,7 @@ export function EduTeacherStudyPlanScreen({
                         </Button>
                       </>
                     ) : (
-                      <Button
-                        variant="ghost"
-                        size="sm"
+                      <Button variant="secondary" size="sm"
                         className="px-0"
                         style={styles.actionBtn}
                         onPress={() => setConfirmingId(plan.id)}
@@ -1052,7 +1046,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     actionBtn: {
-      ...buttonAppearance(tk, 'secondary', 'compact'),
       paddingHorizontal: rnSpacing.sm,
     },
     actionText: {

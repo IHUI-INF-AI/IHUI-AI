@@ -167,7 +167,7 @@ export function AIMultimodalScreen({
             <Text style={styles.sendText}>{t('aiMultimodal.send')}</Text>
           )}
         </Button>
-        <Button variant="ghost" className="h-auto px-0" style={styles.clearBtn} onPress={onClear}>
+        <Button variant="secondary" size="md" className="h-auto px-0" style={styles.clearBtn} onPress={onClear}>
           <Text style={styles.clearText}>{t('aiMultimodal.clear')}</Text>
         </Button>
       </View>
@@ -302,7 +302,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     clearBtn: {
-      ...buttonAppearance(tk, 'secondary', 'medium'),
       paddingHorizontal: rnSpacing.md,
     },
     clearText: { color: tk.text.medium, fontSize: rnType.body.size },

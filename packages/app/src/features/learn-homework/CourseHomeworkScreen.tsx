@@ -26,9 +26,8 @@ import {
   badgeBox,
   cardSurface,
   Button,
-  buttonAppearance,
   Loading,
-  Tappable,
+  Tappable
 } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { CourseHomeworkItem, CourseHomeworkScreenProps }
@@ -213,8 +212,7 @@ export function CourseHomeworkScreen({
                       </Text>
                     ) : null}
                     <View style={styles.answerActions}>
-                      <Button
-                        variant="ghost"
+                      <Button variant="ghost" size="regular"
                         className="h-auto px-0"
                         style={styles.cancelBtn}
                         onPress={() => onSelect(item.id)}
@@ -404,7 +402,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cancelBtn: {
-      ...buttonAppearance(tk, 'ghost', 'regular'),
       paddingHorizontal: rnSpacing.md,
     },
     cancelText: {

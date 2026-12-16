@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, AppImage, Button } from '@ihui/ui-native'
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
@@ -10,7 +10,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadius } from '@ihui/design-tokens'
 
-import { cardSurface, AppImage, Button } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 export interface UserInfoCardProps {
   /** 头像 URL */
@@ -112,8 +111,9 @@ export function UserInfoCard({
         {onFollowPress ? (
           <Button
             variant={isFollowing ? 'outline' : 'default'}
+            size="sm"
             className="h-auto px-0"
-            style={isFollowing ? styles.followBtnOutline : styles.followBtn}
+            style={styles.followBtn}
             onPress={onFollowPress}
           >
             <Text style={isFollowing ? styles.followBtnOutlineText : styles.followBtnText}>
@@ -191,11 +191,6 @@ function createStyles(tk: AppThemeTokens) {
     statLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     statSpacer: { flex: 1 },
     followBtn: {
-      ...buttonAppearance(tk, 'primary', 'compact'),
-      paddingHorizontal: rnSpacing['md-loose'],
-    },
-    followBtnOutline: {
-      ...buttonAppearance(tk, 'outline', 'compact'),
       paddingHorizontal: rnSpacing['md-loose'],
     },
     followBtnText: {

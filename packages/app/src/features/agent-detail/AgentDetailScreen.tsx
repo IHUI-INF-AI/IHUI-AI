@@ -22,7 +22,7 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
-import { cardSurface, Button, buttonAppearance, buttonForeground } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
 /** Agent 详情共享屏 — props 注入式跨端组件 */
 export type { AgentDetailScreenProps }
 
@@ -68,7 +68,7 @@ export function AgentDetailScreen({
           <Text style={styles.category}>{item.category}</Text>
           {/* 编辑入口 — 对齐 web 详情页头右侧的编辑键(PageClient.tsx:193-198)，宿主未接线时不渲染 */}
           {onEdit ? (
-            <Button variant="ghost" className="h-auto px-0" style={styles.editBtn} onPress={onEdit}>
+            <Button variant="secondary" size="sm" className="h-auto px-0" style={styles.editBtn} onPress={onEdit}>
               <Text style={styles.editBtnText}>{t('common.edit')}</Text>
             </Button>
           ) : null}
@@ -211,7 +211,6 @@ function createStyles(tk: AppThemeTokens) {
     /* space-between 行内的可点读数必须先被压缩 ⇒ 锁 flexShrink:0，否则名称完整、编辑键被挤扁 */
     headMain: { flex: 1, flexShrink: 1 },
     editBtn: {
-      ...buttonAppearance(tk, 'secondary', 'compact'),
       flexShrink: 0,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,

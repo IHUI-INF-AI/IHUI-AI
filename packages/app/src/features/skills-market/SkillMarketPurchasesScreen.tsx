@@ -24,7 +24,7 @@ import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, cardSurface, Button, buttonAppearance, buttonForeground, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonForeground, badgeTextStyle } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { SkillMarketPurchasesScreenProps, SkillMyPurchaseView }
 
@@ -258,9 +258,7 @@ export function SkillMarketPurchasesScreen({
                       <Text style={styles.reasonCount}>{reason.trim().length}/500</Text>
                     </View>
                     <View style={styles.formActions}>
-                      <Button
-                        variant="outline"
-                        size="md"
+                      <Button variant="outline" size="md"
                         style={styles.secondaryBtn}
                         onPress={() => {
                           setOpenId(null)
@@ -289,9 +287,7 @@ export function SkillMarketPurchasesScreen({
                     </View>
                   </View>
                 ) : (
-                  <Button
-                    variant="default"
-                    size="md"
+                  <Button variant="secondary" size="md"
                     style={styles.requestBtn}
                     onPress={() => {
                       setOpenId(item.id)
@@ -433,7 +429,6 @@ function createStyles(tk: AppThemeTokens) {
     requestBtn: {
       // 2026-12-14 收编:原黑底+品牌强调字+强调描边三色叠在一颗钮上,
       // 与其余次按钮不同脸;形状统一取 secondary/medium(40)。
-      ...buttonAppearance(tk, 'secondary', 'medium'),
       marginTop: rnSpacing.sm,
       gap: rnSpacing.xs,
     },
@@ -465,7 +460,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     secondaryBtn: {
-      ...buttonAppearance(tk, 'outline', 'medium'),
       paddingHorizontal: rnSpacing.md,
     },
     secondaryBtnText: {

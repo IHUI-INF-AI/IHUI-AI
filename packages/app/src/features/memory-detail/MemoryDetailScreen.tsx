@@ -20,7 +20,7 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 
-import { badgeBox, cardSurfaceRaised, Button, Tappable, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, Button, Tappable, badgeTextStyle } from '@ihui/ui-native'
 /** 类型徽章色档(端内把 @ihui/types 的类型枚举映射成这七档) */
 export type MemoryTypeTone = 'blue' | 'violet' | 'amber' | 'emerald' | 'rose' | 'cyan' | 'gray'
 
@@ -210,8 +210,7 @@ export function MemoryDetailScreen({
                   <X size={ICON_SIZES.sm} color={tk.text.medium} strokeWidth={2.2} />
                   <Text style={styles.outlineBtnText}>{t('memoryDetail.cancel')}</Text>
                 </Button>
-                <Button
-                  variant="default"
+                <Button variant="default" size="regular"
                   style={[styles.primaryBtn, busy !== null && styles.btnDisabled]}
                   disabled={busy !== null}
                   onPress={() => void handleSave()}
@@ -324,7 +323,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['md-loose'],
     },

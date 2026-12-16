@@ -11,7 +11,7 @@ import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-toke
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, cardSurface, Button, Refreshable, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Refreshable, badgeTextStyle } from '@ihui/ui-native'
 export type { PromotionCouponStatus, PromotionCoupon, PromotionScreenProps }
 
 const STATUS_KEYS: Record<PromotionCouponStatus, string> = {
@@ -93,8 +93,7 @@ export function PromotionScreen({
                 </View>
               </View>
               {item.status === 'available' ? (
-                <Button
-                  variant="default"
+                <Button variant="default" size="sm"
                   className="h-auto px-0"
                   style={styles.useBtn}
                   onPress={() => onUse(item)}
@@ -155,7 +154,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.surface.light,
     },
     useBtn: {
-      ...buttonAppearance(tk, 'primary', 'compact'),
       paddingHorizontal: rnSpacing['sm-loose'],
     },
     useText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },

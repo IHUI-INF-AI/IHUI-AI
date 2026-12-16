@@ -34,7 +34,6 @@ import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import {
   cardSurface,
-  buttonAppearance,
   buttonForeground,
   AppImage,
   Dialog,
@@ -275,8 +274,7 @@ export function DistributionScreen({
                 <Text style={styles.earningsLabel}>{t('distribution.pending')}</Text>
               </View>
             </View>
-            <Button
-              variant="default"
+            <Button variant="default" size="touch"
               style={[styles.withdrawBtn, !canWithdrawNow && styles.withdrawBtnDisabled]}
               onPress={onWithdraw}
               disabled={!canWithdrawNow}
@@ -395,8 +393,7 @@ export function DistributionScreen({
             </View>
 
             {qrSheet.linkText && qrSheet.onCopy ? (
-              <Button
-                variant="ghost"
+              <Button variant="tertiary" size="regular"
                 style={styles.qrLinkBtn}
                 onPress={qrSheet.onCopy}
                 accessibilityLabel={qrSheet.linkText}
@@ -420,8 +417,7 @@ export function DistributionScreen({
             <View style={styles.qrActions}>
               {qrSheet.shareAction ??
                 (qrSheet.shareLabel && qrSheet.onShare ? (
-                  <Button
-                    variant="default"
+                  <Button variant="default" size="touch"
                     style={styles.qrActionBtn}
                     onPress={qrSheet.onShare}
                     accessibilityLabel={qrSheet.shareLabel}
@@ -430,16 +426,17 @@ export function DistributionScreen({
                   </Button>
                 ) : null)}
               {qrSheet.copyLabel && qrSheet.onCopy ? (
-                <Tappable
-                  style={[styles.qrActionBtn, styles.qrActionGhost]}
+                <Button
+                  variant="secondary"
+                  size="touch"
+                  style={styles.qrActionBtn}
                   onPress={qrSheet.onCopy}
-                  accessibilityRole="button"
                   accessibilityLabel={qrSheet.copyLabel}
                 >
                   <Text style={styles.qrActionGhostText}>{qrSheet.copyLabel}</Text>
-                </Tappable>
+                </Button>
               ) : null}
-              <Button
+              <Button variant="default" size="touch"
                 style={[styles.qrActionBtn, qrSheet.saving ? styles.qrActionDisabled : null]}
                 onPress={qrSheet.onSave}
                 disabled={qrSheet.saving}
@@ -503,7 +500,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     qrLinkBtn: {
-      ...buttonAppearance(tk, 'tertiary', 'regular'),
       paddingHorizontal: rnSpacing.md,
     },
     qrLinkText: {
@@ -530,14 +526,8 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     qrActionBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       flexGrow: 1,
       paddingHorizontal: rnSpacing.md,
-    },
-    qrActionGhost: {
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     qrActionDisabled: { opacity: 0.6 },
     qrActionText: {
@@ -716,7 +706,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     withdrawBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing['md-loose'],
     },
     withdrawBtnDisabled: { backgroundColor: tk.surface.muted },

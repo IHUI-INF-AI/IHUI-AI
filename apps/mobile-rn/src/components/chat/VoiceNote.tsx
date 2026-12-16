@@ -408,8 +408,7 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
 
           <View style={styles.actionRow}>
             {phase === 'ready' && (
-              <Button
-                variant="default"
+              <Button variant="default" size="sm"
                 style={styles.primaryBtn}
                 onPress={startRecording}
                 testID="voice-note-start"
@@ -697,7 +696,6 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.sm,
   },
   primaryBtn: {
-    ...buttonAppearance(tokens, 'primary', 'compact'),
     gap: rnSpacing.xs,
     paddingHorizontal: rnSpacing['sm-loose'],
   },

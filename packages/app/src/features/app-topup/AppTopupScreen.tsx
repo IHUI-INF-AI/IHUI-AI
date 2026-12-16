@@ -181,8 +181,7 @@ export function AppTopupScreen({
           </View>
         </View>
 
-        <Button
-          variant="default"
+        <Button variant="default" size="touch"
           style={[styles.submitBtn, (!seg.canSubmit || submitting) && styles.submitBtnDisabled]}
           onPress={onSubmit}
           disabled={!seg.canSubmit || submitting}
@@ -370,7 +369,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginBottom: rnSpacing.md,
     },
     submitBtnDisabled: {

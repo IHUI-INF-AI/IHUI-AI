@@ -147,8 +147,7 @@ export function PersonalHubScreen({
             maxLength={8000}
           />
           <View style={styles.composerRow}>
-            <Button
-              variant="default"
+            <Button variant="default" size="md"
               style={[styles.submitButton, !canSubmit && styles.submitButtonDisabled]}
               onPress={onSubmit}
               disabled={!canSubmit}
@@ -310,7 +309,6 @@ function createStyles(tk: AppThemeTokens) {
     inputFocused: { borderColor: tk.brand.cta },
     composerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     submitButton: {
-      ...buttonAppearance(tk, 'primary', 'medium'),
       paddingHorizontal: rnSpacing['sm-loose'],
     },
     submitButtonDisabled: { opacity: 0.5 },

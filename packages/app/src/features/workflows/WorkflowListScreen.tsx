@@ -22,7 +22,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
-import { Button, Refreshable, Tappable, badgeBox, cardSurfaceRaised, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
+import { Button, Refreshable, Tappable, badgeBox, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 /** 触发类型(与后端 /workflows triggerType 同域)。 */
 import { TRIGGER_KEYS, TRIGGER_OPTIONS, type WfTriggerType } from './workflow-triggers'
@@ -138,8 +138,7 @@ export function WorkflowListScreen({
     <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('workflowsPage.title')}</Text>
-      <Button
-        variant="default"
+      <Button variant="default" size="sm"
         style={styles.createBtn}
         accessibilityLabel={t('workflowsPage.create')}
         onPress={() => setCreateOpen((o) => !o)}
@@ -320,7 +319,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     createBtn: {
-      ...buttonAppearance(tk, 'primary', 'compact'),
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
     },

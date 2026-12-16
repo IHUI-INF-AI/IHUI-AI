@@ -56,7 +56,6 @@ import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import {
   badgeBox,
   cardSurfaceRaised,
-  buttonAppearance,
   buttonForeground,
   AppModal,
   Loading,
@@ -658,8 +657,7 @@ export function LlmSettingsScreen({
                       <View style={styles.cardActions}>
                         <View style={styles.cardActionsLeft}>
                           {onTestProvider ? (
-                            <Button
-                              variant="ghost"
+                            <Button variant="tertiary" size="sm"
                               onPress={() => onTestProvider(p)}
                               style={styles.minorBtn}
                               pressedStyle={styles.btnPressed}
@@ -674,8 +672,7 @@ export function LlmSettingsScreen({
                             </Button>
                           ) : null}
                           {onFetchUpstream ? (
-                            <Button
-                              variant="ghost"
+                            <Button variant="tertiary" size="sm"
                               onPress={() => onFetchUpstream(p)}
                               style={styles.minorBtn}
                               pressedStyle={styles.btnPressed}
@@ -692,8 +689,7 @@ export function LlmSettingsScreen({
                             </Button>
                           ) : null}
                           {onEditProvider ? (
-                            <Button
-                              variant="ghost"
+                            <Button variant="tertiary" size="sm"
                               onPress={() => onEditProvider(p)}
                               style={styles.minorBtn}
                               pressedStyle={styles.btnPressed}
@@ -742,14 +738,15 @@ export function LlmSettingsScreen({
         >
           <View style={styles.header}>
             <Text style={styles.title}>{t('byok.title')}</Text>
-            <Tappable
+            <Button
+              variant="tertiary"
+              size="sm"
               onPress={onWizardClose}
               style={styles.minorBtn}
               pressedStyle={styles.btnPressed}
-              accessibilityRole="button"
             >
               <X size={ICON_SIZES.md} color={tk.text.primary} />
-            </Tappable>
+            </Button>
           </View>
           <View style={styles.stepRow}>
             {[0, 1, 2, 3].map((i) => (
@@ -842,8 +839,7 @@ export function LlmSettingsScreen({
           </ScrollView>
 
           <View style={styles.wizardFooter}>
-            <Button
-              variant="default"
+            <Button variant="default" size="touch"
               onPress={
                 wizardStep === 3
                   ? onWizardClose
@@ -1117,7 +1113,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardActionsLeft: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs, flex: 1 },
     minorBtn: {
-      ...buttonAppearance(tk, 'tertiary', 'compact'),
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
     },
@@ -1176,7 +1171,6 @@ function createStyles(tk: AppThemeTokens) {
     chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     centerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       gap: rnSpacing.xs,
     },
     primaryBtnText: {

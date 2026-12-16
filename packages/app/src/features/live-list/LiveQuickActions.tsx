@@ -9,7 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 
-import { Button, buttonAppearance } from '@ihui/ui-native'
+import { Button} from '@ihui/ui-native'
 /** 直播列表快捷动作条 — 平台无关;开播 / 直播日历 / 我的订阅 */
 export type { LiveQuickActionsProps, LiveQuickActionsLabels } from '@ihui/types'
 
@@ -44,7 +44,7 @@ export function LiveQuickActions({
       </Button>
 
       {showCalendar ? (
-        <Button
+        <Button variant="outline" size="sm"
           className="h-auto px-0 bg-transparent"
           accessibilityLabel={labels.calendar}
           onPress={onPressCalendar}
@@ -56,7 +56,7 @@ export function LiveQuickActions({
         </Button>
       ) : null}
 
-      <Button
+      <Button variant="outline" size="sm"
         className="h-auto px-0 bg-transparent"
         accessibilityLabel={labels.subscriptions}
         onPress={onPressSubscriptions}
@@ -80,7 +80,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     hostBtn: { flex: 1 },
     action: {
-      ...buttonAppearance(tk, 'outline', 'compact'),
       flex: 1,
     },
     actionPrimary: {

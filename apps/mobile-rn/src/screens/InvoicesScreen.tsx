@@ -178,7 +178,7 @@ export default function InvoicesScreen() {
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <View style={styles.headerRow}>
           <Text style={styles.subtitle}>{t('invoices.subtitle')}</Text>
-          <Button variant="default" style={styles.applyBtn} onPress={() => setFormOpen((v) => !v)}>
+          <Button variant="default" size="sm" style={styles.applyBtn} onPress={() => setFormOpen((v) => !v)}>
             <Plus size={ICON_SIZES.sm} color={tokens.brand.ctaForeground} />
             <Text style={styles.applyBtnText}>
               {formOpen ? t('common.cancel') : t('invoices.apply')}
@@ -235,8 +235,7 @@ export default function InvoicesScreen() {
               style={styles.input}
               editable={!submitting}
             />
-            <Button
-              variant="default"
+            <Button variant="default" size="md"
               style={[styles.submitBtn, submitting && styles.btnDisabled]}
               onPress={() => void onSubmit()}
               disabled={submitting}
@@ -332,7 +331,6 @@ function makeStyles() {
       lineHeight: rnType.bodySm.lineHeight,
     },
     applyBtn: {
-      ...buttonAppearance(tokens, 'primary', 'compact'),
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
     },
@@ -379,7 +377,6 @@ function makeStyles() {
       backgroundColor: tokens.surface.inputBg,
     },
     submitBtn: {
-      ...buttonAppearance(tokens, 'primary', 'medium'),
       marginTop: rnSpacing['xs-loose'],
     },
     btnDisabled: { opacity: 0.5 },

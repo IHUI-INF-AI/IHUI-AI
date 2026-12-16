@@ -34,7 +34,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { cardSurface, AppImage, Button, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, AppImage, Button, Tappable, Refreshable} from '@ihui/ui-native'
 import { SearchInput } from '../../components/SearchInput'
 export type {
   ConversationHistoryFilter,
@@ -168,7 +168,7 @@ export function ConversationHistoryScreen({
           <Text style={styles.noticeText}>
             {tt('ai.historyPage.fallbackNotice', '服务端会话加载失败，当前显示本机历史记录')}
           </Text>
-          <Button variant="ghost" className="h-auto px-0" style={styles.retry} onPress={onRetry}>
+          <Button variant="tertiary" size="mini" className="h-auto px-0" style={styles.retry} onPress={onRetry}>
             <Text style={styles.retryText}>{tt('common.retry', '重试')}</Text>
           </Button>
         </View>
@@ -293,7 +293,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     retry: {
-      ...buttonAppearance(tk, 'tertiary', 'mini'),
       paddingHorizontal: rnSpacing.sm,
     },
     retryText: {

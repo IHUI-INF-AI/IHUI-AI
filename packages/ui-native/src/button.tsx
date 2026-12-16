@@ -5,12 +5,13 @@
 import { Children, type ComponentProps, type ReactNode } from 'react'
 import { useCallback, useEffect, useRef } from 'react'
 import { Pressable, Text } from './rn'
-import type { StyleProp, ViewStyle } from 'react-native'
+import type { PressableStateCallbackType, StyleProp, ViewStyle } from 'react-native'
 import { Loading } from './loading'
 import { cva, type VariantProps } from 'class-variance-authority'
 import {
   ICON_SIZES,
   cn,
+  rnControlHeight,
   SHARED_BUTTON_BASE_CLASS,
   SHARED_BUTTON_SIZE_CLASSES,
   SHARED_BUTTON_VARIANT_CLASSES,
@@ -30,6 +31,10 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
   variants: {
     variant: {
       ...SHARED_BUTTON_VARIANT_CLASSES,
+      // 与 buttonAppearance 六变体同一张语义表:secondary=卡底+中性描边,tertiary=灰底;
+      // primary/ghost/outline/danger 分别落到共享 default/ghost/outline/destructive 档。
+      secondary: 'border border-stroke-default bg-card text-foreground',
+      tertiary: 'bg-muted text-foreground',
       outline: SHARED_BUTTON_VARIANT_CLASSES.outline,
       ghost: SHARED_BUTTON_VARIANT_CLASSES.ghost,
     },
@@ -40,8 +45,12 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       // **md 是 RN 独占档**(h-10=40),不在"同档名必须同值"的射程内,但它使 RN 的默认按钮
       // (defaultVariants size='md')仍比 web 的 default(h-9=36) 高 4px。动它等于全站 RN 按钮变矮,
       // 而 40px 是移动端触摸目标的余量 —— 属另一格决定,已登记台账,不在本票顺手改。
+      // mini/regular/touch 与 rnControlHeight 24/36/44 一一对齐,sm/md 对应 compact/medium。
+      mini: 'h-6 px-2',
+      regular: 'h-9 px-4',
       lg: SHARED_BUTTON_SIZE_CLASSES.lg,
       md: 'h-10 px-4',
+      touch: 'h-11 px-4',
     },
   },
   defaultVariants: { variant: 'default', size: 'md' },
@@ -112,8 +121,20 @@ function labelIsRawText(node: ReactNode): boolean {
 const BUTTON_LABEL_TONE: Record<string, string> = {
   default: 'text-cta-foreground',
   destructive: 'text-destructive-foreground',
+  secondary: 'text-foreground',
+  tertiary: 'text-foreground',
   outline: 'text-foreground',
   ghost: 'text-foreground',
+}
+
+/** 尺寸档到控件高度真相源 rnControlHeight 的映射；minHeight 兜底 h-auto/自定义高度覆盖时仍守住统一档位。 */
+const BUTTON_MIN_HEIGHT: Record<string, number> = {
+  mini: rnControlHeight.mini,
+  sm: rnControlHeight.compact,
+  lg: rnControlHeight.medium,
+  md: rnControlHeight.medium,
+  regular: rnControlHeight.regular,
+  touch: rnControlHeight.touch,
 }
 
 function renderButtonLabel(children: ReactNode, variant: string): ReactNode {
@@ -178,6 +199,12 @@ export function Button({
     return () => handle.dispose()
   }, [register])
 
+  const baseStyle = { minHeight: BUTTON_MIN_HEIGHT[size ?? 'md'] }
+  const resolvedStyle =
+    typeof style === 'function'
+      ? (state: PressableStateCallbackType) => [baseStyle, style(state)]
+      : [baseStyle, style]
+
   return (
     <Pressable
       className={cn(
@@ -193,10 +220,11 @@ export function Button({
       style={
         pressedStyle
           ? (state) => [
+              baseStyle,
               typeof style === 'function' ? style(state) : style,
               state.pressed ? pressedStyle : null,
             ]
-          : style
+          : resolvedStyle
       }
       onPress={onPress}
       {...props}

@@ -149,8 +149,7 @@ export function AgentChatScreen({
               <Text style={styles.stopBtnText}>{t('agentChat.stop')}</Text>
             </Tappable>
           ) : (
-            <Button
-              variant="default"
+            <Button variant="default" size="touch"
               style={[styles.sendBtn, !input.trim() || sending ? styles.sendBtnDisabled : null]}
               onPress={onSend}
               disabled={!input.trim() || sending}
@@ -210,7 +209,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     sendBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       paddingHorizontal: rnSpacing['md-loose'],
     },
     sendBtnDisabled: { opacity: 0.5 },

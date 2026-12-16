@@ -12,7 +12,6 @@
  * wrapper 排好），时间列直接展示传入的 timeLabel，本组件不重新分组、不排序。
  * 契约明确禁止滑动手势，删除与收藏用行内显式按钮。
  */
-import { buttonAppearance } from '@ihui/ui-native'
 import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
@@ -193,8 +192,7 @@ export function ChatDrawer({
                   </Tappable>
 
                   {onToggleFavorite ? (
-                    <Button
-                      variant="ghost"
+                    <Button variant="secondary" size="mini"
                       style={styles.actionButton}
                       onPress={() => onToggleFavorite(conversation.id, !conversation.favorited)}
                     >
@@ -205,8 +203,7 @@ export function ChatDrawer({
                   ) : null}
 
                   {onDeleteConversation ? (
-                    <Button
-                      variant="ghost"
+                    <Button variant="secondary" size="mini"
                       style={styles.actionButton}
                       onPress={() => onDeleteConversation(conversation.id)}
                     >
@@ -220,22 +217,22 @@ export function ChatDrawer({
 
           <View style={styles.footer}>
             {onHandoffToDevice ? (
-              <Button variant="ghost" style={styles.footerButton} onPress={onHandoffToDevice}>
+              <Button variant="tertiary" size="mini" style={styles.footerButton} onPress={onHandoffToDevice}>
                 <Text style={styles.footerText}>{t('drawer.handoffToDevice')}</Text>
               </Button>
             ) : null}
             {onOpenSettings ? (
-              <Button variant="ghost" style={styles.footerButton} onPress={onOpenSettings}>
+              <Button variant="tertiary" size="mini" style={styles.footerButton} onPress={onOpenSettings}>
                 <Text style={styles.footerText}>{t('menu.settings')}</Text>
               </Button>
             ) : null}
             {onOpenMessages ? (
-              <Button variant="ghost" style={styles.footerButton} onPress={onOpenMessages}>
+              <Button variant="tertiary" size="mini" style={styles.footerButton} onPress={onOpenMessages}>
                 <Text style={styles.footerText}>{t('menu.messageCenter')}</Text>
               </Button>
             ) : null}
             {onGoHome ? (
-              <Button variant="ghost" style={styles.footerButton} onPress={onGoHome}>
+              <Button variant="tertiary" size="mini" style={styles.footerButton} onPress={onGoHome}>
                 <Text style={styles.footerText}>{t('profile.backHome')}</Text>
               </Button>
             ) : null}
@@ -376,7 +373,6 @@ function createStyles(tokens: AppThemeTokens) {
       color: tokens.text.medium,
     },
     actionButton: {
-      ...buttonAppearance(tokens, 'secondary', 'mini'),
       paddingHorizontal: rnSpacing['2xs'],
     },
     actionText: {
@@ -395,7 +391,6 @@ function createStyles(tokens: AppThemeTokens) {
       paddingTop: rnSpacing.sm,
     },
     footerButton: {
-      ...buttonAppearance(tokens, 'tertiary', 'mini'),
       paddingHorizontal: rnSpacing.sm,
     },
     footerText: {

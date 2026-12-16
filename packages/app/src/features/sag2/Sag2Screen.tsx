@@ -24,7 +24,7 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { badgeBox, badgeTextStyle, cardSurface, Button, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface, Button, Tappable} from '@ihui/ui-native'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
 export type { Sag2ScreenProps }
@@ -183,10 +183,8 @@ function SearchPanel({
         placeholderTextColor={styles.meta.color}
         multiline
       />
-      <Button
-        variant="default"
+      <Button variant="default" size="regular"
         className="h-auto px-0"
-        style={styles.primaryBtn}
         onPress={onSearch}
         disabled={loading}
       >
@@ -455,9 +453,6 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 64,
       textAlignVertical: 'top',
     } as TextStyle,
-    primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
-    } as ViewStyle,
     primaryBtnText: {
       color: tk.brand.ctaForeground,
       fontWeight: FONT_WEIGHTS.semibold,

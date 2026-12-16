@@ -23,7 +23,7 @@ import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, buttonAppearance, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 /** 注册共享屏 — props 注入式跨端组件(wrapper 负责 register API 调用 + 自动登录) */
 export type { RegisterScreenProps }
 
@@ -176,7 +176,7 @@ export function RegisterScreen({
               maxLength={6}
               autoCapitalize="none"
             />
-            <Button
+            <Button variant="outline" size="touch"
               style={[
                 styles.codeBtn,
                 (countdown > 0 || sending || !onSendCode) && styles.codeBtnDisabled,
@@ -262,8 +262,7 @@ export function RegisterScreen({
               ) : null}
             </View>
           ) : null}
-          <Button
-            variant="default"
+          <Button variant="default" size="touch"
             style={[styles.submitBtn, loading && styles.btnDisabled]}
             onPress={onRegister}
             disabled={loading}
@@ -335,7 +334,6 @@ function createStyles(tk: AppThemeTokens) {
     codeBtn: {
       // 外观收编 R26:touch 高 + 描边档统一走 outline(原写 card 底 + brandAccent 描边,
       // 与登录页同族按钮两张脸);水平留白保留。
-      ...buttonAppearance(tk, 'outline', 'touch'),
       paddingHorizontal: rnSpacing['md-loose'],
     },
     codeBtnDisabled: { opacity: 0.5 },
@@ -391,7 +389,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.lg,
     },
     btnDisabled: { opacity: 0.6 },

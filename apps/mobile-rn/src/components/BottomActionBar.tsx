@@ -82,7 +82,7 @@ import {
 // O02 票④(2026-10-31 接线):发送方块控件走共享核心 BottomActionBarControl —— 方块边长唯一源
 // 在核心(boxPx),本壳只供视觉(底色/圆角/禁用态)与 RN 原语注入;与小程序壳同一份核心。
 import { BottomActionBarControl, type BottomActionBarPlatform } from '@ihui/shared/ui'
-import { AppImage, Button, Loading, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { AppImage, Button, Loading, Tappable} from '@ihui/ui-native'
 
 // ── 兼容旧 API:简单按钮列表 ──
 
@@ -400,7 +400,7 @@ function LabelButton({ action }: BottomActionBarItemProps) {
   // 次按钮是卡片色实底，收进 Button，底色仍用 secondaryButton。主按钮是黑白 CTA，留在原处。
   if (!isPrimary) {
     return (
-      <Button
+      <Button variant="secondary" size="touch"
         onPress={handlePress}
         disabled={isDisabled || isLoading}
         accessibilityLabel={action.label}
@@ -412,7 +412,7 @@ function LabelButton({ action }: BottomActionBarItemProps) {
   }
 
   return (
-    <Button
+    <Button variant="default" size="touch"
       onPress={handlePress}
       disabled={isDisabled || isLoading}
       accessibilityLabel={action.label}
@@ -702,7 +702,7 @@ function ChatInputBar(props: BottomActionBarProps) {
         <View style={styles.secondaryRow}>
           {/* 添加附件(ChatScreen 传入 onAddFile → DocumentPicker + uploadFileMultipart 真实上传;
               未传 onAddFile 时降级为占位提示 Alert,保持向后兼容) */}
-          <Button
+          <Button variant="secondary" size="regular"
             style={styles.addFileBtn}
             onPress={() => {
               if (onAddFile) {
@@ -857,7 +857,6 @@ const styles = StyleSheet.create({
   // ── 旧模式:按钮样式 ──
   primaryButton: {
     // 外观收编 R26:主按钮走 primary / touch(44)档,仅保留布局伸展。
-    ...buttonAppearance(tokens, 'primary', 'touch'),
     flex: 1,
   } as ViewStyle,
   primaryButtonPressed: {
@@ -873,7 +872,6 @@ const styles = StyleSheet.create({
   } as TextStyle,
   secondaryButton: {
     // 外观收编 R26:次按钮走 secondary / touch(44)档,仅保留布局伸展。
-    ...buttonAppearance(tokens, 'secondary', 'touch'),
     flex: 1,
   } as ViewStyle,
   secondaryButtonPressed: {
@@ -1090,7 +1088,6 @@ const styles = StyleSheet.create({
   // 添加附件按钮(有 onAddFile 时真实上传,否则降级占位提示)
   addFileBtn: {
     // 外观收编 R26:附件钮沿用 secondary / regular(36)档,仅保留虚线与布局。
-    ...buttonAppearance(tokens, 'secondary', 'regular'),
     minWidth: SECONDARY_BTN_SIZE,
     paddingHorizontal: rnSpacing.sm,
     borderStyle: 'dashed',
