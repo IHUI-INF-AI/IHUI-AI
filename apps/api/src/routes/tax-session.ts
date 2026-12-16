@@ -21,6 +21,7 @@ import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import {
   DEFAULT_ACCOUNT_KEY,
+  exportTaxSessionForDesktop,
   listTaxSessions,
   probeTaxSession,
   putTaxSession,
@@ -95,6 +96,16 @@ const taxSessionRoutes: FastifyPluginAsync = async (app) => {
     if (!parsed.success) return reply.code(400).send(error(400, '账号标识不合法'))
     const result = await probeTaxSession(parsed.data.accountKey ?? DEFAULT_ACCOUNT_KEY)
     return success(result)
+  })
+
+  /**
+   * 桌面端内置浏览器启动时拉取已托管会话快照（仅管理员本人；不含账号密码，禁缓存）。
+   */
+  app.post('/pull', { preHandler: requireAdmin }, async (req, reply) => {
+    const parsed = probeSchema.safeParse(req.body ?? {})
+    if (!parsed.success) return reply.code(400).send(error(400, '账号标识不合法'))
+    reply.header('Cache-Control', 'no-store')
+    return success(await exportTaxSessionForDesktop(parsed.data.accountKey ?? DEFAULT_ACCOUNT_KEY))
   })
 
   app.get('/:accountKey', { preHandler: requireAdmin }, async (req, reply) => {

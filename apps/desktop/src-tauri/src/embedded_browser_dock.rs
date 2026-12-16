@@ -2709,6 +2709,9 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
                     tauri::async_runtime::spawn(async move {
                         std::thread::sleep(Duration::from_millis(300));
                         if let Some(wv) = app_seed.get_webview(&tab_label(id)) {
+                            // 本地还没有税局会话快照（首次/换机）时，先从管理员号池拉一次：
+                            // 登录一次存进号池 → 任意桌面端内置浏览器免登录补种。
+                            let _ = crate::tax_session_keepalive::pull_from_vault(&app_seed).await;
                             if seed_tax_session(&app_seed, &wv) {
                                 let _ = wv.eval(
                                     "setTimeout(function(){try{location.reload()}catch(e){}},500)",
