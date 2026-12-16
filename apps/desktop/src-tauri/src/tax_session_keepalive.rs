@@ -97,6 +97,100 @@ fn tick(app: &AppHandle) {
     }
 }
 
+/// 从管理员号池拉取已托管的税局会话快照，写入本地 `etax-session.json`（本地尚无快照时才拉）。
+///
+/// 链路：任意合法载体（桌面端内置浏览器 / 豆包内置浏览器）登录一次 → 税局票存进
+/// admin 号池 → 桌面端内置浏览器首次打开税局域时自动补种 ⇒ 免账号/验证码/短信直接进门户。
+pub(crate) async fn pull_from_vault(app: &AppHandle) -> bool {
+    let Ok(base_dir) = app.path().app_local_data_dir() else {
+        return false;
+    };
+    let path = base_dir.join("etax-session.json");
+    if path.exists() {
+        return false;
+    }
+    let Some(token) = crate::desktop_agent_bridge::agent_token(app) else {
+        log::info!("[tax-session] 未取到本站登录票，跳过从号池拉取税局会话");
+        return false;
+    };
+    let api = crate::desktop_agent_bridge::api_base(app);
+    let url = format!("{}/api/tax-session/pull", api.trim_end_matches('/'));
+    let Ok(client) = reqwest::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(15))
+        .build()
+    else {
+        return false;
+    };
+    let resp = match client
+        .post(&url)
+        .bearer_auth(&token)
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json")
+        .body(r#"{"accountKey":"admin"}"#)
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => {
+            log::warn!("[tax-session] 从号池拉取税局会话失败: {e}");
+            return false;
+        }
+    };
+    if !resp.status().is_success() {
+        log::warn!("[tax-session] 从号池拉取税局会话返回 HTTP {}", resp.status());
+        return false;
+    }
+    let Ok(text) = resp.text().await else {
+        return false;
+    };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return false;
+    };
+    let data = v.get("data").cloned().unwrap_or(serde_json::Value::Null);
+    let cookies = data
+        .get("cookies")
+        .and_then(|c| c.as_array())
+        .cloned()
+        .unwrap_or_default();
+    if cookies.is_empty() {
+        log::info!("[tax-session] 号池里还没有税局登录票，等待首次登录");
+        return false;
+    }
+    let ls = data
+        .get("localStorage")
+        .filter(|x| x.is_object())
+        .cloned()
+        .unwrap_or_else(|| serde_json::json!({}));
+    let saved_at = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let cookie_count = cookies.len();
+    let ls_count = ls.as_object().map(|o| o.len()).unwrap_or(0);
+    let snapshot = serde_json::json!({
+        "cookieDomain": TAX_DOMAIN,
+        "cookies": cookies,
+        "localStorage": ls,
+        "savedAt": saved_at,
+    });
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    match std::fs::write(&path, snapshot.to_string()) {
+        Ok(()) => {
+            log::info!(
+                "[tax-session] 已从管理员号池拉取税局会话: cookies={cookie_count} localStorage={ls_count}"
+            );
+            true
+        }
+        Err(e) => {
+            log::warn!("[tax-session] 写入号池税局会话快照失败: {e}");
+            false
+        }
+    }
+}
+
 /// 把税局域 Cookie（含 HttpOnly）+ 页面 localStorage 落盘到 `etax-session.json`，
 /// 供下次启动 `seed_tax_session` 补种。只写文件、不打印任何票值。
 pub(crate) fn save_snapshot(app: &AppHandle, tab_id: u64) {

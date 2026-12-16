@@ -45,6 +45,9 @@ export interface TaxCredentials {
   bureauName?: string
   token?: string
   cookies?: TaxCookie[]
+  /** 页面 localStorage 快照（登录态辅助，桌面端内置浏览器补种时一并写入）。 */
+  localStorage?: Record<string, string>
+  localStorageSavedAt?: string
   savedAt?: string
   note?: string
 }
@@ -195,6 +198,28 @@ export async function readTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY) {
   const row = rows[0]
   if (!row) return { row: null, creds: null as TaxCredentials | null }
   return { row, creds: readCreds(row.credentialsEnc) }
+}
+
+/**
+ * 给桌面端内置浏览器用的会话快照导出（2026-12-17 立）。
+ *
+ * 只给管理员本人拉取：返回税局的 Cookie 与页面 localStorage，供桌面端写入
+ * `etax-session.json` 完成免登录补种；**不返回账号密码**。路由层须挂 no-store。
+ */
+export async function exportTaxSessionForDesktop(accountKey: string = DEFAULT_ACCOUNT_KEY) {
+  const { creds } = await readTaxSession(accountKey)
+  const emptyLs: Record<string, string> = {}
+  if (!creds) return { ok: false, cookies: [] as TaxCookie[], localStorage: emptyLs, savedAt: null as string | null }
+  const cookies = (creds.cookies ?? []).map((c) => ({ ...c }))
+  const lsIn = creds.localStorage
+  const localStorage: Record<string, string> = {}
+  if (lsIn && typeof lsIn === 'object') {
+    for (const k of Object.keys(lsIn)) {
+      const v = lsIn[k]
+      if (typeof v === 'string') localStorage[k] = v
+    }
+  }
+  return { ok: cookies.length > 0, cookies, localStorage, savedAt: creds.savedAt ?? null }
 }
 
 function httpsGet(url: string, headers: Record<string, string>): Promise<{ status: number; body: string; location?: string }> {

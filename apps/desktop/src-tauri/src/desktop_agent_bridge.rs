@@ -80,7 +80,7 @@ fn now_millis() -> u64 {
 ///    `localhost:8801`(dev server)→ 同源,经 next rewrites 反代 8802/8803;
 /// 3. 配置初始 URL(启动早期活 URL 还是 about:blank 时的真源);
 /// 4. 本地壳 / 其它回环 → `http://127.0.0.1:8802`(三端本机联调语义)。
-fn api_base(app: &AppHandle) -> String {
+pub(crate) fn api_base(app: &AppHandle) -> String {
     if let Ok(v) = env::var("IHUI_DESKTOP_AGENT_API") {
         let v = v.trim().trim_end_matches('/').to_string();
         if !v.is_empty() {
