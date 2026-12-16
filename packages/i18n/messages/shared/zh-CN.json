@@ -6306,7 +6306,8 @@
     "subtitle": "登录后可管理你的 API 密钥"
   },
   "apiSettings": {
-    "capabilitiesTitle": "能力"
+    "capabilitiesTitle": "能力",
+    "heroSubtitle": "配置模型接口与密钥，接入你自己的 AI 能力"
   },
   "ask": {
     "create": {
@@ -7183,5 +7184,9 @@
         }
       }
     }
+  },
+  "switchPrefs": {
+    "heroSubtitle": "按你的习惯开关各项能力，设置即时生效",
+    "heroCountLabel": "项设置"
   }
 }

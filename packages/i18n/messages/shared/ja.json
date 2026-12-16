@@ -6311,7 +6311,8 @@
     "subtitle": "ログインすると API キーを管理できます"
   },
   "apiSettings": {
-    "capabilitiesTitle": "機能"
+    "capabilitiesTitle": "機能",
+    "heroSubtitle": "モデルの接続先とキーを設定して自分の AI を接続"
   },
   "ask": {
     "create": {
@@ -7198,5 +7199,9 @@
         }
       }
     }
+  },
+  "switchPrefs": {
+    "heroSubtitle": "自分の習慣に合わせて機能を切り替え、即時反映",
+    "heroCountLabel": "件の設定"
   }
 }

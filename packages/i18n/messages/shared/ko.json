@@ -6311,7 +6311,8 @@
     "subtitle": "로그인하면 API 키를 관리할 수 있습니다"
   },
   "apiSettings": {
-    "capabilitiesTitle": "기능"
+    "capabilitiesTitle": "기능",
+    "heroSubtitle": "모델 엔드포인트와 키를 설정해 나만의 AI를 연결하세요"
   },
   "ask": {
     "create": {
@@ -7198,5 +7199,9 @@
         }
       }
     }
+  },
+  "switchPrefs": {
+    "heroSubtitle": "사용 습관에 맞춰 기능을 켜고 끄면 즉시 적용됩니다",
+    "heroCountLabel": "개 설정"
   }
 }

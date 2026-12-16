@@ -1893,7 +1893,8 @@
     "resetDone": "已重置",
     "saveFailed": "保存失败",
     "saved": "保存成功",
-    "tokenRequired": "请填写令牌"
+    "tokenRequired": "请填写令牌",
+    "heroSubtitle": "配置模型接口与密钥，接入你自己的 AI 能力"
   },
   "appPermission": {
     "intro": "本 APP 严格遵循最小必要原则申请系统权限，所有权限均由您主动授权，您可随时在手机系统「设置 - 权限管理」中查看、调整或撤回授权。撤回非必要权限不影响 APP 其他功能的正常使用。"
@@ -9068,5 +9069,9 @@
   },
   "masterArtifacts": {
     "openFailed": "这个产物暂时打不开，请重试或下载后查看。"
+  },
+  "switchPrefs": {
+    "heroSubtitle": "按你的习惯开关各项能力，设置即时生效",
+    "heroCountLabel": "项设置"
   }
 }

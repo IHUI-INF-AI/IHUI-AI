@@ -8,6 +8,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { ErrorState } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
+import { SlidersHorizontal } from 'lucide-react-native'
 
 import { cardSurface, Loading, Switch } from '@ihui/ui-native'
 /**
@@ -60,6 +62,17 @@ export function SwitchPrefsScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.body}>
+        <View style={styles.heroWrap}>
+          <BrandHero
+            colorScheme={colorScheme}
+            eyebrow="IHUI PREFERENCES"
+            title={title}
+            subtitle={t('switchPrefs.heroSubtitle')}
+            metric={{ value: String(items.length), label: t('switchPrefs.heroCountLabel') }}
+            icon={<SlidersHorizontal size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+            testID="switch-prefs-hero"
+          />
+        </View>
         {loading ? (
           <View style={styles.center}>
             <Loading size={ICON_SIZES.xl} color={tk.brand.cta} />
@@ -72,9 +85,9 @@ export function SwitchPrefsScreen({
             colorScheme={colorScheme}
           />
         ) : (
-          <View style={styles.card}>
+          <View style={styles.card} testID="switch-prefs-card">
             {items.map((it) => (
-              <View key={it.key} style={styles.row}>
+              <View key={it.key} style={styles.row} testID={`switch-pref-row-${it.key}`}>
                 <View style={styles.rowText}>
                   <Text style={styles.rowLabel}>{it.label}</Text>
                   {it.desc ? <Text style={styles.rowDesc}>{it.desc}</Text> : null}
@@ -98,10 +111,11 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: { ...rnType.heading, color: tk.text.primary },
     body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
+    heroWrap: { marginBottom: rnSpacing.sm },
     center: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
     card: {
       ...cardSurface(tk),
-      paddingVertical: rnSpacing.lg,
+      padding: rnSpacingFor.cardPad,
     },
     row: {
       flexDirection: 'row',

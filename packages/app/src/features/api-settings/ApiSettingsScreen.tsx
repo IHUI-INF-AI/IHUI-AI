@@ -16,11 +16,12 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ApiSettingsConfig, ApiSettingsScreenProps, ApiSettingsTestState } from '../../types'
-import { Check, X } from 'lucide-react-native'
+import { Check, Plug, X } from 'lucide-react-native'
 import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button } from '@ihui/ui-native'
 /** API 设置共享屏 — props 注入式跨端组件 */
@@ -68,7 +69,17 @@ export function ApiSettingsScreen({
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.card}>
+        <View style={styles.heroWrap}>
+          <BrandHero
+            colorScheme={colorScheme}
+            eyebrow="IHUI API"
+            title={t('apiSettings.title')}
+            subtitle={t('apiSettings.heroSubtitle')}
+            icon={<Plug size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+            testID="api-settings-hero"
+          />
+        </View>
+        <View style={styles.card} testID="api-settings-card">
           <Text style={styles.sectionTitle}>{t('apiSettings.capabilitiesTitle')}</Text>
 
           <Text style={styles.label}>{t('apiSettings.apiToken')}</Text>
@@ -191,6 +202,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
+    heroWrap: { marginBottom: rnSpacing.sm },
     card: {
       ...cardSurface(tk),
       paddingVertical: rnSpacing['md-loose'],
