@@ -46,7 +46,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
   useWindowDimensions,
 } from 'react-native'
@@ -316,6 +315,7 @@ import type { ChatModelType, OnToast } from '@ihui/types'
 import {
   Button,
   AppImage,
+  Input,
   KeyboardAware,
   Loading,
   log,
@@ -607,9 +607,9 @@ function QuestionDock(props: {
                     : t('chat.question.selectHint')}
                 </Text>
               ) : null}
-              {/* input-exempt: 提问卡自定义答案输入(multiline 多行,TextField 是单行件) */}
               {question.allowCustom ? (
-                <TextInput
+                <Input
+                  plain
                   value={draft.customText}
                   onChangeText={(text) =>
                     onChangeDraft(sub.id, (prev) => ({ ...prev, customText: text }))
@@ -4503,8 +4503,8 @@ export function ChatScreen() {
         closeLabel={t('common.close')}
       >
         <View style={styles.urlInputBody}>
-          {/* input-exempt: 聊天屏输入行(外层容器含清除钮,描边归属随输入行族一并收编) */}
-          <TextInput
+          <Input
+            plain
             style={styles.urlInputField}
             value={urlInputValue}
             onChangeText={setUrlInputValue}
@@ -4774,8 +4774,8 @@ export function ChatScreen() {
               <X size={rnGeometry.glyphMd} color={tokens.text.primary} />
             </Tappable>
           </View>
-          {/* input-exempt: 聊天主输入框(multiline + 附件/提及按钮),TextField 是单行件 */}
-          <TextInput
+          <Input
+            plain
             style={styles.fangdaInput}
             value={prompt}
             onChangeText={setPrompt}

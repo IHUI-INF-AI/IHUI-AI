@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { StyleSheet, Text, TextInput, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { tokens } from '../theme/active-tokens'
@@ -23,6 +23,7 @@ import {
   type TokenValueRecord,
 } from '@ihui/rn-app'
 import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Input } from '@ihui/ui-native'
 import { formatShortDateTime } from '../utils/date-utils'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -229,8 +230,8 @@ export default function TokenValueScreen() {
               />
               {range === 'custom' ? (
                 <View style={styles.customRangeRow}>
-                  {/* input-exempt: 数值面板日期格(紧凑宽 + 品牌色聚焦档,换件会改版式与聚焦取色) */}
-                  <TextInput
+                  <Input
+                    plain
                     style={[
                       styles.dateInput,
                       fromFocused && styles.dateInputFocused,
@@ -249,8 +250,8 @@ export default function TokenValueScreen() {
                     keyboardType="numbers-and-punctuation"
                   />
                   <Text style={[styles.rangeTilde, { color: tokens.text.secondary }]}>~</Text>
-                  {/* input-exempt: 数值面板日期格(紧凑宽 + 品牌色聚焦档,换件会改版式与聚焦取色) */}
-                  <TextInput
+                  <Input
+                    plain
                     style={[
                       styles.dateInput,
                       toFocused && styles.dateInputFocused,

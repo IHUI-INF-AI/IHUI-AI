@@ -16,7 +16,7 @@
  * 没有工作区时如实报错，不伪造本地路径。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Platform, Text, TextInput, View } from 'react-native'
+import { Platform, Text, View } from 'react-native'
 import {
   diffSpec,
   enhanceSpec,
@@ -41,7 +41,7 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { SpecAdvancedPanel } from './SpecAdvancedPanel'
 import { SpecOpsPanel } from './SpecOpsPanel'
-import { Button, Loading, Tappable } from '@ihui/ui-native'
+import { Button, Input, Loading, Tappable } from '@ihui/ui-native'
 
 import { copyText } from '../../lib/clipboard-copy'
 import { ICON_SIZES } from '@ihui/design-tokens'
@@ -428,8 +428,8 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
         <Text className="mt-3 text-xs font-medium text-muted-foreground">
           {t('spec.workspaceLabel')}
         </Text>
-        {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
-        <TextInput
+        <Input
+          plain
           value={workspacePath}
           onChangeText={setWorkspacePath}
           editable={!preparing && !busy}
@@ -468,10 +468,9 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
             )
           })}
         </View>
-
-        {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
         {scopeType !== 'workspace' ? (
-          <TextInput
+          <Input
+            plain
             value={scopePath}
             onChangeText={setScopePath}
             editable={!busy}
@@ -757,8 +756,8 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   )
                 })}
               </View>
-              {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
-              <TextInput
+              <Input
+                plain
                 value={requirement}
                 onChangeText={setRequirement}
                 editable={!requirementBusy}

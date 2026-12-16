@@ -15,8 +15,8 @@
  * 二次确认，避免手机误触直接落盘/提交。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Button, Loading, Tappable } from '@ihui/ui-native'
-import { Text, TextInput, View } from 'react-native'
+import { Button, Input, Loading, Tappable } from '@ihui/ui-native'
+import { Text, View } from 'react-native'
 import {
   getSpecPipelineStatus,
   getSpecWatchStatus,
@@ -452,8 +452,8 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               {t('spec.pipelineStatusQuery')}
             </Text>
             <View className="mt-1 flex-row items-center">
-              {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
-              <TextInput
+              <Input
+                plain
                 value={statusId}
                 onChangeText={setStatusId}
                 editable={!statusBusy}

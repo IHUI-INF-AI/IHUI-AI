@@ -15,7 +15,7 @@
  * 需求生成在主生成面板内完成；流水线/watch 在 `SpecOpsPanel` 内完成。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Platform, Text, TextInput, View } from 'react-native'
+import { Platform, Text, View } from 'react-native'
 import {
   abandonSpecBranch,
   analyzeSpecImpact,
@@ -43,7 +43,7 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu } from '@ihui/rn-app'
 import { useTheme } from '../../context/ThemeContext'
-import { Button, Loading } from '@ihui/ui-native'
+import { Button, Input, Loading } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 
 export interface SpecAdvancedPanelProps {
@@ -531,8 +531,8 @@ export function SpecAdvancedPanel({
       {tool === 'impact' ? (
         <View className="mt-1 rounded-lg p-3">
           <Text className="text-xs font-semibold text-foreground">{t('spec.impactTitle')}</Text>
-          {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
-          <TextInput
+          <Input
+            plain
             value={impactInput}
             onChangeText={setImpactInput}
             onFocus={() => setFocusField('impact')}
@@ -754,9 +754,9 @@ export function SpecAdvancedPanel({
                   </>
                 )}
               </View>
-              {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
               {reviewStatus === 'pending_review' ? (
-                <TextInput
+                <Input
+                  plain
                   value={reviewComment}
                   onChangeText={setReviewComment}
                   onFocus={() => setFocusField('review')}
@@ -891,8 +891,8 @@ export function SpecAdvancedPanel({
               </View>
             </View>
           ) : null}
-          {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
-          <TextInput
+          <Input
+            plain
             value={branchName}
             onChangeText={setBranchName}
             onFocus={() => setFocusField('branchName')}
@@ -905,8 +905,8 @@ export function SpecAdvancedPanel({
             className="mt-2 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
           />
           <Text className="mt-2 text-xs text-muted-foreground">{t('spec.branchBaseVersion')}</Text>
-          {/* input-exempt: nativewind className 型(样式走 Tailwind 类,与 TextField 的内联 style 互相压制),随 className 统一方向一并收编 */}
-          <TextInput
+          <Input
+            plain
             value={branchBaseVersion}
             onChangeText={setBranchBaseVersion}
             onFocus={() => setFocusField('branchBase')}
