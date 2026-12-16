@@ -80,6 +80,8 @@ export interface MasterTasksScreenProps {
    * 不传则不渲染这组按钮 —— 窄屏宿主可以只保留看的能力。
    */
   onControlRun?: (runId: string, action: 'pause' | 'resume' | 'stop') => Promise<void> | void
+  /** 给正在跑的任务补一句话（与 Web 在跑任务条同一条 `/talk` 控制面），不传不渲染。 */
+  onTalkRun?: (runId: string, message: string) => Promise<void> | void
   testID?: string
 }
 
@@ -107,6 +109,7 @@ export function MasterTasksScreen({
   clearBusy = false,
   onInspect,
   onControlRun,
+  onTalkRun,
   testID,
 }: MasterTasksScreenProps) {
   const tk = getTokens(colorScheme)
@@ -126,8 +129,11 @@ export function MasterTasksScreen({
     stepsLoading,
     controlBusy,
     controlError,
+    talkBusy,
+    talkError,
     toggle,
     control,
+    talk,
   } = useMasterTasksModel({
     runs,
     hierarchy,
@@ -136,6 +142,7 @@ export function MasterTasksScreen({
     t,
     onLoadSteps,
     onControlRun,
+    onTalkRun,
   })
 
   const renderCard = (run: MasterRunView) => (
@@ -151,6 +158,9 @@ export function MasterTasksScreen({
       stepsLoading={stepsLoading}
       controlBusy={controlBusy}
       controlError={controlError}
+      talkBusy={talkBusy}
+      talkError={talkError}
+      onTalk={onTalkRun ? talk : undefined}
       onSelectRun={onSelectRun}
       onInspect={onInspect}
       onControlRun={onControlRun}

@@ -15,6 +15,10 @@ const TEXTS: Record<string, string> = {
   'masterTasks.resume': '继续',
   'masterTasks.stop': '停止',
   'masterTasks.controlFailed': '操作没成功，稍后再试',
+  'masterTasks.talk': '补一句话',
+  'masterTasks.talkPlaceholder': '补一句话，比如：先别改样式，把接口接上',
+  'masterTasks.talkSend': '发出去',
+  'masterTasks.talkFailed': '话没带到，稍后再试',
   'masterTasks.locale': 'zh',
 }
 
@@ -106,6 +110,56 @@ describe('MasterTasksScreen 急停', () => {
     fireEvent.click(screen.getByRole('button', { name: '暂停' }))
 
     expect(await screen.findByText('操作没成功，稍后再试')).toBeTruthy()
+  })
+
+  it('运行中的任务能补一句话，发出去后收起输入框（与 Web 同一条 talk 控制面）', async () => {
+    const onTalkRun = vi.fn(async () => undefined)
+    render(
+      <MasterTasksScreen
+        t={t}
+        colorScheme="light"
+        runs={[run('running')]}
+        onControlRun={vi.fn(async () => undefined)}
+        onTalkRun={onTalkRun}
+        showStats={false}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '补一句话' }))
+    const input = screen.getByPlaceholderText('补一句话，比如：先别改样式，把接口接上')
+    fireEvent.change(input, { target: { value: ' 先别改样式，把接口接上 ' } })
+    fireEvent.click(screen.getByRole('button', { name: '发出去' }))
+
+    await waitFor(() =>
+      expect(onTalkRun).toHaveBeenCalledWith('run-1', '先别改样式，把接口接上'),
+    )
+    await waitFor(() =>
+      expect(screen.queryByPlaceholderText('补一句话，比如：先别改样式，把接口接上')).toBeNull(),
+    )
+  })
+
+  it('补话被拒绝时在卡片上说清楚，输入内容留着让人重发', async () => {
+    const onTalkRun = vi.fn(async () => {
+      throw new Error('403')
+    })
+    render(
+      <MasterTasksScreen
+        t={t}
+        colorScheme="light"
+        runs={[run('running')]}
+        onControlRun={vi.fn(async () => undefined)}
+        onTalkRun={onTalkRun}
+        showStats={false}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '补一句话' }))
+    const input = screen.getByPlaceholderText('补一句话，比如：先别改样式，把接口接上')
+    fireEvent.change(input, { target: { value: '先停一下' } })
+    fireEvent.click(screen.getByRole('button', { name: '发出去' }))
+
+    expect(await screen.findByText('话没带到，稍后再试')).toBeTruthy()
+    expect(screen.getByPlaceholderText('补一句话，比如：先别改样式，把接口接上')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

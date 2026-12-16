@@ -1,7 +1,8 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-import { Loading, Tappable } from '@ihui/ui-native'
+import { useState } from 'react'
+import { Input, Loading, Tappable } from '@ihui/ui-native'
 
 /**
  * 「我的任务」的一张任务卡（2026-12-10 O76 第三十一刀），从屏内列表体原样抽出。
@@ -37,6 +38,9 @@ export function MasterTaskCard({
   stepsLoading,
   controlBusy,
   controlError,
+  talkBusy,
+  talkError,
+  onTalk,
   onSelectRun,
   onInspect,
   onControlRun,
@@ -53,12 +57,17 @@ export function MasterTaskCard({
   stepsLoading: string | null
   controlBusy: string
   controlError: { runId: string; message: string } | null
+  talkBusy: string
+  talkError: { runId: string; message: string } | null
+  onTalk?: (runId: string, message: string) => Promise<boolean>
   onSelectRun?: (run: MasterRunView) => void
   onInspect?: (run: MasterRunView) => void
   onControlRun?: (runId: string, action: 'pause' | 'resume' | 'stop') => Promise<void> | void
   onToggle: (run: MasterRunView) => void
   onControl: (runId: string, action: 'pause' | 'resume' | 'stop') => void
 }) {
+  const [talking, setTalking] = useState(false)
+  const [talkText, setTalkText] = useState('')
   const tone = masterStatusTone(run.status)
   const expanded = expandedId === run.id
   const active = isMasterRunActive(run.status)
@@ -110,6 +119,43 @@ export function MasterTaskCard({
       ) : null}
       {controlError?.runId === run.id ? (
         <Text style={styles.errorLine}>{controlError.message}</Text>
+      ) : null}
+      {talkError?.runId === run.id ? (
+        <Text style={styles.errorLine}>{talkError.message}</Text>
+      ) : null}
+      {active && onTalk && talking ? (
+        <View style={styles.talkRow}>
+          <Input
+            plain
+            style={styles.talkInput}
+            value={talkText}
+            onChangeText={setTalkText}
+            placeholder={t('masterTasks.talkPlaceholder')}
+            placeholderTextColor={tk.text.secondary}
+            editable={talkBusy === ''}
+            accessibilityLabel={t('masterTasks.talkPlaceholder')}
+          />
+          <Tappable
+            onPress={() => {
+              const message = talkText.trim()
+              if (!message) return
+              void onTalk(run.id, message).then((ok) => {
+                if (ok) {
+                  setTalkText('')
+                  setTalking(false)
+                }
+              })
+            }}
+            disabled={talkBusy !== '' || talkText.trim() === ''}
+            style={styles.footAction as ViewStyle}
+            accessibilityRole="button"
+            accessibilityLabel={t('masterTasks.talkSend')}
+          >
+            <Text style={[styles.footActionText, { color: tk.text.primary }]}>
+              {talkBusy === run.id ? '…' : t('masterTasks.talkSend')}
+            </Text>
+          </Tappable>
+        </View>
       ) : null}
 
       {expanded ? (
@@ -177,6 +223,17 @@ export function MasterTaskCard({
               </Text>
             </Tappable>
           </>
+        ) : null}
+        {onControlRun && active && onTalk ? (
+          <Tappable
+            onPress={() => setTalking((prev) => !prev)}
+            disabled={controlBusy !== ''}
+            style={styles.footAction as ViewStyle}
+            accessibilityRole="button"
+            accessibilityLabel={t('masterTasks.talk')}
+          >
+            <Text style={styles.footActionText}>{t('masterTasks.talk')}</Text>
+          </Tappable>
         ) : null}
         {onInspect ? (
           <Tappable

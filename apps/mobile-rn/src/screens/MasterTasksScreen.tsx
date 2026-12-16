@@ -103,6 +103,19 @@ export function MasterTasksScreen() {
         if (!res.success) throw new Error(res.error)
         await load()
       }}
+      // 2026-12-16：手机也能给在跑的任务补一句话，走同一条 `/api/master/runs/:id/talk`。
+      onTalkRun={async (runId, message) => {
+        const res = await fetchApi(
+          `${WEB_BASE_URL}/api/master/runs/${encodeURIComponent(runId)}/talk`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message }),
+          },
+        )
+        if (!res.success) throw new Error(res.error)
+        await load()
+      }}
       testID="master-tasks-screen"
     />
   )

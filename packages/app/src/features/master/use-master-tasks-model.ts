@@ -54,8 +54,11 @@ export interface MasterTasksModel {
   stepsLoading: string | null
   controlBusy: string
   controlError: { runId: string; message: string } | null
+  talkBusy: string
+  talkError: { runId: string; message: string } | null
   toggle: (run: MasterRunView) => Promise<void>
   control: (runId: string, action: 'pause' | 'resume' | 'stop') => Promise<void>
+  talk: (runId: string, message: string) => Promise<boolean>
 }
 
 export function useMasterTasksModel(options: {
@@ -67,13 +70,17 @@ export function useMasterTasksModel(options: {
   t: (key: string, values?: Record<string, unknown>) => string
   onLoadSteps?: (runId: string) => Promise<MasterRunStep[]>
   onControlRun?: (runId: string, action: 'pause' | 'resume' | 'stop') => Promise<void> | void
+  /** 给正在跑的任务补一句话（与 Web 动态栏同一条 `/talk` 控制面）。 */
+  onTalkRun?: (runId: string, message: string) => Promise<void> | void
 }): MasterTasksModel {
-  const { runs, hierarchy, query, statusGroup = null, t, onLoadSteps, onControlRun } = options
+  const { runs, hierarchy, query, statusGroup = null, t, onLoadSteps, onControlRun, onTalkRun } = options
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [steps, setSteps] = useState<Record<string, MasterRunStep[]>>({})
   const [stepsLoading, setStepsLoading] = useState<string | null>(null)
   const [controlBusy, setControlBusy] = useState('')
   const [controlError, setControlError] = useState<{ runId: string; message: string } | null>(null)
+  const [talkBusy, setTalkBusy] = useState('')
+  const [talkError, setTalkError] = useState<{ runId: string; message: string } | null>(null)
 
   const sorted = useMemo(() => {
     const list = [...runs]
@@ -194,6 +201,25 @@ export function useMasterTasksModel(options: {
     [controlBusy, onControlRun, t],
   )
 
+  const talk = useCallback(
+    async (runId: string, message: string): Promise<boolean> => {
+      const text = message.trim()
+      if (!onTalkRun || !text || talkBusy) return false
+      setTalkBusy(runId)
+      setTalkError(null)
+      try {
+        await onTalkRun(runId, text)
+        return true
+      } catch {
+        setTalkError({ runId, message: t('masterTasks.talkFailed') })
+        return false
+      } finally {
+        setTalkBusy('')
+      }
+    },
+    [onTalkRun, t, talkBusy],
+  )
+
   return {
     sorted,
     visible,
@@ -205,8 +231,11 @@ export function useMasterTasksModel(options: {
     stepsLoading,
     controlBusy,
     controlError,
+    talkBusy,
+    talkError,
     toggle,
     control,
+    talk,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

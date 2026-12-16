@@ -5,7 +5,7 @@
 /**
  * 「我的任务」共享屏的样式表（2026-12-10 O76 第三十一刀），从屏内原样抽出。
  */
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { badgeBox, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
@@ -214,6 +214,25 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
+    },
+    talkRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      marginTop: rnSpacing.xs,
+    },
+    talkInput: {
+      flex: 1,
+      minHeight: rnControlHeight.mini,
+      borderWidth: 1,
+      borderColor: tk.stroke.default,
+      borderRadius: rnRadiusFor.control,
+      backgroundColor: tk.surface.inputBg,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing['2xs'],
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.primary,
     },
     cardFoot: {
       flexDirection: 'row',
