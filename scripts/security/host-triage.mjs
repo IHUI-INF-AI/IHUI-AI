@@ -16,6 +16,7 @@
  *   · **没有基线就不冒充「没新增」** —— 首次运行只建基线并显式说明,之后才 diff;
  *   · 判据(纯函数)与采集(IO)分离,便于 node:test 钉住。
  */
+import { legacyPath } from '../lib/legacy-paths.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, extname, join } from 'node:path'
@@ -271,9 +272,9 @@ function main() {
   const rebuild = process.argv.includes('--apply-baseline')
 
   const scanRoots = (process.env.IHUI_TRIAGE_ROOTS ?? [
-    'D:\\DevEnv\\ihui-prod\\.runtime',
-    'D:\\DevEnv\\ihui-prod\\deploy\\run',
-    'D:\\DevEnv\\ihui-prod\\deploy\\win',
+    legacyPath('D:\\DevEnv\\ihui-prod\\.runtime'),
+    legacyPath('D:\\DevEnv\\ihui-prod\\deploy\\run'),
+    legacyPath('D:\\DevEnv\\ihui-prod\\deploy\\win'),
   ].join(';'))
     .split(';')
     .map((s) => s.trim())

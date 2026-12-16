@@ -15,6 +15,7 @@
  *
  * 取不到任何一源 ⇒ 该项落 null 并显式标 unjudged,不用 0 冒充「没有」。
  */
+import { legacyPath } from '../lib/legacy-paths.mjs'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -23,7 +24,7 @@ import { defaultStatePath, loadState } from './lib/blocklist.mjs'
 import { assessEntity, judgeIntent, stageIndex, summarize } from './lib/kill-chain.mjs'
 import { appendEvidence, resolveChainPath, sha256 } from './lib/evidence-chain.mjs'
 
-const ROUTER_LOG = process.env.IHUI_ROUTER_LOG || 'D:\\DevEnv\\logs\\svc-web-router.log'
+const ROUTER_LOG = process.env.IHUI_ROUTER_LOG || legacyPath('D:\\DevEnv\\logs\\svc-web-router.log')
 const HUORONG_DB = process.env.IHUI_HUORONG_DB || 'C:\\ProgramData\\Huorong\\Sysdiag\\log.db'
 
 /** 已拦事件:blocked===true 或本身就是「拒绝」类。 */

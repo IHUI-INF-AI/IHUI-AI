@@ -50,7 +50,7 @@ if (!Array.isArray(manifest.services) || !Array.isArray(manifest.tasks)) {
 
 // 旧机路径 → 仓库相对 / devenv 相对 / 系统绝对 / 外置
 // 相对段按 \ 切分后用平台分隔符 join：Windows 上等价原样，Linux/macOS 的脚本测试/CI 不再把仓库内文件误判成 missing-repo。
-const FILE_RE = /[A-Za-z]:[\\/][^"'\s;|<>]+?\.(?:ps1|psm1|mjs|cjs|js|bat|cmd|exe|vbs|yml|yaml|conf|cfg|json|sql|txt)\b/g
+const FILE_RE = /[A-Za-z]:[\\/][^"'\s;|<>]+?\.(?:ps1|psm1|mjs|cjs|js|bat|cmd|exe|vbs|py|yml|yaml|conf|cfg|json|sql|txt)\b/g
 
 function collectRefs(text) {
   if (!text) return []

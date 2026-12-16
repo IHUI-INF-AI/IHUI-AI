@@ -17,6 +17,7 @@
  *   node scripts/security/check-entry-exposure.mjs --json
  * 退出码: 0 全绿 | 1 有 fail/warn | 2 未判定(取不到 netstat/防火墙/日志)
  */
+import { legacyPath } from '../lib/legacy-paths.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -153,7 +154,7 @@ function main() {
   const json = argv.includes('--json')
   const ensure = argv.includes('--ensure')
   const statePath = process.env.IHUI_ATTACK_STATE || defaultStatePath(ROOT)
-  const logPath = process.env.IHUI_ROUTER_LOG || 'D:\\DevEnv\\logs\\svc-web-router.log'
+  const logPath = process.env.IHUI_ROUTER_LOG || legacyPath('D:\\DevEnv\\logs\\svc-web-router.log')
 
   let netstatText
   try {

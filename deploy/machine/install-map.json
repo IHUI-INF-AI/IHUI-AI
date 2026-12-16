@@ -147,6 +147,11 @@
       "bucket": "rebuild",
       "source": "scripts/log-prune-hidden.vbs",
       "dest": "<repo>\\scripts\\log-prune-hidden.vbs"
+    },
+    "C:\\Users\\Administrator\\.ihui-silent-guard\\windows-console-watcher.py": {
+      "bucket": "copy-from-repo",
+      "source": "deploy/silent-guard/windows-console-watcher.py",
+      "dest": "<home>\\.ihui-silent-guard\\windows-console-watcher.py"
     }
   }
 }

@@ -19,6 +19,7 @@
  *   · 两个 router 共用同一份脚本,必须一起重启(只重启一个会留下旧版进程继续服务);
  *   · 重启后必须复验,复验不过就 exit 1 并直说"服务起来了但内容仍不对"。
  */
+import { legacyPath } from '../lib/legacy-paths.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -30,7 +31,7 @@ import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
-const PROD_ROOT = process.env.IHUI_PROD_ROOT ? resolve(process.env.IHUI_PROD_ROOT) : 'D:\\DevEnv\\ihui-prod'
+const PROD_ROOT = process.env.IHUI_PROD_ROOT ? resolve(process.env.IHUI_PROD_ROOT) : legacyPath('D:\\DevEnv\\ihui-prod')
 const SERVICES = ['IHUI-WEB-ROUTER', 'IHUI-API-ROUTER']
 const LEDGER = join(ROOT, '.ihui-agent', 'state', 'prod-parity-sync.jsonl')
 

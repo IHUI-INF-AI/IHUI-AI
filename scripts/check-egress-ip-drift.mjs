@@ -48,6 +48,7 @@
  *
  * 退出码:0 = ok / 1 = drift(优先)/ 2 = unjudged(取不到输入,不出合格证)。
  */
+import { legacyPath } from './lib/legacy-paths.mjs'
 import { readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -233,7 +234,7 @@ export function edgeGateFromHealLog(root, readImpl = (p) => readFileSync(p, 'utf
   // 2026-12-09:自愈日志只落在生产签出(D:\DevEnv\ihui-prod\.ihui-agent\state),
   // 仓库根下没有同名文件 —— 只认 root 会把"站点已停用"的实证整个漏掉,判据照旧报红。
   // 这里按 root + 生产根 两处取最新的一份。
-  const prodRoot = process.env.IHUI_PROD_ROOT || 'D:/DevEnv/ihui-prod'
+  const prodRoot = process.env.IHUI_PROD_ROOT || legacyPath('D:/DevEnv/ihui-prod')
   const candidates = [join(root, EO_HEAL_LOG_REL)]
   // 只有"真仓库根/生产根"才追加生产侧日志:测试用的临时根必须只看自己那份,
   // 否则夹具里的"台账缺失"会被真机日志兜成 skipped,用例当场失真。
