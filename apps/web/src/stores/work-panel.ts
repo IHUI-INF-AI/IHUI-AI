@@ -29,7 +29,7 @@ export type WorkPanelOpenSource =
 import type { WebViewMode, WebViewStatus, WorkPanelTab, PipSessionRef } from '@ihui/types'
 import type { PersistStorage } from 'zustand/middleware'
 
-import { createPersistConfig, ssrStorage } from './persist-helpers'
+import { createCoalescedPersistStorage, createPersistConfig, ssrStorage } from './persist-helpers'
 import { createWorkPanelPersistStorage } from '@/lib/chat-persist-crypto'
 
 /** 工作展示区默认宽度(右侧面板) */
@@ -1244,8 +1244,13 @@ export const useWorkPanelStore = create<WorkPanelState>()(
       ...createPersistConfig<WorkPanelState>(
         WORK_PANEL_STORAGE_KEY,
         buildWorkPanelPersistedState,
-        createWorkPanelPersistStorage<Partial<WorkPanelState>>(
-          ssrStorage as PersistStorage<Partial<WorkPanelState>>,
+        // 2026-12-17 对标 Chrome（写盘合并）：地址栏每敲一字 setAddressInput 都会触发 persist 写盘；
+        // 持久化字段（width/tabs/...）虽被 partialize 裁掉 addressInput，但整份 JSON 序列化 +
+        // 桌面端 AES 信封加密仍每次白跑一遍。合并成 120ms 尾随写，拖拽/输入不再卡主线程。
+        createCoalescedPersistStorage<Partial<WorkPanelState>>(
+          createWorkPanelPersistStorage<Partial<WorkPanelState>>(
+            ssrStorage as PersistStorage<Partial<WorkPanelState>>,
+          ),
         ),
       ),
       // D50②:hydrate 完成前挂起 chat 作用域装配(防止 persist 的浅合并把已装入的

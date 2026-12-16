@@ -2,10 +2,18 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  ICON_SIZES,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { badgeBox, cardSurface, Tappable, Refreshable, badgeTextStyle } from '@ihui/ui-native'
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { Calendar, Users } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ActivityItem, ActivityScreenProps } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -20,10 +28,13 @@ const ACTIVITY_STATUS_KEYS: Record<ActivityItem['status'], string> = {
   ended: 'activity.status_ended',
 }
 
-function statusColor(status: ActivityItem['status'], tk: AppThemeTokens): string {
-  if (status === 'ongoing') return tk.brand.DEFAULT
-  if (status === 'upcoming') return tk.warning.amber
-  return tk.text.secondary
+function statusTone(
+  status: ActivityItem['status'],
+  tk: AppThemeTokens,
+): { bg: string; fg: string } {
+  if (status === 'ongoing') return { bg: tk.brand.cta, fg: tk.brand.ctaForeground }
+  if (status === 'upcoming') return { bg: tk.warning.amberLight, fg: tk.warning.amberText }
+  return { bg: tk.surface.muted, fg: tk.text.secondary }
 }
 
 /**
@@ -83,63 +94,83 @@ export function ActivityScreen({
               colorScheme={colorScheme}
             />
           }
-          renderItem={({ item }) => (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.card}
-              feedback={Boolean(onItemPress)}
-              onPress={onItemPress ? () => onItemPress(item) : undefined}
-            >
-              <View style={styles.titleRow}>
-                <Text style={styles.cardTitle} numberOfLines={1}>
-                  {item.title}
-                </Text>
-                <View style={[styles.badge, { backgroundColor: statusColor(item.status, tk) }]}>
-                  <Text style={styles.badgeText}>{t(ACTIVITY_STATUS_KEYS[item.status])}</Text>
+          renderItem={({ item }) => {
+            const tone = statusTone(item.status, tk)
+            return (
+              <Tappable
+                accessibilityRole="button"
+                style={[styles.card, item.status === 'ongoing' && styles.cardOngoing]}
+                feedback={Boolean(onItemPress)}
+                onPress={onItemPress ? () => onItemPress(item) : undefined}
+                testID={`activity-card-${item.id}`}
+              >
+                <View style={styles.titleRow}>
+                  <Text style={styles.cardTitle}>{item.title}</Text>
+                  <View
+                    style={[styles.badge, { backgroundColor: tone.bg }]}
+                    testID={`activity-status-${item.id}`}
+                  >
+                    <Text style={[styles.badgeText, { color: tone.fg }]}>
+                      {t(ACTIVITY_STATUS_KEYS[item.status])}
+                    </Text>
+                  </View>
                 </View>
-              </View>
-              <Text style={styles.cardDesc} numberOfLines={2}>
-                {item.description}
-              </Text>
-              <Text style={styles.meta}>
-                {t('activity.startTime')}: {item.startTime}
-              </Text>
-              <Text style={styles.meta}>
-                {t('activity.endTime')}: {item.endTime}
-              </Text>
-              {typeof item.participants === 'number' ? (
-                <Text style={styles.meta}>
-                  {t('activity.participants')}: {item.participants}
-                </Text>
-              ) : null}
-              {/*
-                历史上这里是 Touchable 系容器(`style={styles.joinBtn}`,没有按压反馈属性) —— 没有 onPress。
-                伤害不止"点不动":Pressability 的 onStartShouldSetResponder 返回 !disabled,
-                所以这个内层 Touchable 一定抢走 responder,松手时自己无 onPress、外层卡片的
-                跳转也收不到事件 ⇒ 整块「立即参与」是点击死区。现在有 onJoin 才是按钮,
-                没有就退回静态 View(不占可点区域,点击照常落到卡片上)。
-              */}
-              {onJoin ? (
-                <Tappable
-                  style={[styles.joinBtn, joiningId === item.id && styles.joinBtnBusy]}
-                  disabled={joiningId === item.id}
-                  onPress={() => onJoin(item)}
-                >
-                  <Text style={styles.joinText}>
-                    {joiningId === item.id
-                      ? t('activity.joining')
-                      : item.joined
-                        ? t('activities.cancelJoin')
-                        : t('activities.join')}
-                  </Text>
-                </Tappable>
-              ) : (
-                <View style={styles.joinBtn}>
-                  <Text style={styles.joinText}>{t('activities.join')}</Text>
+                <Text style={styles.cardDesc}>{item.description}</Text>
+                <View style={styles.metaList}>
+                  <View style={styles.metaRow}>
+                    <Calendar size={ICON_SIZES.sm} color={tk.text.secondary} />
+                    <View style={styles.metaTexts}>
+                      <Text style={styles.meta}>
+                        {t('activity.startTime')}: {item.startTime}
+                      </Text>
+                      <Text style={styles.meta}>
+                        {t('activity.endTime')}: {item.endTime}
+                      </Text>
+                    </View>
+                  </View>
+                  {typeof item.participants === 'number' ? (
+                    <View style={styles.metaRow}>
+                      <Users size={ICON_SIZES.sm} color={tk.text.secondary} />
+                      <View style={styles.metaTexts}>
+                        <Text style={styles.meta}>
+                          {t('activity.participants')}: {item.participants}
+                        </Text>
+                      </View>
+                    </View>
+                  ) : null}
                 </View>
-              )}
-            </Tappable>
-          )}
+                {/*
+                  历史上这里是 Touchable 系容器(`style={styles.joinBtn}`,没有按压反馈属性) —— 没有 onPress。
+                  伤害不止"点不动":Pressability 的 onStartShouldSetResponder 返回 !disabled,
+                  所以这个内层 Touchable 一定抢走 responder,松手时自己无 onPress、外层卡片的
+                  跳转也收不到事件 ⇒ 整块「立即参与」是点击死区。现在有 onJoin 才是按钮,
+                  没有就退回静态 View(不占可点区域,点击照常落到卡片上)。
+                */}
+                <View style={styles.footer}>
+                  {onJoin ? (
+                    <Tappable
+                      style={[styles.joinBtn, joiningId === item.id && styles.joinBtnBusy]}
+                      disabled={joiningId === item.id}
+                      onPress={() => onJoin(item)}
+                      testID={`activity-join-${item.id}`}
+                    >
+                      <Text style={styles.joinText}>
+                        {joiningId === item.id
+                          ? t('activity.joining')
+                          : item.joined
+                            ? t('activities.cancelJoin')
+                            : t('activities.join')}
+                      </Text>
+                    </Tappable>
+                  ) : (
+                    <View style={styles.joinBtn}>
+                      <Text style={styles.joinText}>{t('activities.join')}</Text>
+                    </View>
+                  )}
+                </View>
+              </Tappable>
+            )
+          }}
         />
       )}
     </PageShell>
@@ -176,15 +207,18 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
+      gap: rnSpacing.sm,
     },
+    cardOngoing: { borderColor: tk.brandAccent.deep },
     titleRow: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
     cardTitle: {
       flex: 1,
+      minWidth: 0,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
@@ -192,33 +226,41 @@ function createStyles(tk: AppThemeTokens) {
     },
     badge: {
       ...badgeBox,
+      flexShrink: 0,
     },
     badgeText: {
       ...badgeTextStyle,
-      color: tk.surface.light,
     },
     cardDesc: {
-      marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
       color: tk.text.medium,
       lineHeight: rnType.bodySm.lineHeight,
     },
+    metaList: { gap: rnSpacing.xs },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: rnSpacing.xs,
+    },
+    metaTexts: { flex: 1, gap: rnSpacing['2xs'] },
     meta: {
-      marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
+    footer: { flexDirection: 'row', justifyContent: 'flex-end' },
     joinBtn: {
-      marginTop: rnSpacing.sm,
-      paddingVertical: rnSpacing['xs-loose'],
-      alignItems: 'flex-end',
+      paddingVertical: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.md,
+      borderRadius: rnRadiusFor.card,
+      backgroundColor: tk.surface.muted,
     },
     joinBtnBusy: { opacity: 0.5 },
     joinText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.brand.DEFAULT,
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brandAccent.deep,
     },
   })
 }
