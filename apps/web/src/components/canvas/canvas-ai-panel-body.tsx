@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import dynamic from 'next/dynamic'
+import { useRouter } from 'next/navigation'
 import { MessageSquare } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { Button, Input } from '@ihui/ui-react'
@@ -25,6 +26,7 @@ const AiSidePanelTools = dynamic(
 
 /** AI 对话节点:展示当前会话摘要,可把草稿一键送进对话 */
 function CanvasChatNodeBody() {
+  const router = useRouter()
   const chatStore = usePaneChatStore()
   const messages = chatStore((s) => s.messages)
   const conversationId = chatStore((s) => s.conversationId)
@@ -35,7 +37,8 @@ function CanvasChatNodeBody() {
     const content = draft.trim()
     if (!content) return
     chatStore.setState({ draftInput: content, draftAutoSend: true })
-    window.location.assign('/')
+    // 用客户端路由跳转，保留内存里的 chat store 草稿；整页 reload 会把刚写入的草稿冲掉。
+    router.push('/')
   }
   return (
     <div className="nodrag nopan nowheel flex h-full min-h-0 flex-col gap-2">

@@ -5,7 +5,7 @@
 /** Web「我的任务」宿主的取数小件（2026-12-10 O76 第十四刀）：本地隐藏集、层级父任务、步骤与三条写接口。 */
 'use client'
 
-import { toMasterRunSteps, type MasterRunStep, type MasterRunView } from '@ihui/shared'
+import { toMasterRunSteps, type MasterRunStep } from '@ihui/shared'
 
 import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
