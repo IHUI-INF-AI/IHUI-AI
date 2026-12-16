@@ -111,8 +111,10 @@ function Get-OnlineDeviceSerial {
   $out = & $Adb devices 2>$null
   $real = @()
   foreach ($line in $out) {
-    if ($line -match '^(\S+)\s+device\b') {
-      $candidate = $Matches[1]
+    # 无线调试（mDNS）的序列号带空格，形如 `adb-xxx (2)._adb-tls-connect._tcp	device`；
+    # 旧写法 `^(\S+)` 会在空格处截断，后面接不上 `device` 整行被跳过 → 误报「未检测到在线真机」。
+    if ($line -match '^(.+?)\s+device(\s|$)') {
+      $candidate = $Matches[1].Trim()
       # 机主定案:绝不使用模拟器;emulator-* 一律不选。
       if ($candidate -notmatch '^emulator-') { $real += $candidate }
     }
@@ -325,6 +327,10 @@ if (-not (Test-PortInUse 8802)) {
 Invoke-RnPatch
 $serial = Ensure-Device
 $abi = Get-DeviceAbi $serial
+# 单 ABI 构建（-PreactNativeArchitectures=<abi>）时 AGP 把产物命名为 app-<abi>-debug.apk，
+# 不会再产 app-debug.apk；不切过去，构建成功也会被后面判成「APK 不存在」。
+$splitApk = Join-Path $MobileRn "android\app\build\outputs\apk\debug\app-$abi-debug.apk"
+if (Test-Path $splitApk) { $Apk = $splitApk }
 $installedVersion = Get-InstalledVersionCode $serial
 $minVersionCode = if ($installedVersion -gt 0) { $installedVersion + 1 } else { 0 }
 if ($installedVersion -gt 0) {
