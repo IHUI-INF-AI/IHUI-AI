@@ -159,7 +159,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       bottom: -4,
       width: 24,
       height: 24,
-      borderRadius: rnRadiusFor.panel,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',

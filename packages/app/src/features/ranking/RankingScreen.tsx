@@ -258,13 +258,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.warning.amberLight,
       borderColor: tk.warning.amberText,
     },
-    // 头像描边统一 1px 中性档(门 344 R36):名次色只给名次徽章/名次文字,不再套在头像框上。
+    // 头像框一律无描边(李总定档,门 344 R36):名次色只给名次徽章/名次文字,头像框不叠 border。
     podiumAvatar: {
       width: 48,
       height: 48,
       borderRadius: rnRadius['2xl'],
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
@@ -321,8 +319,6 @@ function createStyles(tk: AppThemeTokens) {
       width: 44,
       height: 44,
       borderRadius: rnRadius['2xl'],
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,

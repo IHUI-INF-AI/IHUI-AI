@@ -246,7 +246,7 @@ function createStyles(tk: AppThemeTokens) {
       margin: rnSpacing['sm-loose'],
       padding: rnSpacing.lg,
     },
-    userAvatar: { width: 48, height: 48, borderRadius: rnRadiusFor.full },
+    userAvatar: { width: 48, height: 48, borderRadius: rnRadiusFor.hero },
     userAvatarPlaceholder: {
       alignItems: 'center',
       justifyContent: 'center',

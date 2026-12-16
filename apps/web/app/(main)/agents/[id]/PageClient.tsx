@@ -288,7 +288,7 @@ export default function AgentDetailPage() {
                   name={agent.name ?? 'A'}
                   size="lg"
                   shape="square"
-                  className="-mt-8 h-16 w-16 text-heading border-4 border-background rounded-xl"
+                  className="-mt-8 h-16 w-16 text-heading rounded-xl"
                 />
                 <div className="min-w-0 flex-1 space-y-1">
                   <h1 className="break-words text-heading font-bold tracking-tight">

@@ -676,7 +676,7 @@ function createStyles(tk: AppThemeTokens) {
     gridAvatar: {
       width: 12,
       height: 12,
-      borderRadius: rnRadiusFor.popover,
+      borderRadius: rnRadiusFor.tiny,
       marginRight: rnSpacing.sm,
     } as ImageStyle,
     gridAuthor: {

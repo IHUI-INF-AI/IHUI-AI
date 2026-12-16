@@ -290,7 +290,8 @@ function createStyles(tk: AppThemeTokens) {
     /** 我的智能体 2026-12-14 改横滑卡后,chip/chipRow/chipText 三档退役(与最近使用同形)。 */
     /** 推荐区骨架条:高度取正文字号档,颜色由调用点按主题填 surface.muted */
     skeletonLine: { height: rnType.body.size, borderRadius: rnRadiusFor.tiny },
-    avatar: { width: 32, height: 32, borderRadius: RADIUS_FULL },
+    // 头像框禁止圆形(李总定档,门 344 R37):32px 取 panel(12) < 短边一半。
+    avatar: { width: 32, height: 32, borderRadius: rnRadiusFor.panel },
     recentRow: { gap: rnSpacing.sm },
     recentCard: {
       width: 224,
@@ -334,11 +335,11 @@ function createStyles(tk: AppThemeTokens) {
     cardCover: { height: 128, width: '100%' },
     cardCoverImg: { width: '100%', height: '100%' },
     cardCoverFallback: { alignItems: 'center', justifyContent: 'center' },
-    cardAvatarLarge: { width: 64, height: 64, borderRadius: RADIUS_FULL },
+    cardAvatarLarge: { width: 64, height: 64, borderRadius: rnRadiusFor.hero },
     cardInitial: {
       width: 64,
       height: 64,
-      borderRadius: RADIUS_FULL,
+      borderRadius: rnRadiusFor.hero,
       alignItems: 'center',
       justifyContent: 'center',
     },

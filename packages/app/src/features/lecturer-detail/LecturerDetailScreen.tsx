@@ -531,7 +531,7 @@ function createStyles(tk: AppThemeTokens) {
     reviewAvatar: {
       width: 32, // rpx(64)
       height: 32, // rpx(64)
-      borderRadius: rnRadius['2xl'], // rpx(32)
+      borderRadius: rnRadiusFor.panel, // 头像框禁圆(门 344 R37):panel(12) < 短边一半
       backgroundColor: tk.surface.muted,
     },
     reviewAvatarText: {

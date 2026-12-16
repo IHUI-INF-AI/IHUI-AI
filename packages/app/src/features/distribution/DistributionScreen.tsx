@@ -568,7 +568,7 @@ function createStyles(tk: AppThemeTokens) {
     overviewAvatar: {
       width: 48,
       height: 48,
-      borderRadius: rnRadiusFor.full,
+      borderRadius: rnRadiusFor.hero,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',

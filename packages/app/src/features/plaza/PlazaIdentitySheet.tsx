@@ -128,12 +128,12 @@ function createStyles(tk: AppThemeTokens) {
     avatarBox: {
       width: 56,
       height: 56,
-      borderRadius: rnRadiusFor.full,
+      borderRadius: rnRadiusFor.hero,
     } as ViewStyle,
     avatarImage: {
       width: 56,
       height: 56,
-      borderRadius: rnRadiusFor.full,
+      borderRadius: rnRadiusFor.hero,
     } as ImageStyle,
     avatarFallback: {
       alignItems: 'center',

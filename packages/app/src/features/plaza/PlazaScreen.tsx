@@ -520,7 +520,7 @@ function createStyles(tk: AppThemeTokens) {
     avatarWrap: {
       width: 24,
       height: 24,
-      borderRadius: rnRadiusFor.panel,
+      borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
     } as ViewStyle,
     avatarFallback: {
