@@ -732,7 +732,6 @@ function createStyles(tk: AppThemeTokens) {
     sortRow: {
       flexDirection: 'row',
       gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
     },
     sortPill: {

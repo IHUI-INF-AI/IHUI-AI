@@ -160,7 +160,6 @@ function createStyles(tk: AppThemeTokens) {
       marginVertical: rnSpacing.sm,
     },
     errorBar: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
       flexDirection: 'row',
       justifyContent: 'space-between',

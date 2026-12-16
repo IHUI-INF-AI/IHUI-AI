@@ -247,7 +247,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     errorBar: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
       flexDirection: 'row',
       justifyContent: 'space-between',

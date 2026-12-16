@@ -47,6 +47,11 @@
  *   R7 页面级区块禁再写水平外边距(2026-12-16 第七轮):Screen 文件里 `marginHorizontal: rnSpacing.*`
  *      会让该区块比同页其他区块多缩 8/10/12/16dp 且随档位漂移(订单页曾出现 16/26/44/32 四套边距);
  *      全仓 62 处已清,剩余 5 处局部气泡/分隔符/页头标题按行内 `spacing-role-exempt: <原因>` 登记放行。
+ *   R10 固定顶部区禁再写水平内边距(2026-12-16 第十一轮):PageFrame 已给固定区每个子节点包 gut,
+ *      区内透明容器自带 `paddingHorizontal: rnSpacing.*` 会叠成 24~32dp。第十二轮补 JSX 区扫描:
+ *      不再只认样式块名单 —— 主滚动体之前的 `<View style={styles.X}>` 不看名字逐个判
+ *      (排行榜 podiumRow 漏网导致前三甲卡片左右比列表窄 10dp,2026-12-16 李总真机指出;
+ *      同批清掉 8 个屏的同类前置容器,全仓归零)。
  *
  * 取材面:默认工作树(本地自检);`--staged` 判索引面(提交链);`--self-test` 内置正反样本。
  * 应急:HUSKY_SKIP_RN_PAGE_SPACING_ROLES=1(判据误报时用,须在提交信息写定向说明)。
@@ -288,28 +293,24 @@ const FIXED_TOP_NAMES =
 const SURFACE_MARK =
   /(backgroundColor|borderWidth|borderColor|borderRadius|shadowColor|elevation|\.\.\.cardSurface|\.\.\.card\b)/
 
-/** R10:固定顶部区带水平内边距(会与骨架 gut 叠成 24~32dp)的行号;行内 `spacing-role-exempt:` 豁免。 */
-export function fixedTopHorizontalPaddingViolations(source) {
-  const lines = source.split(/\r?\n/)
-  const hits = []
-  // 页头 JSX 区间:页头是自带底色的悬浮卡,卡片内距由页头自己给,不参与页面竖线判定
-  // (2026-12-16 真机实证:AiWorld 页签条挂在 PageShell.Header 的 footer 里,按名判会误伤)。
-  const headerRanges = []
-  for (let idx = 0; ; ) {
-    const open = source.indexOf('<PageShell.Header', idx)
-    if (open < 0) break
-    const close = source.indexOf('</PageShell.Header>', open)
-    if (close < 0) break
-    headerRanges.push([open, close])
-    idx = close + 1
-  }
+/** 取「主滚动体之前的前置固定区」JSX:从 <PageShell / <PageFrame 起到首个 <FlatList / <ScrollView 之前,
+ *  并剥掉 <PageShell.Header>…</PageShell.Header>(页头是自带底色的悬浮卡,内距不参与页面竖线判定)。 */
+function beforeScrollableJsx(source) {
+  const at = source.search(/<(?:PageShell|PageFrame)\b/)
+  if (at < 0) return ''
+  const rest = source.slice(at)
+  const flat = rest.search(/<FlatList\b/)
+  const scroll = rest.search(/<ScrollView\b/)
+  const end = Math.min(flat < 0 ? Infinity : flat, scroll < 0 ? Infinity : scroll)
+  if (!Number.isFinite(end)) return ''
+  return rest.slice(0, end).replace(/<PageShell\.Header[\s\S]*?<\/PageShell\.Header>/g, '')
+}
+
+/** 找样式块:返回声明行号(1-based)与块内各行;找不到返回 null。 */
+function styleBlockOf(lines, name) {
+  const re = new RegExp(`^\\s*${name}:\\s*\\{\\s*$`)
   for (let i = 0; i < lines.length; i++) {
-    const decl = lines[i].match(/^\s*(\w+):\s*\{\s*$/)
-    if (!decl || !FIXED_TOP_NAMES.test(decl[1])) continue
-    // 只判真正挂在 JSX 上的样式:零引用样式块属于死代码清理面,不在这里重复计数
-    const uses = [...source.matchAll(new RegExp(`styles\\.${decl[1]}\\b`, 'g'))].map((m) => m.index ?? -1)
-    if (uses.length === 0) continue
-    if (headerRanges.length && uses.every((at) => headerRanges.some(([a, b]) => at > a && at < b))) continue
+    if (!re.test(lines[i])) continue
     let depth = 1
     let j = i + 1
     const body = []
@@ -319,17 +320,59 @@ export function fixedTopHorizontalPaddingViolations(source) {
       body.push(lines[j])
       j++
     }
-    if (!SURFACE_MARK.test(body.join('\n'))) {
-      body.forEach((l, k) => {
-        if (EXEMPT_MARK.test(l)) return
-        if (!/^\s*(paddingHorizontal|paddingLeft|paddingRight)\s*:/.test(l)) return
-        if (/^\s*(paddingHorizontal|paddingLeft|paddingRight)\s*:\s*(0|rnSpacingFor\.pagePadX)\b/.test(l)) return
-        hits.push(i + 2 + k)
-      })
-    }
-    i = j
+    return { declLine: i + 1, body }
   }
-  return hits
+  return null
+}
+
+/** R10:固定顶部区带水平内边距(会与骨架 gut 叠成 24~32dp)的行号;行内 `spacing-role-exempt:` 豁免。
+ *  2026-12-16 第十二轮(真机「排行榜前三甲卡片左右比列表窄一档」):名单之外再走 JSX 区扫描 ——
+ *  主滚动体之前挂的 `<View style={styles.X}>` 不看名字逐个判,名单漏登的新容器(如 podiumRow)同样拦得住。 */
+export function fixedTopHorizontalPaddingViolations(source) {
+  const lines = source.split(/\r?\n/)
+  const hits = new Set()
+  const judged = new Set()
+  const judge = (name) => {
+    if (judged.has(name)) return
+    judged.add(name)
+    const block = styleBlockOf(lines, name)
+    if (!block) return
+    if (SURFACE_MARK.test(block.body.join('\n'))) return
+    block.body.forEach((l, k) => {
+      if (EXEMPT_MARK.test(l)) return
+      if (!/^\s*(paddingHorizontal|paddingLeft|paddingRight)\s*:/.test(l)) return
+      if (/^\s*(paddingHorizontal|paddingLeft|paddingRight)\s*:\s*(0|rnSpacingFor\.pagePadX)\b/.test(l)) return
+      hits.add(block.declLine + 1 + k)
+    })
+  }
+  // 一路(第十一轮):样式块名命中固定顶部区名单,且确实挂在 JSX 上、不全挂在页头里。
+  const headerRanges = []
+  for (let idx = 0; ; ) {
+    const open = source.indexOf('<PageShell.Header', idx)
+    if (open < 0) break
+    const close = source.indexOf('</PageShell.Header>', open)
+    if (close < 0) break
+    headerRanges.push([open, close])
+    idx = close + 1
+  }
+  for (const l of lines) {
+    const decl = l.match(/^\s*(\w+):\s*\{\s*$/)
+    if (!decl || !FIXED_TOP_NAMES.test(decl[1])) continue
+    const uses = [...source.matchAll(new RegExp(`styles\\.${decl[1]}\\b`, 'g'))].map((m) => m.index ?? -1)
+    if (uses.length === 0) continue
+    if (headerRanges.length && uses.every((at) => headerRanges.some(([a, b]) => at > a && at < b))) continue
+    judge(decl[1])
+  }
+  // 二路(第十二轮):主滚动体之前 JSX 上挂的 <View style={styles.X}> 容器,不看名单逐个判。
+  const region = beforeScrollableJsx(source)
+  if (region) {
+    for (const m of region.matchAll(/<View\b[\s\S]*?>/g)) {
+      const tag = m[0]
+      if (!/\bstyle\s*=/.test(tag)) continue
+      for (const s of tag.matchAll(/styles\.(\w+)/g)) judge(s[1])
+    }
+  }
+  return [...hits].sort((a, b) => a - b)
 }
 
 /** R3/R5 共用扫描核心:propRe 命中 ⇒ 页面级容器(同行 owner / 向上 12 行回溯)或内联
@@ -471,6 +514,12 @@ function runSelfTest() {
     ['固定顶部区 0 / pagePadX 放行', fixedTopHorizontalPaddingViolations('  searchRow: {\n    paddingHorizontal: 0,\n  },\n  tabRow: {\n    paddingHorizontal: rnSpacingFor.pagePadX,\n  },\n').length === 0],
     ['非固定顶部区名字(card)不判', fixedTopHorizontalPaddingViolations('  card: {\n    paddingHorizontal: rnSpacing.md,\n  },\n').length === 0],
     ['固定顶部区行内豁免放行', fixedTopHorizontalPaddingViolations('  searchRow: {\n    paddingHorizontal: rnSpacing.sm, // spacing-role-exempt: 输入框凹槽\n  },\n').length === 0],
+    ['固定顶部区名单外的新容器(podiumRow)同样判红', fixedTopHorizontalPaddingViolations("  podiumRow: {\n    paddingHorizontal: rnSpacing['sm-loose'],\n  },\n  <PageShell>\n    <View style={styles.podiumRow} />\n    <FlatList />\n  </PageShell>\n").length === 1],
+    ['名单外容器已有面色自带内距放行', fixedTopHorizontalPaddingViolations('  podiumRow: {\n    backgroundColor: tk.surface.card,\n    paddingHorizontal: rnSpacing.md,\n  },\n  <PageShell>\n    <View style={styles.podiumRow} />\n    <FlatList />\n  </PageShell>\n').length === 0],
+    ['名单外容器行内豁免放行', fixedTopHorizontalPaddingViolations("  podiumRow: {\n    paddingHorizontal: rnSpacing['sm-loose'], // spacing-role-exempt: 凹槽\n  },\n  <PageShell>\n    <View style={styles.podiumRow} />\n    <FlatList />\n  </PageShell>\n").length === 0],
+    ['Text 文本节点不算固定区容器', fixedTopHorizontalPaddingViolations('  errorText: {\n    paddingHorizontal: rnSpacing.sm,\n  },\n  <PageShell>\n    <Text style={styles.errorText}>x</Text>\n    <FlatList />\n  </PageShell>\n').length === 0],
+    ['页头区间在 JSX 区扫描里同样剔除', fixedTopHorizontalPaddingViolations('  tabRow: {\n    paddingHorizontal: rnSpacing.lg,\n  },\n  <PageShell>\n    <PageShell.Header>\n      <View style={styles.tabRow} />\n    </PageShell.Header>\n    <FlatList />\n  </PageShell>\n').length === 0],
+    ['名单与 JSX 区两路命中同一块不重复计数', fixedTopHorizontalPaddingViolations("  searchRow: {\n    paddingHorizontal: rnSpacing['sm-loose'],\n  },\n  <PageShell>\n    <View style={styles.searchRow} />\n    <FlatList />\n  </PageShell>\n").length === 1],
   ]
   const failed = cases.filter(([, ok]) => !ok).map(([name]) => name)
   console.log(`[self-test] ${failed.length === 0 ? 'PASS' : 'FAIL'} 页面级垂直+水平留白判据(${cases.length} 例)${failed.length ? ' 失败: ' + failed.join('、') : ''}`)

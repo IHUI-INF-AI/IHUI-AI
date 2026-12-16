@@ -471,7 +471,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingTop: rnSpacing.sm,
     },
     functionBlock: {

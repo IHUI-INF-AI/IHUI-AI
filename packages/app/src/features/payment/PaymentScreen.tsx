@@ -255,7 +255,6 @@ function createStyles(tk: AppThemeTokens) {
     channelRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.sm,
     },
     channelChip: {

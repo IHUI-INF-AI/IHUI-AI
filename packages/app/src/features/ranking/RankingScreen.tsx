@@ -186,7 +186,8 @@ function createStyles(tk: AppThemeTokens) {
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     podiumRow: {
       flexDirection: 'row',
-      paddingHorizontal: rnSpacing['sm-loose'],
+      // 水平留白由 PageFrame 的 pagePadX 单源给(固定顶部区每个子节点各包一层 gut);
+      // 此处再写一份会叠成 26dp,前三甲卡片左右比下面的列表窄一档(2026-12-16 李总真机指出)。
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.sm,
     },

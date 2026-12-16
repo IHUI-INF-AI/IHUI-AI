@@ -192,7 +192,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['2xl'],
-      paddingHorizontal: rnSpacing.md,
     },
     muted: {
       fontSize: rnType.label.size,

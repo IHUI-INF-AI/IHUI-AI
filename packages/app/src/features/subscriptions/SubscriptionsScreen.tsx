@@ -308,7 +308,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     // ── 直播订阅段(新增;既有样式键不动) ──
     liveSection: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingTop: rnSpacing.md,
       gap: rnSpacing.md,
     },
