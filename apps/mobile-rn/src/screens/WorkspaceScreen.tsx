@@ -322,7 +322,7 @@ export function WorkspaceScreen() {
       >
         {tab === 'projects' ? (
           <>
-            <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+            <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
               <Button size="sm" className="self-start" onPress={() => setFormOpen((v) => !v)}>
                 {t('workspace.newProject')}
               </Button>
@@ -364,7 +364,7 @@ export function WorkspaceScreen() {
               // 版式先占住,避免加载完再跳一次版(与共享层 ScreenSkeleton 同一出口)
               <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
             ) : error ? (
-              <View className="mx-4 mb-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3">
+              <View className="mx-4 mb-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
                 <Text className="mb-3 text-xs text-danger-text">{error}</Text>
                 <Button size="sm" className="self-start" onPress={() => void loadProjects()}>
                   {t('common.retry')}
@@ -378,7 +378,7 @@ export function WorkspaceScreen() {
               projects.map((item) => (
                 <View
                   key={item.id}
-                  className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3"
+                  className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3"
                 >
                   <View className="flex-row items-center justify-between">
                     <Text className="flex-1 text-sm font-semibold text-foreground">
@@ -419,7 +419,7 @@ export function WorkspaceScreen() {
           </>
         ) : (
           <>
-            <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+            <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
               <Text className="text-sm font-semibold text-foreground">
                 {t('workspace.permDefault')}
               </Text>
@@ -434,7 +434,7 @@ export function WorkspaceScreen() {
             {permLoading ? (
               <Loading variant="skeleton" skeleton="list" skeletonCount={3} />
             ) : permError ? (
-              <View className="mx-4 mb-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3">
+              <View className="mx-4 mb-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
                 <Text className="mb-3 text-xs text-danger-text">{permError}</Text>
                 <Button size="sm" className="self-start" onPress={() => void loadPermissions()}>
                   {t('common.retry')}
@@ -450,7 +450,7 @@ export function WorkspaceScreen() {
                 return (
                   <View
                     key={perm.id}
-                    className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3"
+                    className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3"
                   >
                     <View className="flex-row items-center justify-between">
                       <Text className="flex-1 text-sm font-semibold text-foreground">

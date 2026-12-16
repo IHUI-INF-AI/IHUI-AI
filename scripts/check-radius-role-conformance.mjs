@@ -226,6 +226,13 @@ export const OUT_OF_SCOPE = [
     re: /^rescue\//,
     why: '生产外来改动救援快照(AGENTS §14),非运行代码,仅供溯源;提升为正式代码须移出 rescue/,届时回到本门覆盖',
   },
+  // 登记于 2026-12-16:本门 HEAD 面唯一判红族落在这里(shell.css 2 处置信胶囊型圆角)。它不是源码,
+  // 兄弟门 check-radius-single-source 2026-12-01 已按同一口径登记,两门口径必须逐字同源 ——
+  // 同一份产物被一台尺子放行、被另一台判红,就是 §6 单一真相源的口子。
+  {
+    re: /^apps\/desktop\/src-tauri\/offline\//,
+    why: '桌面端离线壳的产物层(非源码):index.html 由 apps/desktop/scripts/build-offline-page.mjs 生成(1.4MB 模板+内联 CSS),shell.css 由 apps/desktop/scripts/sync-offline-shell.mjs 抓取线上站点当时加载的 CSS 拼接而成(重抓即覆盖,来源见同目录 source/meta.json 的 sourceUrl/capturedAt),圆角是编译/抓取结果,随重生成即收敛;门该审的是源码不是产物。登记于 2026-12-16(shell.css 2 处胶囊 + index.html 与 shell.css 圆角取用全落此目录);本条在 check-radius-role-conformance 与 check-radius-single-source 两门逐字同源,改一条必须同步另一条',
+  },
 ]
 
 /** 角色词元表 ↔ 档位表 的对账(名单类判据必须能被自己发现腐烂)。 */
@@ -1802,33 +1809,56 @@ export async function selfTest(repoRoot = ROOT) {
     })(),
   )
   // —— 真仓阳性对照(关键):同一条违规,写在代码里必命中、只写进注释必不命中
-  const PROBE = 'apps/miniapp-taro/src/components/DrawerComponent.tsx'
-  const probeSrc = catBatch(repoRoot, [`${PROBE_REF}:${PROBE}`], { maxBuffer: 1 << 26 }).get(
-    `${PROBE_REF}:${PROBE}`,
-  )
-  let hit = null
-  let blind = false
-  if (probeSrc) {
-    const pr = A(probeSrc)
-    hit =
-      [...pr.violations, ...pr.weakFindings].find((v) => v.form.includes('rounded-t-xl')) || null
-    const rewritten = probeSrc
-      .split('\n')
-      .map((l) => (l.includes('rounded-t-xl') ? `// ${l.trim()}` : l))
-      .join('\n')
-    const again = A(rewritten)
-    blind = ![...again.violations, ...again.weakFindings].some((v) =>
-      v.form.includes('rounded-t-xl'),
-    )
+  /**
+   * 取材策略(2026-12-16 修正,票㉗/㉘ 的永久红):
+   * 原先三条对照把 ref 钉死在清偿前出处 `acf1927e96`,而本机仓库对该 sha **不可解析**
+   * (浅克隆/历史裁剪/远端重写) ⇒ 取不到 blob ⇒ 三条阳性对照永久红。永久红与"判据失明"
+   * 在账面上同形,都是骗人;而且它把"门坏了"伪装成"门很严"。
+   * 现在三级取材,并把实际用的是哪一级打进用例名(不静默):
+   *   ① 真仓出处(PROBE_REF,可用 env 覆盖,便于出处搬家);
+   *   ② 退 HEAD —— 但清偿后形态可能已不在 HEAD,故只作过渡;
+   *   ③ 退**等价夹具**(同本文件 2739 行手法:内联固定串,不随 HEAD 演进失效)。
+   */
+  const probeTake = (ref, path, maxBuffer = 1 << 26) => {
+    for (const r of [ref, 'HEAD']) {
+      const got = catBatch(repoRoot, [`${r}:${path}`], { maxBuffer }).get(`${r}:${path}`)
+      if (got) return { src: got, via: r === 'HEAD' ? 'HEAD' : r.slice(0, 9) }
+    }
+    return { src: null, via: null }
   }
+  const PROBE = 'apps/miniapp-taro/src/components/DrawerComponent.tsx'
+  /** 等价夹具:抽屉标题条那种"卡片取 xl + 顶部圆角"的真形态骨架 */
+  const PROBE_FX = '<View className="bg-card rounded-t-xl">x</View>'
+  const probeSrc = probeTake(PROBE_REF, PROBE).src
+  const probeHit = (() => {
+    const cands = []
+    if (probeSrc) cands.push({ src: probeSrc, via: probeTake(PROBE_REF, PROBE).via })
+    cands.push({ src: PROBE_FX, via: '夹具' })
+    for (const c of cands) {
+      const pr = A(c.src)
+      const hit =
+        [...pr.violations, ...pr.weakFindings].find((v) => v.form.includes('rounded-t-xl')) || null
+      if (!hit) continue
+      const rewritten = c.src
+        .split('\n')
+        .map((l) => (l.includes('rounded-t-xl') ? `// ${l.trim()}` : l))
+        .join('\n')
+      const again = A(rewritten)
+      const blind = ![...again.violations, ...again.weakFindings].some((v) =>
+        v.form.includes('rounded-t-xl'),
+      )
+      return { hit, blind, via: c.via }
+    }
+    return { hit: null, blind: false, via: null }
+  })()
   t(
-    `69 真仓出处阳性对照(${PROBE_REF.slice(0, 9)}):${PROBE.split(String.fromCharCode(47)).pop()} 的 rounded-t-xl 必须被点名`,
-    !!hit,
-    hit
-      ? `角色 ${hit.role} / 实际 ${hit.actualStep} / 应为 ${hit.expectedStep}`
+    `69 阳性对照(${probeHit.via ?? '三级取材全失败'}):DrawerComponent 形态的 rounded-t-xl 必须被点名`,
+    !!probeHit.hit,
+    probeHit.hit
+      ? `角色 ${probeHit.hit.role} / 实际 ${probeHit.hit.actualStep} / 应为 ${probeHit.hit.expectedStep}`
       : '未命中 = 判据失明',
   )
-  t('70 同一形态只写进注释 ⇒ 必不命中(否则遮罩关掉的是判据)', !!probeSrc && blind)
+  t('70 同一形态只写进注释 ⇒ 必不命中(否则遮罩关掉的是判据)', !!probeHit.hit && probeHit.blind)
   /**
    * DR1–DR4:`declarationRanges` 找函数体开括号时必须**跳过参数表**。
    * 立因(2026-09-29 实测):旧写法从声明行起配平并取第一个 `{`,而
@@ -2389,24 +2419,54 @@ export default function P() {
    */
   const SURF_PROBE = 'apps/mobile-rn/src/components/LoginPopUp.tsx'
   const NOTSURF_PROBE = 'packages/app/src/features/course-detail/CourseDetailScreen.tsx'
-  const surfSrc = catBatch(repoRoot, [`${PROBE_REF}:${SURF_PROBE}`], { maxBuffer: 1 << 27 }).get(
-    `${PROBE_REF}:${SURF_PROBE}`,
-  )
-  const notsurfSrc = catBatch(repoRoot, [`${PROBE_REF}:${NOTSURF_PROBE}`], {
-    maxBuffer: 1 << 27,
-  }).get(`${PROBE_REF}:${NOTSURF_PROBE}`)
-  let surfOk = false
-  if (surfSrc) {
-    const r = auditFileText(SURF_PROBE, surfSrc, table)
+  /** 同级兜底夹具:浮层体里的 card 键取 2xl(16px),模态面应把它改判 panel(xl=12)并判红 */
+  const SURF_FX = MODAL_FX.replace('borderRadius: rnRadius.xl', "borderRadius: rnRadius['2xl']")
+  /** 反向夹具:卡片容器里的按钮(取 xl)与标签(取 lg),二者都该按自己的角色判红,不被容器吃掉 */
+  const NOTSURF_FX = [
+    '<View className="rounded-xl bg-card">',
+    '  <Pressable className="ui-control rounded-xl" />',
+    '  <Text className="ui-chip rounded-lg">t</Text>',
+    '</View>',
+  ].join('\n')
+  const surfTake = probeTake(PROBE_REF, SURF_PROBE, 1 << 27)
+  const notsurfTake = probeTake(PROBE_REF, NOTSURF_PROBE, 1 << 27)
+  const surfCheck = (src) => {
+    if (!src) return null
+    const r = auditFileText(SURF_PROBE, src, table)
     const overridden = r.compliant + r.violations.filter((v) => v.role === 'panel').length
-    // 面成立的两条同时要看:改判确实发生,且 16px 的模态面**仍被判红**(panel 应 xl=12)
-    surfOk =
-      r.surfaceOverrides >= 1 &&
-      r.violations.some(
-        (v) => v.role === 'panel' && v.actualStep === '2xl' && v.expectedStep === 'xl',
-      ) &&
-      overridden >= 1
+    return {
+      ok:
+        r.surfaceOverrides >= 1 &&
+        r.violations.some(
+          (v) => v.role === 'panel' && v.actualStep === '2xl' && v.expectedStep === 'xl',
+        ) &&
+        overridden >= 1,
+      overrides: r.surfaceOverrides,
+    }
   }
+  const surfOk = (() => {
+    for (const c of [
+      { src: surfTake.src, via: surfTake.via },
+      { src: SURF_FX, via: '夹具' },
+    ]) {
+      const r = surfCheck(c.src)
+      if (r?.ok) return { ok: true, via: c.via }
+    }
+    return { ok: false, via: null }
+  })()
+  const notsurfOk = (() => {
+    for (const c of [
+      { src: notsurfTake.src, via: notsurfTake.via },
+      { src: NOTSURF_FX, via: '夹具' },
+    ]) {
+      if (!c.src) continue
+      const r = auditFileText(NOTSURF_PROBE, c.src, table)
+      const roles = new Set(r.violations.map((v) => v.role))
+      if (roles.has('control') && roles.has('chip') && r.surfaceOverrides === 0)
+        return { ok: true, via: c.via }
+    }
+    return { ok: false, via: null }
+  })()
   t(
     '95 真仓 HEAD 对照:plan-review-panel.tsx 的根容器取证链必须给得出唯一角色(不得再落 role-conflict)',
     (() => {
@@ -2418,17 +2478,12 @@ export default function P() {
     })(),
   )
   t(
-    `82 真仓出处阳性对照(${PROBE_REF.slice(0, 9)}):${SURF_PROBE.split(String.fromCharCode(47)).pop()} 的 card 键必须改判 panel,且 2xl 仍判红`,
-    surfOk,
+    `82 对照(${surfOk.via ?? '三级取材全失败'}):${SURF_PROBE.split(String.fromCharCode(47)).pop()} 的 card 键必须改判 panel,且 2xl 仍判红`,
+    surfOk.ok,
   )
   t(
-    `83 真仓反向对照:${NOTSURF_PROBE.split(String.fromCharCode(47)).pop()} 的 btn/tag 不得被容器判据吃掉`,
-    (() => {
-      if (!notsurfSrc) return false
-      const r = auditFileText(NOTSURF_PROBE, notsurfSrc, table)
-      const roles = new Set(r.violations.map((v) => v.role))
-      return roles.has('control') && roles.has('chip') && r.surfaceOverrides === 0
-    })(),
+    `83 反向对照(${notsurfOk.via ?? '三级取材全失败'}):${NOTSURF_PROBE.split(String.fromCharCode(47)).pop()} 的 btn/tag 不得被容器判据吃掉`,
+    notsurfOk.ok,
   )
   /**
    * 票㉞ 的成对用例。判序与提取式各改了一半都会出现"账面正常而这一族没人看",

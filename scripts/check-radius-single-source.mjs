@@ -330,7 +330,7 @@ export const OUT_OF_SCOPE = [
   },
   {
     re: /^apps\/desktop\/src-tauri\/offline\//,
-    why: '桌面端离线壳的构建产物:index.html 由 apps/desktop/scripts/build-offline-page.mjs 生成(1.4MB 模板+内联 CSS),shell.css 是 Tailwind 编译产物(内容里的 <rounded-[2px]> / <rounded-[14px]> 这类规则,本身就是扫描源码后生成的编译结果)。产物随源码重生成即自动收敛,门该审的是源码不是产物。登记于 2026-12-01(实读 6 处:index.html 4 + shell.css 2)',
+    why: '桌面端离线壳的产物层(非源码):index.html 由 apps/desktop/scripts/build-offline-page.mjs 生成(1.4MB 模板+内联 CSS),shell.css 由 apps/desktop/scripts/sync-offline-shell.mjs 抓取线上站点当时加载的 CSS 拼接而成(重抓即覆盖,来源见同目录 source/meta.json 的 sourceUrl/capturedAt),圆角是编译/抓取结果,随重生成即收敛;门该审的是源码不是产物。登记于 2026-12-16(shell.css 2 处胶囊 + index.html 与 shell.css 圆角取用全落此目录);本条在 check-radius-role-conformance 与 check-radius-single-source 两门逐字同源,改一条必须同步另一条',
     bExempt: true,
   },
   {

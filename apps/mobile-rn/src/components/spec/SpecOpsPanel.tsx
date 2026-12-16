@@ -336,7 +336,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
   )
 
   return (
-    <View className="mt-4 rounded-xl border border-stroke-default bg-card p-4">
+    <View className="mt-4 rounded-lg border border-stroke-default bg-card p-4">
       <Text className="text-sm font-semibold text-foreground">
         {t('spec.opsTitle')}
       </Text>

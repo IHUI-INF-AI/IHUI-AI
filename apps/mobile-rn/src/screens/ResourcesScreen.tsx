@@ -227,7 +227,7 @@ export function ResourcesScreen() {
 
         {list.items.map((item) => (
           <Tappable key={item.id} onPress={() => void openDetail(item)}>
-            <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+            <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
               <Text className="text-sm font-semibold text-foreground">
                 {item.title}
               </Text>
@@ -285,7 +285,7 @@ export function ResourcesScreen() {
           <Refreshable refreshing={detailLoading} onRefresh={() => void openDetail(resource)} />
         }
       >
-        <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-4">
+        <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
           <Text className="text-base font-semibold text-foreground">
             {resource.title}
           </Text>
@@ -333,7 +333,7 @@ export function ResourcesScreen() {
           </Button>
         </View>
 
-        <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-4">
+        <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
           <Text className="text-sm font-semibold text-foreground">
             {t('resources.introTitle')}
           </Text>
@@ -343,7 +343,7 @@ export function ResourcesScreen() {
         </View>
 
         {detailRelated.length > 0 ? (
-          <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-4">
+          <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-4">
             <Text className="text-sm font-semibold text-foreground">
               {t('resources.relatedResources')}
             </Text>

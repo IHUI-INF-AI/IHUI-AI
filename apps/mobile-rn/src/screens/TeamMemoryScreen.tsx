@@ -289,7 +289,7 @@ export function TeamMemoryScreen() {
         </View>
 
         {editing ? (
-          <View className="mx-4 mt-2 rounded-xl border border-stroke-default bg-card p-3">
+          <View className="mx-4 mt-2 rounded-lg border border-stroke-default bg-card p-3">
             <TextField
               colorScheme={resolvedTheme}
               value={editing.title}
@@ -361,7 +361,7 @@ export function TeamMemoryScreen() {
             {rows.map((row) => (
               <View
                 key={row.id}
-                className="mb-3 rounded-xl border border-stroke-default bg-card p-3"
+                className="mb-3 rounded-lg border border-stroke-default bg-card p-3"
               >
                 <View className="flex-row items-center">
                   <Text className="flex-1 text-sm font-semibold text-foreground">

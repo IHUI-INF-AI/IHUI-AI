@@ -175,7 +175,7 @@ export function DeepResearchScreen() {
         className="flex-1"
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+        <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
           {/* search-exempt: 研究命题输入区(multiline 3 行),不是搜索框——40 高单行搜索井会把多行输入压成一行 */}
           <TextField
             colorScheme={resolvedTheme}
@@ -218,7 +218,7 @@ export function DeepResearchScreen() {
         </View>
 
         {error ? (
-          <View className="mx-4 mb-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3">
+          <View className="mx-4 mb-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
             <Text className="text-xs text-danger-text">{error}</Text>
           </View>
         ) : null}
@@ -229,7 +229,7 @@ export function DeepResearchScreen() {
           </View>
         ) : (
           <>
-            <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+            <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
               <View className="flex-row items-center justify-between">
                 <Text className="text-sm font-semibold text-foreground">
                   {t('deepResearch.status')}
@@ -252,7 +252,7 @@ export function DeepResearchScreen() {
             </View>
 
             {stages.length > 0 ? (
-              <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+              <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
                 <Text className="mb-2 text-sm font-semibold text-foreground">
                   {t('deepResearch.stages')}
                 </Text>
@@ -274,7 +274,7 @@ export function DeepResearchScreen() {
             ) : null}
 
             {subquestions.length > 0 ? (
-              <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+              <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
                 <Text className="mb-2 text-sm font-semibold text-foreground">
                   {t('deepResearch.subquestions')}
                 </Text>
@@ -290,7 +290,7 @@ export function DeepResearchScreen() {
             ) : null}
 
             {evidence.length > 0 ? (
-              <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+              <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
                 <Text className="mb-2 text-sm font-semibold text-foreground">
                   {t('deepResearch.evidence', { count: evidence.length })}
                 </Text>
@@ -309,7 +309,7 @@ export function DeepResearchScreen() {
             ) : null}
 
             {report.markdown ? (
-              <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+              <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
                 <View className="mb-2 flex-row items-center justify-between">
                   <Text className="text-sm font-semibold text-foreground">
                     {t('deepResearch.reportTitle')}
@@ -332,7 +332,7 @@ export function DeepResearchScreen() {
             ) : null}
 
             {sources.length > 0 ? (
-              <View className="mx-4 mb-3 rounded-xl border border-stroke-default bg-card p-3">
+              <View className="mx-4 mb-3 rounded-lg border border-stroke-default bg-card p-3">
                 <Text className="mb-2 text-sm font-semibold text-foreground">
                   {t('deepResearch.sources')}
                 </Text>
