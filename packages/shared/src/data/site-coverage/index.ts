@@ -39,95 +39,11 @@ export const SITE_COVERAGE_KINDS: readonly SiteCoverageKind[] = [
 
 export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
   {
-    web: 'admin/unauthorized',
-    kind: 'admin-guard',
-  },
-  {
-    web: 'admin/gen-ui/ai',
-    kind: 'canvas-editor',
-  },
-  {
-    web: 'admin/gen-ui/preview',
-    kind: 'canvas-editor',
-  },
-  {
     web: 'design',
     kind: 'canvas-editor',
   },
   {
     web: 'openclaw',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/distribution',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/distribution/orders',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/distribution/rules',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/distribution/settlements',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/edu/answer/card',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/edu/answer/online',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/edu/answer/programming',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/edu/class/members',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/edu/course/chapters',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/edu/course/pay',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/im-channels',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/notification-dispatch',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/roles/auth-user',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/roles/select-user',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/security/ip-reputation',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/site-map',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/system/login-logs',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/tool/gen',
     kind: 'desktop-console',
   },
   {
@@ -149,34 +65,6 @@ export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
   {
     web: 'remote-terminal',
     kind: 'desktop-remote',
-  },
-  {
-    web: 'admin/crew/[id]',
-    kind: 'detail-page',
-  },
-  {
-    web: 'admin/edu/exam/questions/[type]',
-    kind: 'detail-page',
-  },
-  {
-    web: 'admin/edu/student/detail',
-    kind: 'detail-page',
-  },
-  {
-    web: 'admin/edu/teacher/detail',
-    kind: 'detail-page',
-  },
-  {
-    web: 'admin/gen/[specId]',
-    kind: 'detail-page',
-  },
-  {
-    web: 'admin/saas/[slug]',
-    kind: 'detail-page',
-  },
-  {
-    web: 'admin/saas/[slug]/backups',
-    kind: 'detail-page',
   },
   {
     web: 'apple/callback',
@@ -230,16 +118,12 @@ export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
     web: '(root)',
     kind: 'seo-shell',
   },
-  {
-    web: 'admin/tax-session',
-    kind: 'desktop-console',
-  },
 ]
 
 /** 台账读数镜像（total / 有原生屏 / 只在桌面端），单测与台账逐值比对 */
 export const SITE_COVERAGE_SUMMARY = {
   total: 849,
-  native: 800,
-  desktop: 49,
+  native: 829,
+  desktop: 20,
 } as const
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
