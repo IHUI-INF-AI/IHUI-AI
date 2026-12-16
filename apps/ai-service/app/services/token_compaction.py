@@ -25,6 +25,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+from array import array
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import TypeAlias
@@ -159,6 +160,16 @@ class CompactionResult:
     compressed_messages: list[Message] = field(default_factory=list)
 
 
+# 扩展预算:最多对多少个"去重后的重复窗口"做最长重复串扩展。
+# 2026-12-16 实测:旧实现逐字符向两端扩展,长对话里同一段 JSON schema 反复出现时
+# 退化成 O(n^2) —— 8814 评测实例一次 compact_messages 阻塞事件循环 5 分钟以上,
+# 连带所有并发请求超时。超预算只减少候选数(压缩率略降),不影响正确性。
+MAX_RTK_EXTEND_WINDOWS: int = 8000
+_RTK_MAX_POSITIONS_PER_WINDOW: int = 6  # 最多需要 pos[0..5](前 5 对相邻位置)
+_RTK_ROLL_BASE: int = 1000003
+_RTK_ROLL_MASK: int = (1 << 64) - 1
+
+
 def _find_repeated_substrings(
     text: str,
     min_len: int = MIN_RTK_CHARS,
@@ -166,22 +177,90 @@ def _find_repeated_substrings(
 ) -> list[str]:
     """找文本中所有长度 ≥ min_len 的重复子串(至少出现 2 次)。
 
-    算法:滑动窗口 + hash 检测候选,对相邻重复位置向两端扩展为最长重复子串。
+    算法:滑动窗口收集重复位置,再用 64 位滚动哈希 + 二分求 LCP,
+    在 O(log n) 内把每对相邻重复位置向两端扩展为最长重复子串。
     返回按长度降序排列的重复子串列表(去重)。
 
-    性能:O(n * min_len) 窗口扫描 + O(k * n) 扩展(k = 候选数,远小于 n)。
+    性能:窗口扫描 O(n·min_len)(切片在 C 层);扩展 O(k·pairs·log n),
+    k 受 MAX_RTK_EXTEND_WINDOWS 硬预算约束 ⇒ 最坏耗时有界。
     """
     n = len(text)
     if n < min_len * 2:
         return []
 
-    # 滑动窗口,记录每个窗口内容的出现位置
+    # 滑动窗口,记录每个窗口内容的前若干个出现位置
     positions: dict[str, list[int]] = {}
+    max_pos = _RTK_MAX_POSITIONS_PER_WINDOW
     for i in range(n - min_len + 1):
         sub = text[i:i + min_len]
-        if sub not in positions:
-            positions[sub] = []
-        positions[sub].append(i)
+        # 跨消息边界(\x00)的窗口最终都会被过滤,这里直接跳过,避免无意义扩展
+        if "\x00" in sub:
+            continue
+        lst = positions.get(sub)
+        if lst is None:
+            positions[sub] = [i]
+        elif len(lst) < max_pos:
+            lst.append(i)
+
+    repeated_windows = [pl for pl in positions.values() if len(pl) >= 2]
+    if not repeated_windows:
+        return []
+
+    # 消息边界表:next_sep[i] = i 起最近一个 \x00 的下标(无则 n);
+    # prev_sep[i] = i 之前(含 i)最近一个 \x00 的下标(无则 -1)。
+    next_sep = array("i", [n]) * (n + 1)
+    nxt = n
+    for i in range(n - 1, -1, -1):
+        if text[i] == "\x00":
+            nxt = i
+        next_sep[i] = nxt
+    prev_sep = array("i", [-1]) * n
+    prv = -1
+    for i in range(n):
+        if text[i] == "\x00":
+            prv = i
+        prev_sep[i] = prv
+
+    # 滚动哈希(2^64 取模):正序一份 + 逆序一份,用于前向 / 后向 LCP 二分。
+    hf = array("Q", [0]) * (n + 1)
+    hr = array("Q", [0]) * (n + 1)
+    pw = array("Q", [0]) * (n + 1)
+    pw[0] = 1
+    hfv = 0
+    hrv = 0
+    base = _RTK_ROLL_BASE
+    mask = _RTK_ROLL_MASK
+    rev = text[::-1]
+    for i in range(n):
+        hfv = (hfv * base + ord(text[i])) & mask
+        hrv = (hrv * base + ord(rev[i])) & mask
+        hf[i + 1] = hfv
+        hr[i + 1] = hrv
+        pw[i + 1] = (pw[i] * base) & mask
+
+    def _lcp_f(p1: int, p2: int, limit: int) -> int:
+        lo, hi = 0, limit
+        while lo < hi:
+            mid = (lo + hi + 1) >> 1
+            if ((hf[p1 + mid] - hf[p1] * pw[mid]) & mask) == (
+                (hf[p2 + mid] - hf[p2] * pw[mid]) & mask
+            ):
+                lo = mid
+            else:
+                hi = mid - 1
+        return lo
+
+    def _lcp_r(p1: int, p2: int, limit: int) -> int:
+        lo, hi = 0, limit
+        while lo < hi:
+            mid = (lo + hi + 1) >> 1
+            if ((hr[p1 + mid] - hr[p1] * pw[mid]) & mask) == (
+                (hr[p2 + mid] - hr[p2] * pw[mid]) & mask
+            ):
+                lo = mid
+            else:
+                hi = mid - 1
+        return lo
 
     # 找出现 ≥2 次的窗口,扩展为最长重复子串
     # 扩展时在 \x00(MSG_SEPARATOR 边界)处停止,避免跨越消息边界
@@ -189,32 +268,24 @@ def _find_repeated_substrings(
     #   1. 向前+向后扩展(最长特定子串,如 " 0: {schema}")
     #   2. 只向后扩展(通用子串,如 "{schema}"),捕获高收益通用重复
     candidates: list[str] = []
-    for pos_list in positions.values():
-        if len(pos_list) < 2:
-            continue
-        # 限制相邻对数,避免 O(n^2) 性能问题(取前 5 对足够覆盖典型场景)
+    extended_windows = 0
+    for pos_list in repeated_windows:
+        if extended_windows >= MAX_RTK_EXTEND_WINDOWS:
+            break
+        extended_windows += 1
+        # 限制相邻对数(取前 5 对足够覆盖典型场景)
         max_pairs = min(len(pos_list) - 1, 5)
         best = ""
         for j in range(max_pairs):
             p1, p2 = pos_list[j], pos_list[j + 1]
-            gap = p2 - p1
-            # 向前扩展:比较 p1 前一个字符与 p2 前一个字符,\x00 为消息边界停止
-            start = p1
-            while (
-                start > 0
-                and text[start - 1] == text[start + gap - 1]
-                and text[start - 1] != "\x00"
-            ):
-                start -= 1
-            # 向后扩展:比较 p1 当前末尾与 p2 当前末尾,\x00 为消息边界停止
-            end = p1 + min_len
-            while (
-                end < n
-                and end + gap < n
-                and text[end] == text[end + gap]
-                and text[end] != "\x00"
-            ):
-                end += 1
+            # 向前扩展:逆序 LCP,遇消息边界 / 文本头停
+            back_limit = min(p1 - prev_sep[p1] - 1, p2 - prev_sep[p2] - 1)
+            start = p1 - _lcp_r(n - p1, n - p2, back_limit)
+            # 向后扩展:正序 LCP,遇消息边界 / 文本尾停
+            s1 = p1 + min_len
+            s2 = p2 + min_len
+            fwd_limit = min(n - s1, n - s2, next_sep[s1] - s1, next_sep[s2] - s2)
+            end = s1 + _lcp_f(s1, s2, fwd_limit)
             extended = text[start:end]
             if len(extended) > len(best):
                 best = extended
@@ -222,16 +293,10 @@ def _find_repeated_substrings(
             candidates.append(best)
         # 只向后扩展版本(从窗口起始不向前),捕获通用子串(如纯 schema)
         p1, p2 = pos_list[0], pos_list[1]
-        gap = p2 - p1
-        end = p1 + min_len
-        while (
-            end < n
-            and end + gap < n
-            and text[end] == text[end + gap]
-            and text[end] != "\x00"
-        ):
-            end += 1
-        backward_only = text[p1:end]
+        s1 = p1 + min_len
+        s2 = p2 + min_len
+        fwd_limit = min(n - s1, n - s2, next_sep[s1] - s1, next_sep[s2] - s2)
+        backward_only = text[p1:s1 + _lcp_f(s1, s2, fwd_limit)]
         if len(backward_only) >= min_len and backward_only != best:
             candidates.append(backward_only)
 
