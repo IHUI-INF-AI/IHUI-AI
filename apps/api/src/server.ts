@@ -49,6 +49,7 @@ import {
   redactCredentialText,
   redactErrorForLog,
 } from './utils/redact-credential-text.js'
+import { causeChainText } from './utils/error-cause-chain.js'
 import { llmVerifyKeyRoutes } from './routes/llm-verify-key.js'
 import { downloadsRoutes } from './routes/downloads.js'
 import { crashReportsRoutes } from './routes/crash-reports.js'
@@ -255,6 +256,9 @@ function errorHandler(error: FastifyError, _request: FastifyRequest, reply: Fast
 
   if (statusCode >= 500) {
     logger.error({ err: errorForLog(error) }, 'Unhandled error')
+    // 2026-12-16:上面这颗 err 走 pino stdSerializers.err,遇循环引用整条退化(见
+    // causeChainText 头注释)。补一条纯字符串 cause 链,保留排障要的根因与 PG 错误码。
+    logger.error({ causeChain: causeChainText(error) }, 'Unhandled error cause')
   } else {
     logger.warn({ err: redactCredentialText(error.message ?? ''), statusCode }, 'Request error')
   }
