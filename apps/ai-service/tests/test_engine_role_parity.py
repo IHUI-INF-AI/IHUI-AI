@@ -214,24 +214,38 @@ async def test_supertool_internal_branch_forwards_role(monkeypatch: pytest.Monke
     from app.services import mcp_server
 
     seen: list[int] = []
+    identity: list[tuple[str | None, str | None]] = []
 
     async def spy(
-        name: str, args: dict[str, Any], *, user_role: int = 0, user_id: str | None = None
+        name: str,
+        args: dict[str, Any],
+        *,
+        user_role: int = 0,
+        user_id: str | None = None,
+        session_id: str | None = None,
     ) -> dict[str, Any]:
         seen.append(user_role)
+        identity.append((user_id, session_id))
         return {"ok": True, "name": name}
 
     monkeypatch.setattr(mcp_server.mcp_server, "call_tool", spy)
     out = await agents_router._supertool_invoke(
-        agents_router._SUPERTOOL_INTERNAL_SOURCE, "run_command", {}, 1
+        agents_router._SUPERTOOL_INTERNAL_SOURCE,
+        "run_command",
+        {},
+        1,
+        "user-a",
+        "sess-1",
     )
     assert out == {"ok": True, "name": "run_command"}
     assert seen == [1]
+    assert identity == [("user-a", "sess-1")], "超级工具支路漏传会话身份 ⇒ todo_write 判 SESSION_REQUIRED"
     # 不传角色 ⇒ 仍是 0(fail-closed,不是"没限制")
     await agents_router._supertool_invoke(
         agents_router._SUPERTOOL_INTERNAL_SOURCE, "run_command", {}
     )
     assert seen == [1, 0]
+    assert identity[-1] == (None, None)
 
 
 @pytest.mark.asyncio

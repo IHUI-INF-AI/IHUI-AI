@@ -191,7 +191,9 @@ async def test_loop_tools_include_external_and_route(
     manager = _install_manager(
         monkeypatch, [FakeExternalTool(name="ext_only", description="外部独有工具")]
     )
-    tools = await _build_loop_v2_tools(None, user_id="user-a")
+    tools = await _build_loop_v2_tools(
+        None, user_id="user-a", session_key="sess-a"
+    )
     by_name = {t.name: t for t in tools}
     assert "ext_only" in by_name
     assert "read_file" in by_name  # 内置工具仍在统一清单内
@@ -210,11 +212,18 @@ async def test_loop_tools_include_external_and_route(
     # 按"新行为才是正确"的方向改夹具,而不是把透传去掉让它变绿。
     # 这里断言的是 fail-closed 那一半:调用方没给角色 ⇒ 落到 0(普通用户),不是"没限制"。
     seen_roles: list[int] = []
+    seen_identity: list[tuple[str | None, str | None]] = []
 
     async def fake_call_tool(
-        name: str, args: dict[str, Any], *, user_role: int = 0
+        name: str,
+        args: dict[str, Any],
+        *,
+        user_role: int = 0,
+        user_id: str | None = None,
+        session_id: str | None = None,
     ) -> dict[str, Any]:
         seen_roles.append(user_role)
+        seen_identity.append((user_id, session_id))
         return {"ok": True, "builtin": name}
 
     from app.services import mcp_server
@@ -223,6 +232,8 @@ async def test_loop_tools_include_external_and_route(
     out2 = await by_name["read_file"].executor({"path": "a.py"})
     assert out2 == {"ok": True, "builtin": "read_file"}
     assert seen_roles == [0]
+    # 超级工具路径必须把会话与主体带进 call_tool(todo_write/skill 等会话隔离工具靠它)
+    assert seen_identity == [("user-a", "sess-a")]
 
 
 @pytest.mark.asyncio

@@ -2398,6 +2398,121 @@ _GLM_ARG_RE = re.compile(
     r"<arg_key>\s*(.*?)\s*</arg_key>\s*<arg_value>\s*(.*?)\s*</arg_value>",
     re.DOTALL | re.IGNORECASE,
 )
+# DeepSeek V3.2/V4 工具通道异常时把调用写进正文的 DSML 方言(2026-12-16 实测
+# via-agent 的 fc-golden-047 正文泄漏原始标记,调用没被执行,最终答复污染):
+# 包裹标签可能是 calls / tool_calls / function_calls,也可能直接吐 invoke 块。
+# 标记含全角竖线 U+FF5C;用拼接构造,避免源码出现连续闭合标签形态。
+_DSML_BAR = "\uff5cDSML\uff5c"
+_DSML_OPEN = "<" + _DSML_BAR
+_DSML_CLOSE = "</" + _DSML_BAR
+_DSML_WRAPPER_TAG = r"(?:calls|tool_calls|function_calls)"
+_DSML_WRAPPER_RE = re.compile(
+    re.escape(_DSML_OPEN)
+    + r"\s*"
+    + _DSML_WRAPPER_TAG
+    + r"\s*>(.*?)"
+    + re.escape(_DSML_CLOSE)
+    + r"\s*"
+    + _DSML_WRAPPER_TAG
+    + r"\s*>",
+    re.DOTALL | re.IGNORECASE,
+)
+_DSML_INVOKE_RE = re.compile(
+    re.escape(_DSML_OPEN)
+    + r"\s*invoke\s+name=[\"']([^\"']+)[\"']\s*>(.*?)"
+    + re.escape(_DSML_CLOSE)
+    + r"\s*invoke\s*>",
+    re.DOTALL | re.IGNORECASE,
+)
+_DSML_PARAM_RE = re.compile(
+    re.escape(_DSML_OPEN)
+    + r"\s*parameter\s+name=[\"']([^\"']+)[\"']"
+    + r"(?:\s+string=[\"'](true|false)[\"'])?\s*>(.*?)"
+    + re.escape(_DSML_CLOSE)
+    + r"\s*parameter\s*>",
+    re.DOTALL | re.IGNORECASE,
+)
+_DSML_STRAY_WRAPPER_RE = re.compile(
+    r"(?im)^[ \t]*"
+    + re.escape(_DSML_OPEN)
+    + r"\s*"
+    + _DSML_WRAPPER_TAG
+    + r"\s*>[ \t]*\r?\n?"
+)
+_DSML_STRAY_WRAPPER_CLOSE_RE = re.compile(
+    r"(?im)^[ \t]*"
+    + re.escape(_DSML_CLOSE)
+    + r"\s*"
+    + _DSML_WRAPPER_TAG
+    + r"\s*>[ \t]*\r?\n?"
+)
+
+
+def _normalize_dsml_markers(text: str) -> str:
+    """把 DSML 标记的常见变体归一到标准形态(双杠/缺前杠/ASCII 管道)。"""
+    out = text.replace("\uff5c\uff5cDSML\uff5c\uff5c", _DSML_BAR)
+    out = re.sub(r"<\s*DSML\s*\uff5c", lambda _m: _DSML_OPEN, out)
+    out = re.sub(r"</\s*DSML\s*\uff5c", lambda _m: _DSML_CLOSE, out)
+    out = re.sub(r"<\s*\|\s*DSML\s*\|\s*", lambda _m: _DSML_OPEN, out)
+    out = re.sub(r"</\s*\|\s*DSML\s*\|\s*", lambda _m: _DSML_CLOSE, out)
+    return out
+
+
+def _parse_dsml_invoke_body(
+    body: str, raw_name: str, allowed_names: set[str]
+) -> tuple[str, dict[str, Any]] | None:
+    name = _CLAUDE_TOOL_ALIASES.get(raw_name.strip(), raw_name.strip())
+    if not name or name not in allowed_names:
+        return None
+    args: dict[str, Any] = {}
+    for pm in _DSML_PARAM_RE.finditer(body):
+        key = (pm.group(1) or "").strip()
+        if not key:
+            continue
+        as_json = (pm.group(2) or "").lower() == "false"
+        raw = pm.group(3) or ""
+        if as_json:
+            try:
+                args[key] = json.loads(raw)
+            except (json.JSONDecodeError, ValueError):
+                args[key] = raw
+        else:
+            args[key] = raw.strip()
+    if not args and body.strip().startswith("{"):
+        try:
+            loaded = json.loads(body.strip())
+        except (json.JSONDecodeError, ValueError):
+            loaded = None
+        if isinstance(loaded, dict):
+            args = loaded
+    return name, _normalize_text_tool_args(name, args)
+
+
+def _parse_dsml_tool_blocks(
+    text: str, allowed_names: set[str]
+) -> tuple[list[tuple[int, int]], list[tuple[str, dict[str, Any]]]]:
+    """解析 DSML 方言的工具块,返回 (待清理 spans, 调用列表)。"""
+    spans: list[tuple[int, int]] = []
+    out: list[tuple[str, dict[str, Any]]] = []
+    for wm in _DSML_WRAPPER_RE.finditer(text):
+        inner_calls = [
+            parsed
+            for im in _DSML_INVOKE_RE.finditer(wm.group(1) or "")
+            if (parsed := _parse_dsml_invoke_body(im.group(2) or "", im.group(1) or "", allowed_names))
+        ]
+        if inner_calls:
+            spans.append(wm.span())
+            out.extend(inner_calls)
+    for im in _DSML_INVOKE_RE.finditer(text):
+        if any(start <= im.start() and im.end() <= end for start, end in spans):
+            continue
+        parsed = _parse_dsml_invoke_body(
+            im.group(2) or "", im.group(1) or "", allowed_names
+        )
+        if parsed:
+            spans.append(im.span())
+            out.append(parsed)
+    return spans, out
 _TEXT_TOOL_BLOCK_PATTERNS = (
     # 2026-12-05:<tool_calls>/<tool_use> 外层必须先切出来,内层方言才有机会被
     # _parse_xml_tool_blocks 认领(否则整段落进正文,调用凭空消失)。
@@ -2596,14 +2711,39 @@ def _text_tool_messages(
             continue
         role = str(message.get("role") or "")
         if role == "assistant" and message.get("tool_calls"):
-            names: list[str] = []
+            content = str(message.get("content") or "").strip()
+            # 2026-12-16:历史里的 assistant(tool_calls) 必须回写成协议规定的
+            # [[TOOL_CALL]] 标记块 —— 旧实现写人类占位「[已发起工具调用：…]」,
+            # 模型照着历史模仿,把占位当纯正文吐出来(fc-golden-006 连续 45 次),
+            # 解析器认不出 ⇒ 零调用、最终答复全是占位文本。
+            blocks: list[str] = []
             for call in message.get("tool_calls") or []:
                 fn = call.get("function") if isinstance(call, dict) else None
-                if isinstance(fn, dict) and fn.get("name"):
-                    names.append(str(fn["name"]))
-            content = str(message.get("content") or "").strip()
-            if not content:
-                content = f"[已发起工具调用：{', '.join(names) or '未知工具'}]"
+                name = str(fn.get("name") or "").strip() if isinstance(fn, dict) else ""
+                if not name:
+                    continue
+                raw_args = fn.get("arguments") if isinstance(fn, dict) else None
+                args_obj: dict[str, Any] = {}
+                if isinstance(raw_args, dict):
+                    args_obj = raw_args
+                elif isinstance(raw_args, str) and raw_args.strip():
+                    try:
+                        loaded = json.loads(raw_args)
+                    except (json.JSONDecodeError, ValueError):
+                        loaded = None
+                    if isinstance(loaded, dict):
+                        args_obj = loaded
+                payload = json.dumps(
+                    {"name": name, "arguments": args_obj},
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                )
+                blocks.append(
+                    f"{_TEXT_TOOL_CALL_OPEN}{payload}{_TEXT_TOOL_CALL_CLOSE}"
+                )
+            call_text = "\n".join(blocks)
+            if call_text:
+                content = f"{content}\n\n{call_text}".strip() if content else call_text
             converted.append({"role": "assistant", "content": content})
         elif role == "tool":
             name = str(message.get("name") or "工具")
@@ -2894,6 +3034,7 @@ _TEXT_TOOL_ATTEMPT_MARKERS: tuple[str, ...] = (
     "<tool_calls",
     "<function=",
     "<invoke",
+    "\uff5cdsml\uff5c",
 )
 
 
@@ -2918,8 +3059,17 @@ def _parse_text_tool_calls(
 ) -> tuple[str, list[dict[str, Any]]]:
     """解析文本工具调用，返回 (去掉标记后的正文, OpenAI tool_calls 列表)。"""
     original = content or ""
+    if "\uff5cdsml\uff5c" in original.lower() or "dsml" in original.lower():
+        original = _normalize_dsml_markers(original)
     spans: list[tuple[int, int]] = []
     parsed: list[tuple[str, dict[str, Any]]] = []
+
+    # 2026-12-16:DSML 方言(DeepSeek V3.2/V4 经号池正文吐原始调用标记)。
+    # 先认领整块并清理,否则工具调不成、正文还把标记展示给用户。
+    dsml_spans, dsml_calls = _parse_dsml_tool_blocks(original, allowed_names)
+    if dsml_calls:
+        spans.extend(dsml_spans)
+        parsed.extend(dsml_calls)
 
     # 2026-12-11:Claude Code 裸标签方言(见模块级 _TEXT_TOOL_ALIAS_TAG_RE)。
     # 先于通用块处理:裸标签不带 <name>,通用块解析器拿不到工具名。
@@ -3019,6 +3169,10 @@ def _parse_text_tool_calls(
         cleaned = cleaned[:start] + cleaned[end:]
     if raw_whole_json:
         cleaned = ""
+    if parsed:
+        # 模型只吐了半截外层包裹标签(未闭合)时,调用已被认领,别把残标留在正文。
+        cleaned = _DSML_STRAY_WRAPPER_RE.sub("", cleaned)
+        cleaned = _DSML_STRAY_WRAPPER_CLOSE_RE.sub("", cleaned)
     cleaned = cleaned.strip()
 
     calls: list[dict[str, Any]] = []

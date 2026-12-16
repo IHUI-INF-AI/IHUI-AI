@@ -1096,6 +1096,12 @@ def _judge(
     ans_any = list(case.get("must_answer_any") or [])
     ans_all = list(case.get("must_answer_all") or [])
     _answer = final_text or content_head
+    # 2026-12-16:最终答复残留原始协议标记/历史占位 = 产品侧解析/回写缺陷,
+    # 不能因为指令参数里恰好带了关键词就被判 PASS(012/023/026 实测)。
+    _answer_polluted = bool(
+        re.search(r"<\s*[|｜]+\s*DSML\s*[|｜]+", _answer, re.IGNORECASE)
+        or re.search(r"\[已发起工具调用：[^\]]+\]", _answer)
+    )
     # 2026-12-16:agent 接口 HTTP 200 但 result 正文是网关报错占位(`[error] ...`)——
     # 协议层不报 error,判据层却可能因错误文案里撞中关键字(实测 045 的「没有」)
     # 被判成假 PASS。网关错误一律按供给失败记,不参加能力判据。
@@ -1149,11 +1155,14 @@ def _judge(
         and (not missing_answer)
         and hit_mca
         and (not violated_args)
+        and (not _answer_polluted)
         and (bool(called) or allow_no_call)
     )
     reasons = []
     if error:
         reasons.append(error)
+    if _answer_polluted:
+        reasons.append("最终答复残留原始协议标记/占位文本")
     if not called and not allow_no_call:
         reasons.append("未调用任何工具")
     if missing:
@@ -1179,6 +1188,7 @@ def _judge(
         "ok": ok,
         "mode": mode,
         "called": called,
+        "answer_polluted": _answer_polluted,
         "succeeded": succeeded_all,
         "called_by_round": called_by_round,
         "missing": missing,

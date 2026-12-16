@@ -212,7 +212,16 @@ def test_native_tool_messages_are_converted_for_text_protocol() -> None:
         [{"type": "function", "function": {"name": "agent_registry", "parameters": {"type": "object"}}}],
     )
     assert "工具调用协议" in converted[0]["content"]
-    assert converted[1]["content"] == "[已发起工具调用：agent_registry]"
+    assert (
+        converted[1]["content"]
+        == '[[TOOL_CALL]]{"name":"agent_registry","arguments":{}}[[/TOOL_CALL]]'
+    )
+    assert "已发起工具调用" not in converted[1]["content"]
+    # 历史回写格式必须能被同一份解析器认回,否则模型模仿历史时会退化成纯文本
+    _clean, replayed_calls = _parse_text_tool_calls(
+        converted[1]["content"], {"agent_registry"}
+    )
+    assert [c["function"]["name"] for c in replayed_calls] == ["agent_registry"]
     assert converted[2]["role"] == "user"
     assert converted[2]["content"].startswith("[工具结果：agent_registry]")
 

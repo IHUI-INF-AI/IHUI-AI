@@ -420,6 +420,7 @@ async def _supertool_invoke(
     args: dict[str, Any],
     user_role: int = 0,
     user_id: str = "",
+    session_key: str = "",
 ) -> Any:
     """call_forward 的统一路由:内置工具走 mcp_server,外部工具走 mcp_client。
 
@@ -434,7 +435,16 @@ async def _supertool_invoke(
     from ..services.mcp_server import mcp_server
 
     if server_name == _SUPERTOOL_INTERNAL_SOURCE:
-        return await mcp_server.call_tool(tool_name, args, user_role=user_role)
+        # 2026-12-16:与直连支路同口径透传主体与会话 —— 此前只传 user_role,
+        # 超级工具路径下 todo_write/skill 等会话隔离工具拿不到 __session_id
+        # (实测 via-agent 的 fc-golden-013 直接被判 SESSION_REQUIRED)。
+        return await mcp_server.call_tool(
+            tool_name,
+            args,
+            user_role=user_role,
+            user_id=user_id or None,
+            session_id=session_key or None,
+        )
     from ..services.mcp_client import get_mcp_client_manager
 
     manager = get_mcp_client_manager()
@@ -454,6 +464,7 @@ def _supertool_tools_from_pool(
     tool_names: list[str] | None,
     user_role: int = 0,
     user_id: str = "",
+    session_key: str = "",
 ) -> list[Any]:
     """把超级工具池转换为 AgentLoopV2 的 ToolDefinition 列表(沿用 deferral 逻辑)。
 
@@ -474,7 +485,9 @@ def _supertool_tools_from_pool(
     tools: list[Any] = []
 
     async def _invoke(server_name: str, tool_name: str, args: dict[str, Any]) -> Any:
-        return await _supertool_invoke(server_name, tool_name, args, user_role, user_id)
+        return await _supertool_invoke(
+            server_name, tool_name, args, user_role, user_id, session_key
+        )
 
     for pt in pool.tools:
         key = pt.key
@@ -1824,7 +1837,9 @@ async def _build_loop_v2_tools(
     if pool is not None:
         tool_defs = _filter_admin_only_tool_defs(
             _with_spill_reader(
-                _supertool_tools_from_pool(pool, tool_names, user_role, user_id),
+                _supertool_tools_from_pool(
+                    pool, tool_names, user_role, user_id, session_key
+                ),
                 user_role=user_role,
                 session_key=session_key,
                 user_id=user_id,

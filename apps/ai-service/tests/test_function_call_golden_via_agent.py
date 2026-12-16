@@ -422,4 +422,33 @@ def test_gateway_error_placeholder_is_supply_failure_not_false_pass():
         started=0.0,
     )
     assert good["ok"] is True
+
+
+def test_protocol_artifact_in_final_answer_is_not_pass():
+    """2026-12-16 实测 012/023/026:最终答复只剩 DSML 原始标记或历史占位文本,
+    但指令选择/工具名都对 ⇒ 旧判据给了 PASS。残留协议标记属于产品缺陷,不得记绿。"""
+    base = {
+        "called_all": ["list_files"],
+        "called_by_round": [["list_files"]],
+        "succeeded_all": ["list_files"],
+        "call_detail": [{"name": "list_files", "args": "{}", "ok": True}],
+        "error": "",
+        "started": 0.0,
+    }
+    case = {"id": "x", "mode": "first_round", "must_include_any": ["list_files"]}
+    bad_dsml = "<" + "\uff5cDSML\uff5c" + " calls>\n<" + "\uff5cDSML\uff5c" + ' invoke name="list_files">'
+    bad_placeholder = "[已发起工具调用：list_files]"
+    for answer in (bad_dsml, bad_placeholder):
+        res = runner._judge(case, final_text=answer, content_head=answer, **base)
+        assert res["ok"] is False
+        assert res["answer_polluted"] is True
+        assert any("最终答复残留" in r for r in res["reasons"])
+        # 这是产品/协议缺陷,不是供给不足,不能被供给熔断吃掉
+        assert runner._is_supply_failure(res) is False
+
+    good = runner._judge(
+        case, final_text="已列出目录文件：README.md", content_head="已列出目录文件", **base
+    )
+    assert good["ok"] is True
+    assert good["answer_polluted"] is False
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
