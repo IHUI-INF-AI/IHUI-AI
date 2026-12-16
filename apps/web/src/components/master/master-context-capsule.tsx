@@ -15,6 +15,7 @@
 
 import { Eye, EyeOff, RotateCcw, X } from 'lucide-react'
 
+import { Tooltip, TooltipProvider } from '@/components/feedback'
 import type { MasterChatPageContext } from './master-chat-panel-types'
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
@@ -59,19 +60,23 @@ export function MasterContextCapsule({
             )}
             <span className="shrink-0 pt-px">{off ? '这次不带页面' : '正在看'}</span>
             {off ? null : (
-              <span
-                className="truncate pt-px font-medium text-master-ink"
-                title={context.heading ?? context.pageName}
-              >
-                {context.pageName}
-              </span>
+              <TooltipProvider>
+                <Tooltip content={context.heading ?? context.pageName}>
+                  <span className="truncate pt-px font-medium text-master-ink">
+                    {context.pageName}
+                  </span>
+                </Tooltip>
+              </TooltipProvider>
             )}
             {!off && alert ? (
-              <span
-                className="h-1.5 w-1.5 shrink-0 rounded-md bg-master-red"
-                title={alert}
-                aria-label={`这一页有可见提示：${alert}`}
-              />
+              <TooltipProvider>
+                <Tooltip content={alert}>
+                  <span
+                    className="h-1.5 w-1.5 shrink-0 rounded-md bg-master-red"
+                    aria-label={`这一页有可见提示：${alert}`}
+                  />
+                </Tooltip>
+              </TooltipProvider>
             ) : null}
           </span>
           {off ? (
