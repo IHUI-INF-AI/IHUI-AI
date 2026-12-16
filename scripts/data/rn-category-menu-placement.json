@@ -13,14 +13,6 @@
       "placements": ["local"]
     },
     {
-      "file": "apps/mobile-rn/src/components/MaterialList.tsx",
-      "placements": ["local"]
-    },
-    {
-      "file": "apps/mobile-rn/src/components/WorkbuddyTaskSection.tsx",
-      "placements": ["field"]
-    },
-    {
       "file": "apps/mobile-rn/src/components/chat/StreamInspectorSheet.tsx",
       "placements": ["local"]
     },
@@ -29,7 +21,15 @@
       "placements": ["local"]
     },
     {
+      "file": "apps/mobile-rn/src/components/MaterialList.tsx",
+      "placements": ["local"]
+    },
+    {
       "file": "apps/mobile-rn/src/components/spec/SpecAdvancedPanel.tsx",
+      "placements": ["field"]
+    },
+    {
+      "file": "apps/mobile-rn/src/components/WorkbuddyTaskSection.tsx",
       "placements": ["field"]
     },
     {
@@ -75,6 +75,10 @@
     {
       "file": "apps/mobile-rn/src/screens/EduAttendanceQrScreen.tsx",
       "placements": ["field"]
+    },
+    {
+      "file": "apps/mobile-rn/src/screens/EduCanteenProcurementScreen.tsx",
+      "placements": ["header"]
     },
     {
       "file": "apps/mobile-rn/src/screens/KnowledgeBaseEditScreen.tsx",
@@ -205,11 +209,23 @@
       "placements": ["header"]
     },
     {
+      "file": "packages/app/src/features/edu/EduLeaveScreen.tsx",
+      "placements": ["header"]
+    },
+    {
       "file": "packages/app/src/features/image-gen-templates/ImageGenTemplatesScreen.tsx",
       "placements": ["header"]
     },
     {
       "file": "packages/app/src/features/knowledge-base/KnowledgeBaseListScreen.tsx",
+      "placements": ["header"]
+    },
+    {
+      "file": "packages/app/src/features/master/MasterHealthScreen.tsx",
+      "placements": ["header"]
+    },
+    {
+      "file": "packages/app/src/features/mcp-store/McpStoreScreen.tsx",
       "placements": ["header"]
     },
     {
@@ -219,6 +235,10 @@
     },
     {
       "file": "packages/app/src/features/order/OrderScreen.tsx",
+      "placements": ["header"]
+    },
+    {
+      "file": "packages/app/src/features/plan/PlanListScreen.tsx",
       "placements": ["header"]
     },
     {
@@ -257,6 +277,10 @@
     {
       "file": "packages/app/src/features/token-value/TokenValueScreen.tsx",
       "placements": ["multiFilter"]
+    },
+    {
+      "file": "packages/app/src/features/wrong-questions/WrongQuestionsScreen.tsx",
+      "placements": ["header"]
     }
   ]
 }

@@ -13,6 +13,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { createPlanStyles, PLAN_PALETTE } from './plan-styles'
 import { PageShell } from '../../components/PageShell'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { Button, ProgressBar, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -148,6 +149,18 @@ export function PlanListScreen({
     <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('planPage.title')}</Text>
+      <CategoryMenu
+        items={FILTER_OPTIONS.map((f) => ({
+          id: f.value,
+          label: `${t(f.labelKey)} ${
+            f.value === 'all' ? rows.length : rows.filter((r) => r.plan.status === f.value).length
+          }`,
+        }))}
+        selectedId={filter}
+        onSelect={(v) => onFilterChange(v as PlanFilterValue)}
+        colorScheme={colorScheme}
+        testID="plan-list-filter-bar"
+      />
       <Button
         variant="default"
         style={[
@@ -187,39 +200,6 @@ export function PlanListScreen({
         <View style={styles.hero}>
           <Text style={styles.heroSubtitle}>{t('planPage.subtitle')}</Text>
         </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}
-        >
-          {FILTER_OPTIONS.map((f) => {
-            const count =
-              f.value === 'all' ? rows.length : rows.filter((r) => r.plan.status === f.value).length
-            const active = filter === f.value
-            return (
-              <Tappable
-                key={f.value}
-                style={[styles.filterChip, active && styles.filterChipActive]}
-                accessibilityRole="button"
-                onPress={() => onFilterChange(f.value)}
-              >
-                <Text style={[styles.filterChipText, active && styles.filterChipActiveText]}>
-                  {t(f.labelKey)}
-                </Text>
-                <Text
-                  style={[
-                    styles.filterChipText,
-                    active && styles.filterChipActiveText,
-                    { fontSize: rnType.caption.size },
-                  ]}
-                >
-                  {count}
-                </Text>
-              </Tappable>
-            )
-          })}
-        </ScrollView>
 
         {filtered.length > 0 ? (
           filtered.map(({ plan, stats }) => (

@@ -15,6 +15,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VipLevelScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
+import { ICON_SIZES } from '@ihui/design-tokens'
+import { Crown } from 'lucide-react-native'
 
 export function VipLevelScreen({
   t,
@@ -56,19 +59,32 @@ export function VipLevelScreen({
     >
       <ScrollView style={styles.container}>
         <View style={styles.body}>
-          <Text style={styles.levelName}>{item.levelName}</Text>
-          <View style={styles.row}>
-            <Text style={styles.label}>{t('vipLevel.price')}</Text>
-            <Text style={styles.price}>¥{item.price.toFixed(2)}</Text>
+          <View style={styles.heroWrap}>
+            <BrandHero
+              colorScheme={colorScheme}
+              eyebrow="IHUI VIP"
+              title={item.levelName || t('vipLevel.title')}
+              subtitle={t('vipLevel.benefits')}
+              metric={{ value: String(item.durationDays), label: t('vipLevel.days') }}
+              icon={<Crown size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+              testID="vip-level-hero"
+            />
           </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>{t('vipLevel.duration')}</Text>
-            <Text style={styles.value}>
-              {item.durationDays} {t('vipLevel.days')}
-            </Text>
+          <View testID="vip-level-card">
+            <Text style={styles.levelName}>{item.levelName}</Text>
+            <View style={styles.row}>
+              <Text style={styles.label}>{t('vipLevel.price')}</Text>
+              <Text style={styles.price}>¥{item.price.toFixed(2)}</Text>
+            </View>
+            <View style={styles.row}>
+              <Text style={styles.label}>{t('vipLevel.duration')}</Text>
+              <Text style={styles.value}>
+                {item.durationDays} {t('vipLevel.days')}
+              </Text>
+            </View>
+            <Text style={styles.benefitsTitle}>{t('vipLevel.benefits')}</Text>
+            <Text style={styles.benefits}>{item.benefits}</Text>
           </View>
-          <Text style={styles.benefitsTitle}>{t('vipLevel.benefits')}</Text>
-          <Text style={styles.benefits}>{item.benefits}</Text>
         </View>
       </ScrollView>
     </PageShell>
@@ -78,11 +94,17 @@ export function VipLevelScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    heroWrap: { marginBottom: rnSpacing.sm },
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     levelName: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -94,13 +116,22 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       paddingVertical: rnSpacing['sm-loose'],
     },
-    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    label: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     price: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.danger.deepText,
     },
-    value: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
+    value: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     benefitsTitle: {
       marginTop: rnSpacing.lg,
       fontSize: rnType.title.size,

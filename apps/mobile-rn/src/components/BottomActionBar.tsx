@@ -66,6 +66,7 @@ export interface BottomActionBarProps {
   onIconClick?: (type: BottomActionBarIconType) => void
   onShowModelConfig?: () => void
   onModelConfigChange?: (config: unknown) => void
+  /** 放大输入(旧回调;该能力已由 InputArea 输入卡右上角全屏编辑钮统一承载,字段仅保留契约兼容) */
   onFangda?: () => void
   /** 手动压缩上下文回调(✂ 图标按钮,渲染在辅助按钮行;未传时不渲染) */
   onCompactContext?: () => void

@@ -1467,7 +1467,7 @@ def _agent_mock_files(case: dict):
                     areas = ["华东", "华北", "华南"]
                     amounts = [1200, 3400, 5600, 7800, 2300, 4500, 6700, 8900, 1100]
                     for idx, (prod, area, amt) in enumerate(
-                        zip(products, areas * 3, amounts), start=2
+                        zip(products, areas * 3, amounts, strict=False), start=2
                     ):
                         ws.append([prod, area, amt])
                         # 确保数据落在 A1:C10 内

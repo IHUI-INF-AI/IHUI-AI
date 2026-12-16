@@ -30,6 +30,7 @@ import {
   badgeTextStyle,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 /**
  * WrongQuestionsScreen — 跨端共享「错题本屏」(门 39 六屏共享化第二批)。
@@ -171,6 +172,18 @@ export function WrongQuestionsScreen({
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
+      actions={
+        <CategoryMenu
+          items={WRONG_QUESTION_FILTERS.map((f) => ({
+            id: f,
+            label: wrongQuestionFilterLabel(t, f),
+          }))}
+          selectedId={filter}
+          onSelect={(v) => onFilterChange(v as WrongQuestionFilter)}
+          colorScheme={colorScheme}
+          testID="wrong-questions-filter-bar"
+        />
+      }
     >
       <View style={styles.filterZone}>
         <View style={styles.statRow}>
@@ -179,22 +192,6 @@ export function WrongQuestionsScreen({
               <Text style={styles.statLabel}>{c.label}</Text>
               <Text style={styles.statValue}>{c.value}</Text>
             </View>
-          ))}
-        </View>
-
-        <View style={styles.filterRow}>
-          {WRONG_QUESTION_FILTERS.map((f) => (
-            <Tappable
-              key={f}
-              style={[styles.chip, filter === f && styles.chipOn]}
-              onPress={() => onFilterChange(f)}
-              accessibilityRole="button"
-              accessibilityLabel={wrongQuestionFilterLabel(t, f)}
-            >
-              <Text style={[styles.chipText, filter === f && styles.chipOnText]}>
-                {wrongQuestionFilterLabel(t, f)}
-              </Text>
-            </Tappable>
           ))}
         </View>
         {showExamIdSlot ? (
@@ -355,33 +352,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
-    examInput: {
-      marginTop: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
-    },
-    chip: {
-      paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.compact,
-      justifyContent: 'center',
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
-    },
-    chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
-    chipOnText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
+
     // 试卷号输入:与筛选行同一条带,高度对齐 compact 控件,描边默认用浅边框、聚焦时由
     // 组件内联覆盖成 tk.text.primary(聚焦态必须可见,见 text-field.test.tsx 的普查口径)。
     // 用 minHeight 而非 height:200% 文字缩放门禁止输入框写死高度(放大字号会被裁)。
