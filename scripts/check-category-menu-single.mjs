@@ -24,6 +24,9 @@
  *     header 必须在顶部标题栏右侧动作槽(PageShell.Header 右侧 / PageShell actions /
  *     NavBar.rightAction),页面级单轴分类禁止落在正文或 ListHeaderComponent;
  *     field/local/multiFilter 也须与真实位置一致;未登记/新增/删改后未同步台账即红。
+ *  S12 旧手写筛选芯片样式标识符永久禁令(2026-12-17):filterChip/filterPill/filterTag/
+ *     filterBtn/categoryChip 一族名字不得再出现在 RN 两包源码;页面级单轴筛选一律
+ *     CategoryMenu,表单选项用 formChip 等表单语义名;SegChips 封装也只能委托 CategoryMenu。
  * 任一不成立 exit 1;取不到输入 exit 2(未判定)。
  */
 import fs from 'node:fs'
@@ -457,6 +460,46 @@ for (const rel of files) {
   if (rel.endsWith('common/SegmentedTabs.tsx')) continue
   if (S9_ROLE_TAB_ALLOW.some((w) => w.file === rel)) continue
   problems.push(`S9 未登记的手写 tab(role=tab): ${rel}`)
+}
+
+// S12:旧手写筛选芯片样式标识符禁令(零白名单)。页面级筛选已统一 CategoryMenu,
+// 表单选项改名 formChip 等,避免后来者照抄旧 filterChip 写法再长出一套筛选条。
+const S12_LEGACY_FILTER_IDS = [
+  'filterChip',
+  'filterChipActive',
+  'filterChipText',
+  'filterChipTextActive',
+  'filterChipOn',
+  'filterChipOff',
+  'filterChipOnText',
+  'filterChipOffText',
+  'filterChips',
+  'filterChipRow',
+  'filterPill',
+  'filterPillActive',
+  'filterPillRow',
+  'filterTag',
+  'filterTagActive',
+  'filterTagText',
+  'filterTagRow',
+  'filterBtn',
+  'filterBtnActive',
+  'filterBtnText',
+  'categoryChip',
+  'categoryChipActive',
+  'categoryChipText',
+  'categoryChipTextActive',
+]
+for (const rel of files) {
+  const c = readAt(rel)
+  if (c === null) continue
+  for (const id of S12_LEGACY_FILTER_IDS) {
+    if (!new RegExp(`styles\\.${id}\\b|\\b${id}\\s*:`).test(c)) continue
+    problems.push(`S12 旧手写筛选芯片样式标识符残留(${id}): ${rel}(改用 CategoryMenu;表单选项改名 formChip)`)
+  }
+  if (/\bfunction\s+SegChips\b/.test(c) && !/<CategoryMenu(?=[\s/>])/.test(c)) {
+    problems.push(`S12 SegChips 必须委托唯一分类组件 CategoryMenu: ${rel}`)
+  }
 }
 
 if (problems.length) {

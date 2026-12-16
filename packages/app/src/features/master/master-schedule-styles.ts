@@ -91,7 +91,12 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
     },
-    filterChip: {
+    headerActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+    },
+    formChip: {
       ...badgeBox,
       minHeight: rnControlHeight.mini,
       paddingHorizontal: rnSpacing.sm,
@@ -99,15 +104,15 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    filterChipActive: {
+    formChipActive: {
       borderColor: tk.stroke.selected,
       backgroundColor: tk.surface.muted,
     },
-    filterText: {
+    formChipText: {
       ...badgeTextStyle,
       color: tk.text.secondary,
     },
-    filterTextActive: {
+    formChipTextActive: {
       ...badgeTextStyle,
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.semibold,
