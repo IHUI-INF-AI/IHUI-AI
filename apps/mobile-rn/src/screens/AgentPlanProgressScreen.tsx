@@ -7,8 +7,15 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell, TextField } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
+import { ProgressBar, Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -113,7 +120,11 @@ export function AgentPlanProgressScreen() {
             <View
               style={[
                 styles.card,
-                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                {
+                  borderWidth: 1,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.default,
+                },
               ]}
             >
               <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={2}>
@@ -127,11 +138,7 @@ export function AgentPlanProgressScreen() {
                   <Text style={[styles.meta, { color: tk.text.secondary }]}>
                     {t('planProgress.progress')}: {done}/{total} ({pct}%)
                   </Text>
-                  <View style={[styles.track, { backgroundColor: tk.surface.muted }]}>
-                    <View
-                      style={[styles.fill, { width: `${pct}%`, backgroundColor: tk.brand.cta }]}
-                    />
-                  </View>
+                  <ProgressBar value={pct} />
                 </View>
               ) : null}
             </View>
@@ -145,7 +152,11 @@ export function AgentPlanProgressScreen() {
                   key={task.task_id}
                   style={[
                     styles.taskRow,
-                    { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                    {
+                      borderWidth: 1,
+                      backgroundColor: tk.surface.card,
+                      borderColor: tk.stroke.default,
+                    },
                   ]}
                 >
                   <View
@@ -190,14 +201,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  loadText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
-  hint: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, textAlign: 'center', paddingVertical: rnSpacing.xl },
+  loadText: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  hint: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    textAlign: 'center',
+    paddingVertical: rnSpacing.xl,
+  },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, gap: rnSpacing.xs },
-  title: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  title: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   meta: { fontSize: rnType.caption.size },
   progressBlock: { gap: rnSpacing.xs, marginTop: rnSpacing.xs },
-  track: { height: 6, borderRadius: rnRadiusFor.tiny, overflow: 'hidden' },
-  fill: { height: 6 },
   sectionTitle: {
     fontSize: rnType.title.size,
     fontWeight: FONT_WEIGHTS.bold,

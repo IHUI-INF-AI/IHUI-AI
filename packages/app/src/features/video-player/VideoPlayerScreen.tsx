@@ -26,7 +26,7 @@ import { PageShell } from '../../components/PageShell'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
-import { AppModal, Button, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
+import { AppModal, Button, ProgressBar, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 export type { VideoPlayerProgress, VideoPlayerScreenProps }
 
 /**
@@ -307,9 +307,13 @@ export function VideoPlayerScreen({
             ) : null}
             {showProgressBar ? (
               <View style={styles.progressWrap}>
-                <View style={styles.progressTrack}>
-                  <View style={[styles.progressFill, { width: `${progressBarWidth}%` }]} />
-                </View>
+                <ProgressBar
+                  value={progressBarWidth}
+                  height={8}
+                  radius={rnRadiusFor.panel}
+                  fillColor={tk.success.DEFAULT}
+                  trackColor={tk.surface.card}
+                />
                 {progress ? (
                   <Text style={styles.progressText}>
                     {t('course.progressLessons', {
@@ -546,17 +550,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     progressWrap: { marginTop: rnSpacing.sm },
-    progressTrack: {
-      height: 8,
-      borderRadius: rnRadiusFor.panel,
-      overflow: 'hidden',
-      backgroundColor: tk.surface.card,
-    },
-    progressFill: {
-      height: 8,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.success.DEFAULT,
-    },
     progressText: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,

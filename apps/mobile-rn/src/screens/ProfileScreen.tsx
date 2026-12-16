@@ -158,6 +158,7 @@ import {
   AppImage,
   FadeSlideIn,
   PressScale,
+  ProgressBar,
   Tappable,
   shareContent,
 } from '@ihui/ui-native'
@@ -1981,8 +1982,11 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
               style={styles.audioProgressTrack}
               accessibilityLabel={t('profile.audioProgress')}
             >
-              <View
-                style={[styles.audioProgressFill, { width: `${Math.round(progressRatio * 100)}%` }]}
+              <ProgressBar
+                value={Math.round(progressRatio * 100)}
+                radius={rnRadius.md}
+                fillColor={tokens.brand.DEFAULT}
+                trackColor={tokens.surface.muted}
               />
             </Tappable>
             <Text style={styles.audioTime}>{formatAudioTime(status.currentTime)}</Text>
@@ -2698,16 +2702,7 @@ const styles = StyleSheet.create({
   audioProgressTrack: {
     flex: 1,
     height: 6,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
     justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  audioProgressFill: {
-    height: 6,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.brand.DEFAULT,
-    color: tokens.brand.foreground,
   },
   audioTime: {
     fontSize: rnType.label.size,

@@ -23,8 +23,8 @@ import { createPdfToolsStyles } from './pdf-tools-styles'
 import { PageShell } from '../../../components/PageShell'
 import { SegmentedTabs } from '../../../components/common/SegmentedTabs'
 
-import { Button, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { Button, ProgressBar, Tappable } from '@ihui/ui-native'
+import { ICON_SIZES, rnRadius } from '@ihui/design-tokens'
 /** 三入口（对齐 web /tools/pdf/{merge,split,watermark} 三路由）。 */
 export type PdfToolTab = 'merge' | 'split' | 'watermark'
 
@@ -345,9 +345,12 @@ export function PdfToolsHubScreen({
   const processArea = (state: ProcessState) => {
     if (state.loading || state.progress > 0) {
       return (
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, { width: `${state.progress}%` }]} />
-        </View>
+        <ProgressBar
+          value={state.progress}
+          height={8}
+          radius={rnRadius.md}
+          fillColor={tk.brandAccent.deep}
+        />
       )
     }
     if (state.error) {

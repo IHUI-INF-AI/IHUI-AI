@@ -34,7 +34,7 @@ import {
   type AttendanceTrendSegment,
   type AttendanceTrendSegmentKey,
 } from './edu-attendance-stats'
-import { cardSurface } from '@ihui/ui-native'
+import { cardSurface, ProgressBar } from '@ihui/ui-native'
 
 type Translate = (key: string, params?: Record<string, string | number>) => string
 
@@ -140,12 +140,12 @@ export function AttendanceStatsPanel({
                 <Text style={styles.dim}>{point.period}</Text>
                 <Text style={styles.readoutValue}>{`${point.attendanceRate}%`}</Text>
               </View>
-              <View style={styles.track}>
+              <View style={styles.stackTrack}>
                 {point.segments.map((seg) => (
                   <View
                     key={seg.key}
                     style={[
-                      styles.fill,
+                      styles.stackFill,
                       { width: `${seg.share}%`, backgroundColor: fillOf(seg.tone) },
                     ]}
                   />
@@ -187,9 +187,7 @@ function SegmentBar({
         </View>
         <Text style={styles.readoutValue}>{`${seg.count} · ${seg.pct}%`}</Text>
       </View>
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${seg.share}%`, backgroundColor: fill }]} />
-      </View>
+      <ProgressBar value={seg.share} fillColor={fill} height={rnSpacing['xs-loose']} />
     </View>
   )
 }
@@ -203,14 +201,23 @@ function createPanelStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing.sm,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    cardTitle: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     scopeText: {
       flexShrink: 0,
       fontSize: rnType.caption.size,
       color: tk.text.medium,
       marginLeft: 'auto',
     },
-    dim: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    dim: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     /* 标签 + 读数一行:space-between 行内的读数必须 flexShrink:0(守门 241 V3) */
     valueRow: {
       flexDirection: 'row',
@@ -227,16 +234,21 @@ function createPanelStyles(tk: ReturnType<typeof getTokens>) {
     pointBlock: { gap: rnSpacing['2xs'] },
     legendRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
-    dot: { width: rnSpacing.sm, height: rnSpacing.sm, borderRadius: rnRadiusFor.tiny, flexShrink: 0 },
-    /* 条与填充:细于 16px 不构成胶囊形态;圆角取 tiny 档(与小程序侧 rounded-xs 同档) */
-    track: {
+    dot: {
+      width: rnSpacing.sm,
+      height: rnSpacing.sm,
+      borderRadius: rnRadiusFor.tiny,
+      flexShrink: 0,
+    },
+    /* 时段堆叠构成条:多段并排,不是单值进度条 */
+    stackTrack: {
       flexDirection: 'row',
       height: rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.tiny,
       backgroundColor: tk.surface.muted,
       overflow: 'hidden',
     },
-    fill: { height: rnSpacing['xs-loose'], borderRadius: rnRadiusFor.tiny },
+    stackFill: { height: rnSpacing['xs-loose'], borderRadius: rnRadiusFor.tiny },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }
 

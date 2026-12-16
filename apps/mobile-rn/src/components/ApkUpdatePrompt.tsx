@@ -25,7 +25,7 @@ import {
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
-import { Button, Loading } from '@ihui/ui-native'
+import { Button, Loading, ProgressBar } from '@ihui/ui-native'
 import {
   applyApkUpdate,
   cancelApkDownload,
@@ -245,9 +245,12 @@ export function ApkUpdatePromptView({
           </View>
 
           {downloading ? (
-            <View style={UPDATE_CARD_STYLES.track}>
-              <View style={[UPDATE_CARD_STYLES.trackBar, { width: `${apk.progress}%` }]} />
-            </View>
+            <ProgressBar
+              value={apk.progress}
+              height={UPDATE_PROMPT.progress.height}
+              radius={UPDATE_PROMPT.progress.radius}
+              fillColor={tokens.brandAccent.deep}
+            />
           ) : null}
 
           {/* 速率与剩余时间：慢也看得出还在下；首片到货前只显示包体。 */}

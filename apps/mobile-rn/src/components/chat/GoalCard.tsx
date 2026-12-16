@@ -37,7 +37,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
-import { badgeBox, Button, Tappable, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, Button, ProgressBar, Tappable, badgeTextStyle } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
@@ -348,9 +348,7 @@ export function GoalCard(props: GoalCardProps) {
                     <Text style={s.sectionLabel}>{t('goalCard.progress')}</Text>
                     <Text style={s.progressValue}>{goal.progress}%</Text>
                   </View>
-                  <View style={s.track}>
-                    <View style={[s.trackFill, { width: `${goal.progress}%` }]} />
-                  </View>
+                  <ProgressBar value={goal.progress} height={rpx(6)} radius={rnRadiusFor.chip} />
                   <View style={s.pillRow}>
                     <Tappable style={s.pill} onPress={() => props.onAdvance(-10)}>
                       <Text style={s.pillText}>-10</Text>
@@ -568,13 +566,6 @@ const s = StyleSheet.create({
     lineHeight: rnType.caption.lineHeight,
     color: tokens.text.secondary,
   },
-  track: {
-    height: rpx(6),
-    borderRadius: rnRadiusFor.chip,
-    backgroundColor: tokens.surface.muted,
-    overflow: 'hidden',
-  },
-  trackFill: { height: '100%', borderRadius: rnRadiusFor.chip, backgroundColor: tokens.brand.cta },
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rpx(6) },
   pill: {
     flexDirection: 'row',

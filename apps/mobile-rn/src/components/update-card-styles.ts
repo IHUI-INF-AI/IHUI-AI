@@ -91,17 +91,6 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
     fontSize: UPDATE_PROMPT.later.fontSize,
     fontWeight: FONT_WEIGHTS.medium,
   },
-  track: {
-    height: UPDATE_PROMPT.progress.height,
-    borderRadius: UPDATE_PROMPT.progress.radius,
-    backgroundColor: tokens.surface.muted,
-    overflow: 'hidden',
-  },
-  trackBar: {
-    height: '100%',
-    borderRadius: UPDATE_PROMPT.progress.radius,
-    backgroundColor: tokens.brandAccent.deep,
-  },
   stats: {
     color: tokens.text.medium,
     fontSize: rnType.caption.size,

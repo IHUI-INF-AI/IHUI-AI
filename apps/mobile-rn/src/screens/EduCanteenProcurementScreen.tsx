@@ -18,7 +18,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens, SegmentedTabs } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { AppImage, Button, cardSurfaceRaised, Input, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, cardSurfaceRaised, Input, ProgressBar, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { errText } from '../utils/error-text'
@@ -667,17 +667,12 @@ function StatsTab({
                       {money(row.amount)}
                     </Text>
                   </View>
-                  <View style={[styles.track, { backgroundColor: tk.surface.muted }]}>
-                    <View
-                      style={[
-                        styles.fill,
-                        {
-                          backgroundColor: tk.brand.DEFAULT,
-                          width: `${Math.max(3, Math.round((row.amount / maxCategory) * 100))}%`,
-                        },
-                      ]}
-                    />
-                  </View>
+                  <ProgressBar
+                    value={maxCategory > 0 ? (row.amount / maxCategory) * 100 : 0}
+                    minVisible={3}
+                    height={8}
+                    fillColor={tk.brand.DEFAULT}
+                  />
                 </View>
               ))
             )}
@@ -874,7 +869,5 @@ const styles = StyleSheet.create({
   },
   rankRow: { gap: rnSpacing.xs },
   rankHead: { flexDirection: 'row', justifyContent: 'space-between' },
-  track: { borderRadius: rnRadiusFor.tiny, height: 8, overflow: 'hidden' },
-  fill: { borderRadius: rnRadiusFor.tiny, height: '100%' },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

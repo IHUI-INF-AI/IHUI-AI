@@ -13,7 +13,7 @@ import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/Scre
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, cardSurface, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, ProgressBar, Refreshable } from '@ihui/ui-native'
 /** 学习计划/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PlanStatus, StudyPlanItem, StudyPlanScreenProps }
 
@@ -113,9 +113,12 @@ export function StudyPlanScreen({
                   <Text style={styles.courseName} numberOfLines={1}>
                     {item.courseName}
                   </Text>
-                  <View style={styles.progressBar}>
-                    <View style={[styles.progressFill, { width: `${clamped}%` }]} />
-                  </View>
+                  <ProgressBar
+                    value={clamped}
+                    radius={rnRadiusFor.panel}
+                    fillColor={tk.success.DEFAULT}
+                    style={styles.progressBar}
+                  />
                   <View style={styles.cardFoot}>
                     <Text style={styles.lessonsText}>
                       {t('studyPlan.lessons')}: {item.completedLessons}/{item.totalLessons}
@@ -185,18 +188,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    progressBar: {
-      height: 6,
-      backgroundColor: tk.surface.muted,
-      borderRadius: rnRadiusFor.panel,
-      marginTop: rnSpacing['sm-loose'],
-      overflow: 'hidden',
-    },
-    progressFill: {
-      height: 6,
-      backgroundColor: tk.success.DEFAULT,
-      borderRadius: rnRadiusFor.panel,
-    },
+    progressBar: { marginTop: rnSpacing['sm-loose'] },
     cardFoot: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -204,13 +196,21 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       gap: rnSpacing.sm,
     },
-    lessonsText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    lessonsText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     progressText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    deadlineText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    deadlineText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     footer: {
       paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.md,

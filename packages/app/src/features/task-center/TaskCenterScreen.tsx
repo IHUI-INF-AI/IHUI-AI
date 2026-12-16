@@ -17,6 +17,7 @@ import {
   cardSurface,
   Button,
   buttonForeground,
+  ProgressBar,
   Tappable,
   Refreshable,
 } from '@ihui/ui-native'
@@ -114,9 +115,12 @@ export function TaskCenterScreen({
                   </View>
                   <Text style={styles.taskDesc}>{task.description}</Text>
                   <View style={styles.progressRow}>
-                    <View style={styles.progressBarBg}>
-                      <View style={[styles.progressBarFill, { width: `${progressPct}%` }]} />
-                    </View>
+                    <ProgressBar
+                      value={progressPct}
+                      radius={rnRadiusFor.card}
+                      fillColor={tk.success.DEFAULT}
+                      style={styles.progressBarBg}
+                    />
                     <Text style={styles.progressText}>
                       {t('taskCenter.progress', {
                         current: task.progress,
@@ -238,16 +242,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       gap: rnSpacing.sm,
     },
-    progressBarBg: {
-      ...cardSurface(tk),
-      flex: 1,
-      height: 6,
-    },
-    progressBarFill: {
-      height: 6,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.success.DEFAULT,
-    },
+    progressBarBg: { flex: 1 },
     progressText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

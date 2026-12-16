@@ -12,7 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
 import { ScreenSkeleton } from '../../components/ScreenStates'
-import { cardSurface } from '@ihui/ui-native'
+import { cardSurface, ProgressBar } from '@ihui/ui-native'
 
 /** 学习进度共享屏 — props 注入式跨端组件 */
 export type { StudyProgressData, StudyProgressScreenProps }
@@ -85,9 +85,12 @@ export function StudyProgressScreen({
               <Text style={styles.cardTitle} numberOfLines={1}>
                 {c.title}
               </Text>
-              <View style={styles.bar}>
-                <View style={[styles.barFill, { width: `${c.progress}%` }]} />
-              </View>
+              <ProgressBar
+                value={c.progress}
+                radius={rnRadiusFor.panel}
+                fillColor={tk.success.DEFAULT}
+                style={styles.bar}
+              />
               <Text style={styles.meta}>{c.progress}%</Text>
             </View>
           ))
@@ -111,7 +114,12 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       padding: rnSpacing.lg,
     },
-    muted: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    muted: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     error: {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
@@ -145,7 +153,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.success.deepText,
     },
-    statLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    statLabel: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     sectionTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -163,15 +176,13 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    bar: {
-      height: 6,
-      backgroundColor: tk.surface.muted,
-      borderRadius: rnRadiusFor.panel,
+    bar: { marginTop: rnSpacing.sm },
+    meta: {
       marginTop: rnSpacing.sm,
-      overflow: 'hidden',
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
     },
-    barFill: { height: 6, backgroundColor: tk.success.DEFAULT, borderRadius: rnRadiusFor.panel },
-    meta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     btn: { marginTop: rnSpacing.md },
   })
 }
