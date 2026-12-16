@@ -85,6 +85,10 @@ export interface ChatStreamPanelProps extends Omit<
   modelLabel?: MessageInputProps['modelLabel']
   /** 是否把消息展示区换成「无限流式画布」(AI 面板默认开启;其余宿主保持消息列表) */
   flowCanvas?: boolean
+  /** 流式画布会话标识(切换会话时重置画布视图) */
+  flowConversationKey?: string
+  /** 流式画布节点「引用」回调(把节点文字写回输入框草稿) */
+  flowQuote?: (text: string) => void
   /** MessageList 的其余透传项(空态文案、历史分页、diff、模板等) */
   messageListProps?: Partial<MessageListExtras>
   /** MessageInput 的其余透传项(紧凑态、浮窗头、附件限制等) */
@@ -111,6 +115,8 @@ export function ChatStreamPanel({
   onModelChange,
   modelLabel,
   flowCanvas,
+  flowConversationKey,
+  flowQuote,
   messageListProps,
   inputProps,
   className,
@@ -146,6 +152,8 @@ export function ChatStreamPanel({
             onLoadMoreHistory={messageListProps?.onLoadMoreHistory}
             onApplyDiff={messageListProps?.onApplyDiff}
             onRejectDiff={messageListProps?.onRejectDiff}
+            conversationKey={flowConversationKey}
+            onQuote={flowQuote}
           />
         ) : (
           <MessageList

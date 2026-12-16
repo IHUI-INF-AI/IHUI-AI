@@ -72,6 +72,8 @@ export interface ChatFlowCanvasProps {
   onLoadMoreHistory?: () => void
   onApplyDiff?: (messageId: string, toolCallId: string, diffInfo: InlineDiffInfo) => Promise<void>
   onRejectDiff?: (messageId: string, toolCallId: string) => void
+  /** 把某个节点框里的文字引用回输入框(由宿主写入草稿) */
+  onQuote?: (text: string) => void
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -315,10 +317,18 @@ const KIND_LABEL: Record<FlowNodeKind, string> = {
   error: '错误',
 }
 
+function flowNodeExcerpt(node: FlowNode): string {
+  const flat = node.text.replace(/\s+/g, ' ').trim()
+  if (!flat) return node.title
+  return flat.length > 36 ? `${flat.slice(0, 36)}…` : flat
+}
+
 interface FlowNodeCardProps {
   node: FlowNode
   copied: boolean
+  highlighted?: boolean
   onCopy: (node: FlowNode) => void
+  onQuote?: (text: string) => void
   onApplyDiff?: (messageId: string, toolCallId: string, diffInfo: InlineDiffInfo) => Promise<void>
   onRejectDiff?: (messageId: string, toolCallId: string) => void
 }
@@ -326,7 +336,9 @@ interface FlowNodeCardProps {
 const FlowNodeCard = React.memo(function FlowNodeCard({
   node,
   copied,
+  highlighted = false,
   onCopy,
+  onQuote,
   onApplyDiff,
   onRejectDiff,
 }: FlowNodeCardProps) {
@@ -339,6 +351,7 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
     <article
       data-flow-node={node.id}
       data-flow-node-kind={node.kind}
+      data-flow-highlighted={highlighted ? '1' : undefined}
       className={cn(
         'relative mx-auto w-[92%] animate-in cursor-auto rounded-xl border px-4 py-3 text-foreground shadow-elevation-sm transition-colors fade-in-0 slide-in-from-bottom-1 duration-200',
         node.kind === 'user' && 'border-stroke-strong bg-muted',
@@ -348,6 +361,7 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
         node.kind === 'error' && 'border-stroke-danger bg-card',
         node.kind === 'pending' && 'border-dashed border-stroke-strong bg-card',
         isStreamingNode && node.kind === 'output' && 'border-stroke-selected',
+        highlighted && 'border-stroke-selected shadow-elevation-md',
       )}
     >
       <span
@@ -388,15 +402,29 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
           )}
         </div>
         {node.text && (
-          <Button
-            type="button"
-            size="2xs"
-            variant="ghost"
-            className="shrink-0"
-            onClick={() => onCopy(node)}
-          >
-            {copied ? '已复制' : '复制'}
-          </Button>
+          <div className="flex shrink-0 items-center gap-0.5">
+            {onQuote &&
+              (node.kind === 'user' || node.kind === 'output' || node.kind === 'reasoning') && (
+                <Button
+                  type="button"
+                  size="2xs"
+                  variant="ghost"
+                  aria-label="引用到输入框"
+                  onClick={() => onQuote(node.text)}
+                >
+                  引用
+                </Button>
+              )}
+            <Button
+              type="button"
+              size="2xs"
+              variant="ghost"
+              className="shrink-0"
+              onClick={() => onCopy(node)}
+            >
+              {copied ? '已复制' : '复制'}
+            </Button>
+          </div>
         )}
       </div>
 
@@ -517,6 +545,7 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
   )
 })
 
+/* eslint-disable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions -- 自定义无限画布本体需要可聚焦并接收指针/键盘手势,已声明 role="application" 与 aria-label */
 export function ChatFlowCanvas({
   messages,
   isStreaming,
@@ -535,6 +564,7 @@ export function ChatFlowCanvas({
   onLoadMoreHistory,
   onApplyDiff,
   onRejectDiff,
+  onQuote,
 }: ChatFlowCanvasProps) {
   const t = useTranslations('chat')
   const tCommon = useTranslations('common')
@@ -551,6 +581,9 @@ export function ChatFlowCanvas({
   const followRef = React.useRef(true)
   const [copiedId, setCopiedId] = React.useState<string | null>(null)
   const copyTimerRef = React.useRef<number | null>(null)
+  const [outlineOpen, setOutlineOpen] = React.useState(false)
+  const [highlightedId, setHighlightedId] = React.useState<string | null>(null)
+  const highlightTimerRef = React.useRef<number | null>(null)
   /** 超长会话只铺开最近的窗口,往上可一键展开更早的节点(避免几百个框同时挂载卡顿) */
   const [visibleFloor, setVisibleFloor] = React.useState(0)
   const effectiveFloor = Math.max(0, Math.min(visibleFloor, nodes.length - 1))
@@ -685,6 +718,85 @@ export function ChatFlowCanvas({
     requestAnimationFrame(() => followLatest())
   }, [followLatest])
 
+  /** 一键恢复 100% 并保持水平居中(工具栏百分比按钮与快捷键 0 共用) */
+  const resetZoom = React.useCallback(() => {
+    const viewport = viewportRef.current
+    if (!viewport) return
+    followRef.current = false
+    setFollow(false)
+    setTransform((prev) => ({
+      scale: 1,
+      x: (viewport.clientWidth - worldWidthRef.current) / 2,
+      y: prev.y,
+    }))
+  }, [])
+
+  /** 节点目录跳转:把目标框移到视口中央并短暂高亮 */
+  const jumpToNode = React.useCallback(
+    (nodeId: string) => {
+      const world = worldRef.current
+      const viewport = viewportRef.current
+      if (!world || !viewport) return
+      const escaped =
+        typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+          ? CSS.escape(nodeId)
+          : nodeId.replace(/"/g, '\\"')
+      const el = world.querySelector<HTMLElement>(`[data-flow-node="${escaped}"]`)
+      if (!el) {
+        // 目标节点还在折叠的早期窗口里:先展开到它,下一帧再定位
+        const index = nodes.findIndex((node) => node.id === nodeId)
+        if (index >= 0) {
+          setVisibleFloor(index)
+          window.setTimeout(() => jumpToNode(nodeId), 80)
+        }
+        return
+      }
+      const scale = transformRef.current.scale
+      const worldRect = world.getBoundingClientRect()
+      const rect = el.getBoundingClientRect()
+      const relTop = (rect.top - worldRect.top) / scale
+      const relHeight = rect.height / scale
+      const nextX = (viewport.clientWidth - worldWidthRef.current * scale) / 2
+      const nextY = viewport.clientHeight / 2 - (relTop + relHeight / 2) * scale
+      followRef.current = false
+      setFollow(false)
+      setTransform((prev) => ({ ...prev, x: nextX, y: nextY }))
+      if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current)
+      setHighlightedId(nodeId)
+      highlightTimerRef.current = window.setTimeout(() => setHighlightedId(null), 1800)
+    },
+    [nodes],
+  )
+
+  /** 画布聚焦时的键盘快捷键:+ / - 缩放、0 重置 100%、F 或 End 回到最新输出 */
+  const handleKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (
+        target &&
+        target !== viewportRef.current &&
+        target.closest('button,a,input,textarea,select,[contenteditable="true"]')
+      ) {
+        return
+      }
+      if (event.key === '+' || event.key === '=') {
+        event.preventDefault()
+        zoomBy(1.2)
+      } else if (event.key === '-' || event.key === '_') {
+        event.preventDefault()
+        zoomBy(1 / 1.2)
+      } else if (event.key === '0') {
+        event.preventDefault()
+        resetZoom()
+      } else if (event.key === 'f' || event.key === 'F' || event.key === 'End') {
+        event.preventDefault()
+        resumeFollow()
+      }
+    },
+    [zoomBy, resetZoom, resumeFollow],
+  )
+
   // 滚轮:普通滚轮平移画布,Ctrl/⌘ + 滚轮以光标为中心缩放
   React.useEffect(() => {
     const viewport = viewportRef.current
@@ -741,6 +853,7 @@ export function ChatFlowCanvas({
     }
     const viewport = viewportRef.current
     if (!viewport) return
+    setOutlineOpen(false)
     pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     try {
       viewport.setPointerCapture(event.pointerId)
@@ -839,6 +952,7 @@ export function ChatFlowCanvas({
   React.useEffect(
     () => () => {
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+      if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current)
     },
     [],
   )
@@ -899,6 +1013,10 @@ export function ChatFlowCanvas({
       data-flow-scale={transform.scale.toFixed(2)}
       data-flow-node-count={nodes.length}
       data-flow-visible-count={visibleNodes.length}
+      tabIndex={0}
+      role="application"
+      aria-label="对话无限画布"
+      onKeyDown={handleKeyDown}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={endDrag}
@@ -915,7 +1033,7 @@ export function ChatFlowCanvas({
         fitView()
       }}
       className={cn(
-        'relative h-full min-h-0 w-full touch-none select-none overflow-hidden bg-background',
+        'relative h-full min-h-0 w-full touch-none select-none overflow-hidden bg-background focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-stroke-focus',
         className,
       )}
       style={{
@@ -977,7 +1095,9 @@ export function ChatFlowCanvas({
               <FlowNodeCard
                 node={node}
                 copied={copiedId === node.id}
+                highlighted={highlightedId === node.id}
                 onCopy={handleCopy}
+                onQuote={onQuote}
                 onApplyDiff={onApplyDiff}
                 onRejectDiff={onRejectDiff}
               />
@@ -1012,6 +1132,16 @@ export function ChatFlowCanvas({
               实时流式
             </span>
           )}
+          <Button
+            type="button"
+            size="2xs"
+            variant={outlineOpen ? 'default' : 'ghost'}
+            aria-label="节点目录"
+            aria-expanded={outlineOpen}
+            onClick={() => setOutlineOpen((open) => !open)}
+          >
+            目录
+          </Button>
         </div>
         <div
           className="pointer-events-auto flex items-center gap-1 rounded-lg border border-stroke-default bg-card px-1.5 py-1 shadow-elevation-sm"
@@ -1031,18 +1161,7 @@ export function ChatFlowCanvas({
             size="2xs"
             variant="ghost"
             className="min-w-10 tabular-nums"
-            onClick={() => {
-              const viewport = viewportRef.current
-              if (!viewport) return
-              const vw = viewport.clientWidth
-              followRef.current = false
-              setFollow(false)
-              setTransform((prev) => ({
-                scale: 1,
-                x: (vw - worldWidthRef.current) / 2,
-                y: prev.y,
-              }))
-            }}
+            onClick={resetZoom}
             aria-label="重置缩放为百分之百"
           >
             {Math.round(transform.scale * 100)}%
@@ -1061,6 +1180,41 @@ export function ChatFlowCanvas({
           </Button>
         </div>
       </div>
+
+      {outlineOpen && (
+        <div
+          className="pointer-events-auto absolute left-2 top-12 z-30 flex max-h-72 w-64 max-w-[calc(100%-16px)] flex-col overflow-hidden rounded-lg border border-stroke-default bg-card shadow-elevation-md"
+          data-flow-no-pan
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-stroke-subtle px-2.5 py-1.5">
+            <span className="text-size-caption font-medium text-foreground">节点目录</span>
+            <span className="text-size-badge tabular-nums text-muted-foreground">
+              共 {nodes.length} 个框
+            </span>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-1">
+            {nodes.map((node, index) => (
+              <div key={node.id} className="flex min-w-0">
+                <Button
+                  type="button"
+                  size="2xs"
+                  variant="ghost"
+                  className="min-w-0 flex-1 justify-start overflow-hidden text-left"
+                  aria-label={`跳转到第 ${index + 1} 个框：${KIND_LABEL[node.kind]} ${flowNodeExcerpt(node)}`}
+                  onClick={() => {
+                    setOutlineOpen(false)
+                    jumpToNode(node.id)
+                  }}
+                >
+                  <span className="min-w-0 truncate">
+                    {`${index + 1}. [${KIND_LABEL[node.kind]}] ${flowNodeExcerpt(node)}`}
+                  </span>
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {!follow && (
         <div
