@@ -27,6 +27,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const argv = process.argv.slice(2)
 const opt = {}
@@ -87,7 +88,7 @@ if (process.platform === 'win32') {
     ),
   ].join('; ')
   try {
-    execFileSync('powershell.exe', ['-NoProfile', '-Command', ps], { stdio: 'pipe', windowsHide: true })
+    execFileSync(resolvePowerShell(), ['-NoProfile', '-Command', ps], { stdio: 'pipe', windowsHide: true })
     say(`✅ 已写 ${scope} 级环境变量(共 ${Object.keys(pairs).length} 项)`)
     // SYSTEM 计划任务的环境块在服务启动时固化 ⇒ 再落一份固定机器路径的兜底(cli-fast 会读)。
     const machineFile = join(process.env.ProgramData ?? 'C:\\ProgramData', 'IHUI', 'autonomy.env')

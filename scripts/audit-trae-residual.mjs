@@ -28,6 +28,7 @@ import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(SCRIPT_DIR, '..')
@@ -289,7 +290,7 @@ foreach ($slot in @('Software\\Bytedance\\Trae CN\\Common','Software\\TRAE\\Comm
   if ($v) { Write-Output ("[REG-FP] " + $slot + " = " + [string]$v) }
 }`
     try {
-      const out = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+      const out = execFileSync(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', ps], {
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
@@ -328,7 +329,7 @@ try {
 Get-CimInstance -ClassName Win32_BIOS | ForEach-Object { "BIOS-SN=" + $_.SerialNumber }
 Get-CimInstance -ClassName Win32_OperatingSystem | ForEach-Object { "OS-SN=" + $_.SerialNumber; "ProductId=" + $_.SerialNumber }
 Get-Volume -DriveLetter C | ForEach-Object { "VolC-SN=" + ($_ | Select-Object -ExpandProperty ObjectId) }`
-  const out = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+  const out = execFileSync(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', ps], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,

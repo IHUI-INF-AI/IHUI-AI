@@ -25,6 +25,7 @@ import { homedir } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { writeFileSync, unlinkSync, mkdirSync } from 'node:fs'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = (() => {
@@ -249,7 +250,7 @@ function ensureInstalled() {
     "Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'IHUI-WorkspaceAnchor' -Value $v -Type String",
   ].join('; ')
   const r = spawnSync(
-    'powershell.exe',
+    resolvePowerShell(),
     ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps],
     { windowsHide: true, encoding: 'utf8', env: { ...process.env, IHUI_ANCHOR_VBS: vbsPath } },
   )

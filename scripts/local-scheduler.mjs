@@ -34,6 +34,7 @@ import { spawn, execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, unlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
@@ -289,7 +290,7 @@ Get-ScheduledTask | Where-Object { $_.TaskName -like 'IHUI*' } | ForEach-Object 
 }
 $out | ConvertTo-Json -Depth 6 -Compress
 `
-  const raw = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+  const raw = execFileSync(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', ps], {
     encoding: 'utf8',
     windowsHide: true,
   })

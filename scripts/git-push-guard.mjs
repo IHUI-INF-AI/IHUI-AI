@@ -60,6 +60,7 @@ import {
   SSH_REMOTE_HINT,
 } from './lib/push-window-gate.mjs'
 import { identityFieldsForPid, judgeRunningState } from './lib/push-state-liveness.mjs'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const C = {
   red: '\x1b[31m',
@@ -950,7 +951,7 @@ if (isWorkerMode) {
             `Set-Content -Path '${wdOutFile.replace(/'/g, "''")}' -Value ("ret=" + $r.ReturnValue + " pid=" + $r.ProcessId + " alive=" + $alive + " ts=" + (Get-Date -Format o)); ` +
             `} catch { Set-Content -Path '${wdOutFile.replace(/'/g, "''")}' -Value ("error=" + $_.Exception.Message) }`
           const wd = spawn(
-            'powershell.exe',
+            resolvePowerShell(),
             ['-NoProfile', '-NonInteractive', '-Command', wdScript],
             { detached: true, windowsHide: true, stdio: 'ignore' },
           )

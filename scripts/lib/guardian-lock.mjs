@@ -38,6 +38,7 @@ import { randomBytes } from 'node:crypto'
 import { hostname } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolvePowerShell } from './pwsh-bin.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..', '..')
@@ -116,7 +117,7 @@ export function readPidStartTime(pid) {
   try {
     if (process.platform === 'win32') {
       const out = execFileSync(
-        'powershell.exe',
+        resolvePowerShell(),
         [
           '-NoProfile',
           '-NonInteractive',

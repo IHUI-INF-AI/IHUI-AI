@@ -35,6 +35,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolvePowerShell } from './lib/pwsh-bin.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LOG_DIR = path.join(ROOT, '.tmp-sync');
@@ -143,7 +144,7 @@ function listenerPid() {
     `}`,
     `$cur`,
   ].join('; ');
-  const r = spawnSync('powershell', ['-NoProfile', '-Command', ps], { encoding: 'utf8', windowsHide: true });
+  const r = spawnSync(resolvePowerShell(), ['-NoProfile', '-Command', ps], { encoding: 'utf8', windowsHide: true });
   const pid = Number((r.stdout || '').trim());
   return Number.isFinite(pid) && pid > 0 ? pid : null;
 }

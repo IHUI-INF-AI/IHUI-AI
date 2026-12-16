@@ -32,6 +32,7 @@ import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { readBaselineFile } from './baseline-file.mjs'
+import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
 
 import {
   judgeAccountDrift,
@@ -88,7 +89,7 @@ export function collectPs() {
 }
 
 function collect() {
-  const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', collectPs()], {
+  const out = execFileSync(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', collectPs()], {
     cwd: ROOT, encoding: 'utf8', timeout: 90_000, windowsHide: true,
     maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'pipe'],
   })

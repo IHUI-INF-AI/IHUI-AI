@@ -26,6 +26,7 @@ import { basename, dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { buildAlertIdentity, watchPushDivergence } from './lib/push-divergence-watch.mjs'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 // 冷却量级与决定器同源(§0.6):本腿只问"上一次真派生是否已过冷却",不另造一个时钟。
 import { decideDevDbRotation, DEV_DB_ROTATION_COOLDOWN_MS } from './lib/dev-db-rotation-policy.mjs'
 // 窗口探测判据单源(§0.6):巡检腿与被派生的器物必须问同一把尺,各写一份必然漂移。
@@ -932,8 +933,11 @@ const BARE_AUDIT_CMD_RULES = [
   { id: 'cmdline:core-bare-arg', re: /core\.bare/i },
   { id: 'cmdline:workbuddy-portable-git', re: /\.workbuddy[\\/]+binaries/i },
 ]
-/** 派生 PowerShell 的绝对路径候选:裸名在本机不在 PATH(计划任务/服务身份下必然落空) */
+/** 派生 PowerShell 的绝对路径候选:裸名在本机不在 PATH(计划任务/服务身份下必然落空)。
+ *  pwsh 7 优先(统一解析见 lib/pwsh-bin.mjs),系统自带 powershell.exe 绝对路径兜底。 */
 function resolvePowerShellBin() {
+  const picked = resolvePowerShell()
+  if (picked && existsSync(picked)) return picked
   const roots = []
   if (process.env.SystemRoot) roots.push(join(process.env.SystemRoot, 'System32'))
   roots.push('C:/Windows/System32')

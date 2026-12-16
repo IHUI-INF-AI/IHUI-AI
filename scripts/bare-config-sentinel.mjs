@@ -40,6 +40,7 @@ import { pathToFileURL } from 'node:url'
 import { __test__ as G } from './git-guardian.mjs'
 const { parseProcessSnapshot, selectBareFlipCandidates, bareAuditSelfCheck, BARE_AUDIT_WINDOW_MS } = G
 import { resolveWorktree, resolveGitdir, resolveBackupDir } from './lib/gitdir.mjs'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const EVENT_KEEP = 20
 const EVENT_FILE_RE = /^event-[0-9A-Za-z._-]+\.json$/
@@ -223,7 +224,7 @@ function snapshotProcesses() {
     '  Write-Output ("" + $_.Name + "|" + $_.ProcessId + "|" + $pp + "|" + $cd + "|" + $cl)',
     '}',
   ].join('\n')
-  const bin = join(process.env.SystemRoot || 'C:/Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+  const bin = resolvePowerShell()
   if (!existsSync(bin)) return { state: 'no-powershell', reason: 'Windows PowerShell 绝对路径不存在:' + bin, stdout: '' }
   try {
     const stdout = execFileSync(bin, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', PS], {

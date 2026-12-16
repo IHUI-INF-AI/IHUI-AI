@@ -20,6 +20,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
 
 export const TRIAGE_POLICY = Object.freeze({
   version: 1,
@@ -208,7 +209,7 @@ function readProcessNames() {
     return { map, source: 'tasklist', error: null }
   }
   const ps = run(
-    'powershell',
+    resolvePowerShell(),
     ['-NoProfile', '-NonInteractive', '-Command', 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId),$($_.Name)" }'],
     20_000,
   )

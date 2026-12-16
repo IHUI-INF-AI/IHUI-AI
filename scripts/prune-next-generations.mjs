@@ -26,6 +26,7 @@ import { existsSync, readdirSync, statSync, appendFileSync, mkdirSync } from 'no
 import { execFileSync, spawnSync } from 'node:child_process'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const WEB_ROOT = 'D:\\DevEnv\\ihui-prod\\apps\\web'
 const LOG = 'D:\\DevEnv\\logs\\prune-next-generations.log'
@@ -54,7 +55,7 @@ function busyNames() {
   const busy = new Set()
   try {
     const out = execFileSync(
-      'powershell.exe',
+      resolvePowerShell(),
       ['-NoProfile', '-Command', "(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue).CommandLine -join \"`n\""],
       { encoding: 'utf8', timeout: 30000, windowsHide: true }
     )

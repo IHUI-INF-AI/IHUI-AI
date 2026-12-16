@@ -40,6 +40,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const TASK_NAME = 'IHUI-Pool-Sync'
@@ -105,7 +106,7 @@ function parseArgs(argv) {
 export function ps(script) {
   try {
     const out = execFileSync(
-      'powershell.exe',
+      resolvePowerShell(),
       ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
       { windowsHide: true, timeout: 60_000, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' },
     )

@@ -56,6 +56,7 @@ import { pinCargoTarget } from './lib/build-dir.mjs'
 import { planBuildEnv, needsMsvcInjection } from './lib/msvc-env.mjs'
 import { applyRustupPinToEnv } from './lib/rustup-env.mjs'
 import { __test__ as desktopBuildInternals } from './desktop-build.mjs'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const webDir = path.join(repoRoot, 'apps', 'web')
@@ -182,10 +183,8 @@ if (!DEV_APP_IDENTIFIER || DEV_APP_IDENTIFIER === PROD_APP_IDENTIFIER) {
   process.exit(1)
 }
 
-/** PowerShell 入口:System32 那份在 5.1/7.x 机器上都在,且两版都有 Get-CimInstance。 */
-const PS_BIN = existsSync('C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe')
-  ? 'C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe'
-  : 'powershell'
+/** PowerShell 入口:pwsh 7 优先、系统自带 powershell.exe 兜底(统一解析见 lib/pwsh-bin.mjs)。 */
+const PS_BIN = resolvePowerShell()
 
 /**
  * 停止**本仓构建产物**的残留桌面端实例(否则 cargo 链接阶段删不掉 exe → os error 5)。

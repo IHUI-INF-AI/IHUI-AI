@@ -15,6 +15,9 @@ $Dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Exe = Join-Path $Dir 'WallWebViewer.exe'
 $BootScript = Join-Path $Dir 'session-boot.ps1'
 $TaskName = 'IHUI-DesktopWallpaper'
+# 计划任务宿主：pwsh 7 优先，系统自带 powershell.exe 兜底
+$PsExe = Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe'
+if (-not (Test-Path -LiteralPath $PsExe)) { $PsExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe' }
 $StateDir = Join-Path $env:ProgramData 'IHUI'
 $StateFile = Join-Path $StateDir 'wallpaper-ensure.json'
 $EnsureLog = Join-Path $StateDir 'ensure.log'
@@ -114,7 +117,7 @@ if ($needCreate) {
   </Settings>
   <Actions Context="Author">
     <Exec>
-      <Command>powershell.exe</Command>
+      <Command>$PsExe</Command>
       <Arguments>-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "$BootScript"</Arguments>
     </Exec>
   </Actions>

@@ -16,8 +16,23 @@
  * (残留 test@aizhs.top 时可手动跑 `node apps/api/scripts/cleanup-test-users.mjs` 清理)。
  */
 import { execSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+// PowerShell 7 优先，系统自带 powershell 兜底
+function powershellForTeardown(): string {
+  const override = process.env.IHUI_PWSH_PATH?.trim()
+  if (override) return `"${override}"`
+  const programFiles = process.env.ProgramFiles || process.env.ProgramW6432 || 'C:\\Program Files'
+  for (const candidate of [
+    path.join(programFiles, 'PowerShell', '7', 'pwsh.exe'),
+    path.join(programFiles, 'PowerShell', '6', 'pwsh.exe'),
+  ]) {
+    if (existsSync(candidate)) return `"${candidate}"`
+  }
+  return 'powershell'
+}
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -38,7 +53,7 @@ function hasConcurrentPlaywright(): boolean {
   try {
     // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
     const out = execSync(
-      'powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\"Name=\'chrome.exe\'\\" | Where-Object { $_.CommandLine -match \'ms-playwright|playwright\' } | Measure-Object | Select-Object -ExpandProperty Count"',
+      `${powershellForTeardown()} -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\"Name=\'chrome.exe\'\\" | Where-Object { $_.CommandLine -match \'ms-playwright|playwright\' } | Measure-Object | Select-Object -ExpandProperty Count"`,
       { encoding: 'utf8', timeout: 15000, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
     )
     const count = parseInt(out.trim(), 10)

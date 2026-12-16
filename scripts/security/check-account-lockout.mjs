@@ -29,6 +29,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
 
 import {
   judgeAccountLockout,
@@ -101,7 +102,7 @@ function collect(windowMin) {
 
   let raw
   try {
-    raw = run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], 120_000)
+    raw = run(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', script], 120_000)
   } catch (e) {
     return { events: null, pidMap: {}, fetchError: String(e?.message || e).split(/\r?\n/)[0] }
   }

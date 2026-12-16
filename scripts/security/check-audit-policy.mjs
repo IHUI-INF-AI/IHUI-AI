@@ -31,6 +31,7 @@ import { execFileSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
 
 import {
   AUDIT_POLICY_STATE,
@@ -72,7 +73,7 @@ export function readAuditPolicy() {
   }
   const script = ['chcp 65001 >$null', 'auditpol /get /category:* /r'].join('\n')
   try {
-    const out = run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], 60_000)
+    const out = run(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', script], 60_000)
     if (!out.trim()) return { csv: null, fetchError: 'auditpol 无输出(策略不可读或命令被挡)' }
     return { csv: out, fetchError: null }
   } catch (e) {
@@ -90,7 +91,7 @@ function applySet(commands) {
     const psLine = `auditpol ${argv.map((a) => `'${String(a).replace(/'/g, "''")}'`).join(' ')}`
     try {
       const out = run(
-        'powershell.exe',
+        resolvePowerShell(),
         ['-NoProfile', '-NonInteractive', '-Command', `chcp 65001 >$null\n${psLine}`],
         30_000,
       )

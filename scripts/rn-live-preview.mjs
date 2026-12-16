@@ -34,6 +34,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { resolveAdb, resolveAndroidPackage, runAdb, listSerials } from './lib/android-toolchain.mjs'
+import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const METRO_PORT = 8809
@@ -214,7 +215,7 @@ function status() {
   const pid = metroPidFromFile()
   if (pid) out.push(`     本器起的 Metro pid=${pid}`)
   const other = spawnSync(
-    'powershell.exe',
+    resolvePowerShell(),
     [
       '-NoProfile',
       '-Command',
@@ -303,7 +304,7 @@ function stop() {
     return 0
   }
   const r = spawnSync(
-    'powershell.exe',
+    resolvePowerShell(),
     [
       '-NoProfile',
       '-Command',
