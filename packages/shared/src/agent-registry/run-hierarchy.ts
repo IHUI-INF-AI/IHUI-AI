@@ -44,6 +44,12 @@ export function hierarchyChildrenOf(
     )
 }
 
+/** 这组派发是不是已经全部跑完（父与所有子都在终态），跑完才允许收起记录。 */
+export function isHierarchyFinished(hierarchy: MasterHierarchyView): boolean {
+  if (!TERMINAL.has(hierarchy.parent.status)) return false
+  return hierarchy.children.every((child) => TERMINAL.has(child.run.status))
+}
+
 /** 取完整派发层级（父任务 + 子任务列表）；没有候任父任务时回 null。 */
 export function buildRunHierarchy(runs: MasterRunView[]): MasterHierarchyView | null {
   const parent = latestHierarchyParent(runs)

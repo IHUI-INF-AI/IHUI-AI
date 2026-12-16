@@ -8,9 +8,10 @@
  */
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   hierarchyChildrenOf,
+  isHierarchyFinished,
   isMasterTaskNoise,
   latestHierarchyParent,
   toMasterRunView,
@@ -27,7 +28,7 @@ import {
   readHidden,
   writeHidden,
 } from './shared-master-tasks-store'
-import { TERMINAL, t } from './shared-master-tasks-texts'
+import { t } from './shared-master-tasks-texts'
 
 export function useMasterTasksFeed() {
   const [runs, setRuns] = useState<MasterRunView[]>([])
@@ -101,11 +102,7 @@ export function useMasterTasksFeed() {
     return () => window.clearInterval(timer)
   }, [load])
 
-  const hierarchyFinished = useMemo(() => {
-    if (!hierarchy) return false
-    if (!TERMINAL.has(hierarchy.parent.status)) return false
-    return hierarchy.children.every((child) => TERMINAL.has(child.run.status))
-  }, [hierarchy])
+  const hierarchyFinished = hierarchy ? isHierarchyFinished(hierarchy) : false
 
   const openControl = useCallback((runId: string) => {
     setControlRunId(runId)

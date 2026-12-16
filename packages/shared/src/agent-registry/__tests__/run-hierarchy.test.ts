@@ -7,6 +7,7 @@ import type { MasterRunView } from '../view'
 import {
   buildRunHierarchy,
   hierarchyChildrenOf,
+  isHierarchyFinished,
   isMasterTaskNoise,
   latestHierarchyParent,
 } from '../run-hierarchy'
@@ -61,5 +62,19 @@ describe('run-hierarchy', () => {
     expect(view?.parent.id).toBe('p')
     expect(view?.children).toHaveLength(1)
     expect(view?.children[0]?.steps).toEqual([])
+  })
+
+  it('父与子全部终态才算这组派发跑完，可收起记录', () => {
+    const parent = run({ id: 'p', status: 'succeeded', metadata: { hierarchy: 'master' } })
+    const doneChild = run({ id: 'c1', status: 'failed' })
+    const activeChild = run({ id: 'c2', status: 'running' })
+    expect(isHierarchyFinished({ parent, children: [{ run: doneChild, steps: [] }] })).toBe(true)
+    expect(isHierarchyFinished({ parent, children: [{ run: activeChild, steps: [] }] })).toBe(false)
+    expect(
+      isHierarchyFinished({
+        parent: run({ id: 'p2', status: 'running' }),
+        children: [],
+      }),
+    ).toBe(false)
   })
 })

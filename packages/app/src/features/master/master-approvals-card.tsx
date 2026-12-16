@@ -111,7 +111,7 @@ export function MasterApprovalItemCard({
               disabled={!matched || busy !== ''}
               style={[styles.dangerButton, !matched || busy !== '' ? styles.disabled : null]}
             >
-              <Check size={ICON_SIZES.sm} color="#fff" />
+              <Check size={ICON_SIZES.sm} color={tk.surface.onBrand} />
               <Text style={styles.dangerText}>
                 {busy === `${item.id}:approve`
                   ? t('masterApprovals.busy')

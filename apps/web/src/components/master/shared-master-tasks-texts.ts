@@ -6,7 +6,6 @@
 'use client'
 
 export const HIDDEN_RUNS_KEY = 'ihui.master.hiddenRunIds'
-export const TERMINAL = new Set(['succeeded', 'failed', 'canceled', 'timeout'])
 
 /**
  * 共享屏（`@ihui/rn-app` 的 MasterTasksScreen）在 Web 上用的 `t`。

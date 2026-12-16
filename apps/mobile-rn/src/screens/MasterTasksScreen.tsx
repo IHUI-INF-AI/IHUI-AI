@@ -22,6 +22,7 @@ import { MasterTasksScreen as SharedMasterTasksScreen } from '@ihui/rn-app'
 import {
   buildRunFollowupText,
   hierarchyChildrenOf,
+  isHierarchyFinished,
   isMasterTaskNoise,
   latestHierarchyParent,
   toMasterRunSteps,
@@ -31,6 +32,7 @@ import {
   type RawAgentRunRow,
 } from '@ihui/shared'
 
+import { appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { WEB_BASE_URL } from '../lib/config'
@@ -49,6 +51,7 @@ export function MasterTasksScreen() {
   const [hierarchy, setHierarchy] = useState<MasterHierarchyView | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [clearBusy, setClearBusy] = useState(false)
   const inflight = useRef(false)
 
   const loadSteps = useCallback(async (runId: string) => {
@@ -126,6 +129,59 @@ export function MasterTasksScreen() {
     }, [load]),
   )
 
+  // 2026-12-16：补齐 Web 已有的「清除记录」——只在这组派发父/子全部结束后放口子；
+  // 二次确认走统一底部确认层（不是系统弹窗），收起后服务器账本与本屏同时消失，
+  // 已生成的文件/审计记录保留，带会话的顺手清掉那次对话的上下文记忆。
+  const clearHierarchy = useCallback(() => {
+    if (!hierarchy || clearBusy) return
+    const ids = [hierarchy.parent.id, ...hierarchy.children.map((child) => child.run.id)]
+    const sessionId = hierarchy.parent.metadata?.masterSessionId || ''
+    appAlert(
+      '收起这组记录？',
+      '只从「我的任务」收起这次总管派发的记录；已生成的文件和审计记录保留，对话上下文记忆会一起清空。',
+      [
+        { text: '先不收', style: 'cancel' },
+        {
+          text: '收起',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              setClearBusy(true)
+              try {
+                const hidden = await fetchApi<{ hidden?: number }>(
+                  `${WEB_BASE_URL}/api/agent-registry/runs/hide`,
+                  {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ runIds: ids }),
+                  },
+                )
+                if (!hidden.success) throw new Error(hidden.error)
+                setRuns((current) => current.filter((run) => !ids.includes(run.id)))
+                setHierarchy(null)
+                setError(null)
+                if (sessionId) {
+                  try {
+                    await fetchApi(
+                      `${WEB_BASE_URL}/api/agent-registry/sessions/${encodeURIComponent(sessionId)}/clear-memory`,
+                      { method: 'POST' },
+                    )
+                  } catch {
+                    /* 记忆没清掉不影响列表收起；文件与审计记录都还在 */
+                  }
+                }
+              } catch {
+                setError('没收起这组记录，稍后再试')
+              } finally {
+                setClearBusy(false)
+              }
+            })()
+          },
+        },
+      ],
+    )
+  }, [clearBusy, hierarchy])
+
   return (
     <SharedMasterTasksScreen
       // 共享屏的 values 是 Record<string, unknown>，端内取词只接受标量占位；
@@ -143,6 +199,8 @@ export function MasterTasksScreen() {
       showStats
       grouped
       hierarchy={hierarchy}
+      onClearHierarchy={hierarchy && isHierarchyFinished(hierarchy) ? clearHierarchy : undefined}
+      clearBusy={clearBusy}
       onRefresh={() => void load()}
       // 2026-12-09：手机上也「展开看步骤」。日志面与 Web 同一条
       // (`/api/agent-registry/runs/:id/logs`)，过滤/字段守卫统一走 @ihui/shared，
