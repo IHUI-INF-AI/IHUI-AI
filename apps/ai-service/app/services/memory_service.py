@@ -49,6 +49,9 @@ from .memory_noise import SUMMARIZE_SYSTEM_PROMPT, is_likely_empty_memory, split
 
 logger = logging.getLogger(__name__)
 
+# 记忆提炼(后置可选 LLM 调用)硬超时:默认模型档上游异常时绝不无限挂起,超时即放弃本次提取。
+MEMORY_EXTRACT_TIMEOUT_SECONDS: float = 30.0
+
 # ── L8064:legacy 明文 pattern 的写入前脱敏带(清洗器的"写入前"触发点) ─────────
 # 背景:`doom_loop:<tool>:<尾段>` 的尾段在缺陷源头修复(doom-loop-detector 的
 # hashInput 改 sha256)之前是明文(文件路径/命令行原文/文件正文)。源头已修,
@@ -1229,9 +1232,20 @@ class MemoryService:
                 },
             ]
 
-            result = await self._gateway.complete(
-                extract_messages, model=settings.litellm_model
-            )
+            try:
+                result = await asyncio.wait_for(
+                    self._gateway.complete(
+                        extract_messages, model=settings.litellm_model
+                    ),
+                    timeout=MEMORY_EXTRACT_TIMEOUT_SECONDS,
+                )
+            except TimeoutError:
+                logger.warning(
+                    "save_insights_from_conversation 记忆提炼超时(%.0fs),跳过本次提取(user=%s)",
+                    MEMORY_EXTRACT_TIMEOUT_SECONDS,
+                    user_id,
+                )
+                return
             content = result.get("content", "[]")
 
             # 3. 解析 JSON 数组(容错:提取首个 [...] 块)
