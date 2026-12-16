@@ -145,7 +145,10 @@ export function useFavoriteScreenModel(): FavoriteScreenProps & { onRetry: () =>
     onBack: () => navigation.goBack(),
     colorScheme: resolvedTheme,
     hasMore: items.length < total,
-    onGoDiscover: () => navigation.navigate('Home'),
+    // 2026-12-16 第十二轮:收藏空态「去发现」原先 navigate('Home') 会另开一份栈外的旧首页
+    // (那套 10dp 横向留白体系与全站 16dp 不一致),现改为切到底部「社区」主 tab(HomeMain),
+    // 旧首页路由已随之一并拆除 —— 用户能走到的页面只剩 16dp 体系。
+    onGoDiscover: () => navigation.navigate('Main', { screen: 'HomeMain' }),
   }
 }
 
