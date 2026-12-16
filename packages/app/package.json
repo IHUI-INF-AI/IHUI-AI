@@ -62,6 +62,11 @@
       "import": "./src/features/master/use-master-morning-brief.ts",
       "default": "./src/features/master/use-master-morning-brief.ts"
     },
+    "./features/master/use-master-nudge": {
+      "types": "./src/features/master/use-master-nudge.ts",
+      "import": "./src/features/master/use-master-nudge.ts",
+      "default": "./src/features/master/use-master-nudge.ts"
+    },
     "./features/distribution-order-list/distribution-order-status": {
       "types": "./src/features/distribution-order-list/distribution-order-status.ts",
       "import": "./src/features/distribution-order-list/distribution-order-status.ts",

@@ -11,12 +11,15 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import {
+  Bot,
+  CheckCircle2,
   ChevronRight,
   FileText,
   LoaderCircle,
   Mic,
   Repeat,
   Send,
+  ShieldCheck,
   Sunrise,
   X,
 } from 'lucide-react-native'
@@ -106,6 +109,8 @@ export function MasterNoticeBars({
   voiceStatusText,
   morningBrief,
   onDismissMorningBrief,
+  nudge,
+  onDismissNudge,
 }: {
   styles: ScreenStyles
   mode: 'light' | 'dark'
@@ -122,6 +127,8 @@ export function MasterNoticeBars({
   voiceStatusText: string
   morningBrief?: { title: string; detail: string } | null
   onDismissMorningBrief?: () => void
+  nudge?: { tone: 'green' | 'red' | 'gold'; title: string; detail: string } | null
+  onDismissNudge?: () => void
 }) {
   const tk = getTokens(mode)
   const [undoBusy, setUndoBusy] = useState(false)
@@ -131,6 +138,14 @@ export function MasterNoticeBars({
   const merged = memoryNotice?.merged ?? 0
   const addedIds = memoryNotice?.added_ids ?? []
   const canUndo = added > 0 && addedIds.length > 0 && !!onUndoMemoryNotice
+  const nudgeColor =
+    nudge?.tone === 'gold'
+      ? tk.warning.amberText
+      : nudge?.tone === 'red'
+        ? tk.danger.deepText
+        : tk.success.deepText
+  const NudgeIcon =
+    nudge?.tone === 'gold' ? ShieldCheck : nudge?.tone === 'red' ? Bot : CheckCircle2
 
   async function undoMemory() {
     if (undoBusy || !onUndoMemoryNotice) return
@@ -145,6 +160,28 @@ export function MasterNoticeBars({
       {errorText ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorBarText}>{errorText}</Text>
+        </View>
+      ) : null}
+
+      {nudge ? (
+        <View style={styles.morningBriefBar} accessibilityLabel="总管留言">
+          <NudgeIcon size={ICON_SIZES.md} color={nudgeColor} />
+          <View style={styles.morningBriefBody}>
+            <Text style={styles.morningBriefTitle} numberOfLines={1}>
+              {nudge.title}
+            </Text>
+            <Text style={styles.morningBriefText}>{nudge.detail}</Text>
+          </View>
+          {onDismissNudge ? (
+            <Tappable
+              onPress={onDismissNudge}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="收起总管留言"
+            >
+              <X size={ICON_SIZES.sm} color={tk.text.secondary} />
+            </Tappable>
+          ) : null}
         </View>
       ) : null}
 

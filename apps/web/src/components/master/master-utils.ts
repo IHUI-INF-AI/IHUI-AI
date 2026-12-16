@@ -13,10 +13,8 @@
  * 本文件只保留 **Web 独有的颜色映射**(Tailwind 类名不该进共享层)与播报水位逻辑。
  */
 
-import { TERMINAL_RUN_STATUSES } from '@ihui/shared'
-import type { MasterRunView } from './master-types'
-
 export {
+  pickFinishedRunsSince,
   isTestDefinition,
   hasHan,
   stripInternalIds,
@@ -90,21 +88,6 @@ export function readReportWatermark(storage: ReportWatermarkStorage, key: string
     return null
   }
   return since
-}
-
-/** 水位之后到达终态的顶层运行,新到旧排;子运行不单独播报。 */
-export function pickFinishedRunsSince(
-  runs: readonly MasterRunView[],
-  sinceMs: number,
-): MasterRunView[] {
-  const terminal: ReadonlySet<string> = new Set(TERMINAL_RUN_STATUSES)
-  return runs
-    .filter((run) => !run.parentRunId && terminal.has(run.status) && run.endedAt)
-    .filter((run) => {
-      const at = Date.parse(run.endedAt ?? '')
-      return Number.isFinite(at) && at > sinceMs
-    })
-    .sort((a, b) => Date.parse(b.endedAt ?? '') - Date.parse(a.endedAt ?? ''))
 }
 
 /** 水位推进到最近一次播报的 endedAt。 */

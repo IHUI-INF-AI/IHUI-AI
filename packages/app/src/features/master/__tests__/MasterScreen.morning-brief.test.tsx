@@ -40,3 +40,24 @@ describe('MasterScreen 总管晨报', () => {
     expect(screen.queryByRole('button', { name: '收起晨报' })).toBeNull()
   })
 })
+
+describe('MasterScreen 总管留言条', () => {
+  it('宿主传入留言时显示，点 × 收起；优先级文案原样展示', () => {
+    const onDismissNudge = vi.fn()
+    render(
+      <MasterScreen
+        {...baseProps}
+        nudge={{
+          tone: 'gold',
+          title: '有件事卡在我这了',
+          detail: '压着 2 件删除申请，你不点头我不能动手。去「更多 → 待你确认」处理一下。',
+        }}
+        onDismissNudge={onDismissNudge}
+      />,
+    )
+    expect(screen.getByText('有件事卡在我这了')).toBeTruthy()
+    expect(screen.getByText(/压着 2 件删除申请/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '收起总管留言' }))
+    expect(onDismissNudge).toHaveBeenCalledTimes(1)
+  })
+})

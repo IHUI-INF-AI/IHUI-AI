@@ -82,6 +82,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     todayBoardRefreshing,
     morningBrief,
     onDismissMorningBrief,
+    nudge,
+    onDismissNudge,
   } = props
 
   const mode = colorScheme ?? 'light'
@@ -175,6 +177,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           voiceStatusText={voiceStatusText}
           morningBrief={morningBrief}
           onDismissMorningBrief={onDismissMorningBrief}
+          nudge={nudge}
+          onDismissNudge={onDismissNudge}
         />
 
         <MasterComposer
