@@ -136,6 +136,12 @@ export type FetchApiOptions = RequestInit & {
    * (会污染同进程里其它并发请求)。缺省 = 走 `setBaseUrl` 注册值,行为零变化。
    */
   baseUrl?: string
+  /**
+   * 本趟目标服务的基址(仅当调用方**在代码里**指定了非同源基址时传)。
+   * 与 fetchWithAuthRefresh 的 serviceBaseUrl 同一语义:把该基址并入「允许携带
+   * 本站凭据的 origin 集合」,用于 RN 用量统计这类走 web 站点 rewrite 的绝对 URL。
+   */
+  serviceBaseUrl?: string
 }
 
 /**
@@ -1319,7 +1325,13 @@ export async function fetchApi<T>(
   options: FetchApiOptions = {},
 ): Promise<ApiResult<T>> {
   const token = authRuntime.tokenProvider.getToken()
-  const { params: rawParams, baseUrl: baseOverride, ...restOptions } = options
+  const { params: rawParams, baseUrl: baseOverride, serviceBaseUrl, ...restOptions } = options
+  // 2026-12-16:走显式 serviceBaseUrl 的绝对 URL(RN 用量统计 -> web 站点 rewrite)也在
+  // 允许携带凭据的 origin 集合内;判据与 fetchWithAuthRefresh 同一份,不宽松其它请求。
+  const allowedOrigins = currentCredentialAllowedOrigins()
+  if (serviceBaseUrl) {
+    for (const o of credentialAllowedOrigins([serviceBaseUrl])) allowedOrigins.add(o)
+  }
   // b76-08a:转发前摘除连接级能力位(connectionId/clientMode/deliveryProfile/
   // subscriberScope/workflowRunDeltas)—— 这些是连接事实,客户端自报一律不得出网;
   // 宿主真值由服务端注入口(engine.py::_bind_principal)写。唯一出口见 @ihui/types。
@@ -1355,7 +1367,7 @@ export async function fetchApi<T>(
     token &&
     !headers['Authorization'] &&
     !headers['authorization'] &&
-    shouldAttachCredential(normalizedUrl, currentCredentialAllowedOrigins())
+    shouldAttachCredential(normalizedUrl, allowedOrigins)
   ) {
     headers['Authorization'] = `Bearer ${token}`
   }
@@ -1430,7 +1442,7 @@ export async function fetchApi<T>(
               const newToken = await refreshAccessTokenOnce()
               if (newToken) {
                 // 同一条判据:外链目标即使续期成功也不挂凭据
-                if (shouldAttachCredential(normalizedUrl, currentCredentialAllowedOrigins()))
+                if (shouldAttachCredential(normalizedUrl, allowedOrigins))
                   headers['Authorization'] = `Bearer ${newToken}`
                 authRetried = true
                 continue
@@ -1494,7 +1506,7 @@ export async function fetchApi<T>(
         const newToken = await refreshAccessTokenOnce()
         if (newToken) {
           // 同一条判据:外链目标即使续期成功也不挂凭据
-          if (shouldAttachCredential(normalizedUrl, currentCredentialAllowedOrigins()))
+          if (shouldAttachCredential(normalizedUrl, allowedOrigins))
             headers['Authorization'] = `Bearer ${newToken}`
           result = await circuitBreaker.execute(async () => {
             return await fetchOnce<T>(normalizedUrl, optionsWithTimeout, headers)

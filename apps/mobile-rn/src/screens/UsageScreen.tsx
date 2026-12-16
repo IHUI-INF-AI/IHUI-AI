@@ -44,7 +44,9 @@ function friendlyUsageError(raw: string | undefined, t: (key: string) => string)
  * 为什么基址取 WEB_BASE_URL 而不是 API_BASE_URL:`/api/v1/ai/usage/*` 只注册在 ai-service,
  * apps/api(api.aizhs.top / 8802)没有该路由;web 站点由 next.config.ts 的 rewrite
  * `/api/v1/ai/usage/:path*` 转到 8803。RN 复用它即与 web 页走同一条真实链路,不新增客户端配置。
- * ai-service 认 Bearer token,fetchApi 会带上当前登录态。
+ * ai-service 认 Bearer token,fetchApi 会带上当前登录态——但 WEB_BASE_URL 不是
+ * api-client 默认注入的基址 origin,必须显式传 serviceBaseUrl 声明这枚跨源基址可信,
+ * 否则凭据白名单会把 Authorization 摘掉(2026-12-16 真机 401 根因)。
  */
 export default function UsageScreen() {
   const { t } = useI18n()
@@ -61,8 +63,13 @@ export default function UsageScreen() {
     setError(null)
     try {
       const [statsRes, quotaRes] = await Promise.all([
-        fetchApi<UsageStats>(`${WEB_BASE_URL}/api/v1/ai/usage/stats`, { params: { days: 30 } }),
-        fetchApi<UsageQuota>(`${WEB_BASE_URL}/api/v1/ai/usage/quota`),
+        fetchApi<UsageStats>(`${WEB_BASE_URL}/api/v1/ai/usage/stats`, {
+          params: { days: 30 },
+          serviceBaseUrl: WEB_BASE_URL,
+        }),
+        fetchApi<UsageQuota>(`${WEB_BASE_URL}/api/v1/ai/usage/quota`, {
+          serviceBaseUrl: WEB_BASE_URL,
+        }),
       ])
       if (!statsRes.success) {
         setError(friendlyUsageError(statsRes.error, t))
