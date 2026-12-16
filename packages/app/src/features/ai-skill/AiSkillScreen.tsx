@@ -15,7 +15,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { badgeBox, cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
+import { Refreshable, Tappable, badgeBox, cardSurfaceRaised } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 
 /** AI 技能列表条目(平台无关,由 wrapper 从 AiSkillMeta 映射) */
@@ -224,10 +224,9 @@ function createStyles(tk: AppThemeTokens) {
       width: '100%',
     },
     card: {
-      ...cardSurface(tk),
+      ...cardSurfaceRaised(tk, 'subtle'),
       marginBottom: rnSpacing.md, // mb-3
       borderRadius: rnRadiusFor.card, // rounded-lg
-      borderWidth: 1, // border
       padding: rnSpacing.lg, // p-4
     },
     cardHeader: {

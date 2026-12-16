@@ -10,7 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, Input, Loading, Refreshable } from '@ihui/ui-native'
+import { Button, Input, Loading, Refreshable, cardSurfaceRaised } from '@ihui/ui-native'
 /** 考勤记录行(与后端 GET /hr-attendance/attendance/records 的 list 项对齐) */
 export interface HrAttendanceRecord {
   id: string
@@ -180,8 +180,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     card: {
-      ...cardSurface(tk),
-      borderWidth: StyleSheet.hairlineWidth,
+      ...cardSurfaceRaised(tk, 'subtle'),
       paddingVertical: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
     },

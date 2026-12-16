@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../../theme/tokens'
-import { cardSurface } from '@ihui/ui-native'
+import { cardSurfaceRaised } from '@ihui/ui-native'
 
 /** PDF 工具台共享屏样式(Wave2 tools 域,对齐 web /tools/pdf/* 三页;颜色全走既有 token)。 */
 export function createPdfToolsStyles(tk: AppThemeTokens) {
@@ -40,11 +40,10 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
     },
     uploadText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
     fileRow: {
-      ...cardSurface(tk),
+      ...cardSurfaceRaised(tk, 'subtle'),
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
-      borderWidth: StyleSheet.hairlineWidth,
       padding: rnSpacing.md,
     },
     fileMain: { flex: 1, gap: rnSpacing['2xs'] },
@@ -102,9 +101,8 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
     posText: { fontSize: rnType.label.size, color: tk.text.secondary },
     posTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     previewBox: {
-      ...cardSurface(tk),
+      ...cardSurfaceRaised(tk, 'subtle'),
       height: 160,
-      borderWidth: StyleSheet.hairlineWidth,
       padding: rnSpacing.md,
     },
     previewInner: { flex: 1 },
@@ -150,8 +148,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
     },
     noticeText: { fontSize: rnType.label.size, color: tk.warning.amberText },
     resultBox: {
-      ...cardSurface(tk),
-      borderWidth: StyleSheet.hairlineWidth,
+      ...cardSurfaceRaised(tk, 'subtle'),
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },

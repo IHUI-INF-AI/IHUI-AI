@@ -34,7 +34,7 @@ import {
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 // 2026-12-12 玻璃回退:浮层卡与确认弹窗回实底 surface.card(见 modal-surface 说明)
-import { cardSurface, Tappable } from '@ihui/ui-native'
+import { Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 import {
   ackAutoInstallGuide,
   getAutoInstallStatus,
@@ -311,7 +311,7 @@ export function AutoInstallGuide(): React.JSX.Element | null {
 
 const styles = StyleSheet.create({
   card: {
-    ...cardSurface(tokens),
+    ...cardSurfaceRaised(tokens, 'subtle'),
     position: 'absolute',
     left: rnSpacing.lg,
     // 右侧让开全局浮栏(FLOAT_BAR_CLEARANCE),否则关闭键被浮栏压住点不到
@@ -319,7 +319,6 @@ const styles = StyleSheet.create({
     bottom: '18%',
     gap: rnSpacing.md,
     padding: rnSpacing.lg,
-    borderWidth: StyleSheet.hairlineWidth,
     // 投影:引导浮层卡 → 档位 lg(原手写 4/.16/12 + elevation 8,收口到 ELEVATION_STEPS)
     ...ELEVATION_STEPS.lg,
   },
@@ -389,11 +388,10 @@ const styles = StyleSheet.create({
     padding: rnSpacing.lg,
   },
   modalCard: {
-    ...cardSurface(tokens),
+    ...cardSurfaceRaised(tokens, 'subtle'),
     gap: rnSpacing.xs,
     padding: rnSpacing.lg,
     // 2026-12-12 玻璃回退:回改造前实底卡
-    borderWidth: StyleSheet.hairlineWidth,
     ...ELEVATION_STEPS.lg,
   },
   modalTitle: {

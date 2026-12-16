@@ -18,7 +18,7 @@ import { PageShell } from '../../components/PageShell'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
-import { cardSurface, Button, AppModal, Tappable } from '@ihui/ui-native'
+import { AppModal, Button, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 export type { VideoPlayerProgress, VideoPlayerScreenProps }
 
 /**
@@ -423,9 +423,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     infoCard: {
-      ...cardSurface(tk),
+      ...cardSurfaceRaised(tk, 'subtle'),
       padding: rnSpacing.lg,
-      borderWidth: StyleSheet.hairlineWidth,
     },
     infoTitleRow: { flexDirection: 'row', alignItems: 'flex-start' },
     infoTitle: {
@@ -474,10 +473,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     tabsCard: {
-      ...cardSurface(tk),
+      ...cardSurfaceRaised(tk, 'subtle'),
       marginTop: rnSpacing.md,
       overflow: 'hidden',
-      borderWidth: StyleSheet.hairlineWidth,
     },
     tabRow: {
       flexDirection: 'row',

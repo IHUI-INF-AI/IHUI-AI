@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurface } from '@ihui/ui-native'
+import { cardSurfaceRaised } from '@ihui/ui-native'
 
 /** 工具中心共享屏样式(Wave2 tools 域;颜色全部走既有 token,零硬编码)。 */
 export function createToolsStyles(tk: AppThemeTokens) {
@@ -50,11 +50,10 @@ export function createToolsStyles(tk: AppThemeTokens) {
     cardInRow: { flex: 1 },
     cardPlaceholder: { flex: 1 },
     card: {
-      ...cardSurface(tk),
+      ...cardSurfaceRaised(tk, 'subtle'),
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['sm-loose'],
-      borderWidth: StyleSheet.hairlineWidth,
       padding: rnSpacing.md,
     },
     iconChip: {
@@ -73,11 +72,10 @@ export function createToolsStyles(tk: AppThemeTokens) {
     },
     cardDesc: { fontSize: rnType.label.size, color: tk.text.secondary },
     errorBox: {
-      ...cardSurface(tk),
+      ...cardSurfaceRaised(tk, 'subtle'),
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['2xl'],
-      borderWidth: StyleSheet.hairlineWidth,
     },
     errorText: {
       fontSize: rnType.body.size,

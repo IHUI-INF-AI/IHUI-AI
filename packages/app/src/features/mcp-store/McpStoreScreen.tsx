@@ -12,7 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
+import { Refreshable, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 /**
  * McpStoreScreen — 跨端共享「MCP 商店 / 已注册 Server 管理屏」(G-921 第三枚,2026-10-21)。
  *
@@ -294,10 +294,9 @@ function createStyles(tk: AppThemeTokens) {
     body: { flex: 1 },
     bodyContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     card: {
-      ...cardSurface(tk),
+      ...cardSurfaceRaised(tk, 'subtle'),
       marginBottom: rnSpacing.md,
       paddingVertical: rnSpacing.md,
-      borderWidth: StyleSheet.hairlineWidth,
     },
     cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     cardName: {

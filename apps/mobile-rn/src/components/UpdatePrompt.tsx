@@ -44,7 +44,7 @@ import { ApkUpdatePromptView, isApkPromptVisible } from './ApkUpdatePrompt'
 import { UPDATE_CARD_STYLES } from './update-card-styles'
 import { UpdateCardGlow } from './update-card-glow'
 import { hideUpdateMini, showUpdateMini } from '../lib/update-mini'
-import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 /** 挂载后延迟检查的毫秒数:首屏资源/请求优先,更新检查让路。 */
@@ -460,13 +460,12 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.overlay.loading,
   },
   applyingCard: {
-    ...cardSurface(tokens),
+    ...cardSurfaceRaised(tokens, 'subtle'),
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.md,
     paddingHorizontal: rnSpacing.xl,
     paddingVertical: rnSpacing.md,
-    borderWidth: StyleSheet.hairlineWidth,
     // 投影:重启遮罩上的提示卡 → 档位 lg
     ...ELEVATION_STEPS.lg,
   },
@@ -488,13 +487,12 @@ const styles = StyleSheet.create({
     padding: rnSpacing.lg,
   },
   mandatoryCard: {
-    ...cardSurface(tokens),
+    ...cardSurfaceRaised(tokens, 'subtle'),
     width: '100%',
     maxWidth: 360,
     gap: rnSpacing.lg,
     alignItems: 'center',
     padding: rnSpacing.xl,
-    borderWidth: StyleSheet.hairlineWidth,
     // 投影:强制阻塞卡片 → 档位 lg
     ...ELEVATION_STEPS.lg,
   },
