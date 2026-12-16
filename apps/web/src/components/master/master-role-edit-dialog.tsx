@@ -13,6 +13,7 @@
 import { useEffect, useState } from 'react'
 import { Loader2, Pencil } from 'lucide-react'
 
+import { Textarea } from '@ihui/ui-react'
 import { MasterButton } from './master-button'
 import { masterApi } from './master-api'
 import { describeMasterError } from './master-error-text'
@@ -185,7 +186,7 @@ export function MasterRoleEditDialog({
             </label>
             <label className="block">
               <span className="text-size-caption font-medium text-master-ink-muted">系统提示词</span>
-              <textarea
+              <Textarea
                 value={systemPrompt}
                 onChange={(event) => setSystemPrompt(event.target.value)}
                 rows={6}
@@ -210,7 +211,7 @@ export function MasterRoleEditDialog({
               <span className="text-size-caption font-medium text-master-ink-muted">
                 擅长任务（一行一条）
               </span>
-              <textarea
+              <Textarea
                 value={tasksText}
                 onChange={(event) => setTasksText(event.target.value)}
                 rows={3}

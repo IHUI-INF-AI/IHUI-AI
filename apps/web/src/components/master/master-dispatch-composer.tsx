@@ -17,7 +17,7 @@ import * as React from 'react'
 import { ArrowUp, Sparkles } from 'lucide-react'
 
 import { PortalPanel } from '@/components/feedback/portal-panel'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Textarea } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { MasterButton, type MasterButtonProps } from './master-button'
@@ -92,7 +92,7 @@ function DispatchComposerPopover({
       <p className="text-size-label font-semibold text-master-ink">
         派活给「{agentName}」
       </p>
-      <textarea
+      <Textarea
         ref={inputRef}
         rows={3}
         value={task}

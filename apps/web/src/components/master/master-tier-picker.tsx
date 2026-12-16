@@ -16,7 +16,8 @@
 'use client'
 
 import { useId, useRef, useState } from 'react'
-import { Check, ChevronDown, Gauge } from 'lucide-react'
+import { Check, Gauge } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { toast } from '@/components/common/Toaster'
