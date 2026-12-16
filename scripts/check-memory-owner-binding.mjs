@@ -75,23 +75,26 @@ const git = (args, opt = {}) => gitRaw(args, ROOT, opt)
  * 按磁盘算会在"恒红/假绿"之间来回跳,还会把别人的半编辑态算成本仓债务)。
  * 清单与内容**必须同面同轮**:一面读盘一面读 git 会造出一把自洽但基准错位的尺子(77/101 同型)。
  */
-function makeFaceReader(face) {
+function makeFaceReader(face, rels = []) {
   if (face === 'worktree') return (rel) => readWorktreeFile(ROOT, rel)
   const prefix = face === 'staged' ? ':' : 'HEAD:'
-  let cache = null
-  const reader = (rel) => {
-    const spec = `${prefix}${rel}`
-    if (!cache) cache = catBatch(ROOT, [spec], { timeout: 60000 })
-    else {
-      // 逐文件补读:cat-file --batch 是按规格回流的会话式协议,这里保持"每次问一个新规格"
-      const more = catBatch(ROOT, [spec], { timeout: 60000 })
-      for (const [k, v] of more) cache.set(k, v)
+  let cache = new Map()
+  let batchError = null
+  if (rels.length > 0) {
+    const specs = [...new Set(rels.map((rel) => `${prefix}${rel}`))]
+    try {
+      cache = catBatch(ROOT, specs, { timeout: 60000 })
+    } catch (e) {
+      batchError = e
     }
+  }
+  return (rel) => {
+    if (batchError) throw batchError
+    const spec = `${prefix}${rel}`
     const v = cache.get(spec)
     if (typeof v !== 'string') throw new Undetermined(`取材面 ${spec} 取不到内容`)
     return v
   }
-  return reader
 }
 
 function listFiles(face, globs, exts) {
@@ -301,7 +304,6 @@ if (isDirectRun) {
     console.error(`❌ 无法判定: ${faceError}`)
     process.exit(2)
   }
-  const read = makeFaceReader(face)
   // 2026-10-27 补:清单取材(`ls-tree` / `ls-files`)此前**没有任何兜底** —— 层抛 `Undetermined`
   // 时它一路崩栈到进程外 ⇒ Node 以 **exit 1** 收场,而 exit 1 在本仓正是"判据判红"的退出码
   // (`decideGateOutcome` 只把 0/75/128+/崩溃指纹分出去)。也就是说"git 派生一过性失败"被
@@ -323,6 +325,7 @@ if (isDirectRun) {
       )
     }
   }
+  const read = makeFaceReader(face, [...files, ...fFiles])
   const bindings = []
   for (const rel of files) {
     let src
