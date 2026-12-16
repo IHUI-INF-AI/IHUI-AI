@@ -51,6 +51,45 @@ const checkUpdateSchema = z.object({
   buildNumber: z.coerce.number().int().min(0).optional(),
 })
 
+function headerFirst(value: unknown): string {
+  const raw = Array.isArray(value) ? value[0] : value
+  return typeof raw === 'string' ? raw.split(',')[0]!.trim() : ''
+}
+
+/**
+ * Android 下载统一走本服务的跳板 `/api/app-version/download/latest`(2026-12-17 立):
+ * 1. 新客户端优先走 Gitee 32 路分片;分片失败回退单文件时,跳板对 `Range: bytes=0-0`
+ *    立刻回 416,客户端立刻降级原生单流,而不是在 Gitee 单文件上白等 30s 探针;
+ * 2. 存量 1.34.1 客户端(只会单 URL + 16 路 Range)同样被 416 立刻送进原生单流,
+ *    再由 302 拿到 DB 登记的国内单文件直链(Gitee 单附件),不再把 16 路 Range 打进
+ *    Cloudflare 隧道退化成 0.1MB/s + 524。
+ * 只对 Android 改写;iOS/CLI 等保持原下发值不变。
+ */
+export function resolvePublicApiBase(headers: Record<string, unknown>): string {
+  const explicit = String(process.env['IHUI_PUBLIC_API_URL'] ?? '')
+    .trim()
+    .replace(/\/+$/, '')
+  if (explicit) return explicit
+  const host = headerFirst(headers['x-forwarded-host']) || headerFirst(headers['host']) || 'api.aizhs.top'
+  const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host)
+  const proto = headerFirst(headers['x-forwarded-proto']) || (isLocal ? 'http' : 'https')
+  return `${proto}://${host}`.replace(/\/+$/, '')
+}
+
+export function toClientDownloadUrl(
+  row: { platform?: string | null; store?: string | null; downloadUrl?: string | null } | null | undefined,
+  headers: Record<string, unknown>,
+): string | null {
+  const raw = typeof row?.downloadUrl === 'string' ? row.downloadUrl.trim() : ''
+  if (!raw) return null
+  if (row?.platform !== 'android') return raw
+  if (!/^https?:\/\//i.test(raw)) return raw
+  if (raw.includes('/api/app-version/download/latest')) return raw
+  const params = new URLSearchParams({ platform: 'android' })
+  if (row.store) params.set('store', row.store)
+  return `${resolvePublicApiBase(headers)}/api/app-version/download/latest?${params.toString()}`
+}
+
 /**
  * 对外版本号形态:两个点、三段、末位个位数(2026-12-05 机主定档)。
  * 反例:1.28.6.2026120101(四段带日期尾巴,手机更新卡显示一长串)、
@@ -463,6 +502,41 @@ const appVersionRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ deleted: removed.length > 0 }))
   })
 
+  // GET /download/latest — Android 国内下载跳板(公开)
+  // Range 探针(恰好 bytes=0-0)直接 416,让客户端立刻降级原生单流;正常下载 302 到 DB 登记直链。
+  server.get('/download/latest', async (request, reply) => {
+    const parsed = latestQuerySchema.safeParse(request.query)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const platform = parsed.data.platform ?? 'android'
+    const range = headerFirst(request.headers['range']).toLowerCase()
+    if (/^bytes=0-0$/.test(range)) {
+      return reply
+        .status(416)
+        .header('Cache-Control', 'no-store')
+        .header('Accept-Ranges', 'none')
+        .send('')
+    }
+    const conditions = [eq(appVersions.platform, platform), eq(appVersions.status, 'latest')]
+    if (parsed.data.store) conditions.push(eq(appVersions.store, parsed.data.store))
+    const [latest] = await db
+      .select()
+      .from(appVersions)
+      .where(and(...conditions))
+      .orderBy(desc(appVersions.buildNumber))
+      .limit(1)
+    const target = typeof latest?.downloadUrl === 'string' ? latest.downloadUrl.trim() : ''
+    if (!target || !/^https?:\/\//i.test(target) || target.includes('/api/app-version/download/latest')) {
+      return reply.status(404).header('Cache-Control', 'no-store').send(error(404, '暂无可用安装包'))
+    }
+    return reply
+      .status(302)
+      .header('Location', target)
+      .header('Cache-Control', 'no-store')
+      .send('')
+  })
+
   // GET /check-update — 检查更新（公开，对比当前版本与最新版本）
   server.get('/check-update', async (request, reply) => {
     const parsed = checkUpdateSchema.safeParse(request.query)
@@ -520,7 +594,7 @@ const appVersionRoutes: FastifyPluginAsync = async (server) => {
         latestVersion: latest.version,
         latestBuildNumber: latest.buildNumber,
         forceUpdate: hasUpdate ? latest.forceUpdate : false,
-        downloadUrl: latest.downloadUrl ?? null,
+        downloadUrl: toClientDownloadUrl(latest, request.headers),
         releaseNotes: latest.releaseNotes ?? null,
         minimumVersion: currentAppMinVersion(),
       }),

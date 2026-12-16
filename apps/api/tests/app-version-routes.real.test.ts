@@ -252,5 +252,68 @@ describe('app-version-routes — 路由层真实 DB 集成测试', () => {
     })
     expect(realUpdate.json().data.hasUpdate).toBe(true)
   })
+
+  it('GET /api/app-version/check-update — Android 下发国内下载跳板地址(旧端免疫 Cloudflare 多路 Range)', async () => {
+    await createVersion({ version: '1.34.1', platform: 'android', buildNumber: 103401000, status: 'history' })
+    await createVersion({
+      version: '1.34.2',
+      platform: 'android',
+      buildNumber: 103402000,
+      status: 'latest',
+      downloadUrl: 'https://gitee.com/JLSLSSZWHYXGS_0/ihui-apk-leg/releases/download/mobile-apk-latest/ihui-ai-latest.apk',
+    })
+    const res = await server.inject({
+      method: 'GET',
+      url: '/api/app-version/check-update?platform=android&version=1.34.1&buildNumber=103401000',
+      headers: { host: 'api.aizhs.top', 'x-forwarded-proto': 'https' },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data.downloadUrl).toBe(
+      'https://api.aizhs.top/api/app-version/download/latest?platform=android',
+    )
+  })
+
+  it('GET /api/app-version/download/latest — Range 探针 bytes=0-0 立刻 416,不让旧端白等整包', async () => {
+    await createVersion({
+      version: '1.34.2',
+      platform: 'android',
+      buildNumber: 103402000,
+      status: 'latest',
+      downloadUrl: 'https://gitee.com/JLSLSSZWHYXGS_0/ihui-apk-leg/releases/download/mobile-apk-latest/ihui-ai-latest.apk',
+    })
+    const res = await server.inject({
+      method: 'GET',
+      url: '/api/app-version/download/latest?platform=android',
+      headers: { range: 'bytes=0-0' },
+    })
+    expect(res.statusCode).toBe(416)
+    expect(res.headers['cache-control']).toBe('no-store')
+  })
+
+  it('GET /api/app-version/download/latest — 正常请求 302 到登记的国内单文件直链', async () => {
+    const target =
+      'https://gitee.com/JLSLSSZWHYXGS_0/ihui-apk-leg/releases/download/mobile-apk-latest/ihui-ai-latest.apk'
+    await createVersion({
+      version: '1.34.2',
+      platform: 'android',
+      buildNumber: 103402000,
+      status: 'latest',
+      downloadUrl: target,
+    })
+    const res = await server.inject({
+      method: 'GET',
+      url: '/api/app-version/download/latest?platform=android',
+    })
+    expect(res.statusCode).toBe(302)
+    expect(res.headers.location).toBe(target)
+  })
+
+  it('GET /api/app-version/download/latest — 无 latest 版本返回 404(不回落死链)', async () => {
+    const res = await server.inject({
+      method: 'GET',
+      url: '/api/app-version/download/latest?platform=android',
+    })
+    expect(res.statusCode).toBe(404)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
