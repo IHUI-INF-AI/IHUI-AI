@@ -4,15 +4,25 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Award, Gift, ListChecks, Stamp } from 'lucide-react-native'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { Award, Coins, Gift, ListChecks, Stamp } from 'lucide-react-native'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnCssDark,
+  rnCssLight,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { BrandHero } from '../../components/BrandHero'
 import { PageShell } from '../../components/PageShell'
+import { SectionHeader } from '../../components/SectionHeader'
 
-import { cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, Loading, ProgressBar } from '@ihui/ui-native'
 /**
  * PointsScreen — 跨端共享「积分中心屏」(门 39 六屏共享化第二批)。
  *
@@ -164,7 +174,6 @@ export function PointsScreen({
     ? account.points + (account.dailyCredit?.remaining ?? account.dailyPoints ?? 0)
     : undefined
   const stats = [
-    { key: 'current', label: t('points.current'), value: availablePoints },
     { key: 'earned', label: t('points.totalEarned'), value: account?.totalEarned },
     { key: 'spent', label: t('points.totalSpent'), value: account?.totalSpent },
     {
@@ -173,6 +182,8 @@ export function PointsScreen({
       value: account ? `Lv.${account.level}` : undefined,
     },
   ]
+  const levelProgress = Math.min(100, Math.max(0, Math.round((level?.progress ?? 0) * 100)))
+  const masterGold = colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold
 
   return (
     <PageShell
@@ -183,16 +194,6 @@ export function PointsScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.body}>
-        <Text style={styles.subtitle}>{t('points.subtitle')}</Text>
-        {account?.dailyCredit ? (
-          <Text style={styles.cardMuted}>
-            {t('points.dailyCreditHint', {
-              remaining: account.dailyCredit.remaining,
-              granted: account.dailyCredit.granted,
-            })}
-          </Text>
-        ) : null}
-
         {loading ? (
           <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
         ) : failed ? (
@@ -204,6 +205,30 @@ export function PointsScreen({
           />
         ) : (
           <>
+            {/* 2026-12-17 品牌化:可用积分收进共享 BrandHero(暖金纸感/墨色,亮暗同源),
+                累计获得/累计消费/等级退居次级指标条,等级卡补进度条让成长反馈一眼可见。 */}
+            <BrandHero
+              eyebrow="IHUI POINTS"
+              title={t('points.title')}
+              subtitle={t('points.subtitle')}
+              metric={{
+                value: availablePoints !== undefined ? String(availablePoints) : '—',
+                label: t('points.current'),
+              }}
+              icon={<Coins size={ICON_SIZES['2xl']} color={masterGold} />}
+              colorScheme={colorScheme}
+              testID="points-hero"
+            />
+
+            {account?.dailyCredit ? (
+              <Text style={styles.cardMuted}>
+                {t('points.dailyCreditHint', {
+                  remaining: account.dailyCredit.remaining,
+                  granted: account.dailyCredit.granted,
+                })}
+              </Text>
+            ) : null}
+
             <View style={styles.statGrid}>
               {stats.map((s) => (
                 <View key={s.key} style={styles.statCard}>
@@ -225,9 +250,18 @@ export function PointsScreen({
                     : t('points.maxLevel')}
                 </Text>
               </View>
-              <Text style={styles.cardMuted}>
-                {t('points.experience')}: {level?.experience ?? account?.experience ?? 0}
-              </Text>
+              <View style={styles.progressHead}>
+                <Text style={styles.cardMuted}>
+                  {t('points.experience')}: {level?.experience ?? account?.experience ?? 0}
+                </Text>
+                <Text style={styles.progressValue}>{levelProgress}%</Text>
+              </View>
+              <ProgressBar
+                value={levelProgress}
+                fillColor={tk.brandAccent.deep}
+                accessibilityLabel={t('points.levelLabel')}
+                testID="points-level-progress"
+              />
             </View>
 
             <View style={styles.card}>
@@ -261,7 +295,11 @@ export function PointsScreen({
 
             {history ? (
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>{t('points.signIn.history')}</Text>
+                <SectionHeader
+                  accent
+                  title={t('points.signIn.history')}
+                  colorScheme={colorScheme}
+                />
                 {history.loading ? (
                   <Loading size={ICON_SIZES.xl} style={styles.txState} color={tk.text.secondary} />
                 ) : history.failed ? (
@@ -336,7 +374,7 @@ export function PointsScreen({
             </View>
 
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>{t('points.txTitle')}</Text>
+              <SectionHeader accent title={t('points.txTitle')} colorScheme={colorScheme} />
               {txLoading ? (
                 <Loading size={ICON_SIZES.xl} style={styles.txState} color={tk.text.secondary} />
               ) : txFailed ? (
@@ -410,11 +448,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    subtitle: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.medium,
-    },
     errorText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -431,7 +464,7 @@ function createStyles(tk: AppThemeTokens) {
     statCard: {
       ...cardSurface(tk),
       minWidth: 96,
-      width: '48%',
+      width: '30%',
       flexGrow: 1,
       padding: rnSpacing.md,
       gap: rnSpacing['2xs'],
@@ -452,6 +485,20 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
+    progressHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: rnSpacing.xs,
+    },
+    progressValue: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      fontVariant: ['tabular-nums'],
+      color: tk.text.secondary,
+    },
     cardTitle: {
       flex: 1,
       fontSize: rnType.strong.size,

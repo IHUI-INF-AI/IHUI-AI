@@ -4,13 +4,24 @@
 
 import { useMemo } from 'react'
 import { ScrollView, Text, View, StyleSheet } from 'react-native'
-import { Check } from 'lucide-react-native'
+import { Check, Flame } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CheckInDay, CheckInInfo, CheckInScreenProps } from '../../types'
 
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnCssDark,
+  rnCssLight,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { BrandHero } from '../../components/BrandHero'
 import { PageShell } from '../../components/PageShell'
+import { SectionHeader } from '../../components/SectionHeader'
 
 import { cardSurface, Button, buttonForeground, Refreshable } from '@ihui/ui-native'
 /** 签到/Props 类型 re-export(单一来源 @ihui/types) */
@@ -39,6 +50,7 @@ export function CheckInScreen({
 }: CheckInScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const masterGold = colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold
 
   if (loading) {
     return <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
@@ -57,38 +69,49 @@ export function CheckInScreen({
 
   return (
     <PageShell
+      style={styles.container}
       title={t('checkIn.title')}
       onBack={onBack}
-      subtitle={t('checkIn.subtitle')}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
       <ScrollView
-        style={styles.container}
+        style={styles.scroll}
+        contentContainerStyle={styles.body}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {info ? (
           <>
-            <View style={styles.statsCard}>
-              <View style={styles.statsRow}>
-                <View style={styles.statsCol}>
-                  <Text style={styles.statsValue}>{info.streak}</Text>
-                  <Text style={styles.statsLabel}>{t('checkIn.streak')}</Text>
-                </View>
-                <View style={styles.statsCol}>
-                  <Text style={styles.statsValue}>{info.monthlyDays}</Text>
-                  <Text style={styles.statsLabel}>{t('checkIn.monthlyDays')}</Text>
-                </View>
-                <View style={styles.statsCol}>
-                  <Text style={styles.statsValue}>{info.totalDays}</Text>
-                  <Text style={styles.statsLabel}>{t('checkIn.totalDays')}</Text>
-                </View>
+            {/* 2026-12-17 品牌化:连续签到作为 BrandHero 唯一主指标,月度/累计退居次级指标条;
+                签到按钮与日历区段继续沿用页面唯一主操作与强调区段头。 */}
+            <BrandHero
+              eyebrow="IHUI CHECK-IN"
+              title={t('checkIn.title')}
+              subtitle={t('checkIn.subtitle')}
+              metric={{ value: String(info.streak), label: t('checkIn.streak') }}
+              icon={<Flame size={ICON_SIZES['2xl']} color={masterGold} />}
+              colorScheme={colorScheme}
+              testID="checkin-hero"
+            />
+
+            <View style={styles.secondaryRow}>
+              <View style={styles.secondaryCard}>
+                <Text style={styles.secondaryValue}>{info.monthlyDays}</Text>
+                <Text style={styles.secondaryLabel}>{t('checkIn.monthlyDays')}</Text>
               </View>
+              <View style={styles.secondaryCard}>
+                <Text style={styles.secondaryValue}>{info.totalDays}</Text>
+                <Text style={styles.secondaryLabel}>{t('checkIn.totalDays')}</Text>
+              </View>
+            </View>
+
+            <View style={styles.signCard}>
               <Button
                 variant="default"
-                style={styles.signBtn}
+                style={[styles.signBtn, info.todaySigned && styles.signBtnDisabled]}
                 onPress={onSign}
                 disabled={info.todaySigned || signing}
+                testID="checkin-submit"
               >
                 <Text style={[styles.signBtnText, info.todaySigned && styles.signBtnTextDisabled]}>
                   {signing
@@ -100,7 +123,12 @@ export function CheckInScreen({
               </Button>
             </View>
 
-            <Text style={styles.calendarTitle}>{t('checkIn.calendar')}</Text>
+            <SectionHeader
+              accent
+              title={t('checkIn.calendar')}
+              colorScheme={colorScheme}
+              style={styles.calendarTitle}
+            />
             <View style={styles.calendarGrid}>
               {info.calendar.map((day) => (
                 <View
@@ -140,53 +168,45 @@ export function CheckInScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: {
-      fontSize: rnType.display.size,
-      lineHeight: rnType.display.lineHeight,
+    scroll: { flex: 1 },
+    body: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+      gap: rnSpacing['sm-loose'],
+    },
+    secondaryRow: { flexDirection: 'row', gap: rnSpacing.md },
+    secondaryCard: {
+      ...cardSurface(tk),
+      flex: 1,
+      minWidth: 0,
+      padding: rnSpacing.md,
+      gap: rnSpacing['2xs'],
+    },
+    secondaryValue: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
+      fontVariant: ['tabular-nums'],
       color: tk.text.primary,
     },
-    subtitle: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
-    statsCard: {
-      ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
-    },
-    statsRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
-    statsCol: { flex: 1, alignItems: 'center', minWidth: 72 },
-    statsValue: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brand.DEFAULT,
-    },
-    statsLabel: {
-      marginTop: rnSpacing.sm,
+    secondaryLabel: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
-      color: tk.brand.DEFAULT,
+      color: tk.text.medium,
     },
-    signBtn: {
-      marginTop: rnSpacing['md-loose'],
+    signCard: {
+      ...cardSurface(tk),
+      padding: rnSpacing.md,
     },
+    signBtn: {},
+    signBtnDisabled: { opacity: 0.55 },
     signBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
     signBtnTextDisabled: { color: tk.text.secondary },
-    calendarTitle: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingTop: rnSpacing.lg,
-      paddingBottom: rnSpacing.sm,
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
+    calendarTitle: { marginTop: rnSpacing.xs },
     calendarGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
