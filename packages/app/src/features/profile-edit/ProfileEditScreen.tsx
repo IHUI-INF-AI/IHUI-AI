@@ -277,7 +277,6 @@ export function ProfileEditScreen({
       <ScrollView
         style={styles.container}
         contentContainerStyle={{
-          paddingHorizontal: rnSpacingFor.pagePadX,
           paddingTop: rnSpacingFor.pagePadTop,
           paddingBottom: rnSpacingFor.pageBottom,
           gap: rnSpacing.md,

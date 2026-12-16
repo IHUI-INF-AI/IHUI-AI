@@ -202,7 +202,6 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   bodyContent: {
     gap: rnSpacing.md,
-    paddingHorizontal: rnSpacingFor.pagePadX,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

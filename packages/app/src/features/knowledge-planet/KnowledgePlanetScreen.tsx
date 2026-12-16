@@ -176,7 +176,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.md,
-      marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.md,
       padding: rnSpacing.md,
     } as ViewStyle,

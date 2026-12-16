@@ -267,7 +267,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 列表头(搜索 + 分类横排) */
     listBody: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     listHeader: {

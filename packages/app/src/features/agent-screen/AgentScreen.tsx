@@ -264,7 +264,6 @@ export function AgentScreen({
         data={visibleItems}
         keyExtractor={(item, index) => item.id ?? `idx-${index}`}
         contentContainerStyle={{
-          paddingHorizontal: rnSpacingFor.pagePadX,
           paddingTop: rnSpacingFor.pagePadTop,
           paddingBottom: rnSpacingFor.pageBottom,
         }}

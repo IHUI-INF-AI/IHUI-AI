@@ -173,7 +173,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
-      marginHorizontal: rnSpacing.lg, // mx-4
       borderRadius: rnRadiusFor.popover, // rounded-md
       paddingHorizontal: rnSpacing.md, // px-3
       paddingVertical: rnSpacing.sm, // py-2

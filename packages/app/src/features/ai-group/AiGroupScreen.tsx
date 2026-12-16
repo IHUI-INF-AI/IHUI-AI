@@ -87,7 +87,6 @@ export function AiGroupScreen({
         <ScrollView
           style={styles.detailBody}
           contentContainerStyle={{
-            paddingHorizontal: rnSpacingFor.pagePadX,
             paddingTop: rnSpacingFor.pagePadTop,
             paddingBottom: rnSpacingFor.pageBottom,
           }}
@@ -202,7 +201,6 @@ export function AiGroupScreen({
         colorScheme={colorScheme}
         value={tab}
         onChange={(id) => onTabChange(id as AiGroupTab)}
-        style={styles.tabSwitch}
         items={TABS.map((it) => ({ id: it.id, label: t(it.labelKey) }))}
       />
 
@@ -223,7 +221,6 @@ export function AiGroupScreen({
         keyExtractor={(i) => i.id}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={{
-          paddingHorizontal: rnSpacingFor.pagePadX,
           paddingTop: rnSpacingFor.pagePadTop,
           paddingBottom: rnSpacingFor.pageBottom,
         }}
@@ -250,8 +247,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     headerSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
-    tabSwitch: { marginHorizontal: rnSpacing.lg },
-    searchRow: { marginHorizontal: rnSpacing.lg, marginTop: rnSpacing['sm-loose'] },
+    searchRow: { marginTop: rnSpacing['sm-loose'] },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

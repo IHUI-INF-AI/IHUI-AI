@@ -162,7 +162,6 @@ export function createMasterStyles(tk: AppThemeTokens) {
         color: tk.brand.ctaForeground,
       },
       errorBar: {
-        marginHorizontal: rnSpacing.md,
         marginBottom: rnSpacing.sm,
         padding: rnSpacing.sm,
         borderRadius: rnRadiusFor.popover,

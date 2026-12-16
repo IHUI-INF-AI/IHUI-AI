@@ -341,7 +341,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: rnSpacing.sm, // gap-2
-      marginHorizontal: rnSpacing.lg, // mx-4
       marginTop: rnSpacing.xs,
       marginBottom: rnSpacing.xs, // mb-1
     },
@@ -376,7 +375,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 列表 */
     listContent: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

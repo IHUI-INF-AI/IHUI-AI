@@ -152,7 +152,6 @@ export function SelfMediaScreen({
         value={tab}
         onChange={(id) => onTabChange(id as SelfMediaTab)}
         colorScheme={colorScheme}
-        style={styles.tabSwitch}
         testID="self-media-tab-switch"
       />
 
@@ -357,11 +356,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 44,
       paddingHorizontal: rnSpacing['sm-loose'],
     },
-    /* tab 切换 */
-    /* 页签:外观全由 SegmentedTabs 自带,这里只留与页面左右边距对齐的外层间距 */
-    tabSwitch: {
-      marginHorizontal: rnSpacing.lg, // mx-4
-    },
+    /* tab 切换:外观全由 SegmentedTabs 自带,水平留白由 PageFrame 统一给 */
     /* 滚动区 */
     scrollContent: {
       paddingTop: rnSpacingFor.pagePadTop,

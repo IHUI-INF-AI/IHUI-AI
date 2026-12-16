@@ -233,7 +233,6 @@ const styles = StyleSheet.create({
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
   list: {
-    paddingHorizontal: rnSpacingFor.pagePadX,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],

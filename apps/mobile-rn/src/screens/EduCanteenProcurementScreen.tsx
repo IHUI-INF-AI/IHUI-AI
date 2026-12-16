@@ -127,7 +127,7 @@ export function EduCanteenProcurementScreen() {
     >
       {/* 四格是「同一页里的互斥切换」⇒ 用全仓唯一的分段页签件(门 341 S7/S9),
           不再手搓 chip 条;配色仍是 brand.cta 黑白反转,等宽铺满。 */}
-      <View style={{ marginHorizontal: rnSpacing.lg, marginTop: rnSpacing.sm }}>
+      <View style={{ marginTop: rnSpacing.sm }}>
         <SegmentedTabs
           testID="edu-canteen-procurement-switch"
           colorScheme={resolvedTheme}
@@ -835,7 +835,6 @@ function Action({
 const styles = StyleSheet.create({
   body: {
     gap: rnSpacing.md,
-    paddingHorizontal: rnSpacingFor.pagePadX,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

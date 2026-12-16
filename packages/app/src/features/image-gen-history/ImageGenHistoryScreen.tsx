@@ -238,12 +238,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 双 Tab:外观交给全仓唯一分段页签 */
     tabsSwitch: {
-      marginHorizontal: rnSpacing.lg,
       marginBottom: rnSpacing.sm,
     },
     /* 双列网格 */
     listContent: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

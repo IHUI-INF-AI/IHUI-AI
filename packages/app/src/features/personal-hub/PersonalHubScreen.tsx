@@ -275,7 +275,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     syncText: { fontSize: rnType.caption.size, color: tk.text.primary },
     composer: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.sm,
       gap: rnSpacing.xs,
     },
@@ -305,7 +304,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     hint: { flex: 1, fontSize: rnType.caption.size, color: tk.text.secondary },
     feedbackBar: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -313,7 +311,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     feedbackText: { fontSize: rnType.body.size, color: tk.success.deepText },
     staleBar: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -321,7 +318,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     staleText: { fontSize: rnType.body.size, color: tk.warning.amberText },
     errorBlock: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.sm,
       padding: rnSpacing.lg,
       borderRadius: rnRadius.md,
@@ -338,7 +334,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     loadingBlock: { padding: rnSpacing.lg, alignItems: 'center', gap: rnSpacing.sm },
     emptyBlock: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.sm,
       padding: rnSpacing.lg,
       borderRadius: rnRadius.md,
@@ -353,7 +348,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     mutedText: { fontSize: rnType.body.size, color: tk.text.secondary },
     groups: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.sm,
       paddingBottom: rnSpacing.xl,
       gap: rnSpacing.sm,

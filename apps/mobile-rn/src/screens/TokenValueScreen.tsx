@@ -224,7 +224,7 @@ export default function TokenValueScreen() {
           // 时间范围/自定义区间属「交易记录」的筛选,必须落在页壳正文里;
           // 旧写法挂在页壳之外,会被悬浮页头顶上去(真机实测压到状态栏下)。
           filtersSlot={
-            <View style={styles.studyBarWrap}>
+            <View>
               <CategoryMenu
                 items={RANGE_ITEMS.map((item) => ({ id: item.key, label: t(item.labelKey) }))}
                 selectedId={range}
@@ -299,8 +299,6 @@ export default function TokenValueScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
-  // 筛选行由共享层 filterRow 统一排版(时间范围与类型同排),本层不再自带上/左内距
-  studyBarWrap: {},  
   customRangeRow: {
     flexDirection: 'row',
     alignItems: 'center',

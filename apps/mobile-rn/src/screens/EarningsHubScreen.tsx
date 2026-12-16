@@ -227,7 +227,6 @@ export function EarningsHubScreen() {
 const styles = StyleSheet.create({
   body: {
     gap: rnSpacing.md,
-    paddingHorizontal: rnSpacingFor.pagePadX,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

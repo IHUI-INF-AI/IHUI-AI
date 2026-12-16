@@ -142,7 +142,6 @@ export function ModelIncomeScreen({
         data={filteredItems}
         keyExtractor={(i) => i.id}
         contentContainerStyle={{
-          paddingHorizontal: rnSpacingFor.pagePadX,
           paddingTop: rnSpacingFor.pagePadTop,
           paddingBottom: rnSpacingFor.pageBottom,
         }}
@@ -268,7 +267,6 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     summaryCard: {
       ...cardSurface(tk),
-      marginHorizontal: rnSpacing['sm-loose'],
       padding: rnSpacing.md,
     },
     sumTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -303,12 +301,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     tip: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing['sm-loose'],
       fontSize: rnType.caption.size,
       color: tk.text.medium,
     },
-    tabSwitch: { marginHorizontal: rnSpacing['sm-loose'], marginTop: rnSpacing.md },
+    tabSwitch: { marginTop: rnSpacing.md },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

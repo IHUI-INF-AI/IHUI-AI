@@ -210,7 +210,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 列表头(副标题 + 搜索框) */
     listBody: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     listHeader: {

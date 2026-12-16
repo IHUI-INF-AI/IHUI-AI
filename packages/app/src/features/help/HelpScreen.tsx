@@ -322,7 +322,6 @@ function createStyles(tk: AppThemeTokens) {
     // 聚焦态只换颜色(§4 唯一例外位),不改宽度 —— 固定高度下加粗会顶起文字
     searchInputFocused: { borderColor: tk.brand.DEFAULT },
     listBody: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

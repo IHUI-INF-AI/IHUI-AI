@@ -261,7 +261,6 @@ export function KnowledgeRagScreen() {
               </View>
             }
             contentContainerStyle={{
-              paddingHorizontal: rnSpacingFor.pagePadX,
               paddingTop: rnSpacingFor.pagePadTop,
               paddingBottom: rnSpacingFor.pageBottom,
             }}
@@ -333,7 +332,6 @@ export function KnowledgeRagScreen() {
                 </View>
               }
               contentContainerStyle={{
-                paddingHorizontal: rnSpacingFor.pagePadX,
                 paddingTop: rnSpacingFor.pagePadTop,
                 paddingBottom: rnSpacingFor.pageBottom,
               }}
@@ -377,7 +375,6 @@ export function KnowledgeRagScreen() {
               </View>
             }
             contentContainerStyle={{
-              paddingHorizontal: rnSpacingFor.pagePadX,
               paddingTop: rnSpacingFor.pagePadTop,
               paddingBottom: rnSpacingFor.pageBottom,
             }}

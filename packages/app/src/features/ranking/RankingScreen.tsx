@@ -219,7 +219,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     rankBadgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.surface.light },
     listBody: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

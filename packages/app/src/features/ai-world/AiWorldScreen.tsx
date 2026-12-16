@@ -542,7 +542,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
       flexShrink: 1,
-      marginHorizontal: rnSpacing.sm,
+      marginHorizontal: rnSpacing.sm, // spacing-role-exempt: 页头栏内返回键与标题之间的局部间距(非页面级区块)
     },
     headerActions: {
       flexDirection: 'row',
@@ -613,7 +613,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 列表 */
     listContent: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

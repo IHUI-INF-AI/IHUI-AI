@@ -133,7 +133,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       ...cardSurface(tk),
-      marginHorizontal: rnSpacing.lg,
       padding: rnSpacingFor.cardPad,
     },
     cardHeader: { flexDirection: 'row', alignItems: 'center' },

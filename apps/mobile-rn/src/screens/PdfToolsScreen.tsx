@@ -109,7 +109,6 @@ export function PdfToolsScreen() {
     >
       <ScrollView
         contentContainerStyle={{
-          paddingHorizontal: rnSpacingFor.pagePadX,
           paddingTop: rnSpacingFor.pagePadTop,
           paddingBottom: rnSpacingFor.pageBottom,
         }}

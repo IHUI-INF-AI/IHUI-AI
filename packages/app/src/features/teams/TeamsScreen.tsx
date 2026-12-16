@@ -260,7 +260,6 @@ function createStyles(tk: AppThemeTokens) {
     newBtn: { alignSelf: 'flex-end' },
     formCard: {
       ...cardSurface(tk),
-      marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.sm,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
@@ -332,7 +331,6 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
     },
     listBody: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacing.none, // spacing-role-exempt: 列表自身顶部归零,页头下沿呼吸由 PageFrame.pagePadTop 兜底
       paddingBottom: rnSpacingFor.pageBottom,
     },

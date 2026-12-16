@@ -370,7 +370,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     form: {
       ...cardSurfaceRaised(tk),
-      marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.md,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
@@ -414,7 +413,6 @@ function createStyles(tk: AppThemeTokens) {
     ghostBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     disabled: { opacity: 0.55 },
     listBody: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

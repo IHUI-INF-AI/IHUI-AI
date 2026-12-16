@@ -499,7 +499,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     errorBar: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -507,7 +506,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     noticeBar: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,

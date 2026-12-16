@@ -40,6 +40,13 @@
  *      RecruitmentDetailScreen body 36→pageBottom;PlazaScreen 默认 contentBottomPadding 80→pageBottom;
  *      StudyIndexScreen 两处 FAB 遮挡预留 96→pageBottom + rnGeometry.fabBox + rnSpacing.sm(32+56+8)。
  *      0 放行;角色派生表达式放行;局部容器不判;行内 `// spacing-role-exempt:` 豁免。
+ *   R6 页面级容器禁再写水平内边距(2026-12-16 第七轮,真机「我的订单」实测):PageFrame 的 gut
+ *      (=pagePadX)已统一给固定顶部区与滚动体留白;页面级容器/内联 contentContainerStyle 若再写
+ *      `paddingHorizontal: rnSpacingFor.pagePadX` 会与骨架叠成 32dp。全仓 135 处 pagePadX 已清,
+ *      页面级零引档;`screenPad` 等早期 loading/error 分支样式名不在页面级容器名单内,放行。
+ *   R7 页面级区块禁再写水平外边距(2026-12-16 第七轮):Screen 文件里 `marginHorizontal: rnSpacing.*`
+ *      会让该区块比同页其他区块多缩 8/10/12/16dp 且随档位漂移(订单页曾出现 16/26/44/32 四套边距);
+ *      全仓 62 处已清,剩余 5 处局部气泡/分隔符/页头标题按行内 `spacing-role-exempt: <原因>` 登记放行。
  *
  * 取材面:默认工作树(本地自检);`--staged` 判索引面(提交链);`--self-test` 内置正反样本。
  * 应急:HUSKY_SKIP_RN_PAGE_SPACING_ROLES=1(判据误报时用,须在提交信息写定向说明)。
@@ -176,6 +183,14 @@ const DRIFT_PROP =
  *  以角色为基,放行;`paddingBottom: 0` 设计归零,放行。 */
 const NUM_PROP =
   /(?:^|[^\w$])(paddingTop|paddingBottom|paddingVertical|padding|paddingHorizontal|paddingLeft|paddingRight|paddingStart|paddingEnd)\s*:\s*(\d+(?:\.\d+)?|'[^']*'|"[^"]*"|\$\{[^}]*\})/
+/** R6(2026-12-16 第七轮):页面级容器/内联 contentContainerStyle 禁再写 `rnSpacingFor.pagePadX`
+ *  水平内边距 —— PageFrame 骨架已统一给 gut 留白,再写一份就是 16+16=32dp 双重留白。 */
+const HORIZ_ROLE_PAD =
+  /(?:^|[^\w$])(paddingHorizontal|paddingLeft|paddingRight|paddingStart|paddingEnd)\s*:\s*rnSpacingFor\.pagePadX\b/
+/** R7(2026-12-16 第七轮):页面级区块禁再写 `marginHorizontal: rnSpacing.*` —— 它会让区块比同页
+ *  其他区块多缩一档(8/10/12/16)且不随 pagePadX 角色联动;确属局部(气泡/分隔符/页头标题)按行内
+ *  `spacing-role-exempt: <原因>` 登记。 */
+const HORIZ_MARGIN_PROP = /(?:^|[^\w$])marginHorizontal\s*:\s*rnSpacing(?:For\b|\[|\.)/
 const CONTAINER_DEF = /^\s*([A-Za-z_$][\w$]*)\s*:\s*\{/
 const EXEMPT_MARK = /spacing-role-exempt\s*:/
 
@@ -201,6 +216,27 @@ export function pageLevelNumericPaddingViolations(source) {
     const v = m[2]
     return v === '0' || v === "'0'" || v === '"0"' || v.startsWith('${')
   }).map((h) => h.line)
+}
+/** R6(2026-12-16 第七轮):页面级容器/内联 contentContainerStyle 写 `paddingHorizontal: rnSpacingFor.pagePadX`
+ *  (与 PageFrame gut 叠成 32dp)的违规行号;行内 `spacing-role-exempt:` 豁免;`screenPad` 等局部名不在页面级名单内。 */
+export function pageLevelHorizontalPaddingRoleViolations(source) {
+  return scanPageLevelPadding(source, HORIZ_ROLE_PAD).map((h) => h.line)
+}
+/** R7(2026-12-16 第七轮):Screen 里页面级区块写 `marginHorizontal: rnSpacing.*` 的违规行号;
+ *  行内 `spacing-role-exempt:` 豁免;注释行不判。 */
+export function pageLevelHorizontalMarginViolations(source) {
+  const hits = []
+  const lines = source.split(/\r?\n/)
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const trimmed = line.trim()
+    if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) continue
+    const code = line.replace(/\/\/.*$/, '')
+    if (!HORIZ_MARGIN_PROP.test(code)) continue
+    if (EXEMPT_MARK.test(line)) continue
+    hits.push({ line: i + 1 })
+  }
+  return hits.map((h) => h.line)
 }
 
 /** R3/R5 共用扫描核心:propRe 命中 ⇒ 页面级容器(同行 owner / 向上 12 行回溯)或内联
@@ -278,6 +314,14 @@ function runSelfTest() {
   const localNum = '  card: { paddingBottom: 36 },\n'
   const derivedNum = '  content: { paddingBottom: rnSpacingFor.pageBottom + rnGeometry.fabBox + rnSpacing.sm },\n'
   const exemptNum = '  listContent: { paddingBottom: 96 }, // spacing-role-exempt: TabBar 遮挡预留\n'
+  const badPadx = '  body: { paddingHorizontal: rnSpacingFor.pagePadX },\n'
+  const badPadxInline = '        contentContainerStyle={{ paddingHorizontal: rnSpacingFor.pagePadX }}\n'
+  const screenPad = '  screenPad: { paddingHorizontal: rnSpacingFor.pagePadX },\n'
+  const exemptPadx = '  body: { paddingHorizontal: rnSpacingFor.pagePadX }, // spacing-role-exempt: 早期分支\n'
+  const badMargh = '  section: { marginHorizontal: rnSpacing.lg },\n'
+  const badMarghInline = '  <View style={{ marginHorizontal: rnSpacing.sm }} />\n'
+  const exemptMargh = '  marginHorizontal: rnSpacing.sm, // spacing-role-exempt: 气泡局部对齐\n'
+  const zeroMargh = '  card: { marginHorizontal: 0 },\n'
   const cases = [
     ['body paddingTop 引档', pageLevelSpacingViolations(badTop).length === 1],
     ['跨行 paddingBottom 引档', pageLevelSpacingViolations(badBottom).length === 1],
@@ -302,6 +346,14 @@ function runSelfTest() {
     ['局部容器数字不判', pageLevelNumericPaddingViolations(localNum).length === 0],
     ['角色派生表达式放行', pageLevelNumericPaddingViolations(derivedNum).length === 0],
     ['行内豁免数字放行', pageLevelNumericPaddingViolations(exemptNum).length === 0],
+    ['页面级容器再写 pagePadX 判红', pageLevelHorizontalPaddingRoleViolations(badPadx).length === 1],
+    ['内联 contentContainerStyle 再写 pagePadX 判红', pageLevelHorizontalPaddingRoleViolations(badPadxInline).length === 1],
+    ['screenPad 局部样式名不在页面级名单放行', pageLevelHorizontalPaddingRoleViolations(screenPad).length === 0],
+    ['行内豁免 pagePadX 放行', pageLevelHorizontalPaddingRoleViolations(exemptPadx).length === 0],
+    ['页面级区块 marginHorizontal 引档判红', pageLevelHorizontalMarginViolations(badMargh).length === 1],
+    ['内联 marginHorizontal 引档判红', pageLevelHorizontalMarginViolations(badMarghInline).length === 1],
+    ['行内豁免 marginHorizontal 放行', pageLevelHorizontalMarginViolations(exemptMargh).length === 0],
+    ['marginHorizontal 0 放行', pageLevelHorizontalMarginViolations(zeroMargh).length === 0],
   ]
   const failed = cases.filter(([, ok]) => !ok).map(([name]) => name)
   console.log(`[self-test] ${failed.length === 0 ? 'PASS' : 'FAIL'} 页面级垂直+水平留白判据(${cases.length} 例)${failed.length ? ' 失败: ' + failed.join('、') : ''}`)
@@ -398,6 +450,8 @@ const R3_LIMIT = 40
 let r3Count = 0
 let r5Count = 0
 let r3Unread = 0
+let r6Count = 0
+let r7Count = 0
 const screenFiles = listScreenFiles()
 if (STAGED) ensureStaged(screenFiles)
 for (const rel of screenFiles) {
@@ -426,9 +480,35 @@ for (const rel of screenFiles) {
       )
     }
   }
+if (/<PageShell|<PageFrame/.test(src)) {
+    // R6/R7 只判走骨架的屏:骨架已统一给 gut 留白,屏内再写水平内/外边距必然叠加或错位;
+    // 未用骨架的独立 Screen(自带根布局)仍允许显式引用 pagePadX 角色做水平留白。
+    const padxHits = pageLevelHorizontalPaddingRoleViolations(src)
+    for (const line of padxHits) {
+      r6Count++
+      if (r6Count <= R3_LIMIT) {
+        errors.push(
+          `R6 ${rel}:${line} 页面级容器/内联 contentContainerStyle 又写了 paddingHorizontal: rnSpacingFor.pagePadX ` +
+            '(PageFrame 骨架已统一给 gut 留白,再写一份会叠成 32dp 双重留白;删掉本行即可由骨架单源给留白)',
+        )
+      }
+    }
+    const marghHits = pageLevelHorizontalMarginViolations(src)
+    for (const line of marghHits) {
+      r7Count++
+      if (r7Count <= R3_LIMIT) {
+        errors.push(
+          `R7 ${rel}:${line} 页面级区块写了 marginHorizontal: rnSpacing.*(比同页其他区块多缩一档且不随 pagePadX 联动,` +
+            '水平留白只由 PageFrame 骨架统一给;确属局部气泡/分隔符/页头标题的按行内 `spacing-role-exempt: <原因>` 登记)',
+        )
+      }
+    }
+  }
 }
 if (r3Count > R3_LIMIT) errors.push(`R3 共 ${r3Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r5Count > R3_LIMIT) errors.push(`R5 共 ${r5Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+if (r6Count > R3_LIMIT) errors.push(`R6 共 ${r6Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+if (r7Count > R3_LIMIT) errors.push(`R7 共 ${r7Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r3Unread > 0) {
   // 铁律 3「没判≠判过」:读不到正文绝不能按 0 违规记绿(2026-12-16 实测 ENAMETOOLONG 盲绿就出在这)
   console.error(
@@ -441,8 +521,8 @@ if (errors.length > 0) {
   console.error('❌ RN 页面容器间距唯一角色守门失败:')
   for (const e of errors) console.error(`   - ${e}`)
   console.error(
-    '\n出口:页面容器留白只引用角色(垂直 pagePadTop / pageBottom,水平 pagePadX),' +
-      '档位值只在 packages/design-tokens/src/spacing.ts 改一处;' +
+    '\n出口:页面容器留白只引用角色(垂直 pagePadTop / pageBottom,水平 pagePadX 只由 PageFrame 骨架单源给),' +
+      '页面级区块不再写水平内/外边距;档位值只在 packages/design-tokens/src/spacing.ts 改一处;' +
       '改完跑 node scripts/check-rn-page-spacing-roles.mjs --self-test 自检。',
   )
   process.exit(1)
@@ -450,7 +530,7 @@ if (errors.length > 0) {
 
 console.log(
   `✅ RN 页面容器间距唯一角色守门通过(${STAGED ? '索引面' : '工作树'}):` +
-    'PageFrame 消费 pagePadTop/pageBottom/pagePadX,三角色均有消费,页面级垂直+水平留白零引档、零写死数字。',
+    'PageFrame 消费 pagePadTop/pageBottom/pagePadX,三角色均有消费,页面级留白零引档、零写死数字、零重复水平内边距、零水平外边距。',
 )
 process.exit(0)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

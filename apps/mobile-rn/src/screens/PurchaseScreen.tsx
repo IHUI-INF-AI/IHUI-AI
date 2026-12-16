@@ -246,7 +246,6 @@ export default function PurchaseScreen() {
           colorScheme={resolvedTheme}
           value={tab}
           onChange={(id) => setTab(id as 'subscribe' | 'topup')}
-          style={styles.tabsSwitch}
           items={[
             { id: 'subscribe', label: t('purchase.tabSubscribe') },
             { id: 'topup', label: t('purchase.tabTopup') },
@@ -430,7 +429,6 @@ function makeStyles() {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
-    tabsSwitch: {},
     stateBox: {
       alignItems: 'center',
       justifyContent: 'center',

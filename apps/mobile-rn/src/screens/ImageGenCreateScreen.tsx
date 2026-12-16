@@ -110,7 +110,6 @@ export function ImageGenCreateScreen() {
       <KeyboardAware style={{ flex: 1 }}>
         <ScrollView
           contentContainerStyle={{
-            paddingHorizontal: rnSpacingFor.pagePadX,
             paddingTop: rnSpacingFor.pagePadTop,
             paddingBottom: rnSpacingFor.pageBottom,
           }}

@@ -353,7 +353,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.vip.goldText,
     },
     featuresSection: {
-      marginHorizontal: rnSpacing.lg,
       marginBottom: rnSpacing.lg,
       padding: rnSpacing.lg,
       borderRadius: rnRadiusFor.panel,
@@ -586,7 +585,6 @@ function createStyles(tk: AppThemeTokens) {
     toastBar: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.sm },
     toastText: { fontSize: rnType.label.size, color: tk.success.deepText },
     membershipCard: {
-      marginHorizontal: rnSpacing.lg,
       marginTop: rnSpacing.lg,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,

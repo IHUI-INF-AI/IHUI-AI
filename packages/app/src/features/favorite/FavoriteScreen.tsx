@@ -176,11 +176,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     statsText: { marginLeft: 'auto', fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     tabsSwitch: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginVertical: rnSpacing.sm,
     },
     listBody: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

@@ -135,10 +135,9 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
     },
     tabsSwitch: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.md,
     },
-    listContent: { paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rnSpacingFor.pageBottom },
+    listContent: { paddingBottom: rnSpacingFor.pageBottom },
     itemCard: {
       ...cardSurface(tk),
       flexDirection: 'row',

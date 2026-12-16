@@ -336,7 +336,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
-      marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
@@ -351,7 +350,6 @@ function createStyles(tk: AppThemeTokens) {
     // 横向 tab 条固定高度，防止横屏时被 flexGrow 压扁；高度只兜住 pill 与上下留白。
     // 分类切换条:外观交给全仓唯一分段页签(未读数由 item.count 走统一徽章)
     tabsSwitch: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginVertical: rnSpacing.xs,
     },
     // 未读徽标唯一形状(tab 与会话头像角标共用;角标只叠加定位)

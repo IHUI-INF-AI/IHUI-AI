@@ -234,7 +234,6 @@ function createStyles(tk: AppThemeTokens) {
       marginLeft: 'auto',
     } as TextStyle,
     listContent: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,

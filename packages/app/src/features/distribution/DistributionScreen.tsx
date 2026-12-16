@@ -514,7 +514,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     overviewCard: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.sm,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
@@ -546,7 +545,6 @@ function createStyles(tk: AppThemeTokens) {
     overviewIdentity: { fontSize: rnType.caption.size, color: tk.text.secondary },
     overviewCompany: { fontSize: rnType.caption.size, color: tk.text.medium },
     earningsTabsCard: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.sm,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
@@ -607,7 +605,6 @@ function createStyles(tk: AppThemeTokens) {
     title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     levelCard: {
-      marginHorizontal: rnSpacing['sm-loose'],
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.success.light,
@@ -629,7 +626,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     },
     earningsCard: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.md,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
@@ -664,7 +660,6 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
     },
     ratesCard: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.md,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
@@ -702,7 +697,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    productsList: { marginHorizontal: rnSpacing['sm-loose'], marginBottom: rnSpacing['2xl'] },
+    productsList: { marginBottom: rnSpacing['2xl'] },
     productCard: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],

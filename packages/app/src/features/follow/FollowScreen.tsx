@@ -183,11 +183,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     tabsSwitch: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginVertical: rnSpacing.sm,
     },
     listBody: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

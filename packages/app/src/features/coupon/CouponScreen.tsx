@@ -157,7 +157,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     tabsSwitch: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginVertical: rnSpacing.sm,
     },
     errorBar: {
@@ -171,7 +170,6 @@ function createStyles(tk: AppThemeTokens) {
     retryText: { fontSize: rnType.body.size, color: tk.success.deepText },
     listBody: {
       gap: rnSpacing['sm-loose'],
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

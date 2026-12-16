@@ -229,7 +229,6 @@ function createStyles(tk: AppThemeTokens) {
     errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     previewArea: {
       height: 176,
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.sm,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.gray[900],
@@ -238,7 +237,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     previewText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     sectionBox: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.md,
       padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.panel,
@@ -278,7 +276,6 @@ function createStyles(tk: AppThemeTokens) {
     actionRow: {
       flexDirection: 'row',
       gap: rnSpacing.md,
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.md,
     },
     actionBtn: { flex: 1 },

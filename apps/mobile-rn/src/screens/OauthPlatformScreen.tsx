@@ -106,7 +106,6 @@ export function OauthPlatformScreen() {
 const styles = StyleSheet.create({
   body: {
     gap: rnSpacing.sm,
-    paddingHorizontal: rnSpacingFor.pagePadX,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

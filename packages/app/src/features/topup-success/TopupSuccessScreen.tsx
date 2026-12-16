@@ -168,7 +168,6 @@ function createStyles(tk: AppThemeTokens) {
     body: {
       flex: 1,
       alignItems: 'center',
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,

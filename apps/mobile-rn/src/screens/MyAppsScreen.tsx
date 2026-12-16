@@ -221,7 +221,6 @@ const styles = StyleSheet.create({
   link: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   subtitle: { fontSize: rnType.bodySm.size },
   list: {
-    paddingHorizontal: rnSpacingFor.pagePadX,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],

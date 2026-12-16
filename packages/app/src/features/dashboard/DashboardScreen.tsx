@@ -123,7 +123,7 @@ export function DashboardScreen({
         )
       ) : (
         groups.map((group) => (
-          <View key={group.title} style={styles.section}>
+          <View key={group.title}>
             <Text style={styles.sectionTitle}>{group.title}</Text>
             <View style={styles.sectionGrid}>
               {group.items.map((metric) => {
@@ -181,7 +181,6 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.strong,
     },
     retryBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
-    section: {},
     sectionTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,

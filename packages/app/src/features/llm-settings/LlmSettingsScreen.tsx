@@ -1081,7 +1081,6 @@ function createStyles(tk: AppThemeTokens) {
     stepDot: { flex: 1, height: 4, borderRadius: rnRadiusFor.tiny, backgroundColor: tk.surface.muted },
     stepDotOn: { backgroundColor: tk.brandAccent.deep },
     wizardBody: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

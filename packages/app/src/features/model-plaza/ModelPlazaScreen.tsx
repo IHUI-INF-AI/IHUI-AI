@@ -311,7 +311,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.secondary,
       marginBottom: rnSpacing.sm,
-      marginHorizontal: rnSpacing.md,
     },
     providerTab: {
       flexDirection: 'row',
@@ -346,7 +345,6 @@ function createStyles(tk: AppThemeTokens) {
     providerTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
     providerHeader: {
       ...cardSurface(tk),
-      marginHorizontal: rnSpacing.md,
       marginBottom: rnSpacing.md,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['md-loose'],
@@ -372,11 +370,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
     typeSwitch: {
-      marginHorizontal: rnSpacing.md,
       marginVertical: rnSpacing['sm-loose'],
     },
     listBody: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
@@ -420,7 +416,7 @@ function createStyles(tk: AppThemeTokens) {
     priceDivider: {
       fontSize: rnType.body.size,
       color: tk.stroke.strong,
-      marginHorizontal: rnSpacing['xs-loose'],
+      marginHorizontal: rnSpacing['xs-loose'], // spacing-role-exempt: 价格行内分隔符局部间距(非页面级区块)
     },
     priceExtra: { fontSize: rnType.label.size, color: tk.text.medium },
     cardDesc: {

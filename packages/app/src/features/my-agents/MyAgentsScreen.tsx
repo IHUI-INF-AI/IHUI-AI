@@ -102,7 +102,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     list: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,

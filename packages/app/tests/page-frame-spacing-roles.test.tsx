@@ -9,7 +9,9 @@
  *   1. 页面顶部呼吸 = rnSpacingFor.pagePadTop(改 spacing.ts 一处全站同步);
  *   2. 页面底部留白 = rnSpacingFor.pageBottom,没自己写 paddingBottom 的屏一律取角色;
  *   3. 屏内写了更大值(TabBar 遮挡预留 96 等)必须保留,不被骨架兜底值冲掉;
- *   4. 页面水平留白 = rnSpacingFor.pagePadX,屏内旧 paddingHorizontal 被骨架 gut 覆盖不叠加。
+ *   4. 页面水平留白 = rnSpacingFor.pagePadX,屏内旧 paddingHorizontal 被骨架 gut 覆盖不叠加;
+ *   5. 固定顶部区(搜索条/分类条/错误条)与主滚动体走同一条 gut 竖线(2026-12-16 真机「我的订单」实证):
+ *      固定区每个元素由骨架包一层 paddingHorizontal: gut,主滚动体自己吃 gut,两者不叠成 32dp。
  *
  * 为什么断言里写角色而不是 20/32:本测试要保证「改一个数全局动」的构造存在 ——
  * 角色值一改,本测试自动跟随仍绿;一旦有人把 PageFrame 改回硬编码档位,断言立刻红。
@@ -150,6 +152,33 @@ describe('PageFrame 间距唯一角色', () => {
       ),
     )
     expect(contentStyleOf(container).paddingHorizontal).toBe(rnSpacingFor.pagePadX)
+  })
+
+  it('固定顶部区(搜索条/分类条)由骨架给 pagePadX:与滚动体同一竖线,固定区自身不写水平内边距', () => {
+    const { container } = render(
+      createElement(
+        PageFrame,
+        { header: createElement('span', {}, 'head') } as never,
+        createElement('div', { 'data-testid': 'order-search' }, 'search'),
+        createElement(ScrollView as never, {}, 'body'),
+      ),
+    )
+    const search = container.querySelector('[data-testid="order-search"]')
+    expect(search).toBeTruthy()
+    // 每个固定区元素都被骨架包一层带 paddingHorizontal: gut 的 View,与滚动体同一 gut 值。
+    const wrapperStyle = JSON.parse(search!.parentElement!.getAttribute('data-style') || '{}') as Record<
+      string,
+      unknown
+    >
+    expect(wrapperStyle.paddingHorizontal).toBe(rnSpacingFor.pagePadX)
+    // 主滚动体 contentContainerStyle 的 gut 是同值,不叠加(若骨架给固定区自身又加一层会是 2×pagePadX)。
+    expect(contentStyleOf(container).paddingHorizontal).toBe(rnSpacingFor.pagePadX)
+    // 固定区让位量 = 页头高度 + pagePadTop(与滚动体分支同一呼吸角色)。
+    const fixedTop = Array.from(container.querySelectorAll('[data-style]'))
+      .map((el) => JSON.parse(el.getAttribute('data-style') || '{}') as Record<string, unknown>)
+      .find((s) => typeof s.flex === 'number' && typeof s.paddingTop === 'number' && typeof s.paddingHorizontal !== 'number')
+    expect(fixedTop).toBeTruthy()
+    expect(fixedTop!.paddingTop).toBe(FRAME_HEADER_INITIAL + rnSpacingFor.pagePadTop)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

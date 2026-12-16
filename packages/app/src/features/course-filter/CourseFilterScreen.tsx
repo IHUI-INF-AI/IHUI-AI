@@ -155,7 +155,6 @@ export function CourseFilterScreen({
           data={items}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{
-            paddingHorizontal: rnSpacingFor.pagePadX,
             paddingTop: rnSpacingFor.pagePadTop,
             paddingBottom: rnSpacingFor.pageBottom,
           }}

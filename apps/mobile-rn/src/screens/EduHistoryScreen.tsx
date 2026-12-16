@@ -166,7 +166,7 @@ export function EduHistoryScreen() {
     >
       {/* 六个视图是「同一页里的互斥切换」⇒ 用全仓唯一的分段页签件(门 341 S7/S9),
           不再手搓横滑 chip 条:等宽铺满在 6 格时走紧凑档,配色仍是 brand.cta 黑白反转。 */}
-      <View style={{ marginHorizontal: rnSpacing.lg, marginTop: rnSpacing.sm }}>
+      <View style={{ marginTop: rnSpacing.sm }}>
         <SegmentedTabs
           testID="edu-history-switch"
           colorScheme={resolvedTheme}
@@ -768,7 +768,6 @@ function Action({
 const styles = StyleSheet.create({
   body: {
     gap: rnSpacing.md,
-    paddingHorizontal: rnSpacingFor.pagePadX,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },

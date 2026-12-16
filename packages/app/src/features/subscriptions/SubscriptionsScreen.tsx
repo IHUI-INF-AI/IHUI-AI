@@ -240,11 +240,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 页签:外观由 SegmentedTabs 自带,这里只留外层位置 */
     tabsRow: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.xs,
     },
     listBody: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

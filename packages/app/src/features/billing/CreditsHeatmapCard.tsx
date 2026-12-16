@@ -95,7 +95,6 @@ export function CreditsHeatmapCard({
           colorScheme={colorScheme}
           value={mode}
           onChange={(id) => setMode(id as (typeof HEATMAP_VIEW_MODES)[number])}
-          style={styles.tabsSwitch}
           items={HEATMAP_VIEW_MODES.map((m) => ({
             id: m,
             label: t(
@@ -193,7 +192,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
-    tabsSwitch: {},
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     tile: {
       width: rnSpacing['2xl'],

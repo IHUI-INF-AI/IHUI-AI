@@ -195,7 +195,6 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
       flexShrink: 1,
     },
     listContent: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,

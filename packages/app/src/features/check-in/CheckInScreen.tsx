@@ -144,7 +144,6 @@ function createStyles(tk: AppThemeTokens) {
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     statsCard: {
       ...cardSurface(tk),
-      marginHorizontal: rnSpacing['sm-loose'],
       padding: rnSpacing['md-loose'],
     },
     statsRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
@@ -174,7 +173,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     calendarGrid: {
-      marginHorizontal: rnSpacing['sm-loose'],
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: rnSpacing['xs-loose'],

@@ -240,7 +240,6 @@ function createStyles(tk: AppThemeTokens) {
     scroll: { flex: 1 },
     scrollBody: { paddingBottom: rnSpacingFor.pageBottom },
     body: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

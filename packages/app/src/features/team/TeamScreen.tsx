@@ -674,7 +674,6 @@ function createStyles(tk: AppThemeTokens) {
     title: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     statsCard: {
-      marginHorizontal: rnSpacing['sm-loose'],
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.success.light,
@@ -707,7 +706,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.success.deepText,
     },
-    tabSwitch: { marginHorizontal: rnSpacing.lg, marginBottom: rnSpacing['sm-loose'] },
+    tabSwitch: { marginBottom: rnSpacing['sm-loose'] },
     sortRow: {
       flexDirection: 'row',
       gap: rnSpacing['xs-loose'],
@@ -738,7 +737,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     listBody: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

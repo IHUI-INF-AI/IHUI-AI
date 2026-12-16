@@ -356,7 +356,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtn: {
       ...buttonAppearance(tk, 'primary', 'touch'),
-      marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.md,
     },
     submitBtnDisabled: {

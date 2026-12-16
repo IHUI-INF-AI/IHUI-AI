@@ -189,11 +189,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     searchInput: { flex: 1, fontSize: rnType.title.size, color: tk.text.primary },
     tabsSwitch: {
-      marginHorizontal: rnSpacing.md,
       marginBottom: rnSpacing.md,
     },
     listContent: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },

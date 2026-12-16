@@ -295,7 +295,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignSelf: 'flex-start',
       gap: rnSpacing['2xs'],
-      marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.sm,
       // 同理:分段器是胶囊,横向内边距掉了胶囊会贴字
       paddingVertical: rnSpacing['2xs'],
@@ -324,7 +323,6 @@ function createStyles(tk: AppThemeTokens) {
       flexWrap: 'wrap',
       alignSelf: 'flex-start',
       gap: rnSpacing['2xs'],
-      marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.sm,
       padding: rnSpacing['2xs'],
     },

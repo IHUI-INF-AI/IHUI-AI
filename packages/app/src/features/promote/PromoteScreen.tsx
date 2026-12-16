@@ -201,7 +201,6 @@ function createStyles(tk: AppThemeTokens) {
     title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     statsCard: {
-      marginHorizontal: rnSpacing['sm-loose'],
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.success.light,
@@ -219,7 +218,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     },
     linkCard: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.md,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
@@ -259,7 +257,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     rulesCard: {
-      marginHorizontal: rnSpacing['sm-loose'],
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
@@ -271,7 +268,7 @@ function createStyles(tk: AppThemeTokens) {
       marginVertical: rnSpacing.sm,
       lineHeight: rnType.bodySm.lineHeight,
     },
-    recordsList: { marginHorizontal: rnSpacing['sm-loose'], marginBottom: rnSpacing['2xl'] },
+    recordsList: { marginBottom: rnSpacing['2xl'] },
     recordCard: {
       flexDirection: 'row',
       justifyContent: 'space-between',

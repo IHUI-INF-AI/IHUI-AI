@@ -335,7 +335,6 @@ const styles = StyleSheet.create({
   termRow: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing['xs-loose'], gap: rnSpacing.sm },
   chip: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing['xs-loose'] },
   list: {
-    paddingHorizontal: rnSpacingFor.pagePadX,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],

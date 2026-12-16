@@ -455,18 +455,18 @@ function createStyles(tk: AppThemeTokens) {
     bubbleUser: {
       backgroundColor: tk.vip.gold, // 历史 #FFD700
       borderTopRightRadius: rnRadiusFor.tiny, // rpx(4)
-      marginHorizontal: rnSpacing.sm, // 历史 avatar margin 16rpx
+      marginHorizontal: rnSpacing.sm, // spacing-role-exempt: 历史 avatar margin 16rpx(气泡局部对齐,非页面级区块)
     },
     bubbleSeller: {
       backgroundColor: tk.surface.muted, // 历史 #f0f0f0
       borderTopLeftRadius: rnRadiusFor.tiny, // rpx(4)
-      marginHorizontal: rnSpacing.sm, // 历史 avatar margin 16rpx
+      marginHorizontal: rnSpacing.sm, // spacing-role-exempt: 历史 avatar margin 16rpx(气泡局部对齐,非页面级区块)
     },
     bubbleMedia: {
       paddingVertical: rnSpacing.none,
       paddingHorizontal: rnSpacing.none,
       backgroundColor: 'transparent',
-      marginHorizontal: rnSpacing.none,
+      marginHorizontal: rnSpacing.none, // spacing-role-exempt: 媒体气泡贴边(设计归零)
     },
     bubbleText: {
       fontSize: rnType.body.size, // 历史 28rpx

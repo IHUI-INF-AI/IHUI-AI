@@ -132,7 +132,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     balanceCard: {
-      marginHorizontal: rnSpacing['sm-loose'],
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.success.light,
@@ -146,7 +145,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     },
     tabsSwitch: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginVertical: rnSpacing.md,
     },
     errorText: {
@@ -156,7 +154,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     listBody: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },

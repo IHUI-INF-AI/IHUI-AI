@@ -95,11 +95,11 @@ export function TokenValueScreen({
               <Text style={styles.balanceLabel}>{t('tokenValue.balanceLabel')}</Text>
               <Text style={styles.balanceValue}>{formatToken(balanceValue)}</Text>
               <View style={styles.balanceMeta}>
-                <View style={styles.metaItem}>
+                <View>
                   <Text style={styles.metaLabel}>{t('tokenValue.frozen')}</Text>
                   <Text style={styles.metaValue}>{formatToken(frozen)}</Text>
                 </View>
-                <View style={styles.metaItem}>
+                <View>
                   <Text style={styles.metaLabel}>{t('tokenValue.totalCost')}</Text>
                   <Text style={styles.metaValue}>{formatToken(totalCost)}</Text>
                 </View>
@@ -163,7 +163,6 @@ export function TokenValueScreen({
           </View>
         }
         contentContainerStyle={{
-          paddingHorizontal: rnSpacingFor.pagePadX,
           paddingBottom: rnSpacingFor.pageBottom,
         }}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
@@ -232,7 +231,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     balanceMeta: { flexDirection: 'row', marginTop: rnSpacing.md, gap: rnSpacing['2xl'] },
-    metaItem: {},
     metaLabel: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

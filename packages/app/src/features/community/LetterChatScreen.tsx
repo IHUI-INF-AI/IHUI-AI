@@ -193,7 +193,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
-    listContent: { paddingHorizontal: rnSpacingFor.pagePadX, paddingTop: rnSpacingFor.pagePadTop },
+    listContent: { paddingTop: rnSpacingFor.pagePadTop },
     rowMine: {
       flexDirection: 'row',
       justifyContent: 'flex-end',

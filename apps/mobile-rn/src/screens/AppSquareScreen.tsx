@@ -211,7 +211,6 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
   },
   list: {
-    paddingHorizontal: rnSpacingFor.pagePadX,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],

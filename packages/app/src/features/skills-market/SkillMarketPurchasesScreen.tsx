@@ -321,7 +321,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerSpacer: { width: 32 },
     notice: {
-      marginHorizontal: rnSpacing.lg,
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -334,7 +333,7 @@ function createStyles(tk: AppThemeTokens) {
     noticeText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
     noticeTextSuccess: { color: tk.success.deepText },
     noticeTextError: { color: tk.danger.deepText },
-    listContent: { paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rnSpacingFor.pageBottom },
+    listContent: { paddingBottom: rnSpacingFor.pageBottom },
     summaryRow: {
       flexDirection: 'row',
       alignItems: 'center',

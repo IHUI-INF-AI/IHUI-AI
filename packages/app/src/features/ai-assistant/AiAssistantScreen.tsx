@@ -77,7 +77,6 @@ export function AiAssistantScreen({
         data={items}
         keyExtractor={(i) => i.id}
         contentContainerStyle={{
-          paddingHorizontal: rnSpacingFor.pagePadX,
           paddingTop: rnSpacingFor.pagePadTop,
           paddingBottom: rnSpacingFor.pageBottom,
         }}

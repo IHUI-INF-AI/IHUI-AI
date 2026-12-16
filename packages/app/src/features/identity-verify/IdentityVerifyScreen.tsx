@@ -64,7 +64,7 @@ export function IdentityVerifyScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <ScrollView style={styles.body} contentContainerStyle={{ paddingHorizontal: rnSpacingFor.pagePadX, paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom }}>
+      <ScrollView style={styles.body} contentContainerStyle={{ paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom }}>
         <View style={styles.card}>
           <Text style={styles.subtitle}>{t('identityVerify.subtitle')}</Text>
           <Text style={[styles.status, status === 'verified' && styles.statusOk]}>

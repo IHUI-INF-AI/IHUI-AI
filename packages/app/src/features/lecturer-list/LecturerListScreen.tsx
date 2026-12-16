@@ -198,7 +198,6 @@ function createStyles(tk: AppThemeTokens) {
     // 外层 = 卡片在列表里的占位与触区边界(守门 131:按压态不得写在 Pressable 的 style 上);
     // 卡面档在下面的 card,由内层 View 承载。数值逐字搬移、未新增。
     cardBox: {
-      marginHorizontal: rnSpacing.md, // rpx(24)
       marginBottom: rnSpacing.md, // rpx(24)
     },
     card: {

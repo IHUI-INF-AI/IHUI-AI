@@ -213,7 +213,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     typeSwitch: {
-      marginHorizontal: rnSpacing['sm-loose'],
       marginVertical: rnSpacing.md,
     },
     section: {

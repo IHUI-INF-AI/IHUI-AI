@@ -212,8 +212,26 @@ export function PageFrame({
   const body = hasScrollable ? (
     <>
       {before.length > 0 ? (
-        <View style={[styles.fixedTop, { paddingTop: effectiveHeaderHeight }]}>
-          {content.slice(0, scrollIndex + 1)}
+        <View
+          style={[
+            styles.fixedTop,
+            {
+              paddingTop: effectiveHeaderHeight + (hasHeader ? headerGap : 0),
+            },
+          ]}
+        >
+          {/* 固定顶部区(搜索条/分类条/错误条)与主滚动体共用同一水平留白 gut:
+              2026-12-16 真机实测「我的订单」分类钮贴边、搜索框 10dp、卡片 16dp 三套边距,
+              根因是这层没吃 gut 而各屏自己写 margin(10/12/16 不等)。现在固定区统一由骨架
+              给 paddingHorizontal: gut,屏内页级区块一律不再自带水平外边距。
+              主滚动体自己通过 contentContainerStyle 的 paddingHorizontal: gut 留白,
+              所以这里只包固定区元素,不给滚动体再叠一层。 */}
+          {before.map((child, index) => (
+            <View key={index} style={{ paddingHorizontal: gut }}>
+              {child}
+            </View>
+          ))}
+          {content[scrollIndex]}
         </View>
       ) : (
         content[scrollIndex]

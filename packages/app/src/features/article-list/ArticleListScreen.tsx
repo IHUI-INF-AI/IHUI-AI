@@ -330,13 +330,14 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     listBody: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
+      // 水平留白由 PageFrame 统一给(pagePadX):这里的列表不是 PageShell 的直接子节点(外包
+      // 避让 View 走兜底分支),再写一份 pagePadX 会叠成 32dp(2026-12-16 真机资讯卡片实测)。
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     separator: { height: 12 },
     searchWrap: {
-      paddingHorizontal: rnSpacing['sm-loose'],
+      // 同理由 PageFrame 给水平留白,这里只留与列表的纵向间距
       paddingBottom: rnSpacing.sm,
     },
     pinnedCard: {

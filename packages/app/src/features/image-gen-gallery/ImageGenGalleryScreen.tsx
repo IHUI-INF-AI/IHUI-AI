@@ -200,7 +200,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     body: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing['sm-loose'],
