@@ -416,7 +416,10 @@ function Section({
 }) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <View style={styles.sectionHead}>
+        <View style={styles.sectionAccent} />
+        <Text style={styles.sectionTitle}>{title}</Text>
+      </View>
       <View style={styles.sectionCard}>{children}</View>
     </View>
   )
@@ -553,8 +556,21 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.secondary,
     },
     section: { gap: rnSpacing.sm },
+    // 与「我的」页同款品牌强调竖条,两个入口的分组标题口径一致
+    sectionHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+    },
+    sectionAccent: {
+      width: 3,
+      height: rnSpacing.lg,
+      borderRadius: rnRadiusFor.tiny,
+      flexShrink: 0,
+      backgroundColor: tk.brandAccent.deep,
+    },
     // 分组标题口径与「我的」页同源:字号/颜色只由 group 工厂给(改一处两屏同变)
-    sectionTitle: groupedListSectionTitle(tk),
+    sectionTitle: { ...groupedListSectionTitle(tk), flexShrink: 1 },
     // 分组卡片与行壳的唯一来源 = grouped-list 工厂:
     // 改 GROUPED_LIST_HAIRLINE / groupedListRowStyle 一处,所有引用它的屏同时变。
     sectionCard: groupedListCardStyle(),

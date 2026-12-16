@@ -237,9 +237,26 @@ export const tabBarStyles = {
     justifyContent: 'center',
   } satisfies ViewStyle,
 
+  /**
+   * 选中态图标底托(2026-12-17):纯色中性底(surface.muted),不使用模糊/发光/投影,
+   * 仅给选中图标一块可辨的落点,与暖金品牌主卡同属克制语言。
+   */
+  iconBackdrop: {
+    position: 'absolute',
+    width: 30,
+    height: 26,
+    borderRadius: rnRadiusFor.chip,
+    backgroundColor: tk.surface.muted,
+  } satisfies ViewStyle,
+
   /** 矮屏（手机横屏）图标槽：22 够装缩一号的图标，横排下给标签让宽度 */
   iconSlotCompact: {
     width: 22,
+    height: 22,
+  } satisfies ViewStyle,
+
+  iconBackdropCompact: {
+    width: 24,
     height: 22,
   } satisfies ViewStyle,
 

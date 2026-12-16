@@ -12,14 +12,7 @@
  * 平台特有:依赖 react-native Image require + SafeAreaView,不适合共享层。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  Animated,
-  Platform,
-  ScrollView,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native'
+import { Animated, Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   Building2,
@@ -91,12 +84,7 @@ const TABS: readonly TabBarItemConfig[] = [
   { key: 'mine', label: 'tabBar.me', glyph: User },
 ] as const
 
-export default function TabBar({
-  activeTab,
-  onChange,
-  labels,
-  docked = false,
-}: TabBarProps) {
+export default function TabBar({ activeTab, onChange, labels, docked = false }: TabBarProps) {
   const { t } = useI18n()
   const insets = useSafeAreaInsets()
   const { fontScale } = useWindowDimensions()
@@ -146,7 +134,6 @@ export default function TabBar({
   const floatGap = tabBarFloatGap(insets.bottom, docked)
   // 胶囊顶沿距屏幕底的距离:淡出遮罩的底边就落在这一高度(遮罩在胶囊之上、接缝被胶囊盖住)。
   const capsuleTopOffset = floatGap + barHeight
-
 
   const tabItems = TABS.map((tab) => {
     const isActive = tab.key === activeTab
@@ -324,6 +311,13 @@ function TabBarIcon({ tab, isActive, compact = false }: TabBarIconProps) {
   const GlyphIcon = tab.glyph
   return (
     <View style={[tabBarStyleSheet.iconSlot, compact && tabBarStyleSheet.iconSlotCompact]}>
+      {isActive ? (
+        <View
+          pointerEvents="none"
+          testID="tabbar-active-backdrop"
+          style={[tabBarStyleSheet.iconBackdrop, compact && tabBarStyleSheet.iconBackdropCompact]}
+        />
+      ) : null}
       <Animated.View style={{ transform: [{ scale }] }}>
         <GlyphIcon
           size={compact ? 20 : 24}

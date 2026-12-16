@@ -290,7 +290,11 @@ export function ArticleListScreen({
                       {item.summary}
                     </Text>
                   ) : null}
-                  {item.category ? <Text style={styles.categoryText}>{item.category}</Text> : null}
+                  {item.category ? (
+                    <View style={styles.categoryBadge}>
+                      <Text style={styles.categoryBadgeText}>{item.category}</Text>
+                    </View>
+                  ) : null}
                   <View style={styles.metaRow}>
                     <Text style={styles.author}>{item.author}</Text>
                     <Text style={styles.meta}>
@@ -342,18 +346,19 @@ function createStyles(tk: AppThemeTokens) {
     },
     pinnedCard: {
       ...cardSurfaceRaised(tk, 'subtle'),
+      borderColor: tk.brandAccent.deep,
       padding: rnSpacing['md-loose'],
       marginBottom: rnSpacing.md,
     },
     pinnedBadge: {
       ...badgeBox,
       alignSelf: 'flex-start',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.brandAccent.deep,
       marginBottom: rnSpacing.sm,
     },
     pinnedBadgeText: {
       ...badgeTextStyle,
-      color: tk.brand.DEFAULT,
+      color: tk.brandAccent.foreground,
     },
     pinnedTitle: {
       fontSize: rnType.title.size,
@@ -372,10 +377,15 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
-    categoryText: {
+    categoryBadge: {
+      ...badgeBox,
+      alignSelf: 'flex-start',
+      backgroundColor: tk.surface.muted,
       marginTop: rnSpacing.sm,
-      fontSize: rnType.caption.size,
-      color: tk.brand.DEFAULT,
+    },
+    categoryBadgeText: {
+      ...badgeTextStyle,
+      color: tk.brandAccent.deep,
     },
     sourceText: {
       marginTop: rnSpacing.sm,
@@ -389,19 +399,23 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     metaRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       justifyContent: 'space-between',
       alignItems: 'center',
+      gap: rnSpacing.sm,
       marginTop: rnSpacing.sm,
     },
     author: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
-      color: tk.text.medium,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
     },
     meta: {
       fontSize: rnType.caption.size,
