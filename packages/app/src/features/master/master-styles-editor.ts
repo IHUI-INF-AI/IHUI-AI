@@ -104,31 +104,8 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     editorTabs: {
-      flexDirection: 'row',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
-    editorTab: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: 'transparent',
-    },
-    editorTabActive: {
-      borderColor: tk.brand.cta,
-      backgroundColor: tk.brand.cta,
-    },
-    editorTabText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
-    },
-    editorTabTextActive: {
-      color: tk.brand.ctaForeground,
-      fontWeight: FONT_WEIGHTS.semibold,
+      marginHorizontal: rnSpacing.md,
+      marginBottom: rnSpacing.sm,
     },
     versionList: {
       flexShrink: 1,

@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { X } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { createMasterStyles } from './master-styles'
 import type {
   MasterAgentDraft,
@@ -211,35 +212,17 @@ export function MasterAgentEditorSheet({
         </View>
 
         {!loading ? (
-          <View style={styles.editorTabs}>
-            <Tappable
-              style={[styles.editorTab, tab === 'edit' ? styles.editorTabActive : null]}
-              onPress={() => selectTab('edit')}
-              accessibilityRole="button"
-              accessibilityLabel="编辑"
-            >
-              <Text
-                style={[styles.editorTabText, tab === 'edit' ? styles.editorTabTextActive : null]}
-              >
-                编辑
-              </Text>
-            </Tappable>
-            <Tappable
-              style={[styles.editorTab, tab === 'versions' ? styles.editorTabActive : null]}
-              onPress={() => selectTab('versions')}
-              accessibilityRole="button"
-              accessibilityLabel="版本"
-            >
-              <Text
-                style={[
-                  styles.editorTabText,
-                  tab === 'versions' ? styles.editorTabTextActive : null,
-                ]}
-              >
-                版本
-              </Text>
-            </Tappable>
-          </View>
+          <SegmentedTabs
+            testID="master-agent-editor-tabs"
+            items={[
+              { id: 'edit', label: '编辑' },
+              { id: 'versions', label: '版本' },
+            ]}
+            value={tab}
+            onChange={(id) => selectTab(id as 'edit' | 'versions')}
+            colorScheme={mode}
+            style={styles.editorTabs}
+          />
         ) : null}
 
         {loading ? (

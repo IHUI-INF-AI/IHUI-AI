@@ -494,6 +494,11 @@ const S12_LEGACY_FILTER_IDS = [
   'sortPillActive',
   'sortPillText',
   'sortPillTextActive',
+  // 2026-12-17 弹层内编辑/版本与导出/导入页签收口 SegmentedTabs 后,旧样式名一并禁回潮
+  'editorTab',
+  'editorTabActive',
+  'editorTabText',
+  'editorTabTextActive',
   // 2026-12-17 ModelPlaza 厂商横滑胶囊迁 CategoryMenu 后,旧厂商筛选形态名一并禁回潮
   'providerSection',
   'providerScroll',
