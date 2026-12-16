@@ -28,12 +28,19 @@ export interface MasterMorningBriefView {
 export interface UseMasterMorningBriefOptions {
   request: MasterRequest
   storage?: MasterChatStorage
+  /** 屏幕失焦时传 false：等真正回到总管再判断今天要不要播。 */
+  enabled?: boolean
 }
 
-export function useMasterMorningBrief({ request, storage }: UseMasterMorningBriefOptions) {
+export function useMasterMorningBrief({
+  request,
+  storage,
+  enabled = true,
+}: UseMasterMorningBriefOptions) {
   const [brief, setBrief] = useState<MasterMorningBriefView | null>(null)
 
   useEffect(() => {
+    if (!enabled) return
     let alive = true
     void (async () => {
       const current = new Date()
@@ -69,7 +76,7 @@ export function useMasterMorningBrief({ request, storage }: UseMasterMorningBrie
     return () => {
       alive = false
     }
-  }, [request, storage])
+  }, [request, storage, enabled])
 
   const dismiss = useCallback(() => setBrief(null), [])
 

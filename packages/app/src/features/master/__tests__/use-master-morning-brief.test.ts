@@ -82,4 +82,24 @@ describe('useMasterMorningBrief', () => {
     )
     expect(result.current.brief).toBeNull()
   })
+
+  it('失焦时不读不请求，回到总管（enabled 变 true）才判断并播报', async () => {
+    const { storage } = makeStorage()
+    const request = vi.fn(async () => ({
+      success: true,
+      data: { items: [{ status: 'succeeded', endedAt: yesterdayIso() }] },
+    })) as unknown as MasterRequest
+    const { result, rerender } = renderHook(
+      ({ enabled }: { enabled: boolean }) => useMasterMorningBrief({ request, storage, enabled }),
+      { initialProps: { enabled: false } },
+    )
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(storage.getItem).not.toHaveBeenCalled()
+    expect(request).not.toHaveBeenCalled()
+    expect(result.current.brief).toBeNull()
+
+    rerender({ enabled: true })
+    await waitFor(() => expect(result.current.brief).not.toBeNull())
+    expect(result.current.brief?.detail).toContain('跑了 1 件')
+  })
 })
