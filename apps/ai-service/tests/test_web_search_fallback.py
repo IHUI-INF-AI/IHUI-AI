@@ -19,7 +19,6 @@ import pytest
 
 from app.services import mcp_server as mcp
 
-
 _SO360_HTML = """
 <ul class="result">
   <li class="res-list">

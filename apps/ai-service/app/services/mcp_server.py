@@ -6196,7 +6196,6 @@ async def _search_one_provider_chain(
     ddg_detail = ""
     saw_success = False
     success_backend = ""
-    fallback_from = ""
 
     if time.monotonic() >= _ddg_down_until:
         try:

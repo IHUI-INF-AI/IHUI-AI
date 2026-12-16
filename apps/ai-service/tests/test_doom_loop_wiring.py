@@ -17,10 +17,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
-
 from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
-
 
 _LOOP_FILE = (
     Path(__file__).resolve().parents[1] / 'app' / 'services' / 'agent_loop_v2.py'
