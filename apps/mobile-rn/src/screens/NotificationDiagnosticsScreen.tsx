@@ -10,7 +10,7 @@ import { cardSurface, Button, Loading } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as Notifications from 'expo-notifications'
-import { rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { fetchApi } from '@ihui/api-client'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -183,20 +183,23 @@ export function NotificationDiagnosticsScreen() {
 
             <View style={styles.card}>
               <Text style={styles.cardTitle}>一键处理</Text>
-              <ActionButton
-                label="打开系统通知设置"
-                onPress={() => void openNotificationSystemSettings()}
-              />
-              <ActionButton
-                label="打开电池优化设置"
-                onPress={() => void openBatteryOptimizationSettings()}
-              />
-              <ActionButton label="打开自启动管理" onPress={() => void openAutoStartSettings()} />
-              <ActionButton
-                label={sending ? '发送中…' : '发送本机测试通知'}
+              <Button variant="outline" className="mt-2" onPress={() => void openNotificationSystemSettings()}>
+                打开系统通知设置
+              </Button>
+              <Button variant="outline" className="mt-2" onPress={() => void openBatteryOptimizationSettings()}>
+                打开电池优化设置
+              </Button>
+              <Button variant="outline" className="mt-2" onPress={() => void openAutoStartSettings()}>
+                打开自启动管理
+              </Button>
+              <Button
+                variant="outline"
+                className="mt-2"
                 onPress={() => void sendLocalTest()}
                 disabled={sending}
-              />
+              >
+                {sending ? '发送中…' : '发送本机测试通知'}
+              </Button>
               {message ? <Text style={styles.message}>{message}</Text> : null}
             </View>
 
@@ -233,27 +236,6 @@ function StatusRow({
   )
 }
 
-function ActionButton({
-  label,
-  onPress,
-  disabled,
-}: {
-  label: string
-  onPress: () => void
-  disabled?: boolean
-}) {
-  return (
-    <Button
-      className="h-auto"
-      style={[styles.button, disabled && styles.buttonDisabled]}
-      onPress={onPress}
-      disabled={disabled}
-    >
-      <Text style={styles.buttonText}>{label}</Text>
-    </Button>
-  )
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
   body: {
@@ -278,15 +260,6 @@ const styles = StyleSheet.create({
   rowLabel: { ...rnType.body, color: tokens.text.secondary, flexShrink: 0 },
   rowValue: { ...rnType.body, flex: 1, textAlign: 'right' },
   hint: { ...rnType.bodySm, color: tokens.text.medium, marginTop: rnSpacing.xs, lineHeight: 20 },
-  button: {
-    backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadiusFor.control,
-    paddingVertical: rnSpacing.md,
-    alignItems: 'center',
-    marginTop: rnSpacing.sm,
-  },
-  buttonDisabled: { opacity: 0.5 },
-  buttonText: { ...rnType.bodySm, color: tokens.brandAccent.deep },
   message: { ...rnType.bodySm, color: tokens.text.medium, marginTop: rnSpacing.sm },
   footer: { ...rnType.caption, color: tokens.text.medium, paddingHorizontal: rnSpacing.sm },
 })

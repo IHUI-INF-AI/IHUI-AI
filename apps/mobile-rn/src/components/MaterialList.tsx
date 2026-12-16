@@ -38,7 +38,7 @@ import {
 import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Tappable } from '@ihui/ui-native'
 
 /** 素材类型(文本/图片/视频/音频;doc 保留向后兼容,供 AigcList/Assistant 屏使用) */
 export type MaterialType = 'text' | 'image' | 'video' | 'audio' | 'doc'
@@ -132,18 +132,19 @@ function emptyTextForCategory(key: string, t: (k: string) => string): string {
 function DetailButton({ onPress }: { onPress?: () => void }): React.JSX.Element {
   const { t } = useI18n()
   return (
-    <Tappable
+    <Button
+      variant="outline"
+      size="sm"
       hitSlop={6}
       onPress={(e) => {
         e.stopPropagation()
         onPress?.()
       }}
-      style={styles.detailBtn}
-      accessibilityRole="button"
       accessibilityLabel={t('material.detailA11y')}
+      className="ml-2"
     >
-      <Text style={styles.detailBtnText}>{t('mat.btnDetail')}</Text>
-    </Tappable>
+      {t('mat.btnDetail')}
+    </Button>
   )
 }
 
@@ -346,6 +347,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
   },
@@ -379,6 +381,7 @@ const styles = StyleSheet.create({
   rowTitle: {
     flex: 1,
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -386,18 +389,6 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     marginLeft: rnSpacing['xs-loose'],
     fontSize: rnType.caption.size,
-    color: tokens.text.medium,
-  },
-  detailBtn: {
-    marginLeft: rnSpacing.sm,
-    paddingHorizontal: rnSpacing['xs-loose'],
-    paddingVertical: rnSpacing['2xs'],
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
-  },
-  detailBtnText: {
-    fontSize: rnType.caption.size,
-    fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.medium,
   },
   rowPreview: {
@@ -421,6 +412,7 @@ const styles = StyleSheet.create({
   loadingMore: {
     textAlign: 'center',
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.secondary,
   },
   noMore: {

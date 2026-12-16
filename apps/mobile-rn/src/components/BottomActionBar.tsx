@@ -411,17 +411,15 @@ function LabelButton({ action }: BottomActionBarItemProps) {
   }
 
   return (
-    <Tappable
+    <Button
       onPress={handlePress}
       disabled={isDisabled || isLoading}
-      accessibilityRole="button"
       accessibilityLabel={action.label}
       accessibilityState={{ disabled: isDisabled, busy: isLoading }}
       style={[styles.primaryButton, (isDisabled || isLoading) && disabledStyle]}
-      pressedStyle={styles.primaryButtonPressed}
     >
       {content}
-    </Tappable>
+    </Button>
   )
 }
 
@@ -939,6 +937,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   modelArrow: {
     fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
     color: tokens.text.medium,
   } as TextStyle,
   configBtn: {
@@ -1038,6 +1037,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   recordingDuration: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     fontVariant: ['tabular-nums'],
