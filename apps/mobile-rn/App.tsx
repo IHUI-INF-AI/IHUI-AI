@@ -104,22 +104,25 @@ try {
 }
 
 /**
- * 根底色与页面底色不同档的路由(2026-10-07 全面审计)。
+ * 根底色与页面底色同档(late 2026-12-16 收口)。
  *
- * 状态栏 inset 带 + 全局 OfflineBanner 覆盖层由本组件根 View 承载,默认取 surface.bg
- * (与全站 shell 同档);下列路由的页面根容器另取了档,带色不跟随就会在顶部露出
- * 两截颜色。值是页面根容器的**同一份取色**(逐屏审计见 .ihui-agent/tmp/audit-root-bg.mjs),
- * 不是新造的档;包装层自带 surface.bg 壳的页(AigcList/ModelPlaza/RankingDetail 等)
- * 带色已与壳一致,不入表。 Recruitment 首屏是整幅 bgImage,带色对不齐图片属固有形态,不收。
+ * 状态栏 inset 带 + 全局 OfflineBanner 覆盖层由本组件根 View 承载,默认取 surface.bg。
+ * 2026-12-09 起的 RN 容器底色四层契约(R3)已把全部页面根容器统一到 surface.bg,
+ * 本表早期(2026-10-07)登记的那批「页面根另取 light/muted/chrome/card/硬编码色」路由
+ * 全部已经过期 —— 留着会把状态栏带刷成与页底不同的第二块颜色(亮档 #FFF/#EBEBEB vs
+ * #F5F5F5、暗档 #262626 vs #242424),正是「各区域容器背景色跟页底冲突」的根。
+ * 现在全表只允许 surface.bg 一档;表本身保留为「渲染 <NavBar> 的注册路由白名单」,
+ * 由 tests/nav-chrome-route-parity.test.ts 现读源码逐条核验(缺项/非 surface.bg/幽灵键均判红)。
+ * 沉浸黑底(VideoPlayer)由下方 videoImmersive 分支单独处理,不进本表。
  */
 const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string> = {
-  Login: (t) => t.surface.card,
+  Login: (t) => t.surface.bg,
   // 顶栏透明带 —— 2026-11-24 用户定:页面顶部不再铺整幅 chrome 底色,标题与按钮各自用圆角底片。
   // 导航行由屏内 <NavChrome> 透明承载;状态栏 inset 带由本枚根 View 画,必须取页面同档 surface.bg,
   // 否则同一屏顶部仍会露出一条色带。清单派生自 RootNavigator 的 name=/component= 注册对(现读,不手拼);
   // 漏一条由 tests/nav-chrome-route-parity.test.ts 当场判红 —— 它从源码反查"哪些屏渲染 NavBar",再核每个注册名在不在本表。
-  // 刻意**不**改成"默认全给 chrome + 例外表":沉浸式/渐变定档那几屏(VideoPlayer / CoursePlanet / MoreCourse /
-  // ChatTools)的顶色是各自定稿,翻默认会把它们推给白档。
+  // 刻意**不**改成"默认全给 chrome + 例外表":沉浸式(VideoPlayer)由下方 videoImmersive
+  // 分支单独定档;其余页面根容器一律 surface.bg(RN 容器底色四层契约 R3 守门)。
   Home: (t) => t.surface.bg,
   HomeMain: (t) => t.surface.bg,
   // OnDeviceModel 在屏内渲染 NavBar;注册名此前漏登记本表,状态栏 inset 带会与页面分档。
@@ -176,8 +179,7 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
   UserFans: (t) => t.surface.bg,
   WrongQuestions: (t) => t.surface.bg,
   Plaza: (t) => t.surface.bg,
-  News: (t) => t.surface.bg,
-  // G1 设备互联 / E1 审批收件箱(2026-10-30 立):两屏均渲染 <NavBar>,按上表判据取 chrome 档
+  // G1 设备互联 / E1 审批收件箱(2026-10-30 立):两屏均渲染 <NavBar>,按上表判据取 surface.bg 档
   Devices: (t) => t.surface.bg,
   PendingDecisions: (t) => t.surface.bg,
   ProfileMain: (t) => t.surface.bg,
@@ -212,31 +214,31 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
   Workspace: (t) => t.surface.bg,
   TopicDetail: (t) => t.surface.bg,
   TopicList: (t) => t.surface.bg,
-  WebPortal: (t) => t.surface.bg,
   // 2026-10-21 第六批:AboutScreen 照 web 补齐六段内容时加了 <NavBar>(cd57f5d3d38),
   // 却漏登记本表 ⇒ nav-chrome-route-parity 判据当场红。补 surface.bg 档(与 Settings/Help 同档)。
   About: (t) => t.surface.bg,
   // HrAttendance(2026-11-11 补录):考勤屏渲染 <NavBar> 且注册了路由,却漏登记本表
-  // ⇒ 状态栏 inset 带与导航行两截色(nav-chrome-route-parity 判据当场判红)。按表判据补 chrome 档。
-  HrAttendance: (t) => t.surface.chrome,
+  // ⇒ 状态栏 inset 带与导航行两截色(nav-chrome-route-parity 判据当场判红)。页面根为 surface.bg。
+  HrAttendance: (t) => t.surface.bg,
   // Dashboard(2026-11-23 补录):DashboardScreen 已渲染 <NavBar>,路由却漏登记本表
-  // ⇒ 状态栏 inset 与导航行两截色;按同一判据补 chrome 档。
+  // ⇒ 状态栏 inset 与导航行两截色;按同一判据补 surface.bg 档。
   Dashboard: (t) => t.surface.bg,
   NotificationSettings: (t) => t.surface.bg,
   NotificationDiagnostics: (t) => t.surface.bg,
-  ChatTools: (t, dark) => (dark ? t.gray[900] : t.surface.light),
-  WebView: (t, dark) => (dark ? t.gray[900] : t.surface.light),
-  Note: (t) => t.surface.light,
-  BankCard: (t) => t.surface.light,
-  AiGroup: (t) => t.surface.light,
-  AigcCover: (t) => t.surface.light,
-  AigcPublish: (t) => t.surface.light,
-  BusinessLicense: (t) => t.surface.muted,
-  ModelRecord: (t) => t.surface.muted,
-  ProfileEdit: (t) => t.surface.muted,
-  CoursePlanet: (t) => t.brandAccent.deep,
-  // 更多课程页:对齐历史 MoreCourse.vue 的渐变中间色(#93D2F3/#93D2E2/#9bd1d1 取中),两主题同值
-  MoreCourse: () => '#93D2E2',
+  // 2026-12-16:以下各路由的页面根容器已按四层契约统一为 surface.bg(逐屏现读),
+  // 旧档(light/muted/硬编码)会让状态栏带与页底各一块色,一并收回 surface.bg。
+  Note: (t) => t.surface.bg,
+  BankCard: (t) => t.surface.bg,
+  AiGroup: (t) => t.surface.bg,
+  AigcCover: (t) => t.surface.bg,
+  AigcPublish: (t) => t.surface.bg,
+  BusinessLicense: (t) => t.surface.bg,
+  ModelRecord: (t) => t.surface.bg,
+  ProfileEdit: (t) => t.surface.bg,
+  CoursePlanet: (t) => t.surface.bg,
+  // 更多课程页:共享屏 MoreCourseScreen 走 PageShell + container surface.bg(2026-12-16 现读),
+  // 历史渐变中间色已随旧实现退场,不得再写回硬编码色。
+  MoreCourse: (t) => t.surface.bg,
 }
 
 /**
@@ -744,10 +746,9 @@ function AppContent({
   // 只等订阅回调会让首帧带色停在浅色。
   const [videoImmersive, setVideoImmersive] = useState(isVideoImmersive)
   useEffect(() => subscribeVideoImmersive(setVideoImmersive), [])
-  // Login 页(共享层)页面底取 surface.card(暗 #1A1A1A),与全站 shell 的 surface.bg 不同档;
-  // 带色不跟随就会在状态栏与断网横幅两处露出一截 #242424(2026-10-07 用户点名)。
-  // 其余根底色 ≠ surface.bg 的路由同批收进 ROUTE_ROOT_BG(2026-10-07 全面审计,
-  // 取材 .ihui-agent/tmp/audit-root-bg.mjs;包装层自带 surface.bg 壳的页不入表)。
+  // Login 页共享屏 page 底已统一到 surface.bg(2026-12-16 现读,与全站 shell 同档);
+  // 带色表里只允许 surface.bg 一档,历史「页面底取 surface.card」已过期。
+  // 其余根底色与页底同档的路由同批收进 ROUTE_ROOT_BG(2026-10-07 立,2026-12-16 全部收回 surface.bg)。
   const routeBgEntry = focusedRoute ? ROUTE_ROOT_BG[focusedRoute] : undefined
   const rootBackground =
     videoImmersive || focusedRoute === 'VideoPlayer'

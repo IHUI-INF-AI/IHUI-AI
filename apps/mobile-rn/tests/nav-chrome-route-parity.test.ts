@@ -178,5 +178,31 @@ describe('顶栏/底栏共用纯色停靠面 + 页面底结构锁(AGENTS §4「�
       expect(reason.trim().length, `${screen} 的例外必须带理由`).toBeGreaterThan(10)
     }
   })
+
+  it('ROUTE_ROOT_BG 全部路由只允许 surface.bg 一档(状态栏带与页底不得两层色)', () => {
+    // 2026-12-16:RN 容器底色四层契约(R3)已把全部页面根容器统一到 surface.bg。
+    // 表里若再出现 surface.light/muted/chrome/card/硬编码色,状态栏带就会和页底各刷一块色。
+    const offenders = Object.entries(tiers)
+      .filter(([, tier]) => tier !== PAGE_TIER)
+      .map(([name, tier]) => `${name}: ${tier}`)
+    expect(offenders, '带色表里出现非 surface.bg 的档:\n' + offenders.join('\n')).toEqual([])
+    const src = read(join(ROOT, 'App.tsx'))
+    const start = src.indexOf('const ROUTE_ROOT_BG')
+    const body = src.slice(start, src.indexOf('\n}', start))
+    expect(body, 'ROUTE_ROOT_BG 又写回硬编码色值').not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+  })
+
+  it('ROUTE_ROOT_BG 不得留幽灵键(RootNavigator 里已不存在的路由名)', () => {
+    const src = read(join(ROOT, 'src/navigation/RootNavigator.tsx'))
+    const registered = new Set<string>()
+    const re = /<\w+\.Screen\s+name="([^"]+)"/g
+    let m: RegExpExecArray | null
+    while ((m = re.exec(src)) !== null) {
+      if (m[1]) registered.add(m[1])
+    }
+    expect(registered.size, 'RootNavigator 路由注册一个都没读到 ⇒ 判据失明').toBeGreaterThan(0)
+    const ghosts = Object.keys(tiers).filter((name) => !registered.has(name))
+    expect(ghosts, '带色表里有已下线路由(幽灵键),应删行:\n' + ghosts.join('\n')).toEqual([])
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
