@@ -164,6 +164,10 @@ static LAST_REPORTED: Mutex<Option<DockRect>> = Mutex::new(None);
 static LAST_MEASURED_AT: Mutex<Option<std::time::Instant>> = Mutex::new(None);
 /// 实测环超过这个时长没回来，才允许前端上报接手（页面重载/注入失败时的兜底）。
 const MEASURED_FRESH: std::time::Duration = std::time::Duration::from_millis(2500);
+/// 「权威宿位」info 日志的节流时间戳（2026-12-17 对标 Chrome）：拖分隔条时实测按帧到达，
+/// 每帧一条 info 会被日志插件同时写文件并转发到主 WebView 控制台 —— 拖拽本身就被日志拖抖。
+/// 限速 1 条/秒，静止后的常规落位照记。
+static LAST_AUTHORITY_LOG_AT: Mutex<Option<std::time::Instant>> = Mutex::new(None);
 /// 上报矩形到工作区真实内容区的偏差（左 / 上 / 宽 / 高，CSS px）。
 /// 由主 WebView2 的 DOM 实测校准一次得出，之后所有上报都按这个偏差换算；
 /// 校准前也不套用任何固定布局常量，页面就按前端给的原值落位。
@@ -846,12 +850,13 @@ pub fn reflow_for_main_resize(app: &AppHandle) {
 /// 直接从主 WebView2 的 DOM 里量「当前真正可见」的 `[data-ihui-dock-host]`，
 /// 走独立命令 `embedded_browser_dock_measured` 回填。旧生产 chunk 的
 /// 2s 轮询可能选中隐藏宿位、报出错误 x；这份实测值用于压住它。
-/// 停靠区实测脚本：定义 `window.__ihuiDockMeasure`，并挂 400ms 实测环。
+/// 停靠区实测脚本：定义 `window.__ihuiDockMeasure`，挂 ResizeObserver（事件驱动）+ 1000ms 兜底环。
 ///
 /// 2026-12-17 对标 Chrome（运行时流畅度）：此前的 `measure_dock_from_frontend` 每次调用都
 /// 把整段（≈9KB）重新 eval 一遍，还顺带 clearInterval 重建 400ms 定时环 —— 主窗 Resize
 /// 每帧一次、看门狗每 1.5s 一次、文档就绪再补两次，等于主界面一直在重打脚本 + 重排。
 /// 脚本只该装一次：页面里已有 `__ihuiDockMeasure` 时只轻触发一次测量，不再重打、不重建定时环。
+/// 测量触发改成宿位尺寸一变就按帧派发（ResizeObserver + rAF），拖分隔条/拉窗口即时跟手。
 #[cfg(target_os = "windows")]
 const DOCK_MEASURE_JS: &str = r#"
 (function () {
@@ -889,10 +894,34 @@ const DOCK_MEASURE_JS: &str = r#"
     var reportHidden = function () {
       report({ x: 0, y: 0, width: 0, height: 0, dock: false }, 'h');
     };
+    // 2026-12-17 对标 Chrome（隐藏零唤醒）：窗口最小化/托盘（document.hidden）时不做任何
+    // DOM 读取与几何计算，只维持隐藏上报（同结论 1.2s 去重），回到前台立即恢复实测。
+    if (document.hidden) { reportHidden(); return; }
     // 没有宿位（面板收起 / 不是停靠浏览器）：一次 querySelector 判空就返回，
     // 不再 slice 整份 NodeList、也不再逐个量矩形。
     if (!document.querySelector('[data-ihui-dock-host]')) { reportHidden(); return; }
     var hosts = Array.prototype.slice.call(document.querySelectorAll('[data-ihui-dock-host]'));
+    // 2026-12-17 对标 Chrome（事件驱动取代纯轮询）：给每个宿位挂 ResizeObserver，
+    // 拖分隔条 / 拉窗口 / 面板展开收起时按帧合并（rAF）立刻实测回传，不再干等 400ms 定时环
+    // （此前拖分隔条时原生页最多滞后 400ms 才跟上，手感就是"卡"）。定时环降频为兜底。
+    if (typeof ResizeObserver === 'function') {
+      if (!window.__ihuiDockRo) {
+        window.__ihuiDockRo = new ResizeObserver(function () {
+          if (window.__ihuiDockRaf) return;
+          window.__ihuiDockRaf = window.requestAnimationFrame(function () {
+            window.__ihuiDockRaf = 0;
+            try { window.__ihuiDockMeasure(); } catch (e) {}
+          });
+        });
+        window.__ihuiDockSeen = new WeakSet();
+      }
+      for (var oi = 0; oi < hosts.length; oi++) {
+        if (!window.__ihuiDockSeen.has(hosts[oi])) {
+          window.__ihuiDockSeen.add(hosts[oi]);
+          try { window.__ihuiDockRo.observe(hosts[oi]); } catch (e) {}
+        }
+      }
+    }
     var best = null, bestArea = 0;
     for (var i = 0; i < hosts.length; i++) {
       var r = hosts[i].getBoundingClientRect();
@@ -1015,7 +1044,16 @@ const DOCK_MEASURE_JS: &str = r#"
   };
   try { window.__ihuiDockMeasure(); } catch (e) {}
   if (window.__ihuiDockTimer) { try { clearInterval(window.__ihuiDockTimer); } catch (e) {} }
-  window.__ihuiDockTimer = setInterval(function () { try { window.__ihuiDockMeasure(); } catch (e) {} }, 400);
+  // 回到前台（取消最小化/从托盘恢复）立刻补测一次，不等兜底环。
+  try {
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) { try { window.__ihuiDockMeasure(); } catch (e) {} }
+    });
+  } catch (e) {}
+  // 2026-12-17 对标 Chrome：真正触发测量的已改成 ResizeObserver（上面按帧派发），
+  // 这个定时环只做兜底（RO 覆盖不到的删除/重建等）；降频到 1000ms 少做 60% 的强制布局。
+  // 上报去重阈值 1200ms、原生侧新鲜窗口 2500ms：1000ms 环命中去重后每 2s 仍会实报一次，新鲜窗口保得住。
+  window.__ihuiDockTimer = setInterval(function () { try { window.__ihuiDockMeasure(); } catch (e) {} }, 1000);
 })();
 "#;
 
@@ -1098,6 +1136,11 @@ fn emit_tabs(app: &AppHandle) {
 
 #[cfg(target_os = "windows")]
 fn schedule_native_tabstrip(app: &AppHandle) {
+    // 2026-12-17 对标 Chrome：原生 SysTabControl32 高度为 0（标签行由前端画）时直接返回。
+    // 此前每次落位（拖分隔条每帧）都往主线程投递一次刷新闭包，进了 refresh 才因高度 0 退出，白跑一趟。
+    if NATIVE_TAB_H <= 0 {
+        return;
+    }
     if NATIVE_TABSTRIP_PENDING.swap(true, Ordering::AcqRel) {
         return;
     }
@@ -3446,8 +3489,10 @@ pub fn embedded_browser_dock_measured(
             if let Ok(mut c) = DOCK_CALIB.lock() {
                 *c = Some((dx, dy, dw, dh));
             }
-            // 偏差恒为 0 属正常态（每秒都在校准），只有真出现偏差才值得留 info。
-            let aligned = dx == 0.0 && dy == 0.0 && dw == 0.0 && dh == 0.0;
+            // 偏差恒为 0（或只有 1px 内的取整抖动）属正常态（每秒都在校准），走 debug 丢弃；
+            // 2026-12-17 对标 Chrome：拖分隔条时实测按帧到，1px 级取整差若也记 info，
+            // 日志插件会把每行同时写盘并转发到主 WebView 控制台。只有真偏差（>2px）才记 info。
+            let aligned = dx.abs() <= 2.0 && dy.abs() <= 2.0 && dw.abs() <= 2.0 && dh.abs() <= 2.0;
             log::log!(
                 if aligned {
                     log::Level::Debug
@@ -3519,13 +3564,30 @@ pub fn embedded_browser_dock_measured(
                 || (m.width - anchor.width).abs() > 2.0
                 || (m.height - anchor.height).abs() > 2.0
         }) {
-            log::info!(
-                "[embedded-browser-dock] 权威宿位 x={} y={} w={} h={}",
-                anchor.x,
-                anchor.y,
-                anchor.width,
-                anchor.height
-            );
+            // 2026-12-17 对标 Chrome：拖分隔条时这条按帧命中，info 会同时写盘并转发进
+            // 主 WebView 控制台（日志插件双 target），把拖拽拖慢 —— 限速 1 条/秒。
+            let now = std::time::Instant::now();
+            let allow = match LAST_AUTHORITY_LOG_AT.lock() {
+                Ok(mut g) => {
+                    let due = g
+                        .as_ref()
+                        .map_or(true, |t| now.duration_since(*t) >= Duration::from_millis(1000));
+                    if due {
+                        *g = Some(now);
+                    }
+                    due
+                }
+                Err(_) => true,
+            };
+            if allow {
+                log::info!(
+                    "[embedded-browser-dock] 权威宿位 x={} y={} w={} h={}",
+                    anchor.x,
+                    anchor.y,
+                    anchor.width,
+                    anchor.height
+                );
+            }
         }
         *measured = Some(anchor);
     }
