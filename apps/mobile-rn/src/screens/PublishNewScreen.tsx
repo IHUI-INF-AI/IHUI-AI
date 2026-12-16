@@ -267,9 +267,9 @@ export default function PublishNewScreen() {
         ) : failed ? (
           <View style={styles.stateBox}>
             <Text style={styles.errorText}>{t('publishNew.accountLoadFailed')}</Text>
-            <Tappable onPress={() => void load()}>
+            <Button variant="ghost" size="sm" onPress={() => void load()}>
               <Text style={styles.retry}>{t('common.retry')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : (
           <>

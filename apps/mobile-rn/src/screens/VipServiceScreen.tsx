@@ -9,7 +9,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell, TextField } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 import { formatPrice } from '@ihui/shared/utils/format'
 import { useI18n } from '../i18n'
@@ -278,13 +278,14 @@ export function VipRefundScreen() {
         <Text style={[styles.meta, { color: tk.text.secondary }]}>
           {t('refundPolicy.contactBefore')} 502319984@qq.com{t('refundPolicy.contactAfter')}
         </Text>
-        <Tappable
-          accessibilityRole="link"
+        <Button
+          variant="ghost"
+          size="sm"
           onPress={() => navigation.navigate('VipLicense' as never)}
           style={styles.licenseLink}
         >
           <Text style={[styles.meta, { color: tk.brand.DEFAULT }]}>授权与使用范围说明</Text>
-        </Tappable>
+        </Button>
       </ScrollView>
     </PageShell>
   )

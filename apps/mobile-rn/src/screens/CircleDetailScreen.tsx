@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { t as tStatic } from '../i18n'
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { StyleSheet, Text, View } from 'react-native'
@@ -20,7 +20,7 @@ import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useRefreshOnFocus } from '../hooks'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 interface ApiCircle {
   id: string
@@ -165,22 +165,19 @@ export function CircleDetailScreen() {
       {/* 群聊入口(孤儿路由修复:CircleChat 注册无入口,圈子详情补挂)
           守门 131 改型:chatBtn 无边距、内容自定高 ⇒ 外层不设 style(通栏宽/命中盒不变),
           行盒 + pressed 淡出落内层数组形态。 */}
-      <Tappable
+      <Button
+        variant="ghost"
+        size="touch"
         onPress={() =>
           navigation.navigate('CircleChat', {
             circleId: circle?.id ?? id,
             name: circle?.name ?? '',
           })
         }
-        accessibilityRole="button"
         accessibilityLabel={t('aiGroup.detailEnter')}
       >
-        {({ pressed }) => (
-          <View style={[styles.chatBtn, pressed ? styles.chatBtnPressed : null]}>
-            <Text style={styles.chatBtnText}>{tStatic('uiText.enterGroupChat')}</Text>
-          </View>
-        )}
-      </Tappable>
+        <Text style={styles.chatBtnText}>{tStatic('uiText.enterGroupChat')}</Text>
+      </Button>
     </View>
   )
 }
@@ -188,15 +185,6 @@ export function CircleDetailScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  chatBtn: {
-    paddingVertical: rnSpacing['md-loose'],
-    paddingHorizontal: rnSpacing.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chatBtnPressed: {
-    opacity: 0.6,
   },
   chatBtnText: {
     fontSize: rnType.body.size,
