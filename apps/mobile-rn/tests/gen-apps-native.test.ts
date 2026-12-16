@@ -695,7 +695,7 @@ describe('移动端运营看板原生承载', () => {
 
   it('聚合对象不走列表口径，也不显示空列表卡', () => {
     expect(SCREEN).toContain("fetchApi<MobileStats>('/api/admin/mobile-stats')")
-    expect(SCREEN).toContain(") : active === 'mobile' ? null : (")
+    expect(SCREEN).toContain(") : active === 'mobile' || active === 'approval' ? null : (")
   })
 })
 
@@ -1526,11 +1526,11 @@ describe('站点承载说明原生屏（逐条说明哪些网页不在 App 承�
   })
 
   it('台账读数与清单 summary 一致', () => {
-    expect(ledgerExcluded.length).toBe(54)
-    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(795)
+    expect(ledgerExcluded.length).toBe(49)
+    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(800)
     expect(DATA).toContain('total: 849')
-    expect(DATA).toContain('native: 795')
-    expect(DATA).toContain('desktop: 54')
+    expect(DATA).toContain('native: 800')
+    expect(DATA).toContain('desktop: 49')
   })
 
   it('八类归类都出现，路径映射补齐 admin 前缀与根页', () => {

@@ -22,6 +22,7 @@ import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
+import { useAuth } from '../context/AuthContext'
 import { useDeepLinkSubPath } from '../lib/deep-link-path'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import {
@@ -31,6 +32,8 @@ import {
   actionListEndpointOf,
   type AdminActionKind,
 } from '../components/AdminActionDetail'
+import { AdminApprovalCenter } from '../components/AdminApprovalCenter'
+import { actionRowIdOf, actionRowKeysOf } from '../components/admin-approval-config'
 import { ADMIN_DESKTOP_ONLY, ADMIN_PAGES } from './admin-pages.generated'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -74,8 +77,8 @@ type Row = Record<string, unknown>
 /** 后端这族接口形状不统一（数组 / {rows} / {list}），与 Web 的 rowsOf 同口径 */
 function asRows(value: unknown): Row[] {
   if (Array.isArray(value)) return value as Row[]
-  const box = value as { rows?: Row[]; list?: Row[] } | null
-  return box?.rows ?? box?.list ?? []
+  const box = value as { rows?: Row[]; list?: Row[]; items?: Row[] } | null
+  return box?.rows ?? box?.list ?? box?.items ?? []
 }
 
 function text(row: Row, keys: readonly string[]): string {
@@ -193,6 +196,8 @@ export function AdminConsoleScreen() {
   const section: AdminSection = route.params?.section ?? 'overview'
   const webRoute = route.params?.route
   const { resolvedTheme } = useTheme()
+  const { user } = useAuth()
+  const userId = user?.id ? String(user.id) : undefined
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
   // 深链 `ihui://admin/live` 在 linking 里命中的是静态别名，不产生路由参数，光靠
@@ -202,10 +207,12 @@ export function AdminConsoleScreen() {
   const initialKey = resolveAdminPageKey(deepLinkAdminPath ?? webRoute ?? '')
   const [pageKey, setPageKey] = useState(initialKey)
   const pageDef = pageKey ? ADMIN_PAGES[pageKey] : undefined
-  /** 3 条原桌面专属、2026-12-16 改判原生的 admin 单条处置页：列表点一行进入原生面板 */
-  const [detail, setDetail] = useState<{ kind: AdminActionKind; id: string } | null>(() =>
-    actionDetailFromPath(initialKey, deepLinkAdminPath ?? webRoute ?? ''),
-  )
+  /** 改判原生的 admin 审批 / 处置页：列表点一行进入原生面板，列表行随详情一并带入 */
+  const [detail, setDetail] = useState<{
+    kind: AdminActionKind
+    id: string
+    row?: Row
+  } | null>(() => actionDetailFromPath(initialKey, deepLinkAdminPath ?? webRoute ?? ''))
 
   const [active, setActive] = useState<AdminSection>(
     // 带 web 路由进来就落 page 段：命中 ADMIN_PAGES 走读端点，未命中显示「该页手机端未适配」明确出路。
@@ -245,7 +252,7 @@ export function AdminConsoleScreen() {
       if (key === 'statistics') return '/api/admin/statistics'
       if (key === 'mobile') return '/api/admin/mobile-stats'
       if (key === 'finance') return '/api/fin-accounting'
-      if (key === 'approval') return '/api/hr-approval'
+      if (key === 'approval') return actionListEndpointOf('hr-approval', userId) ?? ''
       if (key === 'ops')
         return `/api/admin/logs?${new URLSearchParams({ page: '1', pageSize: '20' }).toString()}`
       if (key === 'theme') return '/api/admin/themes'
@@ -254,15 +261,15 @@ export function AdminConsoleScreen() {
         if (!def) return '/api/admin/stats/detailed'
         // 导航壳页没有自己的读端点（static）：不发请求，由目录承载
         if (def.static) return ''
-        // 3 条可处置页走 Web 列表页同一端点（生成表记的是 stats / 无参入口）
-        const listEndpoint = actionListEndpointOf(pageKey)
+        // 审批 / 处置页走 Web 列表页同一端点（生成表记的是 stats / 无参入口，列表需带分页）
+        const listEndpoint = actionListEndpointOf(pageKey, userId)
         if (listEndpoint) return listEndpoint
         // 通用承载段不猜后端 query 契约：一律原样取，搜索在本地对这页已取回的列表做过滤
         return def.endpoint
       }
       return '/api/hr-attendance/employees'
     },
-    [keyword, pageKey, today, pageDef],
+    [keyword, pageKey, today, pageDef, userId],
   )
 
   const load = useCallback(async () => {
@@ -273,6 +280,13 @@ export function AdminConsoleScreen() {
         // 目录段是纯本地表，不发请求
         setRows([])
         setTotal(Object.keys(ADMIN_PAGES).length)
+        setLoading(false)
+        return
+      }
+      if (active === 'approval') {
+        // 审批中心是自管队列：入口与内嵌队列各取各的端点，不走通用列表请求
+        setRows([])
+        setTotal(null)
         setLoading(false)
         return
       }
@@ -373,60 +387,53 @@ export function AdminConsoleScreen() {
   const rowDivider = { borderTopWidth: 1, borderColor: tk.stroke.subtle }
 
   const pageActionKind = active === 'page' ? actionKindOfPage(pageKey) : null
+  const pageRowKeys = pageActionKind ? actionRowKeysOf(pageActionKind) : null
 
   const primaryKeys: readonly string[] =
-    active === 'attendance'
-      ? ['employeeName', 'employeeId', 'name']
-      : active === 'hr-data'
-        ? ['fileName', 'periodMonth', 'id']
-        : active === 'lifecycle'
-          ? ['name', 'employeeName', 'employeeId']
-          : active === 'statistics'
-            ? ['label', 'name', 'metric', 'id']
-            : active === 'finance'
-              ? ['title', 'voucherNo', 'period', 'name', 'id']
-              : active === 'approval'
-                ? ['title', 'name', 'flowName', 'id']
-                : active === 'ops'
-                  ? ['path', 'action', 'message', 'id']
-                  : active === 'theme'
-                    ? ['name', 'title', 'key', 'id']
-                    : active === 'page'
-                      ? pageActionKind === 'demand-audit'
-                        ? ['agentName', 'startName', 'id']
-                        : pageActionKind === 'demand-square'
-                          ? ['title', 'id']
-                          : pageActionKind === 'refund'
-                            ? ['orderNo', 'id']
-                            : ['name', 'title', 'label', 'nickname', 'code', 'id']
-                      : ['nickname', 'email', 'phone', 'id']
+    active === 'page' && pageRowKeys
+      ? pageRowKeys.primary
+      : active === 'attendance'
+        ? ['employeeName', 'employeeId', 'name']
+        : active === 'hr-data'
+          ? ['fileName', 'periodMonth', 'id']
+          : active === 'lifecycle'
+            ? ['name', 'employeeName', 'employeeId']
+            : active === 'statistics'
+              ? ['label', 'name', 'metric', 'id']
+              : active === 'finance'
+                ? ['title', 'voucherNo', 'period', 'name', 'id']
+                : active === 'approval'
+                  ? ['title', 'name', 'flowName', 'id']
+                  : active === 'ops'
+                    ? ['path', 'action', 'message', 'id']
+                    : active === 'theme'
+                      ? ['name', 'title', 'key', 'id']
+                      : active === 'page'
+                        ? ['name', 'title', 'label', 'nickname', 'code', 'id']
+                        : ['nickname', 'email', 'phone', 'id']
 
   const secondaryKeys: readonly string[] =
-    active === 'attendance'
-      ? ['status', 'checkInTime', 'checkOutTime']
-      : active === 'hr-data'
-        ? ['status', 'totalRows', 'matchedRows']
-        : active === 'lifecycle'
-          ? ['status', 'departmentName', 'deptName', 'position']
-          : active === 'statistics'
-            ? ['value', 'change', 'unit']
-            : active === 'finance'
-              ? ['amount', 'status', 'date', 'createdAt']
-              : active === 'approval'
-                ? ['status', 'currentStep', 'applicant', 'createdAt']
-                : active === 'ops'
-                  ? ['method', 'statusCode', 'createdAt']
-                  : active === 'theme'
-                    ? ['mode', 'status', 'updatedAt']
-                    : active === 'page'
-                      ? pageActionKind === 'demand-audit'
-                        ? ['status', 'examineTime', 'startTime']
-                        : pageActionKind === 'demand-square'
-                          ? ['status', 'type', 'createdAt']
-                          : pageActionKind === 'refund'
-                            ? ['status', 'refundAmount', 'createdAt']
-                            : ['status', 'type', 'category', 'email', 'phone', 'createdAt']
-                      : ['phone', 'email', 'roleId', 'status']
+    active === 'page' && pageRowKeys
+      ? pageRowKeys.secondary
+      : active === 'attendance'
+        ? ['status', 'checkInTime', 'checkOutTime']
+        : active === 'hr-data'
+          ? ['status', 'totalRows', 'matchedRows']
+          : active === 'lifecycle'
+            ? ['status', 'departmentName', 'deptName', 'position']
+            : active === 'statistics'
+              ? ['value', 'change', 'unit']
+              : active === 'finance'
+                ? ['amount', 'status', 'date', 'createdAt']
+                : active === 'approval'
+                  ? ['status', 'currentStep', 'applicant', 'createdAt']
+                  : active === 'ops'
+                    ? ['method', 'statusCode', 'createdAt']
+                    : active === 'theme'
+                      ? ['mode', 'status', 'updatedAt']
+                      : active === 'page'
+                        ? ['status', 'type', 'category', 'email', 'phone', 'createdAt']
+                        : ['phone', 'email', 'roleId', 'status']
 
   return (
     <PageShell
@@ -479,7 +486,7 @@ export function AdminConsoleScreen() {
               全部后台页（{Object.keys(ADMIN_PAGES).length}）
             </Text>
             <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-              点一条即按该页的读端点取数；需求审核、需求广场、退款可点开单条原生处置，其余写操作仍在桌面端完成。
+              点一条即按该页的读端点取数；审批 / 处置类页面可直接点开辟审核与处置，其余只读页仍在桌面端做写操作。
             </Text>
             {Object.entries(ADMIN_PAGES)
               .filter(([key, def]) => {
@@ -541,10 +548,25 @@ export function AdminConsoleScreen() {
           </View>
         ) : null}
 
+        {active === 'approval' ? (
+          <AdminApprovalCenter
+            userId={userId}
+            colorScheme={resolvedTheme}
+            onOpenPage={(key) => {
+              setDetail(null)
+              setPageKey(key)
+              setKeyword('')
+              setActive('page')
+            }}
+          />
+        ) : null}
+
         {active === 'page' && detail ? (
           <AdminActionDetail
             kind={detail.kind}
             id={detail.id}
+            initialRow={detail.row}
+            userId={userId}
             colorScheme={resolvedTheme}
             onBack={() => setDetail(null)}
             onChanged={() => void load()}
@@ -828,7 +850,7 @@ export function AdminConsoleScreen() {
               </View>
             ))}
           </View>
-        ) : active === 'mobile' ? null : (
+        ) : active === 'mobile' || active === 'approval' ? null : (
           <View style={[styles.card, card]}>
             <View style={styles.cardHead}>
               <Text
@@ -863,7 +885,9 @@ export function AdminConsoleScreen() {
               })
               .slice(0, 60)
               .map((row, index) => {
-                const rowId = text(row, ['id'])
+                const rowId = pageActionKind
+                  ? actionRowIdOf(pageActionKind, row)
+                  : text(row, ['id'])
                 const actionable = active === 'page' && pageActionKind && rowId !== '—'
                 const body = (
                   <>
@@ -885,7 +909,7 @@ export function AdminConsoleScreen() {
                   return (
                     <Tappable
                       key={`${rowId}-${index}`}
-                      onPress={() => setDetail({ kind: pageActionKind, id: rowId })}
+                      onPress={() => setDetail({ kind: pageActionKind, id: rowId, row })}
                       style={[styles.row, styles.actionRow, rowDivider]}
                     >
                       <View style={styles.flex1}>{body}</View>
@@ -905,7 +929,7 @@ export function AdminConsoleScreen() {
         )}
 
         <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-          手机端以只读视图为主；需求审核、需求广场与退款支持单条原生处置，其余批量编辑与导入仍在桌面端完成。
+          手机端审批 / 处置已覆盖主要待办（审核、提现、退款、发票、请假、举报等）；未列入审批中心的复杂配置与批量导入仍在桌面端完成。
         </Text>
       </ScrollView>
     </PageShell>

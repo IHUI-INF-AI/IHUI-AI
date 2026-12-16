@@ -51,10 +51,6 @@ export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
     kind: 'canvas-editor',
   },
   {
-    web: 'admin/menu-permission',
-    kind: 'desktop-console',
-  },
-  {
     web: 'design',
     kind: 'canvas-editor',
   },
@@ -76,10 +72,6 @@ export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
   },
   {
     web: 'admin/distribution/settlements',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/distribution/withdrawals',
     kind: 'desktop-console',
   },
   {
@@ -107,15 +99,7 @@ export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
     kind: 'desktop-console',
   },
   {
-    web: 'admin/edu/teacher/review',
-    kind: 'desktop-console',
-  },
-  {
     web: 'admin/im-channels',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/member/unaudited',
     kind: 'desktop-console',
   },
   {
@@ -136,10 +120,6 @@ export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
   },
   {
     web: 'admin/site-map',
-    kind: 'desktop-console',
-  },
-  {
-    web: 'admin/skill-market',
     kind: 'desktop-console',
   },
   {
@@ -259,7 +239,7 @@ export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
 /** 台账读数镜像（total / 有原生屏 / 只在桌面端），单测与台账逐值比对 */
 export const SITE_COVERAGE_SUMMARY = {
   total: 849,
-  native: 795,
-  desktop: 54,
+  native: 800,
+  desktop: 49,
 } as const
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

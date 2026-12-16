@@ -19,12 +19,26 @@ import { getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatMoney } from '@ihui/shared/utils'
 import { Button, Input, Tappable } from '@ihui/ui-native'
+import { AdminApprovalDetail } from './AdminApprovalDetail'
+import {
+  isLegacyActionKind,
+  type AdminActionKind,
+  type LegacyAdminActionKind,
+} from './admin-approval-config'
 
-export type AdminActionKind = 'demand-audit' | 'demand-square' | 'refund'
+export {
+  actionDetailFromPath,
+  actionKindOfPage,
+  actionListEndpointOf,
+  type AdminActionKind,
+} from './admin-approval-config'
 
 export interface AdminActionDetailProps {
   kind: AdminActionKind
   id: string
+  initialRow?: Record<string, unknown> | null
+  /** 当前登录用户 id（请假审批决定接口必须带 approverId） */
+  userId?: string
   colorScheme: 'light' | 'dark'
   onBack: () => void
   onChanged?: () => void
@@ -32,7 +46,7 @@ export interface AdminActionDetailProps {
 
 type Row = Record<string, unknown>
 
-const TITLES: Record<AdminActionKind, string> = {
+const TITLES: Record<LegacyAdminActionKind, string> = {
   'demand-audit': '需求审核详情',
   'demand-square': '需求广场详情',
   refund: '退款详情',
@@ -83,56 +97,19 @@ function priceRange(lowest: unknown, peak: unknown): string {
   return `${loText} ~ ${hiText}`
 }
 
-export function actionKindOfPage(pageKey: string): AdminActionKind | null {
-  if (pageKey === 'demand-audit' || pageKey === 'demand-audit/[id]') return 'demand-audit'
-  if (pageKey === 'demand-square' || pageKey === 'demand-square/[id]') return 'demand-square'
-  if (pageKey === 'refund' || pageKey === 'refund/[id]') return 'refund'
-  return null
-}
-
-/** 这 3 页列表走 Web 列表页同一端点（生成表里记的是 stats / 无参入口，列表需带分页） */
-export function actionListEndpointOf(pageKey: string): string | null {
-  if (pageKey === 'demand-audit' || pageKey === 'demand-audit/[id]')
-    return '/api/admin/examine?page=1&pageSize=30'
-  if (pageKey === 'demand-square' || pageKey === 'demand-square/[id]')
-    return '/api/admin/demand-square?page=1&pageSize=30'
-  if (pageKey === 'refund' || pageKey === 'refund/[id]') return '/api/refunds?page=1&pageSize=30'
-  return null
-}
-
-/**
- * 从深链/路由参数原值里取出真实单条 id（`demand-audit/123` → kind=demand-audit, id=123）。
- * 只认这 3 种处置页；列表页/未带 id/[id] 占位一律返回 null。
- */
-export function actionDetailFromPath(
-  pageKey: string,
-  rawPath: string | null | undefined,
-): { kind: AdminActionKind; id: string } | null {
-  const kind = actionKindOfPage(pageKey)
-  if (!kind || !rawPath) return null
-  const clean = rawPath
-    .trim()
-    .replace(/^\/+/, '')
-    .replace(/^admin\//, '')
-    .replace(/\/+$/, '')
-  const prefix = `${kind}/`
-  if (!clean.startsWith(prefix)) return null
-  const rest = clean.slice(prefix.length)
-  if (!rest || rest.includes('/') || rest === '[id]') return null
-  try {
-    return { kind, id: decodeURIComponent(rest) }
-  } catch {
-    return { kind, id: rest }
-  }
-}
-
-export function AdminActionDetail({
+function LegacyAdminActionDetail({
   kind,
   id,
   colorScheme,
   onBack,
   onChanged,
-}: AdminActionDetailProps) {
+}: {
+  kind: LegacyAdminActionKind
+  id: string
+  colorScheme: 'light' | 'dark'
+  onBack: () => void
+  onChanged?: () => void
+}) {
   const tk = useMemo(() => getTokens(colorScheme), [colorScheme])
   const [row, setRow] = useState<Row | null>(null)
   const [order, setOrder] = useState<Row | null>(null)
@@ -649,6 +626,32 @@ export function AdminActionDetail({
         </>
       )}
     </View>
+  )
+}
+
+export function AdminActionDetail(props: AdminActionDetailProps) {
+  if (isLegacyActionKind(props.kind)) {
+    return (
+      <LegacyAdminActionDetail
+        kind={props.kind}
+        id={props.id}
+        colorScheme={props.colorScheme}
+        onBack={props.onBack}
+        onChanged={props.onChanged}
+      />
+    )
+  }
+  return (
+    <AdminApprovalDetail
+      key={`${props.kind}:${props.id}`}
+      kind={props.kind}
+      id={props.id}
+      initialRow={props.initialRow ?? null}
+      userId={props.userId}
+      colorScheme={props.colorScheme}
+      onBack={props.onBack}
+      onChanged={props.onChanged}
+    />
   )
 }
 
