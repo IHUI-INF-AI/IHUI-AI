@@ -15,6 +15,7 @@ import { ChevronRight, Search } from 'lucide-react-native'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
+  rnControlHeight,
   rnRadiusFor,
   rnSpacing,
   rnType,
@@ -48,7 +49,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginBottom: rnSpacing.md,
       paddingHorizontal: rnSpacing.md,
-      height: 40,
+      height: rnControlHeight.medium,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.stroke.field,

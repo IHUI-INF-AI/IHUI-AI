@@ -45,6 +45,20 @@ const CARD_STYLE = {
   ...cardSurfaceRaised(tokens, 'default'),
 }
 
+const CARD_TITLE_STYLE = {
+  fontSize: rnType.body.size,
+  lineHeight: rnType.body.lineHeight,
+  fontWeight: FONT_WEIGHTS.semibold,
+  color: tokens.text.primary,
+}
+
+const CARD_HINT_STYLE = {
+  marginTop: rnSpacing['2xs'],
+  fontSize: rnType.label.size,
+  lineHeight: rnType.label.lineHeight,
+  color: tokens.text.secondary,
+}
+
 export function DevicesScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { t } = useI18n()
@@ -74,26 +88,8 @@ export function DevicesScreen() {
       >
         <MonitorSmartphone size={ICON_SIZES.lg} color={tokens.text.primary} />
         <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              fontSize: rnType.body.size,
-              lineHeight: rnType.body.lineHeight,
-              fontWeight: FONT_WEIGHTS.semibold,
-              color: tokens.text.primary,
-            }}
-          >
-            {t('devices.remoteTitle')}
-          </Text>
-          <Text
-            style={{
-              marginTop: rnSpacing['2xs'],
-              fontSize: rnType.label.size,
-              lineHeight: rnType.label.lineHeight,
-              color: tokens.text.secondary,
-            }}
-          >
-            {t('devices.remoteHint')}
-          </Text>
+          <Text style={CARD_TITLE_STYLE}>{t('devices.remoteTitle')}</Text>
+          <Text style={CARD_HINT_STYLE}>{t('devices.remoteHint')}</Text>
         </View>
         <ChevronRight size={ICON_SIZES.md} color={tokens.text.secondary} />
       </Tappable>

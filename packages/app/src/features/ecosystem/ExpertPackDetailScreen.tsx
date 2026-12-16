@@ -8,6 +8,7 @@ import {
   ICON_SIZES,
   rnType,
   FONT_WEIGHTS,
+  rnControlHeight,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -237,7 +238,7 @@ function createStyles(tk: AppThemeTokens) {
 
     links: { gap: rnSpacing.xs, marginTop: rnSpacing.sm },
     ghostBtn: {
-      minHeight: 44,
+      minHeight: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadiusFor.control,

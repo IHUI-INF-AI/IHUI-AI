@@ -20,6 +20,7 @@ import { BackChevron, PageShell } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
+  rnControlHeight,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -202,7 +203,7 @@ const styles = StyleSheet.create({
   },
   subtitle: { fontSize: rnType.bodySm.size },
   search: {
-    height: 40,
+    height: rnControlHeight.medium,
     borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing.md,
     fontSize: rnType.body.size,

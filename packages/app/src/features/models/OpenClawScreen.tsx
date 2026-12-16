@@ -8,6 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
+  rnControlHeight,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -162,7 +163,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing['2xs'],
-      minHeight: 40,
+      minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,

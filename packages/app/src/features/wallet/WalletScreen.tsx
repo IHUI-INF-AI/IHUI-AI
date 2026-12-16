@@ -12,6 +12,7 @@ import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps }
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
+  rnControlHeight,
   rnRadius,
   rnSpacing,
   rnSpacingFor,
@@ -393,7 +394,7 @@ function createStyles(tk: AppThemeTokens) {
     convertRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     convertInput: {
       flex: 1,
-      minHeight: 44,
+      minHeight: rnControlHeight.touch,
       borderWidth: 1,
       borderColor: tk.stroke.default,
       borderRadius: rnRadius.lg,
