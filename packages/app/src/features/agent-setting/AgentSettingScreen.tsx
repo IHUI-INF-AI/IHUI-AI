@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/d
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Button, buttonForeground, Switch } from '@ihui/ui-native'
 /** Agent 设置共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
@@ -46,6 +47,13 @@ export function AgentSettingScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('agentSetting.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="agent-setting-hero"
+      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.body}>
           <Text style={styles.label}>{t('agentSetting.name')}</Text>
@@ -104,8 +112,18 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    label: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    title: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    label: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     input: {
       marginTop: rnSpacing.sm,
       borderWidth: 1,
@@ -123,8 +141,18 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-    error: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.error.onBg },
-    toast: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.DEFAULT },
+    error: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.error.onBg,
+    },
+    toast: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.DEFAULT,
+    },
     saveBtn: {
       marginTop: rnSpacing.lg,
     },
@@ -141,7 +169,12 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.lg,
       backgroundColor: tk.surface.bg,
     },
-    muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, marginTop: rnSpacing.sm },
+    muted: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+      marginTop: rnSpacing.sm,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

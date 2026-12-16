@@ -9,15 +9,12 @@
  * 集中管理:
  * - inputFiles:附件列表(图片/文档/视频)
  * - isVoiceMode / isRecording:语音模式 + 录音状态(expo-audio)
- * - isFullscreen:全屏放大模式
- * - isFocused:输入框焦点
- * - agentVariables:Agent 变量填槽(本任务先返空数组,后续接入)
  *
  * 平台 API:
- * - 图片/文件选择:expo-image-picker
+ * - 图片选择:expo-image-picker
  * - 语音录制:expo-audio(useAudioRecorder)
  *
- * 2026-07-29:补全 ChatScreen 包装层所需的 13+ MessageInput props/事件。
+ * 2026-12-17:收口为 ChatScreen 实际消费的最小面(全屏编辑由 InputArea 自带;旧 MessageInput 专属字段已无消费方)。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { appAlert } from '../components/BottomPops'
@@ -28,7 +25,7 @@ import {
   setAudioModeAsync,
   useAudioRecorder,
 } from '@/platform/audio'
-import type { MessageInputAgentVariable, MessageInputFile, MessageInputFileType } from '@ihui/types'
+import type { MessageInputFile, MessageInputFileType } from '@ihui/types'
 import { uploadKindOfName } from '@ihui/shared/utils'
 
 let fileIdCounter = 0
@@ -92,21 +89,12 @@ export interface UseChatInputResult {
   isRecording: boolean
   /** 录音时长(秒,长按期间每秒 +1;松开清零) */
   recordingDuration: number
-  isInputFullscreen: boolean
-  isInputFocused: boolean
-  agentVariables: MessageInputAgentVariable[]
 
   onInputAddImage: () => Promise<void>
-  onInputAddFile: () => Promise<void>
   onInputRemoveFile: (id: string) => void
   onInputVoiceToggle: () => void
-  onInputFullscreenToggle: () => void
-  onInputFocus: () => void
-  onInputBlur: () => void
   onInputVoiceStart: () => Promise<void>
   onInputVoiceEnd: () => Promise<void>
-  onInputAgentVariableTextChange: (index: number, value: string) => void
-  onInputAgentVariableImageChange: (index: number) => Promise<void>
 }
 
 export interface UseChatInputOptions {
@@ -130,9 +118,6 @@ export function useChatInput(options?: UseChatInputOptions): UseChatInputResult 
   const [isVoiceMode, setIsVoiceMode] = useState<boolean>(false)
   const [isRecording, setIsRecording] = useState<boolean>(false)
   const [recordingDuration, setRecordingDuration] = useState<number>(0)
-  const [isInputFullscreen, setIsInputFullscreen] = useState<boolean>(false)
-  const [isInputFocused, setIsInputFocused] = useState<boolean>(false)
-  const [agentVariables, setAgentVariables] = useState<MessageInputAgentVariable[]>([])
 
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY!)
   const recordingRef = useRef<boolean>(false)
@@ -187,28 +172,6 @@ export function useChatInput(options?: UseChatInputOptions): UseChatInputResult 
     }
   }, [])
 
-  const onInputAddFile = useCallback(async (): Promise<void> => {
-    // 项目未安装 expo-document-picker:fallback 为调 ImagePicker.MediaTypeOptions.All(图片 + 视频)
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.All,
-        allowsMultipleSelection: false,
-        quality: 0.8,
-      })
-      if (result.canceled) return
-      const asset = result.assets?.[0] as AssetLike | undefined
-      if (!asset?.uri) return
-      // type 字段存在(来自 ImagePicker)优先,否则 mimeType / 文件名扩展名推断;
-      // BUG-41③:MediaTypeOptions.All 允许视频,信息全缺时按通用文件处理,绝不硬编码 image。
-      const fallback: MessageInputFileType = 'document'
-      const file = buildFileFromAsset(asset, fallback)
-      setInputFiles((prev) => [...prev, file])
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'unknown'
-      appAlert('file picker error', msg)
-    }
-  }, [])
-
   const onInputRemoveFile = useCallback((id: string): void => {
     setInputFiles((prev) => prev.filter((f) => f.id !== id))
   }, [])
@@ -225,18 +188,6 @@ export function useChatInput(options?: UseChatInputOptions): UseChatInputResult 
       return !prev
     })
   }, [recorder])
-
-  const onInputFullscreenToggle = useCallback((): void => {
-    setIsInputFullscreen((prev) => !prev)
-  }, [])
-
-  const onInputFocus = useCallback((): void => {
-    setIsInputFocused(true)
-  }, [])
-
-  const onInputBlur = useCallback((): void => {
-    setIsInputFocused(false)
-  }, [])
 
   const onInputVoiceStart = useCallback(async (): Promise<void> => {
     if (recordingRef.current) return
@@ -312,61 +263,16 @@ export function useChatInput(options?: UseChatInputOptions): UseChatInputResult 
     onVoiceRecordedRef.current?.(uri, durationSec)
   }, [recorder])
 
-  const onInputAgentVariableTextChange = useCallback((index: number, value: string): void => {
-    setAgentVariables((prev) => {
-      if (index < 0 || index >= prev.length) return prev
-      const next = prev.slice()
-      const target = next[index]
-      if (!target) return prev
-      next[index] = { ...target, value }
-      return next
-    })
-  }, [])
-
-  const onInputAgentVariableImageChange = useCallback(async (index: number): Promise<void> => {
-    // 复用 onInputAddImage 的 picker,选定后写入对应变量
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsMultipleSelection: false,
-        quality: 0.8,
-      })
-      if (result.canceled) return
-      const asset = result.assets?.[0] as AssetLike | undefined
-      if (!asset?.uri) return
-      setAgentVariables((prev) => {
-        if (index < 0 || index >= prev.length) return prev
-        const next = prev.slice()
-        const target = next[index]
-        if (!target) return prev
-        next[index] = { ...target, value: asset.uri ?? '' }
-        return next
-      })
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'unknown'
-      appAlert('agent variable image error', msg)
-    }
-  }, [])
-
   return {
     inputFiles,
     isVoiceMode,
     isRecording,
     recordingDuration,
-    isInputFullscreen,
-    isInputFocused,
-    agentVariables,
     onInputAddImage,
-    onInputAddFile,
     onInputRemoveFile,
     onInputVoiceToggle,
-    onInputFullscreenToggle,
-    onInputFocus,
-    onInputBlur,
     onInputVoiceStart,
     onInputVoiceEnd,
-    onInputAgentVariableTextChange,
-    onInputAgentVariableImageChange,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

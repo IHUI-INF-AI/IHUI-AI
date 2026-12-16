@@ -33,6 +33,7 @@ import {
 } from './instance-status'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { EmptyState } from '../../components/ScreenStates'
 
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -136,6 +137,18 @@ export function WorkflowInstanceDetailScreen({
     <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('workflowsPage.instanceTitle')}</Text>
+      {instance ? (
+        <CategoryMenu
+          items={LOG_LEVELS.map((lv) => ({
+            id: lv,
+            label: lv === 'all' ? t('workflowsPage.allLevels') : lv,
+          }))}
+          selectedId={logLevel}
+          onSelect={(id) => setLogLevel(id as 'all' | WfLogLevel)}
+          colorScheme={colorScheme}
+          testID="workflow-instance-log-filter"
+        />
+      ) : null}
     </PageShell.Header>
   )
 
@@ -281,20 +294,6 @@ export function WorkflowInstanceDetailScreen({
             <ScrollText size={ICON_SIZES.md} color={tk.brandAccent.deep} strokeWidth={2} />
             <Text style={styles.sectionTitle}>{t('workflowsPage.logs')}</Text>
           </View>
-          <View style={styles.chipRow}>
-            {LOG_LEVELS.map((lv) => (
-              <Tappable
-                key={lv}
-                style={[styles.chip, logLevel === lv && styles.chipActive]}
-                accessibilityRole="button"
-                onPress={() => setLogLevel(lv)}
-              >
-                <Text style={[styles.chipText, logLevel === lv && styles.chipActiveText]}>
-                  {lv === 'all' ? t('workflowsPage.allLevels') : lv}
-                </Text>
-              </Tappable>
-            ))}
-          </View>
           {filteredLogs.length === 0 ? (
             <EmptyState
               colorScheme={colorScheme}
@@ -438,22 +437,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       fontFamily: RN_FONT_FAMILIES.mono,
       lineHeight: rnType.caption.lineHeight,
     },
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-    chip: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.strong,
-      backgroundColor: tk.surface.inputBg,
-    },
-    chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
-    },
-    chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     logRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
     logTime: {
       fontSize: rnType.badge.size,

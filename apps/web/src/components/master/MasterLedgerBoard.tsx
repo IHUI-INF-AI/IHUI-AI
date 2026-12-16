@@ -81,11 +81,14 @@ const EMPLOYEE_LIMIT = 20
 export function MasterLedgerBoard({
   onClose,
   onOpenExpand,
+  onOpenMonetize,
   className,
 }: {
   onClose: () => void
   /** 打开扩编面板（现成班组套件一键补岗）；不传就不出这颗按钮。 */
   onOpenExpand?: () => void
+  /** 打开变现路径面板（盘点产出 → 出变现方案 → 去落地）；不传就不出这颗按钮。 */
+  onOpenMonetize?: () => void
   className?: string
 }) {
   const ledger = useMasterLedger()
@@ -308,6 +311,21 @@ export function MasterLedgerBoard({
             <span className="inline-flex items-center gap-1.5">
               <UserPlus className="h-3 w-3" aria-hidden />
               一键补岗：现成班组套件（缺什么补什么）
+            </span>
+            <ChevronRight className="h-3 w-3" aria-hidden />
+          </Button>
+        ) : null}
+        {onOpenMonetize ? (
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={onOpenMonetize}
+            className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+            aria-label="打开变现路径：把手里的产出变成钱"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <Coins className="h-3 w-3" aria-hidden />
+              变现路径：把手里的产出变成钱（盘点 → 方案 → 落地）
             </span>
             <ChevronRight className="h-3 w-3" aria-hidden />
           </Button>

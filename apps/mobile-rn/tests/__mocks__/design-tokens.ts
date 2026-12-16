@@ -88,6 +88,16 @@ export const rnLightTokens = {
   surface: { bg: '#FFFFFF', light: '#FFFFFF', muted: '#F9FAFB', card: '#F3F4F6', dark: '#1F2937' },
   text: { primary: '#111827', secondary: '#6B7280', tertiary: '#9CA3AF', medium: '#374151' },
   border: { light: '#E5E7EB', medium: '#D1D5DB' },
+  stroke: {
+    subtle: 'rgba(0,0,0,0.06)',
+    default: 'rgba(0,0,0,0.10)',
+    strong: 'rgba(0,0,0,0.18)',
+    inverse: 'rgba(255,255,255,0.20)',
+    field: 'rgba(0,0,0,0.14)',
+    focus: '#000000',
+    selected: '#4a7a96',
+    danger: '#dc2626',
+  },
   error: { bg: '#FEE2E2', text: '#B91C1C' },
   overlay: { modal: 'rgba(0,0,0,0.4)' },
   brandAccent: {
@@ -136,6 +146,16 @@ export const rnDarkTokens = {
   surface: { bg: '#1F2937', light: '#FFFFFF', muted: '#111827', card: '#374151', dark: '#0F172A' },
   text: { primary: '#F9FAFB', secondary: '#9CA3AF', tertiary: '#6B7280', medium: '#D1D5DB' },
   border: { light: '#374151', medium: '#4B5563' },
+  stroke: {
+    subtle: 'rgba(255,255,255,0.08)',
+    default: 'rgba(255,255,255,0.12)',
+    strong: 'rgba(255,255,255,0.22)',
+    inverse: 'rgba(0,0,0,0.30)',
+    field: 'rgba(255,255,255,0.16)',
+    focus: '#FFFFFF',
+    selected: '#a3c4d6',
+    danger: '#ef4444',
+  },
   error: { bg: '#7F1D1D', text: '#FCA5A5' },
   overlay: { modal: 'rgba(0,0,0,0.6)' },
   brandAccent: {
@@ -188,6 +208,16 @@ export type RnTokens = {
   surface: { light: string; muted: string; card: string; dark: string }
   text: { primary: string; secondary: string; tertiary: string; medium: string }
   border: { light: string; medium: string }
+  stroke: {
+    subtle: string
+    default: string
+    strong: string
+    inverse: string
+    field: string
+    focus: string
+    selected: string
+    danger: string
+  }
   error: { bg: string; text: string }
   overlay: { modal: string }
   brandAccent: {
@@ -209,6 +239,16 @@ export type RnThemeTokens = {
   surface: { bg: string; light: string; muted: string; card: string; dark: string }
   text: { primary: string; secondary: string; tertiary: string; medium: string }
   border: { light: string; medium: string }
+  stroke: {
+    subtle: string
+    default: string
+    strong: string
+    inverse: string
+    field: string
+    focus: string
+    selected: string
+    danger: string
+  }
   error: { bg: string; text: string }
   overlay: { modal: string }
   brandAccent: {

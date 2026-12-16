@@ -12,10 +12,12 @@
 import { useMemo } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { AppModal, Button, Tappable } from '@ihui/ui-native'
+import { rnSpacing } from '@ihui/design-tokens'
 
 import { getTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { TextField } from '../../components/TextField'
 import { createStyles } from './TraderScreen.styles'
 import type { TraderScreenProps } from './TraderScreen.types'
@@ -54,6 +56,13 @@ export function TraderScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('trader.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="traders-hero"
+      />
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"

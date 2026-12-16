@@ -18,6 +18,7 @@ import {
 import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 /** 提现共享屏 — props 注入式跨端组件(表单状态由 wrapper 管理) */
@@ -90,6 +91,13 @@ export function WithdrawScreen({
       backLabel={tx.back ?? t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={tx.title ?? t('withdraw.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="withdraw-hero"
+      />
       <View style={styles.body}>
         <View style={styles.balanceCard}>
           <Text style={styles.balanceLabel}>

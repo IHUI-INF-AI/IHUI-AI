@@ -22,6 +22,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, AppImage, Loading, Tappable } from '@ihui/ui-native'
 /**
@@ -291,6 +292,13 @@ export function ProfileEditScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('profileEdit.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="profile-edit-hero"
+      />
       <ScrollView
         style={styles.container}
         contentContainerStyle={{

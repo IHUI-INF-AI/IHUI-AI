@@ -18,6 +18,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Loading, Tappable } from '@ihui/ui-native'
 /**
@@ -88,6 +89,13 @@ export function LetterChatScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('lettersPage.loading')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="community-hero"
+      />
       {loading ? (
         <View style={styles.centerBlock}>
           <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />

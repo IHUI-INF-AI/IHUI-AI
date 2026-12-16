@@ -152,7 +152,7 @@ export function RankingScreen({
               onPress={() => onItemPress?.(item)}
               testID={`ranking-podium-${item.rank}`}
             >
-              <View style={[styles.podiumAvatar, { borderColor: rankColor(item.rank) }]}>
+              <View style={styles.podiumAvatar}>
                 {item.avatar ? (
                   <AppImage source={{ uri: item.avatar }} style={styles.avatarImg} />
                 ) : (
@@ -193,7 +193,7 @@ export function RankingScreen({
             <Text style={[styles.rankText, { color: rankColor(item.rank) }]}>
               {rankBadgeText(item.rank)}
             </Text>
-            <View style={[styles.listAvatar, { borderColor: rankColor(item.rank) }]}>
+            <View style={styles.listAvatar}>
               {item.avatar ? (
                 <AppImage source={{ uri: item.avatar }} style={styles.avatarImg} />
               ) : (
@@ -258,11 +258,12 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.warning.amberLight,
       borderColor: tk.warning.amberText,
     },
+    // 头像描边统一 1px 中性档(门 344 R36):名次色只给名次徽章/名次文字,不再套在头像框上。
     podiumAvatar: {
       width: 48,
       height: 48,
       borderRadius: rnRadius['2xl'],
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: tk.stroke.default,
       alignItems: 'center',
       justifyContent: 'center',
@@ -320,7 +321,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 44,
       height: 44,
       borderRadius: rnRadius['2xl'],
-      borderWidth: 1.5,
+      borderWidth: 1,
       borderColor: tk.stroke.default,
       alignItems: 'center',
       justifyContent: 'center',

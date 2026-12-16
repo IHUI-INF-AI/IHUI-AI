@@ -26,7 +26,7 @@
  * BottomActionBar 30+ 事件回调已全部接线:send-message/toggle-voice-input/
  * toggle-super-agent/toggle-super-agentfu/toggle-mcp/toggle-knowledge-base/
  * toggle-permanent-memory/showModelConfig/show-model-list/remove-image/update:prompt/
- * function-handle/source-handle/icon-click/fangda/start-long-press/end-long-press/
+ * function-handle/source-handle/icon-click/start-long-press/end-long-press/
  * input-click/start-voice-animation/stop-voice-animation/modelConfigChange/
  * keyboard-show/keyboard-hide。
  *
@@ -983,7 +983,6 @@ export function ChatScreen() {
   modelPoolScopeRef.current = isAdmin ? modelPoolScope : 'ops'
   const [agents, setAgents] = useState<Agent[]>([])
 
-  const [fangdaVisible, setFangdaVisible] = useState(false)
   // 输入框键盘焦点状态(handleInputFocus/handleInputBlur 维护,供 SharedChatScreen isInputFocused 等 UI 调整)
   const [inputFocused, setInputFocused] = useState(false)
   // 端侧模型(2026-11-28):输入停顿期预热意图分类,发送时同步读判据 —— 发送链零 await,
@@ -3010,11 +3009,6 @@ export function ChatScreen() {
     setInputPanelVisible(!inputPanelVisible)
   }
 
-  /** fangda:放大输入区(切换展开状态,占位提示) */
-  const handleFangda = (): void => {
-    setFangdaVisible(!fangdaVisible)
-  }
-
   // ── BottomActionBar 其余事件(补齐,全部纯前端逻辑,不涉及新后端接口) ──
 
   /** start-long-press / end-long-press:语音按钮长按开始/结束录音(复用 useChatInput 录音能力) */
@@ -4109,7 +4103,6 @@ export function ChatScreen() {
             navItems={[]}
             inputFiles={inputFiles}
             isInputFocused={inputFocused}
-            isInputFullscreen={false}
             isVoiceMode={isVoiceMode}
             isRecording={false}
             isSending={isStreaming}
@@ -4159,7 +4152,6 @@ export function ChatScreen() {
             onLongPressMessage={(msg) => void handleLongPressMessage(msg)}
             onInputFocus={handleInputFocus}
             onInputBlur={handleInputBlur}
-            onInputFullscreenToggle={handleFangda}
             onInputVoiceToggle={onInputVoiceToggle}
             onInputAddImage={onInputAddImage}
             onInputAddFile={() => void handleFileUpload()}
@@ -4316,7 +4308,6 @@ export function ChatScreen() {
             }
             showToast('info', formatSlashHelp(t))
           }}
-          onFangda={handleFangda}
           onCompactContext={() => void handleCompactContext()}
           compactContextLoading={compacting}
           onStartLongPress={handleStartLongPress}
@@ -4751,50 +4742,6 @@ export function ChatScreen() {
         onHandoffToDevice={handleHandoffToDevice}
       />
       <FloatBox visible={toastVisible} type={toastType} message={toastMessage} onHide={hideToast} />
-
-      {/* 放大输入区弹窗(对齐 Uniapp fangdaVisible 放大输入) */}
-      <AppModal
-        visible={fangdaVisible}
-        variant="full"
-        onRequestClose={() => setFangdaVisible(false)}
-      >
-        {/* 放大输入是 multiline 输入框,没有避让层时键盘会把输入区与发送键一起盖住 */}
-        <KeyboardAware style={styles.fangdaContainer}>
-          <View style={styles.fangdaHeader}>
-            <Text style={styles.fangdaTitle}>{tStatic('uiText.expandInput')}</Text>
-            <Tappable
-              hitSlop={8}
-              onPress={() => setFangdaVisible(false)}
-              style={styles.fangdaCloseBtn}
-            >
-              <X size={rnGeometry.glyphMd} color={tokens.text.primary} />
-            </Tappable>
-          </View>
-          <Input
-            plain
-            style={styles.fangdaInput}
-            value={prompt}
-            onChangeText={setPrompt}
-            placeholder={t('chat.inputPlaceholder')}
-            placeholderTextColor={tokens.text.secondary}
-            multiline
-            autoFocus
-            textAlignVertical="top"
-          />
-          <View style={styles.fangdaFooter}>
-            <Button
-              variant="default"
-              size="touch"
-              onPress={() => {
-                setFangdaVisible(false)
-                void send()
-              }}
-            >
-              <Text style={styles.fangdaSendBtnText}>{tStatic('chat.send')}</Text>
-            </Button>
-          </View>
-        </KeyboardAware>
-      </AppModal>
 
       {/* 消息图片全屏预览(对齐 Uniapp ai_index2 previewImage) */}
       <AppModal
@@ -5575,48 +5522,6 @@ const styles = StyleSheet.create({
   panelCancelBtnSlot: {
     marginHorizontal: rnSpacing.lg,
     marginTop: rnSpacing.sm,
-  },
-  // ── 放大输入区弹窗(对齐 Uniapp fangdaVisible) ──
-  fangdaContainer: {
-    flex: 1,
-    backgroundColor: tokens.surface.bg,
-    paddingTop: Platform.OS === 'ios' ? rnSpacing['6xl'] : rnSpacing['4xl'],
-  },
-  fangdaHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing.md,
-    backgroundColor: tokens.surface.card,
-  },
-  fangdaTitle: {
-    fontSize: rnType.subtitle.size,
-    lineHeight: rnType.subtitle.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
-  },
-  fangdaCloseBtn: {
-    padding: rnSpacing.xs,
-  },
-  fangdaInput: {
-    flex: 1,
-    fontSize: rnType.title.size,
-    color: tokens.text.primary,
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing.md,
-    textAlignVertical: 'top',
-  },
-  fangdaFooter: {
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing.md,
-    backgroundColor: tokens.surface.card,
-  },
-  fangdaSendBtnText: {
-    fontSize: rnType.title.size,
-    lineHeight: rnType.title.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brand.ctaForeground,
   },
   // ── P1.1 转语音 Modal ──
   ttsLoadingWrap: {

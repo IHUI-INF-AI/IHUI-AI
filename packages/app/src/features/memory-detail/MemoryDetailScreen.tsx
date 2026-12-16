@@ -17,6 +17,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 
@@ -139,6 +140,13 @@ export function MemoryDetailScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('memoryDetail.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="memory-detail-hero"
+      />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.contentWrap}
@@ -210,7 +218,9 @@ export function MemoryDetailScreen({
                   <X size={ICON_SIZES.sm} color={tk.text.medium} strokeWidth={2.2} />
                   <Text style={styles.outlineBtnText}>{t('memoryDetail.cancel')}</Text>
                 </Button>
-                <Button variant="default" size="regular"
+                <Button
+                  variant="default"
+                  size="regular"
                   style={[styles.primaryBtn, busy !== null && styles.btnDisabled]}
                   disabled={busy !== null}
                   onPress={() => void handleSave()}
@@ -264,7 +274,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
     },
     badgeRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rnSpacing.sm },
-    badge: { paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs, borderRadius: rnRadius.md },
+    badge: {
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadius.md,
+    },
     badgeText: {
       ...badgeTextStyle,
     },

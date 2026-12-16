@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { PageShell, getTokens } from '@ihui/rn-app'
+import { CategoryMenu, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -23,7 +23,7 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Tappable, Loading } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -151,35 +151,33 @@ export function McpProjectsScreen() {
       onBack={() => navigation.goBack()}
       backLabel="返回"
       colorScheme={resolvedTheme}
+      actions={
+        tab === 'tools' && servers.length > 1 ? (
+          <CategoryMenu
+            items={servers.map((server) => ({ id: server.id, label: server.name }))}
+            selectedId={activeServer?.id ?? null}
+            onSelect={(id) => {
+              const found = servers.find((server) => server.id === id)
+              if (found) setActiveServer(found)
+            }}
+            colorScheme={resolvedTheme}
+            testID="mcp-projects-server-filter"
+          />
+        ) : undefined
+      }
     >
       <ScrollView contentContainerStyle={styles.body}>
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
           管理本账号接入的 MCP 服务器，查看各服务器暴露的工具与 Prompt。
         </Text>
 
-        <View style={styles.tabRow}>
-          {TABS.map((item) => {
-            const active = item.key === tab
-            return (
-              <Tappable
-                key={item.key}
-                onPress={() => setTab(item.key)}
-                style={[
-                  styles.chip,
-                  {
-                    borderWidth: 1,
-                    backgroundColor: active ? tk.brand.cta : tk.surface.card,
-                    borderColor: active ? tk.brand.cta : tk.stroke.default,
-                  },
-                ]}
-              >
-                <Text style={{ color: active ? tk.brand.ctaForeground : tk.text.primary }}>
-                  {item.label}
-                </Text>
-              </Tappable>
-            )
-          })}
-        </View>
+        <SegmentedTabs
+          items={TABS.map((item) => ({ id: item.key, label: item.label }))}
+          value={tab}
+          onChange={(id) => setTab(id as TabKey)}
+          colorScheme={resolvedTheme}
+          testID="mcp-projects-tabs"
+        />
 
         {error ? (
           <View
@@ -249,33 +247,6 @@ export function McpProjectsScreen() {
             <Text style={{ color: tk.text.secondary }}>
               当前服务器：{activeServer ? activeServer.name : '未选择'}
             </Text>
-            {servers.length > 1
-              ? servers.map((server) => (
-                  <Tappable
-                    key={server.id}
-                    onPress={() => setActiveServer(server)}
-                    style={[
-                      styles.chip,
-                      {
-                        borderWidth: 1,
-                        backgroundColor:
-                          server.id === activeServer?.id ? tk.brand.cta : tk.surface.card,
-                        borderColor:
-                          server.id === activeServer?.id ? tk.brand.cta : tk.stroke.default,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        color:
-                          server.id === activeServer?.id ? tk.brand.ctaForeground : tk.text.primary,
-                      }}
-                    >
-                      {server.name}
-                    </Text>
-                  </Tappable>
-                ))
-              : null}
             {tools.length === 0 && !loading ? (
               <Text style={{ color: tk.text.secondary }}>该服务器暂未暴露工具。</Text>
             ) : null}
@@ -359,12 +330,6 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
-  tabRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
-  chip: {
-    borderRadius: rnRadius.md,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xs'],
-  },
   list: { gap: rnSpacing.sm },
   card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardTitle: {

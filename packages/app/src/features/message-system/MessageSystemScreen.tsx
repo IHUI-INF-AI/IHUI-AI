@@ -10,6 +10,7 @@ import type { MessageSystemItem, MessageSystemScreenProps } from '@ihui/types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
 /** 系统消息列表/Props 类型 re-export(单一来源 @ihui/types) */
@@ -46,6 +47,13 @@ export function MessageSystemScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('messageSystem.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="message-system-hero"
+      />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (

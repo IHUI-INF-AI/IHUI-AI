@@ -17,6 +17,7 @@ import {
 } from '../../components/ScreenStates'
 import { Refreshable, Tappable, badgeBox, cardSurfaceRaised } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 /** AI 技能列表条目(平台无关,由 wrapper 从 AiSkillMeta 映射) */
 export interface AiSkillListItem {
@@ -115,6 +116,13 @@ export function AiSkillScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('aiSkill.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="ai-skill-hero"
+      />
       {/* 顶部导航行:返回 / 标题 / 占位 */}
 
       {error ? (

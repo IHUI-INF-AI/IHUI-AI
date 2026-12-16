@@ -42,6 +42,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Loading, Dialog, openExternal } from '@ihui/ui-native'
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
@@ -218,6 +219,13 @@ export function ModelRecordScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('modelRecord.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="model-record-hero"
+      />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}

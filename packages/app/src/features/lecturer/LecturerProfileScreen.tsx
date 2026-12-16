@@ -18,6 +18,7 @@ import type { LecturerProfileScreenProps, LiveLecturerChannelItem } from '@ihui/
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import {
   EmptyState,
@@ -79,6 +80,13 @@ export function LecturerProfileScreen({
   if (loading && !lecturer) {
     return (
       <PageShell style={styles.container} header={backRow}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('lecturer.courses')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="lecturer-hero"
+        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -87,6 +95,13 @@ export function LecturerProfileScreen({
   if (error && !lecturer) {
     return (
       <PageShell style={styles.container} header={backRow}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('lecturer.courses')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="lecturer-hero"
+        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -100,6 +115,13 @@ export function LecturerProfileScreen({
   if (!lecturer) {
     return (
       <PageShell style={styles.container} header={backRow}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('lecturer.courses')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="lecturer-hero"
+        />
         <ErrorState message={t('lecturer.notFound')} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -107,6 +129,13 @@ export function LecturerProfileScreen({
 
   return (
     <PageShell style={styles.container} header={backRow}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('lecturer.courses')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="lecturer-hero"
+      />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.profileCard}>
           {lecturer.avatar ? (

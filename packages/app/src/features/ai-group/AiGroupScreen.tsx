@@ -15,6 +15,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { AiGroupItem, AiGroupScreenProps, AiGroupTab } from '../../types'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
@@ -85,6 +86,13 @@ export function AiGroupScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={selectedItem.name}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="ai-group-hero"
+        />
         <ScrollView
           style={styles.detailBody}
           contentContainerStyle={{
@@ -311,6 +319,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     memberPreview: { flexDirection: 'row', alignItems: 'center' },
+    // 头像描边统一 1px 中性档(门 344 R36):叠加成员小头像不再用 1.5dp + surface.light 非角色色。
     miniAvatar: {
       width: 22,
       height: 22,
@@ -318,8 +327,8 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 1.5,
-      borderColor: tk.surface.light,
+      borderWidth: 1,
+      borderColor: tk.stroke.default,
     },
     miniAvatarText: {
       fontSize: rnType.badge.size,

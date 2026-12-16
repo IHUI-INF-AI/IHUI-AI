@@ -18,6 +18,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BusinessLicenseScreenProps } from '../../types'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Tappable } from '@ihui/ui-native'
 /** 营业执照/Props 类型 re-export(单一来源 @ihui/types) */
@@ -75,6 +76,13 @@ export function BusinessLicenseScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={title ?? ''}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="business-license-hero"
+      />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.card}>
           <Tappable
@@ -114,7 +122,12 @@ export function BusinessLicenseScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     content: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
@@ -133,8 +146,19 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       paddingVertical: rnSpacing.md,
     },
-    rowLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium, flexShrink: 0 },
-    rowValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary, textAlign: 'right', flex: 1 },
+    rowLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+      flexShrink: 0,
+    },
+    rowValue: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+      textAlign: 'right',
+      flex: 1,
+    },
     scopeTitle: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.medium,

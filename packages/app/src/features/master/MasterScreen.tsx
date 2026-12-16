@@ -18,11 +18,12 @@
  */
 
 import { useMemo } from 'react'
-import { FlatList, ScrollView, Text, View } from 'react-native'
+import { FlatList, ScrollView, Text } from 'react-native'
 import { MoreHorizontal, Plus } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { createMasterStyles } from './master-styles'
 import { DEFAULT_WELCOME, MasterPulseInline } from './master-screen-chrome'
 import { MasterMessageRow } from './master-screen-items'
@@ -125,6 +126,13 @@ export function MasterScreen(props: SharedMasterScreenProps) {
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={masterName}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="master-hero"
+      />
       <KeyboardAware style={styles.container}>
         {messages.length === 0 ? (
           <ScrollView

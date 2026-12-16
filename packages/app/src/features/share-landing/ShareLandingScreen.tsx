@@ -19,6 +19,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import type { TFunction } from '../../types'
 import { cardSurfaceRaised, AppImage, Button, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 export type ShareLandingState = 'loading' | 'error' | 'ready'
@@ -125,6 +126,13 @@ export function ShareLandingScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('share.creation.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="share-landing-hero"
+      />
       {state === 'loading' ? (
         <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />
       ) : state === 'error' ? (
@@ -283,11 +291,7 @@ export function ShareLandingScreen({
               <Button style={styles.actionSlot} onPress={onRegenerate}>
                 <Text style={styles.actionPrimaryText}>{t('share.creation.regenerate')}</Text>
               </Button>
-              <Button
-                variant="tertiary"
-                style={styles.actionButton}
-                onPress={onShareFriend}
-              >
+              <Button variant="tertiary" style={styles.actionButton} onPress={onShareFriend}>
                 <Text style={styles.actionSecondaryText}>{t('share.creation.shareFriend')}</Text>
               </Button>
             </View>

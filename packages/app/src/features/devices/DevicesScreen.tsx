@@ -49,13 +49,14 @@ import {
 } from '@ihui/api-client'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { assertRequiredPort } from '../../host/ports'
 import type { DeviceTaskExecutionPayload, DeviceTaskFileDiff, OnToast } from '@ihui/types'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { DEVICE_TASK_STATUS_KEY } from './device-task-status'
 import { createStyles } from './devices-styles'
 import { Button, Input, Loading, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 /** 屏体端口:文案、时区语言、主题档、返回、轻提示、不可逆动作确认。 */
 export interface DevicesScreenProps {
   /** 半句文案取用:key 形如 `devices.title`,缺键由宿主 i18n 兜底 */
@@ -363,6 +364,13 @@ export function DevicesScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('devices.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="devices-hero"
+      />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {/* 无在线设备:说清"为什么派不出去",并给出可执行的那一步 */}
         {noOnlineDevice ? <Text style={styles.hint}>{t('devices.noOnlineHint')}</Text> : null}
@@ -417,11 +425,7 @@ export function DevicesScreen({
           ) : loadError ? (
             <View style={styles.centerBox}>
               <Text style={styles.error}>{loadError}</Text>
-              <Button
-                variant="outline"
-                style={styles.outlineButton}
-                onPress={() => void load()}
-              >
+              <Button variant="outline" style={styles.outlineButton} onPress={() => void load()}>
                 <Text style={styles.outlineText}>{t('devices.retry')}</Text>
               </Button>
             </View>

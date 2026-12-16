@@ -22,6 +22,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
 /** 私聊消息(平台注入,字段对齐 mobile-rn MessageChatScreen ChatMsg) */
@@ -120,6 +121,13 @@ export function MessageChatScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('messageChat.send')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="message-chat-hero"
+      />
       <FlatList
         ref={(r) => {
           listRef.current = r

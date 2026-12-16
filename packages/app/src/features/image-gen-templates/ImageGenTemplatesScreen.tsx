@@ -19,6 +19,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -30,7 +31,7 @@ import {
   AppModal,
   Button,
   Tappable,
-  Refreshable
+  Refreshable,
 } from '@ihui/ui-native'
 /**
  * ImageGenTemplatesScreen — 跨端共享「提示词模板屏」(门 39 六屏共享化第二批)。
@@ -161,6 +162,13 @@ export function ImageGenTemplatesScreen({
         />
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('imageGenTemplates.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="image-gen-templates-hero"
+      />
       <FlatList
         data={errorText ? [] : items}
         keyExtractor={(item) => item.id}
@@ -177,7 +185,9 @@ export function ImageGenTemplatesScreen({
             ) : errorText ? (
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{errorText}</Text>
-                <Button variant="outline" size="sm"
+                <Button
+                  variant="outline"
+                  size="sm"
                   style={styles.retryBtn}
                   onPress={onRetry}
                   accessibilityLabel={t('imageGenTemplates.retry')}
@@ -226,7 +236,10 @@ export function ImageGenTemplatesScreen({
               </Text>
             </ScrollView>
             {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-            <Button variant="default" size="touch" style={[!preview?.prompt && styles.buttonDisabled]}
+            <Button
+              variant="default"
+              size="touch"
+              style={[!preview?.prompt && styles.buttonDisabled]}
               disabled={!preview?.prompt}
               onPress={() => {
                 if (preview?.prompt) onCopy(preview.prompt)
@@ -235,7 +248,10 @@ export function ImageGenTemplatesScreen({
             >
               <Text style={styles.buttonText}>{t('imageGenTemplates.copy')}</Text>
             </Button>
-            <Button variant="outline" size="touch" style={[!preview?.prompt && styles.buttonDisabled]}
+            <Button
+              variant="outline"
+              size="touch"
+              style={[!preview?.prompt && styles.buttonDisabled]}
               disabled={!preview?.prompt}
               onPress={() => {
                 if (preview) onCopyAndCreate(preview)

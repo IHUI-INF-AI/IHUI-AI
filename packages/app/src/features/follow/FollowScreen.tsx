@@ -11,6 +11,7 @@ import { rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS, rnRadius } from '@ihui/d
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { cardSurface, AppImage, Button, Refreshable } from '@ihui/ui-native'
@@ -71,6 +72,13 @@ export function FollowScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('follow.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="follow-hero"
+      />
       {showTabs ? (
         <SegmentedTabs
           testID="follow-tab-switch"

@@ -2,8 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, useState, Fragment } from 'react'
-import { View, Text, FlatList, ScrollView, StyleSheet } from 'react-native'
+import { useMemo, useState } from 'react'
+import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
   ModelPlazaItem,
@@ -12,19 +12,13 @@ import type {
   ModelPlazaScreenProps,
   ModelPlazaTypeFilter,
 } from '../../types'
-import {
-  modelProviderGroupLabelOf,
-  modelProviderGroupOf,
-  sortModelProviders,
-  MODEL_PLAZA_ALL_PROVIDERS,
-} from '@ihui/types'
+import { sortModelProviders, MODEL_PLAZA_ALL_PROVIDERS } from '@ihui/types'
 
 import {
   ELEVATION_STEPS,
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   FONT_WEIGHTS,
   rnSpacingFor,
 } from '@ihui/design-tokens'
@@ -36,15 +30,9 @@ import { payModeLabel, providerDisplayName } from './provider-mappings'
 import { PROVIDER_BRAND_COLORS } from './provider-colors'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import {
-  badgeBox,
-  badgeTextStyle,
-  cardSurface,
-  Button,
-  Tappable,
-  Refreshable,
-} from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface, Button, Refreshable } from '@ihui/ui-native'
 /** 模型广场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelPlazaItem, ModelPlazaProvider, ModelPlazaScreenProps }
 
@@ -188,90 +176,30 @@ export function ModelPlazaScreen({
         <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text>{t('modelPlaza.title')}</Text>
+          <CategoryMenu
+            items={[
+              {
+                id: MODEL_PLAZA_ALL_PROVIDERS,
+                label: t('modelPlaza.allProviders'),
+                count: items.length > 0 ? items.length : undefined,
+              },
+              ...orderedProviders.map((p) => ({
+                id: p.id,
+                label: providerDisplayName(p.id),
+                count: p.total > 0 ? p.total : undefined,
+              })),
+            ]}
+            selectedId={providerId}
+            onSelect={onSelectProvider}
+            colorScheme={colorScheme}
+            testID="model-plaza-provider-filter"
+          />
           <Button variant="outline" size="lg" onPress={onPressCompare}>
             <Text style={styles.compareText}>{t('modelPlaza.compareBtn')}</Text>
           </Button>
         </PageShell.Header>
       }
     >
-      <View style={styles.providerSection}>
-        <Text style={styles.sectionLabel}>{t('modelPlaza.selectProviderLabel')}</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.providerScroll}
-          contentContainerStyle={styles.providerScrollContent}
-        >
-          {/* 「全部」胶囊:与 Web /models 的默认首屏同口径,一眼看到市场全量,而不是第一家 */}
-          <Tappable
-            accessibilityRole="button"
-            testID="model-plaza-provider-all"
-            style={[styles.providerTab, isAllProviders && styles.providerTabActive]}
-            onPress={() => onSelectProvider(MODEL_PLAZA_ALL_PROVIDERS)}
-          >
-            <Text style={[styles.providerText, isAllProviders && styles.providerTextActive]}>
-              {t('modelPlaza.allProviders')}
-            </Text>
-            {items.length > 0 ? (
-              <View style={[styles.providerCount, isAllProviders && styles.providerCountActive]}>
-                <Text
-                  style={[
-                    styles.providerCountText,
-                    isAllProviders && styles.providerCountTextActive,
-                  ]}
-                >
-                  {items.length > 99 ? '99+' : items.length}
-                </Text>
-              </View>
-            ) : null}
-          </Tappable>
-          {orderedProviders.map((p, idx) => {
-            const active = providerId === p.id
-            const ic = providerIcon(p.id)
-            // 分组小标:与 Web 导航的「国际原厂 / 国内厂商 / 推理加速 / 云平台 / 聚合平台 / 本地」同一套文案,
-            // 在每一组第一个胶囊前插一条,手机横向滑动即可看到"国内外"归属
-            const groupKey = modelProviderGroupOf(p.id)
-            const prevGroupKey =
-              idx > 0 ? modelProviderGroupOf(orderedProviders[idx - 1]!.id) : null
-            const showGroup = groupKey !== prevGroupKey
-            return (
-              <Fragment key={p.id}>
-                {showGroup ? (
-                  <View style={styles.providerGroupTag}>
-                    <Text style={styles.providerGroupTagText}>
-                      {modelProviderGroupLabelOf(p.id)}
-                    </Text>
-                  </View>
-                ) : null}
-                <Tappable
-                  accessibilityRole="button"
-                  testID={`model-plaza-provider-${p.id}`}
-                  style={[styles.providerTab, active && styles.providerTabActive]}
-                  onPress={() => onSelectProvider(p.id)}
-                >
-                  <View style={[styles.providerTabIcon, { backgroundColor: ic.bg }]}>
-                    <Text style={styles.providerTabIconText}>{ic.letter}</Text>
-                  </View>
-                  <Text style={[styles.providerText, active && styles.providerTextActive]}>
-                    {providerDisplayName(p.id)}
-                  </Text>
-                  {/* 模型数徽标:对齐 Web 厂商药丸「仅 count>0 才挂数字」(数字是可用信号,0 不是) */}
-                  {p.total > 0 ? (
-                    <View style={[styles.providerCount, active && styles.providerCountActive]}>
-                      <Text
-                        style={[styles.providerCountText, active && styles.providerCountTextActive]}
-                      >
-                        {p.total > 99 ? '99+' : p.total}
-                      </Text>
-                    </View>
-                  ) : null}
-                </Tappable>
-              </Fragment>
-            )
-          })}
-        </ScrollView>
-      </View>
-
       {/* 搜索:与 Web /models 同一语义(搜模型名/简介),语音入口不启用(本屏无 STT 后端) */}
       <View style={styles.searchWrap}>
         <SearchInput
@@ -437,11 +365,6 @@ export function ModelPlazaScreen({
   )
 }
 
-/** 胶囊 tab 阴影(唯一源 md 档) */
-const shadowSoft = {
-  ...ELEVATION_STEPS.md,
-}
-
 /** 卡片 / 厂商头部阴影(唯一源 md 档) */
 const shadowCard = {
   ...ELEVATION_STEPS.md,
@@ -456,52 +379,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
     },
-    providerScroll: { maxHeight: 48, backgroundColor: 'transparent' },
-    // 横向厂商条:水平留白由页面骨架 gut 承担,内容再补一份会让首颗胶囊比
-    // 「选择供应商」标题与下方卡片多缩进 12dp(2026-12-16 真机实测 28dp vs 16dp)。
-    providerScrollContent: {
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['xs-loose'],
-    },
-    providerSection: {
-      paddingTop: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing['xs-loose'],
-    },
-    sectionLabel: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-      marginBottom: rnSpacing.sm,
-    },
-    providerTab: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing['md-loose'],
-      height: rnControlHeight.regular,
-      borderRadius: rnRadius['2xl'],
-      borderWidth: 1,
-      borderColor: tk.stroke.subtle,
-      // 胶囊面取 card:暗档与 muted 底拉开层级,轮廓不糊
-      backgroundColor: tk.surface.card,
-      justifyContent: 'center',
-      ...shadowSoft,
-    },
-    providerTabActive: {
-      backgroundColor: tk.surface.muted,
-      borderColor: tk.brandAccent.deep,
-    },
-    // 分组小标(国际原厂/国内厂商/…):区内分隔符,不抢胶囊视觉
-    providerGroupTag: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingLeft: rnSpacing['xs-loose'],
-    },
-    providerGroupTagText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.tertiary ?? tk.text.secondary,
-    },
     providerTabIcon: {
       width: 18,
       height: 18,
@@ -515,29 +392,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.surface.light,
       lineHeight: rnType.caption.lineHeight,
     },
-    providerText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.title.lineHeight,
-      color: tk.text.secondary,
-    },
-    providerTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
-    // 厂商模型数徽标(几何走 badgeBox 唯一档,16 高不撑破 32 高的胶囊)
-    providerCount: {
-      ...badgeBox,
-      alignSelf: 'center',
-      minWidth: 18,
-      paddingVertical: 0,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.muted,
-    },
-    providerCountActive: { backgroundColor: tk.brand.cta },
-    providerCountText: {
-      ...badgeTextStyle,
-      color: tk.text.secondary,
-      fontVariant: ['tabular-nums'],
-    },
-    providerCountTextActive: { color: tk.brand.ctaForeground },
     searchWrap: {
       paddingBottom: rnSpacing['xs-loose'],
     },

@@ -21,10 +21,11 @@ import { getTokens } from '../../../theme/tokens'
 import { TextField } from '../../../components/TextField'
 import { createPdfToolsStyles } from './pdf-tools-styles'
 import { PageShell } from '../../../components/PageShell'
+import { BrandHero } from '../../../components/BrandHero'
 import { SegmentedTabs } from '../../../components/common/SegmentedTabs'
 
 import { Button, ProgressBar, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES, rnRadius } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadius, rnSpacing } from '@ihui/design-tokens'
 /** 三入口（对齐 web /tools/pdf/{merge,split,watermark} 三路由）。 */
 export type PdfToolTab = 'merge' | 'split' | 'watermark'
 
@@ -658,6 +659,13 @@ export function PdfToolsHubScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('pdfToolsPage.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="pdf-hero"
+      />
       {/* 合并/拆分/水印三格走全仓唯一分段页签 */}
       <SegmentedTabs
         testID="pdf-tools-switch"

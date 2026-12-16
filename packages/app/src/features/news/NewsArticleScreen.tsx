@@ -19,6 +19,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { htmlToParagraphs } from '../agreement/agreement-type'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, AppImage } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
@@ -91,6 +92,13 @@ export function NewsArticleScreen({
   if (loading && !article) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('news.detailTitle')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="news-hero"
+        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -99,6 +107,13 @@ export function NewsArticleScreen({
   if (error && !article) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('news.detailTitle')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="news-hero"
+        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -112,6 +127,13 @@ export function NewsArticleScreen({
   if (!article) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('news.detailTitle')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="news-hero"
+        />
         <ErrorState
           message={t('news.notFound')}
           onRetry={onRetry}
@@ -130,6 +152,13 @@ export function NewsArticleScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('news.detailTitle')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="news-hero"
+      />
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>{article.title}</Text>
         {article.summary ? <Text style={styles.summary}>{article.summary}</Text> : null}

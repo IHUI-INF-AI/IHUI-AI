@@ -9,6 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import type { DevEnterCoverScreenProps } from '@ihui/types'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, buttonForeground, Tappable } from '@ihui/ui-native'
 export type { DevEnterCoverScreenProps }
@@ -33,6 +34,13 @@ export function DevEnterCoverScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title="开发者入驻"
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="dev-enter-cover-hero"
+      />
       <View style={styles.content}>
         <Text style={styles.desc}>成为平台开发者，发布智能体、课程和服务，获取佣金收益。</Text>
         <View style={styles.planSection}>
@@ -80,7 +88,12 @@ export function DevEnterCoverScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     content: {
       flex: 1,
       paddingTop: rnSpacingFor.pagePadTop,

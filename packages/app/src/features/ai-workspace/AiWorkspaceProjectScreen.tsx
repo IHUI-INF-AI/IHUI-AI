@@ -14,13 +14,7 @@ import {
   Users,
   X,
 } from 'lucide-react-native'
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import type {
   AiWorkspaceConvertResult,
   AiWorkspaceFile,
@@ -33,14 +27,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
-import {
-  badgeBox,
-  cardSurface,
-  buttonForeground,
-  Button,
-  Tappable
-} from '@ihui/ui-native'
+import { badgeBox, cardSurface, buttonForeground, Button, Tappable } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 export type {
@@ -118,6 +107,13 @@ export function AiWorkspaceProjectScreen({
   if (loading && !project) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('aiWorkspace.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="ai-workspace-hero"
+        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -126,6 +122,13 @@ export function AiWorkspaceProjectScreen({
   if (error && !project) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('aiWorkspace.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="ai-workspace-hero"
+        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -139,6 +142,13 @@ export function AiWorkspaceProjectScreen({
   if (!project) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('aiWorkspace.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="ai-workspace-hero"
+        />
         <ErrorState
           message={t('aiWorkspace.notFound')}
           onRetry={onRetry}
@@ -154,6 +164,13 @@ export function AiWorkspaceProjectScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('aiWorkspace.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="ai-workspace-hero"
+      />
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* 项目头 —— 对齐 web ProjectHeader（名称 + 描述，描述空则回退到「项目描述」） */}
         <View style={styles.projectCard}>
@@ -248,7 +265,9 @@ export function AiWorkspaceProjectScreen({
           </View>
 
           {onUpload ? (
-            <Button variant="default" size="md"
+            <Button
+              variant="default"
+              size="md"
               style={[styles.uploadBtn, uploading ? styles.btnDisabled : null]}
               onPress={onUpload}
               disabled={uploading}
@@ -299,7 +318,9 @@ export function AiWorkspaceProjectScreen({
                   </Text>
                   <View style={styles.fileActions}>
                     {onConvert ? (
-                      <Button variant="outline" size="sm"
+                      <Button
+                        variant="outline"
+                        size="sm"
                         style={[styles.actionBtn, busy ? styles.btnDisabled : null]}
                         onPress={() => onConvert(file)}
                         disabled={busy}
@@ -313,7 +334,9 @@ export function AiWorkspaceProjectScreen({
                       </Button>
                     ) : null}
                     {onRemove ? (
-                      <Button variant="outline" size="sm"
+                      <Button
+                        variant="outline"
+                        size="sm"
                         style={[styles.actionBtn, busy ? styles.btnDisabled : null]}
                         onPress={() => onRemove(file)}
                         disabled={busy}

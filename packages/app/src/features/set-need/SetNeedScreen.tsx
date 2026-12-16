@@ -17,9 +17,17 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { CategoryItem } from '../../components/category/types'
 import type { TFunction } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { AppImage, Button } from '@ihui/ui-native'
 export interface SetNeedScreenProps {
@@ -102,6 +110,13 @@ export function SetNeedScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title="设置需求"
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="set-need-hero"
+      />
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -288,7 +303,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
-    required: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.danger.deepText } as TextStyle,
+    required: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.danger.deepText,
+    } as TextStyle,
     input: {
       backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadius.md,
@@ -300,7 +319,11 @@ function createStyles(tk: AppThemeTokens) {
     textarea: { minHeight: 96, paddingTop: rnSpacing.md } as TextStyle,
     priceRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm } as ViewStyle,
     priceInput: { flex: 1 } as TextStyle,
-    priceDash: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.medium } as TextStyle,
+    priceDash: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.medium,
+    } as TextStyle,
     imageRow: { gap: rnSpacing.sm, paddingVertical: rnSpacing.xs } as ViewStyle,
     imagePreview: { width: 72, height: 72, borderRadius: rnRadiusFor.card } as ImageStyle,
   })

@@ -18,6 +18,7 @@ import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, buttonForeground, Switch, Tappable } from '@ihui/ui-native'
 /** 通知设置共享屏 — props 注入式跨端组件 */
@@ -51,13 +52,21 @@ export function NotificationSettingsScreen({
   const header = showHeader ? (
     <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{t('settings.notificationsTitle')}</Text>
     </PageShell.Header>
   ) : null
 
   if (loading) {
     return (
       <PageShell style={styles.container} header={header}>
+        {showHeader ? (
+          <BrandHero
+            colorScheme={colorScheme}
+            eyebrow="IHUI AI"
+            title={t('settings.notificationsTitle')}
+            style={{ marginBottom: rnSpacing.sm }}
+            testID="notification-settings-hero"
+          />
+        ) : null}
         <ScreenSkeleton variant="list" count={5} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -66,6 +75,15 @@ export function NotificationSettingsScreen({
   if (error || items.length === 0) {
     return (
       <PageShell style={styles.container} header={header}>
+        {showHeader ? (
+          <BrandHero
+            colorScheme={colorScheme}
+            eyebrow="IHUI AI"
+            title={t('settings.notificationsTitle')}
+            style={{ marginBottom: rnSpacing.sm }}
+            testID="notification-settings-hero"
+          />
+        ) : null}
         <ErrorState
           message={error || t('common.empty')}
           onRetry={onRetry}
@@ -78,6 +96,15 @@ export function NotificationSettingsScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
+      {showHeader ? (
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('settings.notificationsTitle')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="notification-settings-hero"
+        />
+      ) : null}
       <View style={styles.body}>
         <View style={styles.card}>
           <Text style={styles.desc}>{t('notificationSettings.desc')}</Text>

@@ -12,6 +12,7 @@ import type { PlanStatus, StudyPlanItem, StudyPlanScreenProps } from '../../type
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, ProgressBar, Refreshable } from '@ihui/ui-native'
 /** 学习计划/Props 类型 re-export(单一来源 @ihui/types) */
@@ -80,6 +81,13 @@ export function StudyPlanScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('studyPlan.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="study-plan-hero"
+      />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (

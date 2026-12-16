@@ -12,6 +12,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { badgeTextStyle, badgeBox, Button } from '@ihui/ui-native'
 /**
@@ -124,6 +125,13 @@ export function ContextScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('context.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="context-hero"
+      />
       {/* 顶部导航行:返回 / 标题 / 重试(重新拉取统计) */}
 
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">

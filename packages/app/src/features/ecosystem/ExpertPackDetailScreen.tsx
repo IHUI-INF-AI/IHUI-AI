@@ -26,6 +26,7 @@ import { cardSurface, Tappable, Button } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { marketCountText, type MarketCountMap } from './ExpertPacksScreen'
 
 const ICONS: Record<EcosystemIconName, LucideIcon> = {
@@ -81,6 +82,13 @@ export function ExpertPackDetailScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('ecosystem.bundlesSection')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="ecosystem-hero"
+        />
         <View style={styles.notFound}>
           <Text style={styles.notFoundText}>{t('ecosystem.packNotFound')}</Text>
           <Button
@@ -106,6 +114,13 @@ export function ExpertPackDetailScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t(`ecosystem.bundles.${pack.titleKey}.title`)}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="ecosystem-hero"
+      />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.header}>
           <View style={styles.iconBox}>

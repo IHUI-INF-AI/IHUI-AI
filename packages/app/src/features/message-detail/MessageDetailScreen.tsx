@@ -11,6 +11,7 @@ import type { MessageDetailData, MessageDetailScreenProps } from '@ihui/types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Tappable } from '@ihui/ui-native'
 /** 消息详情/Props 类型 re-export(单一来源 @ihui/types) */
@@ -55,6 +56,13 @@ export function MessageDetailScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('messageDetail.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="message-detail-hero"
+      />
       {loading ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : error || !message ? (
@@ -110,8 +118,16 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       gap: rnSpacing.sm,
     },
-    metaLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
-    metaValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    metaLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
+    metaValue: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     // §4 禁分割线:原 meta 与正文间发丝线改为间距分隔(marginTop 24 ≈ 原 12+1 线+12 的留白)
     content: {
       marginTop: rnSpacing['2xl'],

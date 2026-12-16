@@ -11,6 +11,7 @@ import type { TFunction } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -94,6 +95,13 @@ export function LiveChatScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('liveChat.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="live-chat-hero"
+      />
       <FlatList
         ref={(r) => {
           listRef.current = r
@@ -154,8 +162,18 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.success.deepText,
     },
-    content: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
-    meta: { marginTop: rnSpacing.sm, fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.medium },
+    content: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.primary,
+    },
+    meta: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      color: tk.text.medium,
+    },
     inputRow: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -19,6 +19,7 @@ import type { AIMultimodalScreenProps, AiMultimodalMode } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Loading, Tappable, Button } from '@ihui/ui-native'
 /** AI 多模态对话共享屏 — props 注入式跨端组件(纯 UI,wrapper 保留 API 调用) */
@@ -71,6 +72,13 @@ export function AIMultimodalScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('aiMultimodal.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="ai-multimodal-hero"
+      />
       <View style={styles.modeRow}>
         {MODE_KEYS.map((m) => {
           const disabled = disabledSet.has(m)
@@ -164,12 +172,7 @@ export function AIMultimodalScreen({
             <Text style={styles.sendText}>{t('aiMultimodal.send')}</Text>
           )}
         </Button>
-        <Button
-          variant="secondary"
-          size="md"
-          style={styles.clearBtn}
-          onPress={onClear}
-        >
+        <Button variant="secondary" size="md" style={styles.clearBtn} onPress={onClear}>
           <Text style={styles.clearText}>{t('aiMultimodal.clear')}</Text>
         </Button>
       </View>

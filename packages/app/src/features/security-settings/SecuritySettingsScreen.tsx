@@ -11,6 +11,7 @@ import type { SecuritySettingsScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Switch, Tappable } from '@ihui/ui-native'
 /** 安全设置共享屏 — props 注入式跨端组件 */
@@ -34,13 +35,21 @@ export function SecuritySettingsScreen(
   const header = showHeader ? (
     <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{t('securitySettings.title')}</Text>
     </PageShell.Header>
   ) : null
 
   if (loading) {
     return (
       <PageShell style={styles.container} header={header}>
+        {showHeader ? (
+          <BrandHero
+            colorScheme={colorScheme}
+            eyebrow="IHUI AI"
+            title={t('securitySettings.title')}
+            style={{ marginBottom: rnSpacing.sm }}
+            testID="security-settings-hero"
+          />
+        ) : null}
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -49,6 +58,15 @@ export function SecuritySettingsScreen(
   if (error || !sections || sections.length === 0) {
     return (
       <PageShell style={styles.container} header={header}>
+        {showHeader ? (
+          <BrandHero
+            colorScheme={colorScheme}
+            eyebrow="IHUI AI"
+            title={t('securitySettings.title')}
+            style={{ marginBottom: rnSpacing.sm }}
+            testID="security-settings-hero"
+          />
+        ) : null}
         <ErrorState
           message={error || t('common.empty')}
           onRetry={onRetry}
@@ -60,6 +78,15 @@ export function SecuritySettingsScreen(
 
   return (
     <PageShell style={styles.container} header={header}>
+      {showHeader ? (
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('securitySettings.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="security-settings-hero"
+        />
+      ) : null}
       <View style={styles.body}>
         {sections.map((section) => (
           <View key={section.key}>

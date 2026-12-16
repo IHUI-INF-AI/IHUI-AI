@@ -29,6 +29,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { badgeTextStyle, badgeBox, cardSurface, ProgressBar } from '@ihui/ui-native'
 
@@ -184,6 +185,13 @@ export function EduGradeTrendScreen({
   if (loading && entries.length === 0 && weaknesses.length === 0) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('eduGradeTrend.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="edu-grade-trend-hero"
+        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -192,6 +200,13 @@ export function EduGradeTrendScreen({
   if (error && entries.length === 0 && weaknesses.length === 0) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('eduGradeTrend.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="edu-grade-trend-hero"
+        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -204,6 +219,13 @@ export function EduGradeTrendScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('eduGradeTrend.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="edu-grade-trend-hero"
+      />
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.subtitle}>{t('eduGradeTrend.subtitleAnon')}</Text>
 

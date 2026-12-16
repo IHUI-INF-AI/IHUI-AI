@@ -23,6 +23,7 @@ import { fetchApi } from '@ihui/api-client'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 /** 校验失败原因码 → 中文解释（与 web REASON_TEXT 同源，逐条同值） */
 export const GEN_UI_VERIFY_REASONS: Record<string, string> = {
@@ -165,6 +166,13 @@ export function GenUiAuditVerifyScreen({
       backLabel={t('genUiVerify.title')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('genUiVerify.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="gen-ui-audit-hero"
+      />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.kicker}>{t('genUiVerify.kicker')}</Text>
         <Text style={styles.subtitle}>{t('genUiVerify.subtitle')}</Text>

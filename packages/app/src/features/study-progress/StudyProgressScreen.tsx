@@ -10,6 +10,7 @@ import type { StudyProgressData, StudyProgressScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { cardSurface, ProgressBar } from '@ihui/ui-native'
@@ -55,6 +56,13 @@ export function StudyProgressScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('studyProgress.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="study-progress-hero"
+      />
       <ScrollView style={styles.container}>
         <View style={styles.statGrid}>
           <View style={styles.statCard}>

@@ -13620,6 +13620,11 @@
         "label": "팀 확장",
         "description": "업무별 기성 팀으로 빈 직책을 채우기: 콘텐츠 제작, 이커머스, 시장 조사, 소프트웨어 납품, 사장실 — 실행 가능한 디지털 직원을 원클릭으로 생성",
         "keywords": ["확장", "채용", "직책", "팀", "인원", "expand", "hire", "master"]
+      },
+      "masterMonetize": {
+        "label": "수익화 경로",
+        "description": "산출물을 돈으로 바꾸기: 납품물과 등록 기록을 점검하고, 총관이 수익화 방안을 쓰면 해당 페이지에서 실행",
+        "keywords": ["수익화", "돈", "수익", "등록", "가격", "입금", "monetize", "money", "sell", "master"]
       }
     },
     "keyboardHint": "↑↓ 선택 · Enter 실행",

@@ -17,6 +17,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { CategoryItem } from '../../components/category/types'
@@ -271,6 +272,13 @@ export function AgentScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('agentScreen.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="agent-screen-hero"
+      />
       {categoryBar}
       <FlatList
         data={visibleItems}

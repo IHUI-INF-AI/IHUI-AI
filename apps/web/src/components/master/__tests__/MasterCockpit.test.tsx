@@ -47,7 +47,13 @@ vi.mock('../MasterHealthBoard', () => ({
   MasterHealthBoard: () => <div data-testid="health-board">体检面板</div>,
 }))
 vi.mock('../MasterLedgerBoard', () => ({
-  MasterLedgerBoard: ({ onOpenExpand }: { onOpenExpand?: () => void }) => (
+  MasterLedgerBoard: ({
+    onOpenExpand,
+    onOpenMonetize,
+  }: {
+    onOpenExpand?: () => void
+    onOpenMonetize?: () => void
+  }) => (
     <div data-testid="ledger-board">
       经营账本面板
       {onOpenExpand ? (
@@ -55,11 +61,19 @@ vi.mock('../MasterLedgerBoard', () => ({
           打开扩编
         </button>
       ) : null}
+      {onOpenMonetize ? (
+        <button type="button" onClick={onOpenMonetize}>
+          打开变现
+        </button>
+      ) : null}
     </div>
   ),
 }))
 vi.mock('../MasterExpandBoard', () => ({
   MasterExpandBoard: () => <div data-testid="expand-board">扩编面板</div>,
+}))
+vi.mock('../MasterMonetizeBoard', () => ({
+  MasterMonetizeBoard: () => <div data-testid="monetize-board">变现路径面板</div>,
 }))
 vi.mock('../MasterScheduleDialog', () => ({
   MasterScheduleDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
@@ -245,6 +259,39 @@ describe('MasterCockpit', () => {
     fireEvent.click(screen.getByRole('button', { name: '打开扩编' }))
     expect(screen.getByTestId('expand-board')).toBeTruthy()
     expect(screen.queryByTestId('ledger-board')).toBeNull()
+  })
+
+  it('深链 ?view=monetize 进页直接铺变现路径面板，Esc 可收起', () => {
+    render(<MasterCockpit initialView="monetize" />)
+    expect(screen.getByTestId('monetize-board')).toBeTruthy()
+    expect(screen.queryByTestId('master-workspace')).toBeNull()
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('monetize-board')).toBeNull()
+  })
+
+  it('经营账本里的「变现路径」入口就地切到变现面板', () => {
+    render(<MasterCockpit initialView="ledger" />)
+    fireEvent.click(screen.getByRole('button', { name: '打开变现' }))
+    expect(screen.getByTestId('monetize-board')).toBeTruthy()
+    expect(screen.queryByTestId('ledger-board')).toBeNull()
+  })
+
+  it('运营抽屉顶部四个页签原地切换：体检 → 账本 → 扩编 → 变现', () => {
+    render(<MasterCockpit initialView="health" />)
+    expect(screen.getByTestId('health-board')).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: '运营面板切换' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '经营账本' }))
+    expect(screen.getByTestId('ledger-board')).toBeTruthy()
+    expect(screen.queryByTestId('health-board')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '扩编' }))
+    expect(screen.getByTestId('expand-board')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '变现' }))
+    expect(screen.getByTestId('monetize-board')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '变现' }).getAttribute('aria-current')).toBe('page')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

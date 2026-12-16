@@ -29,6 +29,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -192,6 +193,13 @@ export function AgentTeamsScreen({
       onBack={selected ? onBackToList : undefined}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={selected ? selected.name : t('agentTeamBoard.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="agent-teams-hero"
+      />
       <ErrorToast message={error} />
       {notice ? (
         <View style={styles.noticeBar}>

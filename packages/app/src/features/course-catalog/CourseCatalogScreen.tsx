@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseCatalogItem, CourseCatalogScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { cardSurface } from '@ihui/ui-native'
 
 /** 课程目录/Props 类型 re-export(单一来源 @ihui/types) */
@@ -42,6 +43,13 @@ export function CourseCatalogScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('courseCatalog.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="course-catalog-hero"
+      />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (

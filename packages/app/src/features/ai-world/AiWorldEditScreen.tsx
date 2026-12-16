@@ -22,6 +22,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
@@ -98,6 +99,13 @@ export function AiWorldEditScreen({
   if (loading) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('aiWorldEditPage.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="ai-world-hero"
+        />
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -106,6 +114,13 @@ export function AiWorldEditScreen({
   if (error && !form.name) {
     return (
       <PageShell style={styles.container} header={header}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('aiWorldEditPage.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="ai-world-hero"
+        />
         <ErrorState
           message={error}
           onRetry={onRetry}
@@ -118,6 +133,13 @@ export function AiWorldEditScreen({
 
   return (
     <PageShell style={styles.container} header={header}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('aiWorldEditPage.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="ai-world-hero"
+      />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.subtitle}>{t('aiWorldEditPage.subtitle')}</Text>
 

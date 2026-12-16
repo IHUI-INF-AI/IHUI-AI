@@ -9,7 +9,7 @@
  * 只把外观换成 RN 的尺寸与 master 色板；不在这里另写一套名字截取或哈希。
  */
 import { Text, View } from 'react-native'
-import { rnSpacing, FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
 import { agentAvatarToneIndex, agentInitials, type AgentAvatarStatus } from '@ihui/shared'
 
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -31,6 +31,9 @@ export function MasterAgentAvatar({
   const label = String(name ?? '').trim() || '未命名智能体'
   const tones = [tk.surface.muted, tk.surface.inputBg, tk.surface.chrome]
   const tone = tones[agentAvatarToneIndex(label)] ?? tk.surface.muted
+  // 状态环(2026-12-17 收口,门 344 R36):原先靠 2dp padding + backgroundColor 铺出「伪描边环」,
+  // 实际是一圈 2dp 金/红/琥珀粗框;现改为 1px 真描边,与 Web AgentAvatar(p-px)同档;
+  // 可用/闲置态落回中性发丝线 stroke.default(不再用 transparent 让内框单独描边)。
   const ring =
     status === 'running'
       ? tk.vip.goldText
@@ -38,7 +41,7 @@ export function MasterAgentAvatar({
         ? tk.danger.DEFAULT
         : status === 'paused'
           ? tk.warning.amberText
-          : 'transparent'
+          : tk.stroke.default
 
   return (
     <View
@@ -47,35 +50,27 @@ export function MasterAgentAvatar({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={{
-        padding: rnSpacing['2xs'],
+        width: SIZES[size],
+        height: SIZES[size],
         borderRadius: rnRadiusFor.card,
-        backgroundColor: ring,
+        borderWidth: 1,
+        borderColor: ring,
+        backgroundColor: tone,
+        alignItems: 'center',
+        justifyContent: 'center',
       }}
     >
-      <View
+      <Text
         style={{
-          width: SIZES[size] - 4,
-          height: SIZES[size] - 4,
-          borderRadius: rnRadiusFor.control,
-          borderWidth: 1,
-          borderColor: tk.stroke.default,
-          backgroundColor: tone,
-          alignItems: 'center',
-          justifyContent: 'center',
+          fontSize: TEXT_SIZE[size],
+          lineHeight: TEXT_SIZE[size] + 2,
+          fontWeight: FONT_WEIGHTS.semibold,
+          color: tk.text.primary,
+          textAlign: 'center',
         }}
       >
-        <Text
-          style={{
-            fontSize: TEXT_SIZE[size],
-            lineHeight: TEXT_SIZE[size] + 2,
-            fontWeight: FONT_WEIGHTS.semibold,
-            color: tk.text.primary,
-            textAlign: 'center',
-          }}
-        >
-          {agentInitials(label)}
-        </Text>
-      </View>
+        {agentInitials(label)}
+      </Text>
     </View>
   )
 }

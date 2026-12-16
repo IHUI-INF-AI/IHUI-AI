@@ -18,6 +18,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Loading, Tappable } from '@ihui/ui-native'
 /**
@@ -74,6 +75,13 @@ export function LettersScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('lettersPage.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="community-hero"
+      />
       <View style={styles.container}>
         <Text style={styles.subtitle}>{t('lettersPage.subtitle')}</Text>
 

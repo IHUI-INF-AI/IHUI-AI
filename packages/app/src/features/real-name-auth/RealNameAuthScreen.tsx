@@ -18,6 +18,7 @@ import {
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
 /** 实名认证共享屏 — props 注入式跨端组件 */
@@ -56,6 +57,13 @@ export function RealNameAuthScreen({
         backLabel={t('common.back')}
         colorScheme={colorScheme}
       >
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title={t('realNameAuth.title')}
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="real-name-auth-hero"
+        />
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       </PageShell>
     )
@@ -72,6 +80,13 @@ export function RealNameAuthScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('realNameAuth.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="real-name-auth-hero"
+      />
       <View style={styles.body}>
         <View style={styles.card}>
           <Text style={styles.statusLabel}>{t('realNameAuth.status')}</Text>

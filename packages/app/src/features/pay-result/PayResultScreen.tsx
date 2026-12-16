@@ -18,6 +18,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Loading } from '@ihui/ui-native'
 /** 支付结果三态(对齐 miniapp PayStatus) */
@@ -91,6 +92,13 @@ export function PayResultScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('payResult.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="pay-result-hero"
+      />
       {/* 顶部导航行(对齐 RN NavBar:返回 + 居中标题) */}
 
       <View style={styles.body}>

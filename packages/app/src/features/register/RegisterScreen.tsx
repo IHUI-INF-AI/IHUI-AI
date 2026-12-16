@@ -20,6 +20,7 @@ import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Checkbox } from '@ihui/ui-native'
 /** 注册共享屏 — props 注入式跨端组件(wrapper 负责 register API 调用 + 自动登录) */
@@ -87,7 +88,7 @@ export function RegisterScreen({
 
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  
+
   // ===== 验证码内部兜底状态(外部注入 prop 时优先使用注入值) =====
   const [codeState, setCodeState] = useState('')
   const [countdownState, setCountdownState] = useState(0)
@@ -129,6 +130,13 @@ export function RegisterScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('register.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="register-hero"
+      />
       <View style={styles.container}>
         <View style={styles.card}>
           <Text style={styles.label}>{t('register.phone')}</Text>
@@ -173,7 +181,9 @@ export function RegisterScreen({
               maxLength={6}
               autoCapitalize="none"
             />
-            <Button variant="outline" size="touch"
+            <Button
+              variant="outline"
+              size="touch"
               style={[
                 styles.codeBtn,
                 (countdown > 0 || sending || !onSendCode) && styles.codeBtnDisabled,
@@ -252,7 +262,9 @@ export function RegisterScreen({
               ) : null}
             </View>
           ) : null}
-          <Button variant="default" size="touch"
+          <Button
+            variant="default"
+            size="touch"
             style={[styles.submitBtn, loading && styles.btnDisabled]}
             onPress={onRegister}
             disabled={loading}

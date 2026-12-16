@@ -8,6 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import {
   ICON_SIZES,
@@ -94,6 +95,13 @@ export function AigcPublishScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('aigcPublish.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="aigc-publish-hero"
+      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.subtitle}>{t('aigcPublish.subtitle')}</Text>
 

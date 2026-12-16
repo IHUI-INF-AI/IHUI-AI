@@ -17,6 +17,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, cardSurface, Refreshable } from '@ihui/ui-native'
 /** 学习记录/Props 类型 re-export(单一来源 @ihui/types) */
@@ -126,6 +127,13 @@ export function StudyRecordScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('studyRecord.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="study-record-hero"
+      />
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading ? (

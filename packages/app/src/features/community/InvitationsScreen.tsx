@@ -18,8 +18,9 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
-import { badgeBox, cardSurface, Button, Loading} from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Loading } from '@ihui/ui-native'
 /**
  * 邀请奖励共享屏 —— 承载 web /invitations(同口径:邀请码卡列表 + 被邀请人列表 + 生成码)。
  * 平台无关:取数(GET /api/invitations、/api/invitations/invitees)、生成(POST)与
@@ -102,13 +103,22 @@ export function InvitationsScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('invitationsPage.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="community-hero"
+      />
       <Text style={styles.subtitle}>{t('invitationsPage.subtitle')}</Text>
 
       {loginRequiredText ? (
         <Text style={styles.loginHint}>{loginRequiredText}</Text>
       ) : (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <Button variant="default" size="regular"
+          <Button
+            variant="default"
+            size="regular"
             style={styles.generateBtn}
             onPress={onGenerate}
             disabled={generating}

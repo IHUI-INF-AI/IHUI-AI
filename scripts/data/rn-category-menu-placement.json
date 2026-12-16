@@ -106,6 +106,10 @@
       "placements": ["field", "field"]
     },
     {
+      "file": "apps/mobile-rn/src/screens/McpProjectsScreen.tsx",
+      "placements": ["header"]
+    },
+    {
       "file": "apps/mobile-rn/src/screens/MemoryNewScreen.tsx",
       "placements": ["field", "field"]
     },
@@ -276,6 +280,10 @@
       "placementKeys": ["multiFilter", "multiFilter", "field", "field"]
     },
     {
+      "file": "packages/app/src/features/model-plaza/ModelPlazaScreen.tsx",
+      "placements": ["header"]
+    },
+    {
       "file": "packages/app/src/features/notification/NotificationListScreen.tsx",
       "placements": ["multiFilter", "multiFilter"]
     },
@@ -327,6 +335,10 @@
     {
       "file": "packages/app/src/features/token-value/TokenValueScreen.tsx",
       "placements": ["multiFilter"]
+    },
+    {
+      "file": "packages/app/src/features/workflows/WorkflowInstanceDetailScreen.tsx",
+      "placements": ["header"]
     },
     {
       "file": "packages/app/src/features/wrong-questions/WrongQuestionsScreen.tsx",

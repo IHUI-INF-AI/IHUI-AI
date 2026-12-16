@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-toke
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
@@ -88,6 +89,13 @@ export function ReferralCenterScreen({
   if (!data) {
     return (
       <PageShell title="推广中心" onBack={onBack} backLabel="返回" colorScheme={colorScheme}>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI AI"
+          title="推广中心"
+          style={{ marginBottom: rnSpacing.sm }}
+          testID="referral-center-hero"
+        />
         <View style={styles.body}>
           {error ? (
             <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
@@ -104,6 +112,13 @@ export function ReferralCenterScreen({
 
   return (
     <PageShell title="推广中心" onBack={onBack} backLabel="返回" colorScheme={colorScheme}>
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title="推广中心"
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="referral-center-hero"
+      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.body}>
           <View style={styles.card}>

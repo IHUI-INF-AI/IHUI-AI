@@ -13,12 +13,20 @@ import type {
   LiveHostScreenProps,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { badgeBox, Button, Tappable } from '@ihui/ui-native'
 /** 主播端共享屏 — props 注入式跨端组件(纯 UI,推流/SRS API 由 wrapper 注入) */
@@ -96,6 +104,13 @@ export function LiveHostScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('liveHost.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="live-host-hero"
+      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         {error ? (
           <View style={styles.errorWrap}>
@@ -179,7 +194,9 @@ export function LiveHostScreen({
         <View style={[styles.sectionBox, styles.lastSection]}>
           <View style={styles.productHeader}>
             <Text style={styles.sectionTitle}>{t('liveHost.productManage')}</Text>
-            <Button variant="secondary" size="mini"
+            <Button
+              variant="secondary"
+              size="mini"
               onPress={onAddProduct}
               style={styles.productAddBtn}
             >
@@ -228,7 +245,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.surface.light,
     },
     errorWrap: { paddingVertical: rnSpacing.xs },
-    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+    },
     previewArea: {
       height: 176,
       marginTop: rnSpacing.sm,
@@ -237,7 +258,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    previewText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    previewText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
     sectionBox: {
       marginTop: rnSpacing.md,
       padding: rnSpacingFor.cardPad,
@@ -292,7 +317,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     statsRow: { flexDirection: 'row', flexWrap: 'wrap' },
     statItem: { width: '50%', marginBottom: rnSpacing.sm },
-    statLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    statLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
     statValue: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -307,7 +336,11 @@ function createStyles(tk: AppThemeTokens) {
     productAddBtn: {
       paddingHorizontal: rnSpacing.sm,
     },
-    productAddText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
+    productAddText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.success.deepText,
+    },
     productHint: {
       fontSize: rnType.body.size,
       color: tk.text.medium,

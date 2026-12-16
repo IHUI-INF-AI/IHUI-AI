@@ -284,11 +284,6 @@ export function EduHomeworkManagementScreen() {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: {
-    paddingHorizontal: rnSpacing.lg,
-    paddingBottom: rnSpacing['xs-loose'],
-    gap: rnSpacing.xs,
-  },
   title: {
     fontSize: rnType.headline.size,
     lineHeight: rnType.headline.lineHeight,
@@ -300,7 +295,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: rnSpacing.sm,
-    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rnSpacing['xs-loose'],
   },
   list: {

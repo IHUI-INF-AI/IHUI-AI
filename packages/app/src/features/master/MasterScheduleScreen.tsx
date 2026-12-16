@@ -15,9 +15,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Plus, RefreshCw } from 'lucide-react-native'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { Button, Refreshable, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -292,7 +293,9 @@ export function MasterScheduleScreen({
               accessibilityState={{ selected: active }}
               accessibilityLabel={kind.label}
             >
-              <Text style={active ? styles.formChipTextActive : styles.formChipText}>{kind.label}</Text>
+              <Text style={active ? styles.formChipTextActive : styles.formChipText}>
+                {kind.label}
+              </Text>
             </Tappable>
           )
         })}
@@ -450,6 +453,13 @@ export function MasterScheduleScreen({
         </View>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title="定时任务"
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="master-schedule-hero"
+      />
       <View style={styles.body} testID={testID}>
         {loading && items.length === 0 ? (
           <ScreenSkeleton colorScheme={colorScheme} variant="card" count={3} />

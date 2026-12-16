@@ -19,6 +19,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { SearchInput } from '../../components/SearchInput'
 import { TextField } from '../../components/TextField'
@@ -328,6 +329,13 @@ export function MemoryScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('memory.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="memory-hero"
+      />
       {renderBanner ? <View style={styles.bannerSlot}>{renderBanner()}</View> : null}
 
       {showTabs ? (

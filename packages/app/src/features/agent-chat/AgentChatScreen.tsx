@@ -20,6 +20,7 @@ import {
 } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { buttonForeground, Loading, Button } from '@ihui/ui-native'
 /** 流式回复的临时气泡 id:不参与服务端 id 空间,仅供 FlatList keyExtractor 稳定 */
@@ -96,6 +97,13 @@ export function AgentChatScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={title}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="agent-chat-hero"
+      />
       <FlatList
         ref={(r) => {
           listRef.current = r

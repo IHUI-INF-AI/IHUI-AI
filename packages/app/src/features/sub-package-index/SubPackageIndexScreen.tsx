@@ -24,6 +24,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SubPackageIndexScreenProps, SubPackageEntry } from '../../types'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 import { cardSurface } from '@ihui/ui-native'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
@@ -52,6 +53,13 @@ export function SubPackageIndexScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title="更多功能"
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="sub-package-index-hero"
+      />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.grid}>
           {entries.map((entry: SubPackageEntry) => (

@@ -18,6 +18,7 @@ import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { cardSurface, Button, buttonForeground, AppImage, Loading } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 /**
  * 他人主页共享屏 —— 渲染真相源(web 基准 = apps/web/app/(main)/user/[id]/PageClient.tsx)。
@@ -95,6 +96,13 @@ export function UserPublicScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('userPublic.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="user-public-hero"
+      />
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
           <View style={styles.center}>

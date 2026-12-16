@@ -10,6 +10,7 @@ import type { CourseQAAskScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Button } from '@ihui/ui-native'
 /** 课程问答提问共享屏 — props 注入式跨端组件 */
@@ -37,6 +38,13 @@ export function CourseQAAskScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('courseQAAsk.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="course-qa-ask-hero"
+      />
       <View style={styles.body}>
         <Text style={styles.label}>{t('courseQAAsk.question')}</Text>
         <TextField
@@ -78,7 +86,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    label: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     textarea: {
       marginTop: rnSpacing['xs-loose'],
       minHeight: 120,
@@ -91,8 +103,18 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
-    error: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, marginTop: rnSpacing.sm },
-    toast: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText, marginTop: rnSpacing.sm },
+    error: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      marginTop: rnSpacing.sm,
+    },
+    toast: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.success.deepText,
+      marginTop: rnSpacing.sm,
+    },
     btn: { marginTop: rnSpacing.lg },
     btnText: {
       color: tk.brand.ctaForeground,

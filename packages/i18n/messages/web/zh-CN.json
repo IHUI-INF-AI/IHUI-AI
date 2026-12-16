@@ -13600,6 +13600,11 @@
         "label": "扩编团队",
         "description": "按现成业务班组补齐缺的岗位：内容创作、电商带货、市场调研、软件交付、老板办公室，一键建成可派活的数字员工",
         "keywords": ["扩编", "招聘", "岗位", "班组", "套件", "团队", "员工", "expand", "hire", "master"]
+      },
+      "masterMonetize": {
+        "label": "变现路径",
+        "description": "把手里的产出变成钱：盘点交付物与上架记录，让总管写变现方案，再去对应页面落地",
+        "keywords": ["变现", "赚钱", "上架", "报价", "收款", "收入", "monetize", "money", "sell", "master"]
       }
     },
     "keyboardHint": "↑↓ 选择 · Enter 执行",

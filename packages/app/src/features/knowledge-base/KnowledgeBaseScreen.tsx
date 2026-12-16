@@ -11,6 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { cardSurface, Button, Checkbox, Tappable, Refreshable } from '@ihui/ui-native'
 /**
@@ -164,6 +165,13 @@ export function KnowledgeBaseScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('knowledgeBase.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="knowledge-base-hero"
+      />
       {/* 顶部导航行:返回 / 标题 / 新建入口(跳转由 wrapper 的 onCreate 决定) */}
 
       {onToggleSelectionMode ? (

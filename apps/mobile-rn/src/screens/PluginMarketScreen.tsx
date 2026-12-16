@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, PageShell, SearchInput } from '@ihui/rn-app'
+import { getTokens, PageShell, SearchInput, SegmentedTabs } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Tappable, openExternal } from '@ihui/ui-native'
 
@@ -106,32 +106,16 @@ export function PluginMarketScreen() {
         contentContainerStyle={styles.bodyContent}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.tabs}>
-          {(['project', 'market'] as const).map((key) => (
-            <Tappable
-              key={key}
-              accessibilityRole="button"
-              onPress={() => setMode(key)}
-              style={[
-                styles.tab,
-                {
-                  borderWidth: 1,
-                  borderColor: mode === key ? tk.stroke.selected : tk.stroke.field,
-                },
-              ]}
-            >
-              <Text
-                style={{
-                  color: mode === key ? tk.text.primary : tk.text.secondary,
-                  fontSize: rnType.caption.size,
-                  lineHeight: rnType.caption.lineHeight,
-                }}
-              >
-                {t(`pluginMarketTab.${key}`)}
-              </Text>
-            </Tappable>
-          ))}
-        </View>
+        <SegmentedTabs
+          items={[
+            { id: 'project', label: t('pluginMarketTab.project') },
+            { id: 'market', label: t('pluginMarketTab.market') },
+          ]}
+          value={mode}
+          onChange={(id) => setMode(id as 'project' | 'market')}
+          colorScheme={resolvedTheme}
+          testID="plugin-market-tabs"
+        />
         <SearchInput
           value={query}
           onChangeText={setQuery}
@@ -215,12 +199,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
-  },
-  tabs: { flexDirection: 'row', gap: rnSpacing.sm },
-  tab: {
-    borderRadius: rnRadiusFor.chip,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
   },
   hint: {
     fontSize: rnType.bodySm.size,

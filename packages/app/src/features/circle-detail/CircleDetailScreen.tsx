@@ -11,6 +11,7 @@ import type { CircleDetailItem, CircleDetailScreenProps, CirclePostItem } from '
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -75,6 +76,13 @@ export function CircleDetailScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('circleDetail.posts')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="circle-detail-hero"
+      />
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.statsRow}>
           <View style={styles.statBadge}>

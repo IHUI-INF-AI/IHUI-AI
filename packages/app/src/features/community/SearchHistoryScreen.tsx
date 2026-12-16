@@ -10,6 +10,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 import { Button, Loading, Tappable } from '@ihui/ui-native'
 /**
@@ -87,6 +88,13 @@ export function SearchHistoryScreen({
         </PageShell.Header>
       }
     >
+      <BrandHero
+        colorScheme={colorScheme}
+        eyebrow="IHUI AI"
+        title={t('searchHistoryPage.title')}
+        style={{ marginBottom: rnSpacing.sm }}
+        testID="community-hero"
+      />
       <View style={styles.container}>
         {loginRequiredText ? (
           <Text style={styles.loginHint}>{loginRequiredText}</Text>
