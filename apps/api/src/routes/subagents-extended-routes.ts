@@ -189,9 +189,27 @@ async function updateCustomRoleDb(
     return { ok: false, code: 'ROLE_TAKEN', message: `角色技术名 ${input.role} 已存在` }
   }
   try {
+    const existingRows = await db
+      .select()
+      .from(subagentCustomRoles)
+      .where(and(eq(subagentCustomRoles.ownerUserId, userId), eq(subagentCustomRoles.id, id)))
+      .limit(1)
+    const existing = existingRows[0]
+    if (!existing) return { ok: false, code: 'NOT_FOUND', message: '角色不存在' }
+    // 先取现值按键比较，无变化不发 UPDATE、不盖 updatedAt。
+    const changed: Partial<typeof subagentCustomRoles.$inferInsert> = {}
+    if (existing.role !== input.role) changed.role = input.role
+    if (existing.displayName !== input.displayName) changed.displayName = input.displayName
+    if (existing.systemPrompt !== input.systemPrompt) changed.systemPrompt = input.systemPrompt
+    if (JSON.stringify(existing.skills) !== JSON.stringify(input.skills))
+      changed.skills = input.skills
+    if (JSON.stringify(existing.recommendedTasks) !== JSON.stringify(input.recommendedTasks)) {
+      changed.recommendedTasks = input.recommendedTasks
+    }
+    if (Object.keys(changed).length === 0) return { ok: true, role: toCustomRole(existing) }
     const [row] = await db
       .update(subagentCustomRoles)
-      .set({ ...input, updatedAt: new Date() })
+      .set({ ...changed, updatedAt: new Date() })
       .where(and(eq(subagentCustomRoles.ownerUserId, userId), eq(subagentCustomRoles.id, id)))
       .returning()
     if (!row) return { ok: false, code: 'NOT_FOUND', message: '角色不存在' }

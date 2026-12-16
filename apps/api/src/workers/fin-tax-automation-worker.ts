@@ -18,7 +18,10 @@ import { and, asc, eq, gte, inArray, lte } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { finFilingTask } from '@ihui/database'
 import { AppError } from '../errors/AppError.js'
-import { deriveFilingTask, markZeroFiling } from '../services/fin-accounting/filing-derive-service.js'
+import {
+  deriveFilingTask,
+  markZeroFiling,
+} from '../services/fin-accounting/filing-derive-service.js'
 import { generateReturn, listReturns } from '../services/fin-accounting/filing-return-service.js'
 import { listClients, listLedgers } from '../services/fin-accounting/ledger-service.js'
 import { ensureFilingCalendar } from '../services/fin-accounting/tax-service.js'
@@ -131,10 +134,20 @@ export async function runFinTaxAutomationOnce(log: FastifyBaseLogger): Promise<{
       await deriveFilingTask(task.id, null)
       derived += 1
       await generateReturn({ taskId: task.id })
-      await db
-        .update(finFilingTask)
-        .set({ status: 'drafted', updatedAt: new Date() })
+      const taskRows = await db
+        .select({ status: finFilingTask.status })
+        .from(finFilingTask)
         .where(eq(finFilingTask.id, task.id))
+        .limit(1)
+      const taskNow = taskRows[0]
+      if (taskNow && taskNow.status !== 'drafted') {
+        // 只有状态确实还不是 drafted 才写回并推进 updatedAt。
+        const changed = { status: 'drafted' }
+        await db
+          .update(finFilingTask)
+          .set({ ...changed, updatedAt: new Date() })
+          .where(eq(finFilingTask.id, task.id))
+      }
       drafted += 1
     } catch (err) {
       skipped += 1
@@ -156,7 +169,10 @@ export async function runFinTaxAutomationOnce(log: FastifyBaseLogger): Promise<{
 export function startFinTaxAutomationWorker(log: FastifyBaseLogger): boolean {
   if (process.env.FIN_TAX_AUTOMATION === '0') return false
   if (timer) return true
-  const intervalMs = Math.max(60_000, Number(process.env.FIN_TAX_AUTOMATION_INTERVAL_MS ?? 6 * 3600_000))
+  const intervalMs = Math.max(
+    60_000,
+    Number(process.env.FIN_TAX_AUTOMATION_INTERVAL_MS ?? 6 * 3600_000),
+  )
   const run = () => {
     if (running) return
     running = true

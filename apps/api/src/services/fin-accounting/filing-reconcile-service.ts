@@ -80,7 +80,8 @@ export function readReconcile(payload: Record<string, unknown> | null): Reconcil
     systemAmountCents: typeof r.systemAmountCents === 'number' ? r.systemAmountCents : null,
     platformAmountCents: typeof r.platformAmountCents === 'number' ? r.platformAmountCents : null,
     diffCents: typeof r.diffCents === 'number' ? r.diffCents : null,
-    toleranceCents: typeof r.toleranceCents === 'number' ? r.toleranceCents : RECONCILE_TOLERANCE_CENTS,
+    toleranceCents:
+      typeof r.toleranceCents === 'number' ? r.toleranceCents : RECONCILE_TOLERANCE_CENTS,
     source: typeof r.source === 'string' ? r.source : '',
     note: typeof r.note === 'string' ? r.note : null,
     at: typeof r.at === 'string' ? r.at : '',
@@ -143,7 +144,11 @@ export async function recordReconcile(params: {
       )
     }
     if (row.taxAmount === null) {
-      throw new AppError('申报表还没有应纳税额,无法比对(先取数/生成)', 409, 'FILING_RETURN_NO_TAX_AMOUNT')
+      throw new AppError(
+        '申报表还没有应纳税额,无法比对(先取数/生成)',
+        409,
+        'FILING_RETURN_NO_TAX_AMOUNT',
+      )
     }
     const systemCents = toCents(row.taxAmount)
     const platformCents = toCents(params.prefill.amount)
@@ -162,11 +167,16 @@ export async function recordReconcile(params: {
     }
   }
 
-  const payload = { ...(row.payload ?? {}), reconcile: result }
-  await db
-    .update(finFilingReturn)
-    .set({ payload, updatedAt: new Date() })
-    .where(eq(finFilingReturn.id, params.returnId))
+  const prevPayload = row.payload ?? {}
+  const payload = { ...prevPayload, reconcile: result }
+  // 只有 payload 真变化才落库并推进 updatedAt；序列化一致时不发空写。
+  if (JSON.stringify(prevPayload) !== JSON.stringify(payload)) {
+    const changed = { payload }
+    await db
+      .update(finFilingReturn)
+      .set({ ...changed, updatedAt: new Date() })
+      .where(eq(finFilingReturn.id, params.returnId))
+  }
 
   if (!result.ok) {
     throw new AppError(
