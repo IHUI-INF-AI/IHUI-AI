@@ -1,15 +1,32 @@
 {
   "sourceUrl": "https://www.aizhs.top/",
-  "capturedAt": "2026-11-30T11:39:12.864Z",
+  "capturedAt": "2026-12-16T00:26:47.524Z",
   "viewports": {
-    "compact": [1024, 567],
-    "wide": [1440, 900]
+    "compact": [
+      1024,
+      567
+    ],
+    "wide": [
+      1440,
+      900
+    ]
   },
   "cssUrls": [
-    "https://www.aizhs.top/_next/static/css/53a5e35a5afa753a.css",
-    "https://www.aizhs.top/_next/static/css/14c3451a030fd05e.css",
-    "https://www.aizhs.top/_next/static/css/3fca68dca075678d.css"
+    "https://www.aizhs.top/_next/static/css/8a8c5fffc5ba5733.css",
+    "https://www.aizhs.top/_next/static/css/9aa1b12080520b1d.css",
+    "https://www.aizhs.top/_next/static/css/df866335ddf5d40c.css",
+    "https://www.aizhs.top/_next/static/css/911aba55bc3b0a02.css"
   ],
-  "compactMainRect": [160, 50, 856, 509],
-  "wideMainRect": [646, 50, 786, 842]
+  "compactMainRect": [
+    160,
+    50,
+    856,
+    509
+  ],
+  "wideMainRect": [
+    646,
+    50,
+    786,
+    842
+  ]
 }
