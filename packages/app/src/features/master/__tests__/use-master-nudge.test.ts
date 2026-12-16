@@ -49,6 +49,7 @@ describe('useMasterNudge', () => {
     await waitFor(() => expect(result.current.nudge?.title).toBe('你让我做的事有结果了'))
     expect(result.current.nudge?.tone).toBe('green')
     expect(result.current.nudge?.detail).toContain('「做报表」做完了')
+    expect(result.current.taskDock).toEqual({ total: 1, active: 0, latestStatus: 'succeeded' })
     expect(store.get('master:run-report-at:s1')).toBe(endedAt)
     act(() => result.current.dismiss())
     expect(result.current.nudge).toBeNull()
@@ -92,5 +93,38 @@ describe('useMasterNudge', () => {
     expect(result.current.nudge?.tone).toBe('red')
     expect(result.current.nudge?.detail).toContain('「整理发票」没跑成')
     expect(result.current.nudge?.detail).not.toContain('0f3c2a9e')
+  })
+
+  it('本会话任务坞摘要：子运行不计入，活跃集只数顶层，最新状态取最新创建的一条', async () => {
+    const { storage } = makeStorage()
+    const request = vi.fn(async () => ({
+      success: true,
+      data: {
+        items: [
+          {
+            id: 'child',
+            status: 'running',
+            parentRunId: 'p1',
+            createdAt: '2026-12-17T09:00:00.000Z',
+          },
+          {
+            id: 'running1',
+            status: 'running',
+            createdAt: '2026-12-17T08:00:00.000Z',
+          },
+          {
+            id: 'done1',
+            status: 'succeeded',
+            createdAt: '2026-12-17T07:00:00.000Z',
+            endedAt: '2026-12-17T07:05:00.000Z',
+          },
+        ],
+      },
+    })) as unknown as MasterRequest
+    const { result } = renderHook(() =>
+      useMasterNudge({ request, storage, sessionId: 's1', pollMs: 60_000 }),
+    )
+    await waitFor(() => expect(result.current.taskDock).not.toBeNull())
+    expect(result.current.taskDock).toEqual({ total: 2, active: 1, latestStatus: 'running' })
   })
 })

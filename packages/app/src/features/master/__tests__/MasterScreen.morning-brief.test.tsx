@@ -61,3 +61,34 @@ describe('MasterScreen 总管留言条', () => {
     expect(onDismissNudge).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('MasterScreen 本会话任务坞', () => {
+  it('有任务时在输入框上方显示摘要，点一下去我的任务', () => {
+    const onOpenTasks = vi.fn()
+    render(
+      <MasterScreen
+        {...baseProps}
+        onOpenTasks={onOpenTasks}
+        sessionTasks={{ total: 3, active: 1, latestStatus: 'running' }}
+      />,
+    )
+    const bar = screen.getByRole('button', { name: '查看本会话3个任务' })
+    expect(bar.textContent).toContain('3 个任务 · 1 个在跑')
+    expect(bar.textContent).toContain('最新：')
+    fireEvent.click(bar)
+    expect(onOpenTasks).toHaveBeenCalledTimes(1)
+  })
+
+  it('没有任务或宿主没接任务屏时不出这条', () => {
+    render(<MasterScreen {...baseProps} onOpenTasks={vi.fn()} sessionTasks={null} />)
+    expect(screen.queryByRole('button', { name: /查看本会话/ })).toBeNull()
+    cleanup()
+    render(
+      <MasterScreen
+        {...baseProps}
+        sessionTasks={{ total: 2, active: 0, latestStatus: 'succeeded' }}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: /查看本会话/ })).toBeNull()
+  })
+})

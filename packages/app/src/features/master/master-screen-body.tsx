@@ -11,6 +11,7 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import {
+  Activity,
   Bot,
   CheckCircle2,
   ChevronRight,
@@ -26,7 +27,7 @@ import {
 import { getTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterMemoryDistilled } from './master-chat-types'
-import type { MasterPulseCounts } from '@ihui/shared'
+import { masterStatusLabel, type MasterPulseCounts } from '@ihui/shared'
 import { MasterTodayBoard } from './master-today-board'
 
 import { Button, FadeSlideIn, Input, Tappable } from '@ihui/ui-native'
@@ -111,6 +112,8 @@ export function MasterNoticeBars({
   onDismissMorningBrief,
   nudge,
   onDismissNudge,
+  sessionTasks,
+  onOpenSessionTasks,
 }: {
   styles: ScreenStyles
   mode: 'light' | 'dark'
@@ -129,6 +132,8 @@ export function MasterNoticeBars({
   onDismissMorningBrief?: () => void
   nudge?: { tone: 'green' | 'red' | 'gold'; title: string; detail: string } | null
   onDismissNudge?: () => void
+  sessionTasks?: { total: number; active: number; latestStatus: string | null } | null
+  onOpenSessionTasks?: () => void
 }) {
   const tk = getTokens(mode)
   const [undoBusy, setUndoBusy] = useState(false)
@@ -161,6 +166,25 @@ export function MasterNoticeBars({
         <View style={styles.errorBar}>
           <Text style={styles.errorBarText}>{errorText}</Text>
         </View>
+      ) : null}
+
+      {sessionTasks && onOpenSessionTasks ? (
+        <Tappable
+          style={styles.artifactsBar}
+          onPress={onOpenSessionTasks}
+          accessibilityRole="button"
+          accessibilityLabel={`查看本会话${sessionTasks.total}个任务`}
+        >
+          <Activity size={ICON_SIZES.sm} color={tk.warning.amberText} />
+          <Text style={styles.artifactsBarText} numberOfLines={1}>
+            {sessionTasks.total} 个任务
+            {sessionTasks.active > 0 ? ` · ${sessionTasks.active} 个在跑` : ''}
+            {sessionTasks.latestStatus
+              ? ` · 最新：${masterStatusLabel(sessionTasks.latestStatus)}`
+              : ''}
+          </Text>
+          <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />
+        </Tappable>
       ) : null}
 
       {nudge ? (
