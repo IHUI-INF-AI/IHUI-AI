@@ -234,6 +234,12 @@ export interface SharedMasterScreenProps {
   todaySchedule?: number | null
   todayScheduleLoading?: boolean
   /**
+   * 总管晨报（2026-12-17 对齐 Web）：每天第一次进总管说一句昨天的账。
+   * 宿主用 useMasterMorningBrief 取数并判断是否该播；不传或 null 就不占位置。
+   */
+  morningBrief?: { title: string; detail: string } | null
+  onDismissMorningBrief?: () => void
+  /**
    * 本次对话的产物速览（2026-12-09）：>0 时在输入框上方出一条「产物 N · 打开」。
    * 产物是总管派活最实在的交付物，移动端此前完全不可见；不注入或 0 就不画，
    * 不占对话空间，也不往已经很挤的页头再加第六个按钮。

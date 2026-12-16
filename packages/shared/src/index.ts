@@ -94,6 +94,8 @@ export * from './agent-registry/run-hierarchy'
 export * from './agent-registry/today-schedule'
 // 2026-12-17 上收：新建智能体「一句话起草」与模板（Web 与移动端共用一份，纯本地规则）。
 export * from './agent-registry/agent-draft'
+// 2026-12-17 上收：总管「晨报」判据（昨天的账一句话，Web 与移动端同一份统计与话术）。
+export * from './agent-registry/morning-brief'
 export * from './context'
 export * from './spec'
 export * from './plan'

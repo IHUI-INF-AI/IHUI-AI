@@ -78,6 +78,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     pulse,
     todaySchedule,
     todayScheduleLoading,
+    morningBrief,
+    onDismissMorningBrief,
   } = props
 
   const mode = colorScheme ?? 'light'
@@ -131,7 +133,10 @@ export function MasterScreen(props: SharedMasterScreenProps) {
         ) : (
           <FlatList
             style={styles.list}
-            contentContainerStyle={[styles.listContent, { paddingBottom: listBottomInset + rnSpacing.md }]}
+            contentContainerStyle={[
+              styles.listContent,
+              { paddingBottom: listBottomInset + rnSpacing.md },
+            ]}
             data={messages}
             keyExtractor={(m) => m.id}
             renderItem={({ item }) => (
@@ -164,6 +169,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           onUndoMemoryNotice={onUndoMemoryNotice}
           voiceErrorText={voiceErrorText}
           voiceStatusText={voiceStatusText}
+          morningBrief={morningBrief}
+          onDismissMorningBrief={onDismissMorningBrief}
         />
 
         <MasterComposer
