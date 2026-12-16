@@ -50,6 +50,8 @@ export interface UseMasterNudgeOptions {
   sessionId?: string | null
   pending?: number | null
   pollMs?: number
+  /** 屏幕失焦时传 false：停掉轮询，回到总管再重读（省电省流量）。 */
+  enabled?: boolean
 }
 
 const REPORT_KEY_PREFIX = 'master:run-report-at:'
@@ -131,6 +133,7 @@ export function useMasterNudge({
   sessionId,
   pending = null,
   pollMs = 12_000,
+  enabled = true,
 }: UseMasterNudgeOptions) {
   const [runs, setRuns] = useState<MasterNudgeRun[] | null>(null)
   const [report, setReport] = useState<MasterNudgeView | null>(null)
@@ -140,7 +143,7 @@ export function useMasterNudge({
     setRuns(null)
     setReport(null)
     setDismissed(false)
-    if (!sessionId) return
+    if (!sessionId || !enabled) return
     let alive = true
     const load = async () => {
       try {
@@ -158,7 +161,7 @@ export function useMasterNudge({
       alive = false
       clearInterval(timer)
     }
-  }, [sessionId, request, pollMs])
+  }, [sessionId, request, pollMs, enabled])
 
   useEffect(() => {
     if (!sessionId || !runs || !storage) return
