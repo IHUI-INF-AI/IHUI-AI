@@ -3644,6 +3644,7 @@ class LLMGateway:
         if _should_text_bridge_tools(used_model) and kwargs.get("tools"):
             protocol_tools = kwargs.pop("tools")
             protocol_choice = kwargs.pop("tool_choice", None)
+            logger.info("[tool_bridge] hit model=%s tools=%s", used_model, len(protocol_tools or []))
             return await self._complete_with_text_tool_protocol(
                 messages,
                 used_model,
@@ -5141,6 +5142,11 @@ class LLMGateway:
             _bridge_allowed_names: set[str] = set()
             if _should_text_bridge_tools(used_model) and call_kwargs.get("tools"):
                 _bridge_tools = call_kwargs.pop("tools")
+                logger.info(
+                    "[tool_bridge] hit stream model=%s tools=%s",
+                    used_model,
+                    len(_bridge_tools or []),
+                )
                 call_kwargs.pop("tool_choice", None)
                 call_kwargs["messages"] = _text_tool_messages(
                     call_kwargs["messages"], _bridge_tools
