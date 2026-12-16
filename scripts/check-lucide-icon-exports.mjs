@@ -25,12 +25,16 @@
  *   R3 同一名字被多处导入属正常(跨文件复用),不判红,只统计
  *
  * 用法:
- *   node scripts/check-lucide-icon-exports.mjs                # 默认扫约定目录
+ *   node scripts/check-lucide-icon-exports.mjs                # 默认判 HEAD blob(guardian 全量档口径)
+ *   node scripts/check-lucide-icon-exports.mjs --head         # 显式 HEAD 面
+ *   node scripts/check-lucide-icon-exports.mjs --staged       # 判索引面(pre-commit 用)
+ *   node scripts/check-lucide-icon-exports.mjs --worktree     # 判工作树(人工复核)
  *   node scripts/check-lucide-icon-exports.mjs --json
  *   node scripts/check-lucide-icon-exports.mjs --root C:\IHUI-AI
  * 退出码:0 通过 / 1 有不存在名字 / 2 取不到 lucide-react 导出清单(§3 没判≠判过)
  */
 import { createRequire } from 'node:module'
+import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, relative, resolve } from 'node:path'
 
@@ -41,6 +45,8 @@ const argOf = (flag, fallback) => {
 }
 const repoRoot = resolve(argOf('--root', process.cwd()))
 const asJson = args.includes('--json')
+// 判面：--staged ⇒ 索引 blob；--worktree ⇒ 工作树（人工复核）；否则（含 --head）⇒ HEAD blob。
+const face = args.includes('--staged') ? 'staged' : args.includes('--worktree') ? 'worktree' : 'head'
 
 const SCAN_ROOTS = [
   'apps/web/app',
@@ -76,8 +82,88 @@ function walk(dir, out) {
   }
 }
 
-const files = []
-for (const rel of SCAN_ROOTS) walk(join(repoRoot, rel), files)
+const SCRIPT_EXTS = ['.ts', '.tsx', '.mts', '.cts']
+/** 与 walk 的跳过规则同口径的路径判定（HEAD/staged 面用：路径是 POSIX 斜杠的相对路径） */
+function inScanScope(rel) {
+  if (!SCRIPT_EXTS.includes(extname(rel))) return false
+  if (rel.split('/').some((seg) => SKIP_DIRS.has(seg))) return false
+  return SCAN_ROOTS.some((root) => rel === root || rel.startsWith(`${root}/`))
+}
+
+function git(gitArgs, opts = {}) {
+  return execFileSync('git', gitArgs, {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    maxBuffer: 512 * 1024 * 1024,
+    windowsHide: true,
+    ...opts,
+  })
+}
+
+/** 用单个 git cat-file --batch 进程批量读 blob（prefix：HEAD 面传 'HEAD:'，staged 面传 ':'） */
+function readBatchObjects(prefix, rels) {
+  if (!rels.length) return []
+  const input = rels.map((r) => `${prefix}${r}`).join('\n') + '\n'
+  const buf = execFileSync('git', ['cat-file', '--batch'], {
+    cwd: repoRoot,
+    input,
+    maxBuffer: 1024 * 1024 * 1024,
+    windowsHide: true,
+  })
+  const out = []
+  let pos = 0
+  for (const rel of rels) {
+    const nl = buf.indexOf(0x0a, pos)
+    if (nl < 0) break
+    const header = buf.toString('utf8', pos, nl)
+    pos = nl + 1
+    if (header.endsWith(' missing')) continue
+    const size = Number(header.split(' ')[2])
+    if (!Number.isFinite(size)) continue
+    out.push({ rel, text: buf.toString('utf8', pos, pos + size) })
+    pos += size + 1
+  }
+  return out
+}
+
+/** 按判面取待扫源码：返回 [{ rel, text }]（rel 统一 POSIX 斜杠） */
+function collectSources() {
+  if (face === 'worktree') {
+    const abs = []
+    for (const root of SCAN_ROOTS) walk(join(repoRoot, root), abs)
+    return abs.map((f) => ({
+      rel: relative(repoRoot, f).split('\\').join('/'),
+      text: readFileSync(f, 'utf8'),
+    }))
+  }
+  if (face === 'staged') {
+    let raw = ''
+    try {
+      raw = git(['diff', '--cached', '--name-only', '--diff-filter=AMR'])
+    } catch {
+      raw = ''
+    }
+    const rels = raw
+      .split('\n')
+      .map((s) => s.trim())
+      .filter((r) => r.length > 0 && inScanScope(r))
+    return readBatchObjects(':', rels)
+  }
+  // HEAD 面：git grep -l 在 HEAD 树里定位含 lucide-react 的文件，再批量读回 blob
+  let raw = ''
+  try {
+    raw = git(['grep', '-l', '-F', '-e', 'lucide-react', 'HEAD', '--', ...SCAN_ROOTS])
+  } catch {
+    return [] // 没有命中时 git grep 退出码 1
+  }
+  const rels = raw
+    .split('\n')
+    .map((s) => s.trim().replace(/^HEAD:/, ''))
+    .filter((r) => r.length > 0 && inScanScope(r))
+  return readBatchObjects('HEAD:', rels)
+}
+
+const sources = collectSources()
 
 // 分两组抓:`import type {...}` 整条是类型面(运行时被擦除,不该判红);
 // `import {...}` 里的 `type X` 单项同理。两组都不参与实体导出比对。
@@ -92,8 +178,7 @@ let namespaceImports = 0
 let typeImports = 0
 let totalNames = 0
 
-for (const file of files) {
-  const text = readFileSync(file, 'utf8')
+for (const { rel, text } of sources) {
   if (!text.includes('lucide-react')) continue
   let touched = false
   TYPE_IMPORT_RE.lastIndex = 0
@@ -116,7 +201,7 @@ for (const file of files) {
       totalNames += 1
       usage.set(name, (usage.get(name) ?? 0) + 1)
       if (!exported.has(name)) {
-        missing.push({ file: relative(repoRoot, file), name })
+        missing.push({ file: rel, name })
       }
       touched = true
     }
@@ -137,7 +222,8 @@ const BARREL_DANGEROUS_ICONS = [
 const warned = BARREL_DANGEROUS_ICONS.filter((n) => usage.has(n))
 
 const summary = {
-  scannedFiles: files.length,
+  face,
+  scannedFiles: sources.length,
   filesWithImport,
   totalNames,
   uniqueIcons: usage.size,
@@ -153,7 +239,7 @@ if (asJson) {
   console.log(JSON.stringify({ summary, missing, dangerous: warned }, null, 2))
 } else {
   console.log(
-    `[lucide-exports] 导出清单 ${summary.exportedTotal} 个 · 扫描 ${summary.scannedFiles} 个文件 · ` +
+    `[lucide-exports] 面=${face} · 导出清单 ${summary.exportedTotal} 个 · 扫描 ${summary.scannedFiles} 个文件 · ` +
       `含导入 ${summary.filesWithImport} 个 · 具名导入 ${summary.totalNames} 处 / ${summary.uniqueIcons} 个唯一图标`,
   )
   console.log(

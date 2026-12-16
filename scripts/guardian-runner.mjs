@@ -7415,6 +7415,32 @@ const checks = [
       '',
     ].join('\n'),
   },
+  // 355 lucide-react 具名导入「名字存在性」守门(2026-12-16 接入全量档):本脚本 R1 判名字是否
+  //  真实存在于 lucide-react 导出表(拦拼写错误 / 根本不存在的名字 ⇒ 运行时必 undefined),
+  //  不做危险名单判断(危险名单回潮由门 354 判)。此前只在 pre-commit 15c 的默认工作树面生效。
+  //  判面:缺省判 HEAD blob(--staged ⇒ 索引 blob;--worktree 人工复核),与 gate-face-declarations 的 auto 对齐。
+  {
+    id: '355',
+    label: '🔤 lucide-react 具名导入名字存在性守门(导入不存在的图标名即红)',
+    script: 'check-lucide-icon-exports.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/web/',
+      'packages/ui-react/src/',
+      'packages/app/src/',
+      'scripts/check-lucide-icon-exports.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_LUCIDE_ICON_EXPORTS',
+    onFailHint: [
+      '',
+      '  💡 红 = 某处从 lucide-react 具名导入了 lucide-react 里根本不存在的名字(拼错/改名/幻觉)。',
+      '     改法:核对 lucide-react 真实导出名;要新图标先进 apps/web/src/components/icons/lucide-safe.tsx。',
+      '     单独复验:node scripts/check-lucide-icon-exports.mjs',
+      '     紧急跳过(不推荐):HUSKY_SKIP_LUCIDE_ICON_EXPORTS=1 git commit ...',
+      '',
+    ].join('\n'),
+  },
 ]
 
 // === push 门检查集(2026-08-31 新增) ===

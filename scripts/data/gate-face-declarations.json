@@ -1444,6 +1444,10 @@
     "scripts/check-lucide-safe-icons.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree 仅供人工复核;差值棘轮对基线 lucide-safe-icons-baseline.json 只拦新增(13 个桶优化黑洞图标);2026-12-16 接入全量档(门 354)时补登记,此前只在 pre-commit 15d 的 --staged 面生效"
+    },
+    "scripts/check-lucide-icon-exports.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree 仅供人工复核;R1 判具名导入名字是否真实存在于 lucide-react 导出表(只判存在性,危险名单回潮由门 354 判);2026-12-16 接入全量档(门 355)时补登记,此前只在 pre-commit 15c 生效"
     }
   }
 }
