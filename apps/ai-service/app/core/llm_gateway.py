@@ -2448,6 +2448,34 @@ def _is_text_tool_protocol_model(model: str | None) -> bool:
     return bool(model) and str(model).startswith(_TEXT_TOOL_PROTOCOL_MODEL_PREFIXES)
 
 
+# ---- 号池腿的文本工具协议桥白名单(2026-12-16 立) ----
+# 现场:裸名 `glm-5.4` 经本机号池反代(127.0.0.1:8802/v1),带 182 枚工具,13 条用例
+# 里 10 条判词都是 `called=[] · 未调用任何工具` —— 号池 `/v1` 只放行
+# system/user/assistant,工具定义在到达模型前就被剥掉,模型只能纯文本作答。
+# 同族的 `ihui_relay/*` 早已走文本桥(_TEXT_TOOL_PROTOCOL_MODEL_PREFIXES),这里把
+# 「已实证不透传 tools 的号池族」并入同一判据,让它们也走桥(把 schema 渲染进提示词,
+# 再从未解析正文里把 tool_calls 还原出来)。
+# 白名单必须可配:spark-x2.6 这类实测仍会返回 tool_calls 的号池模型**不得**进名单,
+# 否则等于白白把原生工具调用降级成文本解析。
+_POOL_TOOL_BRIDGE_ENV = "ACCOUNT_POOL_TOOL_BRIDGE_MODELS"
+_POOL_TOOL_BRIDGE_DEFAULT = "glm-"
+
+
+def _pool_tool_bridge_prefixes() -> tuple[str, ...]:
+    raw = (os.environ.get(_POOL_TOOL_BRIDGE_ENV) or "").strip() or _POOL_TOOL_BRIDGE_DEFAULT
+    return tuple(p.strip().lower() for p in raw.split(",") if p.strip())
+
+
+def _should_text_bridge_tools(model: str | None) -> bool:
+    """该模型带 tools 时是否必须走文本工具协议桥。"""
+    if _is_text_tool_protocol_model(model):
+        return True
+    name = (model or "").strip().lower()
+    if not name:
+        return False
+    return any(name.startswith(prefix) for prefix in _pool_tool_bridge_prefixes())
+
+
 def _build_text_tool_protocol(tools: list[dict[str, Any]]) -> str:
     """把 OpenAI tools schema 压成提示词，要求模型用固定标记输出调用。
 
@@ -3613,7 +3641,7 @@ class LLMGateway:
             used_model = model
         # 豆包网页会话没有原生 tool_calls：带 tools 时改走文本工具协议桥。
         # 只拦显式 doubao-web/ 模型；auto 路由不走这里（auto 会自己筛支持 function calling 的模型）。
-        if _is_text_tool_protocol_model(used_model) and kwargs.get("tools"):
+        if _should_text_bridge_tools(used_model) and kwargs.get("tools"):
             protocol_tools = kwargs.pop("tools")
             protocol_choice = kwargs.pop("tool_choice", None)
             return await self._complete_with_text_tool_protocol(
@@ -5111,7 +5139,7 @@ class LLMGateway:
             # (与 complete 非流式共用 _text_tool_messages / _parse_text_tool_calls)。
             _text_tool_bridge = False
             _bridge_allowed_names: set[str] = set()
-            if _is_text_tool_protocol_model(used_model) and call_kwargs.get("tools"):
+            if _should_text_bridge_tools(used_model) and call_kwargs.get("tools"):
                 _bridge_tools = call_kwargs.pop("tools")
                 call_kwargs.pop("tool_choice", None)
                 call_kwargs["messages"] = _text_tool_messages(
