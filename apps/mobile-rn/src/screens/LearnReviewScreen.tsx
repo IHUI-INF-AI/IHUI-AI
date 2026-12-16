@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonForeground, Loading, Tappable, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Calendar, CheckCircle2 } from 'lucide-react-native'
@@ -358,12 +358,9 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   retryBtn: {
+    ...buttonAppearance(tokens, 'outline', 'compact'),
     alignSelf: 'flex-start',
     paddingHorizontal: rnSpacing['md-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
   },
   retryText: {
     fontSize: rnType.bodySm.size,
@@ -412,7 +409,10 @@ const styles = StyleSheet.create({
     ...badgeBox,
     backgroundColor: tokens.surface.muted,
   },
-  typeBadgeText: { fontSize: rnType.caption.size, color: tokens.text.secondary },
+  typeBadgeText: {
+    ...badgeTextStyle,
+    color: tokens.text.secondary,
+  },
   questionBox: {
     gap: rnSpacing['xs-loose'],
     padding: rnSpacing.md,

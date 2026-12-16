@@ -805,6 +805,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       zIndex: 10,
     },
+    // badge-exempt: 排名角标数字，走方形角标几何
     rankBadgeText: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,

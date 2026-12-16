@@ -16,7 +16,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { cardSurfaceRaised, Tappable } from '@ihui/ui-native'
+import { cardSurfaceRaised, Tappable, buttonAppearance } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 
 import type { TFunction } from '../../types'
@@ -271,6 +271,7 @@ const createStyles = (tk: AppThemeTokens) =>
       lineHeight: rnType.caption.size * 1.6,
     },
     error: { color: tk.stroke.danger, fontSize: rnType.bodySm.size },
+    // button-exempt: 虚线文件占位上传框，非按钮外观
     dashBtn: {
       marginTop: rnSpacing.xs,
       alignItems: 'center',
@@ -290,11 +291,8 @@ const createStyles = (tk: AppThemeTokens) =>
     },
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs, marginTop: rnSpacing.xs },
     smallBtn: {
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      borderRadius: rnRadiusFor.chip,
+      ...buttonAppearance(tk, 'outline', 'mini'),
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
     },
     smallBtnText: { color: tk.text.secondary, fontSize: rnType.caption.size },
     resultBox: { gap: rnSpacing['2xs'], marginTop: rnSpacing.xs },

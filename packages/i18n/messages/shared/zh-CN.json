@@ -6218,6 +6218,24 @@
     "neverRan": "还没派过活",
     "verdict": { "critical": "需处置", "watch": "留意", "healthy": "正常", "idle": "未参战" }
   },
+  "masterOrg": {
+    "title": "组织",
+    "refresh": "刷新",
+    "masterName": "总管",
+    "unified": "统一调度",
+    "summary": "手下一共 {total} 个：{active} 个在用，{ran} 个真跑过活。下面按「体系 → 角色」排，点开一只可看最近运行。",
+    "empty": "还没有能被调度的下属智能体",
+    "emptyHint": "去「我的智能体」新建，或在「全部」里把工作台条目接进总管调度",
+    "roleCount": "{count} 个",
+    "viewBrief": "查看履历 ›",
+    "openBrief": "查看{name}的履历与最近运行",
+    "briefUnavailable": "这只智能体还没有可查的履历",
+    "briefUnavailableHint": "自定义子智能体角色只存在服务进程里，没有定义与运行记录",
+    "briefEmpty": "这只智能体还没跑过",
+    "briefEmptyHint": "派一次活之后，这里会列出最近 12 次运行的状态与结果",
+    "briefLoadFailed": "履历没取回来，检查网络后重试",
+    "briefCount": "最近 {count} 次运行"
+  },
   "masterArtifacts": {
     "title": "这次对话的产物",
     "summary": "{count} 个产物",

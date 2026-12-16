@@ -8,7 +8,6 @@ import {
   ICON_SIZES,
   rnType,
   FONT_WEIGHTS,
-  rnControlHeight,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -24,7 +23,7 @@ import {
 } from 'lucide-react-native'
 
 import { FREE_AI_PATHS } from '@ihui/shared/data/free-ai'
-import { badgeBox, cardSurface, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Tappable, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -167,8 +166,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     badgeText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
+      ...badgeTextStyle,
       color: tk.text.secondary,
     },
     h1: {
@@ -284,13 +282,8 @@ function createStyles(tk: AppThemeTokens) {
     },
 
     cta: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'touch'),
       gap: rnSpacing['2xs'],
-      minHeight: rnControlHeight.touch,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     ctaText: {
       fontSize: rnType.body.size,

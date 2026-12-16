@@ -8,13 +8,12 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnControlHeight,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
-import { cardSurface, Tappable } from '@ihui/ui-native'
+import { cardSurface, Tappable, buttonAppearance } from '@ihui/ui-native'
 
 import { OPENCLAW_CLI_LINES, OPENCLAW_FEATURE_KEYS, OPENCLAW_STEPS } from '@ihui/shared/data/models'
 
@@ -159,14 +158,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     ctaRow: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
     cta: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'medium'),
       gap: rnSpacing['2xs'],
-      minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     ctaText: {
       fontSize: rnType.label.size,
@@ -175,15 +169,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     ghost: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'outline', 'medium'),
       gap: rnSpacing['2xs'],
-      minHeight: 40,
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     ghostText: {
       fontSize: rnType.label.size,

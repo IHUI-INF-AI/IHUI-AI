@@ -238,6 +238,7 @@ function createStyles(tk: AppThemeTokens) {
     errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     successWrap: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     successText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
+    // button-exempt: 成功语义描边操作，outline 档仅中性描边
     outlineBtn: {
       marginTop: rnSpacing.sm,
       paddingVertical: rnSpacing['xs-loose'],

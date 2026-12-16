@@ -695,7 +695,9 @@ describe('移动端运营看板原生承载', () => {
 
   it('聚合对象不走列表口径，也不显示空列表卡', () => {
     expect(SCREEN).toContain("fetchApi<MobileStats>('/api/admin/mobile-stats')")
-    expect(SCREEN).toContain(") : active === 'mobile' || active === 'approval' ? null : (")
+    expect(SCREEN).toContain(
+      ") : active === 'mobile' || active === 'approval' || extraPage ? null : (",
+    )
   })
 })
 
@@ -1526,27 +1528,26 @@ describe('站点承载说明原生屏（逐条说明哪些网页不在 App 承�
   })
 
   it('台账读数与清单 summary 一致', () => {
-    expect(ledgerExcluded.length).toBe(49)
-    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(800)
+    expect(ledgerExcluded.length).toBe(20)
+    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(829)
     expect(DATA).toContain('total: 849')
-    expect(DATA).toContain('native: 800')
-    expect(DATA).toContain('desktop: 49')
+    expect(DATA).toContain('native: 829')
+    expect(DATA).toContain('desktop: 20')
   })
 
-  it('八类归类都出现，路径映射补齐 admin 前缀与根页', () => {
+  it('剩余六类归类都在，admin-guard 已随后台全原生清零', () => {
     const kinds = [...DATA.matchAll(/kind: '([a-z-]+)'/g)].map((m) => m[1])
     for (const kind of [
-      'detail-page',
       'canvas-editor',
       'desktop-console',
       'desktop-float',
       'desktop-remote',
       'oauth-redirect',
-      'admin-guard',
       'seo-shell',
     ]) {
       expect(kinds).toContain(kind)
     }
+    expect(kinds).not.toContain('admin-guard')
     expect(SHARED).toContain("if (web === '(root)') return '/'")
     expect(SHARED).toContain("if (web.startsWith('admin/')) return `/${web}`")
   })

@@ -6218,6 +6218,24 @@
     "neverRan": "還沒派過活",
     "verdict": { "critical": "需處置", "watch": "留意", "healthy": "正常", "idle": "未參戰" }
   },
+  "masterOrg": {
+    "title": "組織",
+    "refresh": "重新整理",
+    "masterName": "總管",
+    "unified": "統一調度",
+    "summary": "手下共 {total} 個：{active} 個在用，{ran} 個真的跑過。以下依「體系 → 角色」排列，點開可看最近執行。",
+    "empty": "還沒有可調度的下屬智慧體",
+    "emptyHint": "到「我的智慧體」新建，或在「全部」把工作臺項目接進總管調度",
+    "roleCount": "{count} 個",
+    "viewBrief": "查看履歷 ›",
+    "openBrief": "查看{name}的履歷與最近執行",
+    "briefUnavailable": "這隻智慧體還沒有可查的履歷",
+    "briefUnavailableHint": "自訂子智慧體角色只存在服務行程裡，沒有定義與執行紀錄",
+    "briefEmpty": "這隻智慧體還沒跑過",
+    "briefEmptyHint": "派一次活之後，這裡會列出最近 12 次執行的狀態與結果",
+    "briefLoadFailed": "履歷沒取回來，檢查網路後重試",
+    "briefCount": "最近 {count} 次執行"
+  },
   "masterArtifacts": {
     "title": "這次對話的產物",
     "summary": "{count} 個產物",

@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-16T11:17:51.422Z",
+  "generatedAt": "2026-12-16T12:13:56.041Z",
   "inputSha256": {
     "contract": "589ceff0b2687b5ce21b5be675878dfb35eb47c0de9d37cace534b908e76800e",
-    "navigator": "033ef89aec6cae20e358312e8b2abf4f454280e6251605a5838216620c32ffcd",
+    "navigator": "fcc5a60dc3b7236efe1b4b66a892e2968774b184453a55c47e060c6893a2dc17",
     "overrides": "64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0"
   },
   "contractRowsWithRn": 795,

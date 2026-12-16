@@ -608,6 +608,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       color: tk.text.medium,
     },
+    // button-exempt: 危险次要操作，danger.light 浅红描边
     deleteBtn: {
       alignSelf: 'flex-start',
       borderRadius: rnRadiusFor.control,
@@ -628,12 +629,9 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     detailBtn: {
+      ...buttonAppearance(tk, 'outline', 'mini'),
       alignSelf: 'flex-start',
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
     },
     detailText: {
       fontSize: rnType.label.size,

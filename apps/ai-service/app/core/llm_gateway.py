@@ -3453,8 +3453,13 @@ class LLMGateway:
         strategy_str = strategy.value
         try:
             LLM_TOKEN_COMPACTION_TRIGGERED.labels(strategy=strategy_str, model=model).inc()
-            result = token_compactor.compact_messages(
-                messages, strategy=strategy, keep_recent=6
+            # 2026-12-16:压缩是纯 CPU/同步计算(tiktoken + RTK 扫描),放到工作线程执行,
+            # 即使大上下文耗时也在秒级内,不阻塞事件循环拖死同实例其他并发请求。
+            result = await asyncio.to_thread(
+                token_compactor.compact_messages,
+                messages,
+                strategy=strategy,
+                keep_recent=6,
             )
             LLM_TOKEN_COMPACTION_SUCCESS.labels(strategy=strategy_str, model=model).inc()
             LLM_TOKEN_COMPACTION_RATIO.labels(strategy=strategy_str).observe(

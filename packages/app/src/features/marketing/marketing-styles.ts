@@ -6,7 +6,7 @@ import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihu
 import { StyleSheet } from 'react-native'
 
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurface } from '@ihui/ui-native'
+import { badgeBox, cardSurface, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
 
 /** 营销四页共享样式（对齐 web `/products` `/services` `/sponsor` `/resources/affiliates`）。 */
 export function createMarketingStyles(tk: AppThemeTokens) {
@@ -26,7 +26,10 @@ export function createMarketingStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       backgroundColor: tk.surface.muted,
     },
-    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    badgeText: {
+      ...badgeTextStyle,
+      color: tk.text.secondary,
+    },
     h1: {
       fontSize: rnType.headline.size,
       lineHeight: rnType.headline.lineHeight,
@@ -107,12 +110,8 @@ export function createMarketingStyles(tk: AppThemeTokens) {
     },
 
     cta: {
-      minHeight: rnSpacing['4xl'],
-      borderRadius: rnRadiusFor.control,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'primary', 'medium'),
       paddingHorizontal: rnSpacing.md,
-      backgroundColor: tk.brand.cta,
     },
     ctaText: {
       fontSize: rnType.body.size,
@@ -122,12 +121,8 @@ export function createMarketingStyles(tk: AppThemeTokens) {
       textAlign: 'center',
     },
     ctaGhost: {
-      minHeight: rnSpacing['4xl'],
-      borderRadius: rnRadiusFor.control,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...buttonAppearance(tk, 'secondary', 'medium'),
       paddingHorizontal: rnSpacing.md,
-      backgroundColor: tk.surface.card,
     },
     ctaGhostText: {
       fontSize: rnType.body.size,

@@ -282,13 +282,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     syncButton: {
-      minHeight: rnControlHeight.medium,
+      ...buttonAppearance(tk, 'outline', 'medium'),
       paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.default,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     syncText: {
       fontSize: rnType.caption.size,

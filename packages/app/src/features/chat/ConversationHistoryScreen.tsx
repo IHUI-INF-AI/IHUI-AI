@@ -34,7 +34,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { cardSurface, AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Button, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
 import { SearchInput } from '../../components/SearchInput'
 export type {
   ConversationHistoryFilter,
@@ -293,10 +293,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     retry: {
+      ...buttonAppearance(tk, 'tertiary', 'mini'),
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.muted,
     },
     retryText: {
       fontSize: rnType.label.size,

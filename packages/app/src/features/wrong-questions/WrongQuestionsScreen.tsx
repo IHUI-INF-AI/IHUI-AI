@@ -27,6 +27,7 @@ import {
   Loading,
   Sheet,
   Tappable,
+  badgeTextStyle,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 
@@ -417,8 +418,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     badgeText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
+      ...badgeTextStyle,
       color: tk.text.medium,
     },
     badgeTextOk: { color: tk.success.deepText },

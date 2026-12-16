@@ -46,7 +46,7 @@ import {
 type FormRequestFramePayload = Parameters<typeof projectFormRequestFrame>[0]
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, Tappable, buttonAppearance } from '@ihui/ui-native'
 
 const REJECT_REASON_MAX = 200
 const NS = 'ai.pane.businessForms'
@@ -448,17 +448,10 @@ function createStyles() {
       color: tokens.text.secondary,
     },
     action: {
+      ...buttonAppearance(tokens, 'secondary', 'medium'),
       flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tokens.stroke.strong,
-      backgroundColor: tokens.surface.card,
     },
     reject: {},
     approve: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },

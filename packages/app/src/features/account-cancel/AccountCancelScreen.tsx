@@ -302,12 +302,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     modalCancel: {
+      ...buttonAppearance(tk, 'tertiary', 'touch'),
       flex: 1,
-      height: 44,
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
     },
     modalCancelText: {
       fontSize: rnType.title.size,
@@ -316,12 +312,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     modalConfirm: {
+      ...buttonAppearance(tk, 'danger', 'touch'),
       flex: 1,
-      height: 44,
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.danger.DEFAULT,
-      alignItems: 'center',
     },
     modalConfirmDisabled: {
       backgroundColor: tk.surface.muted,

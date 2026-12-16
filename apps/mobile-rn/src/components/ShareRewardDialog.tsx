@@ -226,7 +226,7 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
               />
             </Svg>
             <View style={styles.coinIcon} pointerEvents="none">
-              <Gift size={26} color={tokens.gray[900]} strokeWidth={2.2} />
+              <Gift size={ICON_SIZES['3xl']} color={tokens.gray[900]} strokeWidth={2.2} />
             </View>
             {/* 金色星芒点缀(右上角,强化"奖励"语义) */}
             <View style={styles.sparkTopRight} pointerEvents="none">

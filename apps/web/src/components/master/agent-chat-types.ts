@@ -20,3 +20,11 @@ export interface HistoryRow {
   content?: string
   created_at?: string | null
 }
+
+/** 单聊历史列表里的一段会话（服务端按 `agent-<定义ID>-` 前缀推导出标题与时间）。 */
+export interface AgentChatSession {
+  session_id: string
+  title?: string
+  last_message?: string
+  updated_at?: string | null
+}

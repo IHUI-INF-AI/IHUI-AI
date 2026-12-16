@@ -443,6 +443,28 @@ const RULES = [
     count: countHandRolledEmpty,
     fix: '空态一律走共享层 ScreenStates.EmptyState:整屏用完整档(icon/title/desc/actionLabel+onAction),列表行内紧凑文案用 bare 档(bareSize 取 caption|bodySm|body|label,barePadding 按外层留白选 none|lg|xl|2xl…);禁在屏内自绘 emptyWrap/emptyText/emptyItem 一套',
   },
+  // R32:手搓徽标几何(2026-12-16 立)。徽标盒/徽标文字唯一出口 =
+  // packages/ui-native/src/badge-appearance.ts 的 badgeBox / badgeTextStyle。
+  // 本档只认"标签徽标":盒带 backgroundColor + paddingHorizontal/Vertical + borderRadius 且未带 ...badgeBox;
+  // 方形计数角标/圆形数字泡(带 width/height/minWidth/minHeight 或 absolute)与纯色覆写不在射程。
+  // 文字档认 fontSize/lineHeight 却未展开 badgeTextStyle 的 *Badge*Text。
+  // 新档从 0 起判(存量已在本轮收编归零);行内留痕 badge-exempt: 原因 放行。
+  {
+    id: 'R32',
+    label: '手搓徽标几何(未走 badgeBox / badgeTextStyle)',
+    count: countHandRolledBadge,
+    fix: '只读徽标盒一律展开 @ihui/ui-native 的 badgeBox(横向 8 / 纵向 2 / chip 圆角),徽标文字一律展开 badgeTextStyle(caption 11 / medium),颜色由调用点按语义叠加;方形计数角标/图标圆徽与纯色叠加不在此档,特殊场景行内留痕 badge-exempt: 原因',
+  },
+  // R33:本地同名组件影子实现(2026-12-16 立)。共享组件已经在 @ihui/ui-native /
+  // ScreenStates 里有一份,消费方却再声明一个同名 function/const —— 同名不同实现,
+  // 调用方以为用的是共享件,实际拿到的是本地壳(如 ModelList.EmptyState、ChatRoomScreen.Avatar)。
+  // 判据只看「消费面里是否又声明了共享组件同名标识」,不要求它长得像组件(同名声明即拦)。
+  {
+    id: 'R33',
+    label: '本地同名组件影子实现(与共享组件同名却另写一份)',
+    count: countLocalShadowComponent,
+    fix: '共享组件一律直接 import(@ihui/ui-native 的 Avatar / Badge / Button / Card 等,ScreenStates 的 EmptyState/ErrorState/ScreenSkeleton);确需封装就另起语义名(如 ToneBadge),不得与共享组件同名',
+  },
 ]
 
 /**
@@ -488,14 +510,19 @@ function countDirectAlert(text, rel, raw) {
 }
 
 /**
- * R26 专用计数:手写按钮外观块 —— 样式块同时带「底色 + 圆角 + 高度(或上下内边距)」,
+ * R26 专用计数:手写按钮外观块 —— 样式块同时带「底色(或描边) + 圆角 + 高度(或上下内边距)」,
  * 却没有展开 buttonAppearance 的,就是"每屏自己搓一套按钮"。
  *
  * 2026-12-16 补词缝:此前只认显式 height/minHeight,大量用 paddingVertical 撑高的按钮
  * (如 6/8/10/12 的 py 档)逃出判据;补认 paddingVertical 后与显式高度同尺。
+ * 2026-12-16 再补两处词缝:① 按钮键名不只 *Btn/*Button,`submit`/`retry`/`cta`/`action`/
+ * `trigger`/`ghost` 等语义键同样是按钮(大小写不敏感,含 Small/Large/Mini 变体);
+ * ② 纯描边按钮(只有 borderWidth + borderColor,没有 backgroundColor)同样计入。
  *
  * 判据边界(与 scripts 里的收编口径一致):
- * - 键名必须是按钮族(*Btn / *Button / btn / button),`submitBtnText` 这类文字键不算;
+ * - 键名必须是按钮族(*Btn / *Button / *Submit / *Retry / *Cta / *Action / *Trigger / *Ghost /
+ *   *Confirm / *Cancel / *Withdraw / *Upgrade / *Purchase / *Complete / *Follow / *Logout / *Go),
+ *   `submitBtnText` 这类文字键、`answerEntry`/`masterEntry` 这类入口卡片不算;
  * - 状态叠加键(*Pressed / *Disabled / *Active / *Hover / *Face)不算按钮本体;
  * - 方形图标钮(显式 width + height 两个数)不在此档 —— 图标钮的几何归 ICON_BUTTON_SIZES,
  *   收进来会把 130 处图标按钮误判成"按钮乱写";
@@ -503,8 +530,8 @@ function countDirectAlert(text, rel, raw) {
  * - 行内留痕 `button-exempt: 原因`(写在该样式键上方 6 行内)放行,一处只认领一块;
  * - 先剥注释再判,注释里的示例不算;测试文件与 button-appearance.ts 本体免判。
  */
-const R26_BTN_KEY = /(?:Btn|Button)$|^btn$|^button$/
-const R26_STATE_KEY = /(?:Pressed|Disabled|Active|Hover|Face)$/
+const R26_BTN_KEY = /(?:(?:Btn|Button)(?:Outline|Solid|Fill|Primary|Secondary|Ghost|Danger|Small|Large|Mini)?|Submit|Retry|Cta|Action|Trigger|Ghost|Confirm|Cancel|Withdraw|Upgrade|Purchase|Complete|Follow|Logout|Go)(?:Small|Large|Mini)?$|^(?:btn|button)(?:Outline|Solid|Fill|Primary|Secondary|Ghost|Danger|Text|Small|Large|Mini)?$/i
+const R26_STATE_KEY = /(?:Pressed|Disabled|Active|Hover|Face)$/i
 
 function countHandRolledButtonBlocks(text, rel, original) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
@@ -534,6 +561,7 @@ function countHandRolledButtonBlocks(text, rel, original) {
           .slice(Math.max(0, start - 6), start + 1)
           .some((l) => /button-exempt:/.test(l))
         const hasBg = /backgroundColor\s*:/.test(b)
+        const hasBorder = /borderWidth\s*:/.test(b) && /borderColor\s*:/.test(b)
         const hasHeight = /(?:^|\n)\s*(?:minHeight|height)\s*:/.test(b)
         const hasPaddingV = /(?:^|\n)\s*paddingVertical\s*:/.test(b)
         const hasRadius = /borderRadius\s*:/.test(b)
@@ -541,11 +569,89 @@ function countHandRolledButtonBlocks(text, rel, original) {
         const width = (b.match(/^\s*width\s*:\s*([^,\n]+)/m) || [])[1]
         const fullWidth = width ? /100%|auto|flex/.test(width) : false
         const squareIcon = width && !fullWidth
-        if (!exempt && !migrated && hasBg && (hasHeight || hasPaddingV) && hasRadius && !squareIcon) n += 1
+        if (!exempt && !migrated && (hasBg || hasBorder) && (hasHeight || hasPaddingV) && hasRadius && !squareIcon) n += 1
       }
       key = null
     }
     if (key) body.push(line)
+  }
+  return n
+}
+
+/**
+ * R32 专用计数:手搓徽标几何 —— 徽标盒未展开 badgeBox、徽标文字未展开 badgeTextStyle。
+ *
+ * 判据边界:
+ * - 盒档只认标签徽标:带 backgroundColor + (paddingHorizontal|paddingVertical) + borderRadius,
+ *   且未展开 ...badgeBox;带 width/height/minWidth/minHeight 或 position:absolute 的方形计数角标/
+ *   图标圆徽不走本档(它们归 BADGE_* 方形档与图标几何);
+ * - 文字档只认带 fontSize/lineHeight 的 *Badge*Text,纯颜色叠加(如 badgeReadyText: { color })不算;
+ * - 行内留痕 `badge-exempt: 原因`(样式键上方 6 行内)放行;测试文件与 badge-appearance.ts 本体免判。
+ */
+function countHandRolledBadge(text, rel, original) {
+  if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
+  if (/\/packages\/ui-native\/src\/badge-appearance\.ts$/.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  const raw = (original || text).split('\n')
+  const lines = mask.split('\n')
+  let n = 0
+  for (let i = 0; i < lines.length; i++) {
+    const km = lines[i].match(/^\s{2,6}(?:'([^']+)'|"([^"]+)"|([A-Za-z0-9_$]+))\s*:\s*\{/)
+    if (!km) continue
+    const key = km[1] || km[2] || km[3]
+    const isBox = /badge$/i.test(key)
+    const isText = /badge.*text$/i.test(key)
+    if (!isBox && !isText) continue
+    const start = i
+    const openIdx = lines[i].indexOf('{')
+    const after = lines[i].slice(openIdx + 1)
+    let depth = 1
+    for (const ch of after) {
+      if (ch === '{') depth += 1
+      else if (ch === '}') depth -= 1
+    }
+    let body = ''
+    let end = i
+    if (depth <= 0) {
+      body = after.slice(0, after.lastIndexOf('}'))
+    } else {
+      const parts = [after]
+      for (let j = i + 1; j < lines.length; j++) {
+        const l = lines[j]
+        for (const ch of l) {
+          if (ch === '{') depth += 1
+          else if (ch === '}') depth -= 1
+        }
+        if (depth <= 0) {
+          parts.push(l.slice(0, l.lastIndexOf('}')))
+          end = j
+          break
+        }
+        parts.push(l)
+      }
+      body = parts.join('\n')
+    }
+    i = end
+    const exempt = raw
+      .slice(Math.max(0, start - 6), start + 1)
+      .some((l) => /badge-exempt:/.test(l))
+    if (exempt) continue
+    if (isBox) {
+      const hasGeometry =
+        /backgroundColor\s*:/.test(body) &&
+        /(?:^|\n)\s*(?:paddingHorizontal|paddingVertical)\s*:/.test(body) &&
+        /(?:^|\n)\s*borderRadius\s*:/.test(body)
+      const migrated = /\.\.\.badgeBox\b/.test(body)
+      const special =
+        /(?:^|\n)\s*(?:width|height|minWidth|minHeight)\s*:/.test(body) ||
+        /(?:^|\n)\s*position\s*:\s*['"]absolute['"]/.test(body)
+      if (hasGeometry && !migrated && !special) n += 1
+    }
+    if (isText) {
+      const hasGeometry = /(?:^|\n)\s*(?:fontSize|lineHeight)\s*:/.test(body)
+      const migrated = /badgeTextStyle/.test(body)
+      if (hasGeometry && !migrated) n += 1
+    }
   }
   return n
 }
@@ -650,12 +756,40 @@ function countHandRolledEmpty(text, rel, raw) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
   if (!R31_EMPTY_KEYS.test(mask)) return 0
-  if (/\bEmptyState\b/.test(mask)) return 0
+  // 2026-12-16 补词缝:原判据只要出现 EmptyState 字样就整文件放行,屏内自建
+  // function EmptyState() 反而成了免检牌。现只认「真的消费了共享出口」:从 ScreenStates /
+  // @ihui/rn-app 引入 EmptyState,或从端内 common/Empty 适配壳引入 Empty。
+  const sharedEmpty =
+    /import\s+[^;\n]*\bEmptyState\b[^;\n]*from\s+['"](?:@ihui\/rn-app|[^'"]*ScreenStates)['"]/.test(mask) ||
+    /import\s+(?:type\s+)?[^;\n]*\bEmpty\b[^;\n]*from\s+['"][^'"]*common\/Empty['"]/.test(mask)
+  if (sharedEmpty) return 0
   const rawLines = (raw ?? text).split('\n')
   for (let i = 0; i < rawLines.length; i++) {
     if (R31_EXEMPT.test(rawLines[i])) return 0
   }
   return 1
+}
+
+/**
+ * R33 专用计数:本地同名组件影子实现。
+ * 共享组件标识(ui-native + ScreenStates 的唯一实现)在消费面里被再次 function/const 声明 ⇒ 计 1。
+ * 唯一实现自身文件(ui-native 源码、ScreenStates/SearchInput)与测试文件免判;
+ * 端内 common/Empty、common/Loading 属于适配壳/区块级包装,不在此档。
+ */
+const R33_SHADOW_NAMES = /^(?:Avatar|Badge|Button|Card|CardHeader|CardTitle|CardDescription|CardContent|CardFooter|EmptyState|ErrorState|ScreenSkeleton|AppImage|Tappable|Switch|AppModal|PressScale|FadeSlideIn|Tooltip|Sheet|Dialog|Collapsible|VipBadge)$/
+function countLocalShadowComponent(text, rel) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  if (/(?:^|\/)packages\/ui-native\/src\//.test(rel || '')) return 0
+  if (/(?:^|\/)packages\/app\/src\/components\/(?:ScreenStates|SearchInput)\.tsx$/.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  let n = 0
+  const re = /^\s*(?:export\s+)?(?:default\s+)?(?:function\s+([A-Z][A-Za-z0-9_]*)\s*\(|(?:const|let|var)\s+([A-Z][A-Za-z0-9_]*)\s*(?::[^=]+)?=)/gm
+  let m
+  while ((m = re.exec(mask))) {
+    const name = m[1] || m[2]
+    if (name && R33_SHADOW_NAMES.test(name)) n += 1
+  }
+  return n
 }
 
 function countHandRolledSearchField(text, rel, raw) {
@@ -2376,6 +2510,104 @@ function selfTest() {
       id: 'R26',
       want: 0,
     },
+    {
+      // 2026-12-16:语义键名(非 *Btn/*Button)且大小写不敏感
+      text:
+        "    submit: {\n      height: rnControlHeight.touch,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.brand.cta,\n    },",
+      id: 'R26',
+      want: 1,
+    },
+    {
+      text:
+        "    action: {\n      paddingVertical: rnSpacing.sm,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.surface.muted,\n    },",
+      id: 'R26',
+      want: 1,
+    },
+    {
+      // 2026-12-16:纯描边按钮(无 backgroundColor,只带 borderWidth + borderColor)
+      text:
+        "    retryBtn: {\n      paddingVertical: rnSpacing.xs,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: 1,\n      borderColor: tk.stroke.default,\n    },",
+      id: 'R26',
+      want: 1,
+    },
+    {
+      text:
+        "    ghost: {\n      minHeight: rnControlHeight.medium,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: StyleSheet.hairlineWidth,\n      borderColor: tk.stroke.default,\n    },",
+      id: 'R26',
+      want: 1,
+    },
+    {
+      text:
+        "    ctaGhost: {\n      minHeight: 40,\n      borderRadius: rnRadiusFor.control,\n      backgroundColor: tk.surface.card,\n    },",
+      id: 'R26',
+      want: 1,
+    },
+    {
+      text:
+        "    actionDisabled: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },",
+      id: 'R26',
+      want: 0,
+    },
+    {
+      text:
+        "    answerEntry: {\n      minHeight: 32,\n      borderRadius: rnRadius.md,\n      backgroundColor: tk.surface.card,\n    },",
+      id: 'R26',
+      want: 0,
+    },
+    {
+      text:
+        "    masterEntry: {\n      padding: 16,\n      borderRadius: rnRadiusFor.card,\n      backgroundColor: tk.surface.card,\n    },",
+      id: 'R26',
+      want: 0,
+    },
+    {
+      text:
+        '// button-exempt: 跨端几何契约\n    stateGhostBtn: {\n      paddingVertical: 9,\n      borderRadius: rnRadiusFor.control,\n      borderWidth: 1,\n      borderColor: tk.stroke.subtle,\n    },',
+      id: 'R26',
+      want: 0,
+    },
+    // R32:手搓徽标几何 —— 盒/文字未走 badgeBox/badgeTextStyle 即红;方形数字角标与纯色叠加放行
+    {
+      text:
+        "    badge: {\n      paddingHorizontal: rnSpacing.sm,\n      paddingVertical: 2,\n      borderRadius: rnRadiusFor.chip,\n      backgroundColor: tk.surface.muted,\n    },",
+      id: 'R32',
+      want: 1,
+    },
+    {
+      text:
+        "    badge: {\n      ...badgeBox,\n      backgroundColor: tk.surface.muted,\n    },",
+      id: 'R32',
+      want: 0,
+    },
+    {
+      text:
+        "    badge: {\n      minWidth: 16,\n      height: 16,\n      paddingHorizontal: rnSpacing.xs,\n      borderRadius: rnRadiusFor.chip,\n      backgroundColor: tk.danger.DEFAULT,\n    },",
+      id: 'R32',
+      want: 0,
+    },
+    {
+      text:
+        '    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },',
+      id: 'R32',
+      want: 1,
+    },
+    {
+      text:
+        '    badgeText: {\n      ...badgeTextStyle,\n      color: tk.text.secondary,\n    },',
+      id: 'R32',
+      want: 0,
+    },
+    {
+      text: '    badgeReadyText: { color: tk.brand.ctaForeground } as TextStyle,',
+      id: 'R32',
+      want: 0,
+    },
+    {
+      text:
+        '// badge-exempt: 排名角标数字，走方形角标几何\n    rankBadgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight } as TextStyle,',
+      id: 'R32',
+      want: 0,
+    },
     // R28:SearchInput 漏传 colorScheme —— 单行/多行属性块/已传/注释/组件本体五例
     { text: '<SearchInput value={v} onSubmit={f} />', id: 'R28', want: 1 },
     {
@@ -2422,7 +2654,7 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
     },
     {
-      text: 'const s = StyleSheet.create({ emptyWrap: { flex: 1 } })\n<EmptyState bare title={t} colorScheme={cs} />',
+      text: "import { EmptyState } from '../../components/ScreenStates'\nconst s = StyleSheet.create({ emptyWrap: { flex: 1 } })\n<EmptyState bare title={t} colorScheme={cs} />",
       id: 'R31',
       want: 0,
       rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
@@ -2452,6 +2684,15 @@ function selfTest() {
       id: 'R25',
       want: 1,
     },
+    // R26 扩围:Btn 中缀变体(followBtnOutline / resultBtnOutline)也要拦
+    { text: 'const s = StyleSheet.create({\n  followBtnOutline: {\n    borderWidth: 1,\n    borderColor: c,\n    borderRadius: 6,\n    paddingVertical: 6,\n  },\n})', id: 'R26', want: 1 },
+    // R31 补词缝:本地 function EmptyState 不再是免检牌,必须真的 import 共享出口
+    { text: 'function EmptyState() { return null }\nconst s = StyleSheet.create({ emptyText: { color: c } })', id: 'R31', want: 1, rel: 'apps/mobile-rn/src/components/ModelList.tsx' },
+    // R33:本地同名组件声明拦下;共享 import 与唯一实现自身放行
+    { text: 'function Avatar({ uri }) { return null }', id: 'R33', want: 1, rel: 'packages/app/src/features/chat-room/ChatRoomScreen.tsx' },
+    { text: "import { Avatar } from '@ihui/ui-native'\nconst x = <Avatar />", id: 'R33', want: 0, rel: 'packages/app/src/features/chat-room/ChatRoomScreen.tsx' },
+    { text: 'export function EmptyState() { return null }', id: 'R33', want: 0, rel: 'packages/app/src/components/ScreenStates.tsx' },
+    { text: 'const Badge = memo(function Badge() { return null })', id: 'R33', want: 1, rel: 'apps/mobile-rn/src/x.tsx' },
   ]
   let bad = 0
   for (const c of cases) {

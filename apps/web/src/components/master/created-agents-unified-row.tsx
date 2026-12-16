@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import {
   Copy,
+  ExternalLink,
   Eye,
   Loader2,
   MessageCircle,
@@ -29,8 +30,8 @@ import { MasterAgentBriefDrawer } from './MasterAgentBriefDrawer'
 import { AgentAvatar } from './agent-avatar'
 import { dateText, statsLineOf } from './created-agents-card-meta'
 import { isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
-import { MasterButton } from './master-button'
-import { prefillMasterDispatch } from './prefill-master-dispatch'
+import { MasterButton, masterButtonVariants } from './master-button'
+import { MasterDispatchButton } from './master-dispatch-composer'
 import { judgeAgentHealth } from './master-agent-health'
 import type { UnifiedAgentItem } from './master-types'
 import { Checkbox, TapTarget } from '@ihui/ui-react'
@@ -149,13 +150,10 @@ export function UnifiedAgentRow({
       </div>
       {item.source === 'registry' && reg ? (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {/* 派活＝回总管对话 @它（与「在用的」卡片、空态清单、履历抽屉同一条交接），
-              停用或总管本人不能派，不给点不动的入口。 */}
+          {/* 派活＝就地弹一个小输入框，写完「要它做什么」回车直接交给总管派发（2026-12-16），
+              与「在用的」卡片、空态清单、履历抽屉同一条出口；停用或总管本人不能派，不给点不动的入口。 */}
           {reg.status === 'active' && !isMaster ? (
-            <MasterButton onClick={() => prefillMasterDispatch(label.title)}>
-              <Sparkles className="h-3.5 w-3.5" />
-              派活
-            </MasterButton>
+            <MasterDispatchButton agentName={label.title} />
           ) : null}
           <MasterButton onClick={() => ctx.setChatTarget(reg)} disabled={reg.status !== 'active'}>
             <MessageCircle className="h-3.5 w-3.5" />
@@ -223,7 +221,10 @@ export function UnifiedAgentRow({
       ) : (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-size-caption text-master-ink-faint">
           {item.source === 'workspace' ? (
-            <span className="inline-flex flex-wrap items-center gap-2">
+            /* 2026-12-16 收口：这一组的操作原先是一半文字链一半按钮（且大小不一），
+               与注册表行并排看像两种东西。现在统一成同组 MasterButton 按钮：
+               派活（新弹层）/ 对话 / 接进调度 / 去工作台 / 编辑提示词与模型 / 删除。 */
+            <span className="inline-flex flex-wrap items-center gap-1.5">
               {item.dispatchable ? (
                 <span
                   className="inline-flex items-center gap-1 rounded-md bg-master-green-soft px-1.5 py-0.5 text-size-caption text-master-green"
@@ -239,13 +240,7 @@ export function UnifiedAgentRow({
               )}
               {item.dispatchable && linkedDefinition?.status === 'active' && (
                 <>
-                  <MasterButton
-                    onClick={() => prefillMasterDispatch(label.title)}
-                    className="px-2 py-1"
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    派活
-                  </MasterButton>
+                  <MasterDispatchButton agentName={label.title} className="px-2 py-1" />
                   <MasterButton
                     onClick={() => ctx.setChatTarget(linkedDefinition)}
                     className="px-2 py-1"
@@ -273,8 +268,9 @@ export function UnifiedAgentRow({
               )}
               <Link
                 href={`/agents/${item.id}`}
-                className="underline underline-offset-2 transition hover:text-master-ink"
+                className={`${masterButtonVariants({ tone: 'neutral', size: 'caption' })} px-2 py-1`}
               >
+                <ExternalLink className="h-3 w-3" />
                 去工作台看这个智能体
               </Link>
               {/*
@@ -284,34 +280,40 @@ export function UnifiedAgentRow({
                                           未接调度的条目没有定义可编，不给这个入口。
                                         */}
               {item.definitionId ? (
-                <TapTarget
-                  type="button"
+                <MasterButton
+                  className="px-2 py-1"
                   onClick={() => ctx.setWorkspaceEditingId(item.definitionId ?? '')}
-                  className="underline underline-offset-2 transition hover:text-master-ink"
                 >
+                  <Pencil className="h-3 w-3" />
                   编辑提示词与模型
-                </TapTarget>
+                </MasterButton>
               ) : null}
-              <TapTarget
-                type="button"
+              <MasterButton
+                tone="danger"
+                className="px-2 py-1"
                 onClick={() => {
                   ctx.setWorkspaceDeleteTarget(item)
                   ctx.setWorkspaceDeleteError('')
                 }}
-                className="inline-flex items-center gap-1 text-master-red transition hover:opacity-80"
               >
                 <Trash2 className="h-3 w-3" />
                 删除
-              </TapTarget>
+              </MasterButton>
             </span>
           ) : item.source === 'subagent-role' ? (
-            <span className="inline-flex flex-wrap items-center gap-2">
-              <Link
-                href="/subagents"
-                className="underline underline-offset-2 transition hover:text-master-ink"
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+              {/* 原来的「去子智能体页管理角色」指向 /subagents（那是派单页、不是角色管理），
+                  文案与去处对不上；角色能改什么就地给弹层：显示名、提示词、能力、擅长任务。 */}
+              <MasterButton
+                className="px-2 py-1"
+                onClick={() => {
+                  ctx.setRoleEditTarget(item)
+                  ctx.setNotice('')
+                }}
               >
-                去子智能体页管理角色
-              </Link>
+                <Pencil className="h-3 w-3" />
+                编辑角色
+              </MasterButton>
               <MasterButton
                 tone="danger"
                 className="px-2 py-1"

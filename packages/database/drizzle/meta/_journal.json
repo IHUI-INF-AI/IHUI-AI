@@ -3714,6 +3714,13 @@
       "when": 1797405600000,
       "tag": "20261216142000_system_admin_2fa_rotation",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 533,
+      "when": 1797426000000,
+      "tag": "20261216210000_restore_system_admin_password",
+      "breakpoints": true
     }
   ]
 }

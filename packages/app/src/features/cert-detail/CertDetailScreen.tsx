@@ -133,6 +133,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     label: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     value: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
+    // button-exempt: 成功语义描边验证按钮，outline 档仅中性描边
     verifyBtn: {
       marginTop: rnSpacing.lg,
       alignSelf: 'center',

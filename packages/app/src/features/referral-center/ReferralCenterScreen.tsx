@@ -7,12 +7,12 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button } from '@ihui/ui-native'
+import { cardSurface, Button, buttonAppearance } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 /** 佣金明细行：金额一律按分，展示时换算。 */
 export interface ReferralCommissionItem {
@@ -212,11 +212,8 @@ function createStyles(tk: AppThemeTokens) {
       letterSpacing: 2,
     },
     copyBtn: {
-      borderRadius: rnRadius.md,
+      ...buttonAppearance(tk, 'outline', 'mini'),
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     copyText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     statRow: { flexDirection: 'row', gap: rnSpacing.sm },

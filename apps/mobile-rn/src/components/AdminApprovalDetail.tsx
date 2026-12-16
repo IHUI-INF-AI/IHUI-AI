@@ -326,7 +326,7 @@ interface OpSpec {
   run: () => Promise<OpResult>
 }
 
-async function apiCall(
+async function apiSend(
   method: 'POST' | 'PUT' | 'DELETE',
   path: string,
   body?: unknown,
@@ -338,6 +338,9 @@ async function apiCall(
   if (!res.success) return { ok: false, error: res.error || '操作失败' }
   return { ok: true }
 }
+
+const apiPut = (path: string, body?: unknown) => apiSend('PUT', path, body)
+const apiPost = (path: string, body?: unknown) => apiSend('POST', path, body)
 
 function fieldStyleOf(op: OpSpec): 'default' | 'outline' | 'destructive' {
   return op.variant ?? 'default'
@@ -428,7 +431,7 @@ export function AdminApprovalDetail({
           ops.push({
             key: 'pass',
             label: '通过',
-            run: () => apiCall('PUT', `/api/admin/examine/${encId}/pass`),
+            run: () => apiPut(`/api/admin/examine/${encId}/pass`),
           })
           ops.push({
             key: 'reject',
@@ -436,7 +439,7 @@ export function AdminApprovalDetail({
             variant: 'destructive',
             validate: () => (cleanReason ? null : '驳回必须填写原因'),
             run: () =>
-              apiCall('PUT', `/api/admin/examine/${encId}/reject`, { reason: cleanReason }),
+              apiPut(`/api/admin/examine/${encId}/reject`, { reason: cleanReason }),
           })
         }
         break
@@ -446,7 +449,7 @@ export function AdminApprovalDetail({
             key: 'approve',
             label: '通过',
             run: () =>
-              apiCall('PUT', `/api/admin/finance/withdrawal/${encId}/audit`, {
+              apiPut(`/api/admin/finance/withdrawal/${encId}/audit`, {
                 status: 'approved',
                 ...(cleanReason ? { remark: cleanReason } : {}),
               }),
@@ -456,7 +459,7 @@ export function AdminApprovalDetail({
             label: '驳回',
             variant: 'destructive',
             run: () =>
-              apiCall('PUT', `/api/admin/finance/withdrawal/${encId}/audit`, {
+              apiPut(`/api/admin/finance/withdrawal/${encId}/audit`, {
                 status: 'rejected',
                 ...(cleanReason ? { remark: cleanReason } : {}),
               }),
@@ -469,7 +472,7 @@ export function AdminApprovalDetail({
             key: 'approve',
             label: '通过',
             run: () =>
-              apiCall('PUT', `/api/auth/realname/${encodeURIComponent(String(r.userUuid ?? id))}/audit`, {
+              apiPut(`/api/auth/realname/${encodeURIComponent(String(r.userUuid ?? id))}/audit`, {
                 action: 'approve',
               }),
           })
@@ -478,7 +481,7 @@ export function AdminApprovalDetail({
             label: '拒绝',
             variant: 'destructive',
             run: () =>
-              apiCall('PUT', `/api/auth/realname/${encodeURIComponent(String(r.userUuid ?? id))}/audit`, {
+              apiPut(`/api/auth/realname/${encodeURIComponent(String(r.userUuid ?? id))}/audit`, {
                 action: 'reject',
                 ...(cleanReason ? { rejectReason: cleanReason } : {}),
               }),
@@ -490,13 +493,13 @@ export function AdminApprovalDetail({
           ops.push({
             key: 'approve',
             label: '通过',
-            run: () => apiCall('POST', `/api/admin/users/${encId}/audit`, { action: 'approve' }),
+            run: () => apiPost(`/api/admin/users/${encId}/audit`, { action: 'approve' }),
           })
           ops.push({
             key: 'reject',
             label: '拒绝',
             variant: 'destructive',
-            run: () => apiCall('POST', `/api/admin/users/${encId}/audit`, { action: 'reject' }),
+            run: () => apiPost(`/api/admin/users/${encId}/audit`, { action: 'reject' }),
           })
         }
         break
@@ -505,13 +508,13 @@ export function AdminApprovalDetail({
           ops.push({
             key: 'approve',
             label: '通过',
-            run: () => apiCall('POST', `/api/admin/users/${encId}/review`, { approved: true }),
+            run: () => apiPost(`/api/admin/users/${encId}/review`, { approved: true }),
           })
           ops.push({
             key: 'reject',
             label: '驳回',
             variant: 'destructive',
-            run: () => apiCall('POST', `/api/admin/users/${encId}/review`, { approved: false }),
+            run: () => apiPost(`/api/admin/users/${encId}/review`, { approved: false }),
           })
         }
         break
@@ -521,7 +524,7 @@ export function AdminApprovalDetail({
             key: 'approve',
             label: '通过',
             run: () =>
-              apiCall('PUT', `/api/admin/invoices/applications/${encId}/status`, {
+              apiPut(`/api/admin/invoices/applications/${encId}/status`, {
                 status: 'approved',
               }),
           })
@@ -530,7 +533,7 @@ export function AdminApprovalDetail({
             label: '驳回',
             variant: 'destructive',
             run: () =>
-              apiCall('PUT', `/api/admin/invoices/applications/${encId}/status`, {
+              apiPut(`/api/admin/invoices/applications/${encId}/status`, {
                 status: 'rejected',
               }),
           })
@@ -540,7 +543,7 @@ export function AdminApprovalDetail({
             label: '标记开票中',
             variant: 'outline',
             run: () =>
-              apiCall('PUT', `/api/admin/invoices/applications/${encId}/status`, {
+              apiPut(`/api/admin/invoices/applications/${encId}/status`, {
                 status: 'invoicing',
               }),
           })
@@ -549,7 +552,7 @@ export function AdminApprovalDetail({
             key: 'invoiced',
             label: '标记已开票',
             run: () =>
-              apiCall('PUT', `/api/admin/invoices/applications/${encId}/status`, {
+              apiPut(`/api/admin/invoices/applications/${encId}/status`, {
                 status: 'invoiced',
               }),
           })
@@ -561,7 +564,7 @@ export function AdminApprovalDetail({
             key: 'approve',
             label: '通过',
             run: () =>
-              apiCall('PUT', `/api/admin/course-audit/${encId}`, {
+              apiPut(`/api/admin/course-audit/${encId}`, {
                 status: 3,
                 remark: cleanReason,
               }),
@@ -572,7 +575,7 @@ export function AdminApprovalDetail({
             variant: 'destructive',
             validate: () => (cleanReason ? null : '退回整改必须填写审核备注'),
             run: () =>
-              apiCall('PUT', `/api/admin/course-audit/${encId}`, {
+              apiPut(`/api/admin/course-audit/${encId}`, {
                 status: 1,
                 remark: cleanReason,
               }),
@@ -583,7 +586,7 @@ export function AdminApprovalDetail({
         if (status === 'pending' || status === 'escalated') {
           const decide = (action: 'approved' | 'rejected') => {
             if (!userId) return Promise.resolve<OpResult>({ ok: false, error: '请先登录后再审批' })
-            return apiCall('PUT', `/api/hr-approval/leave/${encId}/decide`, {
+            return apiPut(`/api/hr-approval/leave/${encId}/decide`, {
               instanceId: id,
               approverId: userId,
               action,
@@ -607,14 +610,14 @@ export function AdminApprovalDetail({
             label: '通过',
             confirm: true,
             run: () =>
-              apiCall('POST', `/api/admin/shop/withdrawals/${encId}/approve`, {}),
+              apiPost(`/api/admin/shop/withdrawals/${encId}/approve`, {}),
           })
           ops.push({
             key: 'reject',
             label: '驳回',
             variant: 'destructive',
             run: () =>
-              apiCall('POST', `/api/admin/shop/withdrawals/${encId}/reject`, {
+              apiPost(`/api/admin/shop/withdrawals/${encId}/reject`, {
                 ...(cleanReason ? { notes: cleanReason } : {}),
               }),
           })
@@ -629,7 +632,7 @@ export function AdminApprovalDetail({
               return null
             },
             run: () =>
-              apiCall('POST', `/api/admin/shop/withdrawals/${encId}/complete`, {
+              apiPost(`/api/admin/shop/withdrawals/${encId}/complete`, {
                 paymentNo: cleanExtra,
               }),
           })
@@ -644,7 +647,7 @@ export function AdminApprovalDetail({
               return null
             },
             run: () =>
-              apiCall('POST', `/api/admin/shop/withdrawals/${encId}/fail`, {
+              apiPost(`/api/admin/shop/withdrawals/${encId}/fail`, {
                 reason: cleanReason,
                 ...(cleanExtra ? { returnReference: cleanExtra } : {}),
               }),
@@ -657,14 +660,14 @@ export function AdminApprovalDetail({
             key: 'publish',
             label: '通过',
             run: () =>
-              apiCall('PUT', `/api/admin/sys-menu/${encId}/audit`, { status: 'published' }),
+              apiPut(`/api/admin/sys-menu/${encId}/audit`, { status: 'published' }),
           })
           ops.push({
             key: 'reject',
             label: '拒绝',
             variant: 'destructive',
             run: () =>
-              apiCall('PUT', `/api/admin/sys-menu/${encId}/audit`, { status: 'rejected' }),
+              apiPut(`/api/admin/sys-menu/${encId}/audit`, { status: 'rejected' }),
           })
         }
         break
@@ -676,7 +679,7 @@ export function AdminApprovalDetail({
             variant: 'destructive',
             confirm: true,
             run: () =>
-              apiCall('POST', `/api/admin/gen-apps/reports/${encId}/resolve`, {
+              apiPost(`/api/admin/gen-apps/reports/${encId}/resolve`, {
                 action: 'takedown',
                 ...(cleanReason ? { note: cleanReason } : {}),
               }),
@@ -686,7 +689,7 @@ export function AdminApprovalDetail({
             label: '驳回举报',
             variant: 'outline',
             run: () =>
-              apiCall('POST', `/api/admin/gen-apps/reports/${encId}/resolve`, {
+              apiPost(`/api/admin/gen-apps/reports/${encId}/resolve`, {
                 action: 'dismiss',
                 ...(cleanReason ? { note: cleanReason } : {}),
               }),
@@ -699,23 +702,27 @@ export function AdminApprovalDetail({
             key: 'publish',
             label: '通过发布',
             run: () =>
-              apiCall('PUT', `/api/admin/circles/posts/${encId}/audit`, { status: 'published' }),
+              apiPut(`/api/admin/circles/posts/${encId}/audit`, { status: 'published' }),
           })
           ops.push({
             key: 'reject',
             label: '驳回',
             variant: 'destructive',
             run: () =>
-              apiCall('PUT', `/api/admin/circles/posts/${encId}/audit`, { status: 'rejected' }),
+              apiPut(`/api/admin/circles/posts/${encId}/audit`, { status: 'rejected' }),
           })
         }
         break
       case 'skill-market-refunds':
         if (status === 'pending') {
           const review = (action: 'approve' | 'reject') =>
-            apiCall('POST', `/api/admin/skills-market/refund-requests/${encId}/${action}`, {
-              ...(cleanReason ? { note: cleanReason } : {}),
-            })
+            action === 'approve'
+              ? apiPost(`/api/admin/skills-market/refund-requests/${encId}/approve`, {
+                  ...(cleanReason ? { note: cleanReason } : {}),
+                })
+              : apiPost(`/api/admin/skills-market/refund-requests/${encId}/reject`, {
+                  ...(cleanReason ? { note: cleanReason } : {}),
+                })
           ops.push({
             key: 'approve',
             label: '通过退款',
@@ -736,14 +743,14 @@ export function AdminApprovalDetail({
             key: 'approve',
             label: '通过',
             run: () =>
-              apiCall('PUT', `/api/hr-attendance/leave/${encId}/approve`, { decision: 'approved' }),
+              apiPut(`/api/hr-attendance/leave/${encId}/approve`, { decision: 'approved' }),
           })
           ops.push({
             key: 'reject',
             label: '驳回',
             variant: 'destructive',
             run: () =>
-              apiCall('PUT', `/api/hr-attendance/leave/${encId}/approve`, { decision: 'rejected' }),
+              apiPut(`/api/hr-attendance/leave/${encId}/approve`, { decision: 'rejected' }),
           })
         }
         break
@@ -753,7 +760,7 @@ export function AdminApprovalDetail({
             key: 'approve',
             label: '通过',
             run: () =>
-              apiCall('PUT', `/api/hr-daily/punch-fix/${encId}/approve`, {
+              apiPut(`/api/hr-daily/punch-fix/${encId}/approve`, {
                 approve: true,
                 ...(cleanReason ? { approveRemark: cleanReason } : {}),
               }),
@@ -764,7 +771,7 @@ export function AdminApprovalDetail({
             variant: 'destructive',
             validate: () => (cleanReason ? null : '驳回补卡申请需填写原因'),
             run: () =>
-              apiCall('PUT', `/api/hr-daily/punch-fix/${encId}/approve`, {
+              apiPut(`/api/hr-daily/punch-fix/${encId}/approve`, {
                 approve: false,
                 approveRemark: cleanReason,
               }),
@@ -774,7 +781,7 @@ export function AdminApprovalDetail({
       case 'hr-expense':
         if (status === 'submitted') {
           const decide = (action: 'approve' | 'reject') =>
-            apiCall('POST', `/api/hr-expense/${encId}/decide`, {
+            apiPost(`/api/hr-expense/${encId}/decide`, {
               action,
               ...(cleanReason ? { comment: cleanReason } : {}),
             })

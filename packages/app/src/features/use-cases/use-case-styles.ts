@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, cardSurface } from '@ihui/ui-native'
+import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 
 /** AI 用例共享屏样式（对齐 web `/use-cases` 与各用例子页；颜色全走既有 token）。 */
 export function createUseCaseStyles(tk: AppThemeTokens) {
@@ -53,7 +53,10 @@ export function createUseCaseStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       backgroundColor: tk.surface.muted,
     },
-    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    badgeText: {
+      ...badgeTextStyle,
+      color: tk.text.secondary,
+    },
     h1: {
       fontSize: rnType.headline.size,
       fontWeight: FONT_WEIGHTS.bold,

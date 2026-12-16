@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadius } from '@ihui/design-tokens'
 
 import { cardSurface, AppImage, Button } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
@@ -195,13 +195,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
     },
     followBtnOutline: {
-      backgroundColor: 'transparent',
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
-      // 角色档 control(按钮)→ sm(4),与实底态 followBtn 同档(两态必须同形)
-      borderRadius: rnRadiusFor.control,
+      ...buttonAppearance(tk, 'outline', 'compact'),
       paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
     },
     followBtnText: {
       fontSize: rnType.body.size,

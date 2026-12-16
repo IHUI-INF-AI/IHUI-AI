@@ -24,7 +24,6 @@ import {
   RADIUS_FULL,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
@@ -208,16 +207,9 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
     },
     postsBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'outline', 'regular'),
       gap: rnSpacing['xs-loose'],
-      borderWidth: 1,
-      borderColor: tk.stroke.subtle,
-      borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.regular,
-      // 标题 24/32 的字形上缘比行盒低约 6px;按钮若贴行盒顶会显得浮在标题上方,
-      // 统一下移 4px,让按钮视觉中心落到标题首行(web 同位置)。
       marginTop: rnSpacing.xs,
     },
     searchRow: {

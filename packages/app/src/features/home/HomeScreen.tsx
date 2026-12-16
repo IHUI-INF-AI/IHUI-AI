@@ -41,6 +41,7 @@ import {
   Refreshable,
   FadeSlideIn,
   PressScale,
+  buttonAppearance,
 } from '@ihui/ui-native'
 export type { HomeRecommendItem, HomeLiveItem, HomeProgressItem, HomeMenuItem, HomeScreenProps }
 
@@ -116,7 +117,7 @@ export function HomeScreen({
               {typeof m.icon === 'string' ? (
                 <Text style={styles.menuIcon}>{m.icon}</Text>
               ) : m.icon ? (
-                <m.icon size={22} color={tk.text.medium} />
+                <m.icon size={ICON_SIZES['2xl']} color={tk.text.medium} />
               ) : null}
               <Text
                 style={styles.menuLabel}
@@ -403,11 +404,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     errorText: { flex: 1, fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     errorRetry: {
+      ...buttonAppearance(tk, 'danger', 'mini'),
       marginLeft: rnSpacing.md,
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.danger.DEFAULT,
     },
     errorRetryText: {
       fontSize: rnType.label.size,

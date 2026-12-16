@@ -9,7 +9,6 @@ import {
   VERIFY_CODE_BOX_HEIGHT_PX,
   VERIFY_CODE_BOX_WIDTH_PX,
   VERIFY_CODE_BUTTON_FONT_PX,
-  VERIFY_CODE_BUTTON_HEIGHT_PX,
   VERIFY_CODE_CARD_PADDING_PX,
   VERIFY_CODE_COUNTDOWN_FONT_PX,
   VERIFY_CODE_COUNTDOWN_SECONDS,
@@ -43,7 +42,7 @@ import { tokens } from '../theme/active-tokens'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native'
 import { ListDialog } from './common/ListDialog'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, Tappable, buttonAppearance } from '@ihui/ui-native'
 
 export interface VerifyCodeModalProps {
   visible: boolean
@@ -260,12 +259,7 @@ const styles = StyleSheet.create({
     color: tokens.brand.DEFAULT,
   },
   confirm: {
-    height: VERIFY_CODE_BUTTON_HEIGHT_PX,
-    // 角色档 control(按钮)→ sm(4),与 web @ihui/ui-react Button 基座同档
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
+    ...buttonAppearance(tokens, 'primary', 'touch'),
     marginTop: rnSpacing.lg,
   },
   confirmDisabled: {

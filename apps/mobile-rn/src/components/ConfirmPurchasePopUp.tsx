@@ -331,7 +331,7 @@ export function ConfirmPurchasePopUp({
                 accessibilityState={{ checked: isAgreed }}
                 accessibilityLabel={agreementText}
               >
-                {isAgreed ? <Check size={11} color={tokens.surface.light} /> : null}
+                {isAgreed ? <Check size={ICON_SIZES.xs} color={tokens.surface.light} /> : null}
               </Tappable>
               <Tappable
                 style={styles.agreementTextWrap}

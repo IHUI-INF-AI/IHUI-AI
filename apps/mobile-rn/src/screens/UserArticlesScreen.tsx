@@ -12,6 +12,7 @@ import {
   AppImage,
   Loading,
   Tappable,
+  badgeTextStyle,
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -266,7 +267,9 @@ function makeStyles() {
     },
     badgePublished: { backgroundColor: tokens.success.light },
     badgeDraft: { backgroundColor: tokens.surface.muted },
-    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: {
+      ...badgeTextStyle,
+    },
     badgeTextPublished: { color: tokens.success.deepText },
     badgeTextDraft: { color: tokens.text.secondary },
     summary: {

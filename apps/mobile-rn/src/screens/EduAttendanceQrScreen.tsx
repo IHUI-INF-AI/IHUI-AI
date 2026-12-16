@@ -577,6 +577,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     cornerTR: { top: 0, right: 0, borderLeftWidth: 0, borderBottomWidth: 0 },
     cornerBL: { bottom: 0, left: 0, borderRightWidth: 0, borderTopWidth: 0 },
     cornerBR: { bottom: 0, right: 0, borderLeftWidth: 0, borderTopWidth: 0 },
+    // button-exempt: 相机取景层半透明反色按钮，特殊叠加场景
     camCancel: {
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,

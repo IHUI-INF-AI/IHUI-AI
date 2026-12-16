@@ -20,7 +20,7 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 
-import { badgeBox, cardSurfaceRaised, Button, Tappable, buttonAppearance } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, Button, Tappable, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
 /** 类型徽章色档(端内把 @ihui/types 的类型枚举映射成这七档) */
 export type MemoryTypeTone = 'blue' | 'violet' | 'amber' | 'emerald' | 'rose' | 'cyan' | 'gray'
 
@@ -268,17 +268,14 @@ function createStyles(tk: AppThemeTokens) {
     badgeRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rnSpacing.sm },
     badge: { paddingHorizontal: rnSpacing.sm, paddingVertical: 3, borderRadius: rnRadius.md },
     badgeText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
     },
     badgeMuted: {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
     badgeMutedText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
+      ...badgeTextStyle,
       color: tk.text.secondary,
     },
     sourceText: {
@@ -343,6 +340,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
+    // button-exempt: 危险描边操作，stroke.danger 语义描边
     dangerBtn: {
       flexDirection: 'row',
       alignItems: 'center',

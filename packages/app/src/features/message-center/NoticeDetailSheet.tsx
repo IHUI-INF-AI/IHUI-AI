@@ -166,12 +166,10 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
     },
     secondaryBtn: {
+      ...buttonAppearance(tk, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
     },
+    // button-exempt: 危险描边操作，danger.DEFAULT 语义描边
     dangerBtn: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,

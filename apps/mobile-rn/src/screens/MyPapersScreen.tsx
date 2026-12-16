@@ -4,7 +4,7 @@
 
 import { useCallback, useState } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Tappable, buttonAppearance } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FileText, Plus } from 'lucide-react-native'
@@ -283,12 +283,8 @@ function makeStyles() {
       backgroundColor: tokens.surface.inputBg,
     },
     submit: {
-      height: rnControlHeight.touch,
+      ...buttonAppearance(tokens, 'primary', 'touch'),
       marginTop: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tokens.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     submitDisabled: { opacity: 0.5 },
     submitText: {
@@ -342,11 +338,8 @@ function makeStyles() {
     },
     errorText: { fontSize: rnType.body.size, color: tokens.danger.deepText },
     retry: {
+      ...buttonAppearance(tokens, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tokens.stroke.strong,
     },
     retryText: { fontSize: rnType.body.size, color: tokens.text.primary },
   })

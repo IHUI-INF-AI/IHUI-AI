@@ -6223,6 +6223,24 @@
     "neverRan": "まだ実行していません",
     "verdict": { "critical": "要対応", "watch": "注意", "healthy": "正常", "idle": "未稼働" }
   },
+  "masterOrg": {
+    "title": "組織",
+    "refresh": "更新",
+    "masterName": "総管",
+    "unified": "統一ディスパッチ",
+    "summary": "配下 {total} 体：稼働中 {active} 体、実行経験 {ran} 体。体系→役割の順に並べており、タップすると直近の実行を確認できます。",
+    "empty": "管理できるエージェントがまだいません",
+    "emptyHint": "「マイエージェント」で作成するか、「すべて」でワークスペース項目を総管に接続してください",
+    "roleCount": "{count} 体",
+    "viewBrief": "履歴を見る ›",
+    "openBrief": "{name}の履歴と直近の実行を見る",
+    "briefUnavailable": "このエージェントには確認できる履歴がありません",
+    "briefUnavailableHint": "カスタム子エージェント役割はサービスのみに存在し、実行記録はありません",
+    "briefEmpty": "このエージェントはまだ実行していません",
+    "briefEmptyHint": "一度実行すると、直近 12 回の状態と結果がここに表示されます",
+    "briefLoadFailed": "履歴を取得できませんでした。通信を確認して再試行してください",
+    "briefCount": "直近 {count} 回の実行"
+  },
   "masterArtifacts": {
     "title": "この会話の成果物",
     "summary": "成果物 {count} 件",

@@ -28,7 +28,7 @@ import {
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
-import { badgeBox, Button, KeyboardAware } from '@ihui/ui-native'
+import { badgeBox, Button, KeyboardAware, badgeTextStyle } from '@ihui/ui-native'
 /**
  * 直播详情共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API)。
  *
@@ -301,8 +301,7 @@ function createStyles(tk: AppThemeTokens) {
     badgeLive: { backgroundColor: tk.danger.DEFAULT },
     badgeUpcoming: { backgroundColor: tk.warning.amber },
     badgeText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
+      ...badgeTextStyle,
       color: tk.surface.light,
     },
     badgeMuted: {
@@ -310,8 +309,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     badgeMutedText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
+      ...badgeTextStyle,
       color: tk.text.secondary,
     },
     videoArea: {

@@ -244,6 +244,13 @@ export interface MessageInputProps {
    *  不接第二参的旧宿主行为不变。 */
   onModelChange: (model: string, channel?: 'platform' | 'pool') => void
   modelLabel: string
+  /**
+   * 右侧模型位自定义槽（2026-12-16）：总管对话用它换成「自动/快档/强档」档位选择器，
+   * 与人格设置共用同一份 modelTier，不再让通用模型下拉的 per-turn 覆盖和档位设置打架。
+   * 不传 = 默认的 `<ModelSelector>`；下方 `<ReasoningEffortInputAxis model={model}>` 的挂载行
+   * 必须保留（D130 守门），换槽只换外面这枚选择器。
+   */
+  modelSlot?: React.ReactNode
   /** auto 模式下当前对话实际使用的模型(宿主传入),模型按钮据此显示真实模型名 */
   autoResolvedModel?: string
   /** 浮窗档:工具栏只有 添加/模型/发送 三项,≤465 容器的 icon-only 降级属误伤,强制显示文字 */

@@ -172,7 +172,7 @@ import {
   resendTargetText,
   conversationMetaLedger,
 } from '@ihui/shared/chat'
-import { badgeTextStyle, cardSurface, cardSurfaceRaised } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface, cardSurfaceRaised } from '@ihui/ui-native'
 import type { ModelConfigType } from '@ihui/ui-native'
 import {
   ChatScreen as SharedChatScreen,
@@ -4985,10 +4985,8 @@ const styles = StyleSheet.create({
   questionOptionOn: { borderColor: tokens.brandAccent.deep, backgroundColor: tokens.surface.muted },
   questionActions: { flexDirection: 'row', gap: rpx(8), marginTop: rpx(4) },
   questionSubmit: {
-    paddingVertical: rpx(8),
+    ...buttonAppearance(tokens, 'primary', 'mini'),
     paddingHorizontal: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
   },
   questionSubmitText: {
     color: tokens.brand.ctaForeground,
@@ -5064,12 +5062,7 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
     marginTop: rpx(2),
   },
-  questionBadge: {
-    backgroundColor: tokens.brand.cta,
-    borderRadius: rnRadiusFor.tiny,
-    paddingHorizontal: rpx(6),
-    paddingVertical: rpx(1),
-  },
+  questionBadge: { ...badgeBox, backgroundColor: tokens.brand.cta },
   questionBadgeText: {
     ...badgeTextStyle,
     color: tokens.brand.ctaForeground,
@@ -5743,17 +5736,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: rpx(16),
   },
-  fileUploadTypeBadge: {
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rpx(12),
-    borderRadius: rnRadiusFor.chip,
-    backgroundColor: tokens.surface.muted,
-  },
-  fileUploadTypeText: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: tokens.text.secondary,
-  },
+  fileUploadTypeBadge: { ...badgeBox, backgroundColor: tokens.surface.muted },
+  fileUploadTypeText: { ...badgeTextStyle, color: tokens.text.secondary },
   fileUploadHint: {
     fontSize: rnType.label.size,
     color: tokens.text.medium,

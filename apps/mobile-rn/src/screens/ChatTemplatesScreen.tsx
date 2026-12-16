@@ -354,12 +354,9 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
   retryBtn: {
+    ...buttonAppearance(tokens, 'outline', 'compact'),
     alignSelf: 'flex-start',
     paddingHorizontal: rnSpacing['md-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
   },
   retryText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
   card: {

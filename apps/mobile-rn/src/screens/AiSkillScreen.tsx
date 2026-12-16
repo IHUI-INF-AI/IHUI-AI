@@ -262,11 +262,8 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   cancelButton: {
+    ...buttonAppearance(tokens, 'outline', 'compact'),
     paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
   },
   cancelText: {
     fontSize: rnType.body.size,

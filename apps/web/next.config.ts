@@ -658,6 +658,16 @@ const nextConfig: NextConfig = {
           source: '/api/llm/:path*',
           destination: `${IHUI_AI_PROXY_TARGET}/api/llm/:path*`,
         },
+        // 2026-12-16 修单聊 404：单聊真实端点挂在 ai-service 的 `/api/v1/ai/master/agents/{definition_id}/chat{,/stream}`
+        // （agent_chat.py 的路由前缀是 /ai/master/agents，另带 sessions 列表/删除），
+        // 而前端一直打 `/api/master/chat/{id}/chat/stream`；若落到下面通用规则会被转成
+        // `/api/v1/ai/master/chat/{id}/chat/stream` —— 路由表没有这一条，必 404。
+        // 更具体的规则必须放在通用规则之前：只把「{id}/chat/...」这一支改写到 agents 前缀，
+        // 通用 `/api/master/chat/*`（chat/stream、chat/sessions、chat/history、persona…）原样不动。
+        {
+          source: '/api/master/chat/:id/chat/:rest*',
+          destination: `${IHUI_AI_PROXY_TARGET}/api/v1/ai/master/agents/:id/chat/:rest*`,
+        },
         // 2026-12-04 立(总管流式):把 /api/master/chat/* 直转 ai-service 8803。
         // 2026-12-03 实测:8802 api 层没有该路由,请求会落到 /api/:path* 兜底并被 8802
         // 回 404 "Route POST:/api/master/chat/stream not found";而 ai-service 8803 原生

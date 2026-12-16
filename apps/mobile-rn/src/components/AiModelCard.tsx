@@ -463,11 +463,8 @@ const styles = StyleSheet.create({
     paddingTop: rpx(20),
   },
   settingBtn: {
+    ...buttonAppearance(tokens, 'outline', 'compact'),
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(10),
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
-    borderRadius: rnRadiusFor.control,
   },
   settingBtnText: {
     fontSize: rnType.body.size,

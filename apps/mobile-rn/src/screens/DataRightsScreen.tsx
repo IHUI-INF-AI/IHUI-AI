@@ -547,6 +547,7 @@ function makeStyles() {
     dangerButton: {
       ...buttonAppearance(tokens, 'danger', 'touch'),
     },
+    // button-exempt: 危险语义描边操作，outline 档仅中性描边
     dangerOutline: {
       height: 44,
       borderRadius: rnRadius.md,

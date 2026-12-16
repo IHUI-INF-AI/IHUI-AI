@@ -22,6 +22,8 @@ import { Gauge, ListTodo, PackageOpen, ShieldCheck, Users, UsersRound } from 'lu
 import { MasterChatPanel } from './MasterChatPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterPersonaSettings, type MasterPersonaValue } from './MasterPersonaSettings'
+import { modelTierLabel } from './master-persona-options'
+import { MASTER_PERSONA_CHANGED_EVENT, useMasterPersona } from '@/hooks/use-master-persona'
 import { useMasterPageContext } from '@/hooks/use-master-page-context'
 import { useAiPanelStore } from '@/stores/ai-panel'
 
@@ -70,12 +72,9 @@ export function MasterAssistantPanel() {
   const [maxLength, setMaxLength] = useState(24)
   const [pending, setPending] = useState(0)
   const [running, setRunning] = useState(0)
-  const [persona, setPersona] = useState<MasterPersonaValue>({
-    style: null,
-    proactivity: null,
-    preferredName: null,
-    modelTier: null,
-  })
+  // 2026-12-16：偏好改走全站同一个 hook（GET/PUT /api/master/profile + 跨组件广播），
+  // 对话工具条的档位选择器与这里读同一份 modelTier，不再各存一份 state。
+  const { persona, save: savePersona } = useMasterPersona()
 
   useEffect(() => {
     let alive = true
@@ -85,12 +84,6 @@ export function MasterAssistantPanel() {
         if (!alive) return
         setMasterName(profile.displayName || DEFAULT_MASTER_NAME)
         if (profile.maxLength) setMaxLength(profile.maxLength)
-        setPersona({
-          style: profile.style ?? null,
-          proactivity: profile.proactivity ?? null,
-          preferredName: profile.preferredName ?? null,
-          modelTier: profile.modelTier ?? null,
-        })
       } catch {
         // 未登录/接口暂不可用时保持默认名,不阻断对话。
       }
@@ -138,27 +131,13 @@ export function MasterAssistantPanel() {
     const profile = await api<MasterProfileView>('/api/master/profile', { method: 'DELETE' })
     setMasterName(profile.displayName || DEFAULT_MASTER_NAME)
     if (profile.maxLength) setMaxLength(profile.maxLength)
-    setPersona({ style: null, proactivity: null, preferredName: null, modelTier: null })
-  }
-
-  async function savePersona(next: MasterPersonaValue): Promise<MasterPersonaValue> {
-    const profile = await api<MasterProfileView>('/api/master/profile', {
-      method: 'PUT',
-      body: JSON.stringify({
-        style: next.style,
-        proactivity: next.proactivity,
-        preferredName: next.preferredName,
-        modelTier: next.modelTier,
-      }),
-    })
-    const saved: MasterPersonaValue = {
-      style: profile.style ?? null,
-      proactivity: profile.proactivity ?? null,
-      preferredName: profile.preferredName ?? null,
-      modelTier: profile.modelTier ?? null,
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent<MasterPersonaValue>(MASTER_PERSONA_CHANGED_EVENT, {
+          detail: { style: null, proactivity: null, preferredName: null, modelTier: null },
+        }),
+      )
     }
-    setPersona(saved)
-    return saved
   }
 
   return (
@@ -181,7 +160,7 @@ export function MasterAssistantPanel() {
             className="mr-1 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-size-caption text-master-gold"
           >
             <Gauge className="h-3.5 w-3.5" />
-            {persona.modelTier === 'fast' ? '快档' : '强档'}
+            {modelTierLabel(persona.modelTier)}
           </span>
         )}
         {/* 五个入口从「带描边底色的胶囊 + flex-wrap」收成一条横滑工具条（2026-12-15）：

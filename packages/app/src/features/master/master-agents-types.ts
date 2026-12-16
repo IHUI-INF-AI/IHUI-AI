@@ -20,11 +20,19 @@ export interface UnifiedResponse {
     displayName?: string
     description?: string
     status?: string
+    role?: string
     updatedAt?: string
     dispatchable?: boolean | null
     definitionName?: string | null
     definitionId?: string | null
     actions?: string[]
+    stats?: {
+      runs7d?: number
+      runsTotal?: number
+      successRate?: number
+      lastRunAt?: string | null
+      lastRunStatus?: string | null
+    } | null
   }>
 }
 
@@ -108,6 +116,14 @@ export interface UseMasterAgentsResult {
 
 /** 把后端可能缺字段的行折成屏能直接渲染的形状,缺省值只在这一处定。 */
 export function normalize(raw: NonNullable<UnifiedResponse['items']>[number]): MasterAgentSummary {
+  const stats = raw.stats && typeof raw.stats === 'object'
+    ? {
+        runs7d: Number(raw.stats.runs7d) || 0,
+        runsTotal: Number(raw.stats.runsTotal) || 0,
+        successRate: Number(raw.stats.successRate) || 0,
+        lastRunStatus: raw.stats.lastRunStatus ?? null,
+      }
+    : null
   return {
     id: String(raw.id ?? ''),
     source: String(raw.source ?? 'workspace'),
@@ -115,6 +131,8 @@ export function normalize(raw: NonNullable<UnifiedResponse['items']>[number]): M
     name: String(raw.displayName ?? raw.name ?? '未命名智能体'),
     description: String(raw.description ?? ''),
     status: String(raw.status ?? 'active'),
+    role: String(raw.role ?? ''),
+    stats,
     dispatchable: raw.dispatchable ?? null,
     definitionName: raw.definitionName ?? null,
     definitionId: raw.definitionId ?? null,

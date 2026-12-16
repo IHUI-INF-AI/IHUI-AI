@@ -31,7 +31,7 @@ import { durationText, failureBriefPrompt, isFailureRun, whenText } from './mast
 import { MasterRunErrorNotice } from './master-run-error'
 import { unifiedRowLabel, unifiedStatusText } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
-import { prefillMasterDispatch } from './prefill-master-dispatch'
+import { MasterDispatchButton } from './master-dispatch-composer'
 import type { UnifiedAgentItem } from './master-types'
 
 /** 后端 `/definitions/:id/runs` 的形状（只取这里用得到的字段）。 */
@@ -157,10 +157,6 @@ export function MasterAgentBriefDrawer({
    */
   const canDispatch =
     item.source === 'registry' || (item.source === 'workspace' && item.dispatchable === true)
-  const dispatch = () => {
-    prefillMasterDispatch(label.title)
-    onClose()
-  }
   /**
    * 失败的那几次给一条「能动手」的出口（2026-12-14）：
    * 光看着「失败 · 子智能体没有产出结果」只能干着急，让总管去读日志说清卡在哪。
@@ -285,7 +281,7 @@ export function MasterAgentBriefDrawer({
           ) : !definitionId ? (
             <p className="mt-3 text-size-caption leading-6 text-master-ink-faint">
               {item.source === 'subagent-role'
-                ? '这是自定义子智能体角色（只存在服务进程里），没有自己的运行记录；它不是可派活的智能体，去子智能体页看它怎么用。'
+                ? '这是自定义子智能体角色（落库保存），没有自己的运行记录；它不能直接派活，在「全部（三套）」里点编辑可以改提示词、能力和擅长任务。'
                 : '这只还没接进总管调度，所以没有自己的运行记录。先接调度，派过的活才会记在这。'}
             </p>
           ) : runs && runs.length === 0 ? (
@@ -343,13 +339,15 @@ export function MasterAgentBriefDrawer({
 
         <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-master-soft-3 px-4 py-3">
           {canDispatch ? (
-            <MasterButton tone="inkSolid" onClick={dispatch}>
-              派一件活
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </MasterButton>
+            <MasterDispatchButton
+              agentName={label.title}
+              tone="inkSolid"
+              label="派一件活"
+              onSubmitted={onClose}
+            />
           ) : item.source === 'subagent-role' ? (
             <span className="text-size-caption leading-5 text-master-ink-faint">
-              子智能体角色不能直接派活，去子智能体页管理角色。
+              子智能体角色不能直接派活，回清单里点「编辑角色」可以改它的提示词。
             </span>
           ) : (
             <span className="text-size-caption leading-5 text-master-ink-faint">

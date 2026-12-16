@@ -25,7 +25,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -39,7 +39,8 @@ from ...core.jwt_auth import (
 )
 from ...middleware.output_safety import annotate_ai_generated, apply_disclaimers, scan_output
 from ...services.conversation import SessionOwnershipError, conversation_service
-from .master_chat import _humanize_llm_failure
+from ...services.memory import memory_store
+from .master_chat import _history_timestamp, _humanize_llm_failure
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -291,4 +292,94 @@ async def agent_chat_stream(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+def _agent_session_prefix(definition_id: str) -> str:
+    """这个智能体单聊会话的归属前缀：`agent-<定义ID>-`（agent_session_id 生成时同源）。"""
+    return f"{AGENT_SESSION_PREFIX}{definition_id}-"
+
+
+@router.get("/{definition_id}/chat/sessions")
+async def agent_chat_sessions(
+    definition_id: str,
+    request: Request,
+    limit: int = Query(30, ge=1, le=100),
+) -> dict[str, Any]:
+    """列出当前用户与这个智能体的单聊历史（2026-12-16 立）。
+
+    与总管会话列表（master_chat_sessions）同一套推导口径：不另建索引表，
+    会话 ID 按 `agent-<定义ID>-` 前缀收窄，标题/末条消息/更新时间现从正文取。
+    先校验定义可见性，看不到的定义不给列会话。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    await _fetch_definition(user_id, definition_id)
+    prefix = _agent_session_prefix(definition_id)
+    try:
+        session_ids = await memory_store.list_sessions(user_id=user_id)
+    except Exception as exc:  # noqa: BLE001 - 列表失败给结构化 500，不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"单聊会话列表读取失败: {type(exc).__name__}"
+        ) from exc
+
+    candidates = sorted(
+        sid for sid in session_ids if isinstance(sid, str) and sid.startswith(prefix)
+    )
+    sessions: list[dict[str, Any]] = []
+    for sid in candidates:
+        try:
+            rows = await memory_store.get(sid, limit=100, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001 - 单个会话读坏不拖垮整张列表
+            logger.warning("agent sessions: 读取 %s 失败: %s", sid, exc)
+            continue
+        title = ""
+        last_message = ""
+        updated_at: str | None = None
+        for row in rows:
+            role = str(row.get("role") or "")
+            text = " ".join(str(row.get("content") or "").split())
+            if role == "user" and not title and text:
+                title = text[:40]
+            if text:
+                last_message = text[:60]
+            stamp = _history_timestamp(row.get("timestamp"))
+            if stamp:
+                updated_at = stamp
+        if not title and not last_message:
+            continue
+        sessions.append(
+            {
+                "session_id": sid,
+                "title": title or "未命名对话",
+                "last_message": last_message,
+                "updated_at": updated_at,
+            }
+        )
+    sessions.sort(key=lambda item: str(item.get("updated_at") or ""), reverse=True)
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {"sessions": sessions[:limit], "total": len(sessions)},
+    }
+
+
+@router.delete("/{definition_id}/chat/sessions/{session_id}")
+async def agent_chat_session_delete(
+    definition_id: str,
+    request: Request,
+    session_id: str,
+) -> dict[str, Any]:
+    """删除一条单聊会话：只放行这个智能体自己的 `agent-<定义ID>-` 前缀，防手滑误删别的记录。"""
+    if not session_id.startswith(_agent_session_prefix(definition_id)):
+        raise HTTPException(status_code=400, detail="只能删除这个智能体的单聊会话")
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    await _fetch_definition(user_id, definition_id)
+    try:
+        await memory_store.clear(session_id, user_id=user_id)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=500, detail=f"单聊会话删除失败: {type(exc).__name__}"
+        ) from exc
+    return {"code": 0, "message": "ok", "data": {"session_id": session_id}}
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

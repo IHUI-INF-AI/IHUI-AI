@@ -18,7 +18,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/d
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 import type { ExamResultItem, ExamResultReviewItem, TFunction } from '../../types'
-import { cardSurface, Button } from '@ihui/ui-native'
+import { cardSurface, Button, buttonAppearance } from '@ihui/ui-native'
 
 /** 跨端答案文本口径 —— web/mobile-rn 共用,禁止在任一端另写一份 */
 export function normalizeExamAnswer(value?: string | string[] | null): string {
@@ -296,13 +296,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionGrow: { flexGrow: 1, minWidth: 96 },
     actionButton: {
+      ...buttonAppearance(tk, 'outline', 'regular'),
       flexGrow: 1,
       minWidth: 96,
-      alignItems: 'center',
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     actionPrimary: {
       backgroundColor: tk.brand.cta,

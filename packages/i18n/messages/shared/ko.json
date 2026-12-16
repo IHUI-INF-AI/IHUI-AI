@@ -6223,6 +6223,24 @@
     "neverRan": "아직 실행한 적 없음",
     "verdict": { "critical": "조치 필요", "watch": "주의", "healthy": "정상", "idle": "미가동" }
   },
+  "masterOrg": {
+    "title": "조직",
+    "refresh": "새로고침",
+    "masterName": "총관",
+    "unified": "통합 디스패치",
+    "summary": "산하 {total}개: 사용 중 {active}개, 실행 경험 {ran}개. 체계 → 역할 순으로 정렬되며, 탭하면 최근 실행을 볼 수 있습니다.",
+    "empty": "관리할 에이전트가 아직 없습니다",
+    "emptyHint": "「내 에이전트」에서 만들거나 「전체」에서 워크스페이스 항목을 총관에 연결하세요",
+    "roleCount": "{count}개",
+    "viewBrief": "이력 보기 ›",
+    "openBrief": "{name}의 이력과 최근 실행 보기",
+    "briefUnavailable": "이 에이전트에는 조회할 이력이 없습니다",
+    "briefUnavailableHint": "사용자 정의 하위 에이전트 역할은 서비스 프로세스에만 있어 실행 기록이 없습니다",
+    "briefEmpty": "이 에이전트는 아직 실행한 적이 없습니다",
+    "briefEmptyHint": "한 번 실행하면 최근 12회 상태와 결과가 여기에 표시됩니다",
+    "briefLoadFailed": "이력을 불러오지 못했습니다. 네트워크를 확인 후 다시 시도하세요",
+    "briefCount": "최근 {count}회 실행"
+  },
   "masterArtifacts": {
     "title": "이 대화의 산출물",
     "summary": "산출물 {count}개",

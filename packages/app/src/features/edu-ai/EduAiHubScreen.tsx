@@ -280,7 +280,7 @@ function formatDate(iso?: string | null): string {
 
 type Styles = ReturnType<typeof createEduAiStyles>
 
-function Badge({ tone, label, styles }: { tone: EduAiTone; label: string; styles: Styles }) {
+function ToneBadge({ tone, label, styles }: { tone: EduAiTone; label: string; styles: Styles }) {
   const palette = EDU_AI_PALETTE[tone]
   return (
     <View style={[styles.badge, { backgroundColor: palette.bg }]}>
@@ -619,7 +619,7 @@ export function EduAiHubScreen({
             <View style={styles.card}>
               <View style={styles.cardHead}>
                 <Text style={styles.detailTitle}>{tool.name}</Text>
-                <Badge
+                <ToneBadge
                   tone={AIGC_CATEGORY_TONE[tool.category] ?? 'slate'}
                   label={t(AIGC_CATEGORY_LABEL_KEY[tool.category] ?? 'eduAiPage.aigcAll')}
                   styles={styles}
@@ -727,7 +727,7 @@ export function EduAiHubScreen({
                     </Text>
                   ) : null}
                 </View>
-                <Badge
+                <ToneBadge
                   tone={AIGC_CATEGORY_TONE[tool.category] ?? 'slate'}
                   label={t(AIGC_CATEGORY_LABEL_KEY[tool.category] ?? 'eduAiPage.aigcAll')}
                   styles={styles}
@@ -746,10 +746,10 @@ export function EduAiHubScreen({
               ) : null}
               <View style={styles.badgeRow}>
                 {isFreeTool(tool) ? (
-                  <Badge tone="emerald" label={t('eduAiPage.aigcFree')} styles={styles} />
+                  <ToneBadge tone="emerald" label={t('eduAiPage.aigcFree')} styles={styles} />
                 ) : null}
                 {tool.apiAvailable ? (
-                  <Badge tone="sky" label={t('eduAiPage.aigcApi')} styles={styles} />
+                  <ToneBadge tone="sky" label={t('eduAiPage.aigcApi')} styles={styles} />
                 ) : null}
               </View>
             </Tappable>
@@ -861,7 +861,7 @@ export function EduAiHubScreen({
                     {item.issuingAuthority}
                   </Text>
                 </View>
-                <Badge
+                <ToneBadge
                   tone={CERT_LEVEL_TONE[item.level ?? ''] ?? 'slate'}
                   label={levelLabel(t, item.level)}
                   styles={styles}
@@ -1092,13 +1092,13 @@ export function EduAiHubScreen({
                   <Text style={[styles.cardTitle, { flex: 1 }]} numberOfLines={1}>
                     {item.courseName}
                   </Text>
-                  <Badge
+                  <ToneBadge
                     tone={STAGE_TONE[item.stage ?? ''] ?? 'slate'}
                     label={stageLabel(t, item.stage)}
                     styles={styles}
                   />
                   {item.courseType ? (
-                    <Badge tone="slate" label={item.courseType} styles={styles} />
+                    <ToneBadge tone="slate" label={item.courseType} styles={styles} />
                   ) : null}
                 </View>
                 <Text style={styles.rowSub}>
@@ -1124,7 +1124,7 @@ export function EduAiHubScreen({
                   <Text style={[styles.cardTitle, { flex: 1 }]} numberOfLines={1}>
                     {item.courseName}
                   </Text>
-                  <Badge
+                  <ToneBadge
                     tone={isTruthy(item.isRequired) ? 'emerald' : 'amber'}
                     label={
                       isTruthy(item.isRequired)
@@ -1278,7 +1278,7 @@ export function EduAiHubScreen({
                 <View style={styles.rowMain}>
                   <Text style={styles.cardTitle}>{item.policyName}</Text>
                 </View>
-                <Badge
+                <ToneBadge
                   tone={POLICY_LEVEL_TONE[item.policyLevel ?? ''] ?? 'slate'}
                   label={levelLabel(t, item.policyLevel)}
                   styles={styles}

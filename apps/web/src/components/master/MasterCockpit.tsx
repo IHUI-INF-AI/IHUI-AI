@@ -157,19 +157,9 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
 
   return (
     <div className="relative isolate flex h-full min-h-0 flex-col overflow-hidden bg-master-soft-2 text-master-ink">
-      {/*
-        页底微光（2026-12-14 收口）：这一页的身份是「黑金 + 纯色」，
-        但底色原来是整片 #eee9e1 的灰，卡片与背景只靠描边分家，读起来像后台表格。
-        办法是把页底退回更浅的画布色，再压两团极淡的光：
-        右上一点金（总管的品牌色）、左下一点墨（压住视觉重心）。
-        纯色块 + blur 画出来的，不用渐变，`check-no-mask-image` 那条禁的是边缘淡出遮罩，与此无关。
-        装饰层 pointer-events-none 且 -z-10，不抢点击、不参与排序；两档主题各自用 master-* 令牌，不写裸色。
-        2026-12-16：面板已全部改实底（无半透明、无背景模糊），微光只是装饰光斑，不透过面板。
-      */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute -right-24 -top-32 h-96 w-96 rounded-full bg-master-gold/20 blur-3xl" />
-        <div className="absolute -bottom-40 left-[2%] h-96 w-96 rounded-full bg-master-ink/10 blur-3xl" />
-      </div>
+      {/* 2026-12-16：原页底两团 blur-3xl 装饰光斑移除 —— 驾驶舱身份是「黑金 + 纯色」，
+          12-15 定档三端彻底清掉模糊残留，光斑虽不透过面板，也是全页最后一处 blur。
+          底色直接用不透明的 master-soft-2，视觉重心交给页头墨条与卡片描边。 */}
 
       <MasterCockpitHeader
         pane={pane}
@@ -195,7 +185,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
       >
         <section
           className={cn(
-            // 实底面板：不透明、无背景模糊，与页底的装饰微光分两层。
+            // 实底面板：不透明、无背景模糊，与页底纯色画布分两层。
             // 密度和描边不变。
             'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-master-line-2 bg-master-surface shadow-elevation-sm',
             pane !== 'agents' && (compactDock ? 'hidden' : 'max-lg:hidden'),

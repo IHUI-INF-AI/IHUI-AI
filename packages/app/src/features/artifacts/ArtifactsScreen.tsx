@@ -34,7 +34,7 @@ import { ListPager } from '../student/ListPager'
 import type { ListPagerStyles } from '../student/ListPager'
 import { PageShell } from '../../components/PageShell'
 
-import { Button, Tappable, badgeBox, cardSurfaceRaised } from '@ihui/ui-native'
+import { Button, Tappable, badgeBox, cardSurfaceRaised, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
 /**
  * 产物条目投影(唯一源 @ihui/api-client 的 ArtifactListItem;本包不依赖 api-client,
  * 按 MyResourceItem 同款惯例落逐字段同构类型,薄壳直接传 api-client 返回值)。
@@ -168,9 +168,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       ...badgeBox,
     },
     badgeText: {
-      fontSize: rnType.badge.size,
-      lineHeight: rnType.badge.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
     },
     sessionBtn: {
       flexDirection: 'row',
@@ -185,14 +183,9 @@ function createArtifactsStyles(tk: AppThemeTokens) {
     },
     actionRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexShrink: 0 },
     actionBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'outline', 'mini'),
       gap: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.strong,
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
     },
     actionBtnDisabled: { opacity: 0.5 },
     actionText: {
@@ -214,14 +207,9 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       flexShrink: 1,
     },
     refreshBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      ...buttonAppearance(tk, 'outline', 'mini'),
       gap: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.strong,
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
     },
     refreshText: {
       fontSize: rnType.label.size,

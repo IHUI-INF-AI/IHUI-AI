@@ -21,7 +21,7 @@ import {
   rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
-import { cardSurface, Tappable } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface, Tappable } from '@ihui/ui-native'
 
 import {
   DOWNLOAD_INSTALL_KEY,
@@ -263,18 +263,10 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    badge: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
-    },
+    badge: { ...badgeBox },
     badgeOn: { backgroundColor: tk.surface.muted },
     badgeOff: { backgroundColor: 'transparent' },
-    badgeText: {
-      fontSize: rnType.badge.size,
-      lineHeight: rnType.badge.lineHeight,
-      color: tk.text.secondary,
-    },
+    badgeText: { ...badgeTextStyle, color: tk.text.secondary },
 
     detail: { gap: rnSpacing['2xs'], paddingTop: rnSpacing['2xs'] },
     sectionLabel: {

@@ -12,7 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { Button, Refreshable, badgeBox, cardSurfaceRaised } from '@ihui/ui-native'
+import { Button, Refreshable, badgeBox, badgeTextStyle, cardSurfaceRaised } from '@ihui/ui-native'
 /**
  * ConnectorsScreen — 跨端共享「连接器管理屏」(G-921 第二枚,2026-10-21)。
  *
@@ -358,8 +358,14 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgeOn: { backgroundColor: tk.brand.DEFAULT },
     badgeOff: { backgroundColor: tk.surface.muted },
-    badgeOnText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.foreground },
-    badgeOffText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    badgeOnText: {
+      ...badgeTextStyle,
+      color: tk.brand.foreground,
+    },
+    badgeOffText: {
+      ...badgeTextStyle,
+      color: tk.text.secondary,
+    },
     meta: { marginTop: rnSpacing.xs, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     itemError: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.error.onBg },
     actions: { marginTop: rnSpacing.md, flexDirection: 'row', alignItems: 'center' },

@@ -19,7 +19,7 @@ import type { TFunction } from '../../types'
 import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 
-import { cardSurface, AppImage, Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Button, Loading, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
 /**
  * ImageGenGalleryScreen — 跨端共享「公开图库屏」(门 39 六屏共享化第一批)。
  *
@@ -235,12 +235,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     retryBtn: {
+      ...buttonAppearance(tk, 'outline', 'compact'),
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
     },
     retryText: {
       fontSize: rnType.bodySm.size,

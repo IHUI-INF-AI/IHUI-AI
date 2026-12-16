@@ -550,6 +550,7 @@ const newStyles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.ctaForeground,
   },
+  // button-exempt: 跨端契约常量 USER_INFO_CARD_ACTION_PADDING_* 钉死
   unsubscribeBtn: {
     alignSelf: 'flex-end',
     // 与上一行的间距:此前写着 6(小程序端的操作按钮行是 8),同一属性漏改的第二个数,已归到行档

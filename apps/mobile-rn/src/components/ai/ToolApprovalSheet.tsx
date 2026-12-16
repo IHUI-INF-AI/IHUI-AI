@@ -736,12 +736,8 @@ const styles = StyleSheet.create({
     marginTop: rpx(8),
   },
   rejectBtn: {
+    ...buttonAppearance(tokens, 'outline', 'touch'),
     flex: 1,
-    alignItems: 'center',
-    paddingVertical: rpx(22),
-    borderRadius: rnRadiusFor.control,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.stroke.default,
   },
   rejectText: {
     fontSize: rnType.body.size,

@@ -19,7 +19,7 @@ import type { AnnouncementItem, AnnouncementScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, cardSurface, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Refreshable, badgeTextStyle } from '@ihui/ui-native'
 /** 公告类型图标:对齐 Web 端 ANN_TYPE_ICON(info/warning/maintenance/update) */
 const TYPE_ICON = {
   info: Info,
@@ -193,8 +193,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     typeBadgeText: {
-      fontSize: rnType.badge.size,
-      lineHeight: rnType.badge.lineHeight,
+      ...badgeTextStyle,
       color: tk.text.secondary,
     },
     titleRow: {

@@ -6,12 +6,9 @@
  * AdminConsoleScreen — 管理后台（原生）。
  *
  * 对应 Web 五页：`/admin`（驾驶舱）、`/admin/users`、`/admin/hr-attendance`、
- * `/admin/hr-data`、`/admin/hr-lifecycle`。手机端不适合铺 190 张后台表格，
- * 本屏按段只做「看得懂 + 能查」的只读视图：数字卡、名单、批次、日报。
- * 逐段端点与 Web 同源（`/api/admin/stats/detailed`、`/api/admin/users`、
- * `/api/hr-daily`、`/api/hr-import`、`/api/hr-attendance/employees`），
- * 复杂编辑仍回桌面端 —— 这是形态差异，不是能力造假：每段都真取数、真出列表。
- */
+ * `/admin/hr-data`、`/admin/hr-lifecycle`。全部后台页均已原生化：通用页按 ADMIN_PAGES
+ * 表驱动读侧列表，审批 / 处置页进入专用原生面板，29 个原桌面专属页由 AdminExtraPage
+ * 路由到各自原生组件；每段端点均与 Web 同源。*/
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -34,6 +31,7 @@ import {
 } from '../components/AdminActionDetail'
 import { AdminApprovalCenter } from '../components/AdminApprovalCenter'
 import { actionRowIdOf, actionRowKeysOf } from '../components/admin-approval-config'
+import { AdminExtraPage, isExtraAdminPage } from '../components/admin-extra-pages'
 import { ADMIN_DESKTOP_ONLY, ADMIN_PAGES } from './admin-pages.generated'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -184,6 +182,22 @@ export function resolveAdminPageKey(raw: string): string {
     key = key.slice('admin/'.length)
   }
   if (!key || ADMIN_PAGES[key]) return key
+  const actual = key.split('/').filter(Boolean)
+  for (const candidate of Object.keys(ADMIN_PAGES)) {
+    if (!candidate.includes('[')) continue
+    const pattern = candidate.split('/')
+    if (pattern.length !== actual.length) continue
+    let matched = true
+    for (let i = 0; i < pattern.length; i += 1) {
+      const p = pattern[i] ?? ''
+      const a = actual[i] ?? ''
+      if (!p.startsWith('[') && p !== a) {
+        matched = false
+        break
+      }
+    }
+    if (matched) return candidate
+  }
   const cut = key.lastIndexOf('/')
   if (cut < 0) return key
   const guess = `${key.slice(0, cut)}/[id]`
@@ -204,8 +218,10 @@ export function AdminConsoleScreen() {
   // route.params 拿不到具体页。这里补读原始 URL：深链比 params 更完整（`admin/theme/edit/3`
   // 拆下来是整段 `theme/edit/3`，而 params 只剩 `3`），所以深链优先、params 兜底。
   const deepLinkAdminPath = useDeepLinkSubPath('admin')
-  const initialKey = resolveAdminPageKey(deepLinkAdminPath ?? webRoute ?? '')
+  const initialRawRoute = deepLinkAdminPath ?? webRoute ?? ''
+  const initialKey = resolveAdminPageKey(initialRawRoute)
   const [pageKey, setPageKey] = useState(initialKey)
+  const [pageRawRoute, setPageRawRoute] = useState(initialRawRoute)
   const pageDef = pageKey ? ADMIN_PAGES[pageKey] : undefined
   /** 改判原生的 admin 审批 / 处置页：列表点一行进入原生面板，列表行随详情一并带入 */
   const [detail, setDetail] = useState<{
@@ -226,6 +242,7 @@ export function AdminConsoleScreen() {
     const resolved = resolveAdminPageKey(raw)
     if (!resolved) return
     setPageKey(resolved)
+    setPageRawRoute(raw)
     setDetail(actionDetailFromPath(resolved, raw))
     setActive('page')
   }, [webRoute, deepLinkAdminPath])
@@ -285,6 +302,13 @@ export function AdminConsoleScreen() {
       }
       if (active === 'approval') {
         // 审批中心是自管队列：入口与内嵌队列各取各的端点，不走通用列表请求
+        setRows([])
+        setTotal(null)
+        setLoading(false)
+        return
+      }
+      if (active === 'page' && isExtraAdminPage(pageKey)) {
+        // 29 个原桌面专属页各有专用原生组件与独立取数，不走通用列表请求
         setRows([])
         setTotal(null)
         setLoading(false)
@@ -367,7 +391,7 @@ export function AdminConsoleScreen() {
     } finally {
       setLoading(false)
     }
-  }, [active, pathOf, pageDef?.static])
+  }, [active, pathOf, pageDef?.static, pageKey])
 
   useEffect(() => {
     void load()
@@ -386,6 +410,7 @@ export function AdminConsoleScreen() {
   ]
   const rowDivider = { borderTopWidth: 1, borderColor: tk.stroke.subtle }
 
+  const extraPage = active === 'page' && isExtraAdminPage(pageKey)
   const pageActionKind = active === 'page' ? actionKindOfPage(pageKey) : null
   const pageRowKeys = pageActionKind ? actionRowKeysOf(pageActionKind) : null
 
@@ -486,7 +511,7 @@ export function AdminConsoleScreen() {
               全部后台页（{Object.keys(ADMIN_PAGES).length}）
             </Text>
             <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-              点一条即按该页的读端点取数；审批 / 处置类页面可直接点开辟审核与处置，其余只读页仍在桌面端做写操作。
+              全部后台页面均已提供原生界面：点一条即打开对应原生页面，不再保留桌面专属入口。
             </Text>
             {Object.entries(ADMIN_PAGES)
               .filter(([key, def]) => {
@@ -500,6 +525,7 @@ export function AdminConsoleScreen() {
                   onPress={() => {
                     setDetail(null)
                     setPageKey(key)
+                    setPageRawRoute(key)
                     setKeyword('')
                     setActive('page')
                   }}
@@ -520,31 +546,38 @@ export function AdminConsoleScreen() {
                 </Tappable>
               ))}
             <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-              另有 {ADMIN_DESKTOP_ONLY.length}{' '}
-              个桌面专属工作台（详情页、画布编辑器、图表工作台、批量写操作）读侧没有 GET 端点，App
-              在父级列表里看数据，处置仍在桌面端。
+              全部后台页均可原生打开；以下不再有桌面专属工作台。
             </Text>
-            {ADMIN_DESKTOP_ONLY.map((key) => (
-              <View key={key} style={styles.dirRow}>
-                <Text
-                  numberOfLines={1}
-                  style={{
-                    color: tk.text.secondary,
-                    fontSize: rnType.bodySm.size,
-                    lineHeight: rnType.bodySm.lineHeight,
-                    flex: 1,
-                  }}
-                >
-                  {key}
+            {ADMIN_DESKTOP_ONLY.length > 0 ? (
+              <>
+                <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                  另有 {ADMIN_DESKTOP_ONLY.length}{' '}
+                  个桌面专属工作台（详情页、画布编辑器、图表工作台、批量写操作）读侧没有 GET
+                  端点，App 在父级列表里看数据，处置仍在桌面端。
                 </Text>
-                <Text
-                  numberOfLines={1}
-                  style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}
-                >
-                  桌面专属
-                </Text>
-              </View>
-            ))}
+                {ADMIN_DESKTOP_ONLY.map((key) => (
+                  <View key={key} style={styles.dirRow}>
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        color: tk.text.secondary,
+                        fontSize: rnType.bodySm.size,
+                        lineHeight: rnType.bodySm.lineHeight,
+                        flex: 1,
+                      }}
+                    >
+                      {key}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}
+                    >
+                      桌面专属
+                    </Text>
+                  </View>
+                ))}
+              </>
+            ) : null}
           </View>
         ) : null}
 
@@ -555,13 +588,27 @@ export function AdminConsoleScreen() {
             onOpenPage={(key) => {
               setDetail(null)
               setPageKey(key)
+              setPageRawRoute(key)
               setKeyword('')
               setActive('page')
             }}
           />
         ) : null}
 
-        {active === 'page' && detail ? (
+        {active === 'page' && extraPage ? (
+          <AdminExtraPage
+            pageKey={pageKey}
+            rawRoute={pageRawRoute}
+            colorScheme={resolvedTheme}
+            onOpenPage={(key) => {
+              setDetail(null)
+              setPageKey(key)
+              setPageRawRoute(key)
+              setKeyword('')
+              setActive('page')
+            }}
+          />
+        ) : active === 'page' && detail ? (
           <AdminActionDetail
             kind={detail.kind}
             id={detail.id}
@@ -613,6 +660,7 @@ export function AdminConsoleScreen() {
                       onPress={() => {
                         setDetail(null)
                         setPageKey(k)
+                        setPageRawRoute(k)
                         setActive('page')
                       }}
                       style={styles.dirRow}
@@ -636,7 +684,9 @@ export function AdminConsoleScreen() {
           </View>
         ) : null}
 
-        {active === 'directory' || active === 'users' || (active === 'page' && !detail) ? (
+        {active === 'directory' ||
+        active === 'users' ||
+        (active === 'page' && !detail && !extraPage) ? (
           <View style={styles.searchRow}>
             <Input
               plain
@@ -850,7 +900,7 @@ export function AdminConsoleScreen() {
               </View>
             ))}
           </View>
-        ) : active === 'mobile' || active === 'approval' ? null : (
+        ) : active === 'mobile' || active === 'approval' || extraPage ? null : (
           <View style={[styles.card, card]}>
             <View style={styles.cardHead}>
               <Text
@@ -929,7 +979,8 @@ export function AdminConsoleScreen() {
         )}
 
         <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-          手机端审批 / 处置已覆盖主要待办（审核、提现、退款、发票、请假、举报等）；未列入审批中心的复杂配置与批量导入仍在桌面端完成。
+          全部后台页面均已提供原生界面：审批 /
+          处置与配置写操作在原生面板完成，其余页面提供原生读侧与搜索，不再跳转桌面端。
         </Text>
       </ScrollView>
     </PageShell>

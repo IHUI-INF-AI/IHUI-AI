@@ -15,7 +15,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { badgeBox, buttonAppearance, buttonForeground, cardSurfaceRaised } from '@ihui/ui-native'
+import { badgeBox, buttonAppearance, buttonForeground, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
 
 /**
  * 工单状态语义色板(与 web helpers.ts STATUS_BADGE 同源:
@@ -117,9 +117,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
       ...badgeBox,
     },
     badgeText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
     },
     // empty-exempt: 空态内除图标文字外还挂自定义辅助按钮(emptyBtn/assistBtn),需保留专属布局
     emptyBox: {

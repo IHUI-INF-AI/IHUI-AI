@@ -24,7 +24,6 @@ import {
   ICON_SIZES,
   rnCssLight,
   rnGeometry,
-  rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
@@ -33,7 +32,7 @@ import {
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 
-import { AppImage, AppModal, Tappable } from '@ihui/ui-native'
+import { AppImage, AppModal, Avatar, Tappable } from '@ihui/ui-native'
 // ── 类型定义(强类型,禁用 any;内联定义对齐 MessageChatScreen 模式) ──
 
 /** 媒体消息类型(对齐历史 mediaType 推断) */
@@ -175,7 +174,7 @@ export function ChatRoomScreen({
       return (
         <View style={[styles.messageRow, isUser ? styles.rowUser : styles.rowSeller]}>
           {!isUser && (
-            <Avatar uri={item.avatar} name={activeRoom?.name ?? '友'} size={40} styles={styles} />
+            <Avatar name={activeRoom?.name ?? '友'} source={item.avatar ? { uri: item.avatar } : undefined} size="md" />
           )}
           <View
             style={[
@@ -226,7 +225,7 @@ export function ChatRoomScreen({
             {!isUser && <Text style={styles.aiLabel}>内容由 AI 生成</Text>}
             {isUser && item.read && !media ? <Text style={styles.readStatus}>已读</Text> : null}
           </View>
-          {isUser && <Avatar uri={userAvatar} name={userNickname} size={40} styles={styles} />}
+          {isUser && <Avatar name={userNickname} source={userAvatar ? { uri: userAvatar } : undefined} size="md" />}
         </View>
       )
     },
@@ -317,7 +316,7 @@ export function ChatRoomScreen({
             style={styles.roomItem}
             onPress={() => onOpenRoom(item)}
           >
-            <Avatar uri={item.avatar} name={item.name} size={44} styles={styles} />
+            <Avatar name={item.name} source={item.avatar ? { uri: item.avatar } : undefined} size="md" />
             <View style={styles.roomContent}>
               <View style={styles.roomHeader}>
                 <Text style={styles.roomName} numberOfLines={1}>
@@ -365,37 +364,6 @@ function Header({
       <Text numberOfLines={1}>{title}</Text>
       <View style={styles.headerSidePlaceholder} />
     </PageShell.Header>
-  )
-}
-
-// ── 私有:圆头像(历史 avatar 80rpx 圆形;rounded-full 禁用,用具体数值) ──
-
-function Avatar({
-  uri,
-  name,
-  size,
-  styles,
-}: {
-  uri: string
-  name: string
-  size: number
-  styles: ReturnType<typeof createStyles>
-}) {
-  const initial = (name || '友').trim().charAt(0) || '友'
-  if (uri) {
-    return (
-      <AppImage
-        source={{ uri }}
-        style={{ width: size, height: size, borderRadius: rnRadius['2xl'] }}
-      />
-    )
-  }
-  return (
-    <View
-      style={[styles.avatarFallback, { width: size, height: size, borderRadius: rnRadius['2xl'] }]}
-    >
-      <Text style={[styles.avatarFallbackText, { fontSize: size / 2.4 }]}>{initial}</Text>
-    </View>
   )
 }
 
@@ -520,14 +488,6 @@ function createStyles(tk: AppThemeTokens) {
     systemText: {
       fontSize: rnType.label.size, // rpx(24)
       color: tk.text.medium, // 历史 #999
-    },
-    avatarFallback: {
-      backgroundColor: tk.surface.inputBg,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    avatarFallbackText: {
-      color: tk.text.secondary,
     },
     // 图片预览
     previewOverlay: {

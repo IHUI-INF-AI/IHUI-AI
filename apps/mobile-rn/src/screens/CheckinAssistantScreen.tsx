@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Loading, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarCheck, Check, Plus, Trash2, X } from 'lucide-react-native'
@@ -364,11 +364,8 @@ const styles = StyleSheet.create({
   input: { marginTop: rnSpacing['2xs'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary, marginTop: rnSpacing.xs },
   submit: {
+    ...buttonAppearance(tokens, 'primary', 'medium'),
     marginTop: rnSpacing.sm,
-    alignItems: 'center',
-    paddingVertical: rnSpacing['sm-loose'],
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
   },
   submitOff: { opacity: 0.5 },
   submitText: {

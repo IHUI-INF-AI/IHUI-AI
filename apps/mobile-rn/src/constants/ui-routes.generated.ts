@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 98523eb7a08a1ce50f7eb44fb2ee974c4cbd2696
-// inputsSha256: 8fe13facdb32aecb6ec6fdccbc9f84c6997b10694ed539d8d215a1df81d87d38
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 033ef89aec6cae20e358312e8b2abf4f454280e6251605a5838216620c32ffcd
+// sourceCommit: 955ede834b8564e87d834b5230f70e058a164e55
+// inputsSha256: e11b4be682d02e5e74df4ee9d7179d46653627d0014719d1c96f654734ba6a61
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx fcc5a60dc3b7236efe1b4b66a892e2968774b184453a55c47e060c6893a2dc17
 // input: apps/mobile-rn/src/navigation/linking.ts 2d0f941098cc0a2d1d1e94dc801eb39aeeedc4d8b33e1dbbdbbcea76dd9a4f82
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-16T11:00:47.241Z
+// generatedAt: 2026-12-16T11:28:52.335Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 441 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 442 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -76,6 +76,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'MasterApprovals', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MasterArtifacts', tab: false, requiresParams: true, requiredParams: ['sessionId'] },
   { name: 'MasterHealth', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'MasterOrg', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'SecurityCenter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ApiKeys', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Devices', tab: false, requiresParams: false, requiredParams: [] },

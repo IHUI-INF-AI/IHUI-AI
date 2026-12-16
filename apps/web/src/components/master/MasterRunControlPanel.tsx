@@ -13,19 +13,16 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
-import { fetchApi } from '@ihui/api-client'
 import { MasterButton } from './master-button'
 import { Button } from '@ihui/ui-react'
+import {
+  controlMasterRun,
+  describeRunControlResult,
+  type RunControlAction,
+  type RunControlResult,
+} from './master-run-control'
 
-interface RunControlResult {
-  outcome?: string
-  runStatus?: string
-  checkpointId?: string | null
-  detail?: string | null
-  [key: string]: unknown
-}
-
-type Action = 'pause' | 'resume' | 'stop'
+type Action = Exclude<RunControlAction, 'talk'>
 
 const ACTION_LABELS: Record<Action, string> = {
   pause: '暂停',
@@ -46,30 +43,6 @@ interface MasterRunControlPanelProps {
   compact?: boolean
   /** 从任务卡片点「控制」时直接把编号带进来，用户不需要复制粘贴。 */
   initialRunId?: string
-}
-
-function describeResult(result: RunControlResult) {
-  const outcome = String(result.outcome ?? result.runStatus ?? '')
-  const outcomeText: Record<string, string> = {
-    paused: '已暂停，它会停在下一个检查点。',
-    already_paused: '它本来就是暂停着的。',
-    resumed: '已经继续跑起来了。',
-    stopped: '已经停下。',
-    stopped_hard: '已经强制停下。',
-    steered: '话已经带到了，下一轮它会看到。',
-    paused_requested: '暂停请求已收到，会在下一个检查点停下。',
-    already_terminal: '这条任务已经结束，不能再操作。',
-    not_running: '它现在没在跑。',
-    unknown_session: '没找到这条任务。',
-    forbidden: '这条任务不归你管。',
-    checkpoint_unavailable: '暂停收到了，但恢复点没保住，需要人工看一下。',
-    no_checkpoint: '没有可恢复的暂停点。',
-    not_paused: '它现在不在暂停状态。',
-    owner_unverifiable: '归属判不清，先人工确认。',
-    needs_confirmation: '上一轮有副作用，需要确认后才能继续。',
-    resume_failed: '继续失败了，稍后再试。',
-  }
-  return outcomeText[outcome] || result.detail || '操作已经生效。'
 }
 
 export function MasterRunControlPanel({
@@ -97,21 +70,8 @@ export function MasterRunControlPanel({
     setError('')
     setResult(null)
     try {
-      const payload = await fetchApi<RunControlResult>(
-        `/api/master/runs/${encodeURIComponent(id)}/${action}`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: body ? JSON.stringify(body) : undefined,
-        },
-      )
-      if (!payload.success || !payload.data) {
-        const code = (payload.success ? undefined : payload.errorCode) || 'CONTROL_FAILED'
-        const text = (payload.success ? undefined : payload.error) || '控制请求失败'
-        throw new Error(`${code}: ${text}`)
-      }
-      setResult(payload.data)
+      const data = await controlMasterRun(id, action, body)
+      setResult(data)
     } catch (err) {
       // 这是运维面板：排查要看得见错误码，不做「人话化」（用户面才翻成人话）。
       setError(err instanceof Error ? err.message : '控制请求失败')
@@ -231,7 +191,7 @@ export function MasterRunControlPanel({
           {result && (
             <div className="mt-5 rounded-xl border border-master-green-soft bg-master-green-soft px-4 py-3 text-size-body-sm text-master-green">
               <p data-testid="run-control-result" className="font-medium">
-                {describeResult(result)}
+                {describeRunControlResult(result)}
               </p>
             </div>
           )}

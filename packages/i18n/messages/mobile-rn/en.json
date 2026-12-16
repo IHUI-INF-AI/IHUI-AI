@@ -147,7 +147,7 @@
     "envNetworkBlocked": "Blocked network targets",
     "envNetworkBlockedOne": "{host}:{port} (reason: {reason})",
     "grantRuleToggle": "Approve and allow this kind of command",
-    "grantRuleDesc": "Creates an allow rule scoped to the command prefix \"{prefix}…\". It expires automatically after 90 days and can be revoked from the approved rules panel on the web app.",
+    "grantRuleDesc": "Creates an allow rule scoped to the command prefix \"{prefix}…\", expires automatically after 90 days",
     "grantRuleConfirmTitle": "Allow this high-risk command?",
     "grantRuleConfirmContent": "The command \"{prefix}…\" matches a high-risk operation. Once allowed, similar commands will skip approval for 90 days — you assume the risk of use."
   },
@@ -211,7 +211,7 @@
     "shareRewardLater": "Maybe later",
     "shareDefaultTitle": "IHUI AI Community - IHUI AI Assistant",
     "shareDefaultDesc": "Smart Q&A & course picks — ask AI, find AI, learn AI at IHUI AI Community",
-    "linkCopiedBrowser": "Link copied, open it in a browser",
+    "linkCopiedBrowser": "Link copied",
     "conversationManageHint": "Manage history in a conversation",
     "albumPermRequired": "Photo access needed to save images",
     "imgSavedAlbum": "Saved to album",
@@ -766,7 +766,7 @@
         "failed": "{server} failed to connect",
         "reconnecting": "Reconnecting to {server} (attempt {attempt}/{maxAttempts})"
       },
-      "mobileSettingsHint": "Manage MCP connections on desktop or web"
+      "mobileSettingsHint": "View connection status and install MCP services in the app MCP Store."
     },
     "connectorAuth": {
       "title": "Connect to {connectorName}",
@@ -926,7 +926,7 @@
     "matNoDetailHint": "Details not available for this material",
     "loadDetailFail": "Failed to load details",
     "netLoadFail": "Network error, load failed",
-    "linkCopied": "Link copied. Paste it in a browser.",
+    "linkCopied": "Copied to clipboard",
     "historyLoadFail": "Failed to load chat history. Please try again.",
     "delConvTitle": "Delete chat",
     "delConvBody": "Delete this chat?",
@@ -1190,7 +1190,7 @@
     "selfMedia": "Self-Media",
     "context": "Context Engine",
     "pdfTools": "Doc to Markdown",
-    "webPortal": "Web Version",
+    "webPortal": "All features",
     "webPortalCenter": "Web Feature Portal",
     "knowledgeRag": "RAG Knowledge",
     "subagents": "Subagents",
@@ -1960,8 +1960,8 @@
     "myAgents": "My agents",
     "recommended": "Recommended agents",
     "unknownAgent": "Unknown agent",
-    "voiceHint": "Voice search is available in the full version",
-    "imageHint": "Image search is available in the full version"
+    "voiceHint": "Voice search is unavailable here; type your query instead",
+    "imageHint": "Image search is unavailable here; type your query instead"
   },
   "coupon": {
     "subtitle": "Grab coupons and save more",
@@ -2830,14 +2830,14 @@
     "platformGoogle": "Google",
     "unbound": "Not bound",
     "unbind": "Unbind",
-    "bindOnWeb": "Bind on web",
+    "bindOnWeb": "Bind account",
     "unbindTitle": "Unbind account",
     "unbindConfirm": "Unbind \"{platform}\"?",
     "unbindFailed": "Failed to unbind",
     "refresh": "Refresh",
     "loadFailed": "Failed to load",
     "retry": "Retry",
-    "webBindHint": "Binding must be completed on the web. Come back and refresh when done.",
+    "webBindHint": "Binding opens the platform authorization page. Come back and refresh when done.",
     "openBrowserFailed": "Unable to open the browser"
   },
   "usage": {
@@ -3694,7 +3694,7 @@
     "catPrivate": "Private domain",
     "catContent": "Content creation",
     "catData": "Data analysis",
-    "receiveFreeBody": "Link copied; paste it in a browser to open"
+    "receiveFreeBody": "Copied to clipboard"
   },
   "studyProgress": {
     "title": "Study Progress",
@@ -5126,7 +5126,7 @@
     "knowledgeBase": "Knowledge Base",
     "settingsBilling": "Billing Management",
     "title": "Web Feature Portal",
-    "hint": "Open web features in the built-in browser",
+    "hint": "This feature is now available natively in the app",
     "masterChat": "AI Chief",
     "sections": {
       "master": "AI Chief",
@@ -6781,13 +6781,18 @@
     "ruleAbsentAfter": "Absent after",
     "ruleEnabled": "Rule enabled",
     "ruleDisabled": "Rule disabled",
-    "ruleMissing": "This class has no attendance rule yet. Create one on the web first, then the QR code can be issued.",
+    "ruleMissing": "This class has no attendance rule yet. Tap Attendance rule to create and save one in the app, then the QR code can be issued.",
     "qrSecretReady": "Scan secret configured",
     "qrSecretMissing": "Scan secret missing, QR issuing will be rejected",
     "rotateQr": "Rotate scan secret",
     "rotateConfirm": "The old QR code stops working immediately and students must scan again. Rotate now?",
     "rotateDone": "Scan secret rotated",
-    "ruleEditHint": "Edit thresholds on the web: picking times on a phone is error prone and a wrong value affects the whole class."
+    "ruleEditHint": "Check the three time thresholds before saving; a wrong value affects the whole class.",
+    "ruleSave": "Save rule",
+    "ruleSaved": "Attendance rule saved",
+    "ruleSaveFailed": "Failed to save attendance rule",
+    "ruleFormHint": "Use HH:MM (for example 08:10); leave a field blank to keep that threshold unchanged.",
+    "ruleEnabledLabel": "Enable attendance rule for this class"
   },
   "eduGrades": {
     "student": "Student",
@@ -7986,7 +7991,7 @@
     "apkDownloading": "Downloading installer {{progress}}%",
     "apkEta": "About {{eta}} left",
     "apkInstalling": "Opening installer…",
-    "apkBrowserOpening": "Handed to your browser — follow the prompt to install",
+    "apkBrowserOpening": "Downloading the installer; follow the prompt to install",
     "apkCancel": "Cancel",
     "apkHint": "The package is large; Wi-Fi is recommended",
     "action": "Update Now"
@@ -8601,11 +8606,18 @@
   "douyinWorkspace": {
     "videos": "Videos",
     "favorites": "Favorites",
-    "loginHint": "Sign in to Douyin on the web first",
+    "loginHint": "Not signed in to Douyin. Tap Scan to sign in and scan with Douyin.",
     "empty": "No videos yet",
     "likes": "Likes",
     "comments": "Comments",
-    "openOriginal": "Open video"
+    "openOriginal": "Open video",
+    "scanLogin": "Scan to sign in",
+    "loginQrTitle": "Douyin QR sign-in",
+    "loginQrHint": "Scan with the Douyin app; once confirmed, come back to this page to view data.",
+    "loginExpired": "QR code expired. Refresh to try again.",
+    "loginSuccess": "Signed in to Douyin",
+    "loginFailed": "Douyin sign-in failed",
+    "refreshQr": "Refresh QR code"
   },
   "refundPolicy": {
     "listApply": "Request Refund",
@@ -8652,14 +8664,16 @@
     "enterpriseTitle": "Enterprise Inquiry",
     "refundTitle": "Refund & Invoice Policy",
     "points": "Credits included",
-    "buyHint": "Checkout and payment stay on the web",
+    "buyHint": "To purchase, use Top up or Membership Center inside the app.",
     "company": "Company / Team",
     "contact": "Contact name",
     "way": "Contact info",
     "seats": "Seats",
     "needs": "Requirements",
     "submit": "Submit inquiry",
-    "submitted": "Received. We will contact you soon."
+    "submitted": "Received. We will contact you soon.",
+    "goRecharge": "Recharge",
+    "goVip": "Membership"
   },
   "fxScreen": {
     "title": "Exchange Rates",
@@ -8765,7 +8779,9 @@
     "title": "Figma Import"
   },
   "oauthPlatform": {
-    "title": "Open Platform"
+    "title": "Open Platform",
+    "manageHint": "App registration and key management are available in the app under Admin → OAuth apps. This page explains the platform and lets you view your own grants.",
+    "manageApps": "Manage OAuth apps"
   },
   "docs": {
     "title": "Documentation"
@@ -8805,8 +8821,8 @@
     "capabilityCount": "{n} items",
     "viewDepartment": "View department capabilities and pages",
     "otherPages": "{n} more pages, tap to open",
-    "openInBrowser": "Open in browser",
-    "footnote": "{n} capabilities grouped by department; tap one to see the pages it keeps. Pages open in your system browser.",
+    "openInBrowser": "Open page",
+    "footnote": "{n} capabilities grouped by department; tap one to see its pages. Every page opens natively inside the app.",
     "emptyTitle": "No matching capability",
     "emptyHint": "Try another keyword, or clear the department filter.",
     "resetFilters": "Clear filters",
@@ -8817,7 +8833,8 @@
     "capabilitiesUnit": "capabilities",
     "pagesUnit": "pages",
     "allPages": "All pages {n}",
-    "departmentFootnote": "Capability cards only consolidate entries: tap the main entry or a page name to open it in the browser. No page is dropped just because the phone cannot render it."
+    "departmentFootnote": "Capability cards and page lists open natively inside the app without leaving for a browser. No page is dropped just because the screen is small.",
+    "pageNotAvailable": "This page does not have a native entry in the app yet."
   },
   "resourceEdit": {
     "createTitle": "New resource",
@@ -8841,7 +8858,7 @@
       "image": "Cover image URL",
       "imagePh": "Optional; full image address",
       "introduction": "Full description",
-      "introductionPh": "Plain paragraphs; rich text layout stays on desktop",
+      "introductionPh": "Multiple paragraphs; plain-text formatting supported",
       "file": "Resource file"
     },
     "pickFile": "Choose file",
@@ -8888,14 +8905,15 @@
     "offlineDesc": "If you do not trust this site, run the CLI locally with the same public key — no API, database or server key needed.",
     "notJson": "The file is not valid JSON",
     "rootNotObject": "The export root must be an object",
-    "requestFailed": "Verify endpoint call failed"
+    "requestFailed": "Verify endpoint call failed",
+    "hidePublicKey": "Hide public key"
   },
   "siteCoverage": {
     "title": "Where each page lives",
     "intro": "Every page on the website has a matching native screen in the app. Only a few pages make sense solely on desktop. They are listed below by category.",
     "summary": "The website has {total} pages: {native} have a native app screen, {desktop} are desktop only.",
-    "summaryHint": "Tap any path to open the web page in your browser and compare.",
-    "openA11y": "Open {path} in browser",
+    "summaryHint": "Only desktop-only surfaces remain below. This list is for reference and no longer offers browser jump buttons.",
+    "openA11y": "Desktop only: {path}",
     "footnote": "This list mirrors the repository ledger one to one; change either side without the other and the sync gate fails.",
     "kind": {
       "detail-page": "Detail pages",
@@ -8910,7 +8928,7 @@
     "why": {
       "detail-page": "Single-record views opened by the id in the path belong to the desktop admin console; the app does not provide that single-record entry.",
       "canvas-editor": "Drag-to-arrange layouts, code panels and color panels are mouse and keyboard work with no phone equivalent.",
-      "desktop-console": "Admin consoles: wide tables, charts and bulk actions are desktop only; the user-facing data stays readable in the matching app list.",
+      "desktop-console": "Desktop consoles: wide tables, charts and bulk operations stay on desktop and are not moved into the app; user-facing data stays readable in the matching app lists.",
       "desktop-float": "Electron floating windows and picture-in-picture monitoring need a desktop window host.",
       "desktop-remote": "Remote control and terminal are not duplicated natively: desktop keeps the full capability; the app only has the remote device list, the screen reuses a dedicated WebView, and terminal management stays on desktop.",
       "oauth-redirect": "These redirect right after the browser returns, so there is no page to browse; the app uses native sign-in.",
@@ -9007,5 +9025,8 @@
     "required": "Check your input: commission 0-100, introduction up to 500 characters",
     "loadFailed": "Failed to load. Tap to retry",
     "detailTitle": "Trader details"
+  },
+  "masterArtifacts": {
+    "openFailed": "This artifact cannot be opened right now. Retry or download it to view."
   }
 }

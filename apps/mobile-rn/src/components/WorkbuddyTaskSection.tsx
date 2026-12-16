@@ -24,7 +24,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { Tappable, cardSurfaceRaised } from '@ihui/ui-native'
+import { Tappable, cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { ChevronDown, ListChecks } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
@@ -486,10 +486,8 @@ const styles = StyleSheet.create({
   },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   action: {
+    ...buttonAppearance(tokens, 'tertiary', 'mini'),
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
   },
   actionOff: { opacity: 0.5 },
   actionText: {

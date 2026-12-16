@@ -123,8 +123,17 @@ const ACTION_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 4 } as const
 const TITLE_MAX_WIDTH_FLOOR_PX = NAVBAR_TITLE_MAX_WIDTH_PX
 const ACTION_LABEL_MAX_WIDTH_FLOOR_PX = NAVBAR_ACTION_LABEL_MAX_WIDTH_PX
 
-function titleMaxWidthFor(viewportWidth: number): number {
-  return Math.max(TITLE_MAX_WIDTH_FLOOR_PX, Math.min(240, Math.round(viewportWidth * 0.62)))
+/**
+ * 标题可用宽:默认 62% 屏宽;右槽有带文字的动作时收到 42%。
+ *
+ * 2026-12-16 真机(排名详情页):标题「用户3765218182」+ 右槽「历史榜单」(图标+4 字)
+ * 撞在一起 —— 62% 宽的中槽压到了绝对定位的右槽上,文字和按钮叠印。
+ * 中槽是绝对居中的,唯一能让位的地方就是这行宽度;右槽带文字时按 42% 收窄,
+ * 3 个汉字以上的标题会自然出省略号,而不是骑到按钮上。只带图标时不变。
+ */
+function titleMaxWidthFor(viewportWidth: number, hasLabeledRightAction = false): number {
+  const ratio = hasLabeledRightAction ? 0.42 : 0.62
+  return Math.max(TITLE_MAX_WIDTH_FLOOR_PX, Math.min(240, Math.round(viewportWidth * ratio)))
 }
 function actionLabelMaxWidthFor(viewportWidth: number): number {
   return Math.max(ACTION_LABEL_MAX_WIDTH_FLOOR_PX, Math.min(140, Math.round(viewportWidth * 0.35)))
@@ -192,7 +201,10 @@ export function NavBar({
 }: NavBarProps) {
   const { t } = useI18n()
   const { width: viewportWidth, fontScale } = useWindowDimensions()
-  const titleMaxWidth = titleMaxWidthFor(viewportWidth)
+  // 右槽带文字(动作带 label / rightText)时中槽让位,避免标题与按钮叠印(见 titleMaxWidthFor 注释)
+  const hasLabeledRightAction =
+    rightText !== undefined || (rightActions ?? []).some((action) => Boolean(action.label))
+  const titleMaxWidth = titleMaxWidthFor(viewportWidth, hasLabeledRightAction)
   const actionLabelMaxWidth = actionLabelMaxWidthFor(viewportWidth)
   const largeText = fontScale >= 1.5
   // 2× 字号下右侧多个带文字按钮会把中槽挤穿:只保留图标,语义交给 a11yLabel。

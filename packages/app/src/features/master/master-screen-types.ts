@@ -35,6 +35,14 @@ export interface MasterSessionSummary {
  * 智能体抽屉里的一行(2026-12-06)。字段与后端 /api/agent-registry/unified
  * 的投影对齐,宿主只负责取数和删除,屏内不做二次改名。
  */
+/** 注册表项的近 7 天/累计战绩（/unified 原样带来的只读数字，端内不重算）。 */
+export interface MasterAgentStats {
+  runs7d: number
+  runsTotal: number
+  successRate: number
+  lastRunStatus: string | null
+}
+
 export interface MasterAgentSummary {
   id: string
   /** registry / workspace / subagent-role —— 与 Web 面板同一套来源标签 */
@@ -43,6 +51,10 @@ export interface MasterAgentSummary {
   name: string
   description: string
   status: string
+  /** 角色键（组织视图按它分组）；空串按自定义处理 */
+  role?: string
+  /** 注册表项才有：近 7 天/累计战绩与最近结局 */
+  stats?: MasterAgentStats | null
   /** 是否已接总管调度;null 表示这条来源不适用 */
   dispatchable?: boolean | null
   definitionName?: string | null
@@ -183,6 +195,12 @@ export interface SharedMasterScreenProps {
    */
   onOpenHealth?: () => void
   healthLabel?: string
+  /**
+   * 打开「组织视图」（2026-12-16）：按体系→角色看编制，点开单只可看最近 12 次运行。
+   * 不注入就不出这个入口。
+   */
+  onOpenOrg?: () => void
+  orgLabel?: string
   /**
    * 总管三态（2026-12-09）：与 Web 侧栏胶囊、悬浮窗同一条判据
    * （@ihui/shared 的 judgeMasterPulse）。不传就不显示，窄屏宿主可以只留对话。
