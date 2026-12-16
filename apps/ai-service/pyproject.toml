@@ -75,6 +75,10 @@ dependencies = [
     # 语音 STT(2026-07-28 立):faster-whisper 本地 CPU 推理,替代 litellm Whisper 付费 API
     # CTranslate2 后端,base 模型 74MB,首次下载后离线可用,零成本
     "faster-whisper>=1.2.0",
+    # 本地 TTS(2026-12-16 补声明):piper-tts 零成本本地语音合成,语音流首块走它(tts_piper.py),
+    # 缺失时回落 edge-tts。此前一直只装在 venv 里、未进依赖清单 ⇒ 换机/重建 venv 必丢:
+    # 生产 2026-12-16 实测 venv 缺包,预热日志报 No module named 'piper',补装后恢复本地加速。
+    "piper-tts>=1.2.0",
     "mcp>=1.0",
     # 自愈补丁 v2(2026-09-12 立):unified diff 三方合并应用(self_healing_llm)
     # 注意:merge3 为 GPL-2.0-or-later;代码侧可选导入,未安装时 diff 补丁优雅降级
