@@ -57,6 +57,17 @@ const FIXTURES = [
     detail: true,
     number: 1,
   },
+  {
+    id: 'path-value-loss-gate',
+    lines: [
+      '❌ 路径值级丢弃闸无法判定:树面取不到(ours/merged)',
+      '❌ 路径值级丢弃闸拒绝落地:2 条路径的值被退回基线(对侧未改过)',
+      '  · packages/app/src/features/x.ts:值退回基线',
+    ],
+    detail: true,
+    count: 2,
+  },
+  { id: 'detached-head', lines: ['❌ HEAD 处于 detached(推导不出目标 ref)⇒ 拒绝落地:先 checkout 到目标分支再跑 --apply'] },
   { id: 'flag-gate-undetermined', lines: ['❌ 闸未判定:judgeFlags 拿不到已登记旗标清单 ⇒ 不记通过'] },
   { id: 'usage-error', lines: ['❌ 用法错:--nope 不在已登记旗标清单里 ⇒ 需要定向说明'] },
   {
@@ -70,15 +81,18 @@ const FIXTURES = [
       '❌ --supersede 需要 <path>=<声明档 JSON>,得到的是:README.md',
       '❌ --fold-keep 声明档不是 JSON(x.json=y.json):Unexpected end of JSON input',
       '❌ --declare-side-loss 声明档第 1 项没有 dropped(被取代行的逐字字面)⇒ 拒绝执行',
+      '❌ --declare-ours-loss 需要 <path>=<声明档 JSON>,得到的是:README.md',
       '❌ --accept-state-growth 需要 <维>=<理由>,得到的是:F11',
     ],
-    count: 4,
+    count: 5,
   },
   {
     id: 'cas-fail',
     lines: [
       '❌ CAS 失败(HEAD 被他人推进)⇒ 本轮作废,重跑即可;产物 0123456789a 已按 §22 备份为 lost-commit/x',
+      '❌ CAS 旧值不是完整 oid(abc)⇒ 拒绝落地(旧值缺失等于无 CAS)',
     ],
+    count: 2,
   },
   {
     id: 'post-landing-red',
