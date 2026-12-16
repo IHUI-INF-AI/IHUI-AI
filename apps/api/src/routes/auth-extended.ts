@@ -1064,8 +1064,8 @@ async function exchangeBindIdentity(
       }
       const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
         method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ client_id: ghClientId, client_secret: ghSecret, code }),
+        headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ client_id: ghClientId, client_secret: ghSecret, code }).toString(),
         signal: AbortSignal.timeout(10_000),
       })
       const tokenData = (await tokenRes.json()) as { access_token?: string; error?: string }
