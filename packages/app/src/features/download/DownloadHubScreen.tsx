@@ -34,6 +34,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
 
 /** 与 web `/downloads.json` 出口同形的三态（live 取到真值 / snapshot 构建期底稿 / unavailable 该端无货） */
 export type DownloadSourceKind = 'live' | 'snapshot' | 'unavailable'
@@ -107,7 +108,18 @@ export function DownloadHubScreen({
       colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.subtitle}>{t('nav.downloadClient')}</Text>
+        <BrandHero
+          colorScheme={colorScheme}
+          eyebrow="IHUI DOWNLOAD"
+          title={t('nav.downloadTitle')}
+          subtitle={t('downloadHub.heroSubtitle')}
+          metric={{
+            value: String(DOWNLOAD_PLATFORMS.length),
+            label: t('downloadHub.heroPlatformsLabel'),
+          }}
+          icon={<Monitor size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+          testID="download-hero"
+        />
 
         {state === 'loading' ? <Text style={styles.hint}>{t('downloadHub.loading')}</Text> : null}
         {state === 'failed' ? (
@@ -124,7 +136,7 @@ export function DownloadHubScreen({
           const open = openKey === entry.key
           const hasAssets = assets.length > 0
           return (
-            <View key={entry.key} style={styles.card}>
+            <View key={entry.key} style={styles.card} testID={`download-card-${entry.key}`}>
               <Tappable
                 accessibilityRole="button"
                 accessibilityState={{ expanded: open }}
@@ -161,6 +173,7 @@ export function DownloadHubScreen({
                         accessibilityRole="link"
                         style={styles.assetRow}
                         onPress={() => onOpenUrl(asset.href)}
+                        testID={`download-asset-${entry.key}-${assets.indexOf(asset)}`}
                       >
                         <DownloadIcon size={ICON_SIZES.sm} color={tk.brand.cta} />
                         <Text style={styles.assetText} numberOfLines={1}>

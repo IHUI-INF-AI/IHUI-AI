@@ -1527,7 +1527,9 @@
     "createdAt": "Created at",
     "empty": "No feedback records",
     "loadFailed": "Load failed",
-    "title": "Feedback History"
+    "title": "Feedback History",
+    "heroSubtitle": "Track the feedback you sent and how it is being handled",
+    "heroCountLabel": "feedback items"
   },
   "footer": {
     "aboutUs": "About Us",
@@ -7144,7 +7146,9 @@
     "retry": "Retry",
     "empty": "Nothing to download yet",
     "noAssets": "No package released for this platform yet",
-    "openLink": "Open download link"
+    "openLink": "Open download link",
+    "heroSubtitle": "Clients and installers for every platform, pick the right one",
+    "heroPlatformsLabel": "platforms"
   },
   "models": {
     "openclaw": {

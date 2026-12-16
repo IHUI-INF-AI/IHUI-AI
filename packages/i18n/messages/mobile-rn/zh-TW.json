@@ -4267,7 +4267,9 @@
     "createdAt": "提交時間",
     "empty": "暫無反饋紀錄",
     "loadFailed": "載入失敗",
-    "title": "反饋紀錄"
+    "title": "反饋紀錄",
+    "heroSubtitle": "查看你提交過的意見與處理進度",
+    "heroCountLabel": "條意見"
   },
   "help": {
     "empty": "暫無幫助",
@@ -7890,7 +7892,9 @@
     "empty": "暫無筆記",
     "titlePlaceholder": "標題",
     "contentPlaceholder": "內文",
-    "groupPlaceholder": "分組(可選)"
+    "groupPlaceholder": "分組(可選)",
+    "heroSubtitle": "隨手記下靈感，一鍵插入對話繼續聊",
+    "heroCountLabel": "條筆記"
   },
   "scanLogin": {
     "menuTitle": "掃一掃",

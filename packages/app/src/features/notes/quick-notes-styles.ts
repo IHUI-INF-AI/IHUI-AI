@@ -45,6 +45,10 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
+    heroWrap: {
+      paddingHorizontal: rnSpacing.md,
+      paddingTop: rnSpacing.sm,
+    },
     searchRow: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -1527,7 +1527,9 @@
     "createdAt": "创建时间",
     "empty": "暂无反馈记录",
     "loadFailed": "加载失败",
-    "title": "反馈历史"
+    "title": "反馈历史",
+    "heroSubtitle": "查看你提交过的反馈与处理进度",
+    "heroCountLabel": "条反馈"
   },
   "footer": {
     "aboutUs": "关于我们",
@@ -7129,7 +7131,9 @@
     "retry": "重试",
     "empty": "暂时没有可下载的内容",
     "noAssets": "这一端暂未上架安装包",
-    "openLink": "打开下载地址"
+    "openLink": "打开下载地址",
+    "heroSubtitle": "各平台客户端与安装包，选对版本一键获取",
+    "heroPlatformsLabel": "个平台"
   },
   "models": {
     "openclaw": {

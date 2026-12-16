@@ -4267,7 +4267,9 @@
     "createdAt": "작성 시간",
     "empty": "기록 없음",
     "loadFailed": "불러오기 실패",
-    "title": "피드백 기록"
+    "title": "피드백 기록",
+    "heroSubtitle": "보낸 피드백과 처리 진행 상황을 확인하세요",
+    "heroCountLabel": "개 피드백"
   },
   "help": {
     "empty": "도움말이 없습니다",
@@ -7890,7 +7892,9 @@
     "empty": "메모가 없습니다",
     "titlePlaceholder": "제목",
     "contentPlaceholder": "본문",
-    "groupPlaceholder": "그룹(선택)"
+    "groupPlaceholder": "그룹(선택)",
+    "heroSubtitle": "떠오른 생각을 메모하고 한 번에 대화에 삽입하세요",
+    "heroCountLabel": "개 노트"
   },
   "scanLogin": {
     "menuTitle": "스캔",
