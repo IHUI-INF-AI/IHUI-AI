@@ -9,7 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 
-import { Button} from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** 直播列表快捷动作条 — 平台无关;开播 / 直播日历 / 我的订阅 */
 export type { LiveQuickActionsProps, LiveQuickActionsLabels } from '@ihui/types'
 
@@ -44,11 +44,13 @@ export function LiveQuickActions({
       </Button>
 
       {showCalendar ? (
-        <Button variant="outline" size="sm"
-          className="h-auto px-0 bg-transparent"
+        <Button
+          variant="secondary"
+          size="sm"
+          className="h-auto px-0"
           accessibilityLabel={labels.calendar}
           onPress={onPressCalendar}
-          style={[styles.action, styles.actionSecondary]}
+          style={styles.action}
         >
           <Text style={styles.label} numberOfLines={1}>
             {labels.calendar}
@@ -56,11 +58,13 @@ export function LiveQuickActions({
         </Button>
       ) : null}
 
-      <Button variant="outline" size="sm"
-        className="h-auto px-0 bg-transparent"
+      <Button
+        variant="secondary"
+        size="sm"
+        className="h-auto px-0"
         accessibilityLabel={labels.subscriptions}
         onPress={onPressSubscriptions}
-        style={[styles.action, styles.actionSecondary]}
+        style={styles.action}
       >
         <Text style={styles.label} numberOfLines={1}>
           {labels.subscriptions}
@@ -85,10 +89,6 @@ function createStyles(tk: AppThemeTokens) {
     actionPrimary: {
       backgroundColor: tk.brand.cta,
       borderColor: tk.brand.cta,
-    },
-    actionSecondary: {
-      backgroundColor: tk.surface.card,
-      borderColor: tk.stroke.default,
     },
     label: {
       fontSize: rnType.body.size,

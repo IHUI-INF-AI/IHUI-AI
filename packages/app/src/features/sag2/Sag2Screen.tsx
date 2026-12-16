@@ -24,7 +24,7 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { badgeBox, badgeTextStyle, cardSurface, Button, Tappable} from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
 export type { Sag2ScreenProps }
@@ -183,7 +183,9 @@ function SearchPanel({
         placeholderTextColor={styles.meta.color}
         multiline
       />
-      <Button variant="default" size="regular"
+      <Button
+        variant="default"
+        size="regular"
         className="h-auto px-0"
         onPress={onSearch}
         disabled={loading}
@@ -224,7 +226,12 @@ function SearchPanel({
       {/* 融合:只在深度结果非空时可触发 */}
       {mode === 'deep' && deepRows.length > 0 ? (
         <View style={styles.fuseBlock}>
-          <Button variant="outline" className="h-auto px-0" style={styles.fuseBtn} onPress={onFuse}>
+          <Button
+            variant="brand-outline"
+            className="h-auto px-0"
+            style={styles.fuseBtn}
+            onPress={onFuse}
+          >
             <Text style={styles.fuseBtnText}>{t('sag2Lexical.fuse')}</Text>
           </Button>
           {fused ? (
@@ -383,11 +390,19 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     } as TextStyle,
     body: { flex: 1 } as ViewStyle,
-    bodyContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md } as ViewStyle,
+    bodyContent: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+      gap: rnSpacing.md,
+    } as ViewStyle,
     notice: {
       paddingVertical: rnSpacing.sm,
     } as ViewStyle,
-    noticeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
+    noticeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
 
     header: { gap: rnSpacing.xs } as ViewStyle,
     title: {
@@ -395,7 +410,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
-    subtitle: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
+    subtitle: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
     badgeRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -412,7 +431,11 @@ function createStyles(tk: AppThemeTokens) {
     badgeText: { ...badgeTextStyle } as TextStyle,
     badgeReadyText: { color: tk.brand.ctaForeground } as TextStyle,
     badgeMutedText: { color: tk.text.secondary } as TextStyle,
-    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
+    meta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
     probe: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
@@ -420,8 +443,16 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.strong,
     } as ViewStyle,
-    probeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
-    judgeProvider: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
+    probeText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
+    judgeProvider: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
 
     panel: { gap: rnSpacing.sm } as ViewStyle,
     modeRow: { flexDirection: 'row', gap: rnSpacing.sm } as ViewStyle,
@@ -439,7 +470,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     } as ViewStyle,
     modeBtnPressed: { opacity: 0.6 } as ViewStyle,
-    modeText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary } as TextStyle,
+    modeText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
     modeTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold } as TextStyle,
     input: {
       borderWidth: 1,
@@ -460,13 +495,25 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
     } as TextStyle,
     primaryBtnPressed: { opacity: 0.6 } as ViewStyle,
-    modelCalls: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
+    modelCalls: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
     judgeOff: {
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
     } as ViewStyle,
-    judgeOffText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
-    emptyResult: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary } as TextStyle,
+    judgeOffText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
+    emptyResult: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
 
     resultList: { gap: rnSpacing.sm } as ViewStyle,
     resultCard: {
@@ -480,7 +527,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     } as TextStyle,
     hit: { backgroundColor: tk.surface.muted, color: tk.text.primary } as TextStyle,
-    hop: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
+    hop: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
 
     fuseBlock: { gap: rnSpacing.xs } as ViewStyle,
     // button-exempt: 品牌强调描边操作，outline 档仅中性描边
@@ -488,9 +539,6 @@ function createStyles(tk: AppThemeTokens) {
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.brandAccent.deep,
     } as ViewStyle,
     fuseBtnText: {
       color: tk.text.primary,
@@ -500,7 +548,11 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     fuseBtnPressed: { opacity: 0.6 } as ViewStyle,
     fuseResult: { gap: rnSpacing.xs } as ViewStyle,
-    fuseRow: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
+    fuseRow: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
 
     section: { gap: rnSpacing.xs, marginTop: rnSpacing.xs } as ViewStyle,
     sectionTitle: {
@@ -521,7 +573,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
-    citationPassage: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary } as TextStyle,
+    citationPassage: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    } as TextStyle,
     traceHop: {
       gap: rnSpacing.xs,
       paddingLeft: rnSpacing.sm,

@@ -251,14 +251,6 @@ export function LlmBulkDialog({
     lineHeight: rnType.bodySm.lineHeight,
     color: active ? tone.brand.ctaForeground : tone.text.secondary,
   })
-  const btnStyle: ViewStyle = {
-    height: rnControlHeight.regular,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tone.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: rnSpacing.sm,
-  }
   const labelStyle = {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
@@ -476,9 +468,10 @@ export function LlmBulkDialog({
               style={{ minHeight: 160 }}
             />
             <Button
-              className="h-auto px-0"
+              variant="tertiary"
+              size="regular"
               accessibilityRole="button"
-              style={{ ...btnStyle, backgroundColor: tone.surface.muted }}
+              style={{ marginTop: rnSpacing.sm }}
               onPress={doParse}
             >
               <Text

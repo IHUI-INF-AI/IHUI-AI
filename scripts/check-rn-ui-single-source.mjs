@@ -41,6 +41,7 @@
  *   R25 Alert.alert / .prompt   → 确认提示走 BottomPops 的 appAlert(title, message?, buttons?)
  *   R26 手写按钮外观块          → 按钮容器展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size)
  *   R34 <Button> 叠旧外观        → Button 外观走 variant/size 属性,不再挂 buttonAppearance 样式块
+ *   R35 <Button> 手写视觉覆盖    → 底色/描边/圆角/字号一律走 variant/size,样式键只留布局
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -475,6 +476,17 @@ const RULES = [
     count: countButtonWithLegacyAppearance,
     fix: 'Button 外观只走 variant(default/secondary/tertiary/ghost/outline/destructive)与 size(mini/sm/regular/md/lg/touch),样式键只留布局;只有 Tappable/PressScale 等遗留容器才展开 buttonAppearance',
   },
+  // R35:<Button> 手写视觉覆盖(2026-12-16 立)。R34 只拦 buttonAppearance 旧外观块,
+  // 各屏仍散落 backgroundColor / borderColor / borderRadius / borderWidth / fontSize /
+  // fontWeight 直接改 Button 外观 —— 等于同一颗按钮在基座外又维护第二套视觉。
+  // 正路:外观走 Button 的 variant/size;样式键只留布局。真正不能套档位的品类身份色
+  // (VIP 金、微信绿、上传占位框等)在样式键或标签上方留 `button-exempt: 原因`。
+  {
+    id: 'R35',
+    label: 'Button 仍叠手写视觉覆盖(底色/描边/圆角/字号)',
+    count: countButtonWithVisualOverride,
+    fix: 'Button 外观只走 variant/size,样式键只留定位/尺寸/间距/flex/gap;品类身份色等确需例外时在样式键或标签上方写 `button-exempt: 原因`',
+  },
 ]
 
 /**
@@ -902,6 +914,126 @@ function countButtonWithLegacyAppearance(text, rel) {
       }
     }
     if (legacy) n += 1
+  }
+  return n
+}
+
+const R35_VISUAL_PROP_RE = /\b(?:backgroundColor|borderColor|borderRadius|borderWidth|fontSize|fontWeight)\s*:/
+
+/** R35 专用:同文件样式块是否给 Button 叠了视觉属性;块上方 240 字符内留 button-exempt: 的块放行。 */
+function styleBlockHasButtonVisualOverride(mask, raw, key) {
+  const re = new RegExp(`(?:^|\\n)[ \\t]*${key}\\s*:\\s*\\{`, 'g')
+  let m
+  while ((m = re.exec(mask))) {
+    const blockStart = m.index
+    if (raw.slice(Math.max(0, blockStart - 240), blockStart).includes('button-exempt:')) continue
+    const open = mask.indexOf('{', blockStart)
+    if (open < 0) continue
+    let depth = 0
+    let quote = null
+    for (let i = open; i < mask.length; i++) {
+      const c = mask[i]
+      if (quote) {
+        if (c === '\\') i++
+        else if (c === quote) quote = null
+        continue
+      }
+      if (c === "'" || c === '"' || c === '`') {
+        quote = c
+        continue
+      }
+      if (c === '{') depth++
+      else if (c === '}') {
+        depth--
+        if (depth === 0) {
+          if (R35_VISUAL_PROP_RE.test(mask.slice(open + 1, i))) return true
+          break
+        }
+      }
+    }
+  }
+  return false
+}
+
+function countButtonWithVisualOverride(text, rel, raw) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  if (/(?:^|\/)packages\/ui-native\/src\/button\.tsx$/.test(rel || '')) return 0
+  const source = raw ?? text
+  const mask = stripAllCommentsKeepLen(source)
+  let n = 0
+  const cache = new Map()
+  const re = /<Button(?![A-Za-z0-9_$])/g
+  let m
+  while ((m = re.exec(mask))) {
+    const start = m.index
+    let i = start + m[0].length
+    let depth = 0
+    let quote = null
+    let end = -1
+    for (; i < mask.length; i++) {
+      const c = mask[i]
+      if (quote) {
+        if (c === '\\') i++
+        else if (c === quote) quote = null
+        continue
+      }
+      if (c === "'" || c === '"') {
+        quote = c
+        continue
+      }
+      if (c === '{') depth++
+      else if (c === '}') depth--
+      else if (c === '>' && depth === 0) {
+        end = i
+        break
+      }
+    }
+    if (end < 0) continue
+    const tag = mask.slice(start, end + 1)
+    const sm = /\bstyle=\{/.exec(tag)
+    if (!sm) continue
+    if (source.slice(Math.max(0, start - 240), end + 1).includes('button-exempt:')) continue
+    const open = tag.indexOf('{', sm.index)
+    if (open < 0) continue
+    let d = 0
+    let q = null
+    let close = -1
+    for (let k = open; k < tag.length; k++) {
+      const c = tag[k]
+      if (q) {
+        if (c === '\\') k++
+        else if (c === q) q = null
+        continue
+      }
+      if (c === "'" || c === '"' || c === '`') {
+        q = c
+        continue
+      }
+      if (c === '{') d++
+      else if (c === '}') {
+        d--
+        if (d === 0) {
+          close = k
+          break
+        }
+      }
+    }
+    if (close < 0) continue
+    const expr = tag.slice(open + 1, close)
+    if (R35_VISUAL_PROP_RE.test(expr)) {
+      n += 1
+      continue
+    }
+    const keys = [...new Set([...expr.matchAll(/styles\.([A-Za-z0-9_]+)/g)].map((x) => x[1]))]
+    let hit = false
+    for (const key of keys) {
+      if (!cache.has(key)) cache.set(key, styleBlockHasButtonVisualOverride(mask, source, key))
+      if (cache.get(key)) {
+        hit = true
+        break
+      }
+    }
+    if (hit) n += 1
   }
   return n
 }
@@ -2854,6 +2986,47 @@ function selfTest() {
     {
       text: '// 说明:<Button style={styles.saveBtn}> 不要挂外观\nconst s = {}',
       id: 'R34',
+      want: 0,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    // R35:<Button> 不得手写底色/描边/圆角/字号;纯布局、留痕豁免与 Tappable 放行
+    {
+      text: '<Button style={{ backgroundColor: tk.brand.cta }} onPress={f}>保存</Button>',
+      id: 'R35',
+      want: 1,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    {
+      text:
+        "const s = StyleSheet.create({\n  saveBtn: {\n    borderRadius: rnRadius.md,\n    marginTop: 8,\n  },\n})\n<Button style={styles.saveBtn} onPress={f}>保存</Button>",
+      id: 'R35',
+      want: 1,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    {
+      text:
+        "const s = StyleSheet.create({\n  saveBtn: {\n    marginTop: 8,\n    paddingHorizontal: 16,\n  },\n})\n<Button variant=\"default\" size=\"regular\" style={styles.saveBtn} onPress={f}>保存</Button>",
+      id: 'R35',
+      want: 0,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    {
+      text:
+        "const s = StyleSheet.create({\n  // button-exempt: VIP 金色身份色\n  buyBtn: {\n    backgroundColor: VIP_GOLD,\n  },\n})\n<Button style={styles.buyBtn} onPress={f}>购买</Button>",
+      id: 'R35',
+      want: 0,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    {
+      text:
+        "const s = StyleSheet.create({\n  saveBtn: {\n    backgroundColor: tk.brand.cta,\n  },\n})\n<Tappable style={styles.saveBtn} onPress={f}>保存</Tappable>",
+      id: 'R35',
+      want: 0,
+      rel: 'apps/mobile-rn/src/x.tsx',
+    },
+    {
+      text: '// button-exempt: 特殊字号\n<Button style={{ fontSize: 12 }} onPress={f}>保存</Button>',
+      id: 'R35',
       want: 0,
       rel: 'apps/mobile-rn/src/x.tsx',
     },

@@ -294,32 +294,22 @@ export function TenantAppsScreen() {
           />
           <View style={styles.actionRow}>
             <Button
+              variant="secondary"
+              size="regular"
               onPress={() => void load()}
               disabled={loading}
-              className="h-auto"
-              style={[
-                styles.action,
-                {
-                  borderWidth: 1,
-                  backgroundColor: tk.surface.muted,
-                  borderColor: tk.stroke.default,
-                },
-              ]}
+              className="h-auto px-0"
+              style={styles.action}
             >
               <Text style={{ color: tk.text.primary }}>刷新</Text>
             </Button>
             <Button
+              variant="secondary"
+              size="regular"
               onPress={() => void importEnv()}
               disabled={busy === 'import'}
-              className="h-auto"
-              style={[
-                styles.action,
-                {
-                  borderWidth: 1,
-                  backgroundColor: tk.surface.muted,
-                  borderColor: tk.stroke.default,
-                },
-              ]}
+              className="h-auto px-0"
+              style={styles.action}
             >
               <Text style={{ color: tk.text.primary }}>
                 {busy === 'import' ? '导入中…' : '导入现有环境凭据'}
@@ -437,32 +427,22 @@ export function TenantAppsScreen() {
                   {isBusy ? '保存中…' : '保存'}
                 </Button>
                 <Button
+                  variant="secondary"
+                  size="regular"
                   onPress={() => patchApp(app.platform, { enabled: !app.enabled })}
-                  className="h-auto"
-                  style={[
-                    styles.action,
-                    {
-                      borderWidth: 1,
-                      backgroundColor: tk.surface.muted,
-                      borderColor: tk.stroke.default,
-                    },
-                  ]}
+                  className="h-auto px-0"
+                  style={styles.action}
                 >
                   <Text style={{ color: tk.text.primary }}>{app.enabled ? '停用' : '启用'}</Text>
                 </Button>
                 {app.source === 'tenant' ? (
                   <Button
+                    variant="destructive-outline"
+                    size="regular"
                     onPress={() => remove(app)}
                     disabled={isBusy}
-                    className="h-auto"
-                    style={[
-                      styles.action,
-                      {
-                        borderWidth: 1,
-                        backgroundColor: tk.surface.muted,
-                        borderColor: tk.danger.DEFAULT,
-                      },
-                    ]}
+                    className="h-auto px-0"
+                    style={styles.action}
                   >
                     <Text style={{ color: tk.danger.DEFAULT }}>删除</Text>
                   </Button>
@@ -501,7 +481,6 @@ const styles = StyleSheet.create({
   },
   actionRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   action: {
-    borderRadius: rnRadius.md,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.xs,
   },

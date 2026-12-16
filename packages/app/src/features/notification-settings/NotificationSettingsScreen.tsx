@@ -138,12 +138,7 @@ export function NotificationSettingsScreen({
             </View>
           </View>
         ) : null}
-        <Button
-          variant="default"
-          style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
-          onPress={onSave}
-          disabled={saving}
-        >
+        <Button variant="default" style={styles.saveBtn} onPress={onSave} disabled={saving}>
           <Text style={styles.saveBtnText}>
             {saving ? t('notificationSettings.saving') : t('notificationSettings.save')}
           </Text>
@@ -206,7 +201,6 @@ function createStyles(tk: AppThemeTokens) {
     saveBtn: {
       marginTop: rnSpacing.sm,
     },
-    saveBtnDisabled: { backgroundColor: tk.text.secondary },
     saveBtnText: { color: buttonForeground(tk, 'primary'), ...rnType.title },
   })
 }

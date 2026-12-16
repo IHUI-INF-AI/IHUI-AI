@@ -159,7 +159,7 @@ export function AigcPublishScreen({
             </View>
             <Button
               className="h-auto px-0 bg-transparent"
-              style={[styles.pickerBtn, uploading && styles.pickerBtnDisabled]}
+              style={styles.pickerBtn}
               onPress={onPickImage}
               disabled={uploading}
             >
@@ -257,12 +257,7 @@ export function AigcPublishScreen({
           </>
         ) : null}
 
-        <Button
-          variant="default"
-          style={[styles.submitBtn, saving && styles.submitDisabled]}
-          onPress={onSubmit}
-          disabled={saving}
-        >
+        <Button variant="default" style={styles.submitBtn} onPress={onSubmit} disabled={saving}>
           {saving ? (
             <Loading size={ICON_SIZES.xl} color={tk.surface.light} />
           ) : (
@@ -377,11 +372,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       marginBottom: rnSpacing['sm-loose'],
     },
-    pickerBtnDisabled: {
-      opacity: 0.6,
-      borderColor: tk.text.secondary,
-      backgroundColor: tk.text.secondary,
-    },
     pickerBtnInner: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     pickerBtnText: {
       color: primary,
@@ -428,6 +418,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    // button-exempt: 附件添加瓦片是 76×76 方形虚线占位框,不是常规文本按钮
     fileAdd: {
       width: 76,
       height: 76,
@@ -452,7 +443,6 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       marginTop: rnSpacing['2xl'],
     },
-    submitDisabled: { backgroundColor: tk.text.secondary },
     submitText: {
       color: tk.surface.light,
       fontSize: rnType.title.size,

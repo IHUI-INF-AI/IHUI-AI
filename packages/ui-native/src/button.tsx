@@ -35,6 +35,11 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       // primary/ghost/outline/danger 分别落到共享 default/ghost/outline/destructive 档。
       secondary: 'border border-stroke-default bg-card text-foreground',
       tertiary: 'bg-muted text-foreground',
+      'destructive-outline': 'border border-destructive bg-transparent text-destructive',
+      'destructive-soft': 'border border-destructive bg-destructive/10 text-destructive',
+      'brand-outline': 'border border-brand-accent-deep bg-card text-foreground',
+      success: 'bg-success text-success-foreground',
+      'success-soft': 'bg-success/10 text-success',
       outline: SHARED_BUTTON_VARIANT_CLASSES.outline,
       ghost: SHARED_BUTTON_VARIANT_CLASSES.ghost,
     },
@@ -125,6 +130,11 @@ const BUTTON_LABEL_TONE: Record<string, string> = {
   tertiary: 'text-foreground',
   outline: 'text-foreground',
   ghost: 'text-foreground',
+  'destructive-outline': 'text-destructive',
+  'destructive-soft': 'text-destructive',
+  'brand-outline': 'text-foreground',
+  success: 'text-success-foreground',
+  'success-soft': 'text-success',
 }
 
 /** 尺寸档到控件高度真相源 rnControlHeight 的映射；minHeight 兜底 h-auto/自定义高度覆盖时仍守住统一档位。 */

@@ -86,9 +86,10 @@ export function AvatarEditor({
           ) : null}
           {onPickFromCamera ? (
             <Button
+              variant="secondary"
               size="lg"
-              className="px-0 bg-transparent"
-              style={[styles.avatarActionBtn, styles.avatarActionBtnOutline]}
+              className="px-0"
+              style={styles.avatarActionBtn}
               onPress={onPickFromCamera}
               disabled={uploading}
               testID="avatar-pick-camera"
@@ -168,11 +169,6 @@ function createAvatarStyles(tk: AppThemeTokens) {
     avatarActionBtn: {
       flex: 1,
       paddingHorizontal: rnSpacing.lg,
-    },
-    avatarActionBtnOutline: {
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     avatarActionPrimaryText: {
       fontSize: rnType.body.size,

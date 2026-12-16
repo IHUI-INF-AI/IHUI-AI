@@ -26,7 +26,15 @@ import {
 import { ImportAnalysisSheet } from './ImportAnalysisSheet'
 import type { ImportSource } from '@ihui/shared/import-analysis'
 
-import { badgeBox, buttonAppearance, cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import {
+  badgeBox,
+  buttonAppearance,
+  cardSurface,
+  Button,
+  buttonForeground,
+  Loading,
+  Tappable,
+} from '@ihui/ui-native'
 /**
  * 外部会话导入共享屏(D28 多端同步,2026-09-21 立)
  *
@@ -410,10 +418,7 @@ export function ConversationImportScreen({
 
             <Button
               variant="default"
-              style={[
-                styles.commitButton,
-                selected.size === 0 ? styles.commitButtonDisabled : null,
-              ]}
+              style={styles.commitButton}
               onPress={() => void commit()}
               disabled={selected.size === 0 || committing}
             >
@@ -671,7 +676,6 @@ function createStyles(tk: AppThemeTokens) {
     commitButton: {
       gap: rnSpacing['xs-loose'],
     },
-    commitButtonDisabled: { backgroundColor: tk.surface.muted },
     commitButtonText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,

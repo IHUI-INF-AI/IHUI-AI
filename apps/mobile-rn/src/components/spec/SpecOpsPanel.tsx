@@ -471,9 +471,10 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                 className="mr-2 flex-1 rounded-md border border-stroke-default px-3 py-2 text-xs text-foreground"
               />
               <Button
+                variant="tertiary"
+                size="sm"
                 onPress={() => void queryStatus()}
                 disabled={statusBusy}
-                className="h-auto rounded-md bg-muted px-3 py-2"
               >
                 {statusBusy ? (
                   <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
@@ -495,9 +496,11 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
           <Text className="text-xs leading-5 text-muted-foreground">{t('spec.watchHint')}</Text>
           <View className="mt-2 flex-row flex-wrap">
             <Button
+              variant="tertiary"
+              size="sm"
+              className="mb-2 mr-2"
               onPress={() => void loadWatch()}
               disabled={watchBusy}
-              className="mb-2 mr-2 h-auto rounded-md bg-muted px-3 py-2"
             >
               {watchBusy ? (
                 <Loading size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />

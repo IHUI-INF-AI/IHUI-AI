@@ -1861,7 +1861,7 @@ export function Drawer(props: DrawerProps) {
                 // 不是"头像占位 + 登录二字"的透明行。底色/前景走 brand.cta 一对,明暗自动翻面。
                 <Button
                   variant="default"
-                  style={[drawerRowStyle, { backgroundColor: tokens.brand.cta }]}
+                  style={drawerRowStyle}
                   onPress={handleLoginPress}
                   accessibilityLabel={t('common.login')}
                 >

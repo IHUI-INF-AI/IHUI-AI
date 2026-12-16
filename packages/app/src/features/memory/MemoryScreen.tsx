@@ -26,7 +26,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { cardSurface, Sheet, Button, Tappable, Refreshable} from '@ihui/ui-native'
+import { cardSurface, Sheet, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** MemoryScreen props(注入式:wrapper 保留 fetchApi/Alert/导航/登录态) */
 export interface MemoryScreenProps {
   t: TFunction
@@ -227,7 +227,9 @@ export function MemoryScreen({
         </Tappable>
         <View style={styles.rowActions}>
           {onOpenDetail ? (
-            <Button variant="outline" size="mini"
+            <Button
+              variant="outline"
+              size="mini"
               style={styles.detailBtn}
               onPress={() => onOpenDetail(item.id)}
               accessibilityLabel={t('memory.detail')}
@@ -236,7 +238,8 @@ export function MemoryScreen({
             </Button>
           ) : null}
           <Button
-            variant="outline"
+            variant="destructive-outline"
+            size="mini"
             style={styles.deleteBtn}
             onPress={() => onDelete(item)}
             disabled={deleting}
@@ -273,7 +276,9 @@ export function MemoryScreen({
       </Text>
       <View style={styles.rowActions}>
         {onLongTermImportant ? (
-          <Button variant="outline" size="mini"
+          <Button
+            variant="outline"
+            size="mini"
             style={styles.detailBtn}
             onPress={() => onLongTermImportant(item.memory_id)}
           >
@@ -282,7 +287,8 @@ export function MemoryScreen({
         ) : null}
         {onLongTermDelete ? (
           <Button
-            variant="outline"
+            variant="destructive-outline"
+            size="mini"
             style={styles.deleteBtn}
             onPress={() => onLongTermDelete(item.memory_id)}
           >
@@ -503,7 +509,13 @@ export function MemoryScreen({
           style={styles.chipsRowTight}
           testID="memory-new-scope-bar"
         />
-        <Button variant="default" size="touch" style={styles.saveBtn} onPress={onCreateSubmit} disabled={saving}>
+        <Button
+          variant="default"
+          size="touch"
+          style={styles.saveBtn}
+          onPress={onCreateSubmit}
+          disabled={saving}
+        >
           <Text style={styles.saveBtnText}>{saving ? t('common.loading') : t('memory.save')}</Text>
         </Button>
       </Sheet>
@@ -609,11 +621,6 @@ function createStyles(tk: AppThemeTokens) {
     // button-exempt: 危险次要操作，danger.light 浅红描边
     deleteBtn: {
       alignSelf: 'flex-start',
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.danger.light,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
     },
     deleteText: {
       fontSize: rnType.label.size,

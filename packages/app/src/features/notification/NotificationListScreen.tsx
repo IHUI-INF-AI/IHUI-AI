@@ -4,7 +4,14 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { formatNotificationTime } from '@ihui/shared/utils/date-utils'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { NotificationCard, createCardStyles } from '../../components/NotificationCard'
@@ -127,7 +134,9 @@ export function NotificationListScreen({
             </Text>
           ) : null}
           <Button
-            className="h-auto px-0"
+            variant="ghost"
+            size="mini"
+            className="h-auto"
             accessibilityRole="button"
             accessibilityLabel={t(
               isArchivedView ? 'notificationList.restore' : 'notificationList.hide',
@@ -389,10 +398,6 @@ function createStyles(tk: AppThemeTokens) {
     tlAction: {
       alignSelf: 'flex-start',
       marginTop: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.card,
     },
   })
 }

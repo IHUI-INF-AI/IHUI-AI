@@ -599,8 +599,6 @@ const styles = StyleSheet.create({
     gap: rpx(8),
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rpx(12),
-    backgroundColor: tokens.brand.cta,
-    borderRadius: rnRadiusFor.chip,
   },
   openPillText: {
     fontSize: rnType.label.size,

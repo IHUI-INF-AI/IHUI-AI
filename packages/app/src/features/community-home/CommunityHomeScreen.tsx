@@ -447,11 +447,10 @@ export function CommunityHomeScreen({
             <Text style={[styles.subtitle, { color: txt.secondary }]}>{labels.subtitle}</Text>
           </View>
           {onPressPosts ? (
-            <Button variant="outline" size="regular"
-              style={[
-                styles.postsBtn,
-                { borderColor: tk.stroke.default, backgroundColor: surface.card },
-              ]}
+            <Button
+              variant="secondary"
+              size="regular"
+              style={styles.postsBtn}
               onPress={onPressPosts}
             >
               <Plus size={ICON_SIZES.md} color={txt.primary} />

@@ -265,7 +265,7 @@ export function ProfileScreen({
 
         {onLogout ? (
           <Button
-            variant="ghost"
+            variant="secondary"
             size="md"
             style={styles.logoutBtn}
             onPress={onLogout}
@@ -547,9 +547,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       marginTop: rnSpacing.sm,
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing['md-loose'],
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     logoutText: {
       fontSize: rnType.body.size,

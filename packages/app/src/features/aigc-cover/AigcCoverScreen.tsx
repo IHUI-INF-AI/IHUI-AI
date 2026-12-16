@@ -131,7 +131,6 @@ export function AigcCoverScreen({
       <View style={styles.footer}>
         <Button
           variant="default"
-          style={!selected ? styles.confirmBtnDisabled : undefined}
           onPress={() => selected && onConfirm(selected)}
           disabled={!selected}
         >
@@ -226,7 +225,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       backgroundColor: tk.surface.card,
     },
-    confirmBtnDisabled: { backgroundColor: tk.text.secondary },
     confirmText: {
       color: tk.surface.light,
       fontSize: rnType.title.size,

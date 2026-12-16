@@ -390,9 +390,9 @@ export default function SecurityCenterScreen() {
                 textContentType="password"
               />
               <Button
-                variant="outline"
+                variant="destructive-outline"
                 size="touch"
-                style={[styles.button, styles.dangerButton, busy && styles.buttonDisabled]}
+                style={[styles.button, busy && styles.buttonDisabled]}
                 onPress={onDisable2fa}
                 disabled={busy || password.length === 0}
               >
@@ -419,7 +419,9 @@ export default function SecurityCenterScreen() {
                 style={styles.input}
                 editable={!busy}
               />
-              <Button variant="default" size="touch"
+              <Button
+                variant="default"
+                size="touch"
                 style={[styles.button, busy && styles.buttonDisabled]}
                 onPress={onVerify2fa}
                 disabled={busy}
@@ -600,11 +602,6 @@ function makeStyles() {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tokens, 'primary'),
-    },
-    dangerButton: {
-      backgroundColor: 'transparent',
-      borderWidth: 1,
-      borderColor: tokens.danger.DEFAULT,
     },
     dangerButtonText: {
       fontSize: rnType.strong.size,

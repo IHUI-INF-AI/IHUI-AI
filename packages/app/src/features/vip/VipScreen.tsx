@@ -582,6 +582,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
+    // button-exempt: VIP 弹层主钮用品类身份色 baseTokens.vip.gold,不进六变体
     overlayPrimary: {
       marginTop: rnSpacing.md,
       height: 46,

@@ -211,7 +211,7 @@ export function KnowledgeRagScreen() {
   const renderError = (msg: string, onRetry: () => void) => (
     <View className="flex-1 items-center justify-center px-6">
       <Text className="mb-3 text-center text-sm text-muted-foreground">{msg}</Text>
-      <Button onPress={onRetry} className="h-auto rounded-md bg-muted px-4 py-2">
+      <Button variant="tertiary" size="regular" onPress={onRetry}>
         <Text className="text-sm">{t('knowledgeBase.retry')}</Text>
       </Button>
     </View>
@@ -248,9 +248,7 @@ export function KnowledgeRagScreen() {
                 <Text className={`mt-1 text-xs ${metaCls}`}>
                   {t('knowledgeDoc.source')}: {doc.sourceType}
                 </Text>
-                <Text
-                  className={`mb-2 mt-5 text-sm font-medium text-foreground`}
-                >
+                <Text className={`mb-2 mt-5 text-sm font-medium text-foreground`}>
                   {t('knowledgeDoc.preview')}
                 </Text>
               </View>
@@ -328,7 +326,9 @@ export function KnowledgeRagScreen() {
               ListEmptyComponent={
                 <View className="items-center py-16">
                   <Text className="text-sm text-muted-foreground">{t('knowledgeBase.empty')}</Text>
-                  <Text className="mt-1 text-xs text-muted-foreground">{t('knowledgeBase.emptyHint')}</Text>
+                  <Text className="mt-1 text-xs text-muted-foreground">
+                    {t('knowledgeBase.emptyHint')}
+                  </Text>
                 </View>
               }
               contentContainerStyle={{
@@ -371,7 +371,9 @@ export function KnowledgeRagScreen() {
             keyExtractor={(hit) => String(hit.id)}
             ListEmptyComponent={
               <View className="items-center py-16">
-                <Text className="text-sm text-muted-foreground">{t('knowledgeRag.searchEmpty')}</Text>
+                <Text className="text-sm text-muted-foreground">
+                  {t('knowledgeRag.searchEmpty')}
+                </Text>
               </View>
             }
             contentContainerStyle={{

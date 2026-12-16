@@ -295,6 +295,7 @@ export function LlmSettingsScreen({
           {wizardProviders.length > 0 ? (
             <Button
               variant="default"
+              size="sm"
               onPress={onWizardOpen}
               style={styles.fab}
               pressedStyle={styles.btnPressed}
@@ -657,7 +658,9 @@ export function LlmSettingsScreen({
                       <View style={styles.cardActions}>
                         <View style={styles.cardActionsLeft}>
                           {onTestProvider ? (
-                            <Button variant="tertiary" size="sm"
+                            <Button
+                              variant="tertiary"
+                              size="sm"
                               onPress={() => onTestProvider(p)}
                               style={styles.minorBtn}
                               pressedStyle={styles.btnPressed}
@@ -672,7 +675,9 @@ export function LlmSettingsScreen({
                             </Button>
                           ) : null}
                           {onFetchUpstream ? (
-                            <Button variant="tertiary" size="sm"
+                            <Button
+                              variant="tertiary"
+                              size="sm"
                               onPress={() => onFetchUpstream(p)}
                               style={styles.minorBtn}
                               pressedStyle={styles.btnPressed}
@@ -689,7 +694,9 @@ export function LlmSettingsScreen({
                             </Button>
                           ) : null}
                           {onEditProvider ? (
-                            <Button variant="tertiary" size="sm"
+                            <Button
+                              variant="tertiary"
+                              size="sm"
                               onPress={() => onEditProvider(p)}
                               style={styles.minorBtn}
                               pressedStyle={styles.btnPressed}
@@ -839,7 +846,9 @@ export function LlmSettingsScreen({
           </ScrollView>
 
           <View style={styles.wizardFooter}>
-            <Button variant="default" size="touch"
+            <Button
+              variant="default"
+              size="touch"
               onPress={
                 wizardStep === 3
                   ? onWizardClose
@@ -892,13 +901,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: { ...rnType.heading, color: tk.text.primary, flex: 1 },
     fab: {
-      flexDirection: 'row',
-      alignItems: 'center',
       gap: rnSpacing.xs,
-      height: 32,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
     fabText: {
       fontSize: rnType.body.size,

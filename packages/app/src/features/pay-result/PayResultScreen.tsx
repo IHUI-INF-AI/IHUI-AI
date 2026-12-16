@@ -122,12 +122,11 @@ export function PayResultScreen({
               <Text style={styles.primaryText}>{t('payResult.backHome')}</Text>
             </Button>
             <Button
-              variant="ghost"
+              variant="secondary"
               size="lg"
               className="px-0"
               onPress={onViewOrders}
               accessibilityLabel={t('payResult.viewOrders')}
-              style={styles.secondaryBtn}
             >
               <Text style={styles.secondaryText}>{t('payResult.viewOrders')}</Text>
             </Button>
@@ -200,11 +199,6 @@ function createStyles(tk: AppThemeTokens) {
     actions: {
       paddingHorizontal: rnSpacing['3xl'], // rpx(60)
       gap: rnSpacing.lg, // rpx(32)
-    },
-    secondaryBtn: {
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     primaryText: {
       fontSize: rnType.strong.size,

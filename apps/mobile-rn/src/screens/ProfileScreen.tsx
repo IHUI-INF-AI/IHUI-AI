@@ -795,7 +795,7 @@ export function ProfileScreen() {
                         <>
                           <Button
                             variant="default"
-                            style={[styles.accountAction, styles.accountActionPrimary]}
+                            style={styles.accountAction}
                             onPress={() => rootNav?.navigate('Wallet')}
                             accessibilityLabel={t('wallet.recharge')}
                           >
@@ -828,7 +828,7 @@ export function ProfileScreen() {
                           </Tappable>
                           <Button
                             variant="default"
-                            style={[styles.accountAction, styles.accountActionPrimary]}
+                            style={styles.accountAction}
                             onPress={() => rootNav?.navigate('Vip')}
                             accessibilityLabel={t('vipTrader.openTitle')}
                           >
@@ -2291,7 +2291,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: rpx(8),
     paddingHorizontal: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
   },
   accountActionGhost: {
     borderWidth: 1,
@@ -2302,12 +2301,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.stroke.strong,
     backgroundColor: tokens.surface.card,
-  },
-  accountActionPrimary: {
-    borderWidth: 1,
-    borderColor: tokens.brand.cta,
-    backgroundColor: tokens.brand.cta,
-    color: tokens.brand.ctaForeground,
   },
   accountActionGuest: {
     flex: 0,

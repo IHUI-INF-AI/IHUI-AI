@@ -201,7 +201,6 @@ export function createCardStyles(tk: AppThemeTokens) {
       alignSelf: 'center',
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
     },
     actionDisabled: {
       opacity: 0.5,

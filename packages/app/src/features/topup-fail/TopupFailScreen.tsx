@@ -8,7 +8,14 @@ import { XCircle } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TopupFailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
 import { Button } from '@ihui/ui-native'
@@ -50,12 +57,7 @@ export function TopupFailScreen({
           <Button variant="default" onPress={onRetry}>
             <Text style={styles.primaryText}>{t('wallet.retryRecharge')}</Text>
           </Button>
-          <Button
-            variant="outline"
-            size="lg"
-            style={styles.secondaryBtn}
-            onPress={onContactService}
-          >
+          <Button variant="secondary" size="lg" onPress={onContactService}>
             <Text style={styles.secondaryText}>{t('wallet.contactSupport')}</Text>
           </Button>
         </View>
@@ -92,15 +94,23 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       padding: rnSpacingFor.cardPad,
     },
-    reason: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.danger.deepText, textAlign: 'center' },
+    reason: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.danger.deepText,
+      textAlign: 'center',
+    },
     actions: { width: '100%', gap: rnSpacing.md, marginTop: rnSpacing.sm },
     primaryText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    secondaryBtn: { backgroundColor: tk.surface.card },
-    secondaryText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
+    secondaryText: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.primary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

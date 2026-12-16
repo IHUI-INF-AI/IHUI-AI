@@ -4,19 +4,20 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, Button, Loading, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  Button,
+  Loading,
+  Tappable,
+  Refreshable,
+  buttonAppearance,
+} from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarCheck, Check, Plus, Trash2, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -218,6 +219,9 @@ export default function CheckinAssistantScreen() {
               ) : null}
               <View style={styles.actions}>
                 <Button
+                  variant="tertiary"
+                  size="md"
+                  className="px-0"
                   style={styles.action}
                   disabled={busyId === acc.id}
                   onPress={() => void checkin(acc)}
@@ -226,6 +230,9 @@ export default function CheckinAssistantScreen() {
                   <CalendarCheck size={ICON_SIZES.lg} color={tokens.text.primary} />
                 </Button>
                 <Button
+                  variant="tertiary"
+                  size="md"
+                  className="px-0"
                   style={styles.action}
                   disabled={busyId === acc.id}
                   onPress={() => void toggle(acc)}
@@ -240,6 +247,9 @@ export default function CheckinAssistantScreen() {
                   )}
                 </Button>
                 <Button
+                  variant="tertiary"
+                  size="md"
+                  className="px-0"
                   style={styles.action}
                   onPress={() => remove(acc)}
                   accessibilityLabel={t('checkinAssistant.delete')}
@@ -358,8 +368,6 @@ const styles = StyleSheet.create({
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
   },
   input: { marginTop: rnSpacing['2xs'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary, marginTop: rnSpacing.xs },

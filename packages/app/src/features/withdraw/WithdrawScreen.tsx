@@ -11,7 +11,8 @@ import {
   FONT_WEIGHTS,
   rnControlHeight,
   rnRadius,
-  rnSpacing, rnSpacingFor,
+  rnSpacing,
+  rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
@@ -197,12 +198,7 @@ export function WithdrawScreen({
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
           {success ? <Text style={styles.successText}>{success}</Text> : null}
-          <Button
-            variant="default"
-            style={[styles.submitBtn, busy && styles.btnDisabled]}
-            onPress={onSubmit}
-            disabled={busy}
-          >
+          <Button variant="default" style={styles.submitBtn} onPress={onSubmit} disabled={busy}>
             <Text style={styles.submitText}>
               {busy
                 ? (tx.submitting ?? t('withdraw.submitting'))
@@ -348,7 +344,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xl,
       // 主按钮统一走 touch=44;50 的旧值已收格。
     },
-    btnDisabled: { backgroundColor: tk.text.secondary },
     submitText: { ...rnType.title, color: tk.brand.ctaForeground },
     hint: { ...rnType.caption, color: tk.text.medium, marginTop: rnSpacing.sm },
     recordsRow: { marginTop: rnSpacing.md, alignItems: 'center' },

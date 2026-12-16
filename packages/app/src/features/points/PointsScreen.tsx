@@ -313,7 +313,7 @@ export function PointsScreen({
 
             <View style={styles.entryRow}>
               <Button
-                variant="ghost"
+                variant="secondary"
                 size="md"
                 style={styles.entryBtn}
                 onPress={onOpenTasks}
@@ -323,7 +323,7 @@ export function PointsScreen({
                 <Text style={styles.entryText}>{t('points.tasks.title')}</Text>
               </Button>
               <Button
-                variant="ghost"
+                variant="secondary"
                 size="md"
                 style={styles.entryBtn}
                 onPress={onOpenRules}
@@ -471,9 +471,6 @@ function createStyles(tk: AppThemeTokens) {
     entryBtn: {
       flex: 1,
       gap: rnSpacing.xs,
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     entryText: {
       fontSize: rnType.label.size,

@@ -255,18 +255,10 @@ export function MasterPersonaSheet({
             </Tappable>
             <Button
               variant="default"
+              size="regular"
               onPress={() => void submit(draft)}
               disabled={saving}
-              style={{
-                minHeight: 34,
-                paddingHorizontal: rnSpacing['md-loose'],
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: rnSpacing.xs,
-                justifyContent: 'center',
-                borderRadius: rnRadiusFor.control,
-                backgroundColor: tk.brand.cta,
-              }}
+              style={{ gap: rnSpacing.xs }}
             >
               <Check size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
               <Text

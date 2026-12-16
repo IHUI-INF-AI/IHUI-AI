@@ -190,7 +190,7 @@ export function WalletScreen({
               <Text style={styles.rechargeBtnText}>{t('wallet.recharge')}</Text>
             </Button>
             <Button
-              variant="ghost"
+              variant="secondary"
               size="md"
               accessibilityRole="button"
               style={styles.withdrawBtn}
@@ -199,7 +199,7 @@ export function WalletScreen({
               <Text style={styles.withdrawBtnText}>{t('wallet.withdraw')}</Text>
             </Button>
             <Button
-              variant="ghost"
+              variant="secondary"
               size="md"
               accessibilityRole="button"
               style={styles.withdrawBtn}
@@ -436,9 +436,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     withdrawBtn: {
       flex: 1,
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     withdrawBtnText: {
       fontSize: rnType.title.size,

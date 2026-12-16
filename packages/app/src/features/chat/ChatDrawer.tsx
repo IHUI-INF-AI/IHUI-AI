@@ -125,7 +125,7 @@ export function ChatDrawer({
           </View>
 
           {showClaimFree && onClaimFree ? (
-            <Button variant="ghost" style={styles.claimFree} onPress={onClaimFree}>
+            <Button variant="tertiary" size="mini" style={styles.claimFree} onPress={onClaimFree}>
               <Text style={styles.claimFreeText}>{t('drawer.claimFree')}</Text>
             </Button>
           ) : null}
@@ -143,7 +143,8 @@ export function ChatDrawer({
           ) : null}
 
           <Button
-            variant="ghost"
+            variant="tertiary"
+            size="touch"
             style={styles.newChat}
             accessibilityLabel={t('drawer.newChat')}
             onPress={onCreateNewChat}
@@ -192,7 +193,9 @@ export function ChatDrawer({
                   </Tappable>
 
                   {onToggleFavorite ? (
-                    <Button variant="secondary" size="mini"
+                    <Button
+                      variant="secondary"
+                      size="mini"
                       style={styles.actionButton}
                       onPress={() => onToggleFavorite(conversation.id, !conversation.favorited)}
                     >
@@ -203,7 +206,9 @@ export function ChatDrawer({
                   ) : null}
 
                   {onDeleteConversation ? (
-                    <Button variant="secondary" size="mini"
+                    <Button
+                      variant="secondary"
+                      size="mini"
                       style={styles.actionButton}
                       onPress={() => onDeleteConversation(conversation.id)}
                     >
@@ -217,17 +222,32 @@ export function ChatDrawer({
 
           <View style={styles.footer}>
             {onHandoffToDevice ? (
-              <Button variant="tertiary" size="mini" style={styles.footerButton} onPress={onHandoffToDevice}>
+              <Button
+                variant="tertiary"
+                size="mini"
+                style={styles.footerButton}
+                onPress={onHandoffToDevice}
+              >
                 <Text style={styles.footerText}>{t('drawer.handoffToDevice')}</Text>
               </Button>
             ) : null}
             {onOpenSettings ? (
-              <Button variant="tertiary" size="mini" style={styles.footerButton} onPress={onOpenSettings}>
+              <Button
+                variant="tertiary"
+                size="mini"
+                style={styles.footerButton}
+                onPress={onOpenSettings}
+              >
                 <Text style={styles.footerText}>{t('menu.settings')}</Text>
               </Button>
             ) : null}
             {onOpenMessages ? (
-              <Button variant="tertiary" size="mini" style={styles.footerButton} onPress={onOpenMessages}>
+              <Button
+                variant="tertiary"
+                size="mini"
+                style={styles.footerButton}
+                onPress={onOpenMessages}
+              >
                 <Text style={styles.footerText}>{t('menu.messageCenter')}</Text>
               </Button>
             ) : null}
@@ -278,11 +298,7 @@ function createStyles(tokens: AppThemeTokens) {
       justifyContent: 'center',
     },
     claimFree: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
       marginBottom: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.surface.muted,
     },
     claimFreeText: {
       fontSize: rnType.bodySm.size,
@@ -294,13 +310,7 @@ function createStyles(tokens: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     newChat: {
-      flexDirection: 'row',
-      alignItems: 'center',
       gap: rnSpacing.sm,
-      minHeight: rnGeometry.tapBox,
-      paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tokens.surface.muted,
       marginBottom: rnSpacing.md,
     },
     newChatGlyph: {

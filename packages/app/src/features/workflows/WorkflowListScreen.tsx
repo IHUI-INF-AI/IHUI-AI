@@ -22,7 +22,14 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
-import { Button, Refreshable, Tappable, badgeBox, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
+import {
+  Button,
+  Refreshable,
+  Tappable,
+  badgeBox,
+  cardSurfaceRaised,
+  badgeTextStyle,
+} from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 /** 触发类型(与后端 /workflows triggerType 同域)。 */
 import { TRIGGER_KEYS, TRIGGER_OPTIONS, type WfTriggerType } from './workflow-triggers'
@@ -138,7 +145,9 @@ export function WorkflowListScreen({
     <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('workflowsPage.title')}</Text>
-      <Button variant="default" size="sm"
+      <Button
+        variant="default"
+        size="sm"
         style={styles.createBtn}
         accessibilityLabel={t('workflowsPage.create')}
         onPress={() => setCreateOpen((o) => !o)}
@@ -218,7 +227,7 @@ export function WorkflowListScreen({
 
             <View style={styles.formActions}>
               <Button
-                variant="outline"
+                variant="tertiary"
                 style={styles.secondaryBtn}
                 disabled={submitting}
                 onPress={() => {
@@ -238,7 +247,7 @@ export function WorkflowListScreen({
         {error && !loading ? (
           <View style={styles.card}>
             <Text style={styles.errorText}>{error}</Text>
-            <Button variant="outline" style={styles.secondaryBtn} onPress={onRefresh}>
+            <Button variant="tertiary" style={styles.secondaryBtn} onPress={onRefresh}>
               <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
             </Button>
           </View>
@@ -450,7 +459,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     secondaryBtn: {
       alignSelf: 'flex-start',
-      backgroundColor: tk.surface.inputBg,
     },
     secondaryBtnText: {
       fontSize: rnType.bodySm.size,

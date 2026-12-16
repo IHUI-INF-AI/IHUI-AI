@@ -220,13 +220,7 @@ export function EduAiVoiceScreen() {
               variant="default"
               onPress={() => void startCall()}
               disabled={starting || !calleeId.trim()}
-              style={[
-                styles.primaryButton,
-                {
-                  backgroundColor: tk.brand.cta,
-                  opacity: starting || !calleeId.trim() ? 0.55 : 1,
-                },
-              ]}
+              style={styles.primaryButton}
             >
               <Phone size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
               <Text style={[styles.buttonText, { color: tk.brand.ctaForeground }]}>
@@ -305,7 +299,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: rnSpacing.xs,
-    borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing.lg,
     paddingVertical: rnSpacing.md,
     marginTop: rnSpacing.xs,

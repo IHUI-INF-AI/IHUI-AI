@@ -92,6 +92,8 @@ export function SkillMarketListScreen({
           ) : null}
           {onOpenPurchases ? (
             <Button
+              variant="tertiary"
+              size="mini"
               className="h-auto px-0"
               style={styles.purchasesLink}
               onPress={onOpenPurchases}
@@ -318,13 +320,9 @@ function createStyles(tk: AppThemeTokens) {
     purchasesLink: {
       marginLeft: 'auto',
       flexShrink: 0,
-      flexDirection: 'row',
-      alignItems: 'center',
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.muted,
     },
     purchasesLinkText: {
       fontSize: rnType.caption.size,

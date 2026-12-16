@@ -23,7 +23,15 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, AppModal, Button, Tappable, Refreshable, buttonAppearance, badgeTextStyle } from '@ihui/ui-native'
+import {
+  badgeBox,
+  AppModal,
+  Button,
+  Tappable,
+  Refreshable,
+  buttonAppearance,
+  badgeTextStyle,
+} from '@ihui/ui-native'
 /** 直播回放共享屏 — props 注入式跨端组件(纯 UI,API/Modal 状态由 wrapper 注入) */
 export type { LivePlaybackScreenItem, LivePlaybackScreenProps }
 
@@ -106,8 +114,10 @@ export function LivePlaybackScreen({
               </Text>
             </View>
             <View style={styles.cardFooter}>
-              <Button variant="default" size="regular"
-                style={[styles.playBtn, !item.playUrl && styles.playBtnDisabled]}
+              <Button
+                variant="default"
+                size="regular"
+                style={styles.playBtn}
                 onPress={() => onPressItem(item)}
                 disabled={!item.playUrl}
               >
@@ -222,7 +232,6 @@ function createStyles(tk: AppThemeTokens) {
     playBtn: {
       paddingHorizontal: rnSpacing['sm-loose'],
     },
-    playBtnDisabled: { backgroundColor: tk.surface.muted },
     playBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,

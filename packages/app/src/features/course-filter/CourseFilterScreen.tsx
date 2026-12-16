@@ -7,14 +7,7 @@ import { FlatList, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseFilterScreenProps } from '../../types'
 
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -132,11 +125,7 @@ export function CourseFilterScreen({
         />
 
         <View style={styles.actionRow}>
-          <Button
-            className="h-auto px-0 bg-transparent"
-            style={[styles.actionBtn, styles.resetBtn]}
-            onPress={onReset}
-          >
+          <Button variant="secondary" size="regular" style={styles.actionBtn} onPress={onReset}>
             <Text style={styles.resetText}>{t('courseFilter.reset')}</Text>
           </Button>
           <Button style={{ flex: 1 }} onPress={onApply}>
@@ -250,10 +239,8 @@ function createStyles(tk: AppThemeTokens) {
     actionBtn: {
       flex: 1,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
       alignItems: 'center',
     },
-    resetBtn: { backgroundColor: tk.surface.card },
     resetText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

@@ -11,7 +11,6 @@ import {
   type RnThemeTokens,
   rnSpacing,
   rnType,
-  rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
@@ -21,7 +20,15 @@ import {
   type AutomationTerminalTone,
 } from '@ihui/shared/utils/automation-terminal-reason'
 
-import { badgeBox, cardSurface, Loading, Button, Tappable, Refreshable, badgeTextStyle } from '@ihui/ui-native'
+import {
+  badgeBox,
+  cardSurface,
+  Loading,
+  Button,
+  Tappable,
+  Refreshable,
+  badgeTextStyle,
+} from '@ihui/ui-native'
 /** 自动化调度类型(字段对齐 @ihui/api-client AutomationScheduleType) */
 export type AutomationScheduleType = 'once' | 'recurring'
 
@@ -219,7 +226,7 @@ export function AutomationsScreen({
     ) : (
       <View style={styles.stateWrap}>
         <Text style={styles.errorText}>{text}</Text>
-        <Button variant="outline" style={styles.outlineBtn} onPress={onRefresh}>
+        <Button variant="outline" size="regular" onPress={onRefresh}>
           <Text style={styles.outlineBtnText}>{t('common.retry')}</Text>
         </Button>
       </View>
@@ -430,14 +437,6 @@ function createStyles(tk: RnThemeTokens) {
         fontSize: rnType.body.size,
         lineHeight: rnType.body.lineHeight,
         color: tk.danger.deepText,
-      },
-      outlineBtn: {
-        paddingHorizontal: rnSpacing.lg,
-        paddingVertical: rnSpacing.sm,
-        borderRadius: rnRadiusFor.control,
-        borderWidth: 1,
-        borderColor: tk.stroke.strong,
-        alignItems: 'center',
       },
       outlineBtnText: {
         fontSize: rnType.body.size,

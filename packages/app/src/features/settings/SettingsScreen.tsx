@@ -312,15 +312,19 @@ export function SettingsScreen({
               hideLabel={t('a11y.hidePassword')}
             />
             <View style={styles.modalActions}>
-              <Button variant="ghost" size="touch"
-                style={[styles.modalBtn, styles.modalBtnSecondary]}
+              <Button
+                variant="secondary"
+                size="touch"
+                style={styles.modalBtn}
                 onPress={() => setPwdModalVisible(false)}
                 disabled={changingPwd}
               >
                 <Text style={styles.modalBtnSecondaryText}>{t('common.cancel')}</Text>
               </Button>
-              <Button variant="ghost" size="touch"
-                style={[styles.modalBtn, styles.modalBtnPrimary]}
+              <Button
+                variant="default"
+                size="touch"
+                style={styles.modalBtn}
                 onPress={submitChangePassword}
                 disabled={changingPwd}
               >
@@ -640,14 +644,12 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     modalBtn: {
       flex: 1,
     },
-    modalBtnSecondary: { backgroundColor: tk.surface.card },
     modalBtnSecondaryText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },
-    modalBtnPrimary: { backgroundColor: tk.brand.cta },
     modalBtnPrimaryText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

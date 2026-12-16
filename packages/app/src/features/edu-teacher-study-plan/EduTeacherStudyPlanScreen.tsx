@@ -349,7 +349,9 @@ export function EduTeacherStudyPlanScreen({
                   </View>
 
                   <View style={styles.actionRow}>
-                    <Button variant="secondary" size="sm"
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       className="px-0"
                       style={styles.actionBtn}
                       onPress={() => onOpenEdit(plan)}
@@ -357,7 +359,9 @@ export function EduTeacherStudyPlanScreen({
                       <Text style={styles.actionText}>{t('eduTeacherStudyPlan.edit')}</Text>
                     </Button>
                     {isUnsplitted(plan) ? (
-                      <Button variant="secondary" size="sm"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         className="px-0"
                         style={[
                           styles.actionBtn,
@@ -376,10 +380,10 @@ export function EduTeacherStudyPlanScreen({
                     {confirmingId === plan.id ? (
                       <>
                         <Button
-                          variant="destructive"
+                          variant="destructive-soft"
                           size="sm"
                           className="px-0"
-                          style={[styles.actionBtn, styles.actionDanger]}
+                          style={styles.actionBtn}
                           onPress={() => {
                             setConfirmingId(null)
                             onDeletePlan(plan)
@@ -392,7 +396,9 @@ export function EduTeacherStudyPlanScreen({
                               : t('eduTeacherStudyPlan.deleteConfirm')}
                           </Text>
                         </Button>
-                        <Button variant="secondary" size="sm"
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           className="px-0"
                           style={styles.actionBtn}
                           onPress={() => setConfirmingId(null)}
@@ -401,7 +407,9 @@ export function EduTeacherStudyPlanScreen({
                         </Button>
                       </>
                     ) : (
-                      <Button variant="secondary" size="sm"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         className="px-0"
                         style={styles.actionBtn}
                         onPress={() => setConfirmingId(plan.id)}
@@ -1053,7 +1061,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.primary,
     },
-    actionDanger: { borderColor: tk.danger.DEFAULT, backgroundColor: tk.danger.light },
     actionDangerText: { color: tk.danger.deepText },
     childRow: {
       marginTop: rnSpacing.xs,

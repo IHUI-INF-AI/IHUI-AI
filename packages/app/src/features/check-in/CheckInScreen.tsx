@@ -86,7 +86,7 @@ export function CheckInScreen({
               </View>
               <Button
                 variant="default"
-                style={[styles.signBtn, info.todaySigned && styles.signBtnDisabled]}
+                style={styles.signBtn}
                 onPress={onSign}
                 disabled={info.todaySigned || signing}
               >
@@ -172,7 +172,6 @@ function createStyles(tk: AppThemeTokens) {
     signBtn: {
       marginTop: rnSpacing['md-loose'],
     },
-    signBtnDisabled: { backgroundColor: tk.surface.muted },
     signBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

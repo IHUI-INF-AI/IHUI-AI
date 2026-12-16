@@ -218,10 +218,7 @@ export function SubagentsScreen() {
       {error ? (
         <View className="flex-1 items-center justify-center px-6">
           <Text className={`mb-3 text-center text-sm ${textSecondary}`}>{error}</Text>
-          <Button
-            onPress={onRetry}
-            className="h-auto rounded-md bg-muted px-4 py-2"
-          >
+          <Button variant="tertiary" size="regular" onPress={onRetry}>
             <Text className={`text-sm ${textPrimary}`}>{t('common.retry')}</Text>
           </Button>
         </View>

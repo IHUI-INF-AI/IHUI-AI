@@ -604,18 +604,7 @@ export function LlmModelFormSheet({
           borderTopColor: tone.stroke.default,
         }}
       >
-        <Button
-          onPress={submit}
-          disabled={submitting}
-          style={{
-            height: rnControlHeight.regular,
-            borderRadius: rnRadiusFor.control,
-            backgroundColor: tone.brand.cta,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: submitting ? 0.6 : 1,
-          }}
-        >
+        <Button variant="default" size="regular" onPress={submit} disabled={submitting}>
           <Text
             style={{
               fontSize: rnType.body.size,

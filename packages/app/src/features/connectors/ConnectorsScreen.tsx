@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -180,7 +180,6 @@ export function ConnectorsScreen({
                       onPress={() => onConnectManaged?.(candidate)}
                       style={[
                         styles.actionBtn,
-                        styles.actionSolid,
                         (!candidate.available || candidate.connected) && styles.actionDisabled,
                       ]}
                       accessibilityLabel={t('connectors.connectNow')}
@@ -242,7 +241,7 @@ export function ConnectorsScreen({
                       className="h-auto px-0"
                       disabled={busy}
                       onPress={() => onToggle(item)}
-                      style={[styles.actionBtn, styles.actionSolid]}
+                      style={styles.actionBtn}
                       accessibilityLabel={
                         item.enabled ? t('connectors.disable') : t('connectors.enable')
                       }
@@ -256,7 +255,7 @@ export function ConnectorsScreen({
                       className="h-auto px-0"
                       disabled={busy}
                       onPress={() => onSync(item)}
-                      style={[styles.actionBtn, styles.actionOutline]}
+                      style={styles.actionBtn}
                       accessibilityLabel={t('connectors.sync')}
                     >
                       <Text style={styles.actionOutlineText}>{t('connectors.sync')}</Text>
@@ -266,7 +265,7 @@ export function ConnectorsScreen({
                       className="h-auto px-0"
                       disabled={busy}
                       onPress={() => onDelete(item)}
-                      style={[styles.actionBtn, styles.actionOutline]}
+                      style={styles.actionBtn}
                       accessibilityLabel={t('connectors.delete')}
                     >
                       <Text style={styles.actionOutlineText}>{t('connectors.delete')}</Text>
@@ -303,7 +302,7 @@ function createStyles(tk: AppThemeTokens) {
     quickBox: {
       ...cardSurfaceRaised(tk),
       marginBottom: rnSpacing.md,
-      paddingVertical: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
     },
     quickTitle: {
       fontSize: rnType.body.size,
@@ -342,7 +341,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurfaceRaised(tk, 'subtle'),
       marginBottom: rnSpacing.md,
-      padding: rnSpacingFor.cardPad,
+      padding: rnSpacingFor.cardPad,
     },
     cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     cardName: {
@@ -366,23 +365,35 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeTextStyle,
       color: tk.text.secondary,
     },
-    meta: { marginTop: rnSpacing.xs, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
-    itemError: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.error.onBg },
+    meta: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    itemError: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.error.onBg,
+    },
     actions: { marginTop: rnSpacing.md, flexDirection: 'row', alignItems: 'center' },
     actionBtn: {
       marginRight: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.control,
     },
-    actionSolid: { backgroundColor: tk.brand.DEFAULT },
     actionDisabled: { opacity: 0.5 },
-    actionOutline: {
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.strong,
+    actionSolidText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.brand.foreground,
     },
-    actionSolidText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.foreground },
-    actionOutlineText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    actionOutlineText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

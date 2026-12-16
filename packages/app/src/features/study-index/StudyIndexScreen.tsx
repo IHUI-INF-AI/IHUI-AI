@@ -195,7 +195,14 @@ export function StudyIndexScreen({
               <Text style={styles.tipText}>{TIP_TEXT}</Text>
             </Animated.View>
           </View>
-          <Button style={styles.tipMyModel} onPress={onPressMyModel} accessibilityLabel="我的合集">
+          <Button
+            variant="secondary"
+            size="touch"
+            className="px-0"
+            style={styles.tipMyModel}
+            onPress={onPressMyModel}
+            accessibilityLabel="我的合集"
+          >
             <Text style={styles.tipMyModelText}>我的合集</Text>
           </Button>
         </View>
@@ -713,13 +720,6 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     tipMyModel: {
       width: 72,
-      height: rnGeometry.tapBox,
-      borderRadius: rnRadiusFor.panel,
-      borderWidth: 1,
-      borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.surface.muted,
-      alignItems: 'center',
-      justifyContent: 'center',
       marginLeft: rnSpacing.sm,
     } as ViewStyle,
     tipMyModelText: {

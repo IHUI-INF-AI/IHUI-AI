@@ -108,7 +108,7 @@ export function RealNameAuthScreen({
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
             <Button
               variant="default"
-              style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
+              style={styles.submitBtn}
               onPress={onSubmit}
               disabled={submitting}
             >
@@ -126,7 +126,12 @@ export function RealNameAuthScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     body: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
@@ -136,7 +141,11 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
       marginBottom: rnSpacing.md,
     },
-    statusLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    statusLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     statusValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.subtitle.size,
@@ -144,8 +153,18 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     statusVerified: { color: tk.success.deepText },
-    hint: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
-    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, marginTop: rnSpacing.sm },
+    hint: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
+    label: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+      marginTop: rnSpacing.sm,
+    },
     input: {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
@@ -157,11 +176,15 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
-    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, marginTop: rnSpacing.sm },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      marginTop: rnSpacing.sm,
+    },
     submitBtn: {
       marginTop: rnSpacing.md,
     },
-    submitBtnDisabled: { backgroundColor: tk.text.secondary },
     submitBtnText: {
       color: buttonForeground(tk, 'primary'),
       fontSize: rnType.title.size,

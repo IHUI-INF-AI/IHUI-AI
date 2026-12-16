@@ -274,8 +274,10 @@ export function DistributionScreen({
                 <Text style={styles.earningsLabel}>{t('distribution.pending')}</Text>
               </View>
             </View>
-            <Button variant="default" size="touch"
-              style={[styles.withdrawBtn, !canWithdrawNow && styles.withdrawBtnDisabled]}
+            <Button
+              variant="default"
+              size="touch"
+              style={styles.withdrawBtn}
               onPress={onWithdraw}
               disabled={!canWithdrawNow}
             >
@@ -340,6 +342,7 @@ export function DistributionScreen({
       {serviceFloat ? (
         <Button
           variant="default"
+          size="regular"
           style={styles.serviceFloat}
           onPress={serviceFloat.onPress}
           accessibilityLabel={serviceFloat.label}
@@ -393,7 +396,9 @@ export function DistributionScreen({
             </View>
 
             {qrSheet.linkText && qrSheet.onCopy ? (
-              <Button variant="tertiary" size="regular"
+              <Button
+                variant="tertiary"
+                size="regular"
                 style={styles.qrLinkBtn}
                 onPress={qrSheet.onCopy}
                 accessibilityLabel={qrSheet.linkText}
@@ -417,7 +422,9 @@ export function DistributionScreen({
             <View style={styles.qrActions}>
               {qrSheet.shareAction ??
                 (qrSheet.shareLabel && qrSheet.onShare ? (
-                  <Button variant="default" size="touch"
+                  <Button
+                    variant="default"
+                    size="touch"
                     style={styles.qrActionBtn}
                     onPress={qrSheet.onShare}
                     accessibilityLabel={qrSheet.shareLabel}
@@ -436,7 +443,9 @@ export function DistributionScreen({
                   <Text style={styles.qrActionGhostText}>{qrSheet.copyLabel}</Text>
                 </Button>
               ) : null}
-              <Button variant="default" size="touch"
+              <Button
+                variant="default"
+                size="touch"
                 style={[styles.qrActionBtn, qrSheet.saving ? styles.qrActionDisabled : null]}
                 onPress={qrSheet.onSave}
                 disabled={qrSheet.saving}
@@ -619,13 +628,7 @@ function createStyles(tk: AppThemeTokens) {
       position: 'absolute',
       right: rnSpacing['md-loose'],
       bottom: rnSpacing['2xl'],
-      flexDirection: 'row',
-      alignItems: 'center',
       gap: rnSpacing.sm,
-      paddingVertical: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.brand.cta,
       ...ELEVATION_STEPS.lg,
     },
     serviceFloatInfo: { gap: rnSpacing['2xs'] },
@@ -708,7 +711,6 @@ function createStyles(tk: AppThemeTokens) {
     withdrawBtn: {
       marginTop: rnSpacing['md-loose'],
     },
-    withdrawBtnDisabled: { backgroundColor: tk.surface.muted },
     withdrawBtnText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

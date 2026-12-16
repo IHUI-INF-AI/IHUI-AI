@@ -333,13 +333,7 @@ export function VideoPlayerScreen({
                     </View>
                   </View>
                 ) : (
-                  <Button
-                    variant="ghost"
-                    size="lg"
-                    style={[styles.completeBtn, completing && styles.completeBtnDisabled]}
-                    onPress={pressComplete}
-                    disabled={completing}
-                  >
+                  <Button variant="success" size="lg" onPress={pressComplete} disabled={completing}>
                     <Text style={styles.completeBtnText}>
                       {completing ? t('common.loading') : t('course.complete')}
                     </Text>
@@ -586,8 +580,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       color: tk.success.deepText,
     },
-    completeBtn: { backgroundColor: tk.success.DEFAULT },
-    completeBtnDisabled: { backgroundColor: tk.text.secondary },
     completeBtnText: {
       color: tk.surface.light,
       fontSize: rnType.title.size,

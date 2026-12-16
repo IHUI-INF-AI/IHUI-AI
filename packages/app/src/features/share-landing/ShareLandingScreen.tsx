@@ -284,9 +284,9 @@ export function ShareLandingScreen({
                 <Text style={styles.actionPrimaryText}>{t('share.creation.regenerate')}</Text>
               </Button>
               <Button
-                variant="ghost"
+                variant="tertiary"
                 className="h-auto px-0"
-                style={[styles.actionButton, styles.actionSecondary]}
+                style={styles.actionButton}
                 onPress={onShareFriend}
               >
                 <Text style={styles.actionSecondaryText}>{t('share.creation.shareFriend')}</Text>
@@ -434,7 +434,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: rnRadiusFor.control,
       paddingVertical: rnSpacing.md,
     },
     actionPrimary: { backgroundColor: tk.brand.cta },
@@ -444,7 +443,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    actionSecondary: { backgroundColor: tk.surface.muted },
     actionSecondaryText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,

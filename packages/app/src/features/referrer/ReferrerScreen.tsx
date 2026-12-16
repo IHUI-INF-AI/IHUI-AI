@@ -98,7 +98,7 @@ export function ReferrerScreen({
                   {success ? <Text style={styles.successText}>{success}</Text> : null}
                   <Button
                     variant="default"
-                    style={[styles.submitBtn, submitting && styles.submitDisabled]}
+                    style={styles.submitBtn}
                     onPress={onSubmit}
                     disabled={submitting}
                   >
@@ -134,24 +134,42 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
       marginBottom: rnSpacing.md,
     },
-    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    label: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     value: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.success.deepText,
     },
-    desc: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    desc: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
     ownCode: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
     },
-    muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, marginTop: rnSpacing.sm },
+    muted: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+      marginTop: rnSpacing.sm,
+    },
     retryBtn: {
       marginTop: rnSpacing.md,
     },
-    retryText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    retryText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     input: {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
@@ -163,7 +181,12 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
-    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, marginTop: rnSpacing.sm },
+    errorText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.danger.deepText,
+      marginTop: rnSpacing.sm,
+    },
     successText: {
       fontSize: rnType.body.size,
       color: tk.success.deepText,
@@ -172,7 +195,6 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       marginTop: rnSpacing.md,
     },
-    submitDisabled: { backgroundColor: tk.text.secondary },
     submitText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,

@@ -191,27 +191,15 @@ export function DeepResearchScreen() {
             <Text className="mr-2 text-xs text-muted-foreground">
               {t('deepResearch.maxIterations')}
             </Text>
-            <Button
-              onPress={() => clampIterations(iterations - 1)}
-              className="h-auto rounded-md bg-muted px-2.5 py-1"
-            >
+            <Button variant="tertiary" size="mini" onPress={() => clampIterations(iterations - 1)}>
               <Text className="text-xs text-foreground">-</Text>
             </Button>
-            <Text className="mx-3 min-w-6 text-center text-sm text-foreground">
-              {iterations}
-            </Text>
-            <Button
-              onPress={() => clampIterations(iterations + 1)}
-              className="h-auto rounded-md bg-muted px-2.5 py-1"
-            >
+            <Text className="mx-3 min-w-6 text-center text-sm text-foreground">{iterations}</Text>
+            <Button variant="tertiary" size="mini" onPress={() => clampIterations(iterations + 1)}>
               <Text className="text-xs text-foreground">+</Text>
             </Button>
             <View className="flex-1" />
-            <Button
-              size="sm"
-              disabled={starting || query.trim().length === 0}
-              onPress={onStart}
-            >
+            <Button size="sm" disabled={starting || query.trim().length === 0} onPress={onStart}>
               {starting ? t('deepResearch.starting') : t('deepResearch.start')}
             </Button>
           </View>
@@ -234,9 +222,7 @@ export function DeepResearchScreen() {
                 <Text className="text-sm font-semibold text-foreground">
                   {t('deepResearch.status')}
                 </Text>
-                <Text className="text-xs text-muted-foreground">
-                  {t(reportStatusKey(report))}
-                </Text>
+                <Text className="text-xs text-muted-foreground">{t(reportStatusKey(report))}</Text>
               </View>
               {report.iteration !== undefined && report.max_iterations ? (
                 <Text className="mt-1 text-xs text-muted-foreground">
@@ -260,9 +246,7 @@ export function DeepResearchScreen() {
                   <View key={`${stage.phase}-${index}`} className="mb-2 flex-row items-start">
                     <View className="mr-2 mt-1 h-1.5 w-1.5 rounded-full bg-muted-foreground" />
                     <View className="flex-1">
-                      <Text className="text-xs font-medium text-foreground">
-                        {stage.phase}
-                      </Text>
+                      <Text className="text-xs font-medium text-foreground">{stage.phase}</Text>
                       <Text className="mt-0.5 text-xs text-muted-foreground">
                         {t(stageStatusKey(stage.status))}
                         {stage.detail ? ` · ${stage.detail}` : ''}
@@ -279,10 +263,7 @@ export function DeepResearchScreen() {
                   {t('deepResearch.subquestions')}
                 </Text>
                 {subquestions.map((sq, index) => (
-                  <Text
-                    key={`sq-${index}`}
-                    className="mb-1 text-xs text-muted-foreground"
-                  >
+                  <Text key={`sq-${index}`} className="mb-1 text-xs text-muted-foreground">
                     {index + 1}. {sq}
                   </Text>
                 ))}
@@ -296,9 +277,7 @@ export function DeepResearchScreen() {
                 </Text>
                 {evidence.slice(0, EVIDENCE_PREVIEW).map((item, index) => (
                   <View key={`ev-${index}`} className="mb-2">
-                    <Text className="text-xs font-medium text-foreground">
-                      {item.question}
-                    </Text>
+                    <Text className="text-xs font-medium text-foreground">{item.question}</Text>
                     <Text className="mt-0.5 text-xs text-muted-foreground">
                       {t('deepResearch.evidenceDepth', { depth: item.depth })} ·{' '}
                       {item.content.slice(0, 80)}
@@ -318,16 +297,15 @@ export function DeepResearchScreen() {
                     {t('deepResearch.sourceCount', { count: sources.length })}
                   </Text>
                 </View>
-                <Text
-                  selectable
-                  className="text-xs leading-5 text-foreground"
-                >
+                <Text selectable className="text-xs leading-5 text-foreground">
                   {report.markdown}
                 </Text>
               </View>
             ) : report.running ? (
               <View className="items-center py-10">
-                <Text className="text-sm text-muted-foreground">{t('deepResearch.generating')}</Text>
+                <Text className="text-sm text-muted-foreground">
+                  {t('deepResearch.generating')}
+                </Text>
               </View>
             ) : null}
 

@@ -7,12 +7,16 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AccountCancelScreenProps } from '../../types'
 
-import { FONT_WEIGHTS,
+import {
+  FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
   rnType,
   rnCssLight,
-  rnControlHeight, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+  rnControlHeight,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
@@ -106,8 +110,10 @@ export function AccountCancelScreen({
               keyboardType="number-pad"
               maxLength={6}
             />
-            <Button variant="default" size="touch"
-              style={[styles.smsBtn, countdown > 0 && styles.smsBtnDisabled]}
+            <Button
+              variant="default"
+              size="touch"
+              style={styles.smsBtn}
               onPress={onSendSms}
               disabled={countdown > 0}
             >
@@ -130,7 +136,9 @@ export function AccountCancelScreen({
           />
         </View>
 
-        <Button variant="destructive" size="touch"
+        <Button
+          variant="destructive"
+          size="touch"
           style={[styles.submitBtn, submitDisabled && styles.btnDisabled]}
           onPress={onSubmit}
           disabled={submitDisabled}
@@ -156,14 +164,18 @@ export function AccountCancelScreen({
             <Text style={styles.modalTitle}>{t('settings.accountDeletionConfirmTitle')}</Text>
             <Text style={styles.modalBody}>{t('settings.accountDeletionWarning')}</Text>
             <View style={styles.modalActions}>
-              <Button variant="tertiary" size="touch"
+              <Button
+                variant="tertiary"
+                size="touch"
                 style={styles.modalCancel}
                 onPress={onCloseModal}
               >
                 <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
               </Button>
-              <Button variant="destructive" size="touch"
-                style={[styles.modalConfirm, confirmCountdown > 0 && styles.modalConfirmDisabled]}
+              <Button
+                variant="destructive"
+                size="touch"
+                style={styles.modalConfirm}
                 onPress={onSubmit}
                 disabled={confirmCountdown > 0}
               >
@@ -248,9 +260,6 @@ function createStyles(tk: AppThemeTokens) {
     smsBtn: {
       paddingHorizontal: rnSpacing.md,
     },
-    smsBtnDisabled: {
-      backgroundColor: tk.surface.muted,
-    },
     smsBtnText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -310,9 +319,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalConfirm: {
       flex: 1,
-    },
-    modalConfirmDisabled: {
-      backgroundColor: tk.surface.muted,
     },
     modalConfirmText: {
       fontSize: rnType.title.size,

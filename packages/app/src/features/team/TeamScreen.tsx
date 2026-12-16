@@ -447,7 +447,9 @@ export function TeamScreen({
                       <Text style={styles.metricJoinText} numberOfLines={1}>
                         {memberMetrics.joinTime}: {item.createdAtLabel ?? ''}
                       </Text>
-                      <Button variant="default" size="mini"
+                      <Button
+                        variant="default"
+                        size="mini"
                         onPress={() => onPressMember?.(item.id)}
                         style={styles.viewSubordinatesBtn}
                       >
@@ -546,7 +548,7 @@ function TeamTreeSection({
         <View style={styles.treeStateRow}>
           <Text style={styles.treeError}>{t('distribution.treeLoadFailed')}</Text>
           {onRetryTree ? (
-            <Button variant="ghost" onPress={onRetryTree} style={styles.treeRetryBtn}>
+            <Button variant="success-soft" size="sm" onPress={onRetryTree}>
               <Text style={styles.treeRetryText}>{t('distribution.treeRetry')}</Text>
             </Button>
           ) : null}
@@ -918,12 +920,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     // button-exempt: 重试入口用成功态浅绿底(tk.success.light),属状态色操作钮
-    treeRetryBtn: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.success.light,
-    },
     treeRetryBtnPressed: { opacity: 0.6 },
     treeRetryText: {
       fontSize: rnType.caption.size,

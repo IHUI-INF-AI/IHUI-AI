@@ -301,6 +301,7 @@ function createStyles(tk: AppThemeTokens) {
       borderTopColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
+    // button-exempt: VIP 升级钮用品类身份色 VIP_GOLD,不进六变体
     upgradeBtn: { backgroundColor: VIP_GOLD },
     upgradeText: {
       fontSize: rnType.title.size,

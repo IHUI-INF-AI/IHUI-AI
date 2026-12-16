@@ -155,12 +155,12 @@ export function UserPublicScreen({
             {!isSelf ? (
               <View style={styles.actions}>
                 <Button
-                  variant="ghost"
+                  variant={following ? 'secondary' : 'default'}
                   size="lg"
                   onPress={onToggleFollow}
                   disabled={followPending || following === null}
                   style={[
-                    following ? styles.followBtnOn : styles.followBtn,
+                    styles.followBtn,
                     (followPending || following === null) && styles.btnDisabled,
                   ]}
                 >
@@ -175,7 +175,7 @@ export function UserPublicScreen({
                     {following ? t('userPublic.following') : t('userPublic.follow')}
                   </Text>
                 </Button>
-                <Button variant="ghost" size="lg" onPress={onMessage} style={styles.messageBtn}>
+                <Button variant="tertiary" size="lg" onPress={onMessage} style={styles.messageBtn}>
                   <MessageCircle size={ICON_SIZES.md} color={tk.text.primary} />
                   <Text style={styles.messageBtnText}>{t('userPublic.message')}</Text>
                 </Button>
@@ -243,14 +243,6 @@ function createStyles(tk: AppThemeTokens) {
     followBtn: {
       flex: 1,
       gap: rnSpacing.sm,
-      backgroundColor: tk.brand.cta,
-    },
-    followBtnOn: {
-      flex: 1,
-      gap: rnSpacing.sm,
-      backgroundColor: tk.surface.muted,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     followBtnText: {
       ...rnType.body,
@@ -265,7 +257,6 @@ function createStyles(tk: AppThemeTokens) {
     messageBtn: {
       flex: 1,
       gap: rnSpacing.sm,
-      backgroundColor: tk.surface.muted,
     },
     messageBtnText: {
       ...rnType.body,

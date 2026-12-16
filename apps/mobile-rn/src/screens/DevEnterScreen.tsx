@@ -47,13 +47,7 @@ import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 
-import {
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { AppImage, Button, Tappable, Refreshable, buttonAppearance } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -347,7 +341,8 @@ export default function DevEnterScreen() {
                 <Text style={styles.promptCancelText}>{t('common.cancel')}</Text>
               </Tappable>
               <Button
-                style={[styles.promptBtn, styles.promptConfirm]}
+                size="mini"
+                style={styles.promptBtn}
                 onPress={() => void confirmOffline()}
                 disabled={offlining}
               >
@@ -518,16 +513,11 @@ const styles = StyleSheet.create({
   promptBtn: {
     width: rpx(143) / 2,
     height: rpx(54) / 2,
-    borderRadius: rnRadiusFor.control,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
   promptCancel: {
     backgroundColor: tokens.surface.card,
-  } as ViewStyle,
-  promptConfirm: {
-    // 主按钮统一 CTA 底 + ctaForeground 反白字
-    backgroundColor: tokens.brand.cta,
   } as ViewStyle,
   promptCancelText: {
     fontSize: rnType.label.size,

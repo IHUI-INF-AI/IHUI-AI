@@ -82,7 +82,7 @@ import {
 // O02 票④(2026-10-31 接线):发送方块控件走共享核心 BottomActionBarControl —— 方块边长唯一源
 // 在核心(boxPx),本壳只供视觉(底色/圆角/禁用态)与 RN 原语注入;与小程序壳同一份核心。
 import { BottomActionBarControl, type BottomActionBarPlatform } from '@ihui/shared/ui'
-import { AppImage, Button, Loading, Tappable} from '@ihui/ui-native'
+import { AppImage, Button, Loading, Tappable } from '@ihui/ui-native'
 
 // ── 兼容旧 API:简单按钮列表 ──
 
@@ -243,7 +243,6 @@ const ACTION_BUTTON_FONT_SIZE = BOTTOM_ACTION_BAR_TEXT_FONT_PX
 const TOGGLE_CHIP_FONT_SIZE = BOTTOM_ACTION_BAR_CHIP_FONT_PX
 const ICON_BUTTON_SIZE = 44
 const ICON_BUTTON_EMOJI_SIZE = 18
-const ICON_BUTTON_BORDER_RADIUS = ICON_BUTTON_SIZE / 2
 /** 字距不是尺寸(守门 128 因键名含 spacing 会把它计入读数),不进几何表,登记为读数噪音。 */
 const LABEL_LETTER_SPACING = 0.2
 
@@ -400,7 +399,9 @@ function LabelButton({ action }: BottomActionBarItemProps) {
   // 次按钮是卡片色实底，收进 Button，底色仍用 secondaryButton。主按钮是黑白 CTA，留在原处。
   if (!isPrimary) {
     return (
-      <Button variant="secondary" size="touch"
+      <Button
+        variant="secondary"
+        size="touch"
         onPress={handlePress}
         disabled={isDisabled || isLoading}
         accessibilityLabel={action.label}
@@ -412,7 +413,9 @@ function LabelButton({ action }: BottomActionBarItemProps) {
   }
 
   return (
-    <Button variant="default" size="touch"
+    <Button
+      variant="default"
+      size="touch"
       onPress={handlePress}
       disabled={isDisabled || isLoading}
       accessibilityLabel={action.label}
@@ -437,6 +440,9 @@ function IconButton({ action }: BottomActionBarItemProps) {
 
   return (
     <Button
+      variant="secondary"
+      size="md"
+      className="px-0"
       onPress={handlePress}
       disabled={isDisabled || isLoading}
       accessibilityLabel={action.label}
@@ -702,7 +708,9 @@ function ChatInputBar(props: BottomActionBarProps) {
         <View style={styles.secondaryRow}>
           {/* 添加附件(ChatScreen 传入 onAddFile → DocumentPicker + uploadFileMultipart 真实上传;
               未传 onAddFile 时降级为占位提示 Alert,保持向后兼容) */}
-          <Button variant="secondary" size="regular"
+          <Button
+            variant="secondary"
+            size="regular"
             style={styles.addFileBtn}
             onPress={() => {
               if (onAddFile) {
@@ -722,6 +730,9 @@ function ChatInputBar(props: BottomActionBarProps) {
           </Button>
           {onFunctionHandle !== undefined ? (
             <Button
+              variant="secondary"
+              size="regular"
+              className="px-0"
               style={styles.secondaryBtn}
               onPress={onFunctionHandle}
               hitSlop={4}
@@ -737,6 +748,9 @@ function ChatInputBar(props: BottomActionBarProps) {
 
           {onFangda !== undefined ? (
             <Button
+              variant="secondary"
+              size="regular"
+              className="px-0"
               style={styles.secondaryBtn}
               onPress={onFangda}
               hitSlop={4}
@@ -750,6 +764,9 @@ function ChatInputBar(props: BottomActionBarProps) {
               ✂ 图标 + loading 态(ActivityIndicator),请求中禁用防重复点击 */}
           {onCompactContext !== undefined ? (
             <Button
+              variant="secondary"
+              size="regular"
+              className="px-0"
               style={styles.secondaryBtn}
               onPress={onCompactContext}
               disabled={compactContextLoading}
@@ -888,10 +905,6 @@ const styles = StyleSheet.create({
   iconButton: {
     width: ICON_BUTTON_SIZE,
     height: ICON_BUTTON_SIZE,
-    borderRadius: ICON_BUTTON_BORDER_RADIUS,
-    borderWidth: 1,
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.card,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
@@ -1078,10 +1091,6 @@ const styles = StyleSheet.create({
   secondaryBtn: {
     width: SECONDARY_BTN_SIZE,
     height: SECONDARY_BTN_SIZE,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.card,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,

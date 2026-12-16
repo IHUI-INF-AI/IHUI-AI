@@ -7,7 +7,14 @@ import { View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BusinessCardItem, BusinessCardScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+  rnRadius,
+} from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
@@ -108,7 +115,7 @@ export function BusinessCardScreen({
 
       {/* 追加按钮区:定制入口 + 微信/朋友圈分享(对齐原项目 business-card/index.vue) */}
       <View style={styles.customActionRow}>
-        <Button variant="ghost" size="lg" style={styles.customizeBtn} onPress={onCustomize}>
+        <Button variant="brand-outline" size="lg" style={styles.customizeBtn} onPress={onCustomize}>
           <Text style={styles.customizeBtnText}>{t('businesscard.customize')}</Text>
         </Button>
         <Button variant="outline" size="lg" style={styles.actionBtn} onPress={onShareWechat}>
@@ -156,8 +163,18 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    position: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.DEFAULT },
-    company: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    position: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.DEFAULT,
+    },
+    company: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     bio: {
       marginTop: rnSpacing.md,
       fontSize: rnType.body.size,
@@ -170,8 +187,18 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.panel,
     },
     contactRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: rnSpacing.xs },
-    contactLabel: { width: 40, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
-    contactValue: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    contactLabel: {
+      width: 40,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    contactValue: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     qrWrap: { marginTop: rnSpacing.lg, alignItems: 'center' },
     qrBox: {
       width: 140,
@@ -188,14 +215,23 @@ function createStyles(tk: AppThemeTokens) {
       letterSpacing: 2,
       color: tk.text.medium,
     },
-    qrTip: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    qrTip: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     actionRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.lg,
     },
     actionBtn: { flex: 1 },
-    actionBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    actionBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
     actionPrimary: { flex: 1 },
     actionPrimaryText: {
       fontSize: rnType.body.size,
@@ -209,9 +245,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     customizeBtn: {
       flex: 1,
-      borderWidth: 1,
-      borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.surface.card,
     },
     customizeBtnText: {
       fontSize: rnType.body.size,

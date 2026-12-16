@@ -161,14 +161,12 @@ export function LecturerDetailScreen({
             ) : null}
           </View>
           <Button
-            variant="default"
+            variant={following ? 'secondary' : 'default'}
             onPress={onToggleFollow}
             disabled={followBusy}
             accessibilityLabel={
               following ? t('teacher.detail.following') : t('teacher.detail.follow')
             }
-            className={following ? 'bg-transparent' : undefined}
-            style={following ? styles.followBtnActive : undefined}
           >
             <Text style={following ? styles.followBtnTextActive : styles.followBtnText}>
               {following ? t('teacher.detail.following') : t('teacher.detail.follow')}
@@ -399,9 +397,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
-    },
-    followBtnActive: {
-      backgroundColor: tk.surface.muted,
     },
     followBtnText: {
       fontSize: rnType.bodySm.size,
