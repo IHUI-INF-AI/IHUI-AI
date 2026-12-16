@@ -695,6 +695,58 @@ async def lifespan(app: FastAPI) -> Any:
                 "[fallback_router] auto 第二档 %s -> 号池实测腿",
                 _auto_second,
             )
+    # 2026-12-16:执行层(agent loop)的模型腿此前没有故障转移 —— 上面只给
+    # `settings.litellm_fallback_model` 配了链,而 LITELLM_MODEL / MASTER_CHAT_MODEL /
+    # AGENT_MODEL_ROUTES 全指向同一个 nvidia_nim 腿。该通道 404 时(fc-golden-002/003/
+    # 007/011/024 实测,LiteLLM 重试 3 次仍 404)整个执行层直接死掉,读数被记成能力失败。
+    # 这里把「执行层会用到的主腿」统一挂上互备链:先在同一通道内换兄弟模型,再不济退到
+    # 实测 200 的号池腿。triggerOnError 含 llm_error,404/429/超时都会走这条链。
+    _agent_route_models: list[str] = []
+    try:
+        from app.core.default_model import (
+            _task_routes as _agent_task_routes,
+            agent_route_fallback_chain as _agent_fb_chain,
+        )
+
+        for _kind_models in (_agent_task_routes() or {}).values():
+            for _m in _kind_models:
+                if isinstance(_m, str) and _m.strip() and _m.strip() not in _agent_route_models:
+                    _agent_route_models.append(_m.strip())
+    except Exception as _e:  # noqa: BLE001 - 路由表读失败不得阻塞启动
+        logger.warning("[fallback_router] 读 AGENT_MODEL_ROUTES 失败(降级): %s", _e)
+        _agent_fb_chain = None  # type: ignore[assignment]
+    for _m in (settings.litellm_model, getattr(settings, "master_chat_model", "")):
+        _m = str(_m or "").strip()
+        if _m and _m not in _agent_route_models:
+            _agent_route_models.append(_m)
+    _sibling_candidates = [
+        str(settings.litellm_fallback_model or "").strip(),
+        "nvidia/nemotron-3-ultra-550b-a55b",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+    ]
+    _pool_legs = [
+        "ihui_relay/raccoon/sn-sensenova-6-8-flash-lite",
+        "ihui_relay/raccoon/sn-qwen4-max",
+        "workbuddy/deepseek-v4-flash",
+    ]
+    for _model in _agent_route_models:
+        if _agent_fb_chain is not None:
+            _chain = _agent_fb_chain(_model, _sibling_candidates, _pool_legs)
+        else:
+            _chain = [c for c in (_sibling_candidates + _pool_legs) if c and c != _model]
+        if not _chain:
+            continue
+        fallback_router.configure(
+            _model,
+            {
+                "fallbacks": _chain,
+                "triggerOnError": ["timeout", "overloaded", "rate_limited", "llm_error"],
+            },
+        )
+    logger.info(
+        "[fallback_router] 执行层主腿已挂互备链: %s",
+        ", ".join(_agent_route_models) or "(空)",
+    )
     logger.info(
         "[fallback_router] configured: 号池实测腿互备(raccoon lite <-> qwen4-max,"
         " workbuddy deepseek-v4-flash / v4.1-flash 兜底)"

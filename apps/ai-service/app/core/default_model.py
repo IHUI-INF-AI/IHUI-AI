@@ -387,4 +387,31 @@ def default_chat_chain(explicit: str | None = None) -> list[str]:
         if item and item not in chain and not is_retired_model(item):
             chain.append(item)
     return chain
+
+
+def agent_route_fallback_chain(
+    model: str,
+    siblings: list[str] | tuple[str, ...],
+    pool_legs: list[str] | tuple[str, ...] = _LAST_RESORT_CHAIN,
+) -> list[str]:
+    """给「执行层主腿」算出故障转移链(2026-12-16 加)。
+
+    背景:LITELLM_MODEL / MASTER_CHAT_MODEL / AGENT_MODEL_ROUTES 全挂在同一个
+    nvidia_nim 腿时,该通道 404(或 429/超时)会让整个 agent loop 当场死掉,
+    v1 版 fallback_router 只给 ``litellm_fallback_model`` 配过链,主腿裸奔。
+    这里抽出纯函数,便于单测,并在 main.py 启动时统一装车。
+
+    规则:先同通道换兄弟模型(同价同能力,最不容易把工具调用能力换丢),
+    再退到号池实测腿;自身与退役档一律剔除,顺序去重。
+    """
+    target = str(model or "").strip()
+    chain: list[str] = []
+    for cand in list(siblings) + list(pool_legs):
+        item = str(cand or "").strip()
+        if not item or item == target or item in chain:
+            continue
+        if is_retired_model(item):
+            continue
+        chain.append(item)
+    return chain
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
