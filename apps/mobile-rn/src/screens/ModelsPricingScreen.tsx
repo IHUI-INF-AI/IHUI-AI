@@ -161,7 +161,7 @@ export function ModelsPricingScreen() {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
+  head: { paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
   search: { height: rnControlHeight.medium, borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: rnSpacing.md, fontSize: rnType.body.size },

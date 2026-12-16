@@ -103,6 +103,7 @@ export function AutomationsScreen() {
     // 2026-12-10 真机:RootStack 全局 headerShown:false,共享屏只画内容不画页头,
     // 于是这个从抽屉进来的屏既无标题也无返回键 —— 用户进去出不来。包一层 PageShell。
     <PageShell
+      embedded
       style={{ flex: 1 }}
       title={t('automations.title')}
       onBack={() => navigation.goBack()}

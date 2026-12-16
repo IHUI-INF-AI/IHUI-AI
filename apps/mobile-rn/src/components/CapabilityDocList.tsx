@@ -12,7 +12,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { CapabilityDocItem } from '@ihui/shared'
 import { CategoryMenu, getTokens, SearchInput } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 interface Props {
   colorScheme: 'light' | 'dark'
@@ -104,7 +104,7 @@ export function CapabilityDocList({ colorScheme, items, categoryLabel, sourceLab
 }
 
 const styles = StyleSheet.create({
-  body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
+  body: { gap: rnSpacing.md, paddingHorizontal: rnSpacingFor.pagePadX, paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing['2xs'], padding: rnSpacing.md },
   headRow: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.xs },

@@ -137,6 +137,21 @@ describe('PageFrame 间距唯一角色', () => {
     expect(withPad.paddingBottom).toBe(rnSpacingFor.pageBottom)
   })
 
+  it('嵌入型共享整屏(embedded):只让出页头高度,不再叠 gut/pagePadTop/pageBottom', () => {
+    const { container } = render(
+      createElement(
+        PageFrame,
+        { header: createElement('span', {}, 'h'), embedded: true } as never,
+        createElement('div', { 'data-testid': 'shared-screen' }, 'shared'),
+      ),
+    )
+    const holder = container.querySelector('[data-testid="shared-screen"]')!.parentElement!
+    const s = JSON.parse(holder.getAttribute('data-style') || '{}') as Record<string, unknown>
+    expect(s.paddingTop).toBe(FRAME_HEADER_INITIAL)
+    expect(s.paddingHorizontal).toBe(0)
+    expect(s.paddingBottom).toBe(0)
+  })
+
   it('三个页面级角色由档位唯一派生:改 spacing.ts 的档位值,三端同步(不是第二份数字)', () => {
     expect(rnSpacingFor.pagePadTop).toBe(rnSpacing[SPACING_ROLES.pagePadTop])
     expect(rnSpacingFor.pageBottom).toBe(rnSpacing[SPACING_ROLES.pageBottom])

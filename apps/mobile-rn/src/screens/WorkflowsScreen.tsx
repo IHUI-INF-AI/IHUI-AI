@@ -86,6 +86,7 @@ export function WorkflowsScreen() {
   return (
     // 2026-12-10 真机:RootStack 全局 headerShown:false,共享屏不画页头 => 进去出不来。包 PageShell。
     <PageShell
+      embedded
       style={{ flex: 1 }}
       title={t('workflows.title')}
       onBack={() => navigation.goBack()}

@@ -245,7 +245,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.md,
       paddingHorizontal: rnSpacingFor.pagePadX,
-      paddingTop: rnSpacing['3xl'],
+      paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacing.sm,
       backgroundColor: tk.surface.card,
     },

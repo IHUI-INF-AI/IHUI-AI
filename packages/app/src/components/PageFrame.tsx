@@ -80,6 +80,14 @@ export interface PageFrameProps {
    * 会自己按系统色档取同一档底色兜底。传 'transparent' 可显式关掉(沉浸页)。
    */
   headerLayerBackground?: string
+  /**
+   * 嵌入型整屏(2026-12-16 第九轮):children 本身是自带页面级留白(自己消费
+   * pagePadX/pagePadTop/pageBottom)的共享整屏(如会话历史/自动化/工作流),不是
+   * 裸 ScrollView。此时 PageFrame 只负责页头让位(实测页头高度),不再叠一份 gut/
+   * pagePadTop/pageBottom —— 否则外层 16+20+32 与内层角色叠成 32 水平 / 96 顶部 /
+   * 64 底部,同页页头与正文错位。裸屏不要开这个开关。
+   */
+  embedded?: boolean
   testID?: string
 }
 
@@ -140,6 +148,7 @@ export function PageFrame({
   headerStyle,
   gutter,
   headerLayerBackground,
+  embedded = false,
   testID,
 }: PageFrameProps) {
   // 页头悬浮层的底色:不传就按系统色档取页面底色兜底(见 headerLayerBackground 注释)。
@@ -247,9 +256,10 @@ export function PageFrame({
         // 这类屏上照旧复现(2026-12-15 真机 30000118 实证:只补滚动体分支不见效)。
         // 底部同样取唯一角色 pageBottom(2026-12-16),非滚动页也不贴底。
         {
-          paddingTop: effectiveHeaderHeight + (hasHeader ? headerGap : 0),
-          paddingHorizontal: gut,
-          paddingBottom: rnSpacingFor.pageBottom,
+          // 嵌入型共享整屏自带页面级三留白:这里只让出页头高度,不再叠 gut/pagePadTop/pageBottom。
+          paddingTop: effectiveHeaderHeight + (hasHeader && !embedded ? headerGap : 0),
+          paddingHorizontal: embedded ? 0 : gut,
+          paddingBottom: embedded ? 0 : rnSpacingFor.pageBottom,
         },
       ]}
     >

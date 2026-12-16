@@ -29,7 +29,7 @@ export function ReaCapabilitiesScreen() {
   const items = useMemo(() => REA_CAPABILITY_DOCS, [])
 
   return (
-    <PageShell title="REA 能力清单" onBack={() => navigation.goBack()} backLabel="返回" colorScheme={resolvedTheme}>
+    <PageShell embedded title="REA 能力清单" onBack={() => navigation.goBack()} backLabel="返回" colorScheme={resolvedTheme}>
       <CapabilityDocList
         colorScheme={resolvedTheme}
         items={items}

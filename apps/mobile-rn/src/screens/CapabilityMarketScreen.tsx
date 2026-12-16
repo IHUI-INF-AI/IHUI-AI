@@ -224,8 +224,8 @@ export function CapabilityMarketScreen() {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  tabs: { paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.sm },
-  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
+  tabs: { paddingBottom: rnSpacing.sm },
+  head: { paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
   search: {

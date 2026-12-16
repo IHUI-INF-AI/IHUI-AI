@@ -182,6 +182,7 @@ export function CourseScreenView({
         {/* 2026-12-10:RootStack 全局 headerShown:false,本屏原无任何页头 =>
             从首页「学习进度」空态点进来后无标题、无返回。包 PageShell 补标准页头。 */}
         <PageShell
+          embedded
           style={{ flex: 1 }}
           title={t('nav.courses')}
           onBack={() => navigation.goBack()}
