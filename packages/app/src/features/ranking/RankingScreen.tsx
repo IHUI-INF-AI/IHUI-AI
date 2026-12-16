@@ -82,18 +82,19 @@ export function RankingScreen({
           />
           <Text style={styles.title}>{title ?? t('ranking.title')}</Text>
           <Text style={styles.subtitle}>{subtitle ?? t('ranking.subtitle')}</Text>
+          {/* 周/月/总榜是页面级分类筛选，按分类组件统一约定放页头右侧动作槽，不再单占一行。 */}
+          {showRanges ? (
+            <CategoryMenu
+              items={rangeItems}
+              selectedId={range}
+              onSelect={onSelectRange}
+              colorScheme={colorScheme}
+              testID="ranking-range-menu"
+            />
+          ) : null}
         </PageShell.Header>
       }
     >
-      {showRanges ? (
-        <CategoryMenu
-          items={rangeItems}
-          selectedId={range}
-          onSelect={onSelectRange}
-          colorScheme={colorScheme}
-        />
-      ) : null}
-
       {error ? (
         <ErrorState
           message={error}
