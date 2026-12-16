@@ -167,13 +167,43 @@ class _PoolHealthState(TypedDict):
 
 _POOL_HEALTH: _PoolHealthState = {"by_provider": None, "checked_at": 0.0}
 
+# 模型侧 provider_code → 账号池表 provider_code 的别名（只补实测对不上的几对）。
+_POOL_PROVIDER_ALIASES: dict[str, str] = {
+    "workbuddy_relay": "workbuddy",
+    "doubao_relay": "doubao",
+    "qoder_relay": "qoder",
+    "trae_relay": "trae",
+    "raccoon_relay": "raccoon",
+    "nvidia_nim": "nvidia",
+}
+
 
 def pool_capacity_of(provider_code: str) -> int:
-    """该 provider 在运营池里有几个可选号；快照未就绪时返回 0（保守）。"""
+    """该 provider 在运营池里有几个可选号；快照未就绪时返回 0（保守）。
+
+    账号池表的 provider_code 与模型侧 provider_code 不是同一套命名（2026-12-16 实测）：
+    池里叫 ``workbuddy``，模型侧解析出来的是 ``workbuddy_relay``。直接等值比对会让
+    「池里有 3 个健康号」读成 0，从而把请求推去「要 relay API key」的直连腿，报
+    `provider API key 未配置` —— 号明明在，却用不上。故按「原名 → 去 _relay 后缀 →
+    别名表」三级回退，只放宽取数、不改任何判据方向。
+    """
     snapshot = _POOL_HEALTH["by_provider"]
     if not snapshot:
         return 0
-    return int(snapshot.get((provider_code or "").strip().lower(), 0))
+    code = (provider_code or "").strip().lower()
+    if not code:
+        return 0
+    n = int(snapshot.get(code, 0))
+    if n:
+        return n
+    alias = _POOL_PROVIDER_ALIASES.get(code)
+    if alias:
+        n = int(snapshot.get(alias, 0))
+        if n:
+            return n
+    if code.endswith("_relay"):
+        return int(snapshot.get(code[: -len("_relay")], 0))
+    return 0
 
 
 def pool_health_snapshot() -> bool | None:
