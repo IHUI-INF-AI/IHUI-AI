@@ -22,7 +22,7 @@ export interface CreateForm {
 
 const EMPTY_FORM: CreateForm = {
   displayName: '',
-  role: '',
+  role: 'custom',
   description: '',
   systemPrompt: '',
   model: '',

@@ -213,6 +213,8 @@ export function MasterScreen() {
       onDeleteAgent={(id) => void agents.remove(id)}
       agentDraftLoader={agents.loadDraft}
       agentDraftSaver={agents.saveDraft}
+      agentVersionsLoader={agents.loadVersions}
+      agentVersionRoller={agents.rollbackDraft}
       // 2026-12-09：手机上也能新建智能体 —— 与 Web 面板同一条 POST，
       // 机器名由 @ihui/shared 的 masterAgentSlug 生成，成功即重拉清单。
       onCreateAgent={agents.createDefinition}

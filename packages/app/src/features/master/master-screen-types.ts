@@ -13,7 +13,10 @@ import type { MasterMemoryDistilled } from './master-chat-types'
 import type {
   MasterAgentCreateInput,
   MasterAgentDraft,
+  MasterAgentDraftExtras,
   MasterAgentDraftSnapshot,
+  MasterAgentRollbackResult,
+  MasterAgentVersionsResult,
 } from './use-master-agents'
 
 export interface MasterChatMessage {
@@ -157,7 +160,16 @@ export interface SharedMasterScreenProps {
     definitionId: string,
     version: number,
     draft: MasterAgentDraft,
+    extras?: MasterAgentDraftExtras,
   ) => Promise<boolean>
+  /** 版本历史读取（2026-12-17 对齐 Web 编辑器）：打开「版本」页时按需取。 */
+  agentVersionsLoader?: (definitionId: string) => Promise<MasterAgentVersionsResult>
+  /** 回滚到历史版本（生成新版本，旧版本保留）；不注入则版本页只读。 */
+  agentVersionRoller?: (
+    definitionId: string,
+    version: number,
+    targetVersion: number,
+  ) => Promise<MasterAgentRollbackResult>
   /** 打开工作台详情（RN 有 AgentDetail 路由；小程序不注入则不出这个按钮） */
   onOpenAgent?: (agentId: string) => void
   /**

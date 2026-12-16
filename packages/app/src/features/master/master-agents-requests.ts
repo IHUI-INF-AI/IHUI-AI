@@ -17,11 +17,36 @@ import {
   type DefinitionDetailResponse,
   type MasterAgentCreateInput,
   type MasterAgentDraft,
+  type MasterAgentDraftExtras,
   type MasterAgentDraftSnapshot,
+  type MasterAgentRollbackResult,
+  type MasterAgentVersionView,
+  type MasterAgentVersionsResult,
   type UnifiedResponse,
 } from './master-agents-types'
 
 type Outcome<T = void> = { ok: true; value: T } | { ok: false; message: string }
+
+const APPROVAL_REQUIRED_TEXT = '这次回滚需要审批：回到对话里跟总管说一声，或在「待你确认」里处理。'
+
+/** 工具/技能输入框：逗号、顿号或换行分隔，去空去重并保持输入顺序。 */
+function parseNameList(value: string): string[] {
+  const seen = new Set<string>()
+  const names: string[] = []
+  for (const part of value.split(/[\n,，、]/)) {
+    const name = part.trim()
+    if (!name || seen.has(name)) continue
+    seen.add(name)
+    names.push(name)
+  }
+  return names
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined
+}
 
 /** 取统一清单：一次 GET，行折成屏能直接渲染的形状。 */
 export async function fetchAgentList(
@@ -67,10 +92,16 @@ export async function readDefinitionDraft(
       return { ok: false, message: res.message || '这条定义的提示词没取回来，稍后再试。' }
     }
     const row = res.data
+    const budget = asRecord(row.budget)
+    const permissions = asRecord(row.permissions)
+    const memoryPolicy = asRecord(row.memoryPolicy)
+    const rawMaxTurns = budget?.maxTurns
+    const rawPermissionMode = permissions?.mode
     return {
       ok: true,
       value: {
         version: typeof row.version === 'number' ? row.version : 0,
+        extras: { budget, permissions, memoryPolicy },
         draft: {
           displayName: String(row.displayName ?? ''),
           description: String(row.description ?? ''),
@@ -81,6 +112,16 @@ export async function readDefinitionDraft(
               ? String(row.temperature)
               : '',
           isDispatchable: row.isDispatchable !== false,
+          role: row.role ? String(row.role) : 'custom',
+          concurrency: String(row.concurrencyLimit ?? 2),
+          maxTurns:
+            typeof rawMaxTurns === 'number' || typeof rawMaxTurns === 'string'
+              ? String(rawMaxTurns)
+              : '',
+          permissionMode: typeof rawPermissionMode === 'string' ? rawPermissionMode : '',
+          memoryEnabled: memoryPolicy?.enabled !== false,
+          tools: Array.isArray(row.tools) ? row.tools.join('，') : '',
+          skills: Array.isArray(row.skills) ? row.skills.join('，') : '',
         },
       },
     }
@@ -90,34 +131,125 @@ export async function readDefinitionDraft(
 }
 
 /**
- * 保存提示词与模型。字段集与 Web 的 MasterAgentEditor 对齐，
- * 但只带这六项（PATCH 是部分更新，工具/技能/角色/并发保持原值）。
+ * 保存智能体定义（2026-12-17 对齐 Web 高级字段）。
+ *
+ * 工具/技能/角色/并发/轮次/权限档/记忆闭环全量带上；budget、permissions、
+ * memoryPolicy 三个 JSON 列先展开服务端原值再只改对应键，其余策略不丢。
  */
 export async function patchDefinitionDraft(
   request: MasterRequest,
   definitionId: string,
   version: number,
   draft: MasterAgentDraft,
+  extras?: MasterAgentDraftExtras,
 ): Promise<Outcome> {
+  const nextBudget: Record<string, unknown> = { ...(extras?.budget ?? {}) }
+  if (draft.maxTurns.trim()) {
+    nextBudget.maxTurns = Math.min(100, Math.max(1, Math.round(Number(draft.maxTurns) || 1)))
+  } else {
+    delete nextBudget.maxTurns
+  }
+  const nextPermissions: Record<string, unknown> = { ...(extras?.permissions ?? {}) }
+  if (draft.permissionMode) nextPermissions.mode = draft.permissionMode
+  else delete nextPermissions.mode
+  const nextMemoryPolicy: Record<string, unknown> = { ...(extras?.memoryPolicy ?? {}) }
+  if (draft.memoryEnabled) delete nextMemoryPolicy.enabled
+  else nextMemoryPolicy.enabled = false
   try {
-    const res = await request(`/api/agent-registry/definitions/${encodeURIComponent(definitionId)}`, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        ifVersion: version,
-        displayName: draft.displayName.trim(),
-        description: draft.description.trim(),
-        model: draft.model.trim() ? draft.model.trim() : null,
-        ...(draft.temperature.trim() ? { temperature: Number(draft.temperature) } : {}),
-        isDispatchable: draft.isDispatchable,
-        systemPrompt: draft.systemPrompt,
-        changeSummary: '在总管里编辑提示词',
-        reason: '本人编辑',
-      }),
-    })
-    if (!res.success) return { ok: false, message: res.message || '保存没成功，稍后再试。' }
+    const res = await request(
+      `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({
+          ifVersion: version,
+          displayName: draft.displayName.trim(),
+          description: draft.description.trim(),
+          role: draft.role.trim() || 'custom',
+          model: draft.model.trim() ? draft.model.trim() : null,
+          ...(draft.temperature.trim() ? { temperature: Number(draft.temperature) } : {}),
+          concurrencyLimit: Math.min(8, Math.max(1, Number(draft.concurrency) || 2)),
+          budget: nextBudget,
+          permissions: nextPermissions,
+          memoryPolicy: nextMemoryPolicy,
+          isDispatchable: draft.isDispatchable,
+          systemPrompt: draft.systemPrompt,
+          tools: parseNameList(draft.tools),
+          skills: parseNameList(draft.skills),
+          changeSummary: '在总管里编辑智能体',
+          reason: '本人编辑',
+        }),
+      },
+    )
+    if (!res.success) {
+      if (res.status === 428) {
+        return {
+          ok: false,
+          message: '这次保存需要审批：回到对话里跟总管说一声，或在「待你确认」里处理。',
+        }
+      }
+      return { ok: false, message: res.message || '保存没成功，稍后再试。' }
+    }
     return { ok: true, value: undefined }
   } catch {
     return { ok: false, message: '网络不通，保存没成功。' }
+  }
+}
+
+/** 取定义的历史版本（与 Web 编辑器同一个 GET，按需调用）。 */
+export async function fetchDefinitionVersions(
+  request: MasterRequest,
+  definitionId: string,
+): Promise<MasterAgentVersionsResult> {
+  try {
+    const res = await request<{ items?: MasterAgentVersionView[] }>(
+      `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}/versions?limit=50`,
+      { method: 'GET' },
+    )
+    if (!res.success) {
+      return {
+        ok: false,
+        items: [],
+        message: res.message || '版本历史读取失败，稍后再试。',
+      }
+    }
+    const items = Array.isArray(res.data?.items) ? res.data.items : []
+    return { ok: true, items }
+  } catch {
+    return { ok: false, items: [], message: '网络不通，版本历史没取回来。' }
+  }
+}
+
+/** 回滚到指定历史版本（生成新版本，旧版本保留）；428 原话提示需要审批。 */
+export async function rollbackDefinitionVersion(
+  request: MasterRequest,
+  definitionId: string,
+  version: number,
+  targetVersion: number,
+): Promise<MasterAgentRollbackResult> {
+  try {
+    const res = await request<{ requiresApproval?: boolean; approvalId?: string }>(
+      `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}/rollback`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          targetVersion,
+          ifVersion: version,
+          reason: '在总管里回滚',
+        }),
+      },
+    )
+    if (res.status === 428) {
+      return { ok: false, requiresApproval: true, message: APPROVAL_REQUIRED_TEXT }
+    }
+    if (!res.success) {
+      return { ok: false, message: res.message || '回滚没成功，稍后再试。' }
+    }
+    if (res.data?.requiresApproval) {
+      return { ok: false, requiresApproval: true, message: APPROVAL_REQUIRED_TEXT }
+    }
+    return { ok: true }
+  } catch {
+    return { ok: false, message: '网络不通，回滚没成功。' }
   }
 }
 
@@ -165,8 +297,7 @@ export async function deleteDefinitionChain(
       `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}`,
       { method: 'GET' },
     )
-    const machineName =
-      detail.success && detail.data ? String(detail.data.name ?? '').trim() : ''
+    const machineName = detail.success && detail.data ? String(detail.data.name ?? '').trim() : ''
     if (!machineName) {
       return { ok: false, message: detail.message || '没读到这条定义的机器名，删除没发起。' }
     }

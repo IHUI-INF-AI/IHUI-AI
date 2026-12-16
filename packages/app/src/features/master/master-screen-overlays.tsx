@@ -54,6 +54,8 @@ export function MasterScreenOverlays({
     onDeleteAgent,
     agentDraftLoader,
     agentDraftSaver,
+    agentVersionsLoader,
+    agentVersionRoller,
     onOpenAgent,
     onDeleteDefinition,
     definitionDeleteBusyId = null,
@@ -263,6 +265,8 @@ export function MasterScreenOverlays({
           }}
           loadDraft={agentDraftLoader}
           saveDraft={agentDraftSaver}
+          loadVersions={agentVersionsLoader}
+          rollbackDraft={agentVersionRoller}
         />
       ) : null}
       {onCreateAgent ? (

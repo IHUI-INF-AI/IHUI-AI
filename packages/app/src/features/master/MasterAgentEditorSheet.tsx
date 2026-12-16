@@ -3,26 +3,27 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 「编辑提示词与模型」共享抽屉（2026-12-06 立）。
+ * 「编辑智能体」共享抽屉（2026-12-17 对齐 Web 编辑器）。
  *
- * Web 端这份能力住在 `components/master/MasterAgentEditor.tsx`（面板内弹层），
- * 移动端此前完全没有 —— 手机上想把某个智能体的提示词改一句，只能去电脑。
- * 本组件把同一批后端字段（displayName/description/systemPrompt/model/temperature/
- * isDispatchable）搬到共享层，RN 与小程序直渲同一份。
- *
- * 刻意不做工具/技能/角色/并发：这些是桌面端的精细配置，PATCH 是部分更新，
- * 不带就不动 —— 手机上少几个开关，不会把电脑上配好的东西冲掉。
- *
- * 取数与保存由宿主注入（use-master-agents 的 loadDraft/saveDraft），
- * 组件本身不发请求，三端共用同一套口径。
+ * 一份抽屉承载「编辑 / 版本」两页：高级字段（角色、并发、轮次、权限档、
+ * 记忆闭环、工具、技能）全量可改；版本页读历史版本并支持确认回滚（生成
+ * 新版本，旧版本保留）。取数与保存由宿主注入（use-master-agents），组件
+ * 本身不发请求。
  */
 
 import { useEffect, useMemo, useState } from 'react'
-import { Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { X } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
-import type { MasterAgentDraft, MasterAgentDraftSnapshot } from './use-master-agents'
+import type {
+  MasterAgentDraft,
+  MasterAgentDraftExtras,
+  MasterAgentDraftSnapshot,
+  MasterAgentRollbackResult,
+  MasterAgentVersionView,
+  MasterAgentVersionsResult,
+} from './use-master-agents'
 import { MasterAgentEditorFields } from './master-agent-editor-fields'
 
 import {
@@ -40,7 +41,18 @@ export interface MasterAgentEditorSheetProps {
   onClose: () => void
   onSaved: () => void
   loadDraft: (definitionId: string) => Promise<MasterAgentDraftSnapshot | null>
-  saveDraft: (definitionId: string, version: number, draft: MasterAgentDraft) => Promise<boolean>
+  saveDraft: (
+    definitionId: string,
+    version: number,
+    draft: MasterAgentDraft,
+    extras?: MasterAgentDraftExtras,
+  ) => Promise<boolean>
+  loadVersions?: (definitionId: string) => Promise<MasterAgentVersionsResult>
+  rollbackDraft?: (
+    definitionId: string,
+    version: number,
+    targetVersion: number,
+  ) => Promise<MasterAgentRollbackResult>
 }
 
 const EMPTY_DRAFT: MasterAgentDraft = {
@@ -50,6 +62,25 @@ const EMPTY_DRAFT: MasterAgentDraft = {
   model: '',
   temperature: '',
   isDispatchable: true,
+  role: 'custom',
+  concurrency: '2',
+  maxTurns: '',
+  permissionMode: '',
+  memoryEnabled: true,
+  tools: '',
+  skills: '',
+}
+
+function formatVersionTime(value: string): string {
+  const time = new Date(value)
+  if (Number.isNaN(time.getTime())) return value
+  return new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(time)
 }
 
 export function MasterAgentEditorSheet({
@@ -60,6 +91,8 @@ export function MasterAgentEditorSheet({
   onSaved,
   loadDraft,
   saveDraft,
+  loadVersions,
+  rollbackDraft,
 }: MasterAgentEditorSheetProps) {
   const mode = colorScheme ?? 'light'
   const tk = useMemo(() => getTokens(mode), [mode])
@@ -67,11 +100,17 @@ export function MasterAgentEditorSheet({
   // 编辑器限高走统一比例档,不在样式表里写裸百分比
   const cardMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
 
+  const [tab, setTab] = useState<'edit' | 'versions'>('edit')
   const [form, setForm] = useState<MasterAgentDraft>(EMPTY_DRAFT)
+  const [extras, setExtras] = useState<MasterAgentDraftExtras | undefined>(undefined)
   const [version, setVersion] = useState(0)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [versions, setVersions] = useState<MasterAgentVersionView[]>([])
+  const [versionsLoading, setVersionsLoading] = useState(false)
+  const [rollbackTarget, setRollbackTarget] = useState<MasterAgentVersionView | null>(null)
+  const [rollingBack, setRollingBack] = useState(false)
   // 裸 TextInput 必须给出可见聚焦反馈(G-978007 普查锁):记录当前聚焦字段,换品牌色描边。
   const [focusedField, setFocusedField] = useState<string | null>(null)
 
@@ -84,11 +123,15 @@ export function MasterAgentEditorSheet({
     let alive = true
     setLoading(true)
     setError('')
+    setTab('edit')
+    setVersions([])
+    setRollbackTarget(null)
     void (async () => {
       const snapshot = await loadDraft(definitionId)
       if (!alive) return
       if (snapshot) {
         setForm(snapshot.draft)
+        setExtras(snapshot.extras)
         setVersion(snapshot.version)
       } else {
         setError('这条定义没读出来，关掉重开再试。')
@@ -105,11 +148,29 @@ export function MasterAgentEditorSheet({
   const patch = <K extends keyof MasterAgentDraft>(key: K, value: MasterAgentDraft[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }))
 
+  const refreshVersions = async () => {
+    if (!loadVersions) return
+    setVersionsLoading(true)
+    setError('')
+    const result = await loadVersions(definitionId)
+    if (result.ok) setVersions(result.items)
+    else setError(result.message || '版本历史读取失败，稍后再试。')
+    setVersionsLoading(false)
+  }
+
+  const selectTab = (next: 'edit' | 'versions') => {
+    setTab(next)
+    setError('')
+    if (next === 'versions' && versions.length === 0 && !versionsLoading) {
+      void refreshVersions()
+    }
+  }
+
   const submit = async () => {
     if (saving || loading) return
     setSaving(true)
     setError('')
-    const ok = await saveDraft(definitionId, version, form)
+    const ok = await saveDraft(definitionId, version, form, extras)
     setSaving(false)
     if (ok) {
       onSaved()
@@ -119,11 +180,26 @@ export function MasterAgentEditorSheet({
     }
   }
 
+  const confirmRollback = async () => {
+    if (!rollbackTarget || rollingBack || !rollbackDraft) return
+    setRollingBack(true)
+    setError('')
+    const result = await rollbackDraft(definitionId, version, rollbackTarget.version)
+    setRollingBack(false)
+    if (result.ok) {
+      onSaved()
+      onClose()
+      return
+    }
+    setRollbackTarget(null)
+    setError(result.message || '回滚没成功，稍后再试。')
+  }
+
   return (
     <View style={styles.editorMask}>
       <View style={[styles.editorCard, cardMaxStyle]}>
         <View style={styles.sheetHeader}>
-          <Text style={styles.sheetTitle}>提示词与模型</Text>
+          <Text style={styles.sheetTitle}>编辑智能体</Text>
           <Tappable
             style={styles.headerAction}
             onPress={onClose}
@@ -134,12 +210,39 @@ export function MasterAgentEditorSheet({
           </Tappable>
         </View>
 
+        {!loading ? (
+          <View style={styles.editorTabs}>
+            <Tappable
+              style={[styles.editorTab, tab === 'edit' ? styles.editorTabOn : null]}
+              onPress={() => selectTab('edit')}
+              accessibilityRole="button"
+              accessibilityLabel="编辑"
+            >
+              <Text style={[styles.editorTabText, tab === 'edit' ? styles.editorTabTextOn : null]}>
+                编辑
+              </Text>
+            </Tappable>
+            <Tappable
+              style={[styles.editorTab, tab === 'versions' ? styles.editorTabOn : null]}
+              onPress={() => selectTab('versions')}
+              accessibilityRole="button"
+              accessibilityLabel="版本"
+            >
+              <Text
+                style={[styles.editorTabText, tab === 'versions' ? styles.editorTabTextOn : null]}
+              >
+                版本
+              </Text>
+            </Tappable>
+          </View>
+        ) : null}
+
         {loading ? (
           <View style={styles.editorLoading}>
             <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
             <Text style={styles.sheetHint}>正在读这条定义…</Text>
           </View>
-        ) : (
+        ) : tab === 'edit' ? (
           <MasterAgentEditorFields
             form={form}
             patch={patch}
@@ -149,23 +252,102 @@ export function MasterAgentEditorSheet({
             tk={tk}
             error={error}
           />
+        ) : (
+          <ScrollView style={styles.editorScroll} contentContainerStyle={styles.versionList}>
+            {rollbackTarget ? (
+              <View style={styles.versionRow}>
+                <View style={styles.versionBody}>
+                  <Text style={styles.versionTitle}>回到 v{rollbackTarget.version}？</Text>
+                  <Text style={styles.versionMeta}>
+                    会把这一版的内容复制成新的一版，当前版本和中间版本都保留，不会丢。
+                  </Text>
+                </View>
+              </View>
+            ) : null}
+            {versionsLoading ? (
+              <View style={styles.editorLoading}>
+                <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
+                <Text style={styles.sheetHint}>正在读取版本…</Text>
+              </View>
+            ) : versions.length === 0 ? (
+              <Text style={styles.editorEmptyText}>还没有历史版本。</Text>
+            ) : (
+              versions.map((item) => {
+                const current = item.version === version
+                return (
+                  <View key={item.version} style={styles.versionRow}>
+                    <View style={styles.versionBody}>
+                      <Text style={styles.versionTitle}>
+                        v{item.version}
+                        {current ? ' · 当前' : ''}
+                      </Text>
+                      <Text style={styles.versionMeta}>{item.changeSummary || '无变更说明'}</Text>
+                      <Text style={styles.versionMeta}>{formatVersionTime(item.createdAt)}</Text>
+                    </View>
+                    {!current && rollbackDraft ? (
+                      <Tappable
+                        style={styles.versionAction}
+                        onPress={() => setRollbackTarget(item)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`回到 v${item.version}`}
+                      >
+                        <Text style={styles.versionActionText}>回到这版</Text>
+                      </Tappable>
+                    ) : null}
+                  </View>
+                )
+              })
+            )}
+            {error ? <Text style={styles.sheetError}>{error}</Text> : null}
+          </ScrollView>
         )}
+
         <View style={styles.editorFooter}>
-          <Tappable
-            style={styles.confirmButton}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel="取消"
-          >
-            <Text style={styles.confirmButtonText}>取消</Text>
-          </Tappable>
-          <Button
-            onPress={() => void submit()}
-            disabled={loading || saving}
-            accessibilityLabel="保存"
-          >
-            {saving ? <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} /> : '保存'}
-          </Button>
+          {tab === 'versions' && rollbackTarget ? (
+            <>
+              <Tappable
+                style={styles.confirmButton}
+                onPress={() => setRollbackTarget(null)}
+                accessibilityRole="button"
+                accessibilityLabel="取消回滚"
+              >
+                <Text style={styles.confirmButtonText}>取消</Text>
+              </Tappable>
+              <Button
+                onPress={() => void confirmRollback()}
+                disabled={rollingBack}
+                accessibilityLabel="确认回滚"
+              >
+                {rollingBack ? (
+                  <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+                ) : (
+                  '确认回滚'
+                )}
+              </Button>
+            </>
+          ) : tab === 'edit' ? (
+            <>
+              <Tappable
+                style={styles.confirmButton}
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel="取消"
+              >
+                <Text style={styles.confirmButtonText}>取消</Text>
+              </Tappable>
+              <Button
+                onPress={() => void submit()}
+                disabled={loading || saving}
+                accessibilityLabel="保存"
+              >
+                {saving ? <Loading size={ICON_SIZES.xl} color={tk.brand.ctaForeground} /> : '保存'}
+              </Button>
+            </>
+          ) : (
+            <Button onPress={onClose} accessibilityLabel="关闭">
+              关闭
+            </Button>
+          )}
         </View>
       </View>
     </View>

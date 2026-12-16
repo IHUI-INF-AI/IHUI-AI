@@ -25,7 +25,10 @@ import type { MasterAgentSummary } from './MasterScreen'
 import type {
   MasterAgentCreateInput,
   MasterAgentDraft,
+  MasterAgentDraftExtras,
   MasterAgentDraftSnapshot,
+  MasterAgentRollbackResult,
+  MasterAgentVersionsResult,
   UseMasterAgentsOptions,
   UseMasterAgentsResult,
 } from './master-agents-types'
@@ -34,14 +37,20 @@ import {
   deleteDefinitionChain,
   deleteWorkspaceAgent,
   fetchAgentList,
+  fetchDefinitionVersions,
   patchDefinitionDraft,
   readDefinitionDraft,
+  rollbackDefinitionVersion,
 } from './master-agents-requests'
 
 export type {
   MasterAgentCreateInput,
   MasterAgentDraft,
+  MasterAgentDraftExtras,
   MasterAgentDraftSnapshot,
+  MasterAgentRollbackResult,
+  MasterAgentVersionView,
+  MasterAgentVersionsResult,
   UseMasterAgentsOptions,
   UseMasterAgentsResult,
 } from './master-agents-types'
@@ -96,20 +105,52 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
     [request],
   )
 
-  /** 保存提示词与模型；成功后整表重拉一次再关抽屉（名字/可派活状态可能都变了）。 */
+  /** 保存整份定义；成功后整表重拉一次再关抽屉（名字/可派活状态可能都变了）。 */
   const saveDraft = useCallback(
-    async (definitionId: string, version: number, draft: MasterAgentDraft): Promise<boolean> => {
+    async (
+      definitionId: string,
+      version: number,
+      draft: MasterAgentDraft,
+      extras?: MasterAgentDraftExtras,
+    ): Promise<boolean> => {
       if (!draft.displayName.trim()) {
         setDraftError('显示名不能为空。')
         return false
       }
       setSaving(true)
       setDraftError('')
-      const outcome = await patchDefinitionDraft(request, definitionId, version, draft)
+      const outcome = await patchDefinitionDraft(request, definitionId, version, draft, extras)
       if (!outcome.ok) setDraftError(outcome.message)
       else await refresh()
       setSaving(false)
       return outcome.ok
+    },
+    [request, refresh],
+  )
+
+  /** 版本历史按需读取；失败不弹原生提示，把回执交回抽屉。 */
+  const loadVersions = useCallback(
+    async (definitionId: string): Promise<MasterAgentVersionsResult> =>
+      fetchDefinitionVersions(request, definitionId),
+    [request],
+  )
+
+  /** 回滚后整表重拉：清单里的摘要/版本可能已变。 */
+  const rollbackDraft = useCallback(
+    async (
+      definitionId: string,
+      version: number,
+      targetVersion: number,
+    ): Promise<MasterAgentRollbackResult> => {
+      if (version <= 0 || targetVersion <= 0) {
+        return { ok: false, message: '版本号没读到，关掉重开再试。' }
+      }
+      setSaving(true)
+      setDraftError('')
+      const outcome = await rollbackDefinitionVersion(request, definitionId, version, targetVersion)
+      if (outcome.ok) await refresh()
+      setSaving(false)
+      return outcome
     },
     [request, refresh],
   )
@@ -169,6 +210,8 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
     draftError,
     loadDraft,
     saveDraft,
+    loadVersions,
+    rollbackDraft,
     creating,
     createError,
     createDefinition,

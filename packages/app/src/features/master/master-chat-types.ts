@@ -28,7 +28,7 @@ export type MasterRequest = <T>(
     body?: string
     params?: Record<string, string | number>
   },
-) => Promise<{ success: boolean; data?: T; message?: string }>
+) => Promise<{ success: boolean; data?: T; message?: string; status?: number }>
 
 /**
  * 流式通道的注入口(2026-12-04)。
@@ -120,4 +120,3 @@ export interface UseMasterChatResult {
 
 export const FAIL_TEXT = '总管暂时没接上,稍后再试。'
 export const NET_TEXT = '网络不通,检查一下连接。'
-

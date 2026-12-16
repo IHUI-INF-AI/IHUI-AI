@@ -8,7 +8,7 @@
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurfaceRaised } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, cardSurfaceRaised } from '@ihui/ui-native'
 
 export function createMasterEditorStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -60,6 +60,104 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     editorPromptInput: { minHeight: 160, textAlignVertical: 'top' },
+    editorListInput: { minHeight: 72, textAlignVertical: 'top' },
+    editorChipRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: rnSpacing.sm,
+    },
+    editorChip: {
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadiusFor.chip,
+      borderWidth: 1,
+      borderColor: tk.stroke.default,
+      backgroundColor: 'transparent',
+    },
+    editorChipOn: {
+      borderColor: tk.brand.cta,
+      backgroundColor: tk.brand.cta,
+    },
+    editorChipText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    editorChipTextOn: {
+      color: tk.brand.ctaForeground,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    editorTabs: {
+      flexDirection: 'row',
+      gap: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.md,
+      paddingBottom: rnSpacing.sm,
+    },
+    editorTab: {
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadiusFor.chip,
+      borderWidth: 1,
+      borderColor: tk.stroke.default,
+      backgroundColor: 'transparent',
+    },
+    editorTabOn: {
+      borderColor: tk.brand.cta,
+      backgroundColor: tk.brand.cta,
+    },
+    editorTabText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    editorTabTextOn: {
+      color: tk.brand.ctaForeground,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    versionList: {
+      flexShrink: 1,
+      padding: rnSpacing.md,
+      gap: rnSpacing.sm,
+    },
+    versionRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+      padding: rnSpacing.md,
+      borderRadius: rnRadiusFor.card,
+      borderWidth: 1,
+      borderColor: tk.stroke.default,
+    },
+    versionBody: { flex: 1, gap: rnSpacing.xs },
+    versionTitle: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    versionMeta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    versionAction: {
+      ...buttonAppearance(tk, 'outline', 'mini'),
+      paddingHorizontal: rnSpacing.sm,
+    },
+    versionActionText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: buttonForeground(tk, 'outline'),
+    },
+    editorEmptyText: {
+      paddingVertical: rnSpacing.xl,
+      textAlign: 'center',
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     editorSwitchRow: {
       flexDirection: 'row',
       alignItems: 'flex-start',

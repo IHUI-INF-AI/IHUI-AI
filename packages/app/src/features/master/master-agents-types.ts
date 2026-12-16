@@ -41,11 +41,11 @@ export interface UseMasterAgentsOptions {
 }
 
 /**
- * 编辑抽屉的表单值（2026-12-06）。
+ * 编辑抽屉的表单值（2026-12-17 对齐 Web 高级字段）。
  *
- * 只收「提示词与模型」这组核心字段 —— 与 Web 的 MasterAgentEditor 同一批
- * 后端字段，但工具/技能/角色/并发这些高级项不搬到手机上：PATCH 是部分更新，
- * 不带就不动，原值不会被冲掉。
+ * 与 Web 的 MasterAgentEditor 同一批后端字段：角色、并发、轮次、权限档、
+ * 记忆闭环、工具与技能都可在手机上改。数字与列表用输入框文本承载，提交
+ * 前统一解析；PATCH 时其余 JSON 策略键由 extras 原样带回，不会被冲掉。
  */
 export interface MasterAgentDraft {
   displayName: string
@@ -54,12 +54,46 @@ export interface MasterAgentDraft {
   model: string
   temperature: string
   isDispatchable: boolean
+  role: string
+  concurrency: string
+  maxTurns: string
+  permissionMode: string
+  memoryEnabled: boolean
+  tools: string
+  skills: string
+}
+
+/** 定义里可能带其他键的策略对象，保存时按原样合并，避免整块覆盖丢配置。 */
+export interface MasterAgentDraftExtras {
+  budget?: Record<string, unknown>
+  permissions?: Record<string, unknown>
+  memoryPolicy?: Record<string, unknown>
 }
 
 /** 取回草稿时连同乐观锁版本一起给出：PATCH 必须带 ifVersion，否则服务端拒写。 */
 export interface MasterAgentDraftSnapshot {
   draft: MasterAgentDraft
   version: number
+  extras?: MasterAgentDraftExtras
+}
+
+/** 版本历史行（与 Web AgentEditorVersions 同一投影）。 */
+export interface MasterAgentVersionView {
+  version: number
+  changeSummary: string
+  createdAt: string
+}
+
+export interface MasterAgentVersionsResult {
+  ok: boolean
+  items: MasterAgentVersionView[]
+  message?: string
+}
+
+export interface MasterAgentRollbackResult {
+  ok: boolean
+  requiresApproval?: boolean
+  message?: string
 }
 
 /**
@@ -102,7 +136,20 @@ export interface UseMasterAgentsResult {
   saving: boolean
   draftError: string
   loadDraft: (definitionId: string) => Promise<MasterAgentDraftSnapshot | null>
-  saveDraft: (definitionId: string, version: number, draft: MasterAgentDraft) => Promise<boolean>
+  saveDraft: (
+    definitionId: string,
+    version: number,
+    draft: MasterAgentDraft,
+    extras?: MasterAgentDraftExtras,
+  ) => Promise<boolean>
+  /** 版本历史：与 Web 编辑器同一个 GET 接口，只在打开「版本」页时按需取。 */
+  loadVersions: (definitionId: string) => Promise<MasterAgentVersionsResult>
+  /** 回滚到指定历史版本（生成新版本，旧版本都保留）；需要审批时原话回传。 */
+  rollbackDraft: (
+    definitionId: string,
+    version: number,
+    targetVersion: number,
+  ) => Promise<MasterAgentRollbackResult>
   /** 正在新建（按钮转圈/禁用），null 语义由视图自定。 */
   creating: boolean
   /** 新建失败的回执，显示在新建抽屉里，不弹原生提示。 */
@@ -116,14 +163,15 @@ export interface UseMasterAgentsResult {
 
 /** 把后端可能缺字段的行折成屏能直接渲染的形状,缺省值只在这一处定。 */
 export function normalize(raw: NonNullable<UnifiedResponse['items']>[number]): MasterAgentSummary {
-  const stats = raw.stats && typeof raw.stats === 'object'
-    ? {
-        runs7d: Number(raw.stats.runs7d) || 0,
-        runsTotal: Number(raw.stats.runsTotal) || 0,
-        successRate: Number(raw.stats.successRate) || 0,
-        lastRunStatus: raw.stats.lastRunStatus ?? null,
-      }
-    : null
+  const stats =
+    raw.stats && typeof raw.stats === 'object'
+      ? {
+          runs7d: Number(raw.stats.runs7d) || 0,
+          runsTotal: Number(raw.stats.runsTotal) || 0,
+          successRate: Number(raw.stats.successRate) || 0,
+          lastRunStatus: raw.stats.lastRunStatus ?? null,
+        }
+      : null
   return {
     id: String(raw.id ?? ''),
     source: String(raw.source ?? 'workspace'),
@@ -147,8 +195,15 @@ export interface DefinitionDetailResponse {
   displayName?: string
   description?: string
   systemPrompt?: string
+  role?: string
   model?: string | null
   temperature?: number | string | null
+  concurrencyLimit?: number | null
+  budget?: Record<string, unknown> | null
+  permissions?: Record<string, unknown> | null
+  memoryPolicy?: Record<string, unknown> | null
+  tools?: string[] | null
+  skills?: string[] | null
   isDispatchable?: boolean | null
   version?: number
 }

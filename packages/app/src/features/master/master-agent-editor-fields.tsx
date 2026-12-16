@@ -3,12 +3,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 「编辑提示词与模型」共享抽屉的字段区（2026-12-10 O76 第二十四刀）。
+ * 「编辑智能体」共享抽屉的字段区（2026-12-17 对齐 Web 高级字段）。
  *
- * 五个输入行、接调度开关与错误行从抽屉原样抽出，抽屉只留加载态与底部按钮。
+ * 角色、并发/轮次、权限档、记忆闭环、工具/技能都上屏；工具与技能用逗号或
+ * 换行分隔输入，提交时由请求层解析去重。
  */
 import { Check } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
+import { AGENT_ROLE_VALUES, masterRoleLabel } from '@ihui/shared'
 import type { createMasterStyles } from './master-styles'
 import type { getTokens } from '../../theme/tokens'
 import type { MasterAgentDraft } from './use-master-agents'
@@ -17,6 +19,13 @@ import { Input, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 type MasterStyles = ReturnType<typeof createMasterStyles>
 type MasterTokens = ReturnType<typeof getTokens>
+
+const PERMISSION_MODES: Array<{ value: string; label: string }> = [
+  { value: '', label: '跟随默认' },
+  { value: 'default', label: '默认（写需审批）' },
+  { value: 'acceptEdits', label: '自动批准编辑' },
+  { value: 'plan', label: '只读' },
+]
 
 export function MasterAgentEditorFields({
   form,
@@ -67,6 +76,94 @@ export function MasterAgentEditorFields({
         accessibilityLabel="描述"
       />
 
+      <Text style={styles.editorLabel}>角色</Text>
+      <View style={styles.editorChipRow}>
+        {AGENT_ROLE_VALUES.map((value) => {
+          const selected = form.role === value
+          return (
+            <Tappable
+              key={value}
+              style={[styles.editorChip, selected ? styles.editorChipOn : null]}
+              onPress={() => patch('role', value)}
+              accessibilityRole="button"
+              accessibilityLabel={`角色 ${masterRoleLabel(value)}`}
+            >
+              <Text style={[styles.editorChipText, selected ? styles.editorChipTextOn : null]}>
+                {masterRoleLabel(value)}
+              </Text>
+            </Tappable>
+          )
+        })}
+      </View>
+
+      <Text style={styles.editorLabel}>并发上限（1 到 8）</Text>
+      <Input
+        plain
+        style={[styles.editorInput, focusedField === 'concurrency' ? styles.inputFocused : null]}
+        value={form.concurrency}
+        onChangeText={(text) => patch('concurrency', text)}
+        onFocus={() => setFocusedField('concurrency')}
+        onBlur={() => setFocusedField(null)}
+        placeholder="默认 2"
+        placeholderTextColor={tk.text.secondary}
+        keyboardType="number-pad"
+        accessibilityLabel="并发上限"
+      />
+
+      <Text style={styles.editorLabel}>轮次上限（1 到 100，留空按默认轮次）</Text>
+      <Input
+        plain
+        style={[styles.editorInput, focusedField === 'maxTurns' ? styles.inputFocused : null]}
+        value={form.maxTurns}
+        onChangeText={(text) => patch('maxTurns', text)}
+        onFocus={() => setFocusedField('maxTurns')}
+        onBlur={() => setFocusedField(null)}
+        placeholder="单个任务最多跑多少轮"
+        placeholderTextColor={tk.text.secondary}
+        keyboardType="number-pad"
+        accessibilityLabel="轮次上限"
+      />
+
+      <Text style={styles.editorLabel}>工具（逗号或换行分隔，可留空）</Text>
+      <Input
+        plain
+        style={[
+          styles.editorInput,
+          styles.editorListInput,
+          focusedField === 'tools' ? styles.inputFocused : null,
+        ]}
+        value={form.tools}
+        onChangeText={(text) => patch('tools', text)}
+        onFocus={() => setFocusedField('tools')}
+        onBlur={() => setFocusedField(null)}
+        placeholder="例如 web_search，read_file"
+        placeholderTextColor={tk.text.secondary}
+        multiline
+        textAlignVertical="top"
+        autoCapitalize="none"
+        accessibilityLabel="工具"
+      />
+
+      <Text style={styles.editorLabel}>技能（逗号或换行分隔，可留空）</Text>
+      <Input
+        plain
+        style={[
+          styles.editorInput,
+          styles.editorListInput,
+          focusedField === 'skills' ? styles.inputFocused : null,
+        ]}
+        value={form.skills}
+        onChangeText={(text) => patch('skills', text)}
+        onFocus={() => setFocusedField('skills')}
+        onBlur={() => setFocusedField(null)}
+        placeholder="例如 pdf，sheet"
+        placeholderTextColor={tk.text.secondary}
+        multiline
+        textAlignVertical="top"
+        autoCapitalize="none"
+        accessibilityLabel="技能"
+      />
+
       <Text style={styles.editorLabel}>系统提示词</Text>
       <Input
         plain
@@ -113,6 +210,45 @@ export function MasterAgentEditorFields({
         keyboardType="decimal-pad"
         accessibilityLabel="温度"
       />
+
+      <Text style={styles.editorLabel}>权限档</Text>
+      <View style={styles.editorChipRow}>
+        {PERMISSION_MODES.map((option) => {
+          const selected = form.permissionMode === option.value
+          return (
+            <Tappable
+              key={option.value || 'inherit'}
+              style={[styles.editorChip, selected ? styles.editorChipOn : null]}
+              onPress={() => patch('permissionMode', option.value)}
+              accessibilityRole="button"
+              accessibilityLabel={`权限档 ${option.label}`}
+            >
+              <Text style={[styles.editorChipText, selected ? styles.editorChipTextOn : null]}>
+                {option.label}
+              </Text>
+            </Tappable>
+          )
+        })}
+      </View>
+
+      <Tappable
+        style={styles.editorSwitchRow}
+        onPress={() => patch('memoryEnabled', !form.memoryEnabled)}
+        accessibilityRole="button"
+        accessibilityLabel={form.memoryEnabled ? '关闭记忆闭环' : '打开记忆闭环'}
+      >
+        <View
+          style={[styles.editorSwitchBox, form.memoryEnabled ? styles.editorSwitchBoxOn : null]}
+        >
+          {form.memoryEnabled ? (
+            <Check size={ICON_SIZES.xs} color={tk.brand.ctaForeground} />
+          ) : null}
+        </View>
+        <View style={styles.sessionBody}>
+          <Text style={styles.editorSwitchTitle}>启用记忆闭环</Text>
+          <Text style={styles.agentMeta}>关掉＝无状态，不记会话历史。</Text>
+        </View>
+      </Tappable>
 
       <Tappable
         style={styles.editorSwitchRow}
