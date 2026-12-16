@@ -121,7 +121,11 @@ export function MasterSessionBar({
   /** 删一段总管会话：成功后失效列表；正删的是当前会话就通知面板清屏。 */
   const deleteSession = useCallback(
     async (sid: string) => {
-      if (busy) return
+      if (busy) {
+        toast.info('总管正在回答，等它说完再删这段对话')
+        setPendingDeleteId(null)
+        return
+      }
       try {
         await apiOrThrow<unknown>(`/api/master/chat/sessions/${encodeURIComponent(sid)}`, {
           method: 'DELETE',
@@ -139,12 +143,24 @@ export function MasterSessionBar({
   )
 
   const switchTo = (sid: string) => {
+    if (busy) {
+      toast.info('总管正在回答，等它说完再切换对话', {
+        description: '回答还在写，半路切走会让它落在错误的地方。',
+      })
+      return
+    }
     setOpen(false)
     if (sid === sessionId) return
     onSwitch(sid)
   }
 
   const startNew = () => {
+    if (busy) {
+      toast.info('总管正在回答，等它说完再新开对话', {
+        description: '先让它把这句说完，再开新的一段。',
+      })
+      return
+    }
     setOpen(false)
     onNew()
   }
