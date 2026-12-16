@@ -16,6 +16,9 @@
  *  S8 ui-native/tabs.tsx 这份第二实现不得回潮,也不得再从 ui-native 取 Tabs。
  *  S9 业务屏里凡自己声明 role=tab 的文件必须逐条登记理由(名字改了也逃不掉这一条);
  *     未登记即红 —— 判断"切的是什么"(互斥视图/单选筛选)而非"叫什么"。
+ *  S10 分类面板容器永久贴合内容:禁止 contentPaddingHorizontal 覆盖内边距;
+ *     面板内边距/选项间距/锚点间距必须走 rnSpacing 统一档(全部照抄同一份常量),
+ *     少分类宽度必须走 choosePanelWidth 实测贴合、不得回退固定 240。
  * 任一不成立 exit 1;取不到输入 exit 2(未判定)。
  */
 import fs from 'node:fs'
@@ -90,6 +93,41 @@ for (const rel of files) {
 }
 const only = coreConsumers.filter((r) => !r.endsWith('category/CategoryMenu.tsx'))
 if (only.length) problems.push(`S3 条目核心被第二份实现消费: ${only.join(', ')}`)
+
+// S10:面板容器契约锁(2026-12-17 真机取证:固定 240dp + 横向 padding 被 0 覆盖导致
+// 三选项右侧空 66dp、选中项贴左边框;靠右触发器面板越出按钮右缘并压住页头底边)。
+// 判据直接读唯一实现源码,任何解除统一的"临时传参/局部覆盖"都当场红。
+const menuPath = 'packages/app/src/components/category/CategoryMenu.tsx'
+const menuSrc = files.includes(menuPath) ? readAt(menuPath) : null
+if (menuSrc === null) {
+  problems.push('S10 未判定:取不到 category/CategoryMenu.tsx')
+} else {
+  if (/contentPaddingHorizontal/.test(menuSrc))
+    problems.push('S10 CategoryMenu 不得再提供/使用 contentPaddingHorizontal 覆盖内边距')
+  if (!/const PANEL_PADDING\s*=\s*rnSpacing\.sm\b/.test(menuSrc))
+    problems.push('S10 面板内边距必须取 rnSpacing.sm')
+  if (!/const PANEL_GAP\s*=\s*rnSpacing\.sm\b/.test(menuSrc))
+    problems.push('S10 选项间距必须取 rnSpacing.sm')
+  if (!/const PANEL_ANCHOR_GAP\s*=\s*rnSpacing\.md\b/.test(menuSrc))
+    problems.push('S10 面板与触发器垂直间距必须取 rnSpacing.md')
+  if (
+    !/panelGrid:\s*\{[^}]*padding:\s*PANEL_PADDING[^}]*gap:\s*PANEL_GAP/s.test(menuSrc) ||
+    !/contentContainerStyle=\{styles\.panelGrid\}/.test(menuSrc)
+  )
+    problems.push('S10 panelGrid 内边距/间距必须走统一常量,禁止局部覆盖')
+  if (
+    !/const panelWidth = choosePanelWidth\(/.test(menuSrc) ||
+    !/computePanelStyle\(\{[^}]*panelWidth/s.test(menuSrc) ||
+    !/onLayout=\{.*recordChipWidth\(/s.test(menuSrc)
+  )
+    problems.push('S10 面板宽度必须按选项实测贴合内容(choosePanelWidth + onLayout),不得回退固定 240')
+}
+for (const rel of files) {
+  const c = readAt(rel)
+  if (c !== null && /contentPaddingHorizontal/.test(c)) {
+    problems.push(`S10 第二份内边距覆盖口: ${rel}`)
+  }
+}
 
 // ── 分段页签单一源头(与分类菜单同一批定案:页面级互斥切换只许 SegmentedTabs) ──
 const S5_LEGACY_TAB_IDS = [
