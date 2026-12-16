@@ -35,7 +35,6 @@ import {
   Globe,
   Gauge,
   GraduationCap,
-  Heart,
   HelpCircle,
   History,
   ImageIcon,
@@ -408,11 +407,10 @@ const MEMBER_ITEMS: NavItem[] = [
   { href: '/member/coupons', labelKey: 'memberCoupons', icon: Ticket },
   { href: '/refund', labelKey: 'memberRefunds', icon: RotateCcw },
   { href: '/member/addresses', labelKey: 'memberAddresses', icon: MapPin },
-  { href: '/favorites', labelKey: 'favorites', icon: Heart },
   { href: '/member/history', labelKey: 'memberHistory', icon: History },
   { href: '/invitations', labelKey: 'memberInvitations', icon: Users },
-  { href: '/feedback', labelKey: 'feedback', icon: MessageSquare },
-  { href: '/help', labelKey: 'help', icon: HelpCircle },
+  // 2026-12-17 页面治理(入口去重):收藏 / 反馈 / 帮助已归个人域单点挂载(PERSONAL_HUB_ITEMS),
+  // 交易域不再重复登记,避免同一入口同时出现在交易域和个人域两张卡片网格里。
 ]
 
 /**
