@@ -120,6 +120,23 @@ static USER_ZOOM_MILLI: AtomicU32 = AtomicU32::new(1000);
 /// 与旧标签宽度/倍率相同时会命中缓存而跳过 set_zoom，新标签就停在 100%，
 /// 固定宽税局页右侧被裁——这是“重新打开/切标签后样式又窜了”的根因。
 static LAST_ZOOM_BY_LABEL: Mutex<Option<HashMap<String, u64>>> = Mutex::new(None);
+/// 每个标签最近一次真正下发的 (矩形, 显隐, 宿主 hwnd)。
+/// 2026-12-17 对标 Chrome（运行时流畅度）：拖分隔条时前端 ResizeObserver、400ms 实测环、
+/// 1.5s 看门狗会把同一份矩形反复送进来。三者都没变就直接返回，不再重复
+/// SetWindowSubclass + SetWindowPos(FRAMECHANGED) + CreateRoundRectRgn + set_size + eval。
+static LAST_APPLIED_BOUNDS: Mutex<Option<HashMap<String, (DockRect, bool, isize)>>> =
+    Mutex::new(None);
+
+/// 直接改过宿位显隐（hide_host / show_only / page_visible）后清掉去重记录，
+/// 让下一次 set_bounds_impl 一定重新落位，不会被去重误吞。
+fn forget_applied_bounds(id: u64) {
+    if let Ok(mut g) = LAST_APPLIED_BOUNDS.lock() {
+        if let Some(map) = g.as_mut() {
+            map.remove(&tab_label(id));
+        }
+    }
+}
+
 const USER_ZOOM_MIN: f64 = 0.5;
 const USER_ZOOM_MAX: f64 = 2.5;
 const USER_ZOOM_STEP: f64 = 0.1;
@@ -313,6 +330,8 @@ fn hide_host(app: &AppHandle, id: u64) {
     if let Some(wv) = app.get_webview(&tab_label(id)) {
         let _ = wv.hide();
     }
+    // 直接隐藏过 => 落位去重记录作废，下一次 set_bounds_impl 才会把宿位重新摆出来。
+    forget_applied_bounds(id);
 }
 
 /// 先隐藏再关闭：Tauri 的 close 是异步投递，关闭落地前空壳仍可能在最上层。
@@ -475,26 +494,23 @@ fn clamp_to_main_client(_app: &AppHandle, rect: DockRect) -> DockRect {
 /// `innerWidth=1281 > outerWidth=883`、`devicePixelRatio=0.861` 这种真实浏览器
 /// 不可能出现的组合,税局 WAF 环境检测直接判定异常,登录/二维码/滑块接口返回
 /// 412、400 或“请求失败”。税局页面本身能响应式收缩,不再按 1280 强制缩放。
-fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) {
+/// 返回本次是否真的下发了倍率（没变 = false）。
+fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) -> bool {
     let is_tax = url.contains("chinatax.gov.cn");
     let base_zoom = 1.0;
     // 用户缩放与停靠适配相乘：税局页先按面板宽度缩到能整列显示，再叠加
     // Ctrl+/- 的倍率；普通站点 base=1，只受用户倍率影响。
     let user_zoom = user_zoom_factor();
     let page_zoom = (base_zoom * user_zoom).clamp(0.25, 3.0);
-    // 缓存键必须带标签和用户倍率：只按宽度缓存会让新标签/刚改完缩放的那一帧
-    // 被误判为“宽度没变”而跳过 set_zoom，用户看到快捷键没反应。
-    let label_key = wv.label().bytes().fold(0xcbf29ce484222325u64, |h, b| {
-        (h ^ b as u64).wrapping_mul(0x100000001b3)
-    });
-    let key = label_key
-        ^ (rect.width.round().max(0.0) as u64)
-        ^ ((user_zoom * 1000.0).round().max(0.0) as u64).rotate_left(32);
+    // 2026-12-17 对标 Chrome：缓存按「标签 → 实际下发的倍率」记。
+    // 旧键把宽度也掺进去，宽度一变化（拖分隔条）就当成新倍率，每一帧都重发一次
+    // set_zoom(1.0)（跨进程调用）。新标签查不到记录自然照发，不会漏。
+    let key = page_zoom.to_bits();
     {
         let mut guard = LAST_ZOOM_BY_LABEL.lock().unwrap_or_else(|e| e.into_inner());
         let map = guard.get_or_insert_with(HashMap::new);
         if map.get(wv.label()) == Some(&key) {
-            return;
+            return false;
         }
         map.insert(wv.label().to_string(), key);
     }
@@ -508,6 +524,7 @@ fn apply_page_zoom(wv: &Webview, url: &str, rect: &DockRect) {
         page_zoom
     );
     let _ = wv.set_zoom(page_zoom);
+    true
 }
 
 
@@ -553,6 +570,31 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: 
         s.active == Some(id)
     };
     let show = active && !DOCK_HIDDEN.load(Ordering::SeqCst) && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
+    // 2026-12-17 对标 Chrome（运行时流畅度）：同一份 (矩形, 显隐, 宿主) 已经在位就什么都不做。
+    // 此前每一次上报都要 SetWindowPos(FRAMECHANGED) + 重建圆角 Region + set_size + eval 一遍。
+    #[cfg(target_os = "windows")]
+    {
+        let hwnd_key = app
+            .get_window(&host_label(id))
+            .and_then(|h| h.hwnd().ok())
+            .map(|h| h.0 as isize)
+            .unwrap_or(0);
+        let mut guard = LAST_APPLIED_BOUNDS.lock().unwrap_or_else(|e| e.into_inner());
+        let map = guard.get_or_insert_with(HashMap::new);
+        let label = tab_label(id);
+        if let Some((prev, prev_show, prev_hwnd)) = map.get(&label) {
+            if *prev_show == show
+                && *prev_hwnd == hwnd_key
+                && (prev.x - rect.x).abs() <= 0.5
+                && (prev.y - rect.y).abs() <= 0.5
+                && (prev.width - rect.width).abs() <= 0.5
+                && (prev.height - rect.height).abs() <= 0.5
+            {
+                return;
+            }
+        }
+        map.insert(label, (rect, show, hwnd_key));
+    }
     if let Some(host) = app.get_window(&host_label(id)) {
         place_host(app, &host, rect, show);
     }
@@ -584,9 +626,12 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: 
                 .map(|t| t.url.clone())
                 .unwrap_or_default()
         };
-        apply_page_zoom(&wv, &url, &rect);
-        // 税局交给 WebView2 的 zoom；其他站点才叠前端 FIT。
-        if !url.contains("chinatax.gov.cn") {
+        let zoom_changed = apply_page_zoom(&wv, &url, &rect);
+        // 税局交给 WebView2 的 zoom；其他站点才叠前端 FIT（只清理旧版 CSS zoom 残留）。
+        // 2026-12-17 对标 Chrome：只在倍率真的变了时才往页面里 eval 一次 ——
+        // 此前拖分隔条每帧都 eval，等于每帧往页面里插一段同步脚本。首次落位与
+        // on_page_load 各跑一次，清理语义不变。
+        if zoom_changed && !url.contains("chinatax.gov.cn") {
             let _ = wv.eval(FIT_TO_PANEL_SCRIPT);
         }
     }
@@ -753,27 +798,62 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool)
     }
 }
 
+/// 最近一次真正发过主窗测量的时刻（reflow_for_main_resize 的合并窗口起点）。
+#[cfg(target_os = "windows")]
+static REFLOW_LAST: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+/// 合并窗口内是否已经排了一次尾随补量：拖动窗口一帧能来好几次 Resize，
+/// 只留「首帧立即量 + 窗口结束后补一枪」。
+#[cfg(target_os = "windows")]
+static REFLOW_TRAILING: AtomicBool = AtomicBool::new(false);
+
 /// 主窗尺寸变化时**重新量容器**，不按“客户区右/下缘”把页面强行拉成窗口宽。
 /// 由 lib.rs 的 `WindowEvent::Resized`（主线程）调用。
 /// 旧实现 rect.width = client.right - x 会让页面宽度恒等于窗口宽：窗口一缩，
 /// WebView2 只是被裁掉、内容不重排；窗口一放，页面又溢出容器到窗口边——
 /// 这就是用户反复看到的“页面不跟着工作区变、右侧底部越界”。容器宽高由前端
 /// DOM 决定，缩放后立刻让前端重量一次，按真实容器落位。
+///
+/// 2026-12-17 对标 Chrome（运行时流畅度）：拖动/缩放窗口时 WM_SIZE 每帧都来，
+/// 此前每一帧都往主 WebView2 eval 一次测量（强制布局 + 一串跨进程落位）。这里按
+/// 90ms 合并：首帧立即量，窗口内后续事件只挂一个尾随补量，松手后的最终尺寸仍落位。
 #[cfg(target_os = "windows")]
 pub fn reflow_for_main_resize(app: &AppHandle) {
+    {
+        let mut last = REFLOW_LAST.lock().unwrap_or_else(|e| e.into_inner());
+        let now = std::time::Instant::now();
+        if let Some(t) = *last {
+            if now.duration_since(t) < Duration::from_millis(90) {
+                if !REFLOW_TRAILING.swap(true, Ordering::AcqRel) {
+                    let handle = app.clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(Duration::from_millis(90));
+                        if let Ok(mut l) = REFLOW_LAST.lock() {
+                            *l = Some(std::time::Instant::now());
+                        }
+                        // 先清标记再量：这期间新来的 Resize 会看到窗口空而立刻发下一轮。
+                        REFLOW_TRAILING.store(false, Ordering::Release);
+                        measure_dock_from_frontend(&handle);
+                    });
+                }
+                return;
+            }
+        }
+        *last = Some(now);
+    }
     measure_dock_from_frontend(app);
 }
 
 /// 直接从主 WebView2 的 DOM 里量「当前真正可见」的 `[data-ihui-dock-host]`，
 /// 走独立命令 `embedded_browser_dock_measured` 回填。旧生产 chunk 的
 /// 2s 轮询可能选中隐藏宿位、报出错误 x；这份实测值用于压住它。
+/// 停靠区实测脚本：定义 `window.__ihuiDockMeasure`，并挂 400ms 实测环。
+///
+/// 2026-12-17 对标 Chrome（运行时流畅度）：此前的 `measure_dock_from_frontend` 每次调用都
+/// 把整段（≈9KB）重新 eval 一遍，还顺带 clearInterval 重建 400ms 定时环 —— 主窗 Resize
+/// 每帧一次、看门狗每 1.5s 一次、文档就绪再补两次，等于主界面一直在重打脚本 + 重排。
+/// 脚本只该装一次：页面里已有 `__ihuiDockMeasure` 时只轻触发一次测量，不再重打、不重建定时环。
 #[cfg(target_os = "windows")]
-pub fn measure_dock_from_frontend(app: &AppHandle) {
-    let Some(main) = app.get_webview("main") else {
-        return;
-    };
-    let _ = main.eval(
-        r#"
+const DOCK_MEASURE_JS: &str = r#"
 (function () {
   window.__ihuiDockMeasure = function () {
   try {
@@ -792,6 +872,26 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
       shellStyle.textContent = '*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}*{scrollbar-width:none!important;-ms-overflow-style:none!important;}html,body,#__next{overflow:hidden!important;}';
       (document.head || document.documentElement).appendChild(shellStyle);
     }
+    // 2026-12-17 对标 Chrome（空闲零唤醒）：隐藏态 / 几何没变时不再每 400ms 打一次 IPC。
+    // 同一结论 1.2s 内只上报一次（原生侧 MEASURED_FRESH=2.5s 的新鲜窗口仍然保得住）；
+    // 调试明细（两次 elementFromPoint + ai-panel 矩形 + 拼串）只在真需要时由 devtools 看，
+    // 实测环里不再逐拍做 —— 那是每 400ms 的额外命中测试 + 强制布局。
+    var report = function (payload, sig) {
+      if (!window.__TAURI_INTERNALS__ || !window.__TAURI_INTERNALS__.invoke) return;
+      var now = Date.now();
+      if (window.__ihuiDockSig === sig && now - (window.__ihuiDockSentAt || 0) < 1200) return;
+      window.__ihuiDockSig = sig;
+      window.__ihuiDockSentAt = now;
+      try {
+        window.__TAURI_INTERNALS__.invoke('embedded_browser_dock_measured', payload).catch(function () {});
+      } catch (e) {}
+    };
+    var reportHidden = function () {
+      report({ x: 0, y: 0, width: 0, height: 0, dock: false }, 'h');
+    };
+    // 没有宿位（面板收起 / 不是停靠浏览器）：一次 querySelector 判空就返回，
+    // 不再 slice 整份 NodeList、也不再逐个量矩形。
+    if (!document.querySelector('[data-ihui-dock-host]')) { reportHidden(); return; }
     var hosts = Array.prototype.slice.call(document.querySelectorAll('[data-ihui-dock-host]'));
     var best = null, bestArea = 0;
     for (var i = 0; i < hosts.length; i++) {
@@ -804,13 +904,7 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     if (!best) {
       // 工作区被折叠/宿位不可见：通知原生层把页面收起来，不能让原生页留在旧位置
       // 盖住已经变大的 AI 面板（这就是“缩小/折叠工作区后页面不跟着变”的根因）。
-      try {
-        if (window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke) {
-          window.__TAURI_INTERNALS__.invoke('embedded_browser_dock_measured', {
-            x: 0, y: 0, width: 0, height: 0, dock: false
-          }).catch(function () {});
-        }
-      } catch (e) {}
+      reportHidden();
       return;
     }
     var hostRect = best.getBoundingClientRect();
@@ -894,13 +988,7 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     // 逐点实测只用来判"整块被别的浮层盖住"（折叠态、纯 AI 面板态），绝不再用它
     // 往里收边：收边会让页面比容器小一圈，用户看到的就是"底下/右侧一条缝"。
     if (!_hit(Math.round((sx + sright) / 2), Math.round((sy + sbottom) / 2))) {
-      try {
-        if (window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke) {
-          window.__TAURI_INTERNALS__.invoke('embedded_browser_dock_measured', {
-            x: 0, y: 0, width: 0, height: 0, dock: false
-          }).catch(function () {});
-        }
-      } catch (e) {}
+      reportHidden();
       return;
     }
     var isDock = panelRect.width >= window.innerWidth * 0.45;
@@ -917,47 +1005,35 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
     var radius = parseFloat(pcs2.borderBottomLeftRadius);
     if (!isFinite(radius) || pcs2.borderBottomLeftRadius.indexOf('%') >= 0) radius = 12;
     if (radius < 0 || radius > 24) radius = 12;
-    if (!window.__TAURI_INTERNALS__ || !window.__TAURI_INTERNALS__.invoke) return;
-    var dbg = '';
-    try {
-      var _ap = document.querySelector('[data-testid="ai-panel-root"]');
-      var _ar = _ap ? _ap.getBoundingClientRect() : null;
-      var _e0 = document.elementFromPoint(700, 400);
-      var _e1 = document.elementFromPoint(1100, 400);
-      var _tag = function (el) {
-        if (!el) return 'null';
-        var t = el.getAttribute && el.getAttribute('data-testid');
-        if (t) return 'testid:' + t;
-        if (el === best) return 'HOST';
-        var cn = (el.className && String(el.className)) || '';
-        return (el.tagName || '?') + '.' + cn.slice(0, 24);
-      };
-      dbg = 'panel=' + Math.round(panelRect.left) + ',' + Math.round(panelRect.top) + ',' + Math.round(panelRect.width) + 'x' + Math.round(panelRect.height) +
-        ' host=' + Math.round(hostRect.left) + ',' + Math.round(hostRect.top) + ',' + Math.round(hostRect.width) + 'x' + Math.round(hostRect.height) +
-        ' content=' + Math.round(cc.left) + ',' + Math.round(cc.top) + ',' + Math.round(cc.width) + 'x' + Math.round(cc.height) +
-        ' ai=' + (_ar ? Math.round(_ar.left) + ',' + Math.round(_ar.top) + ',' + Math.round(_ar.width) + 'x' + Math.round(_ar.height) : 'none') +
-        ' e700=' + _tag(_e0) + ' e1100=' + _tag(_e1) +
-        ' out=' + Math.round(target.x) + ',' + Math.round(target.y) + ',' + Math.round(target.width) + 'x' + Math.round(target.height);
-    } catch (e) { dbg = 'dbg-err:' + e.message; }
-    try {
-      window.__TAURI_INTERNALS__.invoke('embedded_browser_dock_measured', {
-        x: Math.round(target.x),
-        y: Math.round(target.y),
-        width: Math.round(target.width),
-        height: Math.round(target.height),
-        radius: radius,
-        dock: isDock,
-        debug: dbg
-      }).catch(function () {});
-    } catch (e) {}
+    var rx = Math.round(target.x), ry = Math.round(target.y);
+    var rw = Math.round(target.width), rh = Math.round(target.height);
+    report(
+      { x: rx, y: ry, width: rw, height: rh, radius: radius, dock: isDock },
+      rx + ',' + ry + ',' + rw + 'x' + rh + ',' + radius + ',' + (isDock ? 1 : 0)
+    );
   } catch (e) {}
   };
   try { window.__ihuiDockMeasure(); } catch (e) {}
   if (window.__ihuiDockTimer) { try { clearInterval(window.__ihuiDockTimer); } catch (e) {} }
   window.__ihuiDockTimer = setInterval(function () { try { window.__ihuiDockMeasure(); } catch (e) {} }, 400);
 })();
-"#,
-    );
+"#;
+
+/// 从主 WebView2 的 DOM 里量「当前真正可见」的 `[data-ihui-dock-host]`，
+/// 走独立命令 `embedded_browser_dock_measured` 回填。旧生产 chunk 的
+/// 2s 轮询可能选中隐藏宿位、报出错误 x；这份实测值用于压住它。
+///
+/// 2026-12-17 对标 Chrome（运行时流畅度）：整段脚本只在页面还没有 `__ihuiDockMeasure`
+/// （首次加载 / 整页重载）时注入一次；已有函数时只轻触发一次测量 —— 主窗 Resize、
+/// 1.5s 看门狗、文档就绪补拍都走这条轻路径，不再每次重打 ≈9KB 脚本、不再重建定时环。
+#[cfg(target_os = "windows")]
+pub fn measure_dock_from_frontend(app: &AppHandle) {
+    let Some(main) = app.get_webview("main") else {
+        return;
+    };
+    let _ = main.eval(format!(
+        "(function(){{if(typeof window.__ihuiDockMeasure==='function'){{try{{window.__ihuiDockMeasure();}}catch(e){{}}return;}}{DOCK_MEASURE_JS}}})();"
+    ));
 }
 
 /// 每 1.5s 兜底量一次可见宿位：主窗跨断点缩放后，旧前端可能还在拿隐藏
@@ -2702,6 +2778,8 @@ fn show_only(app: &AppHandle, id: u64) {
         && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
     for tab_id in ids {
         let active = tab_id == id && can_show;
+        // 这里直接改宿位显隐（绕过 set_bounds_impl），落位去重记录随之作废。
+        forget_applied_bounds(tab_id);
         if let Some(host) = app.get_window(&host_label(tab_id)) {
             if active {
                 let _ = host.show();
@@ -3337,14 +3415,7 @@ pub fn embedded_browser_dock_measured(
     height: f64,
     radius: Option<f64>,
     dock: Option<bool>,
-    debug: Option<String>,
 ) -> Result<(), String> {
-    if let Some(d) = debug.as_deref() {
-        // 前端每秒上报一次几何，明细只在真出现偏差时才有价值；
-        // 无条件 info 会每秒两行刷爆滚动日志（早期 40KB 一份、几十秒就滚掉，
-        // 真故障的上下文全被冲走），这里降到 debug。
-        log::debug!("[embedded-browser-dock] 实测明细 {}", d);
-    }
     // 宿位不可见（工作区折叠/收起）：把原生页全部隐藏，并清掉记忆的矩形，
     // 这样工作区重新展开后第一份有效测量一定会重新落位并显示。
     if width < 80.0 || height < 80.0 {
@@ -3608,6 +3679,7 @@ pub fn embedded_browser_dock_page_visible(app: AppHandle, visible: bool) -> Resu
     if let Some(id) = active {
         if let Some(host) = app.get_window(&host_label(id)) {
             let _ = if visible { host.show() } else { host.hide() };
+            forget_applied_bounds(id);
         }
     }
     Ok(())

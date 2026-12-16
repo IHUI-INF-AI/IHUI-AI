@@ -981,6 +981,9 @@ export function WebWorkPanel() {
     let busy = false
     const sync = async () => {
       if (stopped || busy) return
+      // 2026-12-17 对标 Chrome(后台零唤醒):窗口隐藏(最小化/托盘)时不量不落位;
+      // 回到前台后 ResizeObserver / 2s 兜底轮询会立刻补上。
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
       const host = document.querySelector<HTMLElement>('[data-ihui-dock-host]')
       if (!host) return
       // 量的是「内容区边框盒」，不是宿位本身（宿位被 p-2 内缩，按它铺会小一圈，
@@ -1059,6 +1062,8 @@ export function WebWorkPanel() {
     if (!effectiveOpen || !isDockedMode) return
     let stopped = false
     const timer = setInterval(() => {
+      // 后台(隐藏)不轮询地址栏:回到前台下一拍(≤1.5s)自然会追上。
+      if (document.visibilityState === 'hidden') return
       void (async () => {
         const live = await getDockedBrowserUrl()
         if (stopped || !live) return
