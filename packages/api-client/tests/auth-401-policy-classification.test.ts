@@ -36,6 +36,10 @@ describe('401 分型:策略类不触发 refresh', () => {
     ).toBe(false)
   })
 
+  it('老响应只有「缺少租户上下文」文案、没有机器码 ⇒ 不续期(2026-12-16 /api/app-square 实测)', () => {
+    expect(isRefreshableUnauthorized(failure('缺少租户上下文'))).toBe(false)
+  })
+
   it('普通 401(凭据失效)⇒ 仍必须续期', () => {
     expect(isRefreshableUnauthorized(failure('未授权'))).toBe(true)
     expect(isRefreshableUnauthorized(failure('登录已过期', 'TOKEN_EXPIRED'))).toBe(true)

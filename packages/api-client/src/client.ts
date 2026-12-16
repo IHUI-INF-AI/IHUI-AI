@@ -639,6 +639,9 @@ function isAuthEndpoint(url: string): boolean {
 export function isRefreshableUnauthorized(result: ApiResult<unknown>): boolean {
   if (result.success) return false
   if (result.errorCode === 'TENANT_REQUIRED') return false
+  // 2026-12-16 真机复测:/api/app-square 缺租户上下文时老响应只有中文文案、没带机器码;
+  // 它也属于策略类 401(补租户即可),不能当成凭据失效去续期/踢登录。
+  if (result.error.includes('缺少租户上下文')) return false
   return !result.error.includes('多租户严格模式已启用')
 }
 

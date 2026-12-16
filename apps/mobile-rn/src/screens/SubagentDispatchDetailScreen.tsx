@@ -54,7 +54,9 @@ function formatTime(iso: string | undefined): string {
 export function SubagentDispatchDetailScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const route = useRoute<RouteProp<RootStackParamList, 'SubagentDispatchDetail'>>()
-  const { id } = route.params
+  // 深链 subagents/detail 不带 :id 参数时 route.params 为空;缺参不能直接解构崩掉整棵导航树,
+  // 按「未找到该派单」空态呈现(2026-12-16 真机巡检实测)。
+  const id = (route.params as { id?: string } | undefined)?.id ?? ''
   const { t } = useI18n()
   const [dispatch, setDispatch] = useState<SubagentDispatch | null>(null)
   const [messages, setMessages] = useState<SubagentDispatchMessage[]>([])
@@ -72,6 +74,14 @@ export function SubagentDispatchDetailScreen() {
 
   const load = useCallback(
     async (silent = false) => {
+      if (!id) {
+        if (!silent) setError(null)
+        setDispatch(null)
+        setMessages([])
+        setLoading(false)
+        setRefreshing(false)
+        return
+      }
       if (!silent) setError(null)
       try {
         const [all, msg] = await Promise.all([
