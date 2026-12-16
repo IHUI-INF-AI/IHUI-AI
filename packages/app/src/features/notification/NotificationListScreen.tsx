@@ -6,15 +6,18 @@ import { useMemo, type ReactNode } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import {
   FONT_WEIGHTS,
+  ICON_SIZES,
   rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
+import { Bell } from 'lucide-react-native'
 import { formatNotificationTime } from '@ihui/shared/utils/date-utils'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { NotificationCard, createCardStyles } from '../../components/NotificationCard'
+import { BrandHero } from '../../components/BrandHero'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import type {
   NotificationListItem,
@@ -164,6 +167,19 @@ export function NotificationListScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
+      {!hideHeader ? (
+        <View style={styles.heroWrap}>
+          <BrandHero
+            colorScheme={colorScheme}
+            eyebrow="IHUI NOTIFICATIONS"
+            title={t('notificationList.title')}
+            subtitle={t('notificationList.heroSubtitle')}
+            metric={{ value: String(items.length), label: t('notificationList.heroCountLabel') }}
+            icon={<Bell size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+            testID="notification-hero"
+          />
+        </View>
+      ) : null}
       {/* D195 分区开关:隐藏必须可撤销,所以「返回动态 / 已归档」常驻在同一屏面上。 */}
       {onPartitionChange ? (
         <SegmentedTabs
@@ -245,7 +261,7 @@ export function NotificationListScreen({
           <View>
             {unreadItems.length > 0 ? (
               <View>
-                <Text style={styles.sectionLabel}>
+                <Text style={styles.sectionLabel} testID="notification-unread-header">
                   {unreadTitle || t('notificationList.unreadTitle')}
                 </Text>
                 {unreadItems.map(rowOf)}
@@ -291,6 +307,7 @@ function createStyles(tk: AppThemeTokens) {
       width: '100%',
     },
     partitionTabs: { marginBottom: rnSpacing.sm },
+    heroWrap: { marginBottom: rnSpacing.sm },
     chipRow: {
       ...cardSurfaceRaised(tk),
       flexDirection: 'row',
