@@ -175,6 +175,16 @@ export interface ModelPlazaProvider {
   desc: string
 }
 
+/**
+ * 模型广场的「全部厂商」虚拟厂商 id(2026-12-16 立,唯一真源)。
+ *
+ * 背景:Web `/models` 默认展示全部厂商的模型;RN 模型广场早先是「先选厂商再看模型」的
+ * 单厂商视图,目录接上统一模型目录(22 个模型跨 7 个厂商)后,默认只显示第一家的 2 个模型,
+ * 用户会误以为市场上就这几个模型。这里立一个不入库、不进 providers 列表的哨兵 id,
+ * 让两端的默认首屏口径一致(先看全部,再按需收窄到某一厂商)。
+ */
+export const MODEL_PLAZA_ALL_PROVIDERS = '__all__'
+
 /** 模型广场列表项(对齐 mobile-rn ModelPlazaScreen Model) */
 export interface ModelPlazaItem {
   id: string
@@ -557,6 +567,12 @@ export interface AgentScreenProps {
   onNavigate: OnNavigate
   /** 屏内自身的「重试」入口(端口注入;页面等价于相对屏的 retry) */
   onRetry?: () => void
+  /**
+   * 错误/空态整块的底部预留(px)。本屏被渲染在悬浮胶囊底栏之上时由宿主传
+   * `tabBarScrollReserve(insets.bottom)`,否则错误态的「重试」按钮会被底栏压住半截
+   * (v140 真机证据:按钮只露出上半截)。不传 = 0,行为与旧版一致。
+   */
+  contentBottomPadding?: number
 }
 
 /** AI 助手分类 */

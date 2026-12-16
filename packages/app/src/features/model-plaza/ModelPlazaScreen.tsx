@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import { useMemo, useState, Fragment } from 'react'
 import { View, Text, FlatList, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type {
@@ -12,6 +12,12 @@ import type {
   ModelPlazaScreenProps,
   ModelPlazaTypeFilter,
 } from '../../types'
+import {
+  modelProviderGroupLabelOf,
+  modelProviderGroupOf,
+  sortModelProviders,
+  MODEL_PLAZA_ALL_PROVIDERS,
+} from '@ihui/types'
 
 import { ELEVATION_STEPS,
   rnRadius,
@@ -22,12 +28,13 @@ import { ELEVATION_STEPS,
   FONT_WEIGHTS, rnSpacingFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { SearchInput } from '../../components/SearchInput'
 import { payModeLabel, providerDisplayName } from './provider-mappings'
 import { PROVIDER_BRAND_COLORS } from './provider-colors'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { badgeBox, cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 模型广场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelPlazaItem, ModelPlazaProvider, ModelPlazaScreenProps }
 
@@ -127,10 +134,45 @@ export function ModelPlazaScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
+  // 搜索态由本屏自持:纯 UI 过滤,不新增 props(WEB /models 的搜索框同语义,
+  // 输入即筛当前厂商 + 当前类型下的模型名与简介;宿主无需接管)
+  const [query, setQuery] = useState('')
+  const keyword = query.trim().toLowerCase()
+
   const currentProvider = providers.find((p) => p.id === providerId) ?? null
-  const listByProvider = items.filter((m) => m.providerId === providerId)
+  // 「全部厂商」哨兵 id:与 Web /models 默认首屏同口径 —— 先看全部模型,再按需收窄到某一厂商。
+  // 哨兵常量来自 @ihui/types(唯一真源),壳与本屏共用同一份,不各自写字面量。
+  const isAllProviders = providerId === MODEL_PLAZA_ALL_PROVIDERS
+  const listByProvider = isAllProviders
+    ? items
+    : items.filter((m) => m.providerId === providerId)
+  const matchedList = keyword
+    ? listByProvider.filter(
+        (m) =>
+          m.name.toLowerCase().includes(keyword) || m.desc.toLowerCase().includes(keyword),
+      )
+    : listByProvider
   const filteredList =
-    typeFilter === 'all' ? listByProvider : listByProvider.filter((m) => m.type === typeFilter)
+    typeFilter === 'all' ? matchedList : matchedList.filter((m) => m.type === typeFilter)
+
+  // 类型页签的模型数(与 Web 用途分类 chips 的数字同口径:跟着当前厂商 + 当前搜索词走,
+  // 不跟类型本身走,否则选类型后其它类型永远显示 0)
+  const typeCounts: Record<ModelPlazaTypeFilter, number> = {
+    all: matchedList.length,
+    text: matchedList.filter((m) => m.type === 'text').length,
+    image: matchedList.filter((m) => m.type === 'image').length,
+    av: matchedList.filter((m) => m.type === 'av').length,
+  }
+
+  // 厂商胶囊顺序与 Web 模型市场同一口径：按「国内外分组 + 组内次序」排序，
+  // 分组表来自 @ihui/types 的 model-providers（唯一真源，Web 与 RN 不再各排一套）
+  const orderedProviders = useMemo(
+    () =>
+      sortModelProviders(providers.map((p) => p.id))
+        .map((id) => providers.find((p) => p.id === id))
+        .filter((p): p is ModelPlazaProvider => Boolean(p)),
+    [providers],
+  )
 
   return (
     <PageShell
@@ -153,29 +195,90 @@ export function ModelPlazaScreen({
           style={styles.providerScroll}
           contentContainerStyle={styles.providerScrollContent}
         >
-          {providers.map((p) => {
+          {/* 「全部」胶囊:与 Web /models 的默认首屏同口径,一眼看到市场全量,而不是第一家 */}
+          <Tappable
+            accessibilityRole="button"
+            testID="model-plaza-provider-all"
+            style={[styles.providerTab, isAllProviders && styles.providerTabActive]}
+            onPress={() => onSelectProvider(MODEL_PLAZA_ALL_PROVIDERS)}
+          >
+            <Text style={[styles.providerText, isAllProviders && styles.providerTextActive]}>
+              {t('modelPlaza.allProviders')}
+            </Text>
+            {items.length > 0 ? (
+              <View style={[styles.providerCount, isAllProviders && styles.providerCountActive]}>
+                <Text
+                  style={[styles.providerCountText, isAllProviders && styles.providerCountTextActive]}
+                >
+                  {items.length > 99 ? '99+' : items.length}
+                </Text>
+              </View>
+            ) : null}
+          </Tappable>
+          {orderedProviders.map((p, idx) => {
             const active = providerId === p.id
             const ic = providerIcon(p.id)
+            // 分组小标:与 Web 导航的「国际原厂 / 国内厂商 / 推理加速 / 云平台 / 聚合平台 / 本地」同一套文案,
+            // 在每一组第一个胶囊前插一条,手机横向滑动即可看到"国内外"归属
+            const groupKey = modelProviderGroupOf(p.id)
+            const prevGroupKey = idx > 0 ? modelProviderGroupOf(orderedProviders[idx - 1]!.id) : null
+            const showGroup = groupKey !== prevGroupKey
             return (
-              <Tappable
-                accessibilityRole="button"
-                key={p.id}
-                style={[styles.providerTab, active && styles.providerTabActive]}
-                onPress={() => onSelectProvider(p.id)}
-              >
-                <View style={[styles.providerTabIcon, { backgroundColor: ic.bg }]}>
-                  <Text style={styles.providerTabIconText}>{ic.letter}</Text>
-                </View>
-                <Text style={[styles.providerText, active && styles.providerTextActive]}>
-                  {providerDisplayName(p.id)}
-                </Text>
-              </Tappable>
+              <Fragment key={p.id}>
+                {showGroup ? (
+                  <View style={styles.providerGroupTag}>
+                    <Text style={styles.providerGroupTagText}>{modelProviderGroupLabelOf(p.id)}</Text>
+                  </View>
+                ) : null}
+                <Tappable
+                  accessibilityRole="button"
+                  style={[styles.providerTab, active && styles.providerTabActive]}
+                  onPress={() => onSelectProvider(p.id)}
+                >
+                  <View style={[styles.providerTabIcon, { backgroundColor: ic.bg }]}>
+                    <Text style={styles.providerTabIconText}>{ic.letter}</Text>
+                  </View>
+                  <Text style={[styles.providerText, active && styles.providerTextActive]}>
+                    {providerDisplayName(p.id)}
+                  </Text>
+                  {/* 模型数徽标:对齐 Web 厂商药丸「仅 count>0 才挂数字」(数字是可用信号,0 不是) */}
+                  {p.total > 0 ? (
+                    <View style={[styles.providerCount, active && styles.providerCountActive]}>
+                      <Text
+                        style={[styles.providerCountText, active && styles.providerCountTextActive]}
+                      >
+                        {p.total > 99 ? '99+' : p.total}
+                      </Text>
+                    </View>
+                  ) : null}
+                </Tappable>
+              </Fragment>
             )
           })}
         </ScrollView>
       </View>
 
-      {currentProvider ? (
+      {/* 搜索:与 Web /models 同一语义(搜模型名/简介),语音入口不启用(本屏无 STT 后端) */}
+      <View style={styles.searchWrap}>
+        <SearchInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('modelPlaza.searchPlaceholder')}
+          accessibilityLabel={t('modelPlaza.searchPlaceholder')}
+          colorScheme={colorScheme}
+          voiceEnabled={false}
+          testID="model-plaza-search"
+        />
+      </View>
+
+      {isAllProviders ? (
+        <View style={styles.providerHeader}>
+          <Text style={styles.providerName}>{t('modelPlaza.allProviders')}</Text>
+          <Text style={styles.providerMeta}>
+            {t('modelPlaza.allTotal', { count: items.length })}
+          </Text>
+        </View>
+      ) : currentProvider ? (
         <View style={styles.providerHeader}>
           <Text style={styles.providerName}>{providerDisplayName(currentProvider.id)}</Text>
           <Text style={styles.providerMeta}>
@@ -200,7 +303,11 @@ export function ModelPlazaScreen({
         value={typeFilter}
         onChange={(id) => onSelectType(id as ModelPlazaTypeFilter)}
         style={styles.typeSwitch}
-        items={TYPE_TABS.map((tab) => ({ id: tab.id, label: t(tab.labelKey) }))}
+        items={TYPE_TABS.map((tab) => ({
+          id: tab.id,
+          label: t(tab.labelKey),
+          count: typeCounts[tab.id],
+        }))}
       />
 
       <FlatList<ModelPlazaItem>
@@ -210,10 +317,22 @@ export function ModelPlazaScreen({
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListEmptyComponent={
-          loading ? (
+          // 骨架屏只在「真的还没有任何数据」时出现。
+          // 2026-12-16 真机复现:搜索无结果时若只看 loading 标记,会一直停在 4 条骨架卡上,
+          // 用户以为还在加载,实际是"搜不到" —— 有数据打底就一律走空态。
+          loading && items.length === 0 ? (
             <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
           ) : error ? (
             <EmptyState title={t('modelPlaza.loadFailed')} colorScheme={colorScheme} />
+          ) : keyword ? (
+            // 搜索无结果必须与「该类型暂无模型」区分开,否则用户会以为该类型真的没有模型
+            <EmptyState
+              title={t('modelPlaza.emptySearch', { query: query.trim() })}
+              desc={t('modelPlaza.emptySearchHint')}
+              actionLabel={t('modelPlaza.clearSearch')}
+              onAction={() => setQuery('')}
+              colorScheme={colorScheme}
+            />
           ) : (
             <EmptyState title={t('modelPlaza.emptyType')} colorScheme={colorScheme} />
           )
@@ -235,6 +354,12 @@ export function ModelPlazaScreen({
                   <Text style={[styles.typeBadgeText, { color: tb.color }]}>{t(tb.labelKey)}</Text>
                 </View>
               </View>
+              {/* 「全部厂商」视图里卡片是混排的,必须标出厂商,否则用户不知道这个模型是谁家的 */}
+              {isAllProviders ? (
+                <Text style={styles.cardProvider} numberOfLines={1}>
+                  {providerDisplayName(item.providerId)}
+                </Text>
+              ) : null}
               {hasPrice ? (
                 <View style={styles.priceRow}>
                   <Text style={styles.priceLabel}>{t('modelPlaza.input')}</Text>
@@ -294,12 +419,14 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     compareText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
     },
     providerScroll: { maxHeight: 48, backgroundColor: 'transparent' },
+    // 横向厂商条:水平留白由页面骨架 gut 承担,内容再补一份会让首颗胶囊比
+    // 「选择供应商」标题与下方卡片多缩进 12dp(2026-12-16 真机实测 28dp vs 16dp)。
     providerScrollContent: {
-      paddingHorizontal: rnSpacing.md,
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['xs-loose'],
     },
@@ -309,6 +436,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sectionLabel: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
       marginBottom: rnSpacing.sm,
     },
@@ -328,6 +456,17 @@ function createStyles(tk: AppThemeTokens) {
     providerTabActive: {
       backgroundColor: rnCssLight.black8,
     },
+    // 分组小标(国际原厂/国内厂商/…):区内分隔符,不抢胶囊视觉
+    providerGroupTag: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingLeft: rnSpacing['xs-loose'],
+    },
+    providerGroupTagText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.tertiary ?? tk.text.secondary,
+    },
     providerTabIcon: {
       width: 18,
       height: 18,
@@ -341,8 +480,28 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.surface.light,
       lineHeight: 13,
     },
-    providerText: { fontSize: rnType.title.size, color: tk.text.secondary },
+    providerText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.secondary },
     providerTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
+    // 厂商模型数徽标(几何走 badgeBox 唯一档,16 高不撑破 32 高的胶囊)
+    providerCount: {
+      ...badgeBox,
+      alignSelf: 'center',
+      minWidth: 18,
+      paddingVertical: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: tk.surface.muted,
+    },
+    providerCountActive: { backgroundColor: tk.brand.ctaForeground },
+    providerCountText: {
+      ...badgeTextStyle,
+      color: tk.text.secondary,
+      fontVariant: ['tabular-nums'],
+    },
+    providerCountTextActive: { color: tk.brand.cta },
+    searchWrap: {
+      paddingBottom: rnSpacing['xs-loose'],
+    },
     providerHeader: {
       ...cardSurface(tk),
       marginBottom: rnSpacing.md,
@@ -356,7 +515,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    providerMeta: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, color: tk.text.medium },
+    providerMeta: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     providerDesc: {
       marginTop: rnSpacing['xs-loose'],
       fontSize: rnType.body.size,
@@ -368,7 +527,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       backgroundColor: tk.surface.card,
     },
-    errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
+    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     typeSwitch: {
       marginVertical: rnSpacing['sm-loose'],
     },
@@ -392,6 +551,7 @@ function createStyles(tk: AppThemeTokens) {
     modelName: {
       flex: 1,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -399,7 +559,7 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       marginLeft: rnSpacing.sm,
     },
-    typeBadgeText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
+    typeBadgeText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
     priceRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -407,7 +567,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing['xs-loose'],
       flexWrap: 'wrap',
     },
-    priceLabel: { fontSize: rnType.body.size, color: tk.text.medium },
+    priceLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     priceValue: {
       fontSize: rnType.body.size,
       color: tk.brand.DEFAULT,
@@ -418,11 +578,18 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.stroke.strong,
       marginHorizontal: rnSpacing['xs-loose'], // spacing-role-exempt: 价格行内分隔符局部间距(非页面级区块)
     },
-    priceExtra: { fontSize: rnType.label.size, color: tk.text.medium },
+    priceExtra: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     cardDesc: {
       fontSize: rnType.body.size,
       color: tk.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
+      marginBottom: rnSpacing['xs-loose'],
+    },
+    cardProvider: {
+      // 混排视图里的厂商署名:弱一级信息,不与模型名抢视觉
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.tertiary ?? tk.text.secondary,
       marginBottom: rnSpacing['xs-loose'],
     },
     cardTagRow: {
@@ -437,8 +604,8 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md, // 原 3,R1 吸附至 xs(2)
       backgroundColor: tk.surface.muted,
     },
-    cardTagText: { fontSize: rnType.label.size, color: tk.text.secondary },
-    payMode: { marginLeft: 'auto', fontSize: rnType.label.size, color: tk.text.medium },
+    cardTagText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    payMode: { marginLeft: 'auto', fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -58,17 +58,21 @@ export function AiNewsStrip({ initialNews }: { initialNews: AiNewsItem[] }) {
     // 兜底态:显示 6 条 LIVE_2026_MODELS 的"模型发布"卡片,提示"暂无最新资讯"
     return (
       <Card className="flex flex-col gap-3 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 [&>span]:translate-y-[var(--text-vcenter-offset)]">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-primary">
+        {/* 窄屏(≈390px):标题栏必须可换行、标题与日期徽标不收缩,副标题只在够宽时出现,
+            否则 flex 会把标题/副标题压成逐字竖排(2026-12 真机截图问题) */}
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 [&>span]:translate-y-[var(--text-vcenter-offset)]">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Newspaper className="h-3.5 w-3.5" />
             </div>
-            <h2 className="section-title-sm">{t('aiNews.title')}</h2>
-            <span className="text-size-badge text-muted-foreground">
+            <h2 className="min-w-0 shrink-0 truncate whitespace-nowrap section-title-sm">
+              {t('aiNews.title')}
+            </h2>
+            <span className="hidden min-w-0 truncate text-size-badge text-muted-foreground md:inline">
               {t('aiNews.fallbackHint')}
             </span>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-size-badge font-medium text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
+          <span className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-muted px-2 py-0.5 text-size-badge font-medium text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
             <Calendar className="h-3 w-3" />
             <span>2026-07</span>
           </span>
@@ -93,21 +97,26 @@ export function AiNewsStrip({ initialNews }: { initialNews: AiNewsItem[] }) {
 
   return (
     <Card className="flex flex-col gap-3 p-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 [&>span]:translate-y-[var(--text-vcenter-offset)]">
-          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-primary">
+      {/* 同兜底态:可换行标题栏 + 副标题窄屏隐藏,避免 390px 下标题竖排 */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 [&>span]:translate-y-[var(--text-vcenter-offset)]">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
             <Newspaper className="h-3.5 w-3.5" />
           </div>
-          <h2 className="section-title-sm">{t('aiNews.title')}</h2>
-          <span className="text-size-badge text-muted-foreground">{t('aiNews.subtitle')}</span>
+          <h2 className="min-w-0 shrink-0 truncate whitespace-nowrap section-title-sm">
+            {t('aiNews.title')}
+          </h2>
+          <span className="hidden min-w-0 truncate text-size-badge text-muted-foreground md:inline">
+            {t('aiNews.subtitle')}
+          </span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-size-badge font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400 [&>span]:translate-y-[var(--text-vcenter-offset)]">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <span className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-emerald-100 px-2 py-0.5 text-size-badge font-medium text-emerald-700 md:inline-flex dark:bg-emerald-950 dark:text-emerald-400 [&>span]:translate-y-[var(--text-vcenter-offset)]">
             <TrendingUp className="h-3 w-3" />
             <span>{t('aiNews.liveTag')}</span>
           </span>
           <Button variant="ghost" size="default" className="gap-1 px-3 text-label" asChild>
-            <Link href="/news">
+            <Link href="/news" className="whitespace-nowrap">
               <span>{t('aiNews.viewAll')}</span>
               <ChevronRight className="h-3 w-3" />
             </Link>
