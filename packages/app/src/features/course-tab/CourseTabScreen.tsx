@@ -374,8 +374,11 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
 
     // 区块
+    // 2026-12-16 第十轮:这里原为 `padding: rnSpacingFor.cardPad` 四边全给,横向再叠 12dp
+    // 落在 PageFrame/pagePadX 的 16dp 之上 → 区块内容线 28dp,与同页页头卡、全宽卡 16dp 不齐(真机课程页实测)。
+    // 区块本身无底色(不是卡片),横向留白只由页面级 pagePadX 供;纵向继续用 cardPad 维持节奏。
     section: {
-      padding: rnSpacingFor.cardPad,
+      paddingVertical: rnSpacingFor.cardPad,
       marginBottom: rnSpacing.sm,
     } as ViewStyle,
 
