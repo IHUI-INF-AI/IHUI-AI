@@ -137,14 +137,22 @@ try {
     $Python = Join-Path $Root 'apps\ai-service\.venv\Scripts\python.exe'
     # 代码取运行副本（voice-new 里有最新改动），没有才回落到主仓。
     $AiDir = if (Test-Path -LiteralPath (Join-Path $VoiceRoot 'apps\ai-service\voice_only_app.py')) { Join-Path $VoiceRoot 'apps\ai-service' } else { Join-Path $Root 'apps\ai-service' }
-    $whisperDir = (Join-Path $VoiceRoot 'models\faster-whisper-base').Replace('\', '/')
     $hfHome = if ($env:HF_HOME) { $env:HF_HOME } else { 'D:\IHUI-AI\.DevEnv\cache\userhome\.cache\huggingface' }
     if ((Test-Path -LiteralPath $Python) -and (Test-Path -LiteralPath $AiDir)) {
       Rotate-LogPair 'voice-service'
       $out = Join-Path $LogDir 'voice-service.out.log'
       $err = Join-Path $LogDir 'voice-service.err.log'
-      # WHISPER_* 是代码里 os.environ.get 直读，写 .env 不生效，必须在启动进程的环境里给。
-      $cmdLine = 'set "WHISPER_DEVICE=auto" && set "WHISPER_MODEL_DIR={0}" && set "WHISPER_MODEL_SIZE=base" && set "HF_ENDPOINT=https://hf-mirror.com" && set "HF_HOME={1}" && cd /d "{2}" && "{3}" -m uvicorn voice_only_app:app --host 127.0.0.1 --port 8808 1>>"{4}" 2>>"{5}"' -f $whisperDir, $hfHome, $AiDir, $Python, $out, $err
+      # 2026-12-16 修复(公网 STT 一直是 stub 假文本的**第二处**根因):
+      # 这里原先硬编码 `WHISPER_DEVICE=auto` / `WHISPER_MODEL_DIR=<Root>/models/faster-whisper-base`
+      # / `WHISPER_MODEL_SIZE=base`。生产上那个目录根本不存在(模型在
+      # D:\IHUI-AI-models\faster-whisper\small),而 `app/core/config.py` 的
+      # `_sync_env_file_to_os()` 是 `os.environ.setdefault(...)` ⇒ **启动器这份永远赢**,
+      # .env 里写对的值永远进不来。于是每次请求都抛"目录不存在"被兜成 stub:界面
+      # 表现为"能录、能返回、内容永远是假的"。
+      # 教训:同一件事在两处定义就是漂移。WHISPER_* 的唯一真相源是
+      # `apps/ai-service/.env`,由语音专用入口自己 import config 加载(voice_only_app.py 顶部),
+      # 启动器**不得**再设一遍;只保留离线缓存(下载回退路径)需要的那两项。
+      $cmdLine = 'set "HF_ENDPOINT=https://hf-mirror.com" && set "HF_HOME={0}" && cd /d "{1}" && "{2}" -m uvicorn voice_only_app:app --host 127.0.0.1 --port 8808 1>>"{3}" 2>>"{4}"' -f $hfHome, $AiDir, $Python, $out, $err
       Start-ViaCmd $cmdLine $AiDir
       Write-Log 'start voice-service (8808)'
     } else {
