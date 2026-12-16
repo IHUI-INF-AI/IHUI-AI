@@ -599,7 +599,7 @@ const current = readFileSync(TARGET, 'utf8').replaceAll('\r\n', '\n')
 // 以后任何人往这段加回 MessageBox/Abort，--check 直接判红。
 function assertSilentUpdateGuard(text) {
   const start = text.indexOf('  ; IHUI 2026-11-24: v2 更新链拥有')
-  const end = text.indexOf('  ; IHUI 2026-09-21:覆盖升级时尊重用户桌面快捷方式现状。', start)
+  const end = text.indexOf('  ; IHUI:是否已有旧安装', start)
   if (start < 0 || end < 0 || end <= start) {
     console.error('[desktop-nsis-template] UPDATE-GUARD:找不到 /UPDATE 硬闸代码块，拒绝放行')
     process.exit(1)
@@ -665,6 +665,22 @@ function assertWebView2NoUI(text) {
   }
 }
 assertWebView2NoUI(current)
+
+/**
+ * 桌面快捷方式不能因「旧安装存在且桌面没有图标」被永久跳过（2026-12-16 实报）：
+ * 完成页开关默认开，用户点完成即应落到桌面；/NS 才是静默跳过的唯一开关。
+ */
+function assertDesktopShortcutNoSuppression(text) {
+  const failures = []
+  if (text.includes('DesktopIconExisted')) failures.push('仍残留 DesktopIconExisted 跳过逻辑')
+  if (!text.includes('Call CreateOrUpdateDesktopShortcut')) failures.push('缺少创建桌面快捷方式调用')
+  if (!text.includes('${GetOptions} $R9 "/NS" $NoShortcutMode')) failures.push('缺少 /NS 显式跳过开关')
+  if (failures.length) {
+    console.error(`[desktop-nsis-template] DESKTOP-SHORTCUT-GUARD 回归:${failures.join('；')}`)
+    process.exit(1)
+  }
+}
+assertDesktopShortcutNoSuppression(current)
 
 if (current === expected) {
   // ⚠️ 这里**不能**写成 `console.log(…)` 之后紧跟 `process.exit(0)`(2026-10-12 实测):
