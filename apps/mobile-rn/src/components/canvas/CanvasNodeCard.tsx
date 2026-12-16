@@ -199,7 +199,10 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
             { backgroundColor: tk.surface.card, borderColor: tk.brandAccent.deep },
           ]}
         />
-        <View pointerEvents="none" style={[styles.portOut, { backgroundColor: tk.brandAccent.deep }]} />
+        <View
+          pointerEvents="none"
+          style={[styles.portOut, { backgroundColor: tk.brandAccent.deep }]}
+        />
       </View>
     </View>
   )
@@ -272,6 +275,7 @@ function makeStyles(tk: AppTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 1,
+      borderColor: tk.stroke.subtle,
       padding: rnSpacing.xs,
     },
     selectionRing: {
@@ -281,6 +285,7 @@ function makeStyles(tk: AppTokens) {
       right: 0,
       bottom: 0,
       borderWidth: 2,
+      borderColor: tk.brandAccent.deep,
       borderRadius: rnRadiusFor.card,
     },
     portIn: {
@@ -292,6 +297,7 @@ function makeStyles(tk: AppTokens) {
       marginTop: -rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.full,
       borderWidth: 2,
+      borderColor: tk.brandAccent.deep,
     },
     portOut: {
       position: 'absolute',
