@@ -53,6 +53,8 @@ import { setToken as setInternalAuthToken } from './src/lib/token'
 import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
 import { reportScreenView, settleScreenTime } from './src/lib/visit-tracker'
 import { parseChatHandoffToken, consumeChatHandoffToken } from './src/lib/chat-handoff'
+// 2026-12-16：热链记录给随后才挂载的目标屏补读（reset 有 ~300ms 延迟，见 useDeepLinkSubPath）
+import { recordRuntimeDeepLinkUrl } from './src/lib/deep-link-path'
 import { registerWechat } from './src/lib/wechat'
 import { installHapticsAdapter } from './src/lib/haptics'
 import { usePush } from './src/hooks/use-push'
@@ -369,6 +371,7 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
   // 链接一律停在当前页(此前 App.tsx 只有 getInitialURL,没有 url 事件监听)。
   useEffect(() => {
     const sub = Linking.addEventListener('url', (event) => {
+      recordRuntimeDeepLinkUrl(event.url)
       applyDeepLinkUrl(event.url)
     })
     return () => sub.remove()

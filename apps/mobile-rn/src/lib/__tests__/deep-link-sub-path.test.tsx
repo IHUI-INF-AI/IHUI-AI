@@ -1,0 +1,111 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+/**
+ * useDeepLinkSubPath 的渲染级回归锁（2026-12-16 真机复验发现热链竞态后补）。
+ *
+ * 真机实测：登录态下热发 `ihui://self-media/koubo`，App.tsx 收到 url 事件后 ~300ms 才
+ * navigationRef.reset 到 SelfMedia，屏挂载时事件已发完，屏内订阅收不到 ⇒ 停在「技能」页签。
+ * 这里的用例钉住四条：
+ *   ① 冷启动 initial URL 能被认领一次（`self-media/koubo` → 'koubo'）；
+ *   ② 屏已挂载时的 url 事件能立刻生效，窗口期过后自动失效；
+ *   ③ 屏挂载前刚发生的热链（recordRuntimeDeepLinkUrl）在窗口期内可被随后挂载的屏补读；
+ *   ④ 别的父段的深链不串台，过期热链不再被认领。
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+
+type UrlHandler = (event: { url: string }) => void
+const handlers: UrlHandler[] = []
+let initialUrl: string | null = null
+
+vi.mock('../../platform/linking', () => ({
+  Linking: {
+    getInitialURL: async () => initialUrl,
+    addEventListener: (_type: 'url', handler: UrlHandler) => {
+      handlers.push(handler)
+      return {
+        remove: () => {
+          const i = handlers.indexOf(handler)
+          if (i >= 0) handlers.splice(i, 1)
+        },
+      }
+    },
+  },
+}))
+
+import {
+  __resetDeepLinkInitialClaim,
+  __resetRuntimeDeepLinkHit,
+  recordRuntimeDeepLinkUrl,
+  useDeepLinkSubPath,
+} from '../deep-link-path'
+
+function fireUrl(url: string) {
+  act(() => {
+    for (const h of [...handlers]) h({ url })
+  })
+}
+
+describe('useDeepLinkSubPath：深链子段的新鲜度与竞态', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    handlers.length = 0
+    initialUrl = null
+    __resetDeepLinkInitialClaim()
+    __resetRuntimeDeepLinkHit()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('冷启动 initial URL 能被认领一次（koubo）', async () => {
+    initialUrl = 'ihui://self-media/koubo'
+    const { result, unmount } = renderHook(() => useDeepLinkSubPath('self-media'))
+    await act(async () => {})
+    expect(result.current).toBe('koubo')
+    unmount()
+
+    // 同一个冷启动参数只认领一次：再次挂载不再拿到旧结果
+    const second = renderHook(() => useDeepLinkSubPath('self-media'))
+    await act(async () => {})
+    expect(second.result.current).toBeNull()
+  })
+
+  it('屏已挂载时收到 url 事件：立刻生效，窗口期过后失效', async () => {
+    const { result } = renderHook(() => useDeepLinkSubPath('self-media', 8000))
+    await act(async () => {})
+    expect(result.current).toBeNull()
+
+    fireUrl('ihui://self-media/koubo')
+    expect(result.current).toBe('koubo')
+
+    await act(async () => {
+      vi.advanceTimersByTime(8001)
+    })
+    expect(result.current).toBeNull()
+  })
+
+  it('热链竞态：屏挂载前记下的热链，挂载后窗口期内能补读（真机 koubo 那一型）', async () => {
+    // 模拟 App.tsx 先收到 url 事件并记下，300ms 后目标屏才挂载
+    recordRuntimeDeepLinkUrl('ihui://self-media/koubo')
+    const { result } = renderHook(() => useDeepLinkSubPath('self-media'))
+    await act(async () => {})
+    expect(result.current).toBe('koubo')
+  })
+
+  it('过期热链不再认领；别的父段不串台', async () => {
+    recordRuntimeDeepLinkUrl('ihui://admin/live')
+    const other = renderHook(() => useDeepLinkSubPath('self-media'))
+    await act(async () => {})
+    expect(other.result.current).toBeNull()
+
+    await act(async () => {
+      vi.advanceTimersByTime(9000)
+    })
+    const stale = renderHook(() => useDeepLinkSubPath('admin'))
+    await act(async () => {})
+    expect(stale.result.current).toBeNull()
+  })
+})

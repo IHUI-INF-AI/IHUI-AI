@@ -101,6 +101,27 @@ export function __resetDeepLinkInitialClaim(): void {
 }
 
 /**
+ * 最近一次运行期 url 事件（热链）。为什么要有它（2026-12-16 真机实测）：
+ * App.tsx 收到 url 事件后要等 runAfterInteractions + 300ms 才 navigationRef.reset 到目标屏，
+ * 目标屏挂载时那个 url 事件早已发完，屏内的 addEventListener 订阅不到 ⇒
+ * `ihui://self-media/koubo` 热链进屏后仍停在「技能」页签。
+ * 这里把热链记在模块里，让 300ms 后才挂载的目标屏能在窗口期内补读一次。
+ */
+let runtimeDeepLinkHit: { url: string; at: number } | null = null
+
+/** App.tsx 的运行期 url 事件入口调用：记下最近一次热链（供随后挂载的屏认领）。 */
+export function recordRuntimeDeepLinkUrl(url: string | null | undefined): void {
+  const raw = (url ?? '').trim()
+  if (!raw) return
+  runtimeDeepLinkHit = { url: raw, at: Date.now() }
+}
+
+/** 单测用：复位运行期热链记录。 */
+export function __resetRuntimeDeepLinkHit(): void {
+  runtimeDeepLinkHit = null
+}
+
+/**
  * 订阅深链并取某父路径下的子段，带新鲜度控制。
  *
  * 为什么不直接拼 `subPathOfDeepLink(useDeepLinkPath(), parent)`：`useDeepLinkPath`
@@ -126,6 +147,11 @@ export function useDeepLinkSubPath(parent: string, windowMs = 8000): string | nu
       setHit({ url, at: Date.now() })
     })
 
+    // 热链竞态：reset 到目标屏要等 ~300ms，屏挂载时 url 事件已发完（见 recordRuntimeDeepLinkUrl）。
+    if (runtimeDeepLinkHit && Date.now() - runtimeDeepLinkHit.at <= windowMs) {
+      if (subPathOfDeepLink(pathOfDeepLink(runtimeDeepLinkHit.url), parent)) setHit(runtimeDeepLinkHit)
+    }
+
     const subscription = Linking.addEventListener('url', ({ url }) => {
       if (alive) setHit({ url, at: Date.now() })
     })
@@ -134,7 +160,7 @@ export function useDeepLinkSubPath(parent: string, windowMs = 8000): string | nu
       alive = false
       subscription.remove()
     }
-  }, [parent])
+  }, [parent, windowMs])
 
   const sub = hit ? subPathOfDeepLink(pathOfDeepLink(hit.url), parent) : null
   const [live, setLive] = useState<string | null>(null)
