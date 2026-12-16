@@ -143,6 +143,21 @@ function friendlyErrorOf(message: string): string {
   return message
 }
 
+export type AdminErrorRemedy = 'security-center' | 'network' | 'none'
+
+/**
+ * 后台错误分三型给出路（2026-12-16 真机复测补）：
+ * - security-center：管理员未绑 TOTP（`apps/api/src/plugins/require-permission.ts` 默认 enforce 档 403）
+ *   → 正文已说明原因，再给「去安全中心绑定」按钮，绑完回本页下拉刷新即可，不再停在只有红字的死胡同；
+ * - network：公网被网段策略拒绝 → 正文已翻成中文解释，不再叠一句「权限不足」误导；
+ * - none：其余错误保留通用说明。
+ */
+export function adminErrorRemedyOf(message: string): AdminErrorRemedy {
+  if (message.includes('TOTP')) return 'security-center'
+  if (message.includes(NETWORK_SEGMENT_DENIED)) return 'network'
+  return 'none'
+}
+
 /**
  * 把真实路由归一化到 `ADMIN_PAGES` 的键形态。
  *
@@ -569,9 +584,28 @@ export function AdminConsoleScreen() {
             <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>
               {friendlyErrorOf(error)}
             </Text>
-            <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-              管理接口需要管理员账号；权限不足会被后端拒绝。
-            </Text>
+            {adminErrorRemedyOf(error) === 'security-center' ? (
+              <>
+                <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                  未绑定 TOTP 前管理数据接口一律拒绝；绑定后回到本页下拉刷新即可看到数据。
+                </Text>
+                <Tappable
+                  onPress={() => navigation.navigate('SecurityCenter')}
+                  style={[
+                    styles.errorAction,
+                    { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+                  ]}
+                >
+                  <Text style={{ color: tk.brand.ctaForeground, fontSize: rnType.bodySm.size }}>
+                    去安全中心绑定 TOTP
+                  </Text>
+                </Tappable>
+              </>
+            ) : adminErrorRemedyOf(error) === 'none' ? (
+              <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                管理接口需要管理员账号；权限不足会被后端拒绝。
+              </Text>
+            ) : null}
           </View>
         ) : null}
 
@@ -817,6 +851,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: 'center',
     paddingHorizontal: rnSpacing.md,
+  },
+  errorAction: {
+    alignSelf: 'flex-start',
+    borderRadius: rnRadiusFor.control,
+    borderWidth: 1,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.xs,
   },
   input: {
     borderRadius: rnRadiusFor.control,
