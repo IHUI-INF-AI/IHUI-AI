@@ -155,7 +155,7 @@ export function ProfileScreen({
               {user?.email ? (
                 <View style={styles.subTextRow}>
                   <Mail size={ICON_SIZES.sm} color={tk.text.medium} />
-                  <Text style={styles.subText} numberOfLines={1} ellipsizeMode="middle">
+                  <Text style={styles.subText} numberOfLines={1} ellipsizeMode="tail">
                     {user.email}
                   </Text>
                 </View>

@@ -66,7 +66,7 @@ export async function appSquareRoutes(server: FastifyInstance) {
   server.get(
     '/',
     { schema: buildSchema({ tags: ['应用广场'], summary: '应用广场列表' }) },
-    async (request, reply) => {
+    async (request) => {
       const user = currentUser(request)
       const query = parseOrThrow(listSchema, request.query)
       const tenantId = request.tenantId ?? (await resolveVerifiedTenantIdForUser(user.userId))
