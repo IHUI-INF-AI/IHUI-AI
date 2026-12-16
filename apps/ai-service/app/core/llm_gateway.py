@@ -2451,10 +2451,11 @@ _DSML_STRAY_WRAPPER_CLOSE_RE = re.compile(
 def _normalize_dsml_markers(text: str) -> str:
     """把 DSML 标记的常见变体归一到标准形态(双杠/缺前杠/ASCII 管道)。"""
     out = text.replace("\uff5c\uff5cDSML\uff5c\uff5c", _DSML_BAR)
-    out = re.sub(r"<\s*DSML\s*\uff5c", lambda _m: _DSML_OPEN, out)
-    out = re.sub(r"</\s*DSML\s*\uff5c", lambda _m: _DSML_CLOSE, out)
-    out = re.sub(r"<\s*\|\s*DSML\s*\|\s*", lambda _m: _DSML_OPEN, out)
-    out = re.sub(r"</\s*\|\s*DSML\s*\|\s*", lambda _m: _DSML_CLOSE, out)
+    flags = re.IGNORECASE
+    out = re.sub(r"<\s*DSML\s*\uff5c", lambda _m: _DSML_OPEN, out, flags=flags)
+    out = re.sub(r"</\s*DSML\s*\uff5c", lambda _m: _DSML_CLOSE, out, flags=flags)
+    out = re.sub(r"<\s*\|\s*DSML\s*\|\s*", lambda _m: _DSML_OPEN, out, flags=flags)
+    out = re.sub(r"</\s*\|\s*DSML\s*\|\s*", lambda _m: _DSML_CLOSE, out, flags=flags)
     return out
 
 
