@@ -28,7 +28,7 @@ import {
   setAudioModeAsync,
   useAudioRecorder,
 } from '@/platform/audio'
-import { voiceSttFromReactNative } from '@ihui/api-client'
+import { voiceSttFromFileUri } from '../lib/voice-stt'
 import { isCredentialRejected, runWithFreshToken } from '../lib/token'
 import { log } from '@ihui/ui-native'
 
@@ -164,7 +164,7 @@ export function useVoiceRecorder({
       // 会替它续期 ⇒ "录了半天每次都白录"且不自愈。改走 lib/token 的新鲜度兜带
       // (上传前到点先续期;被否定则续期后**只重试一次**)。
       const text = await runWithFreshToken((token) =>
-        voiceSttFromReactNative(uri, {
+        voiceSttFromFileUri(uri, {
           language,
           aiServiceUrl,
           token: token ?? undefined,

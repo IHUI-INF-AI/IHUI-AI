@@ -168,11 +168,17 @@ describe('useVoiceRecorder — 失败路径必须有用户可见反馈(不再静
     await act(async () => {
       await apiRef.current?.stop()
     })
-    expect(mocks.voiceSttFromReactNative).toHaveBeenCalledWith('file:///mock/recording.m4a', {
-      language: 'zh',
-      aiServiceUrl: 'http://localhost:8803',
-      token: 'test-token',
-    })
+    expect(mocks.voiceSttFromReactNative).toHaveBeenCalledWith(
+      'file:///mock/recording.m4a',
+      expect.objectContaining({
+        language: 'zh',
+        aiServiceUrl: 'http://localhost:8803',
+        token: 'test-token',
+      }),
+    )
+    // 2026-12-16：Expo SDK 57 全局 fetch(expo/fetch) 的 FormData 不认旧式 {uri,type,name}
+    // 文件对象(真机抛 Unsupported FormDataPart implementation) ⇒ 必须带上 Blob 型 file。
+    expect(mocks.voiceSttFromReactNative.mock.calls[0]?.[1]?.file).toBeTruthy()
     expect(onComplete).toHaveBeenCalledWith('转写文本')
     expect(recordingAttr(container)).toBe('false')
   })

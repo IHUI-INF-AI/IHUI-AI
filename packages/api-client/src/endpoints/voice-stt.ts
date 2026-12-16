@@ -153,6 +153,19 @@ export async function voiceSttFromBlob(params: VoiceSttParams): Promise<string> 
 }
 
 /**
+ * React Native 端可注入的「Blob 型文件」。
+ *
+ * Expo SDK 57 的全局 fetch 是 expo/fetch，其 FormData 编码(obj/src/winter/fetch/
+ * convertFormData.ts)只认 string / Blob / 带 bytes() 方法的对象，不认 RN 旧式
+ * `{ uri, type, name }` 文件对象 —— 实测真机抛 `Unsupported FormDataPart implementation`。
+ * expo-file-system 的 `File` 实现了 Blob 接口(bytes()/name/type)，由 RN 宿主在调用前
+ * 包好传进来即可被正确编码；不传时保持旧式对象(旧 RN fetch / 测试环境)。
+ */
+export type VoiceSttRnFile =
+  | Blob
+  | { bytes(): Promise<Uint8Array>; name?: string; type?: string }
+
+/**
  * 调用 ai-service STT 端点(mobile-rn 版,基于 fetch + FileSystem)。
  *
  * 使用场景:React Native 环境,音频是 file:// URI。
@@ -170,6 +183,8 @@ export async function voiceSttFromReactNative(
     aiServiceUrl?: string
     /** 访问令牌(ai-service 启用 JWT 鉴权后必须携带 Bearer token,2026-08-31 修复) */
     token?: string
+    /** 宿主读好的 Blob 型文件(见 VoiceSttRnFile)；不传则退回旧式 {uri,type,name} 对象 */
+    file?: VoiceSttRnFile
   },
 ): Promise<string> {
   const language = options?.language ?? 'zh'
@@ -185,9 +200,14 @@ export async function voiceSttFromReactNative(
       ? 'audio/mp3'
       : 'audio/m4a'
 
-  // RN FormData 支持 { uri, type, name } 结构(原生 fetch 会读取文件并上传)
+  // RN 宿主传了 Blob 型文件(expo-file-system File)就按 expo/fetch 支持的形态 append；
+  // 没传时保持旧式 { uri, type, name }(原生 RN fetch 会读文件上传；expo/fetch 会抛错)。
   const fd = new FormData()
-  fd.append('file', { uri: fileUri, type: mimeType, name: filename } as never)
+  if (options?.file) {
+    fd.append('file', options.file as never)
+  } else {
+    fd.append('file', { uri: fileUri, type: mimeType, name: filename } as never)
+  }
   if (language) fd.append('language', language)
 
   // 2026-10-26:与 voiceSttFromBlob 同一条出口(凭据优先级/重放语义逐字同规)。

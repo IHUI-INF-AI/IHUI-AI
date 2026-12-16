@@ -32,7 +32,7 @@ import {
   VOICE_INPUT_BTN_MIN_HEIGHT_PX,
   VOICE_INPUT_RECORD_ROW_GAP_PX,
 } from '@ihui/shared/ui/voice-input-spec'
-import { voiceSttFromReactNative } from '@ihui/api-client'
+import { voiceSttFromFileUri } from '../lib/voice-stt'
 import { getToken } from '../lib/token'
 import type { VoiceInputMinimalProps } from '@ihui/types'
 
@@ -121,7 +121,7 @@ export function VoiceInput({
 
     setTranscribing(true)
     try {
-      const text = await voiceSttFromReactNative(uri, {
+      const text = await voiceSttFromFileUri(uri, {
         language,
         aiServiceUrl,
         token: getToken() ?? undefined,

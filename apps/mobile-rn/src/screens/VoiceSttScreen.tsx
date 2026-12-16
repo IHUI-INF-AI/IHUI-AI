@@ -9,7 +9,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
 import { FileAudio, Mic, Upload, X } from 'lucide-react-native'
-import { voiceSttFromReactNative } from '@ihui/api-client'
+import { voiceSttFromFileUri } from '../lib/voice-stt'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { CategoryMenu } from '@ihui/rn-app'
@@ -108,7 +108,7 @@ export default function VoiceSttScreen() {
       // ⇒ 没人替它续期)。改走 lib/token 的新鲜度兜带:上传前到点先续期,被否定则续期后
       // **只重试一次**;仍失败就落下面那条可见错误(不静默、不清凭据)。
       const text = await runWithFreshToken((token) =>
-        voiceSttFromReactNative(file.uri, {
+        voiceSttFromFileUri(file.uri, {
           // 空串 = 省略 language,交给服务端自动检测(helper 的缺省是 'zh')
           language: language === 'auto' ? '' : language,
           aiServiceUrl: WEB_BASE_URL,
