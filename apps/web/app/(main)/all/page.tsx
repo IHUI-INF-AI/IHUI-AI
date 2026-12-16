@@ -77,20 +77,26 @@ export default function AllFeaturesPage() {
 
   const filtered = React.useMemo(() => {
     if (!query) return groups
+    const hit = (text: string) => text.toLowerCase().includes(query)
     const matches = (item: NavItem) =>
-      `${t(item.labelKey)} ${item.dynamicLabel ?? ''} ${item.href}`.toLowerCase().includes(query)
+      hit(`${t(item.labelKey)} ${item.dynamicLabel ?? ''} ${item.href}`)
     return groups
-      .map((g) => ({
-        ...g,
-        items: g.items
-          .map((item) => {
-            if (matches(item)) return item
-            if (!item.children?.length) return null
-            const children = item.children.filter(matches)
-            return children.length > 0 ? { ...item, children } : null
-          })
-          .filter((item): item is NavItem => item !== null),
-      }))
+      .map((g) => {
+        // 2026-12-17 找功能体验:输入分组名(如「教育」「AI 域」)时整组展示,
+        // 不必先猜中某个条目名才能看到该域的全部入口。
+        if (hit(t(g.label))) return g
+        return {
+          ...g,
+          items: g.items
+            .map((item) => {
+              if (matches(item)) return item
+              if (!item.children?.length) return null
+              const children = item.children.filter(matches)
+              return children.length > 0 ? { ...item, children } : null
+            })
+            .filter((item): item is NavItem => item !== null),
+        }
+      })
       .filter((g) => g.items.length > 0)
   }, [groups, query, t])
 
