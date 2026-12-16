@@ -18,7 +18,7 @@
  * 读到空,一条恒绿的配对比没有配对更坏。
  */
 import { INPUT_AREA_CONTAINER_PADDING_X_PX, INPUT_AREA_SHELL_HEIGHT_PX } from './input-area-spec'
-import { rnType } from '@ihui/design-tokens'
+import { rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * 胶囊高 = AI 输入框外壳单行静态档(62)。
@@ -71,10 +71,10 @@ export const TAB_BAR_FONT_SIZE_ACTIVE_PX = rnType.label.size
 export const TAB_BAR_INDICATOR_H_PX = 3
 
 /** 指示条左右缩进 12(它画在胶囊内部,与胶囊外留边是两回事) */
-export const TAB_BAR_INDICATOR_INSET_PX = 12
+export const TAB_BAR_INDICATOR_INSET_PX = rnSpacing.md
 
 /** 胶囊与上方内容/输入区的间隙 6 */
-export const TAB_BAR_GAP_TOP_PX = 6
+export const TAB_BAR_GAP_TOP_PX = rnSpacing['xs-loose']
 
 /**
  * 底部悬浮量 —— **两枚档,语义不同,不是取值分叉**:
@@ -82,8 +82,8 @@ export const TAB_BAR_GAP_TOP_PX = 6
  *  - 小程序用 *_MINIAPP:胶囊与页面底的最小间距,安全区由 CSS env(safe-area-inset-bottom) 另加。
  * 两端各引自己那一枚,不得"为了对齐"互相靠拢(合一枚会把某一端的底部距离改错)。
  */
-export const TAB_BAR_GAP_BOTTOM_MIN_PX = 8
-export const TAB_BAR_GAP_BOTTOM_MINIAPP_PX = 6
+export const TAB_BAR_GAP_BOTTOM_MIN_PX = rnSpacing.sm
+export const TAB_BAR_GAP_BOTTOM_MINIAPP_PX = rnSpacing['xs-loose']
 
 /**
  * 选中态光晕半径 6(小程序端 `drop-shadow` 光晕)。颜色不入本表(几何表只放几何)。

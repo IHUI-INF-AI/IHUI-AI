@@ -126,7 +126,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    separator: { height: 12 },
+    separator: { height: rnSpacingFor.cardGap },
     card: {
       padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.card,

@@ -32,7 +32,6 @@ import { useI18n, t as tStatic } from '../i18n'
 import { useRefreshOnFocus } from '../hooks'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { rpx } from '../utils/rpx'
 import { Heart, MessageCircle, Share2 } from 'lucide-react-native'
 
 import {
@@ -309,13 +308,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-around',
     backgroundColor: tokens.surface.card,
-    paddingVertical: rpx(16),
-    paddingBottom: rpx(20),
+    paddingVertical: rnSpacing.sm,
+    paddingBottom: rnSpacing['sm-loose'],
   } as ViewStyle,
   actionItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
     minHeight: 40,
   } as ViewStyle,
   actionIcon: {

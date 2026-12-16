@@ -506,10 +506,7 @@ test('T20 重出台账必须先过单调性闸,且拒绝走 stderr(stdout 只能
   const body = m[1]
   // 2026-12-15:闸的调用多了第三参数(额度搬家通道 `delegated`),原正则钉死两参数形态会恒红。
   // 断言语义是"闸接进了重锚出口",参数个数不属于该语义 ⇒ 放开到前缀匹配。
-  assert.ok(
-    /anchorRegression\(baseline, next/.test(body),
-    '闸没接进重锚出口 ⇒ 只是散文规矩',
-  )
+  assert.ok(/anchorRegression\(baseline, next/.test(body), '闸没接进重锚出口 ⇒ 只是散文规矩')
   assert.ok(/console\.error\(/.test(body) && /return 1/.test(body), '拒绝必须走 stderr 并非零退出')
   assert.equal(
     (body.match(/console\.log\(/g) ?? []).length,
@@ -622,7 +619,9 @@ test('T23 扩面装车锁:features 必须在 rn 配对源里,出口指向必须�
   const txt = flat(readFileSync(SELF, 'utf8'))
   // `SIDES` 已整块搬进 lib（单一真相源纪律），锁必须跟着搬家，不能留在门文件里找 ——
   // 找不到就红是对的（"不得删锁"），但钉错文件会让它在搬家当天变成谁也不知道怎么修的恒红。
-  const geoLib = flat(readFileSync(resolve(ROOT, 'scripts/lib/cross-end-ui-parity-geometry.mjs'), 'utf8'))
+  const geoLib = flat(
+    readFileSync(resolve(ROOT, 'scripts/lib/cross-end-ui-parity-geometry.mjs'), 'utf8'),
+  )
   const sides = /const SIDES = \{[^}]*rn: \[([^\]]*)\]/.exec(geoLib)
   assert.ok(sides, '找不到 SIDES 的 rn 配对源清单(整块搬家了要同步改本锁,不得删锁)')
   for (const d of [
@@ -712,7 +711,10 @@ test('T24 三份同名:进审候选逐条点名 + 一份族只许一条腿(真�
   // 「rc=0 ∧ findings 非空 ∧ exitNotes 非空」的提交；一个都探不到 ⇒ 红（不是绿）。
   // 排除 HEAD 自身，是因为注释里那条：钉 HEAD 等于逼下一个合法清账的人拆锁。
   const PINNED_EXIT_REF = (() => {
-    const list = git(['rev-list', '--max-count=9', 'HEAD^']).stdout.trim().split('\n').filter(Boolean)
+    const list = git(['rev-list', '--max-count=9', 'HEAD^'])
+      .stdout.trim()
+      .split('\n')
+      .filter(Boolean)
     for (const ref of list) {
       const r = runAtRef(ref)
       if (
@@ -1600,6 +1602,30 @@ test('T39 无投影的常数档口径不变;一侧只引几何档而另一侧两
   // INPUT_AREA_IN_SHELL_BTN_PX 与 BOTTOM_ACTION_BAR_CONTROL_BOX_PX)。按 step 反向定罪
   // = 把别处组件的档算到这个组件头上 —— 与 unresolvedClassNames 头注那条教训同型。
   assert.equal(b.sl.length, 0, `按 step 反向造账了:${JSON.stringify(b.sl)}`)
+})
+
+test('T39b 共享规格几何档改取 rnSpacing/rnSpacingFor ⇒ 档表仍按同一 token 解出数值', () => {
+  const tokenSources = {
+    'packages/design-tokens/src/spacing.ts': [
+      "export const SPACING_STEPS = { xs: 4, sm: 8, 'sm-loose': 10, lg: 16 } as const",
+      "export const SPACING_ROLES = { cardPad: 'lg' } as const",
+      '',
+    ].join('\n'),
+    'packages/shared/src/ui/token-spec.ts': [
+      "export const TOKEN_DIRECT_PX = rnSpacing['sm-loose']",
+      'export const TOKEN_ROLE_PX = rnSpacingFor.cardPad',
+      'export const TOKEN_SUM_PX = rnSpacing.lg + rnSpacing.xs',
+      'export const TOKEN_NEG_PX = -rnSpacing.xs',
+      'export const TOKEN_MISSING_PX = rnSpacing.unknownStep',
+      '',
+    ].join('\n'),
+  }
+  const tiers = src.specTiers(tokenSources)
+  assert.equal(tiers.TOKEN_DIRECT_PX, 10, 'rnSpacing 括号档名必须解成 token 值')
+  assert.equal(tiers.TOKEN_ROLE_PX, 16, 'rnSpacingFor 角色必须解成对应档位值')
+  assert.equal(tiers.TOKEN_SUM_PX, 20, 'token 加法派生必须可解,否则派生档从档表消失')
+  assert.equal(tiers.TOKEN_NEG_PX, undefined, '负值仍按原口径不入几何档表')
+  assert.equal(tiers.TOKEN_MISSING_PX, undefined, '未知 token 不得猜成 0 或漏进档表')
 })
 
 test('T41 单调性锁:SL 报出的每一条都必须由**具名引用**产生(别名只用于划掉假账)', () => {

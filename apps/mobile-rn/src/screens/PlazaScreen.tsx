@@ -60,7 +60,6 @@ import { useI18n } from '../i18n'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
-import { rpx } from '../utils/rpx'
 import { Search, User, LayoutGrid, X } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 
@@ -71,6 +70,7 @@ import {
   rnRadiusFor,
   rnType,
   rnCssLight,
+  rnSpacing,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { Button, buttonForeground, Tappable } from '@ihui/ui-native'
@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
     backgroundColor: rnCssLight.black50,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: rpx(48),
+    padding: rnSpacing['2xl'],
   } as ViewStyle,
   // ── 身份切换弹窗(对齐原项目 plaza identity-card) ──
   identityCard: {
@@ -585,7 +585,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.stroke.subtle,
     borderRadius: rnRadiusFor.panel,
-    padding: rpx(48),
+    padding: rnSpacing['2xl'],
     alignItems: 'center',
   } as ViewStyle,
   identityTitle: {
@@ -593,15 +593,15 @@ const styles = StyleSheet.create({
     lineHeight: rnType.subtitle.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary, // 随主题翻面;原 gray[900] 恒定深,暗主题叠 surface.card 对比度不足
-    marginBottom: rpx(12),
+    marginBottom: rnSpacing['xs-loose'],
   },
   // ── 身份用户区(对齐原项目 plaza identity-user:头像 + 昵称 + 副文案) ──
   identityUser: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    gap: rpx(24),
-    marginBottom: rpx(36),
+    gap: rnSpacing.md,
+    marginBottom: rnSpacing.xl,
   } as ViewStyle,
   identityAvatar: {
     width: 56,
@@ -625,14 +625,14 @@ const styles = StyleSheet.create({
     fontSize: rnType.title.size,
     fontWeight: FONT_WEIGHTS.semibold,
     color: buttonForeground(tokens, 'outline'),
-    marginBottom: rpx(8),
+    marginBottom: rnSpacing.xs,
   } as TextStyle,
   identitySubtext: {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.medium,
   },
-  identityButtons: { flexDirection: 'row', gap: rpx(24), width: '100%' },
+  identityButtons: { flexDirection: 'row', gap: rnSpacing.md, width: '100%' },
   identityBtn: {
     flex: 1,
   },
@@ -647,19 +647,19 @@ const styles = StyleSheet.create({
     color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
   },
-  identityFooter: { marginTop: rpx(36), alignItems: 'center' },
+  identityFooter: { marginTop: rnSpacing.xl, alignItems: 'center' },
   identityFooterTitle: {
     fontSize: rnType.body.size,
     color: tokens.brandAccent.deep,
     fontWeight: FONT_WEIGHTS.semibold,
-    marginBottom: rpx(4),
+    marginBottom: rnSpacing['2xs'],
   },
   identityFooterText: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.medium,
   },
-  noticeList: { width: '100%', marginTop: rpx(24), gap: rpx(24) },
+  noticeList: { width: '100%', marginTop: rnSpacing.md, gap: rnSpacing.md },
   noticeItem: {
     fontSize: rnType.bodySm.size,
     color: tokens.text.medium,

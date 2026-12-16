@@ -12,7 +12,7 @@
  * 用法:
  *   import { rpx } from '../utils/rpx'
  *   <View style={{ padding: rpx(40), marginBottom: rpx(20) }} />
- * 或在 JSX className 中使用 tailwind 的 r* 间距类(p-r40 = 20px,见 tailwind.config.js)。
+ * 或在 JSX className 中使用走到 SPACING_STEPS 的 Tailwind 间距类(p-4 = rnSpacing.lg,见 tailwind.config.cjs)。
  */
 export const rpx = (n: number): number => n / 2
 

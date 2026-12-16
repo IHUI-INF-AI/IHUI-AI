@@ -62,7 +62,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
-import { ICON_SIZES, rnRadius, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
 
 // 状态档三枚出口已提到端内单源(屏与统计面板共用,互相 import 会成环)——
 // 三屏(本人/孩子)仍从本文件取,实现只有一份,这里只 re-export。
@@ -673,27 +673,32 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.45)',
     flex: 1,
     justifyContent: 'center',
-    padding: 24,
+    padding: rnSpacing['2xl'],
   },
   modalCard: {
     borderRadius: rnRadius['2xl'],
     borderWidth: StyleSheet.hairlineWidth,
-    gap: 12,
+    gap: rnSpacing.md,
     maxWidth: 420,
-    padding: 20,
+    padding: rnSpacing.xl,
     width: '100%',
   },
   modalTitle: { ...rnType.title },
-  field: { gap: 6 },
+  field: { gap: rnSpacing['xs-loose'] },
   fieldLabel: { ...rnType.bodySm },
   switchRow: {
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 4,
+    paddingVertical: rnSpacing.xs,
   },
   modalHint: { ...rnType.label },
-  modalActions: { flexDirection: 'row', gap: 12, justifyContent: 'flex-end', paddingTop: 4 },
+  modalActions: {
+    flexDirection: 'row',
+    gap: rnSpacing.md,
+    justifyContent: 'flex-end',
+    paddingTop: rnSpacing.xs,
+  },
 })
 
 export default EduAttendanceScreen

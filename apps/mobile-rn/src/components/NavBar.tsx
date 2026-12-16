@@ -26,7 +26,7 @@ import {
 } from 'react-native'
 import { AppImage, Button, Tappable } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
-import { ICON_SIZES, FONT_WEIGHTS, rnCssColor } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnCssColor, rnSpacing } from '@ihui/design-tokens'
 import { Menu, MessageCircle, Search, X } from 'lucide-react-native'
 import type { AppIcon } from '@ihui/types'
 import { BackChevron } from '@ihui/rn-app'
@@ -383,7 +383,13 @@ export function NavBar({
             />
           ) : null}
           {onJoinClick ? (
-            <Button variant="secondary" size="touch" onPress={onJoinClick} hitSlop={ACTION_HIT_SLOP} style={styles.joinButton}>
+            <Button
+              variant="secondary"
+              size="touch"
+              onPress={onJoinClick}
+              hitSlop={ACTION_HIT_SLOP}
+              style={styles.joinButton}
+            >
               <Text style={styles.joinButtonText} numberOfLines={1}>
                 {joinText ?? t('NavBar.z1')}
               </Text>
@@ -468,6 +474,9 @@ function NavBarActionButton({ action, showLabel = true }: NavBarActionButtonProp
 
 /// 2026-11-24:整条顶栏改为玻璃面(NavChrome 绘制),行内可交互件不再各自套白色底片,
 /// 只有「加入群」保留独立 CTA 描边;标题、返回键、侧钮直接坐在玻璃上。
+/** 长标题起始缩进的额外让位 34:由间距 token 派生(32+2),与侧内边距相加消费。 */
+const NAVBAR_CENTER_START_EXTRA = rnSpacing['3xl'] + rnSpacing['2xs']
+
 const styles = StyleSheet.create({
   container: {
     width: '100%',
@@ -504,7 +513,7 @@ const styles = StyleSheet.create({
   // 2× 字号 + 长标题:让标题从左侧按钮之后起排,避免与右侧操作区在屏心相撞。
   centerStart: {
     alignItems: 'flex-start',
-    paddingLeft: NAVBAR_SIDE_PADDING_PX + 34,
+    paddingLeft: NAVBAR_SIDE_PADDING_PX + NAVBAR_CENTER_START_EXTRA,
   },
   titleStart: {
     textAlign: 'left',

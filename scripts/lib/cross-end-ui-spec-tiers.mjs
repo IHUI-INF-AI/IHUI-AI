@@ -127,6 +127,33 @@ export function specTiers(sources) {
       if (lhPx > 0) tiers[`taroType.${step}.lineHeight`] = lhPx
     }
   }
+  const spacingExprValue = (expr) => {
+    const rhs = String(expr).trim()
+    if (/^\d+(?:\.\d+)?$/.test(rhs)) return Number(rhs)
+    const geom = /^(?:GEOMETRY_PX|rnGeometry|taroGeometry)\.([A-Za-z_$][\w$]*)$/.exec(rhs)
+    if (geom) return tiers[`geometry.${geom[1]}`]
+    /** 共享规格的几何档已改取 rnSpacing/rnSpacingFor(唯一 token 源);静态对账必须能算出同值,
+     * 否则档表里整批消失 —— 两侧都引用同一常量却读成"该侧无档",把真同源写成假分叉。 */
+    let unresolved = false
+    const replaced = rhs.replace(
+      /\b(rnSpacing(?:For)?)\s*(?:\.\s*([A-Za-z_$][\w$]*)|\[\s*['"]([^'"]+)['"]\s*\])/g,
+      (_m, ns, dotKey, bracketKey) => {
+        const v = tiers[`${ns}.${dotKey || bracketKey}`]
+        if (typeof v !== 'number') {
+          unresolved = true
+          return 'NaN'
+        }
+        return String(v)
+      },
+    )
+    if (unresolved) return null
+    const compact = replaced.replace(/\s+/g, '')
+    if (!/^[+-]?(?:\d+(?:\.\d+)?)(?:[+-]\d+(?:\.\d+)?)*$/.test(compact)) return null
+    let total = 0
+    for (const m of compact.matchAll(/([+-]?)(\d+(?:\.\d+)?)/g))
+      total += (m[1] === '-' ? -1 : 1) * Number(m[2])
+    return total
+  }
   for (const [rel, src] of Object.entries(sources)) {
     if (/[\\/]geometry\.[jt]s$/.test(rel)) continue
     // `.d.ts` 是**声明**不是第二份档表:它的键集由 G 维单独与运行时表对账,
@@ -134,15 +161,17 @@ export function specTiers(sources) {
     if (/\.d\.[jt]s$/.test(rel)) continue
     const code = stripComments(src)
     for (const m of code.matchAll(
-      /export const ([A-Z][A-Z0-9_]*_PX)\s*=\s*(?:(\d+(?:\.\d+)?)(?![\w.])|(?:GEOMETRY_PX|rnGeometry|taroGeometry)\.([A-Za-z_$][\w$]*))/g,
+      /^[ \t]*export const ([A-Z][A-Z0-9_]*_PX)[ \t]*=[ \t]*([^\n;]+?)[ \t]*;?[ \t\r]*$/gm,
     )) {
       const name = m[1]
       if (/PER_/.test(name) || NON_GEO_KEY.test(name) || RADIUS_FORM_RE.test(name)) continue
-      const px = m[2] !== undefined ? Number(m[2]) : tiers[`geometry.${m[3]}`]
+      const rhs = m[2].trim()
+      const geom = /^(?:GEOMETRY_PX|rnGeometry|taroGeometry)\.([A-Za-z_$][\w$]*)$/.exec(rhs)
+      const px = spacingExprValue(rhs)
       if (typeof px === 'number' && px > 0) {
         tiers[name] = px
         owners[name] = rel
-        if (m[3]) projections[name] = m[3]
+        if (geom) projections[name] = geom[1]
       }
       // 投影源取不到(表里没这一档 / 改了名)⇒ **不计入档表**:把"解析不出"当成 0 或跳过,
       // 等于让一次改名把整条具名档判据静默关掉 —— 与本门"判不出即点名"的口径同形,这里如实留空。

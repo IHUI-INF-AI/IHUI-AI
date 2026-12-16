@@ -107,7 +107,9 @@ export function FollowScreen({
             <View style={styles.emptyWrap}>
               <EmptyState title={emptyLabel ?? t('follow.empty')} colorScheme={colorScheme} />
               {emptyAction ? (
-                <Button variant="default" size="regular"
+                <Button
+                  variant="default"
+                  size="regular"
                   className="h-auto px-0"
                   style={styles.emptyAction}
                   onPress={emptyAction.onPress}
@@ -154,7 +156,9 @@ export function FollowScreen({
                 <Text style={styles.cardMeta}>{metaOf ? metaOf(item) : item.followedAt}</Text>
               </View>
               {activeTab === 'following' ? (
-                <Button variant="outline" size="sm"
+                <Button
+                  variant="outline"
+                  size="sm"
                   className="h-auto px-0"
                   accessibilityRole="button"
                   onPress={() => onUnfollow(item)}
@@ -188,9 +192,13 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    separator: { height: 12 },
+    separator: { height: rnSpacingFor.cardGap },
     footer: { alignItems: 'center', paddingVertical: rnSpacing.lg },
-    footerText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    footerText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     card: {
       ...cardSurface(tk),
       flexDirection: 'row',
@@ -219,18 +227,36 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardBio: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
-    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    cardBio: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    cardMeta: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     unfollowBtn: {
       paddingHorizontal: rnSpacing.md,
     },
-    unfollowBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    unfollowBtnText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
     emptyWrap: { alignItems: 'center', paddingVertical: rnSpacing['3xl'] },
     emptyAction: {
       marginTop: rnSpacing.md,
       paddingHorizontal: rnSpacing.lg,
     },
-    emptyActionText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },
+    emptyActionText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.ctaForeground,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

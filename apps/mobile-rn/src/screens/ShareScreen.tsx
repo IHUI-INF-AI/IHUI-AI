@@ -55,7 +55,6 @@ import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { navigateDrawerTab } from '../navigation/tab-utils'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { rpx } from '../utils/rpx'
 import { FREE_RESOURCE_URL } from '../constants/links'
 import { NavChrome } from '../components/NavChrome'
 import { buildSharePayload } from './share-payload'
@@ -277,8 +276,8 @@ export function ShareScreen() {
         colorScheme={resolvedTheme}
         containerStyle={{
           paddingHorizontal: rnSpacing.none,
-          paddingTop: rpx(0),
-          paddingBottom: rpx(0),
+          paddingTop: rnSpacing.none,
+          paddingBottom: rnSpacing.none,
         }}
         renderHeader={() => (
           <NavChrome>
@@ -428,12 +427,12 @@ function createStyles(tk: RnThemeTokens) {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
-      gap: rpx(32),
+      gap: rnSpacing.lg,
     } as ViewStyle,
     section: {
       // 区域容器不铺底(L1 契约):section 里装的是 AgentRuntimePanel / VoiceInput 等有底面板,
       // 外框再刷 card 会变成「卡里套卡」;分区靠间距与标题,不靠色块。
-      gap: rpx(16),
+      gap: rnSpacing.sm,
     } as ViewStyle,
     sectionTitle: {
       // 2026-12-14 收口到唯一档 16/bold(原 15/semibold)。
@@ -445,7 +444,7 @@ function createStyles(tk: RnThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.secondary,
       lineHeight: rnType.body.lineHeight,
-      marginTop: rpx(8),
+      marginTop: rnSpacing.xs,
     } as TextStyle,
     pickerBox: {
       height: 100,
@@ -455,7 +454,7 @@ function createStyles(tk: RnThemeTokens) {
       borderStyle: 'dashed',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: rpx(12),
+      gap: rnSpacing['xs-loose'],
       backgroundColor: 'transparent',
     } as ViewStyle,
     pickerBoxPressed: {
@@ -502,7 +501,7 @@ function createStyles(tk: RnThemeTokens) {
     } as ViewStyle,
     bottomBar: {
       paddingHorizontal: rnSpacingFor.pagePadX,
-      paddingVertical: rpx(24),
+      paddingVertical: rnSpacing.md,
       backgroundColor: tk.surface.bg,
     } as ViewStyle,
     shareBtn: {

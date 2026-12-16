@@ -521,10 +521,10 @@ function BatchAction({ label, onPress }: { label: string; onPress: () => void })
  * 其余屏未改 NativeWind 默认,不受影响。
  */
 const WEB_ROW_HEIGHT = 36
-const WEB_ROW_PAD_X = 10
-const WEB_ROW_GAP = 10
+const WEB_ROW_PAD_X = rnSpacing['sm-loose']
+const WEB_ROW_GAP = rnSpacing['sm-loose']
 /** web 分组外层 pt-2(8) + 兄弟容器 space-y-1(4) = 12px 的分组间距 */
-const WEB_SECTION_GAP = 12
+const WEB_SECTION_GAP = rnSpacing.md
 /** web 侧栏「更多」行 = text-label(16 行高) + py-1.5(6×2) = 28 */
 const WEB_MORE_HEIGHT = 28
 const drawerRowStyle = {
@@ -1359,7 +1359,7 @@ export function Drawer(props: DrawerProps) {
                                 borderRadius: rnRadiusFor.chip,
                                 backgroundColor: tokens.surface.muted,
                                 paddingHorizontal: rnSpacing.sm,
-                                paddingVertical: 3,
+                                paddingVertical: rnSpacing.xs,
                                 justifyContent: 'center',
                                 minHeight: 18,
                               }}
@@ -1998,7 +1998,7 @@ const styles = StyleSheet.create({
   // 底部 UserRow 常驻在滚动区外(web 侧栏登录/用户行同构);
   // 预留同高内边距,最后一条导航不被压住。
   drawerScrollContent: {
-    paddingBottom: 72,
+    paddingBottom: rnSpacing['6xl'],
   },
   navRowActiveText: {
     color: tokens.brand.ctaForeground,

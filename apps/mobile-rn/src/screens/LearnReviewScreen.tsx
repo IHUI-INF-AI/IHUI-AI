@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
   qualityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
   qualityBtn: {
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: 7,
+    paddingVertical: rnSpacing.sm,
     borderRadius: rnRadius.md,
   },
   qualityText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },

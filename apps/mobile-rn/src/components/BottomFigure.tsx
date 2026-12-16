@@ -17,9 +17,8 @@ import { useState } from 'react'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 import Carousel, { useAppFrameWidth, type CarouselSlide, type CarouselSlideImg } from './Carousel'
 import type { CarouselItem } from '@ihui/ui-native'
-import { rnRadiusFor } from '@ihui/design-tokens'
+import { rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
-import { rpx } from '../utils/rpx'
 // 推广轮播图静态 import(declarations.d.ts 图片模块声明,Metro 标准形态,无需 lint 抑制)
 import IMG_BRAND from '../../assets/images/carousel/banner-brand.jpg'
 import IMG_LEARN from '../../assets/images/carousel/banner-learn.jpg'
@@ -120,7 +119,7 @@ const styles = StyleSheet.create({
     width: '100%',
     // 顶部间距对齐 Uniapp custom-carousel-wrapper 的 margin 18rpx(2026-10-15 用户定稿轮播置顶;
     // 原「页尾装饰」位的 marginTop 16dp 已收敛,避免与导航栏之间多出预留空档)
-    marginTop: rpx(18),
+    marginTop: rnSpacing['sm-loose'],
     // 横向留白内聚于组件(SIDE_INSET),调用方 wrap 不再设横向 padding
     paddingHorizontal: SIDE_INSET,
   } as ViewStyle,

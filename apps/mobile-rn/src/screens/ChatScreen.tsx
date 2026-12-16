@@ -4932,7 +4932,7 @@ const styles = StyleSheet.create({
   },
   // ── 对话页顶部「查看卡片」折叠区(对齐 Uniapp ai_index2.vue tishi_block) ──
   tishiBlock: {
-    marginBottom: rpx(16),
+    marginBottom: rnSpacing.sm,
   },
   tishiBtnText: {
     fontSize: rnType.badge.size,
@@ -4945,8 +4945,8 @@ const styles = StyleSheet.create({
   },
   // ── 上下文自动压缩提示条(chatAlert.compaction.*) ──
   compactionBanner: {
-    marginBottom: rpx(16),
-    padding: rpx(12),
+    marginBottom: rnSpacing.sm,
+    padding: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.card,
   },
@@ -4955,7 +4955,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.badge.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
-    marginBottom: rpx(4),
+    marginBottom: rnSpacing['2xs'],
   },
   compactionMessage: {
     fontSize: rnType.badge.size,
@@ -4963,8 +4963,8 @@ const styles = StyleSheet.create({
   },
   // ── D135 执行/交互帧最小可视态 ──
   execRows: {
-    marginTop: rpx(8),
-    gap: rpx(4),
+    marginTop: rnSpacing.xs,
+    gap: rnSpacing['2xs'],
   },
   execRowText: {
     fontSize: rnType.badge.size,
@@ -4973,39 +4973,39 @@ const styles = StyleSheet.create({
   },
   interactionCard: {
     ...cardSurface(tokens),
-    marginBottom: rpx(16),
-    padding: rpx(12),
-    gap: rpx(8),
+    marginBottom: rnSpacing.sm,
+    padding: rnSpacing['xs-loose'],
+    gap: rnSpacing.xs,
   },
   questionOption: {
-    paddingVertical: rpx(8),
+    paddingVertical: rnSpacing.xs,
     paddingHorizontal: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.stroke.default,
   },
   questionOptionOn: { borderColor: tokens.brandAccent.deep, backgroundColor: tokens.surface.muted },
-  questionActions: { flexDirection: 'row', gap: rpx(8), marginTop: rpx(4) },
+  questionActions: { flexDirection: 'row', gap: rnSpacing.xs, marginTop: rnSpacing['2xs'] },
   questionSubmitText: {
     color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
   },
-  questionWithdraw: { paddingVertical: rpx(8), paddingHorizontal: rnSpacing.xs },
+  questionWithdraw: { paddingVertical: rnSpacing.xs, paddingHorizontal: rnSpacing.xs },
   // ── 提问浮层卡(2026-12-14):贴输入条上方,项目统一浮层语言 ──
   questionDock: {
-    marginHorizontal: rpx(12),
-    marginBottom: rpx(6),
-    padding: rpx(14),
+    marginHorizontal: rnSpacing['xs-loose'],
+    marginBottom: rnSpacing.xs,
+    padding: rnSpacing.sm,
     borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.card,
     borderWidth: 1,
     borderColor: tokens.stroke.strong,
-    gap: rpx(10),
+    gap: rnSpacing['xs-loose'],
     ...ELEVATION_STEPS.xl,
   },
-  questionDockHead: { flexDirection: 'row', alignItems: 'center', gap: rpx(6) },
+  questionDockHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   questionDockDot: {
     width: rpx(6),
     height: rpx(6),
@@ -5024,8 +5024,8 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
   },
   questionDockScroll: { maxHeight: rpx(320) },
-  questionDockBody: { gap: rpx(12) },
-  questionSubBlock: { gap: rpx(6) },
+  questionDockBody: { gap: rnSpacing['xs-loose'] },
+  questionSubBlock: { gap: rnSpacing.xs },
   questionIndex: {
     fontSize: rnType.badge.size,
     lineHeight: rnType.badge.lineHeight,
@@ -5041,13 +5041,13 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
     borderLeftWidth: 2,
     borderLeftColor: tokens.stroke.strong,
-    paddingLeft: rpx(8),
+    paddingLeft: rnSpacing.xs,
   },
   questionOptionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   questionOptionText: {
     fontSize: rnType.label.size,
@@ -5058,7 +5058,7 @@ const styles = StyleSheet.create({
   questionOptionDesc: {
     fontSize: rnType.caption.size,
     color: tokens.text.medium,
-    marginTop: rpx(2),
+    marginTop: rnSpacing['2xs'],
   },
   questionBadge: { ...badgeBox, backgroundColor: tokens.brand.cta },
   questionBadgeText: {
@@ -5073,8 +5073,8 @@ const styles = StyleSheet.create({
   questionCustom: {
     minHeight: rpx(38),
     maxHeight: rpx(96),
-    paddingVertical: rpx(8),
-    paddingHorizontal: rpx(10),
+    paddingVertical: rnSpacing.xs,
+    paddingHorizontal: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.popover,
     borderWidth: 1,
     borderColor: tokens.stroke.field,
@@ -5090,7 +5090,7 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
   },
   interactionRow: {
-    gap: rpx(4),
+    gap: rnSpacing['2xs'],
   },
   interactionTitle: {
     fontSize: rnType.badge.size,
@@ -5103,7 +5103,7 @@ const styles = StyleSheet.create({
   },
   // ── 消息列表 ──
   msgRow: {
-    marginVertical: rpx(20),
+    marginVertical: rnSpacing['sm-loose'],
     flexDirection: 'row',
   },
   msgRowUser: {
@@ -5117,14 +5117,14 @@ const styles = StyleSheet.create({
   },
   msgActions: {
     flexDirection: 'row',
-    gap: rpx(16),
-    marginTop: rpx(8),
+    gap: rnSpacing.sm,
+    marginTop: rnSpacing.xs,
     paddingLeft: rnSpacing.md,
   },
   msgActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   msgActionText: {
     fontSize: rnType.label.size,
@@ -5134,7 +5134,7 @@ const styles = StyleSheet.create({
   msgBubble: {
     maxWidth: '78%',
     paddingHorizontal: rnSpacing['md-loose'],
-    paddingVertical: rpx(20),
+    paddingVertical: rnSpacing['sm-loose'],
     borderRadius: rnRadius['2xl'],
   },
   msgBubbleUser: {
@@ -5346,14 +5346,14 @@ const styles = StyleSheet.create({
   },
   materialCardsContent: {
     paddingHorizontal: rnSpacing.md,
-    gap: rpx(16),
+    gap: rnSpacing.sm,
   },
   materialCard: {
     ...cardSurfaceRaised(tokens, 'subtle'),
     width: 120,
     height: 56,
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rpx(12),
+    paddingVertical: rnSpacing['xs-loose'],
     justifyContent: 'center',
   },
   materialCardClose: {
@@ -5376,7 +5376,7 @@ const styles = StyleSheet.create({
   materialCardPreview: {
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
-    marginTop: rpx(4),
+    marginTop: rnSpacing['2xs'],
   },
   // ── 图片附件列表 ──
   imgsListScroll: {
@@ -5384,7 +5384,7 @@ const styles = StyleSheet.create({
   },
   imgsListContent: {
     paddingHorizontal: rnSpacing.md,
-    gap: rpx(16),
+    gap: rnSpacing.sm,
   },
   imgsListItem: {
     position: 'relative',
@@ -5410,11 +5410,11 @@ const styles = StyleSheet.create({
   },
   modelTypeContent: {
     paddingHorizontal: rnSpacing.md,
-    gap: rpx(16),
+    gap: rnSpacing.sm,
     alignItems: 'center',
   },
   modelTypeBtn: {
-    gap: rpx(8),
+    gap: rnSpacing.xs,
     minWidth: 100,
   },
   modelTypeLabel: {
@@ -5429,7 +5429,7 @@ const styles = StyleSheet.create({
   // ── 功能开关组(ToggleButtonGroup 容器) ──
   toggleGroupWrap: {
     paddingHorizontal: rnSpacing.md,
-    paddingVertical: rpx(4),
+    paddingVertical: rnSpacing['2xs'],
   },
   // ── 二维码弹窗 ──
   modalMask: {
@@ -5442,7 +5442,7 @@ const styles = StyleSheet.create({
     width: 320,
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.panel,
-    padding: rpx(40),
+    padding: rnSpacing.xl,
     alignItems: 'center',
   },
   qrCodeClose: {
@@ -5464,17 +5464,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: tokens.surface.muted,
     borderRadius: rnRadiusFor.card,
-    marginBottom: rpx(24),
+    marginBottom: rnSpacing.md,
   },
   qrCodeTitle: {
     fontSize: rnType.title.size,
     lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
-    marginBottom: rpx(20),
+    marginBottom: rnSpacing['sm-loose'],
   },
   qrCodeHint: {
-    padding: rpx(8),
+    padding: rnSpacing.xs,
   },
   qrCodeHintText: {
     fontSize: rnType.label.size,
@@ -5489,12 +5489,12 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     backgroundColor: tokens.surface.muted,
     borderRadius: rnRadiusFor.control,
-    padding: rpx(3),
-    marginBottom: rpx(12),
+    padding: rnSpacing['2xs'],
+    marginBottom: rnSpacing['xs-loose'],
   },
   modelScopeOption: {
-    paddingHorizontal: rpx(20),
-    paddingVertical: rpx(8),
+    paddingHorizontal: rnSpacing['sm-loose'],
+    paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.panel,
   },
   modelScopeOptionActive: {
@@ -5515,7 +5515,7 @@ const styles = StyleSheet.create({
   // ── 素材详情弹窗内容区(容器/标题/关闭钮由 ListDialog 提供,以下为正文/字段/错误态) ──
   detailDialogBody: {
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(16),
+    paddingVertical: rnSpacing.sm,
     minHeight: 120,
   },
   detailDialogScroll: {
@@ -5525,7 +5525,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     // AGENTS §4 禁分割线:字段行靠行距分层,不用 hairline 划界(原 borderBottom 已删)
-    paddingVertical: rpx(12),
+    paddingVertical: rnSpacing['xs-loose'],
   },
   detailDialogFieldLabel: {
     width: rpx(140),
@@ -5541,7 +5541,7 @@ const styles = StyleSheet.create({
   detailDialogErrorWrap: {
     alignSelf: 'center',
     alignItems: 'center',
-    gap: rpx(16),
+    gap: rnSpacing.sm,
   },
   detailDialogErrorText: {
     fontSize: rnType.label.size,
@@ -5559,7 +5559,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: rnSpacing.lg,
     height: 56,
-    gap: rpx(28),
+    gap: rnSpacing['md-loose'],
   },
   panelItemPressed: {
     opacity: 0.6,
@@ -5583,7 +5583,7 @@ const styles = StyleSheet.create({
   // 功能面板取消钮:外槽位 + 内可视盒两档几何同一组常量。
   panelCancelBtnSlot: {
     marginHorizontal: rnSpacing.lg,
-    marginTop: rpx(16),
+    marginTop: rnSpacing.sm,
     height: rnControlHeight.touch,
   },
   panelCancelBtnFace: {
@@ -5604,14 +5604,14 @@ const styles = StyleSheet.create({
   fangdaContainer: {
     flex: 1,
     backgroundColor: tokens.surface.bg,
-    paddingTop: Platform.OS === 'ios' ? 60 : 40,
+    paddingTop: Platform.OS === 'ios' ? rnSpacing['6xl'] : rnSpacing['4xl'],
   },
   fangdaHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(24),
+    paddingVertical: rnSpacing.md,
     backgroundColor: tokens.surface.card,
   },
   fangdaTitle: {
@@ -5621,19 +5621,19 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   fangdaCloseBtn: {
-    padding: rpx(8),
+    padding: rnSpacing.xs,
   },
   fangdaInput: {
     flex: 1,
     fontSize: rnType.title.size,
     color: tokens.text.primary,
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(24),
+    paddingVertical: rnSpacing.md,
     textAlignVertical: 'top',
   },
   fangdaFooter: {
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(24),
+    paddingVertical: rnSpacing.md,
     backgroundColor: tokens.surface.card,
   },
   fangdaSendBtnText: {
@@ -5644,7 +5644,7 @@ const styles = StyleSheet.create({
   },
   // ── P1.1 转语音 Modal ──
   ttsLoadingWrap: {
-    paddingVertical: rpx(64),
+    paddingVertical: rnSpacing['3xl'],
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -5654,8 +5654,8 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   ttsOptions: {
-    paddingVertical: rpx(16),
-    gap: rpx(8),
+    paddingVertical: rnSpacing.sm,
+    gap: rnSpacing.xs,
   },
   // 守门 131 改型:ttsOptionBtn 的 marginHorizontal 搬到外层槽位档,可视盒原样留内层。
   ttsOptionBtnSlot: {
@@ -5667,17 +5667,17 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   ttsCancelBtn: {
-    marginTop: rpx(24),
-    marginBottom: rpx(32),
+    marginTop: rnSpacing.md,
+    marginBottom: rnSpacing.lg,
   },
   // ── P1.4 网页链接输入 Modal ──
   urlInputBody: {
-    padding: rpx(32),
-    gap: rpx(24),
+    padding: rnSpacing.lg,
+    gap: rnSpacing.md,
   },
   urlInputField: {
     paddingHorizontal: rnSpacing.md,
-    paddingVertical: rpx(20),
+    paddingVertical: rnSpacing['sm-loose'],
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     fontSize: rnType.body.size,
@@ -5691,8 +5691,8 @@ const styles = StyleSheet.create({
   },
   // ── P1.5 文件上传 Modal ──
   fileUploadBody: {
-    padding: rpx(32),
-    gap: rpx(24),
+    padding: rnSpacing.lg,
+    gap: rnSpacing.md,
   },
   fileUploadDesc: {
     fontSize: rnType.body.size,
@@ -5703,7 +5703,7 @@ const styles = StyleSheet.create({
   fileUploadTypeList: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: rpx(16),
+    gap: rnSpacing.sm,
   },
   fileUploadTypeBadge: { ...badgeBox, backgroundColor: tokens.surface.muted },
   fileUploadTypeText: { ...badgeTextStyle, color: tokens.text.secondary },
@@ -5712,7 +5712,7 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
   },
   fileUploadConfirmBtn: {
-    marginTop: rpx(8),
+    marginTop: rnSpacing.xs,
   },
   fileUploadConfirmText: {
     fontSize: rnType.strong.size,

@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+
 /**
  * Card 族的结构与几何单一源(web 薄壳与 RN 薄壳共用),形状照 verify-code-modal-spec / navbar-spec。
  *
@@ -44,7 +46,7 @@
  * 取 16 会让 web 侧所有卡片的 Header / Content / Footer 各胀 4px(web 卡片的块与卡片边缘齐平,
  * 块内边距就是卡片内边距),故取 web 现值 12,RN 侧由 16 收敛到 12。
  */
-export const CARD_PADDING_PX = 12
+export const CARD_PADDING_PX = rnSpacingFor.cardPad
 
 /**
  * 卡片圆角档 'lg'(规则1):两端现值均已 `rounded-lg`,收一处防再分叉。
@@ -56,19 +58,19 @@ export const CARD_RADIUS_TIER = 'lg'
  * Header 段垂直间隙 6(规则2):web CardHeader `space-y-1.5` = 6 vs RN CardHeader `mb-2` = 8,取小。
  * 承载位置不同(web 是段内 flex 行距,RN 是段下外距)⇒ 按规则6 登记为允许不同形,取值统一为 6。
  */
-export const CARD_HEADER_GAP_PX = 6
+export const CARD_HEADER_GAP_PX = rnSpacing['xs-loose']
 
 /**
  * CardContent 内边距 12(规则1/2):web CardContent `p-3` = 12;RN 端原本没有这一档(内边距由
  * Card 根承载),本票把 RN 的承载位置对齐到 web 形态后按同档取值。
  * 与 CARD_PADDING_PX 同值但槽位不同:单独导出是为了 Content 单独调档时不牵连 Header / Footer。
  */
-export const CARD_CONTENT_PADDING_PX = 12
+export const CARD_CONTENT_PADDING_PX = rnSpacingFor.cardPad
 
 /**
  * Footer 段垂直间隙 8(规则3):RN CardFooter `mt-2` = 8 是显式档,web CardFooter 原无显式间距
  * (`flex items-center` 子项紧贴)⇒ 取 8,web 侧在子项间补同档 `gap-2`。
  * 承载位置不同(web 是段内 gap,RN 是段上外距)⇒ 同 HEADER_GAP,按规则6 登记。
  */
-export const CARD_FOOTER_GAP_PX = 8
+export const CARD_FOOTER_GAP_PX = rnSpacing.sm
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

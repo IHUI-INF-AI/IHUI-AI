@@ -1,7 +1,8 @@
-import { rnType } from '@ihui/design-tokens'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * 模型列表的结构与几何单一源(小程序端与 RN 端共用),模式同 `back-chevron-spec.ts`。
@@ -135,7 +136,7 @@ export const MODEL_LIST_SECTION_HEADER_FONT_PX = rnType.label.size
  * **list** 变体空态仍写 `py-12`(= 48,正是当初从 RN 摘掉的那个值)⇒ 两枚空态两种留白,
  * 且 list 变体与 RN 不同值。现 list 变体同样经本档取数,三处落点(popup / list / RN)同值 20。
  */
-export const MODEL_LIST_EMPTY_PADDING_Y_PX = 20
+export const MODEL_LIST_EMPTY_PADDING_Y_PX = rnSpacing.xl
 
 /**
  * 列表内容底部留白(逻辑 px)。
@@ -148,7 +149,7 @@ export const MODEL_LIST_EMPTY_PADDING_Y_PX = 20
  * 会与类名 `py-1` 争同一属性(后者同时设顶与底)。要不要让 list 变体也吃 24 属布局裁决,另计一票,
  * 不在本档射程(照 AGENTS §4 浮动弹层档位表:内容面板 p-3=12 / 菜单列表 p-1=4,两档都已在上)。
  */
-export const MODEL_LIST_CONTENT_BOTTOM_PADDING_PX = 24
+export const MODEL_LIST_CONTENT_BOTTOM_PADDING_PX = rnSpacing['2xl']
 
 /**
  * Agent 模式行 logo 位的字形墨迹档(逻辑 px)。
@@ -189,9 +190,9 @@ export const MODEL_LIST_CHECK_BOX_PX = 20
  * 用,头注有出处),小程序落 `--color-warning`/`--color-warning-foreground`(同一"实底金/琥珀 +
  * 近白字"语义走各自端的 token 链)。圆角同理留端内(两端同取 `rnRadius.xs`,守门 77 管档)。
  */
-export const MODEL_LIST_BADGE_PADDING_X_PX = 5
-export const MODEL_LIST_BADGE_PADDING_Y_PX = 1
-export const MODEL_LIST_BADGE_MARGIN_LEFT_PX = 6
+export const MODEL_LIST_BADGE_PADDING_X_PX = rnSpacing['xs-loose']
+export const MODEL_LIST_BADGE_PADDING_Y_PX = rnSpacing['2xs']
+export const MODEL_LIST_BADGE_MARGIN_LEFT_PX = rnSpacing['xs-loose']
 export const MODEL_LIST_BADGE_FONT_PX = rnType.badge.size
 
 /**
@@ -201,7 +202,7 @@ export const MODEL_LIST_BADGE_FONT_PX = rnType.badge.size
  * success.lighter/DEFAULT 与 warning.amberLight/amberText,小程序走
  * `--color-success-lighter`/`--color-success`(同语义两档,守门 93 问责);圆角两端同取 `rnRadius.md`。
  */
-export const MODEL_LIST_PRICE_BADGE_PADDING_X_PX = 8
-export const MODEL_LIST_PRICE_BADGE_PADDING_Y_PX = 2
+export const MODEL_LIST_PRICE_BADGE_PADDING_X_PX = rnSpacing.sm
+export const MODEL_LIST_PRICE_BADGE_PADDING_Y_PX = rnSpacing['2xs']
 export const MODEL_LIST_PRICE_BADGE_FONT_PX = rnType.caption.size
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

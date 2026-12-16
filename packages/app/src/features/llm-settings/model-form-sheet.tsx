@@ -489,7 +489,7 @@ export function LlmModelFormSheet({
                 onPress={() => applyPreset(p.params)}
                 style={{
                   paddingHorizontal: rnSpacing.xs,
-                  paddingVertical: 3,
+                  paddingVertical: rnSpacing.xs,
                   borderRadius: rnRadiusFor.tiny,
                   borderWidth: 1,
                   borderColor: tone.stroke.default,

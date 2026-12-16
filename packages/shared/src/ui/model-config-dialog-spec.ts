@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { rnSpacing } from '@ihui/design-tokens'
+
 // 跨端模型配置弹窗几何档 —— 值取"两端现档 + 裁决规则",两端组件文件不再各自抄裸数字。
 //
 // 票④ 收编后仍**不同形**的档,按性质分两类(两类都不得读成"已对齐"):
@@ -139,7 +141,7 @@ const MODEL_CONFIG_INPUT_HEIGHT_PX = 40
  * 各抄一档。裁决规则「间距取较大者」→ 14。与高度一起由 `modelConfigInputBoxStyle` 出口给,
  * 这样两端不可能只改一个方向。
  */
-export const MODEL_CONFIG_INPUT_PAD_X_PX = 14
+export const MODEL_CONFIG_INPUT_PAD_X_PX = rnSpacing['md-loose']
 
 /**
  * 系统提示词多行输入框的最小高 60。
@@ -159,29 +161,29 @@ export const MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX = 60
  * 选项胶囊(比例 / 分辨率 / 帧数 / 音色)横向内衬 12:小程序 `px-3`=12 vs RN `px-2.5`=10 → 取大。
  * 两端把类名里的档位摘掉、改挂本档,免得一端改了另一端没改。
  */
-export const MODEL_CONFIG_CHIP_PAD_X_PX = 12
+export const MODEL_CONFIG_CHIP_PAD_X_PX = rnSpacing.md
 
 /** 选项胶囊纵向内衬 6:小程序 `py-1`=4 vs RN `py-1.5`=6 → 取大(RN 档)。 */
-export const MODEL_CONFIG_CHIP_PAD_Y_PX = 6
+export const MODEL_CONFIG_CHIP_PAD_Y_PX = rnSpacing['xs-loose']
 
 /**
  * 选项胶囊之间的间距 8:小程序在容器上 `gap-2`=8,RN 在条目上 `mr-1.5 mb-1.5`=6 ——
  * **两种机制同一个数**,按"间距取较大者"统一到 8:小程序继续用容器 gap,RN 继续用条目 margin,
  * 谁也不换机制(换机制会连带影响别的元素,属重构不在本票)。
  */
-export const MODEL_CONFIG_CHIP_GAP_PX = 8
+export const MODEL_CONFIG_CHIP_GAP_PX = rnSpacing.sm
 
 /** 字段标签与其控件的间距 6:RN `Row` 标签 `mb-1.5`=6 vs 小程序标签 `mb-1`=4 → 取大。 */
-export const MODEL_CONFIG_LABEL_GAP_PX = 6
+export const MODEL_CONFIG_LABEL_GAP_PX = rnSpacing['xs-loose']
 
 /**
  * 音色选择弹窗的内容内衬 20:小程序整卡 `p-4`=16 vs RN 逐行 `px-5`=20 → 取大。
  * 小程序把四个方向一起挂本档;RN 只挂左右(它的头部纵向 16、行纵向另见 MENU_ROW_PAD_Y)。
  */
-export const MODEL_CONFIG_MENU_PAD_PX = 20
+export const MODEL_CONFIG_MENU_PAD_PX = rnSpacing.xl
 
 /** 音色菜单行(选择音色 / 克隆音色)纵向内衬 12:RN `py-3`=12 vs 小程序克隆行 `py-2`=8 → 取大。 */
-export const MODEL_CONFIG_MENU_ROW_PAD_Y_PX = 12
+export const MODEL_CONFIG_MENU_ROW_PAD_Y_PX = rnSpacing.md
 
 /**
  * 自绘开关轨道宽 44(小程序 88rpx)。**机制差异,非取值分叉** —— RN 侧是平台 `<Switch>`,

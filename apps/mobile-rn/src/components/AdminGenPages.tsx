@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
 import { fetchApi, getToolGenMeta, postToolGen } from '@ihui/api-client'
 import { EmptyState } from '@ihui/rn-app'
-import { rnType } from '@ihui/design-tokens'
+import { rnType, rnSpacing } from '@ihui/design-tokens'
 import {
   ActionButton,
   ActionRow,
@@ -416,12 +416,18 @@ export function GenSpecRunner({
         <CardBox tk={tk} card={card}>
           <PageTitle tk={tk} title="数据列表" subtitle={`共 ${rows.length} 条`} />
           {rows.length === 0 ? (
-            <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无数据" desc="可刷新或在上方表单新建" />
+            <EmptyState
+              colorScheme={colorScheme}
+              dense
+              askAiLabel={false}
+              title="暂无数据"
+              desc="可刷新或在上方表单新建"
+            />
           ) : (
             rows.map((row, i) => {
               const id = String(row[pk] ?? i)
               return (
-                <View key={id} style={{ gap: 4 }}>
+                <View key={id} style={{ gap: rnSpacing.xs }}>
                   {columns.map((col) => {
                     const key = String(col.key ?? '')
                     return (
@@ -502,7 +508,8 @@ export function GenSpecRunner({
       ) : null}
       {!spec && !loading && specId ? (
         <CardBox tk={tk} card={card}>
-          <EmptyState colorScheme={colorScheme}
+          <EmptyState
+            colorScheme={colorScheme}
             dense
             askAiLabel={false}
             title="无法渲染此页面"
@@ -599,7 +606,7 @@ export function AdminGenSpecPage({ colorScheme, params, query }: AdminPageProps)
       {!committed ? (
         <CardBox tk={tk} card={card}>
           <PageTitle tk={tk} title="生成式页面" subtitle="输入 spec ID 打开对应页面" />
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' }}>
             <InputInline
               tk={tk}
               value={specId}

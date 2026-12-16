@@ -40,7 +40,7 @@ import {
   Loading,
   Button,
   Tappable,
-  badgeTextStyle
+  badgeTextStyle,
 } from '@ihui/ui-native'
 /** ApiKeys 共享屏:RN / 小程序 / web 三端同源渲染;平台件全部由宿主注入 */
 export type { ApiKeyUsage }
@@ -227,13 +227,17 @@ export function ApiKeysScreen({
             {secret.value}
           </Text>
           <View style={styles.secretRow}>
-            <Button variant="default" size="touch"
+            <Button
+              variant="default"
+              size="touch"
               style={[styles.button, styles.secretBtn]}
               onPress={() => onCopy?.(secret.value, 'secret')}
             >
               <Text style={styles.buttonText}>{t('apiKeys.copySecret')}</Text>
             </Button>
-            <Button variant="default" size="touch"
+            <Button
+              variant="default"
+              size="touch"
               style={[styles.button, styles.secretBtn, !canCloseSecret && styles.disabled]}
               onPress={() => canCloseSecret && onCloseSecret()}
               disabled={!canCloseSecret}
@@ -304,7 +308,9 @@ export function ApiKeysScreen({
           keyboardType="numeric"
         />
         {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
-        <Button variant="default" size="touch"
+        <Button
+          variant="default"
+          size="touch"
           style={[styles.button, creating && styles.disabled]}
           onPress={() => void submitCreate()}
           disabled={creating}
@@ -327,7 +333,12 @@ export function ApiKeysScreen({
         ) : error ? (
           <View style={styles.centerBox}>
             <Text style={styles.error}>{error}</Text>
-            <Button variant="outline" size="regular" style={styles.outlineButton} onPress={onReload}>
+            <Button
+              variant="outline"
+              size="regular"
+              style={styles.outlineButton}
+              onPress={onReload}
+            >
               <Text style={styles.outlineText}>{t('apiKeys.retry')}</Text>
             </Button>
           </View>
@@ -616,7 +627,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.xs,
-      paddingVertical: 1,
+      paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
       overflow: 'hidden',
     },

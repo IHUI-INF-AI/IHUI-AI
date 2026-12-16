@@ -50,7 +50,7 @@ const AGREE_BUTTON_COLOR = tokens.brand.DEFAULT
 const OVERLAY_BG = tokens.overlay.modal
 const CARD_WIDTH_RATIO = '88%'
 const CARD_PADDING_HORIZONTAL = rnSpacing.xl
-const CARD_PADDING_VERTICAL = 16
+const CARD_PADDING_VERTICAL = rnSpacing.lg
 const SHIELD_SIZE = 44
 const SHIELD_BG = 'rgba(0,0,0,0.08)'
 const SHIELD_RING = 'rgba(0,0,0,0.12)'
@@ -60,11 +60,11 @@ const SAFE_BAR_BG = 'rgba(0,0,0,0.04)'
 const SAFE_BAR_FONT_SIZE = rnType.caption.size
 const PARAGRAPH_FONT_SIZE = rnType.bodySm.size
 const PARAGRAPH_LINE_HEIGHT = 20
-const PARAGRAPH_MARGIN_BOTTOM = 8
+const PARAGRAPH_MARGIN_BOTTOM = rnSpacing.sm
 const HEADING_FONT_SIZE = rnType.body.size
-const HEADING_MARGIN_TOP = 4
+const HEADING_MARGIN_TOP = rnSpacing.xs
 const BUTTON_FONT_SIZE = rnType.strong.size
-const BUTTON_GAP = 8
+const BUTTON_GAP = rnSpacing.sm
 
 export function PrivacyPolicyModal({ visible, onAgree }: PrivacyPolicyModalProps) {
   const { t } = useI18n()

@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
   heroSubtitle: {
     fontSize: rnType.caption.size,
     color: tokens.text.medium,
-    marginTop: 1,
+    marginTop: rnSpacing['2xs'],
   },
   pressed: {
     opacity: 0.6,

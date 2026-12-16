@@ -329,7 +329,7 @@ function createStyles(tk: AppThemeTokens) {
     recordStatus: {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: 1,
+      paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
     },

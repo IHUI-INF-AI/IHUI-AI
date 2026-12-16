@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.title.size,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.DEFAULT,
-    marginBottom: rpx(8),
+    marginBottom: rnSpacing.xs,
   },
   subname: {
     fontSize: rnType.label.size,
@@ -354,12 +354,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: rpx(12),
-    marginTop: rpx(20),
+    gap: rnSpacing['xs-loose'],
+    marginTop: rnSpacing['sm-loose'],
   },
   tag: {
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rpx(4),
+    paddingVertical: rnSpacing['2xs'],
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.chip,
   },
@@ -388,8 +388,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: rpx(24),
-    paddingTop: rpx(20),
+    marginTop: rnSpacing.md,
+    paddingTop: rnSpacing['sm-loose'],
   },
   groupFooterLeft: {
     flexDirection: 'row',
@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
   },
   // 操作按钮扩触控区至 ≥32pt(原命中区仅 16×16 图标本体,远低于最低触控标准)
   actionBtn: {
-    padding: rpx(8),
+    padding: rnSpacing.xs,
   },
   payDetailRow: {
     flexDirection: 'row',
@@ -454,8 +454,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     alignItems: 'center',
-    marginTop: rpx(24),
-    paddingTop: rpx(20),
+    marginTop: rnSpacing.md,
+    paddingTop: rnSpacing['sm-loose'],
   },
 
   settingBtnText: {
@@ -464,19 +464,19 @@ const styles = StyleSheet.create({
     color: tokens.brand.DEFAULT,
   },
   detailPanel: {
-    marginTop: rpx(24),
-    paddingTop: rpx(20),
+    marginTop: rnSpacing.md,
+    paddingTop: rnSpacing['sm-loose'],
   },
   detailText: {
     fontSize: rnType.label.size,
     color: tokens.text.medium,
-    marginBottom: rpx(12),
+    marginBottom: rnSpacing['xs-loose'],
   },
   detailMoneyRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: rpx(8),
+    marginTop: rnSpacing.xs,
   },
   detailMoney: {
     fontSize: rnType.title.size,

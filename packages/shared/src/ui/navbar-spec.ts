@@ -17,7 +17,7 @@
  *  2. 否则取触控与可读更稳的一档(字号 ≥12、间距取两端较大者);
  *  3. 平台机制不同的数值对齐、通道各端保留 —— 见文件末「单腿档清单」。
  */
-import { rnType, rnSpacingFor, GEOMETRY_PX } from '@ihui/design-tokens'
+import { rnType, rnSpacingFor, GEOMETRY_PX, rnSpacing } from '@ihui/design-tokens'
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
 export type GeometryUnit<U extends string | number> = (px: number) => U
@@ -80,7 +80,7 @@ export const NAVBAR_TITLE_FONT_PX = rnType.title.size
 export const NAVBAR_SUBTITLE_FONT_PX = rnType.label.size
 
 /** 副标题与主标题间距 2:**两端共用档**(小程序 2026-11-04 起有"主标题下方再一行"的结构,与 RN 同表同值)。 */
-export const NAVBAR_SUBTITLE_MARGIN_TOP_PX = 2
+export const NAVBAR_SUBTITLE_MARGIN_TOP_PX = rnSpacing['2xs']
 
 /**
  * 本族**不立的档**(须登记台账 waivers,不得搬进本表冒充"已同值"):

@@ -16,6 +16,7 @@ import {
   rnType,
   rnRadiusFor,
   rnRadius,
+  rnSpacingFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
@@ -289,7 +290,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
       marginBottom: rnSpacing.sm,
     },
-    separator: { height: 12 },
+    separator: { height: rnSpacingFor.cardGap },
     card: {
       ...cardSurfaceRaised(tk),
       padding: rnSpacing.lg,

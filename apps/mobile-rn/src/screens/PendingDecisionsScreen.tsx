@@ -269,7 +269,7 @@ function makeStyles() {
     itemMetaRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     typeChip: {
       paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: 1,
+      paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tokens.surface.muted,
     },

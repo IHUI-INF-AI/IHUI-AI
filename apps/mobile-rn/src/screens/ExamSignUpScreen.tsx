@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   },
   status: { fontSize: rnType.label.size },
   detail: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight },
-  actions: { flexDirection: 'row', gap: 18, paddingTop: rnSpacing.xs },
+  actions: { flexDirection: 'row', gap: rnSpacing.xl, paddingTop: rnSpacing.xs },
   action: {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,

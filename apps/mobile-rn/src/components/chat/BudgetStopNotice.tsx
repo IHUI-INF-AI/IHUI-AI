@@ -15,12 +15,7 @@
 import { formatPercent } from '../../lib/percent'
 import { t as tStatic } from '../../i18n'
 import { StyleSheet, Text, View } from 'react-native'
-import {
-  rnType,
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-} from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { budgetStopReasonText } from '@ihui/shared/chat/budget-stop-note'
 import { formatContextWindow, formatTokenCount } from '@ihui/shared/utils/format'
 import type { ChatBudgetStopRow } from '../../api/chat-ledger'
@@ -72,9 +67,9 @@ export function BudgetStopNotice({ stop }: BudgetStopNoticeProps) {
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: rnSpacing.md,
-    marginVertical: rpx(12),
+    marginVertical: rnSpacing['xs-loose'],
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rpx(16),
+    paddingVertical: rnSpacing.sm,
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.warning.light,
     borderWidth: StyleSheet.hairlineWidth,
@@ -83,7 +78,7 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   dot: {
     width: rpx(12),
@@ -97,18 +92,18 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   reason: {
-    marginTop: rpx(8),
+    marginTop: rnSpacing.xs,
     fontSize: rnType.body.size,
     lineHeight: rpx(36),
     color: tokens.text.primary,
   },
   usage: {
-    marginTop: rpx(6),
+    marginTop: rnSpacing.xs,
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
   },
   meta: {
-    marginTop: rpx(4),
+    marginTop: rnSpacing['2xs'],
     fontSize: rnType.caption.size,
     color: tokens.text.medium,
   },

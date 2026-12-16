@@ -8,11 +8,25 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+  rnRadius,
+} from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, buttonForeground, Sheet, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  cardSurface,
+  Button,
+  buttonForeground,
+  Sheet,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 /** ModelIncome 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab }
 
@@ -146,7 +160,7 @@ export function ModelIncomeScreen({
           paddingBottom: rnSpacingFor.pageBottom,
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
-        ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+        ItemSeparatorComponent={() => <View style={{ height: rnSpacingFor.cardGap }} />}
         ListEmptyComponent={<EmptyState title={t('modelIncome.empty')} colorScheme={colorScheme} />}
         onEndReached={onLoadMore}
         onEndReachedThreshold={0.3}
@@ -270,7 +284,11 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
     },
     sumTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    sumLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    sumLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
     sumAmount: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -278,7 +296,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     sumRow: { flexDirection: 'row', marginTop: rnSpacing.lg },
     sumCol: { flex: 1 },
-    sumSubLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    sumSubLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     sumSubAmount: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.subtitle.size,
@@ -293,7 +315,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: 'transparent',
     },
     sumFooterItem: { flex: 1 },
-    sumFooterLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    sumFooterLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     sumFooterVal: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.title.size,
@@ -311,11 +337,25 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
     },
     cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    cardOrder: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
-    cardStatus: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+    cardOrder: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    cardStatus: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     statusSettled: { color: tk.brand.DEFAULT },
     statusPending: { color: tk.brandAccent.deep },
-    cardTime: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    cardTime: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     cardMain: { flexDirection: 'row', alignItems: 'center', marginTop: rnSpacing['sm-loose'] },
     cardAvatar: {
       width: 44,
@@ -338,7 +378,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    cardMeta: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     cardAmount: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -350,8 +395,17 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       color: tk.text.medium,
     },
-    modalClose: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
-    modalSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    modalClose: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    modalSub: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
     payOption: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -375,7 +429,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    payName: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
+    payName: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.primary,
+    },
     payRadio: {
       width: 18,
       height: 18,
@@ -384,7 +442,12 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.brandAccent.deep,
       backgroundColor: tk.brand.cta,
     },
-    modalNote: { marginTop: rnSpacing.md, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    modalNote: {
+      marginTop: rnSpacing.md,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     modalBtn: {
       marginTop: rnSpacing.xl,
     },

@@ -1484,7 +1484,7 @@ const styles = StyleSheet.create({
     left: 6,
     top: 158,
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rpx(8),
+    paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
     zIndex: 999,
@@ -1586,8 +1586,8 @@ const styles = StyleSheet.create({
     ...ELEVATION_STEPS.xl,
   },
   agreementModalHeader: {
-    paddingTop: rpx(40),
-    paddingBottom: rpx(30),
+    paddingTop: rnSpacing.xl,
+    paddingBottom: rnSpacing.lg,
     paddingHorizontal: rnSpacing['md-loose'],
   },
   agreementModalTitle: {
@@ -1600,14 +1600,14 @@ const styles = StyleSheet.create({
   },
   agreementModalBody: {
     paddingHorizontal: rnSpacing['md-loose'],
-    paddingBottom: rpx(30),
+    paddingBottom: rnSpacing.lg,
   },
   agreementModalText: {
     fontSize: rnType.body.size,
     lineHeight: rpx(50), // 对齐历史 line-height 1.8
     color: tokens.text.primary,
     textAlign: 'center',
-    marginBottom: rpx(20),
+    marginBottom: rnSpacing['sm-loose'],
   },
   agreementModalLinks: {
     flexDirection: 'row',
@@ -1627,8 +1627,8 @@ const styles = StyleSheet.create({
   },
   agreementModalFooter: {
     flexDirection: 'row',
-    gap: rpx(8),
-    padding: rpx(12),
+    gap: rnSpacing.xs,
+    padding: rnSpacing['xs-loose'],
   },
   agreementModalCancelBtn: {
     flex: 1,
@@ -1658,7 +1658,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.inputBg,
   },
   twoFactorErr: {
-    marginTop: rpx(12),
+    marginTop: rnSpacing['xs-loose'],
     fontSize: rnType.label.size,
     color: tokens.danger.deepText,
   },

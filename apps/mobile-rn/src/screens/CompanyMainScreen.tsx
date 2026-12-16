@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     marginLeft: rnSpacing['xs-loose'],
-    marginBottom: 3,
+    marginBottom: rnSpacing.xs,
   },
   heroTitle: {
     fontSize: rnType.title.size,
@@ -220,7 +220,11 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     marginTop: rnSpacing.xs,
   },
-  cardSummary: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, marginTop: 5 },
+  cardSummary: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    marginTop: rnSpacing['xs-loose'],
+  },
   cta: {
     marginTop: rnSpacing.sm,
     // 主按钮档取 touch(44):无障碍最小边,不写裸数(门 331 CONTROL_HEIGHT_TOKEN)

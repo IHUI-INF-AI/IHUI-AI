@@ -118,7 +118,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     listBody: { padding: rnSpacing['sm-loose'] },
-    separator: { height: 12 },
+    separator: { height: rnSpacingFor.cardGap },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
@@ -134,7 +134,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       marginTop: rnSpacing.sm,
     },
-    cardMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    cardMeta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     cardAction: {
       fontSize: rnType.body.size,
       color: tk.brand.DEFAULT,

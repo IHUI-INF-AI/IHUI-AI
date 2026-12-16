@@ -36,7 +36,7 @@ import { rpx } from '../../utils/rpx'
 import { cardSurface, Button, KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
 
 /** 画布内相邻采样点的最小位移(px):小于此位移不记点,抑制手抖产生密集垃圾点 */
-const MIN_POINT_GAP = 2
+const MIN_POINT_GAP = rnSpacing['2xs']
 /** 成笔下限:不足 2 点的笔画视为误触点,不进 strokes */
 const MIN_STROKE_POINTS = 2
 /** 单条文字标记长度上限 */
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(20),
+    paddingVertical: rnSpacing['sm-loose'],
   },
   headerTitle: {
     fontSize: rnType.title.size,
@@ -162,8 +162,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: rpx(16),
     height: rpx(16),
-    marginLeft: rpx(-8),
-    marginTop: rpx(-8),
+    marginLeft: -rnSpacing.xs,
+    marginTop: -rnSpacing.xs,
     borderRadius: rnRadiusFor.tiny,
   },
   // ── 离屏合成舞台:与画布同尺寸,top:-9999 移出可视区但视图树照常渲染 ──
@@ -179,18 +179,18 @@ const styles = StyleSheet.create({
   // ── 工具栏 ──
   toolbar: {
     paddingHorizontal: rnSpacing.lg,
-    paddingTop: rpx(20),
-    paddingBottom: rpx(12),
-    gap: rpx(16),
+    paddingTop: rnSpacing['sm-loose'],
+    paddingBottom: rnSpacing['xs-loose'],
+    gap: rnSpacing.sm,
     backgroundColor: tokens.surface.card,
   },
   toolRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(16),
+    gap: rnSpacing.sm,
   },
   toolBtn: {
-    gap: rpx(6),
+    gap: rnSpacing.xs,
   },
   toolBtnText: {
     fontSize: rnType.bodySm.size,
@@ -215,12 +215,12 @@ const styles = StyleSheet.create({
   textInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(12),
+    gap: rnSpacing['xs-loose'],
   },
   textInput: {
     flex: 1,
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rpx(14),
+    paddingVertical: rnSpacing.sm,
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
     fontSize: rnType.body.size,
@@ -234,10 +234,10 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(24),
+    gap: rnSpacing.md,
     paddingHorizontal: rnSpacing.lg,
-    paddingTop: rpx(12),
-    paddingBottom: rpx(32),
+    paddingTop: rnSpacing['xs-loose'],
+    paddingBottom: rnSpacing.lg,
     backgroundColor: tokens.surface.card,
   },
   footerBtn: {

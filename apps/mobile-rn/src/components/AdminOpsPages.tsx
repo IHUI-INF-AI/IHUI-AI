@@ -101,7 +101,7 @@ export function AdminCrewDetail({ colorScheme, params, query }: AdminPageProps) 
     <>
       <CardBox tk={tk} card={card}>
         <PageTitle tk={tk} title="智能体团队任务详情" subtitle="查看会话、子任务、消息与产物" />
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' }}>
           <InputInline
             tk={tk}
             value={id}
@@ -136,10 +136,16 @@ export function AdminCrewDetail({ colorScheme, params, query }: AdminPageProps) 
           <CardBox tk={tk} card={card}>
             <PageTitle tk={tk} title="子任务" subtitle={`共 ${tasks.length} 条`} />
             {tasks.length === 0 ? (
-              <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无子任务" desc="刷新或稍后再看" />
+              <EmptyState
+                colorScheme={colorScheme}
+                dense
+                askAiLabel={false}
+                title="暂无子任务"
+                desc="刷新或稍后再看"
+              />
             ) : (
               tasks.map((t, i) => (
-                <View key={String(t.id ?? i)} style={{ gap: 4 }}>
+                <View key={String(t.id ?? i)} style={{ gap: rnSpacing.xs }}>
                   <FieldLine
                     tk={tk}
                     label={`#${str(t.taskIndex)} · ${str(t.agentRole)} · ${str(t.status)}`}
@@ -158,7 +164,8 @@ export function AdminCrewDetail({ colorScheme, params, query }: AdminPageProps) 
           <CardBox tk={tk} card={card}>
             <PageTitle tk={tk} title="消息记录" subtitle={`共 ${messages.length} 条`} />
             {messages.length === 0 ? (
-              <EmptyState colorScheme={colorScheme}
+              <EmptyState
+                colorScheme={colorScheme}
                 dense
                 askAiLabel={false}
                 title="暂无消息"
@@ -178,7 +185,13 @@ export function AdminCrewDetail({ colorScheme, params, query }: AdminPageProps) 
           <CardBox tk={tk} card={card}>
             <PageTitle tk={tk} title="运行产物" subtitle={`共 ${artifacts.length} 个`} />
             {artifacts.length === 0 ? (
-              <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无产物" desc="任务完成后会列出产物" />
+              <EmptyState
+                colorScheme={colorScheme}
+                dense
+                askAiLabel={false}
+                title="暂无产物"
+                desc="任务完成后会列出产物"
+              />
             ) : (
               artifacts.map((a, i) => (
                 <FieldLine
@@ -384,7 +397,13 @@ export function AdminImChannels({ colorScheme }: AdminPageProps) {
       <CardBox tk={tk} card={card}>
         <PageTitle tk={tk} title="平台状态" subtitle={`共 ${statuses.length} 个平台`} />
         {statuses.length === 0 ? (
-          <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无状态" desc="配置适配器后可查看连接状态" />
+          <EmptyState
+            colorScheme={colorScheme}
+            dense
+            askAiLabel={false}
+            title="暂无状态"
+            desc="配置适配器后可查看连接状态"
+          />
         ) : (
           statuses.map((s, i) => (
             <FieldLine
@@ -399,7 +418,13 @@ export function AdminImChannels({ colorScheme }: AdminPageProps) {
       <CardBox tk={tk} card={card}>
         <PageTitle tk={tk} title="最近消息" subtitle={`共 ${messages.length} 条`} />
         {messages.length === 0 ? (
-          <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无消息" desc="收发消息后会显示在这里" />
+          <EmptyState
+            colorScheme={colorScheme}
+            dense
+            askAiLabel={false}
+            title="暂无消息"
+            desc="收发消息后会显示在这里"
+          />
         ) : (
           messages.map((m, i) => (
             <FieldLine
@@ -534,7 +559,7 @@ export function AdminNotificationDispatch({ colorScheme }: AdminPageProps) {
         <ActionButton label="发送通知" loading={busy} onPress={() => void send()} />
       </ActionRow>
       {result ? (
-        <View style={{ gap: 4 }}>
+        <View style={{ gap: rnSpacing.xs }}>
           <PageTitle tk={tk} title="发送结果" />
           <FieldLine tk={tk} label="结果" value={JSON.stringify(result)} />
         </View>
@@ -660,7 +685,7 @@ export function AdminRoleUsers({ colorScheme, params, query, rawRoute, pageKey }
         options={roles.map((r) => ({ value: r.id, label: r.displayName || r.name || r.id }))}
         onChange={setRoleId}
       />
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' }}>
         <InputInline
           tk={tk}
           value={keyword}
@@ -675,7 +700,8 @@ export function AdminRoleUsers({ colorScheme, params, query, rawRoute, pageKey }
       {loading ? (
         <LoadingLine tk={tk} />
       ) : rows.length === 0 ? (
-        <EmptyState colorScheme={colorScheme}
+        <EmptyState
+          colorScheme={colorScheme}
           dense
           askAiLabel={false}
           title={isSelect ? '没有可分配用户' : '该角色暂无用户'}
@@ -685,7 +711,7 @@ export function AdminRoleUsers({ colorScheme, params, query, rawRoute, pageKey }
         rows.map((u) => {
           const uid = String(u.id ?? '')
           return (
-            <View key={uid} style={{ gap: 4 }}>
+            <View key={uid} style={{ gap: rnSpacing.xs }}>
               <FieldLine
                 tk={tk}
                 label={str(u.nickname ?? u.nickName ?? u.userName ?? u.username)}
@@ -808,7 +834,7 @@ export function AdminIpReputation({ colorScheme }: AdminPageProps) {
   return (
     <CardBox tk={tk} card={card}>
       <PageTitle tk={tk} title="IP 信誉与封禁" subtitle="查询 IP 风险评分，支持临时封禁与解封" />
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' }}>
         <InputInline
           tk={tk}
           value={ip}
@@ -950,7 +976,7 @@ export function AdminLoginLogs({ colorScheme }: AdminPageProps) {
   return (
     <CardBox tk={tk} card={card}>
       <PageTitle tk={tk} title="登录日志" subtitle={`共 ${total} 条`} />
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' }}>
         <InputInline
           tk={tk}
           value={platform}
@@ -972,12 +998,18 @@ export function AdminLoginLogs({ colorScheme }: AdminPageProps) {
       {loading ? (
         <LoadingLine tk={tk} />
       ) : rows.length === 0 ? (
-        <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无登录日志" desc="调整筛选条件再试" />
+        <EmptyState
+          colorScheme={colorScheme}
+          dense
+          askAiLabel={false}
+          title="暂无登录日志"
+          desc="调整筛选条件再试"
+        />
       ) : (
         rows.map((row) => {
           const id = String(row.id ?? '')
           return (
-            <View key={id} style={{ gap: 4 }}>
+            <View key={id} style={{ gap: rnSpacing.xs }}>
               <FieldLine
                 tk={tk}
                 label={`${str(row.loginType)} · ${str(row.platform)} · ${fmtDate(row.loginTime)}`}
@@ -1143,7 +1175,8 @@ export function AdminTaxSession({ colorScheme }: AdminPageProps) {
       </CardBox>
       {sessions.length === 0 && !loading ? (
         <CardBox tk={tk} card={card}>
-          <EmptyState colorScheme={colorScheme}
+          <EmptyState
+            colorScheme={colorScheme}
             dense
             askAiLabel={false}
             title="暂无税务会话"
@@ -1297,7 +1330,13 @@ export function AdminSiteMap({ colorScheme, onOpenPage }: AdminPageProps) {
         placeholder="搜索页面名称或路由"
       />
       {entries.length === 0 ? (
-        <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="没有匹配的页面" desc="换个关键词试试" />
+        <EmptyState
+          colorScheme={colorScheme}
+          dense
+          askAiLabel={false}
+          title="没有匹配的页面"
+          desc="换个关键词试试"
+        />
       ) : (
         entries.map(([key, def]) => (
           <Tappable

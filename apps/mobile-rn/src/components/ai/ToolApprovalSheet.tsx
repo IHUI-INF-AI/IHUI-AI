@@ -600,9 +600,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rpx(12),
+    paddingVertical: rnSpacing['xs-loose'],
   },
   openPillText: {
     fontSize: rnType.label.size,
@@ -627,8 +627,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   cardContent: {
-    padding: rpx(32),
-    gap: rpx(16),
+    padding: rnSpacing.lg,
+    gap: rnSpacing.sm,
   },
   title: {
     fontSize: rnType.title.size,
@@ -645,7 +645,7 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
   },
   field: {
-    gap: rpx(6),
+    gap: rnSpacing.xs,
   },
   fieldLabel: {
     fontSize: rnType.label.size,
@@ -677,16 +677,16 @@ const styles = StyleSheet.create({
     color: tokens.danger.deepText,
   },
   scopeRow: {
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   scopeGroup: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   scopeOption: {
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rpx(10),
+    paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.stroke.default,
@@ -694,7 +694,7 @@ const styles = StyleSheet.create({
   },
   scopeOptionActive: {
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rpx(10),
+    paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.stroke.default,
@@ -715,14 +715,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   // 输入控件档 = rnRadiusFor.control;常态描边取 border.light(墨档只允许出现在聚焦态,
   // 而聚焦态由 @ihui/rn-app 的 TextField 内部给出,端内不再手写第二份聚焦状态)
   reasonInput: {
     minHeight: rpx(88),
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rpx(10),
+    paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.stroke.default,
@@ -734,8 +734,8 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: 'row',
-    gap: rpx(16),
-    marginTop: rpx(8),
+    gap: rnSpacing.sm,
+    marginTop: rnSpacing.xs,
   },
   rejectBtn: {
     flex: 1,
@@ -759,8 +759,8 @@ const styles = StyleSheet.create({
   trayCard: {
     ...cardSurface(tokens),
     borderWidth: StyleSheet.hairlineWidth,
-    padding: rpx(24),
-    gap: rpx(6),
+    padding: rnSpacing.md,
+    gap: rnSpacing.xs,
   },
   trayTitle: {
     fontSize: rnType.label.size,

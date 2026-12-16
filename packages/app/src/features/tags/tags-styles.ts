@@ -130,7 +130,7 @@ export function createTagsStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: 5,
+      paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.chip,
     },
     popularChipText: {

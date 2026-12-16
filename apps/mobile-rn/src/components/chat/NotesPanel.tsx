@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
   // ── 顶部「新建录音」入口 ──
   newRecordSlot: {
     marginHorizontal: rnSpacing.lg,
-    marginTop: rpx(8),
+    marginTop: rnSpacing.xs,
   },
   newRecordText: {
     fontSize: rnType.strong.size,
@@ -44,14 +44,14 @@ const styles = StyleSheet.create({
   notesScroll: {
     maxHeight: rpx(680),
     paddingHorizontal: rnSpacing.lg,
-    paddingTop: rpx(16),
+    paddingTop: rnSpacing.sm,
   },
   notesRowSlot: {
-    marginBottom: rpx(12),
+    marginBottom: rnSpacing['xs-loose'],
   },
   notesRow: {
     paddingHorizontal: rnSpacing.md,
-    paddingVertical: rpx(20),
+    paddingVertical: rnSpacing['sm-loose'],
     backgroundColor: tokens.surface.muted,
     borderRadius: rnRadiusFor.popover,
   },
@@ -61,13 +61,13 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   notesRowMeta: {
-    marginTop: rpx(8),
+    marginTop: rnSpacing.xs,
     fontSize: rnType.label.size,
     color: tokens.text.medium,
   },
   loadingText: {
     textAlign: 'center',
-    paddingVertical: rpx(48),
+    paddingVertical: rnSpacing['2xl'],
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.secondary,
@@ -75,15 +75,15 @@ const styles = StyleSheet.create({
   // 空态沿用全仓 emptyText 口径(AgentList/BottomPopup 同值)
   errorText: {
     textAlign: 'center',
-    paddingTop: rpx(48),
-    paddingBottom: rpx(16),
+    paddingTop: rnSpacing['2xl'],
+    paddingBottom: rnSpacing.sm,
     fontSize: rnType.bodySm.size,
     color: tokens.error.onBg,
   },
   retryBtn: {
     alignSelf: 'center',
 
-    marginBottom: rpx(24),
+    marginBottom: rnSpacing.md,
   },
   retryText: {
     fontSize: rnType.body.size,
@@ -94,14 +94,14 @@ const styles = StyleSheet.create({
   // ── 底部取消 ──
   panelCancelBtn: {
     marginHorizontal: rnSpacing.lg,
-    marginTop: rpx(16),
+    marginTop: rnSpacing.sm,
   },
   panelItemPressed: {
     opacity: 0.6,
   },
   notesCancelBtn: {
-    marginTop: rpx(24),
-    marginBottom: rpx(32),
+    marginTop: rnSpacing.md,
+    marginBottom: rnSpacing.lg,
   },
   panelCancelText: {
     fontSize: rnType.title.size,

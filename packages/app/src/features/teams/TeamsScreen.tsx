@@ -363,7 +363,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.none, // spacing-role-exempt: 宿主已提供四周内衬,顶部归零
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    separator: { height: 8 },
+    separator: { height: rnSpacingFor.cardGap },
     columnWrapper: { gap: rnSpacing.md },
     cardInRow: { flex: 1 },
     card: {

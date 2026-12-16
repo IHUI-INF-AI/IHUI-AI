@@ -24,7 +24,6 @@ import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
-import { rpx } from '../../utils/rpx'
 import { Tappable } from '@ihui/ui-native'
 
 /**
@@ -355,13 +354,13 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.popover,
-    padding: rpx(16),
-    gap: rpx(10),
+    padding: rnSpacing.sm,
+    gap: rnSpacing['xs-loose'],
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   itemText: {
     flex: 1,
@@ -371,7 +370,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   opBtn: {
-    padding: rpx(4),
+    padding: rnSpacing['2xs'],
     borderRadius: rnRadiusFor.control,
   },
   opBtnMuted: {
@@ -383,7 +382,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,
-    paddingVertical: rpx(6),
+    paddingVertical: rnSpacing.xs,
     paddingHorizontal: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: StyleSheet.hairlineWidth,
@@ -391,7 +390,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.inputBg,
   },
   textBtn: {
-    paddingVertical: rpx(6),
+    paddingVertical: rnSpacing.xs,
     paddingHorizontal: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
   },
@@ -413,7 +412,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: rpx(10),
+    gap: rnSpacing['xs-loose'],
   },
   modeLabel: {
     fontSize: rnType.caption.size,

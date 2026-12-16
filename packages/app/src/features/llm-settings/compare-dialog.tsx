@@ -313,7 +313,7 @@ export function LlmCompareDialog({
             <View
               style={{
                 paddingHorizontal: rnSpacing['xs-loose'],
-                paddingVertical: 1,
+                paddingVertical: rnSpacing['2xs'],
                 borderRadius: rnRadiusFor.tiny,
                 backgroundColor: tone.surface.muted,
               }}
@@ -527,7 +527,7 @@ export function LlmCompareDialog({
                       {v.icon ? (
                         <View
                           style={{
-                            marginTop: 1,
+                            marginTop: rnSpacing['2xs'],
                             height: rnType.caption.lineHeight,
                             justifyContent: 'center',
                           }}
@@ -548,7 +548,7 @@ export function LlmCompareDialog({
                           style={{
                             fontSize: rnType.caption.size,
                             lineHeight: rnType.caption.lineHeight,
-                            marginTop: 1,
+                            marginTop: rnSpacing['2xs'],
                             color: v.best ? hiFg : tone.text.primary,
                             fontWeight: v.best ? '600' : '400',
                             fontFamily: v.mono ? 'monospace' : undefined,

@@ -9,7 +9,8 @@ import {
   rnHueTintOnly,
   rnSpacing,
   rnSpacingFor,
-  rnType, rnRadiusFor
+  rnType,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 
 import { Fragment, useMemo } from 'react'
@@ -167,9 +168,17 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    description: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    description: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     metaRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexWrap: 'wrap' },
-    lecturer: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    lecturer: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     levelBadge: {
       ...badgeBox,
       backgroundColor: LEVEL_TINT,
@@ -190,9 +199,13 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.chip,
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 3,
+      paddingVertical: rnSpacing.xs,
     },
-    tagText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    tagText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     footerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     price: {
       fontSize: rnType.subtitle.size,
@@ -211,7 +224,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.success.deepText,
     },
-    enroll: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    enroll: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     footer: { marginTop: rnSpacing.sm },
   })
 }

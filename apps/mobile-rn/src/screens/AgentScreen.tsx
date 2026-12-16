@@ -916,29 +916,29 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
 }
 
 /** 赛道弹层自身上下留白(与状态栏避让无关,单列以免和 `insets.top` 混成一个数) */
-const TRACK_PADDING_V = rpx(10)
+const TRACK_PADDING_V = rnSpacing['sm-loose']
 
 const styles = StyleSheet.create({
   shell: { flex: 1, backgroundColor: tokens.surface.bg },
   contentScroll: { flex: 1 },
   carouselWrap: {
-    marginTop: rpx(18),
+    marginTop: rnSpacing['sm-loose'],
     marginHorizontal: rnSpacingFor.pagePadX,
     borderRadius: rnRadius['2xl'],
     overflow: 'hidden',
   },
-  sectionWrap: { marginHorizontal: rnSpacingFor.pagePadX, marginTop: rpx(16) },
+  sectionWrap: { marginHorizontal: rnSpacingFor.pagePadX, marginTop: rnSpacing.sm },
   // 总管入口卡(2026-12-06):AI 首屏顶部常驻,点一下进 Master 屏
   // 2026-12-10 抖化:升级为屏级主视觉锚点 —— 品牌反转图标块(黑底白字/白底黑字)、
   // 标题升一档字号、垂直留白放大;在暗色智能体流里读得出"这是总入口"。
   masterEntry: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(14),
-    marginTop: rpx(20),
+    gap: rnSpacing.sm,
+    marginTop: rnSpacing['sm-loose'],
     marginHorizontal: rnSpacingFor.pagePadX,
     paddingHorizontal: rnSpacing.md,
-    paddingVertical: rpx(16),
+    paddingVertical: rnSpacing.sm,
     borderRadius: rnRadiusFor.panel,
     borderWidth: 1,
     // 暗色下 stroke.subtle(白 8%)在近黑页底上几乎不可见,真机实拍首屏「AI 总管」卡
@@ -963,14 +963,14 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   masterEntryHint: {
-    marginTop: rpx(3),
+    marginTop: rnSpacing['2xs'],
     fontSize: rnType.bodySm.size,
     color: tokens.text.secondary,
   },
   viewSwitch: {
     marginHorizontal: rnSpacingFor.pagePadX,
-    marginTop: rpx(20),
-    marginBottom: rpx(16),
+    marginTop: rnSpacing['sm-loose'],
+    marginBottom: rnSpacing.sm,
   },
   viewport: { minHeight: 400, paddingHorizontal: rnSpacingFor.pagePadX },
   // 已选模型操作条(模型选择视图下方,消费 selectedModelIds)
@@ -998,8 +998,8 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   loadMoreBtn: {
-    marginTop: rpx(12),
-    marginBottom: rpx(24),
+    marginTop: rnSpacing['xs-loose'],
+    marginBottom: rnSpacing.md,
     marginHorizontal: rnSpacing.sm,
   },
   loadMoreText: {
@@ -1018,7 +1018,7 @@ const styles = StyleSheet.create({
     paddingBottom: TRACK_PADDING_V,
     borderBottomLeftRadius: rnRadius.xl,
     borderBottomRightRadius: rnRadius.xl,
-    gap: rpx(10),
+    gap: rnSpacing['xs-loose'],
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

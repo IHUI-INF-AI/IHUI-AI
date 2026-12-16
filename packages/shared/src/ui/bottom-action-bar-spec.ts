@@ -95,9 +95,9 @@
  * 取值依据:收编前两端本就同值(小程序 inline `gap: rpx(16)` = 8px / RN
  * `TOGGLE_CHIP_GAP = 8`),等于 Tailwind spacing-2 档;此处只是把同一个数字从两份变一份。
  */
-import { rnType, GEOMETRY_PX } from '@ihui/design-tokens'
+import { rnType, rnSpacing, GEOMETRY_PX } from '@ihui/design-tokens'
 
-export const BOTTOM_ACTION_BAR_CHIP_ROW_GAP_PX = 8
+export const BOTTOM_ACTION_BAR_CHIP_ROW_GAP_PX = rnSpacing.sm
 
 /**
  * 功能切换 chip 的文字字号(逻辑 px)。
@@ -188,8 +188,8 @@ export const BOTTOM_ACTION_BAR_SEND_GLYPH_PX = GEOMETRY_PX.glyphSm
  * RN 侧对应的行间距由容器 `gap: 8`(columnMode)与 `paddingTop: 4` 表达 —— 机制不同(逐属性
  * vs CSS 简写串),故不强行配对,写进 baseline 的 waivers 供守门 108 到期复核。
  */
-export const BOTTOM_ACTION_BAR_INLINE_ROW_PAD_X_PX = 10
-export const BOTTOM_ACTION_BAR_INLINE_ROW_PAD_BOTTOM_PX = 5
+export const BOTTOM_ACTION_BAR_INLINE_ROW_PAD_X_PX = rnSpacing['sm-loose']
+export const BOTTOM_ACTION_BAR_INLINE_ROW_PAD_BOTTOM_PX = rnSpacing['xs-loose']
 
 /**
  * 【B 单端档·小程序】图标卡行的卡盒 80×75、标文字号 10、图文距 6。
@@ -201,7 +201,7 @@ export const BOTTOM_ACTION_BAR_INLINE_ROW_PAD_BOTTOM_PX = 5
 export const BOTTOM_ACTION_BAR_ICON_CARD_WIDTH_PX = 80
 export const BOTTOM_ACTION_BAR_ICON_CARD_HEIGHT_PX = 75
 export const BOTTOM_ACTION_BAR_ICON_CARD_LABEL_PX = 10
-export const BOTTOM_ACTION_BAR_ICON_CARD_GLYPH_GAP_PX = 6
+export const BOTTOM_ACTION_BAR_ICON_CARD_GLYPH_GAP_PX = rnSpacing['xs-loose']
 
 /** 逻辑 px → 端内盒子单位(RN 恒等 dp / 小程序 rpx 串)。与 back-chevron-spec 同形,不跨文件复用一个类型。 */
 export type BottomActionBarUnit<U extends string | number> = (px: number) => U

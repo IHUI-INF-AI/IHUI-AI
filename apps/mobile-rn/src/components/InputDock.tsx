@@ -17,11 +17,11 @@
  * 首页不套本组件：它的停靠区还要承载 TabBar 与玻璃底，属于另一套容器契约；
  * 但卡片本体（InputArea）与这里完全同源。
  */
+import { rnSpacing } from '@ihui/design-tokens'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Keyboard, Platform, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
-import { rpx } from '../utils/rpx'
 
 export function InputDock({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets()
@@ -43,7 +43,7 @@ export function InputDock({ children }: { children: ReactNode }) {
     <View
       style={[
         styles.dock,
-        { paddingBottom: keyboardVisible ? 0 : Math.max(insets.bottom, rpx(12)) },
+        { paddingBottom: keyboardVisible ? 0 : Math.max(insets.bottom, rnSpacing['xs-loose']) },
       ]}
     >
       {children}
@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   dock: {
     position: 'relative',
     zIndex: 10,
-    paddingTop: rpx(4),
+    paddingTop: rnSpacing['2xs'],
     backgroundColor: tokens.surface.bg,
   },
 })

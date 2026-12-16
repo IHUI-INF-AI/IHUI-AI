@@ -734,7 +734,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.chip, // chip 档 md(6)
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: 3,
+    paddingVertical: rnSpacing.xs,
   },
   // 选中胶囊走 RN 既有范式(ChatTemplatesScreen/ArticleEditScreen 同尺):brand.cta 底 +
   // ctaForeground 字,两态自适应;不得用 surface.light(两态恒白 ⇒ 白卡上选中态不可见)

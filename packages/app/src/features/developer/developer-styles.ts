@@ -148,7 +148,7 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
-      marginTop: 3,
+      marginTop: rnSpacing.xs,
     },
     footerBtn: {
       marginTop: rnSpacing['sm-loose'],

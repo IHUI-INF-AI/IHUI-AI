@@ -1,7 +1,8 @@
-import { rnType } from '@ihui/design-tokens'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * 视频播放器(VideoPlayer)的几何单一源(小程序端与 RN 端共用),模式同 `back-chevron-spec.ts`。
@@ -76,13 +77,13 @@ export function vpStageHeightRpx(): number {
  * 浮层控制条内边距(逻辑 px)。取值依据:规则 1 —— web 控制条既有值 `p-3` = 12(RN 原 py-2=8 升档)。
  * **RN/web 单侧档**:小程序腿用原生 `<video>`(端内只有 STAGE_STYLE),不自绘控制层,无此内边距。
  */
-export const VP_OVERLAY_PADDING_PX = 12
+export const VP_OVERLAY_PADDING_PX = rnSpacing.md
 
 /**
  * 控制条内元素间距(逻辑 px)。web `gap-2` = RN `gap-2` = 8,收编前三方已同值;RN 进度行 `mt-2` 一并改吃本常数。
  * **RN/web 单侧档**:同上,小程序腿不自绘控制条。
  */
-export const VP_CONTROL_GAP_PX = 8
+export const VP_CONTROL_GAP_PX = rnSpacing.sm
 
 /**
  * 浮层文字字号(逻辑 px)。取值依据:规则 1 —— web 时间/按钮标签既有值 `text-xs` = 12;

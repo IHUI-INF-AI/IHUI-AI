@@ -913,8 +913,8 @@ describe('InputArea 跨端档位一致性(O02 票④)', () => {
 
   it('⑥ 本锁有牙:只把块内一个槽位改成裸数字 ⇒ 块级反向锁必须红(端内第二份真相)', () => {
     const dirtyRn = LEG_SRC['mobile-rn'].replace(
-      /width:\s*INPUT_AREA_IN_SHELL_BTN_PX,/,
-      'width: 32,',
+      /width:\s*INPUT_AREA_EXPAND_BTN_BOX_PX,/,
+      'width: 20,',
     )
     expect(dirtyRn).not.toBe(LEG_SRC['mobile-rn'])
     const problems = doubleTruthProblems(dirtyRn, 'mobile-rn', RPX_PER_PX)

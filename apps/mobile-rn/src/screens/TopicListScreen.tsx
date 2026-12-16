@@ -256,7 +256,7 @@ const createStyles = (tk: RnThemeTokens) =>
     },
     tabRow: {
       flexDirection: 'row',
-      gap: rpx(16),
+      gap: rnSpacing.sm,
       marginBottom: rnSpacing['sm-loose'],
     },
     // 守门 131 改型:行槽位档(margin 数值逐字从 card 搬来,未改动任何数字),card 余档进内层。
@@ -267,7 +267,7 @@ const createStyles = (tk: RnThemeTokens) =>
       ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
-      padding: rpx(24),
+      padding: rnSpacing.md,
     },
     cardPressed: {
       opacity: 0.6,
@@ -292,7 +292,7 @@ const createStyles = (tk: RnThemeTokens) =>
       flex: 1,
       marginLeft: rnSpacing.md,
       minWidth: 0,
-      gap: rpx(8),
+      gap: rnSpacing.xs,
     },
     name: {
       fontSize: rnType.strong.size,
@@ -306,7 +306,7 @@ const createStyles = (tk: RnThemeTokens) =>
     },
     metaRow: {
       flexDirection: 'row',
-      gap: rpx(16),
+      gap: rnSpacing.sm,
     },
     meta: {
       fontSize: rnType.caption.size,
@@ -317,8 +317,8 @@ const createStyles = (tk: RnThemeTokens) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: rpx(12),
-      paddingVertical: rpx(24),
+      gap: rnSpacing['xs-loose'],
+      paddingVertical: rnSpacing.md,
     },
     footerText: {
       fontSize: rnType.bodySm.size,

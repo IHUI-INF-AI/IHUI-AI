@@ -233,9 +233,9 @@ export interface ToggleButtonItem {
 //    定档变成多次裁决 —— 逐条理由写在共享 spec 的头注里,不得为读数好看硬凑。
 
 const CONTAINER_PADDING_HORIZONTAL = rnSpacing.md
-const CONTAINER_PADDING_VERTICAL = 4
-const ROW_GAP = 12
-const COLUMN_GAP = 8
+const CONTAINER_PADDING_VERTICAL = rnSpacing.xs
+const ROW_GAP = rnSpacing.md
+const COLUMN_GAP = rnSpacing.sm
 
 /** 旧模式文字按钮字号:与输入框同一档,取共享源(原 15 不在 design-tokens 字号档上)。 */
 const ACTION_BUTTON_FONT_SIZE = BOTTOM_ACTION_BAR_TEXT_FONT_PX

@@ -46,7 +46,7 @@ const TAB_BAR_LARGE_TEXT_EXTRA_PX = 12
  * `EDGE_FADE_HEIGHT_PX`（来自 `@ihui/shared/ui/bottom-fade-spec`，与 Web `ScrollEdgeFades`
  * 同一份档位）合起来才是内容消失的过渡带。
  */
-export const TAB_BAR_DOCKED_GAP_PX = 16
+export const TAB_BAR_DOCKED_GAP_PX = rnSpacing.lg
 
 /**
  * 矮屏判定（2026-12-10）：窗口可视高 < 480dp。
@@ -88,7 +88,7 @@ export const TAB_BAR_RADIUS = rnRadiusFor.panel
  * (App.tsx 的 SafeAreaView 只包 top 边,底部 inset 未全局占用)。
  */
 export const TAB_BAR_FLOAT_RESERVE =
-  TAB_BAR_HEIGHT + TAB_BAR_FLOAT_GAP_TOP + TAB_BAR_FLOAT_GAP_BOTTOM_MIN + 16
+  TAB_BAR_HEIGHT + TAB_BAR_FLOAT_GAP_TOP + TAB_BAR_FLOAT_GAP_BOTTOM_MIN + rnSpacing.lg
 
 /**
  * 胶囊底距(px)。2026-12-09 恢复「有导航 inset 就整段抬走」:
@@ -99,9 +99,9 @@ export function tabBarFloatGap(insetsBottom: number, docked = false): number {
   // 2026-12-09 真机:手势横条区域约 24dp,系统 inset 只报 10dp 左右,按 inset 抬升后
   // 胶囊底沿仍压在手势条上(截屏里标签被横条切住)。这里给手势区一个最小净空 24dp,
   // 有更大 inset(三键导航)时仍按完整 inset + 小间距抬走。
-  const minGap = 24
+  const minGap = rnSpacing['2xl']
   if (insetsBottom <= 0) return minGap
-  return Math.max(minGap, insetsBottom + (docked ? 8 : 4))
+  return Math.max(minGap, insetsBottom + (docked ? rnSpacing.sm : rnSpacing.xs))
 }
 
 /**
@@ -114,7 +114,10 @@ export function tabBarScrollReserve(
   fontScale: number = PixelRatio.getFontScale(),
 ): number {
   return (
-    tabBarHeightFor(fontScale) + TAB_BAR_FLOAT_GAP_TOP + tabBarFloatGap(insetsBottom, true) + 16
+    tabBarHeightFor(fontScale) +
+    TAB_BAR_FLOAT_GAP_TOP +
+    tabBarFloatGap(insetsBottom, true) +
+    rnSpacing.lg
   )
 }
 

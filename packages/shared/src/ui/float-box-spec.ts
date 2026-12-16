@@ -1,7 +1,8 @@
-import { rnType } from '@ihui/design-tokens'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * FloatBox 族 —— 结构与几何单一源(小程序端与 RN 端共用),形状照 loading-spec / section-header-spec。
@@ -70,19 +71,19 @@ export const FLOAT_BOX_TEXT_LINE_HEIGHT_PX = 20
 export const FLOAT_BOX_TOAST_TOP_OFFSET_PX = 104
 
 /** toast 横向内边距 16:toast 盒子内衬,小程序按钮组无此元素(其留白是自身档,见文末登记)。 */
-export const FLOAT_BOX_TOAST_PADDING_X_PX = 16
+export const FLOAT_BOX_TOAST_PADDING_X_PX = rnSpacing.lg
 
 /** toast 纵向内边距 10:同上,仅 toast 载体消费。 */
-export const FLOAT_BOX_TOAST_PADDING_Y_PX = 10
+export const FLOAT_BOX_TOAST_PADDING_Y_PX = rnSpacing['sm-loose']
 
 /** toast 内图标与正文间距 8:toast 是横排行,小程序按钮组是纵向堆叠,无同名槽位。 */
-export const FLOAT_BOX_TOAST_ROW_GAP_PX = 8
+export const FLOAT_BOX_TOAST_ROW_GAP_PX = rnSpacing.sm
 
 /**
  * 多条 toast 堆叠步进 8:由上层按 index 在 TOP_OFFSET 基础上累加(对外导出名
  * FLOAT_BOX_STACK_GAP 保持不变)。小程序端无此堆叠机制。
  */
-export const FLOAT_BOX_TOAST_STACK_GAP_PX = 8
+export const FLOAT_BOX_TOAST_STACK_GAP_PX = rnSpacing.sm
 
 /* ───────── 未收进本表的残留(如实登记,不是遗漏) ───────── */
 

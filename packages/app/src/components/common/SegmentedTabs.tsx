@@ -64,10 +64,13 @@ export interface SegmentedTabsProps {
 }
 
 /** 页签两侧留白(屏幕左右各 12dp 页面内边距),用于从窗口宽度反推真条可用宽度 */
-const TRACK_INSET = 24
+const TRACK_INSET = rnSpacing['2xl']
 
 /** 页签档位判据(纯函数,供真机/用例直接钉行为):项数多于五格,或每格可用宽度不足 100dp 即落紧凑档 */
-export function computeTabDensity(itemCount: number, windowWidth: number): {
+export function computeTabDensity(
+  itemCount: number,
+  windowWidth: number,
+): {
   dense: boolean
   perItemWidth: number
 } {

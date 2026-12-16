@@ -4,7 +4,14 @@
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 // ai-entry-exempt: 邀请码空态在共享 DistributionScreen 的 qrSheet 内,AI 出口已由该屏 InlineAiAsk 承担 until 2027-03-08
 import { useTheme } from '../context/ThemeContext'
-import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+  rnSpacing,
+} from '@ihui/design-tokens'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
@@ -33,7 +40,6 @@ import FloatBox, { type FloatBoxType } from '../components/FloatBox'
 import { useAuth } from '../context/AuthContext'
 import { useI18n, t as tStatic } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { rpx } from '../utils/rpx'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { Button, shareContent } from '@ihui/ui-native'
 
@@ -497,13 +503,13 @@ export function DistributionScreen() {
 const shellStyles = {
   root: { flex: 1 } as const,
   scroll: { flex: 1 } as const,
-  withdrawDetailContent: { gap: rpx(20), paddingVertical: rpx(16) } as const,
+  withdrawDetailContent: { gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm } as const,
   withdrawDetailText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.medium,
   } as const,
-  shareBtnWrap: { paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rpx(8) } as const,
+  shareBtnWrap: { paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rnSpacing.xs } as const,
   shareBtnText: {
     fontSize: rnType.body.size,
     fontWeight: FONT_WEIGHTS.semibold,

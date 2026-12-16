@@ -10,7 +10,6 @@ import { KeyboardAware, Tappable } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from '../../lib/dialog-geometry'
 import { useDialogHeightStyle, useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 import { tokens } from '../../theme/active-tokens'
-import { rpx } from '../../utils/rpx'
 import { AppModal } from './AppModal'
 
 /**
@@ -78,7 +77,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(20),
+    paddingVertical: rnSpacing['sm-loose'],
     backgroundColor: tokens.surface.card,
   },
   title: {
@@ -91,7 +90,7 @@ const styles = StyleSheet.create({
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   close: {
     width: 28,
@@ -104,7 +103,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     paddingHorizontal: rnSpacing.lg,
-    paddingBottom: rpx(16),
+    paddingBottom: rnSpacing.sm,
     backgroundColor: tokens.surface.card,
   },
 })

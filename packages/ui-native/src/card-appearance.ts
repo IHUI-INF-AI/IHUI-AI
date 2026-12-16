@@ -19,7 +19,7 @@
  * 靠页底与卡面的色差分层的;叠在图片/画布上的浮层卡片才用 raised 档。
  */
 import type { ViewStyle } from 'react-native'
-import { rnRadiusFor } from '@ihui/design-tokens'
+import { rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 
 /** 只取本档真正用到的色槽(结构性最小集) */
 export interface CardSurfaceTokens {
@@ -28,7 +28,7 @@ export interface CardSurfaceTokens {
 }
 
 /** 卡片内边距唯一档(px):与 card-spec 的 CARD_PADDING_PX 同值,屏内不再写 12/14/16 */
-export const CARD_PADDING = 12
+export const CARD_PADDING = rnSpacingFor.cardPad
 
 /** 静息卡片表面:只是「一块卡片」,不要描边 */
 export function cardSurface(_tk: CardSurfaceTokens): ViewStyle {

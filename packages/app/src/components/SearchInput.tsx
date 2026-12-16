@@ -103,7 +103,7 @@ export interface SearchInputProps {
 const CONTAINER_HEIGHT = 40
 const CONTAINER_PADDING_HORIZONTAL = rnSpacing.md
 const CONTAINER_BORDER_WIDTH = 1
-const CONTAINER_GAP = 8
+const CONTAINER_GAP = rnSpacing.sm
 const ICON_FONT_SIZE = rnType.title.size
 const INPUT_FONT_SIZE = rnType.body.size
 const CLEAR_BUTTON_SIZE = 16

@@ -143,14 +143,20 @@ function stripComments(src: string): string {
   return out
 }
 
-/** ① spec 平台纯度:零 import(纯数据),有 import 就会把某一端的编译约束带进共享层。 */
+/** ① spec 平台纯度:只允许平台无关的 @ihui/design-tokens(纯数据常量包),禁其他 import。 */
 function specPurityProblems(src: string): string[] {
   const code = stripComments(src)
   const out: string[] = []
   const sources = [...code.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map((m) => m[1] ?? '')
-  for (const s of sources) out.push(`input-spec 出现 import ${s}(spec 必须是平台无关纯数据)`)
+  for (const s of sources) {
+    if (s === '@ihui/design-tokens') continue
+    out.push(`input-spec 出现 import ${s}(spec 只允许平台无关的 @ihui/design-tokens)`)
+  }
   const requires = [...code.matchAll(/\brequire\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1] ?? '')
-  for (const s of requires) out.push(`input-spec 出现 require(${s})(spec 必须是平台无关纯数据)`)
+  for (const s of requires) {
+    if (s === '@ihui/design-tokens') continue
+    out.push(`input-spec 出现 require(${s})(spec 只允许平台无关的 @ihui/design-tokens)`)
+  }
   return out
 }
 
@@ -190,7 +196,8 @@ function platformOnlyProblems(src: string, side: string): string[] {
   const out: string[] = []
   if (side === 'web') {
     if (!/py-1/.test(code)) out.push('web 壳丢了平台专属 py-1(纵向承载补偿)')
-    if (!/shadow-elevation-sm/.test(code)) out.push('web 壳丢了平台专属 shadow-elevation-sm(控件级投影)')
+    if (!/shadow-elevation-sm/.test(code))
+      out.push('web 壳丢了平台专属 shadow-elevation-sm(控件级投影)')
     if (!/w-full/.test(code)) out.push('web 壳丢了平台专属 w-full(块级宽度承载)')
     if (!/focus-visible:/.test(code)) out.push('web 壳丢了平台专属 focus-visible:(focus 可达性)')
     if (!/transition-colors/.test(code)) out.push('web 壳丢了平台专属 transition-colors')
@@ -215,7 +222,8 @@ function platformOnlyProblems(src: string, side: string): string[] {
     if (/transition-colors/.test(code)) {
       out.push('RN 壳混入了 web 专属 transition-colors(无 CSS 过渡通道)')
     }
-    if (/\bshadow-elevation-sm\b/.test(code)) out.push('RN 壳混入了 web 专属 shadow-elevation-sm(本端无控件投影通道)')
+    if (/\bshadow-elevation-sm\b/.test(code))
+      out.push('RN 壳混入了 web 专属 shadow-elevation-sm(本端无控件投影通道)')
   }
   return out
 }
@@ -241,7 +249,8 @@ const RN_EXPORT_PARTS = ['Input', 'InputProps']
 function singleSideRegistrationProblems(src: string, exports = SPEC_EXPORTS): string[] {
   const out: string[] = []
   if (!/py-1/.test(src)) out.push('input-spec 未登记 web 单端项 py-1(规则6 承载补偿)')
-  if (!/shadow-elevation-sm/.test(src)) out.push('input-spec 未登记 web 单端项 shadow-elevation-sm(规则6 视觉通道)')
+  if (!/shadow-elevation-sm/.test(src))
+    out.push('input-spec 未登记 web 单端项 shadow-elevation-sm(规则6 视觉通道)')
   if (!/placeholderTextColor/.test(src)) {
     out.push('input-spec 未登记 RN 单端项 placeholderTextColor(规则6 行为档)')
   }

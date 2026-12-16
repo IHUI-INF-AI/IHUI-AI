@@ -154,7 +154,7 @@ export function CourseFilterScreen({
             paddingTop: rnSpacingFor.pagePadTop,
             paddingBottom: rnSpacingFor.pageBottom,
           }}
-          ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+          ItemSeparatorComponent={() => <View style={{ height: rnSpacingFor.cardGap }} />}
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           // 分页由服务端取下一页:触底即取,不再"只拿第一页然后在端内过滤"
           onEndReached={onLoadMore}

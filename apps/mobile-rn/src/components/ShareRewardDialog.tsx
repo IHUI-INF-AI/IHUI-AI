@@ -53,9 +53,9 @@ import { Button, Tappable } from '@ihui/ui-native'
 /** 卡片水平内边距 */
 const CARD_PADDING_H = rnSpacing.xl
 /** 卡片顶部内边距(Hero 区上方呼吸空间) */
-const CARD_PADDING_TOP = 32
+const CARD_PADDING_TOP = rnSpacing['3xl']
 /** 卡片底部内边距 */
-const CARD_PADDING_BOTTOM = 20
+const CARD_PADDING_BOTTOM = rnSpacing.xl
 /** 顶部光晕装饰层高度 */
 const GLOW_HEIGHT = 150
 /** 徽章画布边长(含四周光环) */

@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { rnSpacing } from '@ihui/design-tokens'
+
 /**
  * Tooltip 族的结构与几何单一源(web 薄壳与 RN 薄壳共用),形状照 card-spec / badge-spec / vip-badge-spec。
  *
@@ -75,7 +77,7 @@
  * ⇒ RN 端由 8 收敛到 4,web 端保持 4。两端各把这同一个数送进自己的定位实现(Radix `sideOffset`
  *   prop / RN `computePosition` 的 ±偏移)。
  */
-export const TOOLTIP_GAP_PX = 4
+export const TOOLTIP_GAP_PX = rnSpacing.xs
 
 /**
  * 圆角档 'md'(规则1):两端现值均已 `rounded-md`(web:24 / RN:96)。
@@ -86,12 +88,12 @@ export const TOOLTIP_RADIUS_TIER = 'md'
 /**
  * 横向内边距 12(规则1):两端同为 `px-3` = 12(web:24 / RN:96)。已同值 ⇒ 本票的作用是回归锁。
  */
-export const TOOLTIP_PADDING_X_PX = 12
+export const TOOLTIP_PADDING_X_PX = rnSpacing.md
 
 /**
  * 纵向内边距 6(规则1):两端同为 `py-1.5` = 6(web:24 / RN:96)。已同值 ⇒ 回归锁。
  */
-export const TOOLTIP_PADDING_Y_PX = 6
+export const TOOLTIP_PADDING_Y_PX = rnSpacing['xs-loose']
 
 /**
  * 字号档 'xs'(规则1):两端同为 `text-xs` = 12(web:24 / RN:97)。

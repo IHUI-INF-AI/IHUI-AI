@@ -45,7 +45,7 @@ const THUMB_SIZE_CLASS: Record<number, string> = {
 const TRACK_RADIUS_CLASS: Record<typeof SWITCH_TRACK_RADIUS_TIER, string> = { md: 'rounded-md' }
 const THUMB_RADIUS_CLASS: Record<typeof SWITCH_THUMB_RADIUS_TIER, string> = { sm: 'rounded-md' }
 const BORDER_CLASS: Record<number, string> = { 1.5: 'border-[1.5px]' }
-const PADDING_CLASS: Record<number, string> = { 3: 'p-[3px]' }
+const PADDING_CLASS: Record<number, string> = { 4: 'p-xs' }
 
 /** 本端承载数值(不属几何契约,端内定档):动画时长与硬投影厚度,与 RN/web 同值。 */
 const SWITCH_ANIM_MS = 200

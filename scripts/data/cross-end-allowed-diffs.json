@@ -38,9 +38,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 16,
+      "count": 15,
       "reason": "小程序端已弃用(用户定案不再维护),DrawerComponent 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/DrawerComponent.tsx 与同名 Web/RN 腿比对 16 处差异"
+      "evidence": "2026-12-16 门 128 全量档 AD 清单现读:共享规格改取 rnSpacing/rnSpacingFor token 后可解档位对齐,实测差异 15 处(旧额度下调)"
     },
     {
       "component": "DrawerComponent",
@@ -78,9 +78,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 7,
+      "count": 6,
       "reason": "小程序端已弃用(用户定案不再维护),IntelligentAssistant 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/IntelligentAssistant.tsx 与同名 Web/RN 腿比对 7 处差异"
+      "evidence": "2026-12-16 门 128 全量档 AD 清单现读:共享规格改取 rnSpacing/rnSpacingFor token 后可解档位对齐,实测差异 6 处(旧额度下调)"
     },
     {
       "component": "IntelligentAssistant",
@@ -138,9 +138,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 7,
+      "count": 6,
       "reason": "小程序端已弃用(用户定案不再维护),ModelList 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/ModelList.tsx 与同名 Web/RN 腿比对 5 处差异"
+      "evidence": "2026-12-16 门 128 全量档 AD 清单现读:共享规格改取 rnSpacing/rnSpacingFor token 后可解档位对齐,实测差异 6 处(旧额度下调)"
     },
     {
       "component": "ModelList",
@@ -168,9 +168,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 8,
+      "count": 7,
       "reason": "小程序端已弃用(用户定案不再维护),ScreenStates 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-15 门 128 --json 实测:小程序腿几何值 onlyMiniapp=[10,15,26](h10 块、rpx 档、font-size 26)、RN 腿 onlyRn=[0,1.75,20,24,40](h-auto、strokeWidth、padding xl/2xl、骨架头像 40),两侧共 8 处;差异全在小程序弃用腿,Web/RN 侧即目标实现"
+      "evidence": "2026-12-16 门 128 全量档 AD 清单现读:共享规格改取 rnSpacing/rnSpacingFor token 后可解档位对齐,实测差异 7 处(旧额度下调)"
     },
     {
       "component": "SectionHeader",
@@ -188,9 +188,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 6,
+      "count": 5,
       "reason": "小程序端已弃用(用户定案不再维护),UserInfoCard 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/UserInfoCard.tsx 与同名 Web/RN 腿比对 5 处差异"
+      "evidence": "2026-12-16 门 128 全量档 AD 清单现读:共享规格改取 rnSpacing/rnSpacingFor token 后可解档位对齐,实测差异 5 处(旧额度下调)"
     },
     {
       "component": "UserInfoCard",

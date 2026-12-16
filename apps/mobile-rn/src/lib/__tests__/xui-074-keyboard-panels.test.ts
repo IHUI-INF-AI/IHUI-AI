@@ -42,9 +42,9 @@ describe('XUI-074:审批卡片与标注输入行的键盘/高度处理', () => {
     const src = read('src/components/ai/ToolApprovalSheet.tsx')
     const card = src.match(/card:\s*\{[\s\S]*?\n {2}\}/)
     const content = src.match(/cardContent:\s*\{([\s\S]*?)\n {2}\}/)
-    expect(card?.[0]).not.toMatch(/padding:\s*rpx\(32\)/)
-    expect(content?.[1]).toContain('padding: rpx(32)')
-    expect(content?.[1]).toContain('gap: rpx(16)')
+    expect(card?.[0]).not.toMatch(/padding:\s*(?:rpx\(32\)|rnSpacing\.lg\b)/)
+    expect(content?.[1]).toMatch(/padding:\s*rnSpacing\.lg\b/)
+    expect(content?.[1]).toMatch(/gap:\s*rnSpacing\.sm\b/)
   })
 
   it('ImageAnnotator 根容器改用 KeyboardAware(保留 autoFocus 输入行)', () => {

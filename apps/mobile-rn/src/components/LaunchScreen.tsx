@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
       default: 'serif',
     }),
     fontWeight: FONT_WEIGHTS.regular,
-    marginRight: -1.2,
+    marginRight: -rnSpacing['2xs'],
     textAlign: 'center',
   },
   aiWrap: {

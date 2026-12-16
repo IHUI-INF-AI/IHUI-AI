@@ -25,7 +25,6 @@ import {
 } from 'lucide-react-native'
 import { tokens, currentRnTheme } from '../../theme/active-tokens'
 import { ICON_SIZES, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
-import { rpx } from '../../utils/rpx'
 import type { SlashCommand } from '../../lib/slash-commands'
 import { Tappable } from '@ihui/ui-native'
 import { EmptyState } from '@ihui/rn-app'
@@ -52,7 +51,7 @@ const styles = StyleSheet.create({
   // ── D117 命令面板内容(遮罩/卡片/标题栏/关闭钮由 common/ListDialog 唯一提供) ──
   queryRow: {
     paddingHorizontal: rnSpacing.lg,
-    paddingBottom: rpx(8),
+    paddingBottom: rnSpacing.xs,
   },
   queryText: {
     fontSize: rnType.label.size,
@@ -64,14 +63,14 @@ const styles = StyleSheet.create({
   },
   itemSlot: {
     marginHorizontal: rnSpacing.lg,
-    marginBottom: rpx(8),
+    marginBottom: rnSpacing.xs,
   },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(16),
+    gap: rnSpacing.sm,
     paddingHorizontal: rnSpacing.md,
-    paddingVertical: rpx(20),
+    paddingVertical: rnSpacing['sm-loose'],
     borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.muted,
   },
@@ -85,7 +84,7 @@ const styles = StyleSheet.create({
   },
   itemTextCol: {
     flex: 1,
-    gap: rpx(4),
+    gap: rnSpacing['2xs'],
   },
   itemTitle: {
     fontSize: rnType.strong.size,

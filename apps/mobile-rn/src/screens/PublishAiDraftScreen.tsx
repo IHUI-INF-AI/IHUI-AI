@@ -347,7 +347,11 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
   },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-  chip: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: 7 },
+  chip: {
+    borderRadius: rnRadiusFor.card,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.sm,
+  },
   error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   primary: {
     borderRadius: rnRadiusFor.card,

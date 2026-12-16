@@ -286,12 +286,21 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],
-      paddingVertical: 3,
+      paddingVertical: rnSpacing.xs,
     },
     dot: { width: rnSpacing.sm, height: rnSpacing.sm, borderRadius: rnRadiusFor.tiny },
-    rowLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary },
+    rowLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.primary,
+    },
     topDetail: { flex: 1, fontSize: rnType.badge.size },
-    num: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary, fontVariant: ['tabular-nums'] },
+    num: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.primary,
+      fontVariant: ['tabular-nums'],
+    },
     dim: { color: tk.text.secondary },
     note: {
       fontSize: rnType.badge.size,
@@ -309,7 +318,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],
-      paddingVertical: 1,
+      paddingVertical: rnSpacing['2xs'],
     },
     detailText: { flex: 1, fontSize: rnType.badge.size },
   })

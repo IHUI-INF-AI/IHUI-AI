@@ -9,7 +9,8 @@ import {
   rnHueTintOnly,
   rnSpacing,
   rnSpacingFor,
-  rnType, rnRadiusFor
+  rnType,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 
 import { Fragment, useMemo } from 'react'
@@ -178,17 +179,29 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    description: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    description: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     tag: {
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.chip,
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 3,
+      paddingVertical: rnSpacing.xs,
     },
-    tagText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    tagText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     footerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md, flexWrap: 'wrap' },
-    footerText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    footerText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     ratingText: {
       fontSize: rnType.caption.size,
       color: tk.warning.amberText,

@@ -1644,7 +1644,7 @@ export function HomeScreen() {
             // 顶栏改为 overlay 壳:首屏内容顶部让出导航高度,滚动后内容从顶栏背后穿过
             { paddingTop: NAV_CHROME_OVERLAY_HEIGHT },
             // 底部停靠区让位:内容可滚到输入区/胶囊底下若隐若现(2026-10-16)
-            { paddingBottom: dockHeight + 16 },
+            { paddingBottom: dockHeight + rnSpacing.lg },
           ]}
           onScroll={handleScroll}
           scrollEventThrottle={16}
@@ -2253,8 +2253,8 @@ export function HomeScreen() {
 }
 
 /** 模型弹窗上下内边距:样式与「列表高度上限」计算共用同一常量,避免两处漂移 */
-const MODEL_MODAL_PADDING_TOP = rpx(32)
-const MODEL_MODAL_PADDING_BOTTOM = rpx(16)
+const MODEL_MODAL_PADDING_TOP = rnSpacing.lg
+const MODEL_MODAL_PADDING_BOTTOM = rnSpacing.sm
 
 const shellStyles = {
   // 页面根容器不设底色(2026-10-20 用户定稿):底色由外层导航容器提供,本页不再叠一层
@@ -2283,13 +2283,13 @@ const shellStyles = {
   scrollContent: { paddingBottom: rnSpacingFor.pageBottom } as const,
   aiModelWrap: {
     paddingHorizontal: HOME_PAGE_GUTTER_X_PX,
-    paddingTop: rpx(8),
-    paddingBottom: rpx(16),
+    paddingTop: rnSpacing.xs,
+    paddingBottom: rnSpacing.sm,
   } as const,
-  sectionWrap: { paddingHorizontal: HOME_PAGE_GUTTER_X_PX, paddingVertical: rpx(16) } as const,
+  sectionWrap: { paddingHorizontal: HOME_PAGE_GUTTER_X_PX, paddingVertical: rnSpacing.sm } as const,
   bottomFigureWrap: {
     // 横向留白已内聚于 BottomFigure(SIDE_INSET),此处仅保留底部间距(2026-10-15)
-    marginBottom: rpx(12),
+    marginBottom: rnSpacing['xs-loose'],
   } as const,
   // ── toodown 返回顶部按钮样式已收进 @ihui/shared/ui/scroll-jump-spec(2026-10-20 用户定
   //  「上滑下滑的箭头不许有单独设定,统一使用一段代码样式」)。此处此前写死
@@ -2302,11 +2302,11 @@ const shellStyles = {
   // ── 素材卡片行(对齐 Uniapp material-cards-wrap:卡片带标题 + 右上 × 移除,compact 风格) ──
   materialCardsWrap: {
     paddingHorizontal: rnSpacing.md,
-    paddingBottom: rpx(8),
+    paddingBottom: rnSpacing.xs,
   } as const,
   materialCardsRow: {
     flexDirection: 'row',
-    gap: rpx(12),
+    gap: rnSpacing['xs-loose'],
   } as const,
   materialCardItem: {
     flexDirection: 'row',
@@ -2314,7 +2314,7 @@ const shellStyles = {
     maxWidth: rpx(460),
     paddingLeft: rnSpacing['sm-loose'],
     paddingRight: rnSpacing['2xs'],
-    paddingVertical: rpx(10),
+    paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
   } as const,
@@ -2340,13 +2340,13 @@ const shellStyles = {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     paddingHorizontal: rnSpacing.md,
-    paddingVertical: rpx(12),
+    paddingVertical: rnSpacing['xs-loose'],
     backgroundColor: tokens.surface.card,
   } as const,
   // ── 素材详情弹窗:容器/标题栏/关闭钮已交 ListDialog,这里只留内容段 ──
   detailDialogBody: {
     paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rpx(16),
+    paddingVertical: rnSpacing.sm,
     minHeight: 120,
   } as const,
   detailDialogScroll: {
@@ -2358,7 +2358,7 @@ const shellStyles = {
   detailDialogFieldRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    paddingVertical: rpx(10),
+    paddingVertical: rnSpacing['xs-loose'],
   } as const,
   detailDialogFieldLabel: {
     width: rpx(140),
@@ -2374,7 +2374,7 @@ const shellStyles = {
   detailDialogErrorWrap: {
     alignSelf: 'center',
     alignItems: 'center',
-    gap: rpx(16),
+    gap: rnSpacing.sm,
   } as const,
   detailDialogErrorText: {
     fontSize: rnType.bodySm.size,
@@ -2408,7 +2408,7 @@ const shellStyles = {
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: rnSpacing.lg,
-    paddingBottom: rpx(16),
+    paddingBottom: rnSpacing.sm,
   } as const,
   modelModalTitle: {
     flex: 1,
@@ -2423,7 +2423,7 @@ const shellStyles = {
     height: 4,
     borderRadius: rnRadiusFor.tiny,
     backgroundColor: tokens.stroke.strong,
-    marginBottom: rpx(16),
+    marginBottom: rnSpacing.sm,
   } as const,
   modelModalHeading: {
     flex: 1,
@@ -2450,21 +2450,21 @@ const shellStyles = {
     minHeight: 0,
   } as const,
   modelModalTabContent: {
-    gap: rpx(12),
+    gap: rnSpacing['xs-loose'],
     paddingHorizontal: rnSpacing.lg,
-    paddingBottom: rpx(16),
+    paddingBottom: rnSpacing.sm,
   } as const,
   modelModalTab: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
     // 分类胶囊:角色档 chip(6),与 InputArea 分类入口同视觉语言
     borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.muted,
     paddingHorizontal: rnSpacing.md,
-    paddingVertical: rpx(12),
+    paddingVertical: rnSpacing['xs-loose'],
   } as const,
   modelModalTabActive: {
     backgroundColor: tokens.brand.cta,
@@ -2492,9 +2492,9 @@ const shellStyles = {
   modelSearchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(12),
+    gap: rnSpacing['xs-loose'],
     marginHorizontal: rnSpacing.lg,
-    marginBottom: rpx(16),
+    marginBottom: rnSpacing.sm,
     paddingHorizontal: rnSpacing.md,
     height: rpx(64),
     borderRadius: rnRadiusFor.chip,
@@ -2521,7 +2521,7 @@ const shellStyles = {
     width: '80%',
     borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.card,
-    paddingVertical: rpx(36),
+    paddingVertical: rnSpacing.xl,
     paddingHorizontal: rnSpacing.md,
     alignItems: 'center',
     position: 'relative',
@@ -2532,7 +2532,7 @@ const shellStyles = {
     borderRadius: rnRadiusFor.card,
   } as const,
   qrTitle: {
-    marginTop: rpx(20),
+    marginTop: rnSpacing['sm-loose'],
     fontSize: rnType.title.size,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,

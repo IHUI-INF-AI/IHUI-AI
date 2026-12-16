@@ -139,8 +139,8 @@ const DERIVED_USAGES: ReadonlyArray<{ tier: string; leg: LegName; expr: string; 
   {
     tier: 'NAVBAR_SIDE_PADDING_PX',
     leg: 'mobile-rn',
-    expr: 'NAVBAR_SIDE_PADDING_PX + 34',
-    why: '2× 字号长标题的起始缩进:在侧内边距之后让出左钮宽度,避免标题与右侧操作区在屏心相撞',
+    expr: 'NAVBAR_SIDE_PADDING_PX + NAVBAR_CENTER_START_EXTRA',
+    why: '2× 字号长标题的起始缩进:在侧内边距之后让出左钮宽度(额外让位 32+2 由间距 token 派生),避免标题与右侧操作区在屏心相撞',
   },
 ]
 

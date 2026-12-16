@@ -273,7 +273,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     separator: {
-      height: rnSpacing.sm,
+      height: rnSpacingFor.cardGap,
     },
     card: {
       ...cardSurface(tk),

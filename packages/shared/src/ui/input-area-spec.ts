@@ -139,7 +139,7 @@
 //     归元素名,全程复用门内既有提取,不需要第二套读数面。）
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
-import { rnType, rnSpacingFor, GEOMETRY_PX } from '@ihui/design-tokens'
+import { rnType, rnSpacingFor, GEOMETRY_PX, rnSpacing } from '@ihui/design-tokens'
 
 export type GeometryUnit<U extends string | number> = (px: number) => U
 
@@ -163,14 +163,14 @@ export const INPUT_AREA_COUNTER_BOTTOM_PX = 6
  * 而小程序侧的 6 已进 spec,6 就成了"仅 RN 档"(台账 23→24 的成因,机制同
  * INPUT_AREA_FANGDA_TOP_PX 注)。
  */
-export const INPUT_AREA_VOICE_BTN_GAP_PX = 10
+export const INPUT_AREA_VOICE_BTN_GAP_PX = rnSpacing['sm-loose']
 
 /**
  * 输入行顶部内边距 10:RN `input/inputBare paddingTop: 10`;小程序端对应值在 CSS 类臂
  * (`textareaPadding` 字符串)不具名。与 INPUT_AREA_VOICE_BTN_GAP_PX 同枚入表:两侧文件里
  * 若一侧留裸 10 一侧进 spec,10 就从"两端同值"翻成"仅 RN 档"(与 6 那族同型的账)。
  */
-export const INPUT_AREA_INPUT_PADDING_TOP_PX = 10
+export const INPUT_AREA_INPUT_PADDING_TOP_PX = rnSpacing['sm-loose']
 
 /** 附件文件名跑马字级 10:RN 现值;小程序端同名条字级在 CSS 类臂,不具名。 */
 export const INPUT_AREA_DOC_NAME_FONT_PX = rnType.badge.size
@@ -212,14 +212,14 @@ export const INPUT_AREA_CONTAINER_PADDING_X_PX = rnSpacingFor.pagePadX
  * (底部留白随安全区动态决定,不是一个可补的固定档),RN 侧安全区由 `useSafeAreaInsets` 在
  * 容器外补偿。上留白两端本来就不是同一个量,强行同值等于把小程序的键盘避让算进静态档。
  */
-export const INPUT_AREA_CONTAINER_PADDING_V_PX = 8
+export const INPUT_AREA_CONTAINER_PADDING_V_PX = rnSpacing.sm
 
 /**
  * 【B 单端档·RN】输入框内左右留白 12。机制差异,非取值分叉:小程序同一处走
  * `textareaPadding` 字符串(`12rpx 134rpx 12rpx 44rpx` / `12rpx 38rpx 82rpx 0`,按是否放大、
  * 是否长文三种形态切换),不具名也无单一档 —— 与 INPUT_AREA_INPUT_PADDING_TOP_PX 同一情况。
  */
-export const INPUT_AREA_INPUT_PADDING_X_PX = 12
+export const INPUT_AREA_INPUT_PADDING_X_PX = rnSpacing.md
 
 /**
  * 【B 单端档·RN】紧凑间距步 8(堆叠留白单一档):缩略图行的 gap / 上下留白、参数行的
@@ -228,7 +228,7 @@ export const INPUT_AREA_INPUT_PADDING_X_PX = 12
  * (小程序无缩略图行 gap 的同物:附件条用 `imgs-list` 类臂)—— 属"一端有档、另一端不具名",
  * 按旧口径本可取较大者,但两端元素不是一对一,补过去就是在没有元素的地方造留白。故登记为单端档。
  */
-export const INPUT_AREA_STACK_GAP_PX = 8
+export const INPUT_AREA_STACK_GAP_PX = rnSpacing.sm
 
 /**
  * 【B 单端档·RN】浮层控件右内缩 8(计数浮层 / 放大钮 / 折叠态关闭钮)。
@@ -312,7 +312,7 @@ export const INPUT_AREA_INPUT_MIN_HEIGHT_PX = 48
  * 2026-11-23 用户定档:移动端输入卡改为「文本行 + 工具行」两层,本档仍只表示外壳内衬,
  * 工具行(32)与两行间距(4)另计,见下方 INPUT_AREA_SHELL_HEIGHT_PX 的派生式。
  */
-export const INPUT_AREA_SHELL_PADDING_V_PX = 6
+export const INPUT_AREA_SHELL_PADDING_V_PX = rnSpacing['xs-loose']
 export const INPUT_AREA_SHELL_BORDER_PX = 1
 
 /**
@@ -436,10 +436,10 @@ export const INPUT_AREA_AI_HOME_OVERLAY_BOTTOM_WITH_PANEL_PX = 146
  * 8(框外,已收进 INPUT_AREA_STACK_GAP_PX):一者是裸图标的视觉让位、一者是实底钮的外边距,
  * 不是同一处留白,不构成可对的两端。
  */
-export const INPUT_AREA_AI_HOME_SEND_ICON_MARGIN_PX = 9
+export const INPUT_AREA_AI_HOME_SEND_ICON_MARGIN_PX = rnSpacing['sm-loose']
 
 /** 【B 单端档·小程序】ai-home 行内 10rpx 留白(表情面板与输入条之间、清空图标与发送图标之间)= 5。 */
-export const INPUT_AREA_AI_HOME_INLINE_GAP_PX = 5
+export const INPUT_AREA_AI_HOME_INLINE_GAP_PX = rnSpacing['xs-loose']
 
 /** 【B 单端档·小程序】表情面板高 90(=180rpx)、单格 30(=60rpx)。RN 端没有表情面板(契约分叉)。 */
 export const INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX = 90

@@ -1,7 +1,8 @@
-import { rnType } from '@ihui/design-tokens'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * VerifyCodeModal 的结构与几何单一源(小程序端与 RN 端共用),形状照 login-popup-spec / navbar-spec。
@@ -48,7 +49,7 @@ export const VERIFY_CODE_BOX_WIDTH_PX = 36
 export const VERIFY_CODE_BOX_HEIGHT_PX = 44
 
 /** 格间距 8(规则3):RN BOX_GAP = 8 显式档,小程序 justify-between 无显式 gap → 取 8,小程序端补显式 gap。 */
-export const VERIFY_CODE_BOX_GAP_PX = 8
+export const VERIFY_CODE_BOX_GAP_PX = rnSpacing.sm
 
 /** 格内数字字号 16(规则2+4):RN boxText = 20 vs 小程序 text-base = 16,取小;20 非既有档,就近吸附 16。 */
 export const VERIFY_CODE_BOX_FONT_PX = rnType.title.size
@@ -60,10 +61,10 @@ export const VERIFY_CODE_BOX_FONT_PX = rnType.title.size
 export const VERIFY_CODE_CARD_MAX_WIDTH_PX = 320
 
 /** 卡片内边距 20(规则2):RN CARD_PADDING = 24 vs 小程序 px-5 = 20,取小。 */
-export const VERIFY_CODE_CARD_PADDING_PX = 20
+export const VERIFY_CODE_CARD_PADDING_PX = rnSpacing.xl
 
 /** 卡片外边距(水平)16(规则1):RN center.paddingHorizontal = 16 = 小程序 mx-8 = 32rpx(16px)。 */
-export const VERIFY_CODE_CARD_MARGIN_X_PX = 16
+export const VERIFY_CODE_CARD_MARGIN_X_PX = rnSpacing.lg
 
 /** 标题字号 16(规则2+4):RN title = 18 vs 小程序 text-base = 16,取小;18 非既有档位(12/14/16/24),就近 16。 */
 export const VERIFY_CODE_TITLE_FONT_PX = rnType.title.size

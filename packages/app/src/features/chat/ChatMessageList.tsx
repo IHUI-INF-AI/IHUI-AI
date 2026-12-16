@@ -208,10 +208,7 @@ export function ChatMessageBubble({
                 <View style={styles.codeHead}>
                   <Text style={styles.codeLang}>{seg.lang || 'code'}</Text>
                   {onCopyText ? (
-                    <Tappable
-                      onPress={() => onCopyText(seg.value)}
-                      accessibilityRole="button"
-                    >
+                    <Tappable onPress={() => onCopyText(seg.value)} accessibilityRole="button">
                       <Text style={styles.codeAction}>{t('ai.chatMessageItem.copy')}</Text>
                     </Tappable>
                   ) : null}
@@ -254,7 +251,8 @@ export function ChatMessageBubble({
       {previewUri !== null ? (
         <AppModal visible variant="fade" onRequestClose={() => setPreviewUri(null)}>
           <Tappable
-            style={styles.fullscreen}feedback={false}
+            style={styles.fullscreen}
+            feedback={false}
             onPress={() => setPreviewUri(null)}
             accessibilityRole="button"
             accessibilityLabel={t('common.close')}
@@ -462,7 +460,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     list: { flex: 1 },
     listContent: { paddingHorizontal: rnSpacingFor.pagePadX, paddingVertical: rnSpacing.sm },
-    listGap: { height: rnSpacing.sm },
+    listGap: { height: rnSpacingFor.gap },
     rowUser: { alignItems: 'flex-end' },
     rowAi: { alignItems: 'flex-start' },
     bubble: {
@@ -480,7 +478,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     bubbleUserText: { color: tk.brand.ctaForeground },
     reasoningToggle: { paddingVertical: rnSpacing['2xs'] },
-    reasoningToggleText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    reasoningToggleText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
     reasoningBody: {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
@@ -502,8 +504,17 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
     },
-    codeLang: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
-    codeAction: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.brand.DEFAULT },
+    codeLang: {
+      flex: 1,
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    codeAction: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.brand.DEFAULT,
+    },
     codeBody: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,
@@ -520,7 +531,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     fullscreenImage: { width: '100%', height: '80%' },
     thinkingRow: { paddingVertical: rnSpacing.sm },
-    thinkingText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    thinkingText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

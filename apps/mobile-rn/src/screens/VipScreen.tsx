@@ -39,8 +39,6 @@ import { useRefreshOnFocus } from '../hooks'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { navigateAfterVipPay } from '../navigation/vip-pay-exit'
-import { rpx } from '../utils/rpx'
-
 import {
   rnType,
   FONT_WEIGHTS,
@@ -888,8 +886,8 @@ const ENTRY_BUTTON_FONT_SIZE = rnType.bodySm.size
 // 对齐 Uniapp 20rpx(≈10px)价格卡片圆角
 const PLAN_ITEM_RADIUS = rnRadius.lg
 // 对齐 Uniapp 30rpx(≈15px)价格卡片内边距
-const PLAN_ITEM_PADDING = 15
-const PLAN_ITEM_GAP = 10
+const PLAN_ITEM_PADDING = rnSpacing.lg
+const PLAN_ITEM_GAP = rnSpacing['sm-loose']
 const PLAN_CYCLE_FONT_SIZE = rnType.strong.size
 const PLAN_DETAIL_FONT_SIZE = rnType.label.size
 const PLAN_AMOUNT_FONT_SIZE = rnType.headline.size
@@ -897,7 +895,7 @@ const PLAN_DEF_AMOUNT_FONT_SIZE = rnType.label.size
 const PLAN_DURATION_FONT_SIZE = rnType.label.size
 const TAG_FONT_SIZE = rnType.badge.size
 const TAG_PADDING_H = rnSpacing['xs-loose']
-const TAG_PADDING_V = 2
+const TAG_PADDING_V = rnSpacing['2xs']
 const AGREEMENT_FONT_SIZE = rnType.badge.size
 
 const DIAMOND_FONT_SIZE = rnType.display.size
@@ -925,14 +923,14 @@ const styles = StyleSheet.create({
   // 新客体验横幅(与 Web 端顶部 ¥19.9 横幅同口径)
   experienceBanner: {
     marginHorizontal: rnSpacingFor.pagePadX,
-    marginTop: rpx(20),
+    marginTop: rnSpacing['sm-loose'],
   } as ViewStyle,
   experienceBannerFace: {
     width: '100%',
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing['md-loose'],
-    paddingVertical: rpx(20),
+    paddingVertical: rnSpacing['sm-loose'],
     borderWidth: 1,
     borderColor: tokens.brandAccent.deep,
   } as ViewStyle,
@@ -943,7 +941,7 @@ const styles = StyleSheet.create({
     color: tokens.brandAccent.deep,
   } as TextStyle,
   experienceBannerHint: {
-    marginTop: rpx(6),
+    marginTop: rnSpacing.xs,
     fontSize: rnType.label.size,
     lineHeight: rnType.label.size + 4,
     color: tokens.text.secondary,
@@ -951,18 +949,18 @@ const styles = StyleSheet.create({
   entryCard: {
     ...cardSurface(tokens),
     paddingHorizontal: rnSpacing.lg,
-    paddingTop: rpx(24),
-    paddingBottom: rpx(20),
+    paddingTop: rnSpacing.md,
+    paddingBottom: rnSpacing['sm-loose'],
   } as ViewStyle,
   entryTitle: {
     fontSize: ENTRY_TITLE_FONT_SIZE,
     lineHeight: ENTRY_TITLE_FONT_SIZE + 4,
     color: tokens.text.secondary,
-    marginBottom: rpx(16),
+    marginBottom: rnSpacing.sm,
   } as TextStyle,
   entryRow: {
     flexDirection: 'row',
-    gap: rpx(16),
+    gap: rnSpacing.sm,
   } as ViewStyle,
   // 守门 131 改型:外层只保留父容器槽位属性(flex:1 = entryRow 三等分),
   // 可视盒 entryButton 整体下移至内层 View,数值一字未动。
@@ -981,17 +979,17 @@ const styles = StyleSheet.create({
   // ── 价格卡片 Tab ──
   planCard: {
     ...cardSurface(tokens),
-    marginTop: rpx(20),
+    marginTop: rnSpacing['sm-loose'],
     marginHorizontal: rnSpacingFor.pagePadX,
-    padding: rpx(28),
+    padding: rnSpacing['md-loose'],
   } as ViewStyle,
   // ── 价格卡片列表 ──
   planScroll: {
-    marginTop: rpx(20),
+    marginTop: rnSpacing['sm-loose'],
   } as ViewStyle,
   planList: {
     gap: PLAN_ITEM_GAP,
-    paddingBottom: rpx(8),
+    paddingBottom: rnSpacing.xs,
   } as ViewStyle,
   planItem: {
     backgroundColor: 'transparent',
@@ -1017,7 +1015,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   planTags: {
     flexDirection: 'row',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   } as ViewStyle,
   discountTag: {
     backgroundColor: tokens.danger.light,
@@ -1044,7 +1042,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   planDetail: {
-    marginTop: rpx(8),
+    marginTop: rnSpacing.xs,
     fontSize: PLAN_DETAIL_FONT_SIZE,
     lineHeight: PLAN_DETAIL_FONT_SIZE + 4,
     color: tokens.text.secondary,
@@ -1052,8 +1050,8 @@ const styles = StyleSheet.create({
   priceRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: rpx(16),
-    marginTop: rpx(16),
+    gap: rnSpacing.sm,
+    marginTop: rnSpacing.sm,
   } as ViewStyle,
   planAmount: {
     fontSize: PLAN_AMOUNT_FONT_SIZE,
@@ -1075,7 +1073,7 @@ const styles = StyleSheet.create({
   // 守门 131 改型:槽位(marginTop/高度,决定命中区与父容器占位)留外层,可视盒(底色/圆角/居中)
   // 挪内层承载 pressed 淡出 —— 数值全数保留,只换载体。
   subscribeButtonSlot: {
-    marginTop: rpx(16),
+    marginTop: rnSpacing.sm,
   } as ViewStyle,
   subscribeButtonText: {
     fontSize: SUBSCRIBE_BUTTON_FONT_SIZE,
@@ -1084,7 +1082,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   agreementText: {
-    marginTop: rpx(16),
+    marginTop: rnSpacing.sm,
     fontSize: AGREEMENT_FONT_SIZE,
     lineHeight: AGREEMENT_FONT_SIZE + 4,
     color: tokens.text.medium,
@@ -1094,16 +1092,16 @@ const styles = StyleSheet.create({
   // 守门 131 改型:margin 留外层槽位,行盒/底色/圆角/padding 移入 face 档(数值原样搬迁)。
   levelBanner: {
     marginHorizontal: rnSpacingFor.pagePadX,
-    marginTop: rpx(20),
+    marginTop: rnSpacing['sm-loose'],
   } as ViewStyle,
   levelBannerFace: {
     ...cardSurface(tokens),
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(20),
+    gap: rnSpacing['sm-loose'],
     paddingHorizontal: rnSpacing['md-loose'],
-    paddingVertical: rpx(20),
+    paddingVertical: rnSpacing['sm-loose'],
   } as ViewStyle,
   diamondIcon: {
     fontSize: DIAMOND_FONT_SIZE,
@@ -1123,20 +1121,20 @@ const styles = StyleSheet.create({
     fontSize: LEVEL_BANNER_HINT_FONT_SIZE,
     lineHeight: LEVEL_BANNER_HINT_FONT_SIZE + 4,
     color: tokens.danger.deepText,
-    marginTop: rpx(4),
+    marginTop: rnSpacing['2xs'],
   } as TextStyle,
   // ── 操盘手专属权益横幅 ──
   // 守门 131 改型:同上,margin 槽位在外,可视盒在 face。
   traderBanner: {
     marginHorizontal: rnSpacingFor.pagePadX,
-    marginTop: rpx(20),
+    marginTop: rnSpacing['sm-loose'],
   } as ViewStyle,
   traderBannerFace: {
     width: '100%',
     backgroundColor: ACCENT_COLOR,
     borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing['md-loose'],
-    paddingVertical: rpx(20),
+    paddingVertical: rnSpacing['sm-loose'],
   } as ViewStyle,
   traderBannerPressed: {
     opacity: 0.6,
@@ -1150,7 +1148,7 @@ const styles = StyleSheet.create({
     color: tokens.brand.ctaForeground,
   } as TextStyle,
   traderBannerSubtitle: {
-    marginTop: rpx(6),
+    marginTop: rnSpacing.xs,
     fontSize: TRADER_SUBTITLE_FONT_SIZE,
     lineHeight: TRADER_SUBTITLE_FONT_SIZE + 4,
     color: tokens.brand.ctaForeground,
@@ -1161,7 +1159,7 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: 'transparent',
     borderRadius: rnRadiusFor.card,
-    padding: rpx(28),
+    padding: rnSpacing['md-loose'],
     alignItems: 'center',
   } as ViewStyle,
   serviceCardTitle: {
@@ -1174,11 +1172,11 @@ const styles = StyleSheet.create({
     fontSize: SERVICE_HINT_FONT_SIZE,
     lineHeight: SERVICE_HINT_FONT_SIZE + 4,
     color: tokens.text.secondary,
-    marginTop: rpx(8),
+    marginTop: rnSpacing.xs,
   } as TextStyle,
   qrCodeBox: {
     ...cardSurface(tokens),
-    marginTop: rpx(32),
+    marginTop: rnSpacing.lg,
     width: 220,
     height: 220,
     alignItems: 'center',
@@ -1186,7 +1184,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   } as ViewStyle,
   qrCodeTitle: {
-    marginTop: rpx(24),
+    marginTop: rnSpacing.md,
     fontSize: SERVICE_TITLE_FONT_SIZE,
     lineHeight: SERVICE_TITLE_FONT_SIZE + 4,
     fontWeight: FONT_WEIGHTS.semibold,
@@ -1194,7 +1192,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   } as TextStyle,
   qrCodeHint: {
-    marginTop: rpx(12),
+    marginTop: rnSpacing['xs-loose'],
     fontSize: SERVICE_HINT_FONT_SIZE,
     lineHeight: SERVICE_HINT_FONT_SIZE + 4,
     color: tokens.text.secondary,
@@ -1202,7 +1200,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   // 守门 131 改型:margin/高度槽位在外,底色/圆角/居中的可视盒在 qrCloseButton(值原样)。
   qrCloseButtonSlot: {
-    marginTop: rpx(24),
+    marginTop: rnSpacing.md,
   } as ViewStyle,
   qrCloseText: {
     fontSize: QR_CLOSE_FONT_SIZE,

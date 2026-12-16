@@ -333,7 +333,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 9,
       height: 9,
       borderRadius: rnRadius.md,
-      marginLeft: -5,
+      marginLeft: -rnSpacing['xs-loose'],
       backgroundColor: tk.text.medium,
     },
     tlDotUnread: { backgroundColor: tk.danger.DEFAULT },

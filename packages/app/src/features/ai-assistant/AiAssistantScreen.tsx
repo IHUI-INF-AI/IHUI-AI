@@ -81,7 +81,7 @@ export function AiAssistantScreen({
           paddingBottom: rnSpacingFor.pageBottom,
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
-        ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+        ItemSeparatorComponent={() => <View style={{ height: rnSpacingFor.cardGap }} />}
         ListEmptyComponent={
           loading ? (
             <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />

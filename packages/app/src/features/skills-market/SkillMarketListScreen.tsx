@@ -360,7 +360,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tagChip: {
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 3,
+      paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
       borderColor: tk.stroke.default,
@@ -448,7 +448,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tagPill: {
       paddingHorizontal: rnSpacing.xs,
-      paddingVertical: 1,
+      paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },

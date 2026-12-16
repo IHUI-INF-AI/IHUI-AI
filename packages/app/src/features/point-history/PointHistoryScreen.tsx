@@ -137,7 +137,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
       marginBottom: rnSpacing.sm,
     },
-    separator: { height: 8 },
+    separator: { height: rnSpacingFor.cardGap },
     card: {
       padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.card,

@@ -371,9 +371,9 @@ const styles = StyleSheet.create({
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(12),
+    gap: rnSpacing['xs-loose'],
     paddingHorizontal: rnSpacingFor.pagePadX,
-    paddingBottom: rpx(8),
+    paddingBottom: rnSpacing.xs,
   } as ViewStyle,
   searchField: {
     flex: 1,
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   subSwitch: {
     marginHorizontal: rnSpacing['sm-loose'],
-    marginBottom: rpx(12),
+    marginBottom: rnSpacing['xs-loose'],
   } as ViewStyle,
   listContent: {
     paddingHorizontal: rnSpacingFor.pagePadX,
@@ -397,9 +397,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.gray[300],
     borderRadius: rnRadiusFor.card,
-    marginTop: rpx(18),
+    marginTop: rnSpacing['sm-loose'],
     backgroundColor: tokens.surface.card,
-    padding: rpx(20),
+    padding: rnSpacing['sm-loose'],
   } as ViewStyle,
   cardTop: {
     flexDirection: 'row',
@@ -437,7 +437,7 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.xs,
   } as TextStyle,
   cardFooter: {
-    marginTop: rpx(10),
+    marginTop: rnSpacing['xs-loose'],
     flexDirection: 'row',
     justifyContent: 'flex-end',
     alignItems: 'center',
@@ -459,9 +459,9 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   } as TextStyle,
   publishedMeta: {
-    marginTop: rpx(16),
-    paddingTop: rpx(14),
-    gap: rpx(6),
+    marginTop: rnSpacing.sm,
+    paddingTop: rnSpacing.sm,
+    gap: rnSpacing.xs,
   } as ViewStyle,
   metaLine: {
     fontSize: rnType.label.size,
@@ -472,7 +472,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: rnType.label.size,
     color: tokens.text.medium,
-    paddingVertical: rpx(16),
+    paddingVertical: rnSpacing.sm,
   } as TextStyle,
   mask: {
     flex: 1,
@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
     width: rpx(431) / 2,
     borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.muted,
-    paddingVertical: rpx(36),
+    paddingVertical: rnSpacing.xl,
     paddingHorizontal: rnSpacing.md,
     alignItems: 'center',
   } as ViewStyle,
@@ -499,8 +499,8 @@ const styles = StyleSheet.create({
   } as TextStyle,
   promptFooter: {
     flexDirection: 'row',
-    marginTop: rpx(28),
-    gap: rpx(24),
+    marginTop: rnSpacing['md-loose'],
+    gap: rnSpacing.md,
   } as ViewStyle,
   promptBtn: {
     width: rpx(143) / 2,

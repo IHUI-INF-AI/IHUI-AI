@@ -143,14 +143,20 @@ function stripComments(src: string): string {
   return out
 }
 
-/** ① spec 平台纯度:零 import(纯数据),有 import 就会把某一端的编译约束带进共享层。 */
+/** ① spec 平台纯度:只允许平台无关的 @ihui/design-tokens(纯数据常量包),禁其他 import。 */
 function specPurityProblems(src: string): string[] {
   const code = stripComments(src)
   const out: string[] = []
   const sources = [...code.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map((m) => m[1] ?? '')
-  for (const s of sources) out.push(`badge-spec 出现 import ${s}(spec 必须是平台无关纯数据)`)
+  for (const s of sources) {
+    if (s === '@ihui/design-tokens') continue
+    out.push(`badge-spec 出现 import ${s}(spec 只允许平台无关的 @ihui/design-tokens)`)
+  }
   const requires = [...code.matchAll(/\brequire\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1] ?? '')
-  for (const s of requires) out.push(`badge-spec 出现 require(${s})(spec 必须是平台无关纯数据)`)
+  for (const s of requires) {
+    if (s === '@ihui/design-tokens') continue
+    out.push(`badge-spec 出现 require(${s})(spec 只允许平台无关的 @ihui/design-tokens)`)
+  }
   return out
 }
 
@@ -267,7 +273,9 @@ function colorDivergenceProblems(src: string): string[] {
 function tokenSameValueProblems(css: string): string[] {
   const out: string[] = []
   const collect = (name: string): string[] =>
-    [...css.matchAll(new RegExp(`--color-${name}:\\s*([^;]+);`, 'g'))].map((m) => (m[1] ?? '').trim().toLowerCase())
+    [...css.matchAll(new RegExp(`--color-${name}:\\s*([^;]+);`, 'g'))].map((m) =>
+      (m[1] ?? '').trim().toLowerCase(),
+    )
   const pairs: Array<[string, string]> = [
     ['primary', 'cta'],
     ['primary-foreground', 'cta-foreground'],
@@ -276,16 +284,22 @@ function tokenSameValueProblems(css: string): string[] {
     const rn = collect(rnName)
     const web = collect(webName)
     if (rn.length === 0 || web.length === 0) {
-      out.push(`tokens.css 缺少 --color-${rnName} 或 --color-${webName} ⇒ 无从断言 badge default 档同色`)
+      out.push(
+        `tokens.css 缺少 --color-${rnName} 或 --color-${webName} ⇒ 无从断言 badge default 档同色`,
+      )
       continue
     }
     if (rn.length !== web.length) {
-      out.push(`--color-${rnName} 声明 ${rn.length} 处、--color-${webName} 声明 ${web.length} 处,档数对不上`)
+      out.push(
+        `--color-${rnName} 声明 ${rn.length} 处、--color-${webName} 声明 ${web.length} 处,档数对不上`,
+      )
     }
     const n = Math.min(rn.length, web.length)
     for (let i = 0; i < n; i += 1) {
       if (rn[i] !== web[i]) {
-        out.push(`第 ${i + 1} 档 --color-${rnName}(${rn[i]}) ≠ --color-${webName}(${web[i]}):badge default 两端已异色,须重新裁定`)
+        out.push(
+          `第 ${i + 1} 档 --color-${rnName}(${rn[i]}) ≠ --color-${webName}(${web[i]}):badge default 两端已异色,须重新裁定`,
+        )
       }
     }
   }

@@ -38,14 +38,7 @@ import {
   SKELETON_SECTION_PADDING_PX,
 } from '@ihui/shared/ui/skeleton-spec'
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  type ReactNode,
-} from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Inbox, TriangleAlert } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
@@ -219,7 +212,6 @@ function useAskAiSlot(
  * 两处各自定义 = 第二套实现,一律以 `empty-icon.ts` 为准。
  */
 export type EmptyStateIconComponent = EmptyIconComponent
-
 
 export interface EmptyStateProps {
   /**
@@ -624,7 +616,7 @@ function createStyles(tk: AppThemeTokens) {
       // "仅小程序档 18 / 仅 RN 档 20"。按上一版注释的本意落到 18/9(本文件既有风格即为裸数值:
       // fontSize 26 / width 64 / paddingVertical 9),三端同形。
       paddingHorizontal: SCREEN_STATES_STATE_BTN_PAD_X_PX,
-      paddingVertical: 9,
+      paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
@@ -639,7 +631,7 @@ function createStyles(tk: AppThemeTokens) {
     stateGhostBtn: {
       marginTop: rnSpacing['xs-loose'],
       paddingHorizontal: SCREEN_STATES_STATE_BTN_PAD_X_PX,
-      paddingVertical: 9,
+      paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,

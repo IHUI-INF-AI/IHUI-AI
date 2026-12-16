@@ -32,7 +32,7 @@ import Empty from './common/Empty'
 import { formatRelativeTime } from '@ihui/shared'
 import { Eye, MessageCircle, Share2, ThumbsUp, type LucideIcon } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { useI18n } from '../i18n'
 import { badgeBox, cardSurfaceRaised, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
@@ -72,7 +72,6 @@ export interface KnowledgePlanetProps {
 const DEFAULT_AUTHOR = 'AI 智汇社'
 
 const LIST_PADDING = rnSpacing.none
-const ITEM_GAP = rnSpacing.md
 const CARD_PADDING = HOME_CARD_PADDING_PX
 
 const COVER_WIDTH = 100
@@ -257,7 +256,7 @@ export function KnowledgePlanet({
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         contentContainerStyle={styles.listContent}
-        ItemSeparatorComponent={() => <View style={{ height: ITEM_GAP }} />}
+        ItemSeparatorComponent={() => <View style={{ height: rnSpacingFor.cardGap }} />}
         refreshControl={
           onRefresh ? <Refreshable refreshing={refreshing} onRefresh={onRefresh} /> : undefined
         }

@@ -171,7 +171,10 @@ export function AiGroupScreen({
       <View style={styles.cardFoot}>
         <View style={styles.memberPreview}>
           {item.members.slice(0, 3).map((m, i) => (
-            <View key={m.id} style={[styles.miniAvatar, { marginLeft: i === 0 ? 0 : -6 }]}>
+            <View
+              key={m.id}
+              style={[styles.miniAvatar, { marginLeft: i === 0 ? 0 : -rnSpacing['xs-loose'] }]}
+            >
               <Text style={styles.miniAvatarText}>{m.name.charAt(0)}</Text>
             </View>
           ))}
@@ -230,7 +233,7 @@ export function AiGroupScreen({
           paddingTop: rnSpacingFor.pagePadTop,
           paddingBottom: rnSpacingFor.pageBottom,
         }}
-        ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+        ItemSeparatorComponent={() => <View style={{ height: rnSpacingFor.cardGap }} />}
         ListEmptyComponent={<EmptyState title={t('aiGroup.empty')} colorScheme={colorScheme} />}
         renderItem={renderItem}
       />

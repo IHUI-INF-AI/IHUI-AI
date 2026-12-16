@@ -345,7 +345,7 @@ function createStyles(tk: AppThemeTokens) {
     container: {
       // 与消息列表/页头同一条页面留白边线(原写 10,比列表的 12 还窄 2dp)
       paddingHorizontal: rnSpacingFor.pagePadX,
-      paddingTop: 5,
+      paddingTop: rnSpacing['xs-loose'],
       paddingBottom: rnSpacing['sm-loose'],
       backgroundColor: tk.surface.bg,
     },

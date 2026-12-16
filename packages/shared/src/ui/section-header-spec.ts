@@ -1,7 +1,8 @@
-import { rnType } from '@ihui/design-tokens'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * SectionHeader「区段标题 + 更多」的结构与几何单一源(形状照 back-chevron-spec)。
@@ -53,7 +54,7 @@ import { rnType } from '@ihui/design-tokens'
  * 改这行之前那一版写的是"字号/箭头不在本表(…小程序 24rpx,RN 侧由 MoreLink 单源)"——
  * 那句话把同一枚档留成了三份(web 类名 / MoreLink 局部常量 / 小程序裸 24rpx),与"一份源 + 两端注入"
  * 相反;现读 2026-10-28:两端箭头实渲宽度都是 12(小程序 `size={24}` 经 `rpx()` = 24rpx = 12px)。
- * 箭头与文字的间距是**另一档** `SECTION_HEADER_ARROW_MARGIN_LEFT_PX`(2),两档别混。
+ * 箭头与文字的间距是**另一档** `SECTION_HEADER_ARROW_MARGIN_LEFT_PX`(rnSpacing['2xs']=2),两档别混。
  */
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
@@ -73,17 +74,17 @@ export const SECTION_HEADER_TITLE_FONT_PX = rnType.title.size
 export const SECTION_HEADER_SUBTITLE_FONT_PX = rnType.label.size
 
 /** 副标题与标题间距 8:两端现值已同(小程序 `ml-2` / RN `marginLeft: 8`)。 */
-export const SECTION_HEADER_SUBTITLE_GAP_PX = 8
+export const SECTION_HEADER_SUBTITLE_GAP_PX = rnSpacing.sm
 
 /** 「更多」入口与左侧内容区的间距 8:两端现值已同(小程序 `ml-2` / 适配层 marginLeft 8)。 */
-export const SECTION_HEADER_MORE_MARGIN_LEFT_PX = 8
+export const SECTION_HEADER_MORE_MARGIN_LEFT_PX = rnSpacing.sm
 
 /**
  * 文字与箭头图标间距 2:小程序 `4rpx` = 2、适配层 `toRpx(2)` 同值。
  * **小程序腿单侧**:RN 腿不渲染箭头图标(「更多」是纯文字 + 图标由 MoreLink 自带),故 RN 不消费本档 ——
  * 属结构差异,不是分叉;门 128 的 SL 维报「仅小程序引用」是准确的。
  */
-export const SECTION_HEADER_ARROW_MARGIN_LEFT_PX = 2
+export const SECTION_HEADER_ARROW_MARGIN_LEFT_PX = rnSpacing['2xs']
 
 /**
  * 「更多」文字字号 12:两端现值已同(RN MoreLink LABEL_FONT_SIZE 12 / 小程序适配层 `toRpx(12)`);

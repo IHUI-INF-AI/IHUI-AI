@@ -52,7 +52,7 @@ const THUMB_CHECKED_CLASS: Record<number, string> = {
 const TRACK_RADIUS_CLASS: Record<typeof SWITCH_TRACK_RADIUS_TIER, string> = { md: 'rounded-md' }
 const THUMB_RADIUS_CLASS: Record<typeof SWITCH_THUMB_RADIUS_TIER, string> = { sm: 'rounded-md' }
 const BORDER_CLASS: Record<number, string> = { 1.5: 'border-[1.5px]' }
-const PADDING_CLASS: Record<number, string> = { 3: 'p-[3px]' }
+const PADDING_CLASS: Record<number, string> = { 4: 'p-1' }
 
 type SwitchSize = SwitchSizeTier
 

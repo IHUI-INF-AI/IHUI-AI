@@ -17,6 +17,7 @@
  * 任务规格:
  *   interface MoreTitlesProps { title: string; moreText?: string; onMore?: () => void }
  */
+import { rnSpacing } from '@ihui/design-tokens'
 import { StyleSheet, type ViewStyle } from 'react-native'
 import { SectionHeader } from '@ihui/rn-app'
 import { currentRnTheme } from '../theme/active-tokens'
@@ -28,7 +29,7 @@ export interface MoreTitlesProps {
   onMore?: () => void
 }
 
-const CONTAINER_PADDING_V = 10
+const CONTAINER_PADDING_V = rnSpacing['sm-loose']
 
 export function MoreTitles({ title, moreText, onMore }: MoreTitlesProps) {
   const { t } = useI18n()

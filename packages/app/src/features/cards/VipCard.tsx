@@ -175,16 +175,24 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.warning.amberText,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    expireText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    expireText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     benefitsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     benefitTag: {
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.chip,
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 3,
+      paddingVertical: rnSpacing.xs,
     },
     overflowTag: { backgroundColor: 'transparent', borderWidth: 1, borderColor: tk.stroke.default },
-    benefitText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    benefitText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     // button-exempt: 会员金标购买钮(VIP_GOLD 身份色),非通用六档语义
 
     purchaseBtn: {

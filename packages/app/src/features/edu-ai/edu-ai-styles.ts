@@ -87,7 +87,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
     },
     searchInput: {
       flex: 1,
-      paddingVertical: 9,
+      paddingVertical: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
@@ -262,7 +262,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: 9,
+      paddingVertical: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
       color: tk.text.primary,
     },

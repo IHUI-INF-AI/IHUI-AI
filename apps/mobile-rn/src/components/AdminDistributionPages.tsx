@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /** 分销中心 4 页 + SaaS 租户详情/备份 2 页（全部原生）。 */
+import { rnSpacing } from '@ihui/design-tokens'
 import { useCallback, useEffect, useState } from 'react'
 import { View } from 'react-native'
 import {
@@ -101,7 +102,7 @@ export function AdminDistributionHome({ colorScheme, onOpenPage }: AdminPageProp
         ) : error ? (
           <ErrorState colorScheme={colorScheme} dense message={error} onRetry={() => void load()} />
         ) : (
-          <View style={{ gap: 8 }}>
+          <View style={{ gap: rnSpacing.sm }}>
             {stats.map((s) => (
               <FieldLine key={s.label} tk={tk} label={s.label} value={s.value} />
             ))}
@@ -110,7 +111,7 @@ export function AdminDistributionHome({ colorScheme, onOpenPage }: AdminPageProp
       </CardBox>
       <CardBox tk={tk} card={card}>
         {entries.map((item) => (
-          <View key={item.key} style={{ gap: 6 }}>
+          <View key={item.key} style={{ gap: rnSpacing['xs-loose'] }}>
             <PageTitle tk={tk} title={item.label} subtitle={item.desc} />
             <ActionRow>
               <ActionButton label={`进入${item.label}`} onPress={() => onOpenPage(item.key)} />
@@ -160,7 +161,7 @@ export function AdminDistributionOrders({ colorScheme }: AdminPageProps) {
   return (
     <CardBox tk={tk} card={card}>
       <PageTitle tk={tk} title="分销订单" subtitle={`共 ${total} 条`} />
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: rnSpacing.sm }}>
         <InputInline
           tk={tk}
           value={keyword}
@@ -174,10 +175,16 @@ export function AdminDistributionOrders({ colorScheme }: AdminPageProps) {
       {loading ? (
         <LoadingLine tk={tk} />
       ) : rows.length === 0 ? (
-        <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无分销订单" desc="换个关键词再试" />
+        <EmptyState
+          colorScheme={colorScheme}
+          dense
+          askAiLabel={false}
+          title="暂无分销订单"
+          desc="换个关键词再试"
+        />
       ) : (
         rows.map((row, i) => (
-          <View key={String(row.id ?? i)} style={{ gap: 4 }}>
+          <View key={String(row.id ?? i)} style={{ gap: rnSpacing.xs }}>
             <FieldLine
               tk={tk}
               label="订单 / 用户"
@@ -362,12 +369,18 @@ export function AdminDistributionRules({ colorScheme }: AdminPageProps) {
         {loading ? (
           <LoadingLine tk={tk} />
         ) : rows.length === 0 ? (
-          <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无佣金规则" desc="上方表单可直接创建" />
+          <EmptyState
+            colorScheme={colorScheme}
+            dense
+            askAiLabel={false}
+            title="暂无佣金规则"
+            desc="上方表单可直接创建"
+          />
         ) : (
           rows.map((row) => {
             const id = String(row.id ?? '')
             return (
-              <View key={id || str(row.name)} style={{ gap: 6 }}>
+              <View key={id || str(row.name)} style={{ gap: rnSpacing['xs-loose'] }}>
                 {/* money-exempt: 费率百分比换算（非金额分转元） */}
                 <FieldLine
                   tk={tk}
@@ -441,10 +454,16 @@ export function AdminDistributionSettlements({ colorScheme }: AdminPageProps) {
       {loading ? (
         <LoadingLine tk={tk} />
       ) : rows.length === 0 ? (
-        <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无结算记录" desc="结算单生成后会显示在这里" />
+        <EmptyState
+          colorScheme={colorScheme}
+          dense
+          askAiLabel={false}
+          title="暂无结算记录"
+          desc="结算单生成后会显示在这里"
+        />
       ) : (
         rows.map((row, i) => (
-          <View key={String(row.id ?? row.settleNo ?? i)} style={{ gap: 4 }}>
+          <View key={String(row.id ?? row.settleNo ?? i)} style={{ gap: rnSpacing.xs }}>
             <FieldLine tk={tk} label="结算单号" value={str(row.settleNo ?? row.id)} />
             <FieldLine
               tk={tk}
@@ -538,7 +557,7 @@ export function AdminTenantDetail({ colorScheme, params, onOpenPage }: AdminPage
           title={`租户 ${slug || '—'}`}
           subtitle="SaaS 租户运行状态与生命周期操作"
         />
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' }}>
           <InputInline
             tk={tk}
             value={slugInput}
@@ -708,7 +727,7 @@ export function AdminTenantBackups({ colorScheme, params, onOpenPage }: AdminPag
             />
           }
         />
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' }}>
           <InputInline
             tk={tk}
             value={slugInput}
@@ -730,7 +749,8 @@ export function AdminTenantBackups({ colorScheme, params, onOpenPage }: AdminPag
         {loading ? (
           <LoadingLine tk={tk} />
         ) : backups.length === 0 ? (
-          <EmptyState colorScheme={colorScheme}
+          <EmptyState
+            colorScheme={colorScheme}
             dense
             askAiLabel={false}
             title="暂无备份"
@@ -740,7 +760,7 @@ export function AdminTenantBackups({ colorScheme, params, onOpenPage }: AdminPag
           backups.map((b) => {
             const ts = String(b.timestamp ?? '')
             return (
-              <View key={ts} style={{ gap: 6 }}>
+              <View key={ts} style={{ gap: rnSpacing['xs-loose'] }}>
                 <FieldLine tk={tk} label="时间戳" value={ts} />
                 <FieldLine
                   tk={tk}

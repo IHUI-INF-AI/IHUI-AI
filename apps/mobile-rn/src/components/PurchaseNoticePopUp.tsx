@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnSpacing } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useI18n } from '../i18n'
@@ -34,11 +34,11 @@ export interface PurchaseNoticePopUpProps {
 const SUBTITLE_FONT_SIZE = rnType.bodySm.size
 const BULLET_MARK_FONT_SIZE = rnType.title.size
 const BULLET_TEXT_FONT_SIZE = rnType.bodySm.size
-const BULLET_GAP = 8
+const BULLET_GAP = rnSpacing.sm
 const CHECK_MARK = '\u2713'
-const BULLET_LIST_MARGIN_TOP = 16
-const SUBTITLE_MARGIN_TOP = 4
-const ACTION_MARGIN_TOP = 20
+const BULLET_LIST_MARGIN_TOP = rnSpacing.lg
+const SUBTITLE_MARGIN_TOP = rnSpacing.xs
+const ACTION_MARGIN_TOP = rnSpacing.xl
 
 export function PurchaseNoticePopUp({
   visible,

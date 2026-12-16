@@ -62,8 +62,8 @@ const ARROW_HEIGHT = 50 // 100rpx
 const BORDER_RADIUS = rnRadius['2xl'] // 原 30rpx(15),吸附 16dp 档位
 const ICON_SIZE = 36 // 72rpx
 const LABEL_FONT_SIZE = rnType.body.size // 28rpx
-const ITEM_MARGIN = 2 // 5rpx
-const CONTENT_PADDING = 7 // 14rpx
+const ITEM_MARGIN = rnSpacing['2xs']
+const CONTENT_PADDING = rnSpacing.sm
 const RIGHT = 10 // 20rpx
 const COLLAPSE_DISTANCE = FLOAT_BOX_WIDTH + RIGHT // 收起平移距离 = 盒宽 + right 偏移,确保完全滑出屏幕右缘
 /** 箭头灰色(取自原 zhankaiH.png 的 #8A8A8A,统一为 gray.400) */
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   icon: {
     width: ICON_SIZE,
     height: ICON_SIZE,
-    marginBottom: 3,
+    marginBottom: rnSpacing.xs,
   },
   label: {
     fontSize: LABEL_FONT_SIZE,

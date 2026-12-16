@@ -123,7 +123,7 @@ const REQUIRED_TIERS = [
 function specProblems(src: string): string[] {
   const code = stripComments(src)
   const out: string[] = []
-  /** 字号档必须指向唯一 token;几何档仍是纯数字。两组分开判,避免「有档」被数字冒充。 */
+  /** 字号档取 rnType token;几何档必须取 rnSpacing token —— 两组都要挂唯一 token 源。 */
   const FONT_TIERS = [
     'SECTION_HEADER_TITLE_FONT_PX',
     'SECTION_HEADER_SUBTITLE_FONT_PX',
@@ -139,8 +139,12 @@ function specProblems(src: string): string[] {
       out.push(`共享表字号档 ${name} 未取 rnType.token(端内会各自补一份数字)`)
   }
   for (const name of GEOMETRY_TIERS) {
-    if (!new RegExp(`export const ${name}\\s*=\\s*\\d`).test(code))
-      out.push(`共享表几何档缺 ${name}(端内会各自补一份数字)`)
+    if (
+      !new RegExp(`export const ${name}\\s*=\\s*rnSpacing(?:\\.\\w+|\\[['"]?[\\w-]+['"]?\\])`).test(
+        code,
+      )
+    )
+      out.push(`共享表几何档 ${name} 未取 rnSpacing token(端内会各自补一份数字)`)
   }
   // 箭头与标签同档这条**判决**必须写在表里:只写在端内注释里,下一个人看不到约束来源。
   if (!/箭头字形同档/.test(src)) out.push('共享表未写明「箭头字形与标签同档」(裁决出处丢了)')
@@ -206,7 +210,10 @@ describe('① 共享表:六档在位 + 箭头同档的裁决写在表里', () =>
   })
 
   it('本锁有牙:摘掉一枚档 ⇒ 判据必须红', () => {
-    const dirty = SPEC_SRC.replace('export const SECTION_HEADER_ARROW_MARGIN_LEFT_PX = 2', '')
+    const dirty = SPEC_SRC.replace(
+      "export const SECTION_HEADER_ARROW_MARGIN_LEFT_PX = rnSpacing['2xs']",
+      '',
+    )
     expect(dirty).not.toBe(SPEC_SRC)
     expect(specProblems(dirty).length).toBeGreaterThan(0)
   })

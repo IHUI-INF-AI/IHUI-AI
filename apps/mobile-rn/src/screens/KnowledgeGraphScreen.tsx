@@ -294,10 +294,15 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
   },
   actions: { flexDirection: 'row', gap: rnSpacing['sm-loose'], alignItems: 'center' },
-  primary: { flex: 1, borderRadius: rnRadiusFor.card, paddingVertical: 11, alignItems: 'center' },
+  primary: {
+    flex: 1,
+    borderRadius: rnRadiusFor.card,
+    paddingVertical: rnSpacing.md,
+    alignItems: 'center',
+  },
   secondary: {
     borderRadius: rnRadiusFor.card,
-    paddingVertical: 11,
+    paddingVertical: rnSpacing.md,
     paddingHorizontal: rnSpacing.lg,
   },
   message: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },

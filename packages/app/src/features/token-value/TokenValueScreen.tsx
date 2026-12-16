@@ -14,7 +14,14 @@ import type {
   TokenValueScreenProps,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+  rnRadius,
+} from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
@@ -121,7 +128,9 @@ export function TokenValueScreen({
                 >
                   {p.popular ? (
                     <View style={styles.popularBadge}>
-                      <Text style={styles.popularText} numberOfLines={1}>{t('tokenValue.popular')}</Text>
+                      <Text style={styles.popularText} numberOfLines={1}>
+                        {t('tokenValue.popular')}
+                      </Text>
                     </View>
                   ) : null}
                   <Text style={styles.pkgTokens}>{formatToken(p.tokens)}</Text>
@@ -165,7 +174,7 @@ export function TokenValueScreen({
         contentContainerStyle={{
           paddingBottom: rnSpacingFor.pageBottom,
         }}
-        ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+        ItemSeparatorComponent={() => <View style={{ height: rnSpacingFor.cardGap }} />}
         ListEmptyComponent={
           loading ? (
             <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />

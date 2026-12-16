@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { rnSpacing } from '@ihui/design-tokens'
+
 /**
  * EmptyState 空态族的结构与几何单一源(web 薄壳与 RN 薄壳共用),形状照 card-spec / badge-spec。
  *
@@ -38,10 +40,10 @@ export const EMPTY_ICON_PX = 32
 export const EMPTY_ICON_RADIUS_TIER = '2xl' as const
 
 /** 图标砖与文案组之间的纵向间距(px)。Web `gap-3` = 12。 */
-export const EMPTY_GAP_PX = 12
+export const EMPTY_GAP_PX = rnSpacing.md
 
 /** 空态整体上下内边距(px)。Web `py-8` = 32。 */
-export const EMPTY_PADDING_Y_PX = 32
+export const EMPTY_PADDING_Y_PX = rnSpacing['3xl']
 
 /** 标题字号档(取自 typography.ts 的 rnType / Tailwind text-* 同名档)。Web `text-base` = 16。 */
 export const EMPTY_TITLE_TIER = 'title' as const
@@ -50,10 +52,10 @@ export const EMPTY_TITLE_TIER = 'title' as const
 export const EMPTY_DESC_TIER = 'body' as const
 
 /** 标题与描述之间的行距(px)。Web `space-y-1` = 4。 */
-export const EMPTY_TITLE_GAP_PX = 4
+export const EMPTY_TITLE_GAP_PX = rnSpacing.xs
 
 /** 动作区与文案组之间的间距(px)。Web `mt-2` = 8。 */
-export const EMPTY_ACTION_GAP_PX = 8
+export const EMPTY_ACTION_GAP_PX = rnSpacing.sm
 
 /* ------------------------------------------------------------------
  * dense / bare 两档(2026-12-15 补:此前只有完整档,Web 端因而没有
@@ -65,16 +67,16 @@ export const EMPTY_ACTION_GAP_PX = 8
 export const EMPTY_DENSE_GLYPH_PX = 44
 
 /** dense 档整体内边距(px)。RN = 20(xl)。 */
-export const EMPTY_DENSE_PADDING_PX = 20
+export const EMPTY_DENSE_PADDING_PX = rnSpacing.xl
 
 /** dense 档纵向间距(px)。RN = 8(sm)。 */
-export const EMPTY_DENSE_GAP_PX = 8
+export const EMPTY_DENSE_GAP_PX = rnSpacing.sm
 
 /** dense 档标题字号档。RN = bodySm(13)。 */
 export const EMPTY_DENSE_TITLE_TIER = 'bodySm' as const
 
 /** bare 档上下内边距(px)。RN = 24(2xl)。 */
-export const EMPTY_BARE_PADDING_Y_PX = 24
+export const EMPTY_BARE_PADDING_Y_PX = rnSpacing['2xl']
 
 /** bare 档文案字号档。RN = bodySm(13)。 */
 export const EMPTY_BARE_TEXT_TIER = 'bodySm' as const

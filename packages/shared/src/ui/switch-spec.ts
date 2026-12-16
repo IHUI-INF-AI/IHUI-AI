@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { rnSpacing } from '@ihui/design-tokens'
+
 // 本文件为 Switch 族的「结构与几何单一源」(web 薄壳与 RN 薄壳共用),形状照 card-spec。
 
 /**
@@ -45,8 +47,8 @@ export const SWITCH_TRACK_W_PX: Record<SwitchSizeTier, number> = { sm: 36, md: 4
 /** 轨道高度(逻辑 px):web `h-5/h-6/h-7` = 20/24/28。 */
 export const SWITCH_TRACK_H_PX: Record<SwitchSizeTier, number> = { sm: 20, md: 24, lg: 28 }
 
-/** 轨道内边距(逻辑 px):web `p-[3px]` = 3。 */
-export const SWITCH_TRACK_PADDING_PX = 3
+/** 轨道内边距(逻辑 px):走 SPACING_STEPS.xs(4,对齐四端 4px 档位)。 */
+export const SWITCH_TRACK_PADDING_PX = rnSpacing.xs
 
 /** 轨道边框宽(逻辑 px):web `border-[1.5px]` = 1.5。 */
 export const SWITCH_TRACK_BORDER_W_PX = 1.5

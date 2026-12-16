@@ -10,12 +10,25 @@ const sharedPreset = _sharedPreset.default || _sharedPreset
 const _tokens = require('@ihui/design-tokens')
 const SPACING_STEPS = _tokens.SPACING_STEPS || (_tokens.default && _tokens.default.SPACING_STEPS)
 
-// rpx → px 间距基准(对齐历史 Uniapp 750 设计宽,1rpx = 0.5px @375pt)。
-// 用法:p-r40 = 20px、m-r20 = 10px、w-r750 = 375px(=屏宽)。仅对与原稿 rpx 数值对齐的场景启用,
-// 存量 screen 的 p-4 等默认 tailwind 间距保持不变,逐步审计替换为 r* 类以消除系统性间距漂移。
-const _rpxScale = {}
-for (let i = 1; i <= 400; i++) {
-  _rpxScale['r' + i] = i / 2
+// NativeWind 的间距类与 RN style 共用同一份 SPACING_STEPS:
+// 标准 Tailwind 数字键(0.5/1/1.5/2/2.5/3/3.5/4/5/6/8/10/12/16)显式映射到 SPACING_STEPS 对应档,
+// 不再落回 Tailwind 自带默认刻度;改 packages/design-tokens/src/spacing.ts 一处,className 与
+// StyleSheet 同步变化。存量 className 不写裸任意值(px-[16px] 这类),守门 R12 同批拦截。
+const _tokenSpacing = {
+  0.5: SPACING_STEPS['2xs'],
+  1: SPACING_STEPS.xs,
+  1.5: SPACING_STEPS['xs-loose'],
+  2: SPACING_STEPS.sm,
+  2.5: SPACING_STEPS['sm-loose'],
+  3: SPACING_STEPS.md,
+  3.5: SPACING_STEPS['md-loose'],
+  4: SPACING_STEPS.lg,
+  5: SPACING_STEPS.xl,
+  6: SPACING_STEPS['2xl'],
+  8: SPACING_STEPS['3xl'],
+  10: SPACING_STEPS['4xl'],
+  12: SPACING_STEPS['5xl'],
+  16: SPACING_STEPS['6xl'],
 }
 
 module.exports = {
@@ -24,8 +37,8 @@ module.exports = {
   theme: {
     extend: {
       spacing: {
-        ..._rpxScale,
         ...SPACING_STEPS,
+        ..._tokenSpacing,
       },
       colors: {
         // RN 扩展语义色(2026-07-28 立,消除 screen 文件 hex 硬编码)

@@ -1,7 +1,8 @@
-import { rnType } from '@ihui/design-tokens'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * Loading 的结构与几何单一源(小程序端与 RN 端共用),形状照 back-chevron-spec。
@@ -27,16 +28,16 @@ const LOADING_SPINNER_PX = 32
 export const LOADING_LABEL_FONT_PX = rnType.body.size
 
 /** 转圈与文字之间 8:小程序 `mt-2` = 8 vs RN `gap: 12` —— 取紧凑档(AGENTS.md §4 compact)。 */
-export const LOADING_LABEL_GAP_PX = 8
+export const LOADING_LABEL_GAP_PX = rnSpacing.sm
 
 /** 内联态上下留白 24:小程序 `py-8` = 32 vs RN `paddingVertical: 24` —— 同上取紧凑档。 */
-export const LOADING_INLINE_PADDING_Y_PX = 24
+export const LOADING_INLINE_PADDING_Y_PX = rnSpacing['2xl']
 
 /**
  * 内联态左右留白 16:此前 RN `paddingHorizontal: 16` 是端内独有一档、小程序内联态无横向留白。
  * 规则 2「间距取两端较大者」→ 定 16 并两端的内联容器同取,不再一端有档一端没有。
  */
-export const LOADING_INLINE_PADDING_X_PX = 16
+export const LOADING_INLINE_PADDING_X_PX = rnSpacing.lg
 
 /** 原生指示器不进布局档,但占位盒必须同档:居中原语只在这一处排。 */
 export function loadingSpinnerBoxStyle<U extends string | number>(

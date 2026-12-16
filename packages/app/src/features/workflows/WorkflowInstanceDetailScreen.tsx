@@ -392,7 +392,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: 9,
+      paddingVertical: rnSpacing['sm-loose'],
     },
     taskStep: {
       fontSize: rnType.caption.size,
@@ -441,7 +441,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     chip: {
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: 5,
+      paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.stroke.strong,

@@ -17,12 +17,7 @@ import { formatPercent } from '../../lib/percent'
 import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import {
-  rnType,
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-} from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import type { ContextLedger, ContextLedgerCategory } from '@ihui/shared'
 import { formatContextWindow, formatTokenCount } from '@ihui/shared/utils/format'
 import {
@@ -110,9 +105,9 @@ export function ContextLedgerPanel({ ledger, turnIndex }: ContextLedgerPanelProp
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: rnSpacing.md,
-    marginBottom: rpx(8),
+    marginBottom: rnSpacing.xs,
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rpx(14),
+    paddingVertical: rnSpacing.sm,
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
@@ -122,11 +117,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: rpx(12),
+    gap: rnSpacing['xs-loose'],
   },
   headerText: {
     flex: 1,
-    gap: rpx(4),
+    gap: rnSpacing['2xs'],
   },
   title: {
     fontSize: rnType.caption.size,
@@ -143,13 +138,13 @@ const styles = StyleSheet.create({
     color: tokens.brandAccent.deep,
   },
   body: {
-    marginTop: rpx(12),
-    gap: rpx(8),
+    marginTop: rnSpacing['xs-loose'],
+    gap: rnSpacing.xs,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   dot: {
     width: rpx(10),
@@ -173,7 +168,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   warn: {
-    marginTop: rpx(4),
+    marginTop: rnSpacing['2xs'],
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tokens.warning.amberText,

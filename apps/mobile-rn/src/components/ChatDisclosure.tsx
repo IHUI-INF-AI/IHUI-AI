@@ -17,7 +17,6 @@ import { ChevronDown, ChevronRight, Zap } from 'lucide-react-native'
 import { ICON_SIZES, rnLightTokens as tokens, rnSpacing } from '@ihui/design-tokens'
 import { sendToolApprovalResponse } from '@ihui/api-client'
 import { useI18n } from '../i18n'
-import { rpx } from '../utils/rpx'
 import type { MessageCitation, MessageInjection, SteerNotice } from '../utils/chat-render-model'
 import { permissionTierWordKeys } from '@ihui/shared/chat'
 import { Tappable, openExternal } from '@ihui/ui-native'
@@ -264,8 +263,8 @@ export function ToolApprovalRow({
 const disclosureStyles = StyleSheet.create({
   block: {
     maxWidth: '78%',
-    marginTop: rpx(8),
-    gap: rpx(6),
+    marginTop: rnSpacing.xs,
+    gap: rnSpacing.xs,
   },
   blockTitle: {
     fontSize: rnType.caption.size,
@@ -276,7 +275,7 @@ const disclosureStyles = StyleSheet.create({
   steerHead: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(4),
+    gap: rnSpacing['2xs'],
   },
   card: {
     borderRadius: rnRadiusFor.card,
@@ -288,22 +287,22 @@ const disclosureStyles = StyleSheet.create({
   cardHead: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
     paddingHorizontal: rnSpacing['xs-loose'],
-    paddingVertical: rpx(8),
+    paddingVertical: rnSpacing.xs,
   },
   cardBody: {
     paddingHorizontal: rnSpacing['xs-loose'],
-    paddingBottom: rpx(10),
-    gap: rpx(6),
+    paddingBottom: rnSpacing['xs-loose'],
+    gap: rnSpacing.xs,
   },
   tierRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: rpx(6),
+    gap: rnSpacing.xs,
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rpx(6),
+    paddingVertical: rnSpacing.xs,
   },
   tierLabel: {
     fontSize: rnType.caption.size,
@@ -325,9 +324,9 @@ const disclosureStyles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rpx(6),
+    paddingVertical: rnSpacing.xs,
   },
   approvalText: {
     fontSize: rnType.caption.size,

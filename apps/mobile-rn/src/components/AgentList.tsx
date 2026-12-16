@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   },
   contentBody: {
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: 5,
+    paddingVertical: rnSpacing['xs-loose'],
     paddingBottom: rnSpacing['2xs'],
   },
   row: {
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
     borderWidth: 2,
     borderColor: tokens.stroke.strong,
-    marginVertical: 2.5,
+    marginVertical: rnSpacing['2xs'],
     paddingHorizontal: rnSpacing.xs,
   },
   rowActive: {
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: rnType.badge.size,
     color: tokens.text.medium,
-    marginTop: 1,
+    marginTop: rnSpacing['2xs'],
   },
   newBadge: {
     ...badgeBox,

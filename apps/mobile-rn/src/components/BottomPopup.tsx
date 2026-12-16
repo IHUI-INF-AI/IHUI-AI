@@ -36,13 +36,13 @@ export interface BottomPopupProps {
 
 const SUBTITLE_FONT_SIZE = rnType.bodySm.size
 
-const LEVEL_ITEM_PADDING = 14
-const LEVEL_ITEM_GAP = 10
+const LEVEL_ITEM_PADDING = rnSpacing['md-loose']
+const LEVEL_ITEM_GAP = rnSpacing['sm-loose']
 const LEVEL_NAME_FONT_SIZE = rnType.strong.size
 const LEVEL_META_FONT_SIZE = rnType.label.size
 const LEVEL_PRICE_FONT_SIZE = rnType.subtitle.size
 
-const ACTION_MARGIN_TOP = 12
+const ACTION_MARGIN_TOP = rnSpacing.md
 
 export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopupProps) {
   const { t } = useI18n()
@@ -131,7 +131,11 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
       {/* 确认按钮:盒子(含禁用态)落在静态 style 数组上,按压态只把透明度落到子 View。 */}
       <View style={[sheetButton.row, styles.actionRow]}>
         <Tappable
-          style={[sheetButton.base, sheetButton.primary, !selectedId ? styles.confirmDisabled : null]}
+          style={[
+            sheetButton.base,
+            sheetButton.primary,
+            !selectedId ? styles.confirmDisabled : null,
+          ]}
           onPress={handleConfirm}
           disabled={!selectedId}
           accessibilityRole="button"

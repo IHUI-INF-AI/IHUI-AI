@@ -91,7 +91,8 @@ export function AdminAnswerCard({ colorScheme }: AdminPageProps) {
       {loading ? (
         <LoadingLine tk={tk} />
       ) : rows.length === 0 ? (
-        <EmptyState colorScheme={colorScheme}
+        <EmptyState
+          colorScheme={colorScheme}
           dense
           askAiLabel={false}
           title="暂无答题记录"
@@ -99,7 +100,7 @@ export function AdminAnswerCard({ colorScheme }: AdminPageProps) {
         />
       ) : (
         rows.map((row, i) => (
-          <View key={String(row.id ?? i)} style={{ gap: 4 }}>
+          <View key={String(row.id ?? i)} style={{ gap: rnSpacing.xs }}>
             <FieldLine
               tk={tk}
               label={str(
@@ -350,14 +351,16 @@ export function AdminAnswerOnline({ colorScheme }: AdminPageProps) {
             const multi = isMultiType(type)
             const chosen = multi ? selected.split(',').filter(Boolean) : [selected]
             return (
-              <View key={q.id} style={{ gap: 6 }}>
+              <View key={q.id} style={{ gap: rnSpacing['xs-loose'] }}>
                 <FieldLine
                   tk={tk}
                   label={`第 ${idx + 1} 题（${str(q.score)} 分）`}
                   value={str(q.title)}
                 />
                 {isChoiceType(type) ? (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  <View
+                    style={{ flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] }}
+                  >
                     {(isJudgeType(type)
                       ? [
                           { key: 'true', label: '正确' },
@@ -669,7 +672,7 @@ export function AdminClassMembers({ colorScheme, params, query }: AdminPageProps
     <>
       <CardBox tk={tk} card={card}>
         <PageTitle tk={tk} title="班级成员管理" subtitle="输入班级 ID 查看、添加或移除成员" />
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' }}>
           <InputInline
             tk={tk}
             value={classId}
@@ -702,7 +705,8 @@ export function AdminClassMembers({ colorScheme, params, query }: AdminPageProps
         {loading ? (
           <LoadingLine tk={tk} />
         ) : members.length === 0 ? (
-          <EmptyState colorScheme={colorScheme}
+          <EmptyState
+            colorScheme={colorScheme}
             dense
             askAiLabel={false}
             title="暂无成员数据"
@@ -712,7 +716,7 @@ export function AdminClassMembers({ colorScheme, params, query }: AdminPageProps
           members.map((m) => {
             const id = String(m.id ?? m.userId ?? '')
             return (
-              <View key={id} style={{ gap: 4 }}>
+              <View key={id} style={{ gap: rnSpacing.xs }}>
                 <FieldLine
                   tk={tk}
                   label={str(m.userName ?? m.nickname ?? m.userId)}
@@ -909,12 +913,18 @@ export function AdminCourseChapters({ colorScheme, params, query }: AdminPagePro
         {loading ? (
           <LoadingLine tk={tk} />
         ) : chapters.length === 0 ? (
-          <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无章节" desc="上方可新增章节" />
+          <EmptyState
+            colorScheme={colorScheme}
+            dense
+            askAiLabel={false}
+            title="暂无章节"
+            desc="上方可新增章节"
+          />
         ) : (
           chapters.map((ch) => {
             const id = String(ch.id ?? '')
             return (
-              <View key={id} style={{ gap: 4 }}>
+              <View key={id} style={{ gap: rnSpacing.xs }}>
                 <FieldLine tk={tk} label={`排序 ${str(ch.sortOrder)}`} value={str(ch.title)} />
                 <ActionRow>
                   <ActionButton
@@ -1094,12 +1104,18 @@ export function AdminCoursePay({ colorScheme }: AdminPageProps) {
         {loading ? (
           <LoadingLine tk={tk} />
         ) : rows.length === 0 ? (
-          <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无付费配置" desc="上方表单可新增" />
+          <EmptyState
+            colorScheme={colorScheme}
+            dense
+            askAiLabel={false}
+            title="暂无付费配置"
+            desc="上方表单可新增"
+          />
         ) : (
           rows.map((row, i) => {
             const id = String(row.id ?? i)
             return (
-              <View key={id} style={{ gap: 4 }}>
+              <View key={id} style={{ gap: rnSpacing.xs }}>
                 <FieldLine
                   tk={tk}
                   label={`课程 ${str(row.courseId)}${row.title ? ` · ${str(row.title)}` : ''}`}
@@ -1399,12 +1415,18 @@ export function AdminExamQuestions({ colorScheme, params }: AdminPageProps) {
         {loading ? (
           <LoadingLine tk={tk} />
         ) : rows.length === 0 ? (
-          <EmptyState colorScheme={colorScheme} dense askAiLabel={false} title="暂无题目" desc="切换试卷或新增题目" />
+          <EmptyState
+            colorScheme={colorScheme}
+            dense
+            askAiLabel={false}
+            title="暂无题目"
+            desc="切换试卷或新增题目"
+          />
         ) : (
           rows.map((q) => {
             const id = String(q.id ?? '')
             return (
-              <View key={id} style={{ gap: 4 }}>
+              <View key={id} style={{ gap: rnSpacing.xs }}>
                 <FieldLine
                   tk={tk}
                   label={`${str(q.score)} 分 · 排序 ${str(q.sortOrder)}`}
@@ -1488,7 +1510,7 @@ function AdminUserDetail({
         title={kind === 'student' ? '学生详情' : '教师详情'}
         subtitle="按用户 ID 查询档案、学习/授课统计"
       />
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' }}>
         <InputInline
           tk={tk}
           value={userId}

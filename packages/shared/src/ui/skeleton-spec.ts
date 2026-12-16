@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { rnSpacing } from '@ihui/design-tokens'
+
 /**
  * 骨架屏(加载占位)几何唯一源 —— 跨端同形(2026-12-15 立,「多端同步一致」批次)。
  *
@@ -30,15 +32,15 @@ export const SKELETON_OPACITY_MAX = 1
 /** 列表/卡片档头像块边长(px):Web `h-10 w-10`。 */
 export const SKELETON_AVATAR_PX = 40
 /** 列表档行间距(px):Web `space-y-3`。 */
-export const SKELETON_ROW_GAP_PX = 12
+export const SKELETON_ROW_GAP_PX = rnSpacing.md
 /** 行内两行文字的间距(px):Web `space-y-2`。 */
-export const SKELETON_LINE_GAP_PX = 8
+export const SKELETON_LINE_GAP_PX = rnSpacing.sm
 /** 主文字行高(px):Web `h-4`。 */
 export const SKELETON_LINE_LG_HEIGHT_PX = 16
 /** 次文字行高(px):Web `h-3`。 */
 export const SKELETON_LINE_SM_HEIGHT_PX = 12
 /** 骨架块外层留白(px):RN `skeletonWrap.padding`(`rnSpacing.lg`)。 */
-export const SKELETON_SECTION_PADDING_PX = 16
+export const SKELETON_SECTION_PADDING_PX = rnSpacing.lg
 /** RN 网格档缩略图高度(px):Web 无此档,仅 RN 消费。 */
 export const SKELETON_GRID_THUMB_HEIGHT_PX = 92
 /** RN 网格档说明行宽度百分比:Web 无此档,仅 RN 消费。 */

@@ -37,15 +37,15 @@ interface SelectionAnnotationBarProps {
 
 const styles = StyleSheet.create({
   wrap: {
-    marginTop: rpx(8),
+    marginTop: rnSpacing.xs,
   },
   barRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   trigger: {
-    gap: rpx(6),
+    gap: rnSpacing.xs,
   },
   badge: {
     minWidth: rpx(28),
@@ -69,14 +69,14 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   },
   panel: {
-    marginTop: rpx(8),
-    padding: rpx(16),
+    marginTop: rnSpacing.xs,
+    padding: rnSpacing.sm,
     borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.card,
-    gap: rpx(12),
+    gap: rnSpacing['xs-loose'],
   },
   item: {
-    gap: rpx(4),
+    gap: rnSpacing['2xs'],
   },
   label: {
     fontSize: rnType.label.size,
@@ -95,8 +95,8 @@ const styles = StyleSheet.create({
   commentRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(8),
-    marginTop: rpx(4),
+    gap: rnSpacing.xs,
+    marginTop: rnSpacing['2xs'],
   },
   commentInput: {
     flex: 1,
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   removeOne: {
-    padding: rpx(6),
+    padding: rnSpacing.xs,
   },
 })
 

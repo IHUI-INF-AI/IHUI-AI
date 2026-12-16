@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { rnSpacing } from '@ihui/design-tokens'
+
 /**
  * VipBadge 族的结构与几何单一源(web 薄壳与 RN 薄壳共用),形状照 card-spec / badge-spec。
  *
@@ -72,20 +74,20 @@ export const VIP_BADGE_RADIUS_TIER = 'md'
 export const VIP_BADGE_TEXT_TIER = 'xs'
 
 /** md 档横向内边距 10(规则1):两端同为 `px-2.5` = 10。 */
-export const VIP_BADGE_MD_PADDING_X_PX = 10
+export const VIP_BADGE_MD_PADDING_X_PX = rnSpacing['sm-loose']
 
 /** md 档纵向内边距 4(规则1):两端同为 `py-1` = 4。 */
-export const VIP_BADGE_MD_PADDING_Y_PX = 4
+export const VIP_BADGE_MD_PADDING_Y_PX = rnSpacing.xs
 
 /** md 档图标-文案间隙 4(规则1):两端同为 `gap-1` = 4。 */
-export const VIP_BADGE_MD_GAP_PX = 4
+export const VIP_BADGE_MD_GAP_PX = rnSpacing.xs
 
 /** sm 档横向内边距 8(规则1):两端同为 `px-2` = 8。 */
-export const VIP_BADGE_SM_PADDING_X_PX = 8
+export const VIP_BADGE_SM_PADDING_X_PX = rnSpacing.sm
 
 /** sm 档纵向内边距 2(规则1):两端同为 `py-0.5` = 2。 */
-export const VIP_BADGE_SM_PADDING_Y_PX = 2
+export const VIP_BADGE_SM_PADDING_Y_PX = rnSpacing['2xs']
 
 /** sm 档图标-文案间隙 2(规则1):两端同为 `gap-0.5` = 2。 */
-export const VIP_BADGE_SM_GAP_PX = 2
+export const VIP_BADGE_SM_GAP_PX = rnSpacing['2xs']
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 import { rnSpacing } from '@ihui/design-tokens'
 
 /**
@@ -13,7 +12,7 @@ import { rnSpacing } from '@ihui/design-tokens'
  * (真机实报「标题与快速配置按钮只剩 3px」)。现在 64 只是**下限**,
  * 真实避让按左右两侧动作在标题行里的实测占位分别算(见 resolveHeaderSideInsets)。
  */
-export const HEADER_SIDE_INSET_PX = 64
+export const HEADER_SIDE_INSET_PX = rnSpacing['6xl']
 
 /** 标题列的左右避让,单位 dp。 */
 export interface HeaderSideInsets {
@@ -81,7 +80,9 @@ function leftInsetFrom(box: HeaderActionBox): number {
  */
 export function resolveHeaderSideInsets(geometry: HeaderSideGeometry): HeaderSideInsets {
   const left = geometry.leading ? leftInsetFrom(geometry.leading) : Number.NaN
-  const right = geometry.trailing ? rightInsetFrom(geometry.trailing, geometry.rowWidth) : Number.NaN
+  const right = geometry.trailing
+    ? rightInsetFrom(geometry.trailing, geometry.rowWidth)
+    : Number.NaN
   return {
     left: Math.max(HEADER_SIDE_INSET_PX, Number.isNaN(left) ? 0 : left),
     right: Math.max(HEADER_SIDE_INSET_PX, Number.isNaN(right) ? 0 : right),

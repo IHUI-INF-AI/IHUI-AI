@@ -30,7 +30,6 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { rpx } from '../../utils/rpx'
 import { VoiceBubble } from '../../components/VoiceBubble'
 import { VideoPlayer } from '../VideoPlayer'
 import { parseMessageContent } from '../../utils/message-parse'
@@ -91,7 +90,7 @@ export interface ChatScreenMessageWithReasoning extends ChatScreenMessage {
 const styles = StyleSheet.create({
   // ── 消息列表 ──
   msgRow: {
-    marginVertical: rpx(20),
+    marginVertical: rnSpacing['sm-loose'],
     flexDirection: 'row',
   },
   msgRowUser: {
@@ -108,18 +107,18 @@ const styles = StyleSheet.create({
   msgActions: {
     flexDirection: 'row',
     gap: rnSpacing.none,
-    marginTop: rpx(8),
+    marginTop: rnSpacing.xs,
     paddingLeft: rnSpacing.sm,
   },
   msgActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: rpx(12),
+    paddingVertical: rnSpacing['xs-loose'],
     paddingHorizontal: rnSpacing.xs,
   },
   // AI 生成内容显式标识:与操作行同档小字,距气泡 4px,不参与操作按钮热区
   aiGeneratedLabel: {
-    marginTop: rpx(8),
+    marginTop: rnSpacing.xs,
     paddingLeft: rnSpacing.md,
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
@@ -128,7 +127,7 @@ const styles = StyleSheet.create({
   msgBubble: {
     maxWidth: '78%',
     paddingHorizontal: rnSpacing['md-loose'],
-    paddingVertical: rpx(20),
+    paddingVertical: rnSpacing['sm-loose'],
     borderRadius: rnRadius['2xl'],
   },
   msgBubbleUser: {
@@ -301,8 +300,8 @@ const styles = StyleSheet.create({
   },
   // ── D135 执行/交互帧最小可视态(子代理回放行,与 ToolCallCard 同族) ──
   execRows: {
-    marginTop: rpx(8),
-    gap: rpx(4),
+    marginTop: rnSpacing.xs,
+    gap: rnSpacing['2xs'],
   },
   execRowText: {
     fontSize: rnType.badge.size,

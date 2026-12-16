@@ -15,12 +15,7 @@
 import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import {
-  rnType,
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-} from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import type { CompactBoundary } from '@ihui/shared'
 import { boundaryAnchorLines, formatRemovedRange } from '../../utils/compaction-boundary'
 import { tokens } from '../../theme/active-tokens'
@@ -79,9 +74,9 @@ export function CompactionBoundaryNote({ boundary }: CompactionBoundaryNoteProps
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: rnSpacing.md,
-    marginBottom: rpx(8),
+    marginBottom: rnSpacing.xs,
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rpx(12),
+    paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     borderWidth: StyleSheet.hairlineWidth,
@@ -91,7 +86,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: rpx(12),
+    gap: rnSpacing['xs-loose'],
   },
   title: {
     fontSize: rnType.caption.size,
@@ -104,8 +99,8 @@ const styles = StyleSheet.create({
     color: tokens.brandAccent.deep,
   },
   body: {
-    marginTop: rpx(10),
-    gap: rpx(10),
+    marginTop: rnSpacing['xs-loose'],
+    gap: rnSpacing['xs-loose'],
   },
   removed: {
     fontSize: rnType.caption.size,
@@ -113,7 +108,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   anchorRow: {
-    gap: rpx(4),
+    gap: rnSpacing['2xs'],
   },
   anchorMeta: {
     fontSize: rnType.caption.size,

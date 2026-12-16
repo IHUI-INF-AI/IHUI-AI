@@ -55,11 +55,11 @@ import { badgeBox, cardSurface, Loading, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 /** 面板水平留白(对应 web `calc(100% - 2rem)` 的 2×16px) */
-const PANEL_SCREEN_MARGIN = 16
+const PANEL_SCREEN_MARGIN = rnSpacing.lg
 /** 面板宽度上限(对应 web `min(640px, ...)`) */
 const PANEL_MAX_WIDTH = 640
 /** 状态栏避让后的顶部留白(对应 web 弹层 top-2 = 8px) */
-const PANEL_TOP_GAP = 8
+const PANEL_TOP_GAP = rnSpacing.sm
 /** 面板高度上限:占屏高比例(web 弹层内容自适应但不铺满,此值为 RN 侧等价约束) */
 const PANEL_MAX_HEIGHT_RATIO = 0.65
 /** 面板最小高度:避免仅输入框的过矮面板(web 面板高度由内容自然撑开) */
@@ -68,7 +68,7 @@ const PANEL_MIN_HEIGHT = 240
 const SUGGESTION_LIMIT = 8
 /** 词行规格(对齐 web `px-2 py-1.5 text-sm`) */
 const WORD_ROW_PADDING_H = rnSpacing.sm
-const WORD_ROW_PADDING_V = 6
+const WORD_ROW_PADDING_V = rnSpacing['xs-loose']
 const WORD_ROW_FONT = rnType.body.size
 /** 段标题规格(对齐 web `text-xs`) */
 const SECTION_LABEL_FONT = rnType.label.size

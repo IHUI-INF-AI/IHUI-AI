@@ -769,7 +769,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    separator: { height: 8 },
+    separator: { height: rnSpacingFor.cardGap },
     card: {
       ...cardSurface(tk),
       flexDirection: 'row',
@@ -951,7 +951,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     treeUsername: {
-      marginTop: 1,
+      marginTop: rnSpacing['2xs'],
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
       color: tk.text.medium,

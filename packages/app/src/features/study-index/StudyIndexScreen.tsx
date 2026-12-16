@@ -687,7 +687,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
       padding: rnSpacing.xs,
       borderRadius: rnRadiusFor.panel,
-      marginBottom: 9,
+      marginBottom: rnSpacing['sm-loose'],
     } as ViewStyle,
     tipInner: {
       flexDirection: 'row',

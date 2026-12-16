@@ -1,7 +1,8 @@
-import { rnType } from '@ihui/design-tokens'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * LoginPopUp 的结构与几何单一源(小程序端与 RN 端共用),形状照 loading-spec / section-header-spec。
@@ -66,7 +67,7 @@ export const LOGIN_POPUP_AVATAR_BOX_PX = 70
 /**
  * 「更换头像」提示与头像的间距 6(规则2):小程序现档 `mt-2` = 8 vs RN AVATAR_MARGIN_BOTTOM = 6 → 取 6。
  */
-export const LOGIN_POPUP_AVATAR_HINT_GAP_PX = 6
+export const LOGIN_POPUP_AVATAR_HINT_GAP_PX = rnSpacing['xs-loose']
 
 /** 「点击更换头像/更换头像」字号 12:两端现值已同(小程序 `text-xs` / RN 12)(规则1,收一处只为不再分叉)。 */
 export const LOGIN_POPUP_CHANGE_HINT_FONT_PX = rnType.label.size
@@ -75,7 +76,7 @@ export const LOGIN_POPUP_CHANGE_HINT_FONT_PX = rnType.label.size
  * 纵向分块间距 12(规则2):小程序现档 `mb-4` = 16 / `mb-3` = 12 vs RN ROW_MARGIN_BOTTOM = 12 → 取 12。
  * 用在头像区底距、昵称/角色行底距、小程序登录按钮底距,以及 RN 通用卡主按钮底距(现值同为 12)。
  */
-export const LOGIN_POPUP_SECTION_GAP_PX = 12
+export const LOGIN_POPUP_SECTION_GAP_PX = rnSpacing.md
 
 /**
  * 输入行盒高度 44(规则3):RN ROW_HEIGHT = 44 是显式档,小程序昵称行无显式高(`py-2` 撑出隐式 ~36)
@@ -84,7 +85,7 @@ export const LOGIN_POPUP_SECTION_GAP_PX = 12
 export const LOGIN_POPUP_ROW_HEIGHT_PX = 44
 
 /** 输入行左右留白 12:两端现值已同(小程序 `px-3` / RN ROW_PADDING_HORIZONTAL)(规则1)。 */
-export const LOGIN_POPUP_ROW_PADDING_X_PX = 12
+export const LOGIN_POPUP_ROW_PADDING_X_PX = rnSpacing.md
 
 /** 正文/输入/角色/描述字号 14:两端现值已同(小程序 `text-sm` / RN BODY_FONT_SIZE、DESCRIPTION_FONT_SIZE)(规则1)。 */
 export const LOGIN_POPUP_BODY_FONT_PX = rnType.body.size
@@ -96,7 +97,7 @@ export const LOGIN_POPUP_BODY_FONT_PX = rnType.body.size
 export const LOGIN_POPUP_PILL_HEIGHT_PX = 24
 
 /** 小胶囊左右留白 10(规则2):小程序 `px-4` = 16 vs RN UPGRADE_PADDING_HORIZONTAL = 10 → 取 10。 */
-export const LOGIN_POPUP_PILL_PADDING_X_PX = 10
+export const LOGIN_POPUP_PILL_PADDING_X_PX = rnSpacing['sm-loose']
 
 /**
  * 小胶囊文字字号 12(规则4+2):RN 现值 11 非档 → 就近吸附 12;小程序 `text-sm` = 14 → 取两端较小档 12。
@@ -118,10 +119,10 @@ export const LOGIN_POPUP_BUTTON_HEIGHT_PX = 48
 export const LOGIN_POPUP_BUTTON_FONT_PX = rnType.body.size
 
 /** 弹窗卡左右内边距 16(规则2):小程序 `p-6` = 24 vs RN CARD_PADDING_HORIZONTAL = 16 → 取 16。 */
-export const LOGIN_POPUP_CARD_PADDING_X_PX = 16
+export const LOGIN_POPUP_CARD_PADDING_X_PX = rnSpacing.lg
 
 /** 弹窗卡底部内边距 24:两端现值已同(小程序 `p-6` 的 24 / RN CARD_PADDING_BOTTOM)(规则1)。 */
-export const LOGIN_POPUP_CARD_PADDING_BOTTOM_PX = 24
+export const LOGIN_POPUP_CARD_PADDING_BOTTOM_PX = rnSpacing['2xl']
 
 // ===== 两端共用档(2026-11-26 机主定档:小程序承载从居中 dialog 改为底部 sheet) =====
 //
@@ -133,7 +134,7 @@ export const LOGIN_POPUP_CARD_PADDING_BOTTOM_PX = 24
 // scripts/cross-end-ui-parity-baseline.json 的机读表钉住。
 
 /** 抽屉卡顶部内边距 8:被拖拽条占用;两端底部抽屉同档(原 RN 单侧档,2026-11-26 收敛为共用)。 */
-export const LOGIN_POPUP_SHEET_PADDING_TOP_PX = 8
+export const LOGIN_POPUP_SHEET_PADDING_TOP_PX = rnSpacing.sm
 
 /** 拖拽条宽 36:底部抽屉把手(原 RN 单侧档,2026-11-26 两端同档)。 */
 export const LOGIN_POPUP_DRAG_BAR_WIDTH_PX = 36
@@ -142,7 +143,7 @@ export const LOGIN_POPUP_DRAG_BAR_WIDTH_PX = 36
 export const LOGIN_POPUP_DRAG_BAR_HEIGHT_PX = 4
 
 /** 拖拽条底距 12:与分块间距同值但语义独立(把手与内容的距离),不并档。 */
-export const LOGIN_POPUP_DRAG_BAR_MARGIN_BOTTOM_PX = 12
+export const LOGIN_POPUP_DRAG_BAR_MARGIN_BOTTOM_PX = rnSpacing.md
 
 /**
  * 授权卡标题字号 16:RN 独有(小程序弹窗无标题块)。16 是项目既有**标题档**
@@ -151,13 +152,13 @@ export const LOGIN_POPUP_DRAG_BAR_MARGIN_BOTTOM_PX = 12
 export const LOGIN_POPUP_TITLE_FONT_PX = rnType.title.size
 
 /** 授权卡标题底距 8:RN 独有。 */
-export const LOGIN_POPUP_TITLE_MARGIN_BOTTOM_PX = 8
+export const LOGIN_POPUP_TITLE_MARGIN_BOTTOM_PX = rnSpacing.sm
 
 /** 授权卡描述底距 24:RN 独有(描述字号并入 LOGIN_POPUP_BODY_FONT_PX)。 */
-export const LOGIN_POPUP_DESC_MARGIN_BOTTOM_PX = 24
+export const LOGIN_POPUP_DESC_MARGIN_BOTTOM_PX = rnSpacing['2xl']
 
 /** 授权卡次按钮底距 24(次按钮与协议行的分隔留白):RN 独有(小程序无协议行)。 */
-export const LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX = 24
+export const LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX = rnSpacing['2xl']
 
 /**
  * 协议文案字号 12(规则4):RN 现值 11 非档 → 就近吸附 12。
@@ -166,7 +167,7 @@ export const LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX = 24
 export const LOGIN_POPUP_AGREEMENT_FONT_PX = rnType.label.size
 
 /** 勾选框与协议文案间距 4:RN 独有。 */
-export const LOGIN_POPUP_AGREEMENT_GAP_PX = 4
+export const LOGIN_POPUP_AGREEMENT_GAP_PX = rnSpacing.xs
 
 /** 协议勾选框边长 16:RN 独有(命中区由 hitSlop 等平台补偿兜,不进本表)。 */
 export const LOGIN_POPUP_CHECKBOX_SIZE_PX = 16
@@ -181,7 +182,7 @@ export const LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX = 32
 export const LOGIN_POPUP_CLOSE_ICON_FONT_PX = rnType.subtitle.size
 
 /** × 关闭按钮距卡顶/右 8:RN 独有(抽屉头部区留白)。 */
-export const LOGIN_POPUP_CLOSE_INSET_PX = 8
+export const LOGIN_POPUP_CLOSE_INSET_PX = rnSpacing.sm
 
 /**
  * 资料卡行首图标徽标 20:取值与 geometry.js 的 glyphMd=20 同档(不新造第三档);
@@ -190,7 +191,7 @@ export const LOGIN_POPUP_CLOSE_INSET_PX = 8
 export const LOGIN_POPUP_ICON_BADGE_SIZE_PX = 20
 
 /** 徽标与输入/文字的间距 10:RN 独有。 */
-export const LOGIN_POPUP_ICON_BADGE_MARGIN_RIGHT_PX = 10
+export const LOGIN_POPUP_ICON_BADGE_MARGIN_RIGHT_PX = rnSpacing['sm-loose']
 
 /**
  * 徽标内图标尺寸 12(规则4:现值 11 非档 → 就近吸附 12):RN 独有。
@@ -209,11 +210,11 @@ export const LOGIN_POPUP_NOTE_FONT_PX = rnType.label.size
  * hint/error 行顶距 -6:出处为旧表达式 `marginTop: -ROW_MARGIN(12) + 6`,把提示行拉近上一行;
  * 收进一处只为让组件文件不再留数字字面量。RN 独有。
  */
-export const LOGIN_POPUP_NOTE_MARGIN_TOP_PX = -6
+export const LOGIN_POPUP_NOTE_MARGIN_TOP_PX = -rnSpacing['xs-loose']
 
 /** 保存/登出 footer 行顶距 8:小程序弹窗没有保存/登出块(保存由父页面承载),形态差异(规则6)。 */
-export const LOGIN_POPUP_FOOTER_MARGIN_TOP_PX = 8
+export const LOGIN_POPUP_FOOTER_MARGIN_TOP_PX = rnSpacing.sm
 
 /** 保存/登出按钮横向间距 10:RN 独有。 */
-export const LOGIN_POPUP_FOOTER_GAP_PX = 10
+export const LOGIN_POPUP_FOOTER_GAP_PX = rnSpacing['sm-loose']
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

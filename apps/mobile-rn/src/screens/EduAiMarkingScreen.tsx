@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.sm,
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: 11,
+    paddingVertical: rnSpacing.md,
     borderRadius: rnRadiusFor.card,
   },
   modelRowSelected: { backgroundColor: tokens.brand.cta },

@@ -335,7 +335,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    separator: { height: 12 },
+    separator: { height: rnSpacingFor.cardGap },
     searchWrap: {
       // 同理由 PageFrame 给水平留白,这里只留与列表的纵向间距
       paddingBottom: rnSpacing.sm,

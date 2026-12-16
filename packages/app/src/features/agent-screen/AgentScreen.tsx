@@ -280,7 +280,7 @@ export function AgentScreen({
           paddingBottom: rnSpacingFor.pageBottom,
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
-        ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+        ItemSeparatorComponent={() => <View style={{ height: rnSpacingFor.cardGap }} />}
         ListEmptyComponent={
           <EmptyState
             icon={<Bot size={ICON_SIZES['2xl']} color={getTokens(colorScheme).text.medium} />}

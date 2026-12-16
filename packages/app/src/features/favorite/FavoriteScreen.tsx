@@ -156,7 +156,9 @@ export function FavoriteScreen({
                 {item.targetType} · {t('favorite.collected_at')} {item.createdAt}
               </Text>
             </View>
-            <Button variant="outline" size="sm"
+            <Button
+              variant="outline"
+              size="sm"
               className="h-auto px-0"
               onPress={() => onDelete(item)}
               style={styles.deleteBtn}
@@ -193,7 +195,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    separator: { height: 12 },
+    separator: { height: rnSpacingFor.cardGap },
     footer: { alignItems: 'center', paddingVertical: rnSpacing.lg },
     footerText: {
       fontSize: rnType.caption.size,

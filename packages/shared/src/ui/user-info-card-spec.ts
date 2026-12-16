@@ -1,7 +1,8 @@
-import { rnType } from '@ihui/design-tokens'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * UserInfoCard 用户信息卡的结构与几何单一源(小程序端与 RN 端共用),形状照 back-chevron-spec。
@@ -39,10 +40,10 @@ export type GeometryUnit<U extends string | number> = (px: number) => U
 
 /** 卡片内边距 12:web 端 UserInfoCard 就是 `p-3` = 12,规则 1 取 web;
  *  RN 端新变体原 8、**旧变体另写 16**(同一枚根容器、同一个 `padding` 属性三个数)已收口到 12。 */
-export const USER_INFO_CARD_PADDING_PX = 12
+export const USER_INFO_CARD_PADDING_PX = rnSpacing.md
 
 /** 头像与信息列间距 12:两端现值已同(小程序 `gap-3` / RN `marginLeft: 12`),收一处防分叉。 */
-export const USER_INFO_CARD_HEADER_GAP_PX = 12
+export const USER_INFO_CARD_HEADER_GAP_PX = rnSpacing.md
 
 /**
  * 头像边长 48:小程序 48 是 Tailwind 整档(`w-12`)且 ≥44 命中块下限;
@@ -69,10 +70,10 @@ export const USER_INFO_CARD_SMALL_FONT_PX = rnType.label.size
 /** 徽章左右内边距 8:取两端较大者(小程序 `px-1.5` = 6 vs RN 8)。
  *  小程序侧此前有**两枚**徽章各写各的档:等级徽章已引本常量,操盘手标识却写 `px-1`(= 4),
  *  同一角色两个数 ⇒ 现换成等值的 Tailwind 整档 `px-2`(= 8)。上下档两端本就同值 2(`py-0.5`)。 */
-export const USER_INFO_CARD_BADGE_PADDING_X_PX = 8
+export const USER_INFO_CARD_BADGE_PADDING_X_PX = rnSpacing.sm
 
 /** 徽章上下内边距 2:两端现值已同(`py-0.5` / `paddingVertical: 2`)。 */
-export const USER_INFO_CARD_BADGE_PADDING_Y_PX = 2
+export const USER_INFO_CARD_BADGE_PADDING_Y_PX = rnSpacing['2xs']
 
 /** 智汇值字号 12:两端现值已同(小程序 `text-xs` / RN 12)。 */
 export const USER_INFO_CARD_TOKEN_FONT_PX = rnType.label.size
@@ -82,14 +83,14 @@ export const USER_INFO_CARD_TOKEN_FONT_PX = rnType.label.size
  * RN 侧原先有 **两处** 写着 6(等级行 `roleRow` 之外的退订按钮 `unsubscribeBtn`),
  * 属同一属性(本行与上一行的间距)漏改,现两处都引用本常量。
  */
-export const USER_INFO_CARD_ROW_MARGIN_TOP_PX = 8
+export const USER_INFO_CARD_ROW_MARGIN_TOP_PX = rnSpacing.sm
 
 /** 操作按钮(开通会员/退订/充值/修改资料)左右内边距 12:取两端较大者(小程序 `px-3` = 12 vs RN 10)。 */
-export const USER_INFO_CARD_ACTION_PADDING_X_PX = 12
+export const USER_INFO_CARD_ACTION_PADDING_X_PX = rnSpacing.md
 
 /** 操作按钮上下内边距 4:两端现值已同(`py-1` / `paddingVertical: 4`);
  *  RN 旧变体的「修改资料」钮此前写着 6,与同一档位的其它钮不同形,现引用本常量。 */
-export const USER_INFO_CARD_ACTION_PADDING_Y_PX = 4
+export const USER_INFO_CARD_ACTION_PADDING_Y_PX = rnSpacing.xs
 
 /** 未登录态「一键登录」文字 16:取两端较大者(RN 16 vs 小程序 `text-sm` = 14)。 */
 export const USER_INFO_CARD_LOGIN_FONT_PX = rnType.title.size
@@ -103,7 +104,7 @@ export const USER_INFO_CARD_LOGIN_FONT_PX = rnType.title.size
  * "仅小程序没接线";改内联不改变渲染字节,14 逻辑 px 在本端就是 `rpx(28)`),RN 侧引用本常量。
  * 按钮**宽度**仍按文件末平台差异登记不强行对齐。
  */
-export const USER_INFO_CARD_LOGIN_PADDING_Y_PX = 14
+export const USER_INFO_CARD_LOGIN_PADDING_Y_PX = rnSpacing['md-loose']
 
 /**
  * 成长值进度条粗细 8:规则 1 无候选(web 端该组件无进度条),落规则 2「间距/几何取两端较大者」。

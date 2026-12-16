@@ -12,7 +12,6 @@ import { ListDialog } from '../common/ListDialog'
 import { Loader2, Mic } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
 import { ICON_SIZES, FONT_WEIGHTS, rnType, rnSpacing } from '@ihui/design-tokens'
-import { rpx } from '../../utils/rpx'
 import { Button } from '@ihui/ui-native'
 
 /** TTS 语音类型选项(P1.1 转语音 Modal,真实 TTS 已接入) */
@@ -41,7 +40,7 @@ const DEFAULT_REALTIME_ERROR_TEXT = 'voice.realFailDefault'
 const styles = StyleSheet.create({
   // ── P1.1 转语音 Modal ──
   ttsLoadingWrap: {
-    paddingVertical: rpx(64),
+    paddingVertical: rnSpacing['3xl'],
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -51,8 +50,8 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   ttsOptions: {
-    paddingVertical: rpx(16),
-    gap: rpx(8),
+    paddingVertical: rnSpacing.sm,
+    gap: rnSpacing.xs,
   },
   // 守门 131 改型:ttsOptionBtn 的 marginHorizontal 搬到外层槽位档,可视盒原样留内层。
   ttsOptionBtnSlot: {
@@ -66,22 +65,22 @@ const styles = StyleSheet.create({
   // ── FF(D126)实时语音对话区 ──
   realtimeSection: {
     paddingHorizontal: rnSpacing.lg,
-    paddingTop: rpx(12),
-    paddingBottom: rpx(12),
+    paddingTop: rnSpacing['xs-loose'],
+    paddingBottom: rnSpacing['xs-loose'],
   },
   realtimeTitle: {
     fontSize: rnType.bodySm.size,
     color: tokens.text.secondary,
   },
   realtimeErrorText: {
-    marginTop: rpx(6),
+    marginTop: rnSpacing.xs,
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.error.onBg,
   },
   realtimeBtn: {
-    marginTop: rpx(10),
-    gap: rpx(8),
+    marginTop: rnSpacing['xs-loose'],
+    gap: rnSpacing.xs,
   },
   realtimeBtnText: {
     fontSize: rnType.strong.size,
@@ -90,11 +89,11 @@ const styles = StyleSheet.create({
   },
   // ── D126 语音回合「按住说话」──
   talkBtn: {
-    marginTop: rpx(16),
-    gap: rpx(8),
+    marginTop: rnSpacing.sm,
+    gap: rnSpacing.xs,
   },
   turnNoteText: {
-    marginTop: rpx(8),
+    marginTop: rnSpacing.xs,
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.secondary,
@@ -102,14 +101,14 @@ const styles = StyleSheet.create({
   // ── 功能面板/来源面板(BottomPops 子内容样式) ──
   panelCancelBtn: {
     marginHorizontal: rnSpacing.lg,
-    marginTop: rpx(16),
+    marginTop: rnSpacing.sm,
   },
   panelItemPressed: {
     opacity: 0.6,
   },
   ttsCancelBtn: {
-    marginTop: rpx(24),
-    marginBottom: rpx(32),
+    marginTop: rnSpacing.md,
+    marginBottom: rnSpacing.lg,
   },
   panelCancelText: {
     fontSize: rnType.body.size,

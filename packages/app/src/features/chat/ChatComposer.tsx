@@ -99,7 +99,7 @@ const DEFAULT_MAX_LENGTH = 500
 /** 控件方块 44：块 3 契约「按钮高 44、图标钮 44×44」的固定档 */
 const CONTROL_BOX = 44
 /** 输入区外边距 12（块 3 契约固定档） */
-const CONTAINER_PADDING = 12
+const CONTAINER_PADDING = rnSpacing.md
 /** 附件缩略图 72（对齐 RN 输入区 imgs_list 现状） */
 const FILE_BOX = 72
 const FILE_REMOVE_BOX = 18

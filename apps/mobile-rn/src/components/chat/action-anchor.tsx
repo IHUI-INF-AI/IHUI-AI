@@ -10,7 +10,6 @@ import { Tappable } from '@ihui/ui-native'
 import { MousePointerClick } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
 import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
-import { rpx } from '../../utils/rpx'
 import { useI18n } from '../../i18n'
 
 /**
@@ -139,10 +138,10 @@ const styles = StyleSheet.create({
   anchorChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(4),
-    marginVertical: rpx(2),
+    gap: rnSpacing['2xs'],
+    marginVertical: rnSpacing['2xs'],
     paddingHorizontal: rnSpacing['xs-loose'],
-    paddingVertical: rpx(2),
+    paddingVertical: rnSpacing['2xs'],
     borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
     borderColor: tokens.stroke.default,

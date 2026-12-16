@@ -19,7 +19,14 @@
 
 import { useCallback, useMemo, useState, type ReactElement } from 'react'
 import { Image, Text, View } from 'react-native'
-import { taroType, FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  taroType,
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadius,
+  taroSpacing,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { isErrorTurn } from '@ihui/shared/chat'
 import { thinkingTitleView } from '@ihui/shared/chat/element-pack'
 import type {
@@ -197,7 +204,7 @@ export function ChatMessageItemView({
           {onReuse ? (
             <V
               style={{
-                marginRight: '10rpx',
+                marginRight: rpx(taroSpacing['xs-loose']),
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
@@ -232,7 +239,7 @@ export function ChatMessageItemView({
                     width: '100rpx',
                     height: '100rpx',
                     display: 'block',
-                    marginBottom: '10rpx',
+                    marginBottom: rpx(taroSpacing['xs-loose']),
                   }}
                   resizeMode="cover"
                 />
@@ -250,15 +257,34 @@ export function ChatMessageItemView({
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                marginBottom: '6rpx',
+                marginBottom: rpx(taroSpacing.xs),
               }}
             >
-              <T style={{ fontSize: taroType.badge.fontSize, color: 'var(--color-foreground)', opacity: 0.7 }}>
+              <T
+                style={{
+                  fontSize: taroType.badge.fontSize,
+                  color: 'var(--color-foreground)',
+                  opacity: 0.7,
+                }}
+              >
                 {t('ai.chatMessageItem.me')}
               </T>
               {onEdit ? (
-                <V className="px-[8rpx] py-[4rpx]" hoverClass="opacity-60" onClick={handleEdit}>
-                  <T style={{ fontSize: taroType.badge.fontSize, color: 'var(--color-foreground)', opacity: 0.7 }}>
+                <V
+                  style={{
+                    paddingHorizontal: rpx(taroSpacing.xs),
+                    paddingVertical: rpx(taroSpacing['2xs']),
+                  }}
+                  hoverClass="opacity-60"
+                  onClick={handleEdit}
+                >
+                  <T
+                    style={{
+                      fontSize: taroType.badge.fontSize,
+                      color: 'var(--color-foreground)',
+                      opacity: 0.7,
+                    }}
+                  >
                     {t('ai.chatMessageItem.edit')}
                   </T>
                 </V>
@@ -298,7 +324,7 @@ export function ChatMessageItemView({
                       name: 'refresh-cw',
                       size: 24,
                       color: 'var(--color-destructive)',
-                      style: { marginRight: '6rpx' },
+                      style: { marginRight: rpx(taroSpacing.xs) },
                     })}
                     <T className="text-label text-destructive">{t('ai.chatMessageItem.retry')}</T>
                   </V>
@@ -374,10 +400,18 @@ export function ChatMessageItemView({
                         code
                       </T>
                     </V>
-                    <T style={{ fontSize: taroType.caption.fontSize, color: 'var(--color-muted-foreground)' }}>
+                    <T
+                      style={{
+                        fontSize: taroType.caption.fontSize,
+                        color: 'var(--color-muted-foreground)',
+                      }}
+                    >
                       {t('ai.chatMessageItem.collapse')}
                     </T>
-                    <T style={{ fontSize: taroType.label.fontSize, color: 'var(--color-link)' }} onClick={copyCode}>
+                    <T
+                      style={{ fontSize: taroType.label.fontSize, color: 'var(--color-link)' }}
+                      onClick={copyCode}
+                    >
                       {codeCopied ? t('success.copied') : t('ai.chatMessageItem.copy')}
                     </T>
                   </V>
@@ -425,7 +459,12 @@ export function ChatMessageItemView({
                     color: 'var(--color-muted-foreground)',
                     style: { marginRight: 'var(--spacing-xs-loose)' },
                   })}
-                  <T style={{ fontSize: taroType.label.fontSize, marginRight: 'var(--spacing-xs-loose)' }}>
+                  <T
+                    style={{
+                      fontSize: taroType.label.fontSize,
+                      marginRight: 'var(--spacing-xs-loose)',
+                    }}
+                  >
                     {t('ai.chatMessageItem.voiceMessage')}
                   </T>
                   {audioDuration ? (
@@ -438,7 +477,7 @@ export function ChatMessageItemView({
                 <V
                   style={{
                     marginTop: 'var(--spacing-xs-loose)',
-                    padding: '10rpx 20rpx',
+                    padding: `${rpx(taroSpacing['xs-loose'])} ${rpx(taroSpacing['sm-loose'])}`,
                     background: 'var(--color-link)',
                     borderRadius: rnRadiusFor.card,
                     color: 'var(--color-card)',
@@ -462,7 +501,14 @@ export function ChatMessageItemView({
             </V>
           ) : (
             <V style={{ padding: 'var(--spacing-sm-loose)', textAlign: 'center' }}>
-              <T style={{ color: 'var(--color-muted-foreground)', fontSize: taroType.label.fontSize }}>···</T>
+              <T
+                style={{
+                  color: 'var(--color-muted-foreground)',
+                  fontSize: taroType.label.fontSize,
+                }}
+              >
+                ···
+              </T>
             </V>
           )}
 
@@ -492,7 +538,7 @@ export function ChatMessageItemView({
             <V
               style={{
                 opacity: answerHidden ? 0 : 1,
-                marginRight: '10rpx',
+                marginRight: rpx(taroSpacing['xs-loose']),
                 fontSize: taroType.label.fontSize,
                 color: 'var(--color-muted-foreground)',
                 lineHeight: '40rpx',
@@ -500,7 +546,7 @@ export function ChatMessageItemView({
             >
               <T>{t('ai.chatMessageItem.aiGenerated')}</T>
               {typeof msg.tokenCount === 'number' ? (
-                <T style={{ marginLeft: '10rpx' }}>
+                <T style={{ marginLeft: rpx(taroSpacing['xs-loose']) }}>
                   {t('ai.chatMessageItem.tokenCost', { n: formatTokenDisplay(msg.tokenCount) })}
                 </T>
               ) : null}
@@ -577,7 +623,7 @@ export function ChatMessageItemView({
                     alignItems: 'center',
                     marginLeft: 'var(--spacing-sm-loose)',
                     lineHeight: '40rpx',
-                    padding: '4rpx 8rpx',
+                    padding: `${rpx(taroSpacing['2xs'])} ${rpx(taroSpacing.xs)}`,
                   }}
                   onClick={handleSpeak}
                   hoverClass="opacity-60"
@@ -602,7 +648,7 @@ export function ChatMessageItemView({
                     alignItems: 'center',
                     marginLeft: 'var(--spacing-sm-loose)',
                     lineHeight: '40rpx',
-                    padding: '4rpx 8rpx',
+                    padding: `${rpx(taroSpacing['2xs'])} ${rpx(taroSpacing.xs)}`,
                   }}
                   hoverClass="opacity-60"
                   onClick={onRegenerate}
@@ -662,7 +708,12 @@ export function ChatMessageItemView({
                   hoverClass="opacity-60"
                   onClick={() => onApproval(action.id)}
                 >
-                  <T style={{ fontSize: taroType.label.fontSize, color: 'var(--color-muted-foreground)' }}>
+                  <T
+                    style={{
+                      fontSize: taroType.label.fontSize,
+                      color: 'var(--color-muted-foreground)',
+                    }}
+                  >
                     {action.label}
                   </T>
                 </V>

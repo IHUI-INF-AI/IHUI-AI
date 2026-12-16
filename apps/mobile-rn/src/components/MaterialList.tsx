@@ -392,7 +392,7 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
   },
   rowPreview: {
-    marginTop: 3,
+    marginTop: rnSpacing.xs,
     fontSize: rnType.label.size,
     color: tokens.text.secondary,
   },

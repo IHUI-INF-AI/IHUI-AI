@@ -9,7 +9,7 @@ import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { Platform, StyleSheet, Text, View } from 'react-native'
 import { tokens } from '../../theme/active-tokens'
-import { rnType, RN_FONT_FAMILIES, rnRadiusFor } from '@ihui/design-tokens'
+import { rnType, RN_FONT_FAMILIES, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { useI18n } from '../../i18n'
 import {
@@ -22,16 +22,16 @@ import { Tappable } from '@ihui/ui-native'
 const styles = StyleSheet.create({
   // ── D135 执行/交互帧最小可视态 ──
   execRows: {
-    marginTop: rpx(8),
-    gap: rpx(4),
+    marginTop: rnSpacing.xs,
+    gap: rnSpacing['2xs'],
   },
   // ── D113 工具调用行(流中 diff 预览的挂载点) ──
   toolRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(4),
+    gap: rnSpacing['2xs'],
     // 与 execRowText 同行高视觉对齐(终端行是裸 Text,这里补一点垂直呼吸)
-    paddingVertical: rpx(1),
+    paddingVertical: rnSpacing.none,
   },
   toolRowText: {
     fontSize: rnType.badge.size,
@@ -43,17 +43,17 @@ const styles = StyleSheet.create({
   toolRowStatusSuccess: { color: tokens.success.deepText },
   toolRowStatusError: { color: tokens.error.onBg },
   toolDiffBlock: {
-    marginTop: rpx(2),
-    padding: rpx(8),
+    marginTop: rnSpacing['2xs'],
+    padding: rnSpacing.xs,
     borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.muted,
-    gap: rpx(4),
+    gap: rnSpacing['2xs'],
   },
   toolDiffLabelRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   toolDiffLabel: {
     fontSize: rnType.badge.size,
@@ -77,8 +77,8 @@ const styles = StyleSheet.create({
   terminalRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(4),
-    paddingVertical: rpx(2),
+    gap: rnSpacing['2xs'],
+    paddingVertical: rnSpacing['2xs'],
   },
   terminalCommand: {
     flexShrink: 1,
@@ -96,11 +96,11 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
   },
   terminalBody: {
-    marginTop: rpx(2),
-    padding: rpx(8),
+    marginTop: rnSpacing['2xs'],
+    padding: rnSpacing.xs,
     borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.muted,
-    gap: rpx(4),
+    gap: rnSpacing['2xs'],
   },
   terminalLabel: {
     fontSize: rnType.badge.size,

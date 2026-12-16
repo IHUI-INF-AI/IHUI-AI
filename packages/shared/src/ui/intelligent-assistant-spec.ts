@@ -1,7 +1,8 @@
-import { rnType } from '@ihui/design-tokens'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { rnType, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * 智汇值卡片(IntelligentAssistant)的几何单一源(小程序端与 RN 端共用),模式同 `back-chevron-spec.ts`。
@@ -92,10 +93,10 @@ import { rnType } from '@ihui/design-tokens'
  */
 
 /** 卡片外边距(四周,逻辑 px)。取值依据:规则 2 间距取较大端 —— max(小程序 8, RN 8/4/4)。 */
-export const IA_MARGIN_PX = 8
+export const IA_MARGIN_PX = rnSpacing.sm
 
 /** 卡片内边距(逻辑 px)。取值依据:规则 2 间距取较大端 —— max(小程序 12, RN 4)。 */
-export const IA_PADDING_PX = 12
+export const IA_PADDING_PX = rnSpacing.md
 
 /** 问候语字号(逻辑 px)。取值依据:规则 2 字号 ≥12 取较大端 —— max(14, 19)=19。 */
 export const IA_GREETING_FONT_PX = rnType.headingSm.size
@@ -117,14 +118,14 @@ export const IA_RECHARGE_FONT_PX = rnType.label.size
 export const IA_HEADING_FONT_WEIGHT = '700' as const
 
 /** 问候语 → 副标题 的行距(逻辑 px)。两端收编前已同值(小程序 8rpx / RN paddingTop 4)。 */
-export const IA_TEXT_GAP_PX = 4
+export const IA_TEXT_GAP_PX = rnSpacing.xs
 
 /**
  * 副标题 → 智汇值行 的行距(逻辑 px)。取值依据:规则 2 间距取较大端 ——
  * max(小程序 12rpx=6, RN 实际视觉 4+2+5=11)= 11。RN 侧原先由三段 padding/margin 拼出 11,
  * 收编后由本常数单点承担(那三段随收编删除,不留组合式第二真相)。
  */
-export const IA_TOKEN_ROW_GAP_PX = 11
+export const IA_TOKEN_ROW_GAP_PX = rnSpacing.md
 
 /**
  * 充值命中的最小方块(逻辑 px)。规则 2:命中块 ≥44。两端同通道兑现 ——
@@ -178,7 +179,7 @@ export const IA_TEXT_INDENT_PX = 16
  * RN 值行是左聚拢排布,间距靠本档;小程序 `.ia-token-row` 用 `justify-content: space-between`
  * 两端对齐,间距由容器宽度动态决定,没有可补的固定档。
  */
-export const IA_RECHARGE_GAP_PX = 10
+export const IA_RECHARGE_GAP_PX = rnSpacing['sm-loose']
 
 /**
  * 【B 单端档·RN】实底胶囊的可见内衬(左右 10 / 上下 3,逻辑 px)。胶囊本体是设计定夺项
@@ -186,6 +187,6 @@ export const IA_RECHARGE_GAP_PX = 10
  * 在胶囊定夺落锤前,不得把这两档推给小程序文字链(那等于替设计做出"小程序也长胶囊"的决定);
  * 命中块 ≥44 的裁决(上方 `IA_RECHARGE_HIT_PX`)与此内衬无关,两条通道各自成立。
  */
-export const IA_RECHARGE_CAPSULE_PAD_X_PX = 10
-export const IA_RECHARGE_CAPSULE_PAD_Y_PX = 3
+export const IA_RECHARGE_CAPSULE_PAD_X_PX = rnSpacing['sm-loose']
+export const IA_RECHARGE_CAPSULE_PAD_Y_PX = rnSpacing.xs
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

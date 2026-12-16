@@ -29,6 +29,7 @@ import {
   rnSpacing,
   rnControlHeight,
   FONT_WEIGHTS,
+  rnSpacingFor,
 } from '@ihui/design-tokens'
 // 分享图兜底资源(require 写法对齐项目惯例,如 BusinessLicenseScreen)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -206,7 +207,7 @@ const REALNAME_BADGE_STATUS: Record<string, RealnameBadgeStatus | undefined> = {
  *    且首页输入框另有 inputLayer 压在遮罩之上,不随本值联动。
  *  · 若 BottomFadeMask 的高度/透明带比例再变,本值须同步(它只有这一个消费点)。
  */
-const TAB_BAR_FADE_CLEARANCE_PX = 48
+const TAB_BAR_FADE_CLEARANCE_PX = rnSpacing['5xl']
 
 /** 会员权益 3 项(对齐 Uniapp memberBenefitsData 行 297-310;title/desc 存 i18n 键,消费处 t 解析) */
 const MEMBERSHIP_BENEFITS: readonly {
@@ -2319,7 +2320,7 @@ const styles = StyleSheet.create({
   /** 用户卡内账户动作行:编辑资料/充值/开通会员三档同高,商业主操作实底、其余描边/幽灵 */
   accountActions: {
     flexDirection: 'row',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   accountAction: {
     flex: 1,
@@ -2328,7 +2329,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
     paddingHorizontal: rnSpacing['xs-loose'],
   },
   accountActionGuest: {
@@ -2353,16 +2354,16 @@ const styles = StyleSheet.create({
   },
   /** 首屏快捷入口:4 列 2 行装下 8 个高频入口,底部再给「全部功能」一条整行入口 */
   quickStack: {
-    gap: rpx(12),
+    gap: rnSpacing['xs-loose'],
   },
   /** 远程控制一级入口卡：用户卡正下方第一块，不再藏进设置三层 */
   remoteCard: {
     ...cardSurfaceRaised(tokens),
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(14),
-    paddingHorizontal: rpx(20),
-    paddingVertical: rpx(18),
+    gap: rnSpacing.sm,
+    paddingHorizontal: rnSpacing['sm-loose'],
+    paddingVertical: rnSpacing['sm-loose'],
   },
   remoteIcon: {
     width: rpx(72),
@@ -2374,7 +2375,7 @@ const styles = StyleSheet.create({
   },
   remoteBody: {
     flex: 1,
-    gap: rpx(4),
+    gap: rnSpacing['2xs'],
   },
   remoteTitle: {
     fontSize: rnType.strong.size,
@@ -2393,7 +2394,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     paddingHorizontal: rnSpacing.xs,
-    paddingVertical: rpx(8),
+    paddingVertical: rnSpacing.xs,
   },
   quickItem: {
     // 2026-12-12 模拟器实拍修正:百分比 width 在 flexWrap 容器里会被内容宽度挤压,
@@ -2402,8 +2403,8 @@ const styles = StyleSheet.create({
     flexGrow: 0,
     flexShrink: 0,
     alignItems: 'center',
-    gap: rpx(4),
-    paddingVertical: rpx(12),
+    gap: rnSpacing['2xs'],
+    paddingVertical: rnSpacing['xs-loose'],
   },
   quickItemLarge: {
     width: '50%',
@@ -2429,8 +2430,8 @@ const styles = StyleSheet.create({
     flexBasis: '100%',
     flexGrow: 0,
     flexShrink: 0,
-    marginTop: rpx(2),
-    paddingVertical: rpx(16),
+    marginTop: rnSpacing['2xs'],
+    paddingVertical: rnSpacing.sm,
     borderRadius: rnRadius.md,
     backgroundColor: 'transparent',
   },
@@ -2442,7 +2443,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   quickAllText: {
     fontSize: rnType.label.size,
@@ -2452,27 +2453,27 @@ const styles = StyleSheet.create({
   },
   contentSection: {
     // 共享屏 body 已给水平内边距 ⇒ 本段不再叠加第二层(membershipCard 同)
-    paddingBottom: rpx(24),
+    paddingBottom: rnSpacing.md,
   },
   /** 会员权益折叠卡:标题行与「等级介绍」并列,展开内容不再单独长出一张卡 */
   membershipCard: {
     // 2026-12-14 收编:卡面三件套取 cardSurface(卡底 + 卡片圆角,静息无描边);
     // 原「borderWidth:1 + borderColor:'transparent'」是隐形边,删掉不改变观感。
     ...cardSurface(tokens),
-    padding: rpx(28),
-    gap: rpx(20),
+    padding: rnSpacing['md-loose'],
+    gap: rnSpacing['sm-loose'],
   },
   membershipHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: rpx(12),
+    gap: rnSpacing['xs-loose'],
   },
   membershipHeaderMain: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(6),
+    gap: rnSpacing.xs,
   },
   membershipHeaderText: {
     fontSize: rnType.strong.size,
@@ -2483,8 +2484,8 @@ const styles = StyleSheet.create({
   levelIntroLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(2),
-    paddingVertical: rpx(4),
+    gap: rnSpacing['2xs'],
+    paddingVertical: rnSpacing['2xs'],
     paddingLeft: rnSpacing.xs,
   },
   levelIntroText: {
@@ -2500,7 +2501,7 @@ const styles = StyleSheet.create({
   },
   /** 会员卡展开体:只放当前等级 + 3 项权益,完整对比表留给会员页,避免个人中心变销售页 */
   membershipBody: {
-    gap: rpx(20),
+    gap: rnSpacing['sm-loose'],
   },
   membershipLevelRow: {
     flexDirection: 'row',
@@ -2510,7 +2511,7 @@ const styles = StyleSheet.create({
   membershipLevelBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   membershipLevelText: {
     fontSize: rnType.body.size,
@@ -2524,8 +2525,8 @@ const styles = StyleSheet.create({
   membershipUpgradeLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(2),
-    paddingVertical: rpx(4),
+    gap: rnSpacing['2xs'],
+    paddingVertical: rnSpacing['2xs'],
   },
   membershipUpgradeText: {
     fontSize: rnType.caption.size,
@@ -2533,12 +2534,12 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   membershipBenefitList: {
-    gap: rpx(12),
+    gap: rnSpacing['xs-loose'],
   },
   membershipBenefitRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(12),
+    gap: rnSpacing['xs-loose'],
   },
   membershipBenefitIcon: {
     width: rpx(60),
@@ -2550,7 +2551,7 @@ const styles = StyleSheet.create({
   },
   membershipBenefitCopy: {
     flex: 1,
-    gap: rpx(2),
+    gap: rnSpacing['2xs'],
   },
   membershipBenefitTitle: {
     fontSize: rnType.body.size,
@@ -2567,8 +2568,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: rpx(12),
-    paddingBottom: rpx(12),
+    gap: rnSpacing['xs-loose'],
+    paddingBottom: rnSpacing['xs-loose'],
   },
   creationTitle: {
     fontSize: rnType.title.size,
@@ -2579,8 +2580,8 @@ const styles = StyleSheet.create({
   creationToggle: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(2),
-    paddingVertical: rpx(4),
+    gap: rnSpacing['2xs'],
+    paddingVertical: rnSpacing['2xs'],
     paddingLeft: rnSpacing.xs,
   },
   creationToggleText: {
@@ -2596,32 +2597,32 @@ const styles = StyleSheet.create({
   },
   tabBarWrap: {
     // 对齐 Uniapp 20rpx(≈10px)Tab 区下方间距
-    marginBottom: rpx(20),
+    marginBottom: rnSpacing['sm-loose'],
   },
   contentDisplayArea: {
     // 对齐 Uniapp(删除大容器圆角,改 minHeight + marginBottom + 紧凑 padding)
     minHeight: 100,
-    marginBottom: rpx(20),
+    marginBottom: rnSpacing['sm-loose'],
     paddingHorizontal: rnSpacing.none,
-    paddingVertical: rpx(0),
+    paddingVertical: rnSpacing.none,
   },
   listContent: {
-    gap: rpx(0),
+    gap: rnSpacing.none,
   },
   itemGap: {
-    height: 12,
+    height: rnSpacingFor.cardGap,
   },
   contentItem: {
     // 2026-12-14 收编:卡面取 cardSurface;原「borderRadius lg + 透明边」由它统一。
     ...cardSurface(tokens),
-    padding: rpx(28),
+    padding: rnSpacing['md-loose'],
   },
   contentHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: rpx(16),
-    gap: rpx(16),
+    marginBottom: rnSpacing.sm,
+    gap: rnSpacing.sm,
   },
   contentTitle: {
     flex: 1,
@@ -2636,7 +2637,7 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
   },
   contentBody: {
-    gap: rpx(16),
+    gap: rnSpacing.sm,
   },
   textContent: {
     // 对齐 Uniapp font-size:28rpx(≈14px) line-height:1.8(≈25)
@@ -2645,7 +2646,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   imageColumn: {
-    gap: rpx(16),
+    gap: rnSpacing.sm,
   },
   imageColumnItem: {
     borderRadius: rnRadius.lg,
@@ -2670,8 +2671,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: '50%',
     left: '50%',
-    marginTop: rpx(-60),
-    marginLeft: rpx(-60),
+    marginTop: -rnSpacing['3xl'],
+    marginLeft: -rnSpacing['3xl'],
     width: 60,
     height: 60,
     borderRadius: rnRadius['2xl'],
@@ -2688,7 +2689,7 @@ const styles = StyleSheet.create({
   audioPlayer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(20),
+    gap: rnSpacing['sm-loose'],
   },
   audioPlayBtn: {
     width: 36,
@@ -2778,7 +2779,7 @@ const styles = StyleSheet.create({
   },
   videoModalContent: {
     alignItems: 'center',
-    gap: rpx(32),
+    gap: rnSpacing.lg,
   },
   // button-exempt: 视频弹层关闭钮为浮层白色半透明圆钮,六变体实底/描边会破坏浮层观感
   videoModalClose: {
@@ -2794,7 +2795,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: rpx(32),
+    padding: rnSpacing.lg,
   },
   videoEmptyText: {
     fontSize: rnType.body.size,
@@ -2805,12 +2806,12 @@ const styles = StyleSheet.create({
   // ── 图片分享弹窗:容器/遮罩/标题栏已交 ListDialog,这里只留内容段 ──
   sharePopupBody: {
     alignItems: 'center',
-    paddingHorizontal: rpx(40),
-    paddingBottom: rpx(8),
+    paddingHorizontal: rnSpacing.xl,
+    paddingBottom: rnSpacing.xs,
   },
   sharePopupImageWrap: {
     width: '100%',
-    marginBottom: rpx(28),
+    marginBottom: rnSpacing['md-loose'],
   },
   sharePopupImage: {
     width: '100%',
@@ -2819,7 +2820,7 @@ const styles = StyleSheet.create({
   },
   sharePopupBtnRow: {
     flexDirection: 'row',
-    gap: rpx(24),
+    gap: rnSpacing.md,
     alignSelf: 'stretch',
   },
   sharePopupSaveBtn: {
@@ -2856,8 +2857,8 @@ const styles = StyleSheet.create({
   },
   editProfileAvatarSection: {
     alignItems: 'center',
-    marginBottom: rpx(32),
-    gap: rpx(12),
+    marginBottom: rnSpacing.lg,
+    gap: rnSpacing['xs-loose'],
   },
   editProfileAvatarBtn: {
     position: 'relative',
@@ -2908,8 +2909,8 @@ const styles = StyleSheet.create({
   },
   editProfileField: {
     // 对齐 Uniapp 30rpx(≈15px)字段间距
-    marginBottom: rpx(30),
-    gap: rpx(12),
+    marginBottom: rnSpacing.lg,
+    gap: rnSpacing['xs-loose'],
   },
   editProfileLabel: {
     fontSize: rnType.bodySm.size,
@@ -2921,7 +2922,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.stroke.default,
     borderRadius: rnRadius.md,
     paddingHorizontal: rnSpacing.md,
-    paddingVertical: rpx(20),
+    paddingVertical: rnSpacing['sm-loose'],
     fontSize: rnType.body.size,
     color: tokens.text.primary,
     backgroundColor: tokens.surface.card,
@@ -2932,8 +2933,8 @@ const styles = StyleSheet.create({
   },
   editProfileBtnRow: {
     flexDirection: 'row',
-    gap: rpx(24),
-    marginTop: rpx(16),
+    gap: rnSpacing.md,
+    marginTop: rnSpacing.sm,
   },
   editProfileCancelBtn: {
     flex: 1,
@@ -2956,24 +2957,24 @@ const styles = StyleSheet.create({
   editProfileError: {
     fontSize: rnType.label.size,
     color: tokens.danger.deepText,
-    marginBottom: rpx(16),
+    marginBottom: rnSpacing.sm,
   },
   // ── 等级介绍 Modal:容器/遮罩/标题栏已交 BottomPops,这里只留内容段 ──
   levelIntroScroll: {
     // 唯一弹性块:bounded 弹窗(tall 档)内 ScrollView flex:1 内部滚动
     flex: 1,
-    marginBottom: rpx(32),
+    marginBottom: rnSpacing.lg,
   },
   levelIntroItem: {
     // 2026-12-14 收编:卡面取 cardSurface(卡底 + 卡片圆角)。
     ...cardSurface(tokens),
     // 对齐 Uniapp 8rpx(≈4px)benefit-item padding
-    padding: rpx(8),
-    marginBottom: rpx(20),
+    padding: rnSpacing.xs,
+    marginBottom: rnSpacing['sm-loose'],
   },
   levelIntroItemHeader: {
-    marginBottom: rpx(16),
-    gap: rpx(8),
+    marginBottom: rnSpacing.sm,
+    gap: rnSpacing.xs,
   },
   levelIntroItemLevel: {
     fontSize: rnType.strong.size,
@@ -2986,7 +2987,7 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
   },
   levelIntroBenefitList: {
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   levelIntroBenefitItem: {
     // 对齐 Uniapp 28rpx(≈14px)benefit-item 字号
@@ -3015,18 +3016,18 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.danger.light,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: rpx(24),
+    marginBottom: rnSpacing.md,
   },
   unsubscribeDesc: {
     fontSize: rnType.bodySm.size,
     color: tokens.text.secondary,
     textAlign: 'center',
     lineHeight: rnType.body.lineHeight,
-    marginBottom: rpx(32),
+    marginBottom: rnSpacing.lg,
   },
   unsubscribeBtnRow: {
     flexDirection: 'row',
-    gap: rpx(24),
+    gap: rnSpacing.md,
     alignSelf: 'stretch',
   },
   unsubscribeCancelBtn: {

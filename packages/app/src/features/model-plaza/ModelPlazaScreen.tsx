@@ -561,7 +561,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    separator: { height: 12 },
+    separator: { height: rnSpacingFor.cardGap },
     modelCard: {
       ...cardSurface(tk),
       padding: rnSpacing.md,
@@ -636,7 +636,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardTag: {
       paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: 3,
+      paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md, // 原 3,R1 吸附至 xs(2)
       backgroundColor: tk.surface.muted,
     },

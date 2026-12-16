@@ -152,14 +152,20 @@ function stripComments(src: string): string {
   return out
 }
 
-/** ① spec 平台纯度:零 import(纯数据),有 import 就会把某一端的编译约束带进共享层。 */
+/** ① spec 平台纯度:只允许平台无关的 @ihui/design-tokens(纯数据常量包),禁其他 import。 */
 function specPurityProblems(src: string): string[] {
   const code = stripComments(src)
   const out: string[] = []
   const sources = [...code.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map((m) => m[1] ?? '')
-  for (const s of sources) out.push(`vip-badge-spec 出现 import ${s}(spec 必须是平台无关纯数据)`)
+  for (const s of sources) {
+    if (s === '@ihui/design-tokens') continue
+    out.push(`vip-badge-spec 出现 import ${s}(spec 只允许平台无关的 @ihui/design-tokens)`)
+  }
   const requires = [...code.matchAll(/\brequire\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1] ?? '')
-  for (const s of requires) out.push(`vip-badge-spec 出现 require(${s})(spec 必须是平台无关纯数据)`)
+  for (const s of requires) {
+    if (s === '@ihui/design-tokens') continue
+    out.push(`vip-badge-spec 出现 require(${s})(spec 只允许平台无关的 @ihui/design-tokens)`)
+  }
   return out
 }
 

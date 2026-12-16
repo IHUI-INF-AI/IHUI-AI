@@ -20,7 +20,11 @@ export const GROUPED_LIST_HAIRLINE = 1
 
 /** 分组标题:字号 + 颜色唯一源(设置页 / 我的页同口径,改这里两屏一起变;字重走默认 400) */
 export function groupedListSectionTitle(tk: AppThemeTokens): TextStyle {
-  return { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary }
+  return {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    color: tk.text.secondary,
+  }
 }
 
 /** 行底走卡片档。分组外壳本身透明,行就是卡面;亮暗都用 surface.card。 */
@@ -35,7 +39,7 @@ export function groupedListCardStyle(): ViewStyle {
     borderRadius: rnRadiusFor.card,
     backgroundColor: 'transparent',
     overflow: 'hidden',
-    gap: GROUPED_LIST_HAIRLINE,
+    gap: GROUPED_LIST_HAIRLINE, // spacing-role-exempt: 1px 发丝缝是组件几何单一源,4dp 太宽会把一组卡切成碎片
   }
 }
 

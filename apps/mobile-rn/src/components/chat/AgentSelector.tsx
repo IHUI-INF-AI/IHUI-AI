@@ -10,24 +10,23 @@ import { ListDialog } from '../common/ListDialog'
 import { Sparkles } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
 import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
-import { rpx } from '../../utils/rpx'
 import AgentList, { type AgentListItem } from '../../components/AgentList'
 
 const styles = StyleSheet.create({
   // ── 当前人格摘要区(D114:列表上方呈现选中 Agent 的人格/角色) ──
   personaWrap: {
     marginHorizontal: rnSpacing.lg,
-    marginBottom: rpx(12),
+    marginBottom: rnSpacing['xs-loose'],
     paddingHorizontal: rnSpacing.md,
-    paddingVertical: rpx(20),
+    paddingVertical: rnSpacing['sm-loose'],
     backgroundColor: tokens.surface.muted,
     borderRadius: rnRadiusFor.popover,
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   personaLabelRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   personaLabel: {
     fontSize: rnType.label.size,
@@ -48,11 +47,11 @@ const styles = StyleSheet.create({
   personaMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rpx(8),
+    gap: rnSpacing.xs,
   },
   personaMetaChip: {
     paddingHorizontal: rnSpacing['xs-loose'],
-    paddingVertical: rpx(4),
+    paddingVertical: rnSpacing['2xs'],
     backgroundColor: tokens.surface.muted,
     borderRadius: rnRadiusFor.chip,
   },

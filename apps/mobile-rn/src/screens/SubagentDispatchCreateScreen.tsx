@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   chip: {
     borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing.md,
-    paddingVertical: 7,
+    paddingVertical: rnSpacing.sm,
   },
   error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   primary: {

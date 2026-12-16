@@ -27,7 +27,6 @@ import { BookOpen, Bot, Star } from 'lucide-react-native'
 import { getProfile, getUserStatistics, type AuthUser, type UserStatistics } from '@ihui/api-client'
 import { useI18n, t as tStatic } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { rpx } from '../utils/rpx'
 import { APP_VERSION } from '../lib/config'
 
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -257,23 +256,23 @@ export function SharedDemoScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   // 切换条外观交给唯一分段页签,这里只留外边距
-  tabsSwitch: { marginHorizontal: rnSpacing.sm, marginTop: rpx(16) },
+  tabsSwitch: { marginHorizontal: rnSpacing.sm, marginTop: rnSpacing.sm },
   statusText: {
-    padding: rpx(24),
+    padding: rnSpacing.md,
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.medium,
     textAlign: 'center',
   },
   cardsScroll: { flex: 1 },
-  cardsContent: { padding: rpx(32), gap: rpx(16) },
+  cardsContent: { padding: rnSpacing.lg, gap: rnSpacing.sm },
   sectionTitle: {
     // 2026-12-14 收口到唯一档 16/bold(原 13/semibold)。
     fontSize: rnType.title.size,
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
-    marginTop: rpx(24),
-    marginBottom: rpx(8),
+    marginTop: rnSpacing.md,
+    marginBottom: rnSpacing.xs,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -218,7 +218,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     separator: {
-      height: rnSpacing.md,
+      height: rnSpacingFor.cardGap,
     },
     /* 讲师卡 */
     card: {

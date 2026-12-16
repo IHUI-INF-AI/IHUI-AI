@@ -69,6 +69,11 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pageFrameWrapperSpacingViolations } from './lib/rn-page-wrapper-spacing.mjs'
+import {
+  rnSpacingTokenViolations,
+  sharedSpacingSpecViolations,
+  listSeparatorRoleViolations,
+} from './lib/rn-spacing-token-guard.mjs'
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..')
 const STAGED = process.argv.includes('--staged')
@@ -181,6 +186,46 @@ function walk(dirAbs, out = []) {
     }
   }
   return out
+}
+
+function listFace(rootDirs, fileFilter) {
+  if (STAGED) {
+    const out = execFileSync('git', ['ls-files', '--', ...rootDirs], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+      windowsHide: true,
+    })
+    return out
+      .split('\n')
+      .filter(
+        (p) =>
+          p &&
+          fileFilter(p) &&
+          !/\.test\./.test(p) &&
+          !p.includes('__tests__/') &&
+          !p.includes('/tests/'),
+      )
+  }
+  const list = []
+  for (const root of rootDirs) {
+    for (const abs of walk(join(ROOT, root))) {
+      const rel = relative(ROOT, abs).replaceAll('\\', '/')
+      if (fileFilter(rel)) list.push(rel)
+    }
+  }
+  return list
+}
+
+/** R12 全量间距属性扫描面:RN 三包生产代码。 */
+function listRnFaceFiles() {
+  return listFace(RN_ROOTS, (p) => /\.(tsx?|jsx?)$/.test(p))
+}
+/** R13 共享规格/外观档案扫描面。 */
+function listSharedSpacingSpecFiles() {
+  return listFace(['packages/shared/src/ui', 'packages/ui-native/src'], (p) =>
+    p.startsWith('packages/shared/src/ui/') ? /-spec\.ts$/.test(p) : /-appearance\.ts$/.test(p),
+  )
 }
 
 /** R3(2026-12-16 第三轮):页面级垂直留白四属性引档违规行号;第四轮并判水平留白五属性。
@@ -362,13 +407,18 @@ export function fixedTopHorizontalPaddingViolations(source) {
     block.body.forEach((l, k) => {
       if (EXEMPT_MARK.test(l)) return
       if (!/^\s*(paddingHorizontal|paddingLeft|paddingRight)\s*:/.test(l)) return
-      if (/^\s*(paddingHorizontal|paddingLeft|paddingRight)\s*:\s*(0|rnSpacingFor\.pagePadX)\b/.test(l)) return
+      if (
+        /^\s*(paddingHorizontal|paddingLeft|paddingRight)\s*:\s*(0|rnSpacingFor\.pagePadX)\b/.test(
+          l,
+        )
+      )
+        return
       hits.add(block.firstLine + k)
     })
   }
   // 一路(第十一轮):样式块名命中固定顶部区名单,且确实挂在 JSX 上、不全挂在页头里。
   const headerRanges = []
-  for (let idx = 0; ; ) {
+  for (let idx = 0; ;) {
     const open = source.indexOf('<PageShell.Header', idx)
     if (open < 0) break
     const close = source.indexOf('</PageShell.Header>', open)
@@ -379,9 +429,12 @@ export function fixedTopHorizontalPaddingViolations(source) {
   for (const l of lines) {
     const decl = l.match(/^\s*(\w+):\s*\{\s*$/)
     if (!decl || !FIXED_TOP_NAMES.test(decl[1])) continue
-    const uses = [...source.matchAll(new RegExp(`styles\\.${decl[1]}\\b`, 'g'))].map((m) => m.index ?? -1)
+    const uses = [...source.matchAll(new RegExp(`styles\\.${decl[1]}\\b`, 'g'))].map(
+      (m) => m.index ?? -1,
+    )
     if (uses.length === 0) continue
-    if (headerRanges.length && uses.every((at) => headerRanges.some(([a, b]) => at > a && at < b))) continue
+    if (headerRanges.length && uses.every((at) => headerRanges.some(([a, b]) => at > a && at < b)))
+      continue
     judge(decl[1])
   }
   // 二路(第十二轮):主滚动体之前 JSX 上挂的 <View style={styles.X}> 容器,不看名单逐个判。
@@ -448,12 +501,13 @@ function scanPageLevelPadding(source, propRe, allowMatch) {
 export const pageLevel3xlViolations = pageLevelSpacingViolations
 
 function runSelfTest() {
-  const badTop = "  body: { paddingTop: rnSpacing.xl },\n"
+  const badTop = '  body: { paddingTop: rnSpacing.xl },\n'
   const badBottom = "  scroll: {\n    paddingBottom: rnSpacing['2xl'],\n  },\n"
   const badVertical = '  listBody: { paddingVertical: rnSpacing.md },\n'
   const badShorthand = '  content: { padding: rnSpacing.lg },\n'
   const badInline = "        contentContainerStyle={{ paddingBottom: rnSpacing['3xl'] }}\n"
-  const badInlineMulti = '        contentContainerStyle={{\n          paddingTop: rnSpacing.md,\n        }}\n'
+  const badInlineMulti =
+    '        contentContainerStyle={{\n          paddingTop: rnSpacing.md,\n        }}\n'
   const badExtraKey = '    contentWrap: {\n      paddingBottom: rnSpacing.lg,\n    },\n'
   const badHoriz = '  content: { paddingHorizontal: rnSpacing.lg },\n'
   const badHorizInline = '        contentContainerStyle={{ paddingHorizontal: rnSpacing.md }}\n'
@@ -461,20 +515,27 @@ function runSelfTest() {
   const local = "  card: {\n    paddingBottom: rnSpacing['2xl'],\n  },\n"
   const localInline = '  <View style={{ paddingVertical: rnSpacing.sm }} />\n'
   const localHoriz = '  card: { paddingHorizontal: rnSpacing.md },\n'
-  const exempt = "  container: { paddingBottom: rnSpacing['6xl'] + rnSpacing['3xl'] }, // spacing-role-exempt: TabBar 遮挡预留\n"
-  const good = '  body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },\n'
-  const goodInline = '  contentContainerStyle={{ paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rnSpacingFor.pageBottom }}\n'
+  const exempt =
+    "  container: { paddingBottom: rnSpacing['6xl'] + rnSpacing['3xl'] }, // spacing-role-exempt: TabBar 遮挡预留\n"
+  const good =
+    '  body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },\n'
+  const goodInline =
+    '  contentContainerStyle={{ paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rnSpacingFor.pageBottom }}\n'
   const commentOnly = '    // 原来是 padding: rnSpacing.lg / paddingBottom: rnSpacing.xl\n'
   const badNum = '  body: { paddingBottom: 36 },\n'
   const badNumInline = '        contentContainerStyle={{ paddingHorizontal: 16 }}\n'
   const zeroNum = '  container: { paddingBottom: 0 },\n'
   const localNum = '  card: { paddingBottom: 36 },\n'
-  const derivedNum = '  content: { paddingBottom: rnSpacingFor.pageBottom + rnGeometry.fabBox + rnSpacing.sm },\n'
-  const exemptNum = '  listContent: { paddingBottom: 96 }, // spacing-role-exempt: TabBar 遮挡预留\n'
+  const derivedNum =
+    '  content: { paddingBottom: rnSpacingFor.pageBottom + rnGeometry.fabBox + rnSpacing.sm },\n'
+  const exemptNum =
+    '  listContent: { paddingBottom: 96 }, // spacing-role-exempt: TabBar 遮挡预留\n'
   const badPadx = '  body: { paddingHorizontal: rnSpacingFor.pagePadX },\n'
-  const badPadxInline = '        contentContainerStyle={{ paddingHorizontal: rnSpacingFor.pagePadX }}\n'
+  const badPadxInline =
+    '        contentContainerStyle={{ paddingHorizontal: rnSpacingFor.pagePadX }}\n'
   const screenPad = '  screenPad: { paddingHorizontal: rnSpacingFor.pagePadX },\n'
-  const exemptPadx = '  body: { paddingHorizontal: rnSpacingFor.pagePadX }, // spacing-role-exempt: 早期分支\n'
+  const exemptPadx =
+    '  body: { paddingHorizontal: rnSpacingFor.pagePadX }, // spacing-role-exempt: 早期分支\n'
   const badMargh = '  section: { marginHorizontal: rnSpacing.lg },\n'
   const badMarghInline = '  <View style={{ marginHorizontal: rnSpacing.sm }} />\n'
   const exemptMargh = '  marginHorizontal: rnSpacing.sm, // spacing-role-exempt: 气泡局部对齐\n'
@@ -482,7 +543,8 @@ function runSelfTest() {
   const badRpx = '  scrollContent: { paddingBottom: rpx(40) },\n'
   const badRpxInline = '        contentContainerStyle={{ paddingHorizontal: rpx(32) }}\n'
   const localRpx = '  card: { padding: rpx(24) },\n'
-  const exemptRpx = '  scrollContent: { paddingBottom: rpx(40) }, // spacing-role-exempt: 历史遗留\n'
+  const exemptRpx =
+    '  scrollContent: { paddingBottom: rpx(40) }, // spacing-role-exempt: 历史遗留\n'
   const cases = [
     ['body paddingTop 引档', pageLevelSpacingViolations(badTop).length === 1],
     ['跨行 paddingBottom 引档', pageLevelSpacingViolations(badBottom).length === 1],
@@ -492,7 +554,10 @@ function runSelfTest() {
     ['内联 contentContainerStyle 跨行', pageLevelSpacingViolations(badInlineMulti).length === 1],
     ['扩充容器名 contentWrap', pageLevelSpacingViolations(badExtraKey).length === 1],
     ['页面级容器 paddingHorizontal 引档', pageLevelSpacingViolations(badHoriz).length === 1],
-    ['内联 contentContainerStyle paddingHorizontal 引档', pageLevelSpacingViolations(badHorizInline).length === 1],
+    [
+      '内联 contentContainerStyle paddingHorizontal 引档',
+      pageLevelSpacingViolations(badHorizInline).length === 1,
+    ],
     ['页面级容器单边 paddingLeft 引档', pageLevelSpacingViolations(badHorizSide).length === 1],
     ['局部容器 card 豁免', pageLevelSpacingViolations(local).length === 0],
     ['局部容器 paddingHorizontal 不判', pageLevelSpacingViolations(localHoriz).length === 0],
@@ -502,72 +567,399 @@ function runSelfTest() {
     ['内联水平角色 pagePadX 放行', pageLevelSpacingViolations(goodInline).length === 0],
     ['注释行不判', pageLevelSpacingViolations(commentOnly).length === 0],
     ['页面级容器 paddingBottom 写死数字', pageLevelNumericPaddingViolations(badNum).length === 1],
-    ['内联 contentContainerStyle 写死数字', pageLevelNumericPaddingViolations(badNumInline).length === 1],
+    [
+      '内联 contentContainerStyle 写死数字',
+      pageLevelNumericPaddingViolations(badNumInline).length === 1,
+    ],
     ['padding 0 设计归零放行', pageLevelNumericPaddingViolations(zeroNum).length === 0],
     ['局部容器数字不判', pageLevelNumericPaddingViolations(localNum).length === 0],
     ['角色派生表达式放行', pageLevelNumericPaddingViolations(derivedNum).length === 0],
     ['行内豁免数字放行', pageLevelNumericPaddingViolations(exemptNum).length === 0],
-    ['页面级容器再写 pagePadX 判红', pageLevelHorizontalPaddingRoleViolations(badPadx).length === 1],
-    ['内联 contentContainerStyle 再写 pagePadX 判红', pageLevelHorizontalPaddingRoleViolations(badPadxInline).length === 1],
-    ['screenPad 局部样式名不在页面级名单放行', pageLevelHorizontalPaddingRoleViolations(screenPad).length === 0],
+    [
+      '页面级容器再写 pagePadX 判红',
+      pageLevelHorizontalPaddingRoleViolations(badPadx).length === 1,
+    ],
+    [
+      '内联 contentContainerStyle 再写 pagePadX 判红',
+      pageLevelHorizontalPaddingRoleViolations(badPadxInline).length === 1,
+    ],
+    [
+      'screenPad 局部样式名不在页面级名单放行',
+      pageLevelHorizontalPaddingRoleViolations(screenPad).length === 0,
+    ],
     ['行内豁免 pagePadX 放行', pageLevelHorizontalPaddingRoleViolations(exemptPadx).length === 0],
-    ['页面级区块 marginHorizontal 引档判红', pageLevelHorizontalMarginViolations(badMargh).length === 1],
-    ['内联 marginHorizontal 引档判红', pageLevelHorizontalMarginViolations(badMarghInline).length === 1],
-    ['行内豁免 marginHorizontal 放行', pageLevelHorizontalMarginViolations(exemptMargh).length === 0],
+    [
+      '页面级区块 marginHorizontal 引档判红',
+      pageLevelHorizontalMarginViolations(badMargh).length === 1,
+    ],
+    [
+      '内联 marginHorizontal 引档判红',
+      pageLevelHorizontalMarginViolations(badMarghInline).length === 1,
+    ],
+    [
+      '行内豁免 marginHorizontal 放行',
+      pageLevelHorizontalMarginViolations(exemptMargh).length === 0,
+    ],
     ['marginHorizontal 0 放行', pageLevelHorizontalMarginViolations(zeroMargh).length === 0],
     ['页面级容器 padding 写 rpx() 判红', pageLevelRpxPaddingViolations(badRpx).length === 1],
-    ['内联 contentContainerStyle 写 rpx() 判红', pageLevelRpxPaddingViolations(badRpxInline).length === 1],
+    [
+      '内联 contentContainerStyle 写 rpx() 判红',
+      pageLevelRpxPaddingViolations(badRpxInline).length === 1,
+    ],
     ['局部容器 card 写 rpx() 不判', pageLevelRpxPaddingViolations(localRpx).length === 0],
     ['行内豁免 rpx() 放行', pageLevelRpxPaddingViolations(exemptRpx).length === 0],
-    ['屏内裸数字 marginHorizontal 判红', inlineNumericHorizontalViolations('  <View style={{ marginHorizontal: 16 }} />\n').length === 1],
-    ['屏内裸数字 paddingHorizontal 判红', inlineNumericHorizontalViolations('  card: { paddingHorizontal: 12 },\n').length === 1],
-    ['裸数字单边 paddingLeft 判红', inlineNumericHorizontalViolations('  row: { paddingLeft: 20 },\n').length === 1],
-    ['裸数字 0 设计归零放行', inlineNumericHorizontalViolations('  card: { marginHorizontal: 0 },\n').length === 0],
-    ['rpx/档位/角色都不算裸数字', inlineNumericHorizontalViolations('  a: { paddingHorizontal: rpx(12) },\n  b: { paddingHorizontal: rnSpacing.sm },\n  c: { paddingHorizontal: rnSpacingFor.pagePadX },\n  d: { paddingHorizontal: pad },\n').length === 0],
-    ['裸数字注释行不判', inlineNumericHorizontalViolations('  // 旧写法 paddingHorizontal: 16\n').length === 0],
-    ['裸数字行内豁免放行', inlineNumericHorizontalViolations('  a: { paddingHorizontal: 12 }, // spacing-role-exempt: 气泡内缩\n').length === 0],
-    ['固定顶部区搜索条自带水平内距判红', fixedTopHorizontalPaddingViolations("  searchRow: {\n    paddingHorizontal: rnSpacing['sm-loose'],\n  },\n  <View style={styles.searchRow} />\n").length === 1],
-    ['固定顶部区筛选条自带水平内距判红', fixedTopHorizontalPaddingViolations('  filterRow: {\n    paddingHorizontal: rnSpacing.md,\n  },\n  <View style={styles.filterRow} />\n').length === 1],
-    ['零引用样式块不在 R10 计数面', fixedTopHorizontalPaddingViolations('  headerBar: {\n    paddingHorizontal: rnSpacing.lg,\n  },\n').length === 0],
-    ['挂在页头卡里的页签条不算固定顶部区', fixedTopHorizontalPaddingViolations("  tabRow: {\n    paddingHorizontal: rnSpacing.lg,\n  },\n  <PageShell.Header footer={<ScrollView contentContainerStyle={styles.tabRow} />}></PageShell.Header>\n").length === 0],
-    ['有面色块自带内距放行', fixedTopHorizontalPaddingViolations('  header: {\n    backgroundColor: tk.surface.card,\n    paddingHorizontal: rnSpacing.md,\n  },\n').length === 0],
-    ['cardSurface 展开的面块放行', fixedTopHorizontalPaddingViolations('  header: {\n    ...cardSurface(tk),\n    paddingHorizontal: rnSpacing.md,\n  },\n').length === 0],
-    ['固定顶部区 0 / pagePadX 放行', fixedTopHorizontalPaddingViolations('  searchRow: {\n    paddingHorizontal: 0,\n  },\n  tabRow: {\n    paddingHorizontal: rnSpacingFor.pagePadX,\n  },\n').length === 0],
-    ['非固定顶部区名字(card)不判', fixedTopHorizontalPaddingViolations('  card: {\n    paddingHorizontal: rnSpacing.md,\n  },\n').length === 0],
-    ['固定顶部区行内豁免放行', fixedTopHorizontalPaddingViolations('  searchRow: {\n    paddingHorizontal: rnSpacing.sm, // spacing-role-exempt: 输入框凹槽\n  },\n').length === 0],
-    ['固定顶部区名单外的新容器(podiumRow)同样判红', fixedTopHorizontalPaddingViolations("  podiumRow: {\n    paddingHorizontal: rnSpacing['sm-loose'],\n  },\n  <PageShell>\n    <View style={styles.podiumRow} />\n    <FlatList />\n  </PageShell>\n").length === 1],
-    ['名单外容器已有面色自带内距放行', fixedTopHorizontalPaddingViolations('  podiumRow: {\n    backgroundColor: tk.surface.card,\n    paddingHorizontal: rnSpacing.md,\n  },\n  <PageShell>\n    <View style={styles.podiumRow} />\n    <FlatList />\n  </PageShell>\n').length === 0],
-    ['名单外容器行内豁免放行', fixedTopHorizontalPaddingViolations("  podiumRow: {\n    paddingHorizontal: rnSpacing['sm-loose'], // spacing-role-exempt: 凹槽\n  },\n  <PageShell>\n    <View style={styles.podiumRow} />\n    <FlatList />\n  </PageShell>\n").length === 0],
-    ['Text 文本节点不算固定区容器', fixedTopHorizontalPaddingViolations('  errorText: {\n    paddingHorizontal: rnSpacing.sm,\n  },\n  <PageShell>\n    <Text style={styles.errorText}>x</Text>\n    <FlatList />\n  </PageShell>\n').length === 0],
-    ['页头区间在 JSX 区扫描里同样剔除', fixedTopHorizontalPaddingViolations('  tabRow: {\n    paddingHorizontal: rnSpacing.lg,\n  },\n  <PageShell>\n    <PageShell.Header>\n      <View style={styles.tabRow} />\n    </PageShell.Header>\n    <FlatList />\n  </PageShell>\n').length === 0],
-    ['名单与 JSX 区两路命中同一块不重复计数', fixedTopHorizontalPaddingViolations("  searchRow: {\n    paddingHorizontal: rnSpacing['sm-loose'],\n  },\n  <PageShell>\n    <View style={styles.searchRow} />\n    <FlatList />\n  </PageShell>\n").length === 1],
-    ['单行样式块固定顶部区同样判红(第十三轮补漏)', fixedTopHorizontalPaddingViolations("  searchRow: { paddingHorizontal: rnSpacing['sm-loose'], marginTop: rnSpacing.sm },\n  <PageShell>\n    <View style={styles.searchRow} />\n    <FlatList />\n  </PageShell>\n").length === 1],
-    ['单行样式块固定顶部区行号落在声明行不错位', fixedTopHorizontalPaddingViolations("  searchRow: { paddingHorizontal: rnSpacing['sm-loose'], marginTop: rnSpacing.sm },\n  <PageShell>\n    <View style={styles.searchRow} />\n    <FlatList />\n  </PageShell>\n")[0] === 1],
+    [
+      '屏内裸数字 marginHorizontal 判红',
+      inlineNumericHorizontalViolations('  <View style={{ marginHorizontal: 16 }} />\n').length ===
+        1,
+    ],
+    [
+      '屏内裸数字 paddingHorizontal 判红',
+      inlineNumericHorizontalViolations('  card: { paddingHorizontal: 12 },\n').length === 1,
+    ],
+    [
+      '裸数字单边 paddingLeft 判红',
+      inlineNumericHorizontalViolations('  row: { paddingLeft: 20 },\n').length === 1,
+    ],
+    [
+      '裸数字 0 设计归零放行',
+      inlineNumericHorizontalViolations('  card: { marginHorizontal: 0 },\n').length === 0,
+    ],
+    [
+      'rpx/档位/角色都不算裸数字',
+      inlineNumericHorizontalViolations(
+        '  a: { paddingHorizontal: rpx(12) },\n  b: { paddingHorizontal: rnSpacing.sm },\n  c: { paddingHorizontal: rnSpacingFor.pagePadX },\n  d: { paddingHorizontal: pad },\n',
+      ).length === 0,
+    ],
+    [
+      '裸数字注释行不判',
+      inlineNumericHorizontalViolations('  // 旧写法 paddingHorizontal: 16\n').length === 0,
+    ],
+    [
+      '裸数字行内豁免放行',
+      inlineNumericHorizontalViolations(
+        '  a: { paddingHorizontal: 12 }, // spacing-role-exempt: 气泡内缩\n',
+      ).length === 0,
+    ],
+    [
+      '固定顶部区搜索条自带水平内距判红',
+      fixedTopHorizontalPaddingViolations(
+        "  searchRow: {\n    paddingHorizontal: rnSpacing['sm-loose'],\n  },\n  <View style={styles.searchRow} />\n",
+      ).length === 1,
+    ],
+    [
+      '固定顶部区筛选条自带水平内距判红',
+      fixedTopHorizontalPaddingViolations(
+        '  filterRow: {\n    paddingHorizontal: rnSpacing.md,\n  },\n  <View style={styles.filterRow} />\n',
+      ).length === 1,
+    ],
+    [
+      '零引用样式块不在 R10 计数面',
+      fixedTopHorizontalPaddingViolations(
+        '  headerBar: {\n    paddingHorizontal: rnSpacing.lg,\n  },\n',
+      ).length === 0,
+    ],
+    [
+      '挂在页头卡里的页签条不算固定顶部区',
+      fixedTopHorizontalPaddingViolations(
+        '  tabRow: {\n    paddingHorizontal: rnSpacing.lg,\n  },\n  <PageShell.Header footer={<ScrollView contentContainerStyle={styles.tabRow} />}></PageShell.Header>\n',
+      ).length === 0,
+    ],
+    [
+      '有面色块自带内距放行',
+      fixedTopHorizontalPaddingViolations(
+        '  header: {\n    backgroundColor: tk.surface.card,\n    paddingHorizontal: rnSpacing.md,\n  },\n',
+      ).length === 0,
+    ],
+    [
+      'cardSurface 展开的面块放行',
+      fixedTopHorizontalPaddingViolations(
+        '  header: {\n    ...cardSurface(tk),\n    paddingHorizontal: rnSpacing.md,\n  },\n',
+      ).length === 0,
+    ],
+    [
+      '固定顶部区 0 / pagePadX 放行',
+      fixedTopHorizontalPaddingViolations(
+        '  searchRow: {\n    paddingHorizontal: 0,\n  },\n  tabRow: {\n    paddingHorizontal: rnSpacingFor.pagePadX,\n  },\n',
+      ).length === 0,
+    ],
+    [
+      '非固定顶部区名字(card)不判',
+      fixedTopHorizontalPaddingViolations('  card: {\n    paddingHorizontal: rnSpacing.md,\n  },\n')
+        .length === 0,
+    ],
+    [
+      '固定顶部区行内豁免放行',
+      fixedTopHorizontalPaddingViolations(
+        '  searchRow: {\n    paddingHorizontal: rnSpacing.sm, // spacing-role-exempt: 输入框凹槽\n  },\n',
+      ).length === 0,
+    ],
+    [
+      '固定顶部区名单外的新容器(podiumRow)同样判红',
+      fixedTopHorizontalPaddingViolations(
+        "  podiumRow: {\n    paddingHorizontal: rnSpacing['sm-loose'],\n  },\n  <PageShell>\n    <View style={styles.podiumRow} />\n    <FlatList />\n  </PageShell>\n",
+      ).length === 1,
+    ],
+    [
+      '名单外容器已有面色自带内距放行',
+      fixedTopHorizontalPaddingViolations(
+        '  podiumRow: {\n    backgroundColor: tk.surface.card,\n    paddingHorizontal: rnSpacing.md,\n  },\n  <PageShell>\n    <View style={styles.podiumRow} />\n    <FlatList />\n  </PageShell>\n',
+      ).length === 0,
+    ],
+    [
+      '名单外容器行内豁免放行',
+      fixedTopHorizontalPaddingViolations(
+        "  podiumRow: {\n    paddingHorizontal: rnSpacing['sm-loose'], // spacing-role-exempt: 凹槽\n  },\n  <PageShell>\n    <View style={styles.podiumRow} />\n    <FlatList />\n  </PageShell>\n",
+      ).length === 0,
+    ],
+    [
+      'Text 文本节点不算固定区容器',
+      fixedTopHorizontalPaddingViolations(
+        '  errorText: {\n    paddingHorizontal: rnSpacing.sm,\n  },\n  <PageShell>\n    <Text style={styles.errorText}>x</Text>\n    <FlatList />\n  </PageShell>\n',
+      ).length === 0,
+    ],
+    [
+      '页头区间在 JSX 区扫描里同样剔除',
+      fixedTopHorizontalPaddingViolations(
+        '  tabRow: {\n    paddingHorizontal: rnSpacing.lg,\n  },\n  <PageShell>\n    <PageShell.Header>\n      <View style={styles.tabRow} />\n    </PageShell.Header>\n    <FlatList />\n  </PageShell>\n',
+      ).length === 0,
+    ],
+    [
+      '名单与 JSX 区两路命中同一块不重复计数',
+      fixedTopHorizontalPaddingViolations(
+        "  searchRow: {\n    paddingHorizontal: rnSpacing['sm-loose'],\n  },\n  <PageShell>\n    <View style={styles.searchRow} />\n    <FlatList />\n  </PageShell>\n",
+      ).length === 1,
+    ],
+    [
+      '单行样式块固定顶部区同样判红(第十三轮补漏)',
+      fixedTopHorizontalPaddingViolations(
+        "  searchRow: { paddingHorizontal: rnSpacing['sm-loose'], marginTop: rnSpacing.sm },\n  <PageShell>\n    <View style={styles.searchRow} />\n    <FlatList />\n  </PageShell>\n",
+      ).length === 1,
+    ],
+    [
+      '单行样式块固定顶部区行号落在声明行不错位',
+      fixedTopHorizontalPaddingViolations(
+        "  searchRow: { paddingHorizontal: rnSpacing['sm-loose'], marginTop: rnSpacing.sm },\n  <PageShell>\n    <View style={styles.searchRow} />\n    <FlatList />\n  </PageShell>\n",
+      )[0] === 1,
+    ],
     // R11(第十三轮):PageFrame 正文顶层透明包装容器的结构判据(TS AST,详见 scripts/lib/rn-page-wrapper-spacing.mjs)
-    ['R11 样式表带 as / satisfies 同样识别(第十三轮补漏)', pageFrameWrapperSpacingViolations('<PageShell><View style={styles.section} /></PageShell>\nconst s = StyleSheet.create({ section: { padding: rnSpacing.md } } satisfies Record<string, ViewStyle>)').length === 1 && pageFrameWrapperSpacingViolations('<PageShell><View style={styles.actions} /></PageShell>\nconst s = StyleSheet.create({ actions: { paddingHorizontal: rnSpacing.lg } } as Record<string, ViewStyle>)').length === 1],
-    ['R11 顶层行容器 paddingHorizontal 判红', pageFrameWrapperSpacingViolations("<PageShell><View style={styles.podiumRow} /><FlatList /></PageShell>\nconst s=StyleSheet.create({ podiumRow: { flexDirection: 'row', paddingHorizontal: rnSpacing['sm-loose'], gap: 8 } })").length === 1],
-    ['R11 滚动体内透明竖向包装 padding 判红', pageFrameWrapperSpacingViolations('<PageShell><ScrollView><View style={styles.wrap}><Text>x</Text></View></ScrollView></PageShell>\nconst s=StyleSheet.create({ wrap: { padding: rnSpacing.lg } })').length === 1],
-    ['R11 有面色块卡片内距放行', pageFrameWrapperSpacingViolations("<PageShell><ScrollView><View style={styles.card}><Text>x</Text></View></ScrollView></PageShell>\nconst s=StyleSheet.create({ card: { backgroundColor: '#fff', paddingHorizontal: rnSpacing.md } })").length === 0],
-    ['R11 cardSurface 展开的面块放行', pageFrameWrapperSpacingViolations('<PageShell><ScrollView><View style={styles.card} /></ScrollView></PageShell>\nconst s=StyleSheet.create({ card: { ...cardSurface(tk), padding: rnSpacing.md } })').length === 0],
-    ['R11 内联 paddingHorizontal 判红', pageFrameWrapperSpacingViolations('<PageShell><ScrollView><View style={{ paddingHorizontal: 12 }} /></ScrollView></PageShell>').length === 1],
-    ['R11 单行样式块 paddingHorizontal 判红', pageFrameWrapperSpacingViolations("<PageShell><View style={styles.searchRow} /><FlatList /></PageShell>\nconst s=StyleSheet.create({ searchRow: { paddingHorizontal: rnSpacing['sm-loose'], marginTop: rnSpacing.sm } })").length === 1],
-    ['R11 行内 spacing-role-exempt 豁免', pageFrameWrapperSpacingViolations('<PageShell><View style={styles.searchRow} /><FlatList /></PageShell>\nconst s=StyleSheet.create({ searchRow: { paddingHorizontal: rnSpacing.sm, // spacing-role-exempt: 凹槽\n } })').length === 0],
-    ['R11 marginLeft auto 放行', pageFrameWrapperSpacingViolations("<PageShell><View style={styles.w} /></PageShell>\nconst s=StyleSheet.create({ w: { marginLeft: 'auto' } })").length === 0],
-    ['R11 页头卡内部不判', pageFrameWrapperSpacingViolations('<PageShell><PageShell.Header><View style={styles.h} /></PageShell.Header><View style={styles.w} /></PageShell>\nconst s=StyleSheet.create({ h: { paddingHorizontal: rnSpacing.md }, w: { paddingVertical: rnSpacing.md } })').length === 0],
-    ['R11 Fragment 内包装同样判红', pageFrameWrapperSpacingViolations('<PageShell><><View style={styles.w} /></></PageShell>\nconst s=StyleSheet.create({ w: { marginHorizontal: rnSpacing.sm } })').length === 1],
-    ['R11 FlatList renderItem 透明行 paddingHorizontal 判红', pageFrameWrapperSpacingViolations('<PageShell><FlatList renderItem={({item}) => <View style={styles.row}><Text>{item}</Text></View>} /></PageShell>\nconst s=StyleSheet.create({ row: { paddingHorizontal: rnSpacing.md } })').length === 1],
-    ['R11 主滚动体 style 自带 paddingHorizontal 判红', pageFrameWrapperSpacingViolations('<PageShell><ScrollView style={styles.wrap} /></PageShell>\nconst s=StyleSheet.create({ wrap: { paddingHorizontal: rnSpacing.md } })').length === 1],
-    ['R11 主滚动体 contentContainerStyle 单边 paddingLeft 判红', pageFrameWrapperSpacingViolations('<PageShell><ScrollView contentContainerStyle={styles.sc} /></PageShell>\nconst s=StyleSheet.create({ sc: { paddingLeft: rnSpacing.sm } })').length === 1],
-    ['R11 主滚动体 contentContainerStyle paddingHorizontal 被骨架覆盖放行', pageFrameWrapperSpacingViolations('<PageShell><ScrollView contentContainerStyle={styles.sc} /></PageShell>\nconst s=StyleSheet.create({ sc: { paddingHorizontal: rnSpacing.sm } })').length === 0],
-    ['R11 局部 renderX() 里的透明容器同样判红', pageFrameWrapperSpacingViolations("<PageShell>{renderBar()}<FlatList /></PageShell>\nconst renderBar = () => (<View style={{ paddingHorizontal: rnSpacing.md }} />)\nconst s=StyleSheet.create({})").length === 1],
-    ['R11 className 的 px-4 同样判红(NativeWind)', pageFrameWrapperSpacingViolations('<PageShell><View className="flex-row px-4"><Text>x</Text></View><FlatList /></PageShell>').length === 1],
-    ['R11 className 的 px-0 归零放行', pageFrameWrapperSpacingViolations('<PageShell><View className="px-0"><Text>x</Text></View></PageShell>').length === 0],
-    ['R11 className 有面色块放行', pageFrameWrapperSpacingViolations('<PageShell><View className="rounded-md bg-card p-3"><Text>x</Text></View></PageShell>').length === 0],
-    ['R11 absolute 浮层不判', pageFrameWrapperSpacingViolations('<PageShell><View style={styles.overlay}></View></PageShell>\nconst s=StyleSheet.create({ overlay: { position: \'absolute\', padding: rnSpacing.lg } })').length === 0],
-    ['R11 无 PageShell 的独立屏不判', pageFrameWrapperSpacingViolations('<View style={styles.w} />\nconst s=StyleSheet.create({ w: { paddingHorizontal: rnSpacing.md } })').length === 0],
+    [
+      'R11 样式表带 as / satisfies 同样识别(第十三轮补漏)',
+      pageFrameWrapperSpacingViolations(
+        '<PageShell><View style={styles.section} /></PageShell>\nconst s = StyleSheet.create({ section: { padding: rnSpacing.md } } satisfies Record<string, ViewStyle>)',
+      ).length === 1 &&
+        pageFrameWrapperSpacingViolations(
+          '<PageShell><View style={styles.actions} /></PageShell>\nconst s = StyleSheet.create({ actions: { paddingHorizontal: rnSpacing.lg } } as Record<string, ViewStyle>)',
+        ).length === 1,
+    ],
+    [
+      'R11 顶层行容器 paddingHorizontal 判红',
+      pageFrameWrapperSpacingViolations(
+        "<PageShell><View style={styles.podiumRow} /><FlatList /></PageShell>\nconst s=StyleSheet.create({ podiumRow: { flexDirection: 'row', paddingHorizontal: rnSpacing['sm-loose'], gap: 8 } })",
+      ).length === 1,
+    ],
+    [
+      'R11 滚动体内透明竖向包装 padding 判红',
+      pageFrameWrapperSpacingViolations(
+        '<PageShell><ScrollView><View style={styles.wrap}><Text>x</Text></View></ScrollView></PageShell>\nconst s=StyleSheet.create({ wrap: { padding: rnSpacing.lg } })',
+      ).length === 1,
+    ],
+    [
+      'R11 有面色块卡片内距放行',
+      pageFrameWrapperSpacingViolations(
+        "<PageShell><ScrollView><View style={styles.card}><Text>x</Text></View></ScrollView></PageShell>\nconst s=StyleSheet.create({ card: { backgroundColor: '#fff', paddingHorizontal: rnSpacing.md } })",
+      ).length === 0,
+    ],
+    [
+      'R11 cardSurface 展开的面块放行',
+      pageFrameWrapperSpacingViolations(
+        '<PageShell><ScrollView><View style={styles.card} /></ScrollView></PageShell>\nconst s=StyleSheet.create({ card: { ...cardSurface(tk), padding: rnSpacing.md } })',
+      ).length === 0,
+    ],
+    [
+      'R11 内联 paddingHorizontal 判红',
+      pageFrameWrapperSpacingViolations(
+        '<PageShell><ScrollView><View style={{ paddingHorizontal: 12 }} /></ScrollView></PageShell>',
+      ).length === 1,
+    ],
+    [
+      'R11 单行样式块 paddingHorizontal 判红',
+      pageFrameWrapperSpacingViolations(
+        "<PageShell><View style={styles.searchRow} /><FlatList /></PageShell>\nconst s=StyleSheet.create({ searchRow: { paddingHorizontal: rnSpacing['sm-loose'], marginTop: rnSpacing.sm } })",
+      ).length === 1,
+    ],
+    [
+      'R11 行内 spacing-role-exempt 豁免',
+      pageFrameWrapperSpacingViolations(
+        '<PageShell><View style={styles.searchRow} /><FlatList /></PageShell>\nconst s=StyleSheet.create({ searchRow: { paddingHorizontal: rnSpacing.sm, // spacing-role-exempt: 凹槽\n } })',
+      ).length === 0,
+    ],
+    [
+      'R11 marginLeft auto 放行',
+      pageFrameWrapperSpacingViolations(
+        "<PageShell><View style={styles.w} /></PageShell>\nconst s=StyleSheet.create({ w: { marginLeft: 'auto' } })",
+      ).length === 0,
+    ],
+    [
+      'R11 页头卡内部不判',
+      pageFrameWrapperSpacingViolations(
+        '<PageShell><PageShell.Header><View style={styles.h} /></PageShell.Header><View style={styles.w} /></PageShell>\nconst s=StyleSheet.create({ h: { paddingHorizontal: rnSpacing.md }, w: { paddingVertical: rnSpacing.md } })',
+      ).length === 0,
+    ],
+    [
+      'R11 Fragment 内包装同样判红',
+      pageFrameWrapperSpacingViolations(
+        '<PageShell><><View style={styles.w} /></></PageShell>\nconst s=StyleSheet.create({ w: { marginHorizontal: rnSpacing.sm } })',
+      ).length === 1,
+    ],
+    [
+      'R11 FlatList renderItem 透明行 paddingHorizontal 判红',
+      pageFrameWrapperSpacingViolations(
+        '<PageShell><FlatList renderItem={({item}) => <View style={styles.row}><Text>{item}</Text></View>} /></PageShell>\nconst s=StyleSheet.create({ row: { paddingHorizontal: rnSpacing.md } })',
+      ).length === 1,
+    ],
+    [
+      'R11 主滚动体 style 自带 paddingHorizontal 判红',
+      pageFrameWrapperSpacingViolations(
+        '<PageShell><ScrollView style={styles.wrap} /></PageShell>\nconst s=StyleSheet.create({ wrap: { paddingHorizontal: rnSpacing.md } })',
+      ).length === 1,
+    ],
+    [
+      'R11 主滚动体 contentContainerStyle 单边 paddingLeft 判红',
+      pageFrameWrapperSpacingViolations(
+        '<PageShell><ScrollView contentContainerStyle={styles.sc} /></PageShell>\nconst s=StyleSheet.create({ sc: { paddingLeft: rnSpacing.sm } })',
+      ).length === 1,
+    ],
+    [
+      'R11 主滚动体 contentContainerStyle paddingHorizontal 被骨架覆盖放行',
+      pageFrameWrapperSpacingViolations(
+        '<PageShell><ScrollView contentContainerStyle={styles.sc} /></PageShell>\nconst s=StyleSheet.create({ sc: { paddingHorizontal: rnSpacing.sm } })',
+      ).length === 0,
+    ],
+    [
+      'R11 局部 renderX() 里的透明容器同样判红',
+      pageFrameWrapperSpacingViolations(
+        '<PageShell>{renderBar()}<FlatList /></PageShell>\nconst renderBar = () => (<View style={{ paddingHorizontal: rnSpacing.md }} />)\nconst s=StyleSheet.create({})',
+      ).length === 1,
+    ],
+    [
+      'R11 className 的 px-4 同样判红(NativeWind)',
+      pageFrameWrapperSpacingViolations(
+        '<PageShell><View className="flex-row px-4"><Text>x</Text></View><FlatList /></PageShell>',
+      ).length === 1,
+    ],
+    [
+      'R11 className 的 px-0 归零放行',
+      pageFrameWrapperSpacingViolations(
+        '<PageShell><View className="px-0"><Text>x</Text></View></PageShell>',
+      ).length === 0,
+    ],
+    [
+      'R11 className 有面色块放行',
+      pageFrameWrapperSpacingViolations(
+        '<PageShell><View className="rounded-md bg-card p-3"><Text>x</Text></View></PageShell>',
+      ).length === 0,
+    ],
+    [
+      'R11 absolute 浮层不判',
+      pageFrameWrapperSpacingViolations(
+        "<PageShell><View style={styles.overlay}></View></PageShell>\nconst s=StyleSheet.create({ overlay: { position: 'absolute', padding: rnSpacing.lg } })",
+      ).length === 0,
+    ],
+    [
+      'R11 无 PageShell 的独立屏不判',
+      pageFrameWrapperSpacingViolations(
+        '<View style={styles.w} />\nconst s=StyleSheet.create({ w: { paddingHorizontal: rnSpacing.md } })',
+      ).length === 0,
+    ],
+    // R12(第十四轮):全量间距属性/局部常量/className 任意值必须走 token
+    [
+      'R12 裸数字 padding 判红',
+      rnSpacingTokenViolations('const s={ card: { padding: 12 } }').length === 1,
+    ],
+    [
+      'R12 rnSpacing token 放行',
+      rnSpacingTokenViolations(
+        'const s={ card: { padding: rnSpacing.md, gap: rnSpacingFor.cardGap } }',
+      ).length === 0,
+    ],
+    [
+      'R12 rpx 裸数字判红',
+      rnSpacingTokenViolations('const s={ card: { padding: rpx(24) } }').length === 1,
+    ],
+    [
+      'R12 rpx(taroSpacing) token 放行',
+      rnSpacingTokenViolations('const s={ card: { padding: rpx(taroSpacing.md) } }').length === 0,
+    ],
+    [
+      'R12 局部写死间距常量判红',
+      rnSpacingTokenViolations('const CARD_GAP = 12\nconst s={ list: { gap: CARD_GAP } }')
+        .length === 2,
+    ],
+    [
+      'R12 token 派生表达式放行',
+      rnSpacingTokenViolations('const s={ card: { padding: rnSpacingFor.cardPad + rnSpacing.xs } }')
+        .length === 0,
+    ],
+    [
+      'R12 行内 spacing-role-exempt 豁免',
+      rnSpacingTokenViolations('const s={ card: { gap: 2 } } // spacing-role-exempt: 发丝缝')
+        .length === 0,
+    ],
+    [
+      'R12 className 裸任意间距判红',
+      rnSpacingTokenViolations('<View className="px-[16px] py-[4rpx]" />', 'a.tsx').length === 1,
+    ],
+    [
+      'R12 className 历史 r 刻度类判红',
+      rnSpacingTokenViolations('<View className="p-r40" />', 'a.tsx').length === 1,
+    ],
+    [
+      'R12 className 标准档位与 token 名放行',
+      rnSpacingTokenViolations('<View className="px-4 py-md gap-2" />', 'a.tsx').length === 0,
+    ],
+    // R13:共享规格/外观档案常量必须走 rnSpacing / rnSpacingFor
+    [
+      'R13 共享规格裸数字间距常量判红',
+      sharedSpacingSpecViolations('export const CARD_GAP_PX = 12').length === 1,
+    ],
+    [
+      'R13 共享规格 token 常量放行',
+      sharedSpacingSpecViolations(
+        'import { rnSpacing } from "@ihui/design-tokens"\nexport const CARD_GAP_PX = rnSpacing.md',
+      ).length === 0,
+    ],
+    [
+      'R13 排版字距 letterSpacing 不误判',
+      sharedSpacingSpecViolations('export const TITLE_LETTER_SPACING_PX = 0.5').length === 0,
+    ],
+    // R14:列表分隔器高度必须走卡片间距角色
+    [
+      'R14 列表分隔器 height 走 cardGap 放行',
+      listSeparatorRoleViolations(
+        '<FlatList ItemSeparatorComponent={() => <View style={{ height: rnSpacingFor.cardGap }} />} />',
+        'x.tsx',
+      ).length === 0,
+    ],
+    [
+      'R14 列表分隔器 height 写普通档位判红',
+      listSeparatorRoleViolations(
+        '<FlatList ItemSeparatorComponent={() => <View style={{ height: rnSpacing.md }} />} />',
+        'x.tsx',
+      ).length === 1,
+    ],
+    [
+      'R14 列表分隔器引用样式表 cardGap 放行',
+      listSeparatorRoleViolations(
+        '<FlatList ItemSeparatorComponent={Separator} />\nconst Separator = () => <View style={styles.sep} />\nconst styles = { sep: { height: rnSpacingFor.cardGap } }',
+        'x.tsx',
+      ).length === 0,
+    ],
   ]
   const failed = cases.filter(([, ok]) => !ok).map(([name]) => name)
-  console.log(`[self-test] ${failed.length === 0 ? 'PASS' : 'FAIL'} 页面级垂直+水平留白判据(${cases.length} 例)${failed.length ? ' 失败: ' + failed.join('、') : ''}`)
+  console.log(
+    `[self-test] ${failed.length === 0 ? 'PASS' : 'FAIL'} 页面级垂直+水平留白判据(${cases.length} 例)${failed.length ? ' 失败: ' + failed.join('、') : ''}`,
+  )
   process.exit(failed.length === 0 ? 0 : 2)
 }
 
@@ -620,7 +1012,8 @@ function countRoleConsumers(role) {
   return count
 }
 for (const [role, step] of Object.entries(ROLE_STEPS)) {
-  if (countRoleConsumers(role) === 0) errors.push(`R2 角色 ${role}(=${step}) 全仓 0 消费 —— 角色被删或断线`)
+  if (countRoleConsumers(role) === 0)
+    errors.push(`R2 角色 ${role}(=${step}) 全仓 0 消费 —— 角色被删或断线`)
 }
 
 /* R4 档位存在 */
@@ -646,7 +1039,13 @@ function listScreenFiles() {
     })
     return out
       .split('\n')
-      .filter((p) => /Screen\.tsx$/.test(p) && !/\.test\./.test(p) && !p.includes('__tests__/') && !p.includes('/tests/'))
+      .filter(
+        (p) =>
+          /Screen\.tsx$/.test(p) &&
+          !/\.test\./.test(p) &&
+          !p.includes('__tests__/') &&
+          !p.includes('/tests/'),
+      )
   }
   const list = []
   for (const root of ['apps/mobile-rn/src', 'packages/app/src']) {
@@ -695,7 +1094,7 @@ for (const rel of screenFiles) {
       )
     }
   }
-const rpxHits = pageLevelRpxPaddingViolations(src)
+  const rpxHits = pageLevelRpxPaddingViolations(src)
   for (const line of rpxHits) {
     r8Count++
     if (r8Count <= R3_LIMIT) {
@@ -715,7 +1114,7 @@ const rpxHits = pageLevelRpxPaddingViolations(src)
       )
     }
   }
-if (/<PageShell|<PageFrame/.test(src)) {
+  if (/<PageShell|<PageFrame/.test(src)) {
     // R6/R7 只判走骨架的屏:骨架已统一给 gut 留白,屏内再写水平内/外边距必然叠加或错位;
     // 未用骨架的独立 Screen(自带根布局)仍允许显式引用 pagePadX 角色做水平留白。
     const padxHits = pageLevelHorizontalPaddingRoleViolations(src)
@@ -772,11 +1171,76 @@ if (r8Count > R3_LIMIT) errors.push(`R8 共 ${r8Count} 处违规(仅列前 ${R3_
 if (r9Count > R3_LIMIT) errors.push(`R9 共 ${r9Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r10Count > R3_LIMIT) errors.push(`R10 共 ${r10Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r11Count > R3_LIMIT) errors.push(`R11 共 ${r11Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
-if (r3Unread > 0) {
+
+/* R12/R14(第十四轮):RN 三包全量间距属性/局部常量/className 任意值 token 判据 + 列表分隔器角色判据 */
+const rnFaceFiles = listRnFaceFiles()
+if (STAGED) ensureStaged(rnFaceFiles)
+let r12Count = 0
+let r12Unread = 0
+let r14Count = 0
+let r14Unread = 0
+for (const rel of rnFaceFiles) {
+  const src = readFace(rel)
+  if (src === null) {
+    r12Unread++
+    r14Unread++
+    continue
+  }
+  for (const v of rnSpacingTokenViolations(src, rel)) {
+    r12Count++
+    if (r12Count <= R3_LIMIT) {
+      errors.push(
+        `R12 ${rel}:${v.line}:${v.column} 间距属性 ${v.prop} ${v.detail} —— ` +
+          '改走 rnSpacing.* / rnSpacingFor.* 档位或角色(共享规格常量除外);' +
+          '确属特例行内加 `// spacing-role-exempt: <原因>`',
+      )
+    }
+  }
+  for (const v of listSeparatorRoleViolations(src, rel)) {
+    r14Count++
+    if (r14Count <= R3_LIMIT) {
+      errors.push(
+        `R14 ${rel}:${v.line} ${v.detail}(列表/卡片分隔器统一走 rnSpacingFor.cardGap,聊天消息列表走 rnSpacingFor.gap)`,
+      )
+    }
+  }
+}
+if (r12Count > R3_LIMIT) errors.push(`R12 共 ${r12Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+if (r14Count > R3_LIMIT) errors.push(`R14 共 ${r14Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+
+/* R13(第十四轮):共享规格/外观档案的间距常量必须继续从 rnSpacing / rnSpacingFor 派生 */
+const specFaceFiles = listSharedSpacingSpecFiles()
+if (STAGED) ensureStaged(specFaceFiles)
+let r13Count = 0
+let r13Unread = 0
+for (const rel of specFaceFiles) {
+  const src = readFace(rel)
+  if (src === null) {
+    r13Unread++
+    continue
+  }
+  for (const v of sharedSpacingSpecViolations(src, rel)) {
+    r13Count++
+    if (r13Count <= R3_LIMIT) {
+      errors.push(
+        `R13 ${rel}:${v.line} 共享规格间距常量 ${v.name} ${v.detail}(必须从 rnSpacing / rnSpacingFor 取值,不得另写一份裸数字)`,
+      )
+    }
+  }
+}
+if (r13Count > R3_LIMIT) errors.push(`R13 共 ${r13Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+if (r13Unread > 0)
+  errors.push(`R13 有 ${r13Unread} 个共享规格文件在${STAGED ? '索引面' : '工作树'}读不到正文`)
+
+if (r3Unread > 0 || r12Unread > 0 || r14Unread > 0) {
   // 铁律 3「没判≠判过」:读不到正文绝不能按 0 违规记绿(2026-12-16 实测 ENAMETOOLONG 盲绿就出在这)
   console.error(
-    `⚠️  未判定:R3 有 ${r3Unread} 个 Screen 文件在${STAGED ? '索引面' : '工作树'}读不到正文(禁止按 0 违规记绿)`,
+    `⚠️  未判定:R3 有 ${r3Unread} 个、R12/R14 有 ${r12Unread}/${r14Unread} 个文件在${STAGED ? '索引面' : '工作树'}读不到正文(禁止按 0 违规记绿)`,
   )
+  process.exit(2)
+}
+if (r13Unread > 0) {
+  console.error(`⚠️  未判定:R13 有 ${r13Unread} 个共享规格文件读不到正文(禁止按 0 违规记绿)`)
   process.exit(2)
 }
 
@@ -793,7 +1257,9 @@ if (errors.length > 0) {
 
 console.log(
   `✅ RN 页面容器间距唯一角色守门通过(${STAGED ? '索引面' : '工作树'}):` +
-    'PageFrame 消费 pagePadTop/pageBottom/pagePadX,三角色均有消费,页面级留白零引档、零写死数字、零裸数字、零重复水平内边距、零水平外边距、正文透明包装零叠加水平留白(R11 结构判据)。',
+    'PageFrame 消费 pagePadTop/pageBottom/pagePadX,三角色均有消费,页面级留白零引档、零写死数字、零裸数字、零重复水平内边距、零水平外边距、' +
+    `正文透明包装零叠加水平留白(R11),全量间距属性/className 走 token(R12 扫描 ${rnFaceFiles.length} 文件 0 违规),` +
+    `共享规格间距常量走 token(R13 扫描 ${specFaceFiles.length} 文件 0 违规),列表分隔器走 cardGap(R14 0 违规)。`,
 )
 process.exit(0)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

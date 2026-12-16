@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { rnSpacing } from '@ihui/design-tokens'
+
 // 本文件为 Sheet 族的「结构与几何单一源」(web 薄壳与 RN 薄壳共用),形状照 card-spec / input-spec。
 
 /**
@@ -40,10 +42,10 @@
 // ——2026-10-27 一并撤除。
 
 /** 抽屉内边距(逻辑 px):web `p-3` = 12;RN `p-6` = 24。规则2 取 compact 较小档 12,RN 收敛到 12。 */
-export const SHEET_PADDING_PX = 12
+export const SHEET_PADDING_PX = rnSpacing.md
 
 /** 抽屉内容纵向间隙(逻辑 px):web SheetContent `gap-3` = 12;RN 原无 gap,补 flex-col + gap-3 对齐。 */
-export const SHEET_CONTENT_GAP_PX = 12
+export const SHEET_CONTENT_GAP_PX = rnSpacing.md
 
 /** 抽屉圆角档名:web `rounded-xl`(12px);RN 改 `rounded-t-xl`/`rounded-b-xl`(按 side 取上/下沿)。 */
 export const SHEET_RADIUS_TIER = 'xl'

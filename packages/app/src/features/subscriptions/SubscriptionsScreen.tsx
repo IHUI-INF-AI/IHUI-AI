@@ -96,7 +96,9 @@ export function SubscriptionsScreen({
               </View>
             ) : null}
           </View>
-          <Button variant="outline" size="sm"
+          <Button
+            variant="outline"
+            size="sm"
             className="h-auto px-0"
             style={styles.cancelBtn}
             onPress={() => onCancel(item)}
@@ -134,7 +136,9 @@ export function SubscriptionsScreen({
           </Text>
           <Text style={styles.createdAt}>{item.createdAt}</Text>
         </View>
-        <Button variant="outline" size="sm"
+        <Button
+          variant="outline"
+          size="sm"
           className="h-auto px-0"
           style={styles.cancelBtn}
           onPress={() => onCancel(item)}
@@ -258,7 +262,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
-    separator: { height: 12 },
+    separator: { height: rnSpacingFor.cardGap },
     muted: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

@@ -23,13 +23,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { tokens } from '../theme/active-tokens'
 import { X } from 'lucide-react-native'
 
-import {
-  ELEVATION_STEPS,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-  rnCssLight,
-} from '@ihui/design-tokens'
+import { ELEVATION_STEPS, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 import { badgeTextStyle, Tappable } from '@ihui/ui-native'
 import { t as tStatic } from '../i18n'
 
@@ -48,12 +42,12 @@ const MAX_ERRORS = 10
 const MESSAGE_MAX_CHARS = 500
 const SIDE_INSET = rnSpacing.lg
 /** 顶部中央对齐 web position="top-center":StatusBar 下方 12dp */
-const TOP_INSET = 12
+const TOP_INSET = rnSpacing.md
 const AUTO_DISMISS_MS = 4000
 const Z_INDEX = 9999
 /** 圆角 8 对齐 web toastOptions borderRadius 8px(rounded-lg) */
 const BAR_PADDING_H = rnSpacing.md
-const BAR_PADDING_V = 10
+const BAR_PADDING_V = rnSpacing['sm-loose']
 const FONT_SIZE = rnType.bodySm.size
 const LINE_HEIGHT = 18
 const STACK_FONT_SIZE = rnType.caption.size
