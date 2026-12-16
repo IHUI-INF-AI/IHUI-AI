@@ -11,6 +11,7 @@
 import { MasterAgentChatDrawer } from './MasterAgentChatDrawer'
 import { MasterAgentEditor } from './MasterAgentEditor'
 import { CreatedAgentsDeleteDialogs } from './created-agents-delete-dialogs'
+import { MasterRoleEditDialog } from './master-role-edit-dialog'
 import type { CreatedAgentsCtx } from './created-agents-data'
 
 export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
@@ -65,6 +66,18 @@ export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             role: ctx.chatTarget.role,
           }}
           onClose={() => ctx.setChatTarget(null)}
+        />
+      )}
+
+      {ctx.roleEditTarget && (
+        <MasterRoleEditDialog
+          target={ctx.roleEditTarget}
+          onClose={() => ctx.setRoleEditTarget(null)}
+          onSaved={(text) => {
+            ctx.setNotice(text)
+            ctx.setRoleEditTarget(null)
+            void ctx.loadUnified(true)
+          }}
         />
       )}
 

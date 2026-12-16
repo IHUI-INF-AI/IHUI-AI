@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/hooks/use-master-pending-count', () => ({ useMasterPendingCount: () => 2 }))
@@ -12,6 +12,8 @@ vi.mock('@/hooks/use-master-run-pulse', () => ({
 }))
 
 import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run-pulse'
+import { useAiPanelStore } from '@/stores/ai-panel'
+import { useMasterFollowupStore } from '@/stores/master-followup'
 import { MasterPulseRail } from '../MasterPulseRail'
 
 const runs = [
@@ -224,6 +226,126 @@ describe('MasterPulseRail', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /查看任务：测试执行/ }))
     expect(onOpen).toHaveBeenCalledWith('tasks', { runId: 'run-2' })
+  })
+})
+
+/** 统一包络应答：text() 与 json() 同源，满足 fetchApi 的响应契约校验。 */
+function envelopeResponse(payload: unknown): Response {
+  const body = JSON.stringify(payload)
+  return {
+    ok: true,
+    status: 200,
+    headers: new Headers({ 'content-type': 'application/json' }),
+    text: async () => body,
+    json: async () => JSON.parse(body),
+  } as Response
+}
+
+describe('MasterPulseRail 在跑条目就地控制（2026-12-16）', () => {
+  beforeEach(() => {
+    useMasterFollowupStore.setState({ pending: null })
+    useAiPanelStore.setState({ masterMode: false })
+    vi.mocked(useMasterRunPulse).mockReturnValue({
+      active: 1,
+      failed: 1,
+      items: runs,
+      unavailable: false,
+    })
+    vi.mocked(refreshMasterRunPulse).mockClear()
+  })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('在跑条目旁边直接摆暂停 / 停止 / 查原因，主点击区照常打开任务页', () => {
+    const onOpen = vi.fn()
+    render(<MasterPulseRail onOpen={onOpen} />)
+
+    expect(screen.getByRole('button', { name: /暂停「代码评审」/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /停止「代码评审」/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /问总管「代码评审」/ })).toBeTruthy()
+    // 主点击区还在，点它仍旧去任务页
+    fireEvent.click(screen.getByRole('button', { name: /查看正在跑的任务：代码评审/ }))
+    expect(onOpen).toHaveBeenCalledWith('tasks', { runId: 'run-1' })
+  })
+
+  it('点暂停就走控制面 POST /api/master/runs/{id}/pause，结果出来补一拍读数', async () => {
+    const calls: Array<{ url: string; method?: string }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        calls.push({ url, method: init?.method })
+        return Promise.resolve(
+          envelopeResponse({
+            code: 0,
+            message: 'ok',
+            data: { outcome: 'paused', runStatus: 'paused' },
+          }),
+        )
+      }),
+    )
+    render(<MasterPulseRail />)
+
+    fireEvent.click(screen.getByRole('button', { name: /暂停「代码评审」/ }))
+
+    await waitFor(() => expect(calls).toHaveLength(1))
+    expect(calls[0]).toMatchObject({ url: '/api/master/runs/run-1/pause', method: 'POST' })
+    await waitFor(() => expect(refreshMasterRunPulse).toHaveBeenCalled())
+  })
+
+  it('点停止走的是同一条控制面的 /stop，结果码翻成人话再提示', async () => {
+    const calls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        calls.push(url)
+        return Promise.resolve(
+          envelopeResponse({
+            code: 0,
+            message: 'ok',
+            data: { outcome: 'stopped', runStatus: 'cancelled' },
+          }),
+        )
+      }),
+    )
+    render(<MasterPulseRail />)
+
+    fireEvent.click(screen.getByRole('button', { name: /停止「代码评审」/ }))
+
+    await waitFor(() => expect(calls).toContain('/api/master/runs/run-1/stop'))
+    await waitFor(() => expect(refreshMasterRunPulse).toHaveBeenCalled())
+  })
+
+  it('后端说这条已经结束时，不报成功，仍补一拍读数让列表正确', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          envelopeResponse({
+            code: 0,
+            message: 'ok',
+            data: { outcome: 'already_terminal' },
+          }),
+        ),
+      ),
+    )
+    render(<MasterPulseRail />)
+
+    fireEvent.click(screen.getByRole('button', { name: /暂停「代码评审」/ }))
+    await waitFor(() => expect(refreshMasterRunPulse).toHaveBeenCalled())
+  })
+
+  it('点「查原因」把运行编号与智能体名交给总管对话，不跳任务页', () => {
+    render(<MasterPulseRail />)
+
+    fireEvent.click(screen.getByRole('button', { name: /问总管「代码评审」/ }))
+
+    expect(useAiPanelStore.getState().masterMode).toBe(true)
+    const pending = useMasterFollowupStore.getState().pending ?? ''
+    expect(pending).toContain('run-1')
+    expect(pending).toContain('代码评审')
+    expect(pending).toContain('原因')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

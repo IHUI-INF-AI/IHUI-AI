@@ -147,7 +147,7 @@
     "envNetworkBlocked": "차단된 네트워크 대상",
     "envNetworkBlockedOne": "{host}:{port} (사유: {reason})",
     "grantRuleToggle": "승인하고 이런 명령 허용에 추가",
-    "grantRuleDesc": "명령 접두사 \"{prefix}…\" 범위의 허용 규칙을 만듭니다. 90일 후 자동 만료되며, 웹 앱의 허용 규칙 패널에서 철회할 수 있습니다.",
+    "grantRuleDesc": "명령 접두사 \"{prefix}…\" 범위의 허용 규칙을 생성합니다. 90일 후 자동 만료됩니다",
     "grantRuleConfirmTitle": "고위험 명령을 허용하시겠습니까?",
     "grantRuleConfirmContent": "명령 \"{prefix}…\"은(는) 고위험 작업에 해당합니다. 허용하면 90일 동안 유사한 명령은 다시 묻지 않으며, 사용에 따른 위험은 본인이 부담합니다."
   },
@@ -211,7 +211,7 @@
     "shareRewardLater": "나중에",
     "shareDefaultTitle": "IHUI AI 커뮤니티 - IHUI AI 어시스턴트",
     "shareDefaultDesc": "Q&A·강의 추천 — AI에게 묻고, 찾고, 배우세요",
-    "linkCopiedBrowser": "링크가 복사되었습니다. 브라우저에서 여세요",
+    "linkCopiedBrowser": "링크가 복사되었습니다",
     "conversationManageHint": "대화 페이지에서 내역을 관리하세요",
     "albumPermRequired": "이미지 저장을 위해 사진 접근 권한이 필요합니다",
     "imgSavedAlbum": "앨범에 저장했습니다",
@@ -766,7 +766,7 @@
         "failed": "{server} 연결에 실패했습니다",
         "reconnecting": "{server}을(를) {attempt}/{maxAttempts}번 재연결 중"
       },
-      "mobileSettingsHint": "MCP 연결은 데스크톱 또는 웹에서 관리해 주세요"
+      "mobileSettingsHint": "앱의 MCP 스토어에서 연결 상태를 확인하고 MCP 서비스를 설치할 수 있습니다."
     },
     "connectorAuth": {
       "title": "{connectorName}에 연결",
@@ -926,7 +926,7 @@
     "matNoDetailHint": "이 소재는 상세 보기 미지원",
     "loadDetailFail": "상세 불러오기 실패",
     "netLoadFail": "네트워크 오류, 로드 실패",
-    "linkCopied": "링크가 클립보드에 복사되었습니다. 브라우저에서 붙여넣으세요",
+    "linkCopied": "클립보드에 복사되었습니다",
     "historyLoadFail": "기록 불러오기 실패, 다시 시도",
     "delConvTitle": "대화 삭제",
     "delConvBody": "이 대화를 삭제할까요?",
@@ -1190,7 +1190,7 @@
     "selfMedia": "셀프미디어",
     "context": "컨텍스트 엔진",
     "pdfTools": "문서→Markdown",
-    "webPortal": "웹 버전",
+    "webPortal": "전체 기능",
     "webPortalCenter": "웹 기능 포털",
     "knowledgeRag": "RAG 지식 베이스",
     "subagents": "서브 에이전트",
@@ -1960,8 +1960,8 @@
     "myAgents": "내 에이전트",
     "recommended": "추천 에이전트",
     "unknownAgent": "알 수 없는 에이전트",
-    "voiceHint": "음성 검색은 전체 버전에서 사용할 수 있습니다",
-    "imageHint": "이미지 검색은 전체 버전에서 사용할 수 있습니다"
+    "voiceHint": "음성 검색을 사용할 수 없습니다. 텍스트로 검색해 주세요",
+    "imageHint": "이미지 검색을 사용할 수 없습니다. 텍스트로 검색해 주세요"
   },
   "coupon": {
     "subtitle": "쿠폰 발급으로 더 합리적인 구매를",
@@ -2830,14 +2830,14 @@
     "platformGoogle": "Google",
     "unbound": "연결되지 않음",
     "unbind": "연결 해제",
-    "bindOnWeb": "웹에서 연결",
+    "bindOnWeb": "계정 연결",
     "unbindTitle": "계정 연결 해제",
     "unbindConfirm": "'{platform}' 연결을 해제할까요?",
     "unbindFailed": "연결을 해제하지 못했습니다",
     "refresh": "새로고침",
     "loadFailed": "불러오지 못했습니다",
     "retry": "다시 시도",
-    "webBindHint": "연결은 웹에서 완료해야 합니다. 완료 후 이 화면으로 돌아와 새로고침하세요.",
+    "webBindHint": "연결하면 해당 플랫폼의 인증 페이지가 열립니다. 완료 후 이 화면으로 돌아와 새로고침하세요.",
     "openBrowserFailed": "브라우저를 열 수 없습니다"
   },
   "usage": {
@@ -3694,7 +3694,7 @@
     "catPrivate": "프라이빗 운영",
     "catContent": "콘텐츠 제작",
     "catData": "데이터 분석",
-    "receiveFreeBody": "링크가 클립보드에 복사되었습니다. 브라우저에서 붙여넣어 여세요"
+    "receiveFreeBody": "클립보드에 복사되었습니다"
   },
   "studyProgress": {
     "title": "학습 진도",
@@ -5126,7 +5126,7 @@
     "knowledgeBase": "지식 베이스",
     "settingsBilling": "청구 관리",
     "title": "웹 기능 포털",
-    "hint": "아래는 웹 버전 기능 진입점입니다. 내장 브라우저에서 열립니다",
+    "hint": "이 기능은 앱에서 네이티브로 제공됩니다",
     "masterChat": "AI 총괄",
     "sections": {
       "master": "AI 총괄",
@@ -6781,13 +6781,18 @@
     "ruleAbsentAfter": "결석 기준",
     "ruleEnabled": "규칙 사용 중",
     "ruleDisabled": "규칙 사용 안 함",
-    "ruleMissing": "이 반에는 아직 출결 규칙이 없습니다. 웹에서 규칙을 만든 뒤 코드를 발급하세요.",
+    "ruleMissing": "이 반에는 아직 출결 규칙이 없습니다. 「출결 규칙」에서 앱 안에서 새로 만들고 저장하면 코드를 발급할 수 있습니다",
     "qrSecretReady": "스캔 비밀키 설정됨",
     "qrSecretMissing": "스캔 비밀키가 없어 코드 발급이 거부됩니다",
     "rotateQr": "스캔 비밀키 교체",
     "rotateConfirm": "교체하면 기존 QR 코드가 즉시 무효가 되고 학생은 다시 스캔해야 합니다. 진행할까요?",
     "rotateDone": "스캔 비밀키를 교체했습니다",
-    "ruleEditHint": "기준값 수정은 웹에서 하세요. 휴대폰에서 시각을 고르기 쉽지 않고, 잘못되면 반 전체 판정에 영향을 줍니다."
+    "ruleEditHint": "세 시간 기준을 확인한 뒤 저장하세요. 잘못되면 반 전체 판정에 영향을 줍니다.",
+    "ruleSave": "규칙 저장",
+    "ruleSaved": "출결 규칙이 저장되었습니다",
+    "ruleSaveFailed": "출결 규칙 저장 실패",
+    "ruleFormHint": "시간 형식은 HH:MM(예: 08:10)이며, 비워 두면 해당 기준값을 바꾸지 않습니다.",
+    "ruleEnabledLabel": "이 반 출결 규칙 사용"
   },
   "eduGrades": {
     "student": "학생",
@@ -7986,7 +7991,7 @@
     "apkDownloading": "설치 파일 다운로드 중 {{progress}}%",
     "apkEta": "약 {{eta}} 남음",
     "apkInstalling": "설치 프로그램을 여는 중…",
-    "apkBrowserOpening": "브라우저로 넘겼습니다. 안내에 따라 설치하세요",
+    "apkBrowserOpening": "설치 파일을 다운로드 중입니다. 안내에 따라 설치해 주세요",
     "apkCancel": "취소",
     "apkHint": "설치 파일이 크므로 Wi-Fi 사용을 권장합니다",
     "action": "지금 업데이트"
@@ -8637,11 +8642,18 @@
   "douyinWorkspace": {
     "videos": "작품",
     "favorites": "즐겨찾기",
-    "loginHint": "먼저 웹에서 Douyin에 로그인하세요",
+    "loginHint": "Douyin에 로그인되어 있지 않습니다. 「QR 로그인」을 눌러 Douyin으로 스캔하세요.",
     "empty": "작품 없음",
     "likes": "좋아요",
     "comments": "댓글",
-    "openOriginal": "원본 영상 열기"
+    "openOriginal": "원본 영상 열기",
+    "scanLogin": "QR 로그인",
+    "loginQrTitle": "Douyin QR 로그인",
+    "loginQrHint": "Douyin 앱으로 스캔하세요. 확인 후 이 페이지로 돌아오면 데이터를 볼 수 있습니다.",
+    "loginExpired": "QR 코드가 만료되었습니다. 새로고침 후 다시 시도하세요",
+    "loginSuccess": "Douyin 로그인 성공",
+    "loginFailed": "Douyin 로그인 실패",
+    "refreshQr": "QR 코드 새로고침"
   },
   "refundPolicy": {
     "listApply": "환불 신청",
@@ -8688,14 +8700,16 @@
     "enterpriseTitle": "기업版 문의",
     "refundTitle": "환불 및 인보이스 안내",
     "points": "포함 크레딧",
-    "buyHint": "주문과 결제는 웹에서 진행하세요",
+    "buyHint": "구매는 앱의 「충전」 또는 「멤버십 센터」에서 진행할 수 있습니다.",
     "company": "회사 / 팀명",
     "contact": "담당자",
     "way": "연락처",
     "seats": "좌석 수",
     "needs": "요구 사항",
     "submit": "문의 제출",
-    "submitted": "접수되었습니다. 곧 연락드리겠습니다."
+    "submitted": "접수되었습니다. 곧 연락드리겠습니다.",
+    "goRecharge": "충전",
+    "goVip": "멤버십"
   },
   "fxScreen": {
     "title": "환율 변환",
@@ -8765,7 +8779,9 @@
     "title": "Figma 가져오기"
   },
   "oauthPlatform": {
-    "title": "오픈 플랫폼"
+    "title": "오픈 플랫폼",
+    "manageHint": "앱 등록과 키 관리는 App 내 '관리자 → OAuth 앱'에서 할 수 있습니다. 이 페이지는 설명과 내 인증 내역 확인용입니다.",
+    "manageApps": "OAuth 앱 관리"
   },
   "docs": {
     "title": "문서"
@@ -8805,8 +8821,8 @@
     "capabilityCount": "{n}개",
     "viewDepartment": "부서 역량과 페이지 보기",
     "otherPages": "추가 {n}개 페이지, 눌러서 열기",
-    "openInBrowser": "브라우저에서 열기",
-    "footnote": "총 {n}개 역량을 부서별로 정리했습니다. 눌러서 남아 있는 페이지를 확인할 수 있고, 페이지는 시스템 브라우저에서 열립니다.",
+    "openInBrowser": "페이지 열기",
+    "footnote": "총 {n}개 역량을 부서별로 정리했습니다. 눌러서 남아 있는 페이지를 확인할 수 있고, 모든 페이지는 앱 안에서 네이티브로 열립니다.",
     "emptyTitle": "일치하는 역량이 없습니다",
     "emptyHint": "다른 키워드를 입력하거나 부서 필터를 해제해 보세요.",
     "resetFilters": "필터 초기화",
@@ -8817,7 +8833,8 @@
     "capabilitiesUnit": "개 역량",
     "pagesUnit": "개 페이지",
     "allPages": "전체 페이지 {n}",
-    "departmentFootnote": "역량 카드는 진입점을 모아 둔 것입니다. 메인 진입점이나 페이지 이름을 누르면 브라우저에서 열립니다. 휴대폰에서 볼 수 없다는 이유로 페이지가 사라지지는 않습니다."
+    "departmentFootnote": "역량 카드와 페이지 목록은 앱 안에서 네이티브로 열립니다. 브라우저로 나가지 않으며, 휴대폰에서 볼 수 없다는 이유로 페이지가 사라지지도 않습니다.",
+    "pageNotAvailable": "이 페이지는 아직 앱 안에 네이티브 진입점이 없습니다."
   },
   "resourceEdit": {
     "createTitle": "리소스 만들기",
@@ -8841,7 +8858,7 @@
       "image": "커버 이미지 URL",
       "imagePh": "선택 사항, 전체 이미지 주소",
       "introduction": "상세 설명",
-      "introductionPh": "일반 문단 텍스트, 리치 텍스트 정렬은 데스크톱에서",
+      "introductionPh": "여러 문단 텍스트. 일반 텍스트 서식 지원",
       "file": "리소스 파일"
     },
     "pickFile": "파일 선택",
@@ -8888,14 +8905,15 @@
     "offlineDesc": "이 사이트를 신뢰하지 않는다면 같은 공개 키로 로컬 CLI를 실행하세요. API, DB, 서버 키가 필요 없습니다.",
     "notJson": "파일이 올바른 JSON이 아닙니다",
     "rootNotObject": "내보내기 루트는 객체여야 합니다",
-    "requestFailed": "검증 API 호출 실패"
+    "requestFailed": "검증 API 호출 실패",
+    "hidePublicKey": "공개 키 접기"
   },
   "siteCoverage": {
     "title": "페이지별 제공 위치",
     "intro": "웹의 모든 페이지에는 앱 안의 네이티브 화면이 있습니다. 데스크톱에서만 성립하는 소수 페이지만 아래에 분류해 정리했습니다.",
     "summary": "웹은 총 {total}개 페이지이며, {native}개는 앱에 네이티브 화면이 있고 {desktop}개는 데스크톱 전용입니다.",
-    "summaryHint": "경로를 누르면 브라우저에서 웹 페이지를 열어 직접 비교할 수 있습니다.",
-    "openA11y": "{path} 브라우저에서 열기",
+    "summaryHint": "아래는 데스크톱 전용 기능만 남았습니다. 안내용이며 브라우저 이동 버튼은 없습니다.",
+    "openA11y": "데스크톱 전용: {path}",
     "footnote": "이 목록은 저장소 대장과 일대일로 대응합니다. 한쪽만 바꾸면 동기화 게이트를 통과하지 못합니다.",
     "kind": {
       "detail-page": "상세 페이지",
@@ -8910,7 +8928,7 @@
     "why": {
       "detail-page": "경로의 ID로 단일 항목을 조회·처리하는 관리 콘솔 화면입니다. 앱에서는 이 단일 항목 진입점을 제공하지 않습니다.",
       "canvas-editor": "드래그 배치, 코드 패널, 색상 패널은 마우스와 키보드 작업이라 휴대폰에 대응하는 조작면이 없습니다.",
-      "desktop-console": "관리 콘솔: 넓은 표, 차트, 일괄 작업은 데스크톱 전용입니다. 사용자 측 데이터는 앱의 해당 목록에서 볼 수 있습니다.",
+      "desktop-console": "데스크톱 콘솔: 넓은 표, 차트, 일괄 운영 화면은 데스크톱 전용이며 앱으로 옮기지 않습니다. 사용자 측 데이터는 앱의 해당 목록에서 볼 수 있습니다.",
       "desktop-float": "Electron 플로팅 창과 화면 속 화면 모니터링은 데스크톱 창 호스트가 필요합니다.",
       "desktop-remote": "원격 제어와 터미널은 네이티브로 중복 구현하지 않습니다. 데스크톱이 전체 기능을 담당하고, 앱은 원격 기기 목록만 제공하며, 화면은 전용 WebView를 재사용하고 터미널 관리는 데스크톱에 남깁니다.",
       "oauth-redirect": "브라우저에서 돌아온 직후 스크립트로 이동해 볼 수 있는 화면이 없습니다. 앱은 네이티브 로그인을 씁니다.",
@@ -9007,5 +9025,8 @@
     "required": "입력 내용을 확인하세요: 수수료 0-100, 자기소개 500자 이내",
     "loadFailed": "불러오지 못했습니다. 탭하여 다시 시도",
     "detailTitle": "트레이더 상세"
+  },
+  "masterArtifacts": {
+    "openFailed": "이 산출물을 지금 열 수 없습니다. 다시 시도하거나 다운로드해서 확인하세요."
   }
 }

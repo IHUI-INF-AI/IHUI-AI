@@ -17,7 +17,6 @@ import {
   Pencil,
   PlayCircle,
   RotateCcw,
-  Send,
   Trash2,
 } from 'lucide-react'
 
@@ -25,6 +24,7 @@ import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { agentAvatarStatus } from '@ihui/shared'
 import { AgentAvatar } from './agent-avatar'
 import { MasterButton } from './master-button'
+import { MasterDispatchButton } from './master-dispatch-composer'
 import { masterLastRunLabel, masterRoleLabel } from './master-utils'
 import { judgeAgentHealth } from './master-agent-health'
 import {
@@ -48,7 +48,6 @@ export function AgentDefinitionCard({
   onEdit,
   onCopy,
   onChat,
-  onDispatch,
 }: {
   item: AgentDefinitionView
   busy: boolean
@@ -62,7 +61,6 @@ export function AgentDefinitionCard({
   onEdit: () => void
   onCopy: () => void
   onChat: () => void
-  onDispatch: () => void
 }) {
   const active = item.status === 'active'
   const runsTotal = item.stats?.runsTotal ?? 0
@@ -170,10 +168,7 @@ export function AgentDefinitionCard({
           </MasterButton>
         ) : (
           <>
-            <MasterButton onClick={onDispatch} disabled={!active}>
-              <Send className="h-3.5 w-3.5" />
-              派活
-            </MasterButton>
+            <MasterDispatchButton agentName={item.displayName?.trim() || item.name} disabled={!active} />
             <MasterButton onClick={onChat} disabled={!active}>
               <MessageCircle className="h-3.5 w-3.5" />
               对话

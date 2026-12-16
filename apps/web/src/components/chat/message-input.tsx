@@ -725,6 +725,7 @@ return (
                     **底栏**上移到弹层**顶部**,样式为"模型名 + 当前档位 + 紫色滑轨"一枚卡片。
                     D130 守门判据要求 <ReasoningEffortInputAxis model={model} 挂载行留在本文件,
                     header 节点即该挂载点 —— 摘掉它档位就永远进不了请求(测试①③) */}
+                  {props.modelSlot ?? (
                   <ModelSelector
                     value={model}
                     onChange={onModelChange}
@@ -764,6 +765,7 @@ return (
                       </>
                     }
                   />
+                  )}
                   <SamplingParamsPanel open={samplingOpen} onOpenChange={setSamplingOpen} />
                   {/* 语音转文字 / 语音笔记 / 任务进度 / 权限 / 模式 / Agent / 上下文环
                       已于 2026-11-04 移入「+ → 更多工具」抽屉(toolsMenuItems)。

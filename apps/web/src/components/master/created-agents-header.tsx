@@ -9,12 +9,12 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, Loader2, MessageCircle, Plus, RefreshCw, Sparkles, X } from 'lucide-react'
+import { ArrowRight, Loader2, Plus, RefreshCw, Sparkles, X } from 'lucide-react'
 
 import { MasterButton } from './master-button'
 import { MasterAgentCreateForm } from './MasterAgentCreateForm'
 import type { CreatedAgentsCtx } from './created-agents-data'
-import { prefillMasterDispatch } from './prefill-master-dispatch'
+import { MasterDispatchButton } from './master-dispatch-composer'
 import { TapTarget } from '@ihui/ui-react'
 
 export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
@@ -83,6 +83,23 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
                 ? '三处各存一份，这里一次看全；每项标明来源和能做的动作。'
                 : '你自己创建的智能体都在这里；总管能调度、停用、删除。'}
           </p>
+          {/* 总账读数常驻（2026-12-16）：原来这行只长在「全部（三套）」页签里，
+              人在「在用的 / 回收站」就不知道三套体系一共多少只手。数据仍只取 /unified 一份。 */}
+          {ctx.unified?.counts ? (
+            <p
+              data-testid="master-counts-line"
+              className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-size-caption text-master-ink-subtle"
+            >
+              <span className="font-semibold text-master-ink-muted">
+                共 {ctx.unified.counts.total} 个
+              </span>
+              <span>注册表 {ctx.unified.counts.registry}</span>
+              <span className="text-master-ink-faint">·</span>
+              <span>工作台 {ctx.unified.counts.workspace}</span>
+              <span className="text-master-ink-faint">·</span>
+              <span>子智能体角色 {ctx.unified.counts.subagentRole}</span>
+            </p>
+          ) : null}
           {/* 说明文字在 390px 宽的中间栏里会被两行截断，把「我的任务」放在段尾
               等于永远点不到；单独一行常驻，窄栏宽栏都能看见。 */}
           {ctx.view === 'active' && (
@@ -117,8 +134,9 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
             onClick={() => {
               // 「全部（三套）」的清单来自 /unified，定义明细来自 /definitions；
               // 只刷后者会出现“按钮转了一圈，页面还是旧的”。两腿都刷才叫刷新。
+              // 头部总账读数也取自 /unified，其它页签同样静默补一拍。
               void ctx.load(false)
-              if (ctx.view === 'all') void ctx.loadUnified(false)
+              void ctx.loadUnified(ctx.view !== 'all')
             }}
             disabled={ctx.loading || (ctx.view === 'all' && ctx.unifiedLoading)}
             className="px-3"
@@ -212,10 +230,8 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
         </div>
       )}
 
-      {/* 建完即派活（O71，2026-12-15 改口径）：原来这枚叫「立即派活」，点开却是
-          与这只智能体的**单独对话**（抽屉里明写「不派单」）—— 文案与行为对不上，
-          用户以为已经把活派出去了。派活只有一条路：回总管对话 @它。所以这里
-          改成预填「@名字 」再打开总局面板（与空态「派一件活」同一套交接），不发消息。
+      {/* 建完即派活（2026-12-16 再改一步）：按钮旁就地弹输入框，写完「要它做什么」
+          回车直接交给总管派发（`@名字 任务`）；不再是只预填「@名字 」让人再补一路。
           想先单独聊聊的，卡片上有「对话」入口。 */}
       {ctx.justCreated && ctx.view !== 'deleted' && (
         <div className="shrink-0 px-7 pt-4">
@@ -224,18 +240,13 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
             <span className="min-w-0 flex-1">
               「{ctx.justCreated.displayName}」建好了，交给总管就能派第一件活。
             </span>
-            <MasterButton
+            <MasterDispatchButton
+              agentName={ctx.justCreated.displayName ?? ''}
               tone="inkSolid"
               size="compact"
-              onClick={() => {
-                prefillMasterDispatch(ctx.justCreated?.displayName ?? '')
-                ctx.setJustCreated(null)
-              }}
+              onSubmitted={() => ctx.setJustCreated(null)}
               className="text-size-label"
-            >
-              <MessageCircle className="h-3.5 w-3.5" />
-              交给总管派活
-            </MasterButton>
+            />
             <TapTarget
               type="button"
               aria-label="关闭建好提示"

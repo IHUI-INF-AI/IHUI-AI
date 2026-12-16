@@ -455,6 +455,16 @@ const RULES = [
     count: countHandRolledBadge,
     fix: '只读徽标盒一律展开 @ihui/ui-native 的 badgeBox(横向 8 / 纵向 2 / chip 圆角),徽标文字一律展开 badgeTextStyle(caption 11 / medium),颜色由调用点按语义叠加;方形计数角标/图标圆徽与纯色叠加不在此档,特殊场景行内留痕 badge-exempt: 原因',
   },
+  // R33:本地同名组件影子实现(2026-12-16 立)。共享组件已经在 @ihui/ui-native /
+  // ScreenStates 里有一份,消费方却再声明一个同名 function/const —— 同名不同实现,
+  // 调用方以为用的是共享件,实际拿到的是本地壳(如 ModelList.EmptyState、ChatRoomScreen.Avatar)。
+  // 判据只看「消费面里是否又声明了共享组件同名标识」,不要求它长得像组件(同名声明即拦)。
+  {
+    id: 'R33',
+    label: '本地同名组件影子实现(与共享组件同名却另写一份)',
+    count: countLocalShadowComponent,
+    fix: '共享组件一律直接 import(@ihui/ui-native 的 Avatar / Badge / Button / Card 等,ScreenStates 的 EmptyState/ErrorState/ScreenSkeleton);确需封装就另起语义名(如 ToneBadge),不得与共享组件同名',
+  },
 ]
 
 /**
@@ -520,7 +530,7 @@ function countDirectAlert(text, rel, raw) {
  * - 行内留痕 `button-exempt: 原因`(写在该样式键上方 6 行内)放行,一处只认领一块;
  * - 先剥注释再判,注释里的示例不算;测试文件与 button-appearance.ts 本体免判。
  */
-const R26_BTN_KEY = /(?:(?:Btn|Button|Submit|Retry|Cta|Action|Trigger|Ghost|Confirm|Cancel|Withdraw|Upgrade|Purchase|Complete|Follow|Logout|Go)(?:Small|Large|Mini)?)$|^(?:btn|button)$/i
+const R26_BTN_KEY = /(?:(?:Btn|Button)(?:Outline|Solid|Fill|Primary|Secondary|Ghost|Danger|Small|Large|Mini)?|Submit|Retry|Cta|Action|Trigger|Ghost|Confirm|Cancel|Withdraw|Upgrade|Purchase|Complete|Follow|Logout|Go)(?:Small|Large|Mini)?$|^(?:btn|button)(?:Outline|Solid|Fill|Primary|Secondary|Ghost|Danger|Text|Small|Large|Mini)?$/i
 const R26_STATE_KEY = /(?:Pressed|Disabled|Active|Hover|Face)$/i
 
 function countHandRolledButtonBlocks(text, rel, original) {
@@ -746,12 +756,40 @@ function countHandRolledEmpty(text, rel, raw) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
   if (!R31_EMPTY_KEYS.test(mask)) return 0
-  if (/\bEmptyState\b/.test(mask)) return 0
+  // 2026-12-16 补词缝:原判据只要出现 EmptyState 字样就整文件放行,屏内自建
+  // function EmptyState() 反而成了免检牌。现只认「真的消费了共享出口」:从 ScreenStates /
+  // @ihui/rn-app 引入 EmptyState,或从端内 common/Empty 适配壳引入 Empty。
+  const sharedEmpty =
+    /import\s+[^;\n]*\bEmptyState\b[^;\n]*from\s+['"](?:@ihui\/rn-app|[^'"]*ScreenStates)['"]/.test(mask) ||
+    /import\s+(?:type\s+)?[^;\n]*\bEmpty\b[^;\n]*from\s+['"][^'"]*common\/Empty['"]/.test(mask)
+  if (sharedEmpty) return 0
   const rawLines = (raw ?? text).split('\n')
   for (let i = 0; i < rawLines.length; i++) {
     if (R31_EXEMPT.test(rawLines[i])) return 0
   }
   return 1
+}
+
+/**
+ * R33 专用计数:本地同名组件影子实现。
+ * 共享组件标识(ui-native + ScreenStates 的唯一实现)在消费面里被再次 function/const 声明 ⇒ 计 1。
+ * 唯一实现自身文件(ui-native 源码、ScreenStates/SearchInput)与测试文件免判;
+ * 端内 common/Empty、common/Loading 属于适配壳/区块级包装,不在此档。
+ */
+const R33_SHADOW_NAMES = /^(?:Avatar|Badge|Button|Card|CardHeader|CardTitle|CardDescription|CardContent|CardFooter|EmptyState|ErrorState|ScreenSkeleton|AppImage|Tappable|Switch|AppModal|PressScale|FadeSlideIn|Tooltip|Sheet|Dialog|Collapsible|VipBadge)$/
+function countLocalShadowComponent(text, rel) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  if (/(?:^|\/)packages\/ui-native\/src\//.test(rel || '')) return 0
+  if (/(?:^|\/)packages\/app\/src\/components\/(?:ScreenStates|SearchInput)\.tsx$/.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  let n = 0
+  const re = /^\s*(?:export\s+)?(?:default\s+)?(?:function\s+([A-Z][A-Za-z0-9_]*)\s*\(|(?:const|let|var)\s+([A-Z][A-Za-z0-9_]*)\s*(?::[^=]+)?=)/gm
+  let m
+  while ((m = re.exec(mask))) {
+    const name = m[1] || m[2]
+    if (name && R33_SHADOW_NAMES.test(name)) n += 1
+  }
+  return n
 }
 
 function countHandRolledSearchField(text, rel, raw) {
@@ -2616,7 +2654,7 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
     },
     {
-      text: 'const s = StyleSheet.create({ emptyWrap: { flex: 1 } })\n<EmptyState bare title={t} colorScheme={cs} />',
+      text: "import { EmptyState } from '../../components/ScreenStates'\nconst s = StyleSheet.create({ emptyWrap: { flex: 1 } })\n<EmptyState bare title={t} colorScheme={cs} />",
       id: 'R31',
       want: 0,
       rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
@@ -2646,6 +2684,15 @@ function selfTest() {
       id: 'R25',
       want: 1,
     },
+    // R26 扩围:Btn 中缀变体(followBtnOutline / resultBtnOutline)也要拦
+    { text: 'const s = StyleSheet.create({\n  followBtnOutline: {\n    borderWidth: 1,\n    borderColor: c,\n    borderRadius: 6,\n    paddingVertical: 6,\n  },\n})', id: 'R26', want: 1 },
+    // R31 补词缝:本地 function EmptyState 不再是免检牌,必须真的 import 共享出口
+    { text: 'function EmptyState() { return null }\nconst s = StyleSheet.create({ emptyText: { color: c } })', id: 'R31', want: 1, rel: 'apps/mobile-rn/src/components/ModelList.tsx' },
+    // R33:本地同名组件声明拦下;共享 import 与唯一实现自身放行
+    { text: 'function Avatar({ uri }) { return null }', id: 'R33', want: 1, rel: 'packages/app/src/features/chat-room/ChatRoomScreen.tsx' },
+    { text: "import { Avatar } from '@ihui/ui-native'\nconst x = <Avatar />", id: 'R33', want: 0, rel: 'packages/app/src/features/chat-room/ChatRoomScreen.tsx' },
+    { text: 'export function EmptyState() { return null }', id: 'R33', want: 0, rel: 'packages/app/src/components/ScreenStates.tsx' },
+    { text: 'const Badge = memo(function Badge() { return null })', id: 'R33', want: 1, rel: 'apps/mobile-rn/src/x.tsx' },
   ]
   let bad = 0
   for (const c of cases) {

@@ -20,6 +20,7 @@ import type { CreatedAgentsCtx } from '../created-agents-data'
 const spies = vi.hoisted(() => ({
   setPendingAiPrompt: vi.fn(),
   openMaster: vi.fn(),
+  enqueue: vi.fn(),
 }))
 
 vi.mock('@/lib/ai-handoff-pending', () => ({
@@ -28,6 +29,10 @@ vi.mock('@/lib/ai-handoff-pending', () => ({
 
 vi.mock('@/stores/ai-panel', () => ({
   useAiPanelStore: { getState: () => ({ openMaster: spies.openMaster }) },
+}))
+
+vi.mock('@/stores/master-followup', () => ({
+  useMasterFollowupStore: { getState: () => ({ enqueue: spies.enqueue }) },
 }))
 
 const ROWS = [
@@ -63,6 +68,7 @@ function makeCtx(items: unknown[] = [...ROWS, ...NOISE], over: Record<string, un
 beforeEach(() => {
   spies.setPendingAiPrompt.mockReset()
   spies.openMaster.mockReset()
+  spies.enqueue.mockReset()
 })
 
 afterEach(() => cleanup())
@@ -103,13 +109,31 @@ describe('CreatedAgentsEmptyStart', () => {
     expect(ctx.setView).not.toHaveBeenCalled()
   })
 
-  it('点「派一件活」只把 @名字 预填进输入框，不发送任何消息', () => {
+  it('点「派一件活」就地弹输入框，写完任务回车直接交给总管派发', () => {
     render(<CreatedAgentsEmptyStart ctx={makeCtx()} />)
 
     fireEvent.click(screen.getByRole('button', { name: '派一件活给代码助手' }))
+    // 不再只预填：先在按钮旁问「要它做什么」，填完才发
+    expect(spies.setPendingAiPrompt).not.toHaveBeenCalled()
+    expect(spies.openMaster).not.toHaveBeenCalled()
 
-    expect(spies.setPendingAiPrompt).toHaveBeenCalledWith('@代码助手 ')
+    const input = screen.getByTestId('master-dispatch-input')
+    fireEvent.change(input, { target: { value: '修一下登录页的报错' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
     expect(spies.openMaster).toHaveBeenCalledTimes(1)
+    expect(spies.enqueue).toHaveBeenCalledWith('@代码助手 修一下登录页的报错')
+    expect(spies.setPendingAiPrompt).not.toHaveBeenCalled()
+  })
+
+  it('任务空着时按回车不派活，也不打开总管', () => {
+    render(<CreatedAgentsEmptyStart ctx={makeCtx()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '派一件活给代码助手' }))
+    fireEvent.keyDown(screen.getByTestId('master-dispatch-input'), { key: 'Enter' })
+
+    expect(spies.openMaster).not.toHaveBeenCalled()
+    expect(spies.enqueue).not.toHaveBeenCalled()
   })
 
   it('清单还没回来时先给一句人话，不装作「没有」', () => {

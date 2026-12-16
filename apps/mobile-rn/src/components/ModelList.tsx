@@ -24,7 +24,7 @@
  * (ai-service model_catalog),本组件只透传字段,不重复实现分类规则。
  */
 import { useEffect, useRef } from 'react'
-import { tokens } from '../theme/active-tokens'
+import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { Bot, Check as CheckIcon, type LucideIcon } from 'lucide-react-native'
 import { BrandIcon } from './brand-icon'
@@ -50,14 +50,13 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { badgeTextStyle, badgeBox, Loading, Tappable } from '@ihui/ui-native'
+import { EmptyState } from '@ihui/rn-app'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
   MODEL_LIST_BADGE_MARGIN_LEFT_PX,
   MODEL_LIST_CHECK_BOX_PX,
   MODEL_LIST_CHECK_GLYPH_PX,
   MODEL_LIST_CONTENT_BOTTOM_PADDING_PX,
-  MODEL_LIST_EMPTY_FONT_PX,
-  MODEL_LIST_EMPTY_PADDING_Y_PX,
   MODEL_LIST_NAME_FONT_PX,
   MODEL_LIST_SECTION_HEADER_FONT_PX,
 } from '@ihui/shared/ui/model-list-spec'
@@ -164,15 +163,6 @@ function resolveTitle(group: ModelListGroup, t: (k: string) => string): string {
     }
   }
   return group.vendor ?? 'model.catOther'
-}
-
-function EmptyState(): React.ReactElement {
-  const { t } = useI18n()
-  return (
-    <View style={styles.empty}>
-      <Text style={styles.emptyText}>{t('common.empty')}</Text>
-    </View>
-  )
 }
 
 function Check(): React.ReactElement {
@@ -337,7 +327,7 @@ export default function ModelList({
 
   if (loading) {
     return (
-      <View style={[styles.empty, style]}>
+      <View style={[styles.loadingBox, style]}>
         <Loading color={tokens.text.secondary} />
       </View>
     )
@@ -424,7 +414,15 @@ export default function ModelList({
       // (rowSelected surface.card vs listBody surface.bg)承担 —— §4 允许的两条,不新增数值档。
       ListHeaderComponent={renderAgentHeader}
       stickySectionHeadersEnabled
-      ListEmptyComponent={EmptyState}
+      ListEmptyComponent={
+        <EmptyState
+          bare
+          bareSize="label"
+          barePadding="xl"
+          colorScheme={currentRnTheme()}
+          title={t('common.empty')}
+        />
+      }
       contentContainerStyle={
         variant === 'popup' ? [styles.listBody, styles.popupBody] : styles.listBody
       }
@@ -570,17 +568,10 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.bold,
     lineHeight: rnType.label.lineHeight,
   },
-  /* empty-exempt: 留白/字号唯一源在 @ihui/shared/ui/model-list-spec(MODEL_LIST_EMPTY_*),并入共享档会破坏两端同源;本键同时承载加载态外壳 */
-  empty: {
-    // 空态纵向留白唯一源在 spec(规则 2 取紧凑档:此前本端 48 vs 小程序 20)
-    paddingVertical: MODEL_LIST_EMPTY_PADDING_Y_PX,
+  // 加载态外壳(空态本体已走共享 EmptyState:bareSize=label / barePadding=xl = 原字号 12 / 留白 20)
+  loadingBox: {
+    paddingVertical: rnSpacing.xl,
     alignItems: 'center',
-  },
-  /* empty-exempt: 同上,字号唯一源在跨端 spec,非 rnType 档 */
-  emptyText: {
-    // 空态字号唯一源在 @ihui/shared/ui/model-list-spec(与小程序 popup 变体同档)
-    fontSize: MODEL_LIST_EMPTY_FONT_PX,
-    color: tokens.text.medium,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

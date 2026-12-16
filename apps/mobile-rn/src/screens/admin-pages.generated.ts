@@ -406,7 +406,7 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   'site-map': { label: '站点地图', endpoint: '', static: true },
   'system/login-logs': { label: '登录日志', endpoint: '/api/admin/system/login-logs' },
   'tax-session': { label: '税务会话', endpoint: '/api/admin/tax-session' },
-  'tool/gen': { label: '工具生成', endpoint: '/api/admin/tools/gen/meta' },
+  'tool/gen': { label: '工具生成', endpoint: '/api/admin/tool/gen' },
   unauthorized: { label: '无访问权限', endpoint: '', static: true },
 }
 

@@ -74,13 +74,13 @@ def _powershell_exe() -> str:
     override = os.environ.get("IHUI_PWSH_PATH", "").strip()
     if override:
         return override
-    program_files = os.environ.get("ProgramFiles") or os.environ.get("ProgramW6432") or r"C:\Program Files"
+    program_files = os.environ.get("PROGRAMFILES") or os.environ.get("PROGRAMW6432") or r"C:\Program Files"
     for parts in (("PowerShell", "7", "pwsh.exe"), ("PowerShell", "6", "pwsh.exe")):
         candidate = os.path.join(program_files, *parts)
         if os.path.exists(candidate):
             return candidate
     return os.path.join(
-        os.environ.get("SystemRoot", r"C:\Windows"),
+        os.environ.get("SYSTEMROOT", r"C:\Windows"),
         "System32",
         "WindowsPowerShell",
         "v1.0",

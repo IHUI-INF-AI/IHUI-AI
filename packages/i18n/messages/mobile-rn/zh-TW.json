@@ -147,7 +147,7 @@
     "envNetworkBlocked": "已被攔截的網路目標",
     "envNetworkBlockedOne": "{host}:{port}(原因:{reason})",
     "grantRuleToggle": "批准並把這類命令加入放行",
-    "grantRuleDesc": "以命令前綴「{prefix}…」為作用域產生放行規則,90 天後自動過期,可在網頁端的放行規則中撤銷",
+    "grantRuleDesc": "以命令前綴「{prefix}…」為作用域產生放行規則，90 天後自動過期",
     "grantRuleConfirmTitle": "確認放行高風險命令?",
     "grantRuleConfirmContent": "命令「{prefix}…」命中高風險操作。放行後 90 天內同類命令將不再詢問,使用風險需自行承擔。"
   },
@@ -211,7 +211,7 @@
     "shareRewardLater": "稍後再說",
     "shareDefaultTitle": "智匯AI社區 - 智匯 AI 助手",
     "shareDefaultDesc": "智能問答 / 課程推薦，用AI.找AI.學AI就到智匯AI社區",
-    "linkCopiedBrowser": "連結已複製，請在瀏覽器開啟",
+    "linkCopiedBrowser": "連結已複製",
     "conversationManageHint": "請在對話頁管理歷史紀錄",
     "albumPermRequired": "需要相簿權限才能儲存圖片",
     "imgSavedAlbum": "圖片已儲存到相簿",
@@ -766,7 +766,7 @@
         "failed": "{server} 連線失敗",
         "reconnecting": "第 {attempt}/{maxAttempts} 次重連 {server}"
       },
-      "mobileSettingsHint": "請在桌面端或網頁端管理 MCP 連線"
+      "mobileSettingsHint": "可在 App 的 MCP 商店查看連線狀態並安裝 MCP 服務。"
     },
     "connectorAuth": {
       "title": "連接到 {connectorName}",
@@ -926,7 +926,7 @@
     "matNoDetailHint": "該素材暫不支持查看詳情",
     "loadDetailFail": "載入詳情失敗",
     "netLoadFail": "網路異常，載入失敗",
-    "linkCopied": "連結已複製到剪貼簿，可在瀏覽器貼上開啟",
+    "linkCopied": "連結已複製到剪貼簿",
     "historyLoadFail": "載入歷史對話失敗，請重試",
     "delConvTitle": "刪除對話",
     "delConvBody": "確認刪除此對話？",
@@ -1190,7 +1190,7 @@
     "selfMedia": "自媒體助手",
     "context": "上下文引擎",
     "pdfTools": "文件轉 Markdown",
-    "webPortal": "網頁版",
+    "webPortal": "全部功能",
     "webPortalCenter": "Web 功能入口",
     "knowledgeRag": "RAG 知識庫",
     "subagents": "子智能體",
@@ -1960,8 +1960,8 @@
     "myAgents": "我的智慧體",
     "recommended": "智慧體推薦",
     "unknownAgent": "未知智慧體",
-    "voiceHint": "語音搜尋請在完整版使用",
-    "imageHint": "圖片搜尋請在完整版使用"
+    "voiceHint": "語音搜尋暫不可用，請直接輸入文字搜尋",
+    "imageHint": "圖片搜尋暫不可用，請直接輸入文字搜尋"
   },
   "coupon": {
     "subtitle": "領券下單,更划算",
@@ -2830,14 +2830,14 @@
     "platformGoogle": "Google",
     "unbound": "未綁定",
     "unbind": "解除綁定",
-    "bindOnWeb": "去網頁端綁定",
+    "bindOnWeb": "綁定帳號",
     "unbindTitle": "解除帳號綁定",
     "unbindConfirm": "確定要解除「{platform}」綁定嗎？",
     "unbindFailed": "解除綁定失敗",
     "refresh": "重新整理",
     "loadFailed": "載入失敗",
     "retry": "重試",
-    "webBindHint": "綁定需在網頁端完成，完成後返回本頁重新整理。",
+    "webBindHint": "綁定會開啟對應平台的授權頁，授權完成後返回本頁重新整理。",
     "openBrowserFailed": "無法開啟瀏覽器"
   },
   "usage": {
@@ -3694,7 +3694,7 @@
     "catPrivate": "私域運營",
     "catContent": "內容創作",
     "catData": "數據分析",
-    "receiveFreeBody": "連結已複製到剪貼板,可在瀏覽器粘貼打開"
+    "receiveFreeBody": "連結已複製到剪貼簿"
   },
   "studyProgress": {
     "title": "學習進度",
@@ -5126,7 +5126,7 @@
     "knowledgeBase": "知識庫",
     "settingsBilling": "賬單管理",
     "title": "Web 功能入口",
-    "hint": "以下為網頁版功能入口，將於內建瀏覽器開啟",
+    "hint": "目前能力已由 App 原生承載",
     "masterChat": "AI 總管",
     "sections": {
       "master": "AI 總管",
@@ -6781,13 +6781,18 @@
     "ruleAbsentAfter": "缺勤線",
     "ruleEnabled": "規則已啟用",
     "ruleDisabled": "規則未啟用",
-    "ruleMissing": "該班還沒有考勤規則，請先在網頁端建立規則再出碼",
+    "ruleMissing": "該班還沒有考勤規則，點「考勤規則」在 App 內新建並保存即可出碼",
     "qrSecretReady": "掃碼金鑰已設定",
     "qrSecretMissing": "掃碼金鑰未設定，出碼會被拒絕",
     "rotateQr": "輪換掃碼金鑰",
     "rotateConfirm": "輪換後舊二維碼立即失效，學生需要重新掃碼。確認輪換？",
     "rotateDone": "掃碼金鑰已輪換",
-    "ruleEditHint": "閾值修改請到網頁端：手機上改時間點容易選錯，且改錯會影響全班判定"
+    "ruleEditHint": "核對三個時間點後再保存；改錯會影響全班判定。",
+    "ruleSave": "儲存規則",
+    "ruleSaved": "考勤規則已儲存",
+    "ruleSaveFailed": "儲存考勤規則失敗",
+    "ruleFormHint": "時間格式為 HH:MM（例如 08:10）；留空表示不改該閾值。",
+    "ruleEnabledLabel": "啟用本班考勤規則"
   },
   "eduGrades": {
     "student": "學生",
@@ -7986,7 +7991,7 @@
     "apkDownloading": "正在下載安裝檔 {{progress}}%",
     "apkEta": "剩餘約 {{eta}}",
     "apkInstalling": "正在開啟安裝程式…",
-    "apkBrowserOpening": "已交給瀏覽器下載，依提示安裝即可",
+    "apkBrowserOpening": "正在下載安裝包，依提示安裝即可",
     "apkCancel": "取消",
     "apkHint": "安裝檔較大，建議在 Wi-Fi 下更新",
     "action": "立即更新"
@@ -8637,11 +8642,18 @@
   "douyinWorkspace": {
     "videos": "作品",
     "favorites": "收藏",
-    "loginHint": "請先在網頁端登入抖音帳號",
+    "loginHint": "尚未登入抖音，點「掃碼登入」用抖音掃一掃即可。",
     "empty": "暫無作品",
     "likes": "按讚",
     "comments": "留言",
-    "openOriginal": "開啟原影片"
+    "openOriginal": "開啟原影片",
+    "scanLogin": "掃碼登入",
+    "loginQrTitle": "抖音掃碼登入",
+    "loginQrHint": "請用抖音 App 掃一掃；掃碼確認後返回本頁即可查看資料。",
+    "loginExpired": "二維碼已過期，請重新整理重試",
+    "loginSuccess": "抖音登入成功",
+    "loginFailed": "抖音登入失敗",
+    "refreshQr": "重新整理二維碼"
   },
   "refundPolicy": {
     "listApply": "申請退款",
@@ -8688,14 +8700,16 @@
     "enterpriseTitle": "企業版諮詢",
     "refundTitle": "退款與發票說明",
     "points": "含算力點",
-    "buyHint": "下單與付款請在網頁端完成",
+    "buyHint": "如需購買，可在 App 的「儲值」或「會員中心」完成。",
     "company": "公司 / 團隊名稱",
     "contact": "聯絡人",
     "way": "聯絡方式",
     "seats": "席次數量",
     "needs": "需求說明",
     "submit": "送出諮詢",
-    "submitted": "已收到，我們會盡快聯絡您"
+    "submitted": "已收到，我們會盡快聯絡您",
+    "goRecharge": "去儲值",
+    "goVip": "會員中心"
   },
   "fxScreen": {
     "title": "匯率換算",
@@ -8765,7 +8779,9 @@
     "title": "Figma 匯入"
   },
   "oauthPlatform": {
-    "title": "開放平臺"
+    "title": "開放平臺",
+    "manageHint": "應用登記與密鑰管理可在 App 內「管理後臺 → OAuth 應用」完成；本頁用於說明與查看自己的授權。",
+    "manageApps": "管理 OAuth 應用"
   },
   "docs": {
     "title": "文件中心"
@@ -8805,8 +8821,8 @@
     "capabilityCount": "{n} 項",
     "viewDepartment": "查看部門能力與頁面",
     "otherPages": "另有 {n} 個頁面，點開查看",
-    "openInBrowser": "在瀏覽器打開",
-    "footnote": "共 {n} 項能力，按部門歸口；點能力看它保留的頁面，頁面在系統瀏覽器打開。",
+    "openInBrowser": "開啟頁面",
+    "footnote": "共 {n} 項能力，按部門歸口；點能力看它保留的頁面，頁面全部在 App 內原生開啟。",
     "emptyTitle": "沒有符合的能力",
     "emptyHint": "換個關鍵詞，或清空部門篩選再試一次。",
     "resetFilters": "清空篩選",
@@ -8817,7 +8833,8 @@
     "capabilitiesUnit": "項能力",
     "pagesUnit": "個頁面",
     "allPages": "全部頁面 {n}",
-    "departmentFootnote": "能力卡只做入口整合：點主入口或頁名直接在瀏覽器打開；所有頁面都在，不會因為手機端看不到就消失。"
+    "departmentFootnote": "能力卡與頁面清單都在 App 內原生開啟，不跳瀏覽器；所有頁面都在，不會因為螢幕小就消失。",
+    "pageNotAvailable": "此頁面暫未在 App 內提供原生入口。"
   },
   "resourceEdit": {
     "createTitle": "新建資源",
@@ -8841,7 +8858,7 @@
       "image": "封面圖地址",
       "imagePh": "可留空；填圖片完整地址",
       "introduction": "詳細介紹",
-      "introductionPh": "多段文字；富文本排版仍在桌面端",
+      "introductionPh": "多段文字；支援純文字排版",
       "file": "資源檔案"
     },
     "pickFile": "選擇檔案",
@@ -8888,14 +8905,15 @@
     "offlineDesc": "不信任本站時，用同一份公鑰在本機跑命令列；不需要介面、資料庫或伺服器金鑰。",
     "notJson": "檔案不是合法 JSON",
     "rootNotObject": "匯出包根節點必須是物件",
-    "requestFailed": "驗簽介面呼叫失敗"
+    "requestFailed": "驗簽介面呼叫失敗",
+    "hidePublicKey": "收起公開公鑰"
   },
   "siteCoverage": {
     "title": "站點承載說明",
     "intro": "網頁端每個頁面在 App 裡都有對應的原生畫面，只有少數頁面的形態只在桌面端成立。下面按類別逐條列清。",
     "summary": "網頁端共 {total} 個頁面：{native} 個在 App 有原生畫面，{desktop} 個只在桌面端承載。",
-    "summaryHint": "點任一條路徑可用系統瀏覽器開啟網頁本體，自行對照。",
-    "openA11y": "用瀏覽器開啟 {path}",
+    "summaryHint": "下列為僅在桌面端承載的頁面，只作說明，不再提供瀏覽器跳轉按鈕。",
+    "openA11y": "僅桌面端承載：{path}",
     "footnote": "本清單與倉庫臺帳逐條對應，任一側改動另一側沒跟上就無法通過同步門。",
     "kind": {
       "detail-page": "詳情頁與單筆查看",
@@ -8910,7 +8928,7 @@
     "why": {
       "detail-page": "按路徑裡的編號單條查看與處置，屬於桌面管理端形態；App 不提供該單條入口。",
       "canvas-editor": "拖曳排版、程式碼面板與配色面板是滑鼠鍵盤互動，手機上沒有對應的操作面。",
-      "desktop-console": "後臺控制台：寬表、圖表與批次操作只在桌面端，管理入口不搬手機；使用者側資料在 App 對應列表能看。",
+      "desktop-console": "桌面控制台：寬表、圖表與批量營運介面只在桌面端，App 不搬運這類操作台；使用者側資料仍可在 App 對應列表查看。",
       "desktop-float": "Electron 懸浮窗與子母畫面監看依賴桌面視窗，手機端沒有宿主視窗。",
       "desktop-remote": "遠控與終端不做原生復刻：桌面端承載完整能力；App 側僅有遠控裝置列表，畫面複用專用 WebView，終端管理留在桌面。",
       "oauth-redirect": "瀏覽器回跳後一段腳本就跳走，沒有可瀏覽介面；App 走原生登入通道。",
@@ -9007,5 +9025,8 @@
     "required": "請檢查填寫內容：佣金 0-100，簡介不超過 500 字",
     "loadFailed": "載入失敗，點擊重試",
     "detailTitle": "交易員詳情"
+  },
+  "masterArtifacts": {
+    "openFailed": "這個產物暫時打不開，請重試或下載後查看。"
   }
 }

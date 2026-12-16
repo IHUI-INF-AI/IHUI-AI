@@ -60,6 +60,8 @@ const messages = mergeMessages(sharedMessages as never, webMessages as never) as
   unknown
 >
 
+import { takePendingAiPrompt } from '@/lib/ai-handoff-pending'
+import { useAiPanelStore } from '@/stores/ai-panel'
 import { MasterAgentChatDrawer } from '../MasterAgentChatDrawer'
 
 afterEach(() => {
@@ -79,7 +81,7 @@ function sseResponse(frames: string[]): Response {
   return { ok: true, status: 200, body } as Response
 }
 
-function renderDrawer() {
+function renderDrawer(onClose: () => void = () => undefined) {
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={messages}>
       <TooltipProvider>
@@ -90,11 +92,70 @@ function renderDrawer() {
             displayName: '代码审查',
             description: '只看代码',
           }}
-          onClose={() => undefined}
+          onClose={onClose}
         />
       </TooltipProvider>
     </NextIntlClientProvider>,
   )
+}
+
+/** 统一包络应答：text() 与 json() 同源，满足 fetchApi 的响应契约校验。 */
+function envelope(data: unknown): Response {
+  const body = JSON.stringify({ code: 0, message: 'ok', data })
+  return {
+    ok: true,
+    status: 200,
+    headers: new Headers({ 'content-type': 'application/json' }),
+    text: async () => body,
+    json: async () => JSON.parse(body),
+  } as Response
+}
+
+const HISTORY_SESSIONS = [
+  {
+    session_id: 'agent-def-1-2',
+    title: '第二段：查空指针',
+    last_message: '这段代码有个空指针风险。',
+    updated_at: '2026-12-16T10:00:00Z',
+  },
+  {
+    session_id: 'agent-def-1-1',
+    title: '第一段：聊依赖',
+    last_message: '依赖版本没问题。',
+    updated_at: '2026-12-15T09:00:00Z',
+  },
+]
+
+const HISTORY_BY_SESSION: Record<string, Array<Record<string, string>>> = {
+  'agent-def-1-2': [
+    { role: 'user', content: '第二段的问题', created_at: '2026-12-16T10:00:00Z' },
+    { role: 'assistant', content: '第二段的回答', created_at: '2026-12-16T10:00:01Z' },
+  ],
+  'agent-def-1-1': [
+    { role: 'user', content: '第一段的问题', created_at: '2026-12-15T09:00:00Z' },
+    { role: 'assistant', content: '第一段的回答', created_at: '2026-12-15T09:00:01Z' },
+  ],
+}
+
+function stubHistoryFetch(extra?: (url: string, init?: RequestInit) => Response | null) {
+  const calls: Array<{ url: string; method?: string }> = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      calls.push({ url: String(url), method: init?.method })
+      const handled = extra?.(String(url), init)
+      if (handled) return Promise.resolve(handled)
+      if (String(url).endsWith('/chat/sessions') && (!init?.method || init.method === 'GET')) {
+        return Promise.resolve(envelope({ sessions: HISTORY_SESSIONS, total: 2 }))
+      }
+      if (String(url).includes('/api/master/chat/history?session_id=')) {
+        const sid = decodeURIComponent(String(url).split('session_id=')[1] ?? '')
+        return Promise.resolve(envelope({ messages: HISTORY_BY_SESSION[sid] ?? [] }))
+      }
+      return Promise.resolve(envelope({ messages: [] }))
+    }),
+  )
+  return calls
 }
 
 describe('MasterAgentChatDrawer', () => {
@@ -168,6 +229,75 @@ describe('MasterAgentChatDrawer', () => {
     await waitFor(() => {
       expect(screen.getAllByText(/这个智能体当前是停用状态，先启用再聊/).length).toBeGreaterThan(0)
     })
+  })
+
+  it('打开就先恢复最近一段历史，点「历史对话」能看到服务端列出来的旧会话', async () => {
+    const calls = stubHistoryFetch()
+    renderDrawer()
+
+    // 没有本地指针时默认落最新一段（第二段）
+    expect(await screen.findByText('第二段的问题')).toBeTruthy()
+    expect(calls.some((call) => call.url === '/api/master/chat/def-1/chat/sessions')).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: '历史对话' }))
+    const panel = await screen.findByTestId('agent-chat-history-panel')
+    expect(panel.textContent).toContain('历史对话（2）')
+    expect(screen.getByText('第二段：查空指针')).toBeTruthy()
+    expect(screen.getByText('第一段：聊依赖')).toBeTruthy()
+  })
+
+  it('点另一段历史就切过去回放，并记住这次看到哪段', async () => {
+    stubHistoryFetch()
+    renderDrawer()
+    await screen.findByText('第二段的问题')
+
+    fireEvent.click(screen.getByRole('button', { name: '历史对话' }))
+    fireEvent.click(await screen.findByRole('button', { name: /打开历史对话「第一段/ }))
+
+    expect(await screen.findByText('第一段的问题')).toBeTruthy()
+    expect(screen.queryByText('第二段的问题')).toBeNull()
+    await waitFor(() =>
+      expect(window.localStorage.getItem('ihui.master.agentchat.def-1')).toBe('agent-def-1-1'),
+    )
+  })
+
+  it('删除历史要点两下确认：第一下变「确认删除」，第二下才真删', async () => {
+    const calls = stubHistoryFetch((url, init) => {
+      if (url.includes('/chat/sessions/agent-def-1-1') && init?.method === 'DELETE') {
+        return envelope({ session_id: 'agent-def-1-1' })
+      }
+      return null
+    })
+    renderDrawer()
+    await screen.findByText('第二段的问题')
+
+    fireEvent.click(screen.getByRole('button', { name: '历史对话' }))
+    fireEvent.click(await screen.findByRole('button', { name: /删除对话「第一段/ }))
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
+
+    fireEvent.click(await screen.findByRole('button', { name: /确认删除对话「第一段/ }))
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (call) =>
+            call.url.endsWith('/api/master/chat/def-1/chat/sessions/agent-def-1-1') &&
+            call.method === 'DELETE',
+        ),
+      ).toBe(true),
+    )
+  })
+
+  it('点「交给总管」把 @名字 预填进总管输入框并关掉抽屉', async () => {
+    stubHistoryFetch()
+    const onClose = vi.fn()
+    renderDrawer(onClose)
+    await screen.findByText('第二段的问题')
+
+    fireEvent.click(screen.getByRole('button', { name: /交给总管派活给代码审查/ }))
+
+    expect(takePendingAiPrompt()).toBe('@代码审查 ')
+    expect(useAiPanelStore.getState().masterMode).toBe(true)
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

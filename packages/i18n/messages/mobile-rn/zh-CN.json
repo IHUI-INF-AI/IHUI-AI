@@ -147,7 +147,7 @@
     "envNetworkBlocked": "已被拦截的网络目标",
     "envNetworkBlockedOne": "{host}:{port}(原因:{reason})",
     "grantRuleToggle": "批准并把这类命令加入放行",
-    "grantRuleDesc": "以命令前缀「{prefix}…」为作用域生成放行规则，90 天后自动过期，可在网页端的放行规则中撤销",
+    "grantRuleDesc": "以命令前缀「{prefix}…」为作用域生成放行规则，90 天后自动过期",
     "grantRuleConfirmTitle": "确认放行高危命令？",
     "grantRuleConfirmContent": "命令「{prefix}…」命中高危操作。放行后 90 天内同类命令将不再询问，使用风险需自行承担。"
   },
@@ -211,7 +211,7 @@
     "shareRewardLater": "稍后再说",
     "shareDefaultTitle": "智汇AI社区 - 智汇 AI 助手",
     "shareDefaultDesc": "智能问答 / 课程推荐，用AI.找AI.学AI就到智汇AI社区",
-    "linkCopiedBrowser": "链接已复制，请在浏览器中打开",
+    "linkCopiedBrowser": "链接已复制",
     "conversationManageHint": "请在对话页管理历史记录",
     "albumPermRequired": "需要相册权限才能保存图片",
     "imgSavedAlbum": "图片已保存到相册",
@@ -766,7 +766,7 @@
         "failed": "{server} 连接失败",
         "reconnecting": "第 {attempt}/{maxAttempts} 次重连 {server}"
       },
-      "mobileSettingsHint": "请在桌面端或网页端管理 MCP 连接"
+      "mobileSettingsHint": "可在 App 的 MCP 商店查看连接状态并安装 MCP 服务。"
     },
     "connectorAuth": {
       "title": "连接到 {connectorName}",
@@ -926,7 +926,7 @@
     "matNoDetailHint": "该素材暂不支持查看详情",
     "loadDetailFail": "加载详情失败",
     "netLoadFail": "网络异常，加载失败",
-    "linkCopied": "链接已复制到剪贴板，可在浏览器粘贴打开",
+    "linkCopied": "链接已复制到剪贴板",
     "historyLoadFail": "加载历史对话失败，请重试",
     "delConvTitle": "删除对话",
     "delConvBody": "确认删除此对话？",
@@ -1190,7 +1190,7 @@
     "selfMedia": "自媒体助手",
     "context": "上下文引擎",
     "pdfTools": "文档转 Markdown",
-    "webPortal": "网页版",
+    "webPortal": "全部功能",
     "webPortalCenter": "Web 功能门户",
     "knowledgeRag": "RAG 知识库",
     "subagents": "子智能体",
@@ -1960,8 +1960,8 @@
     "myAgents": "我的智能体",
     "recommended": "智能体推荐",
     "unknownAgent": "未知智能体",
-    "voiceHint": "语音搜索请在完整版使用",
-    "imageHint": "图片搜索请在完整版使用"
+    "voiceHint": "语音搜索暂不可用，请直接输入文字搜索",
+    "imageHint": "图片搜索暂不可用，请直接输入文字搜索"
   },
   "coupon": {
     "subtitle": "领券下单，更划算",
@@ -2830,14 +2830,14 @@
     "platformGoogle": "Google",
     "unbound": "未绑定",
     "unbind": "解绑",
-    "bindOnWeb": "去网页端绑定",
+    "bindOnWeb": "绑定账号",
     "unbindTitle": "解绑账号",
     "unbindConfirm": "确定解绑「{platform}」吗？",
     "unbindFailed": "解绑失败",
     "refresh": "刷新",
     "loadFailed": "加载失败",
     "retry": "重试",
-    "webBindHint": "绑定需在网页端完成，完成后返回本页刷新。",
+    "webBindHint": "绑定会打开对应平台的授权页，授权完成后返回本页刷新。",
     "openBrowserFailed": "无法打开浏览器"
   },
   "usage": {
@@ -3694,7 +3694,7 @@
     "catPrivate": "私域运营",
     "catContent": "内容创作",
     "catData": "数据分析",
-    "receiveFreeBody": "链接已复制到剪贴板，可在浏览器粘贴打开"
+    "receiveFreeBody": "链接已复制到剪贴板"
   },
   "studyProgress": {
     "title": "学习进度",
@@ -5126,7 +5126,7 @@
     "knowledgeBase": "知识库",
     "settingsBilling": "账单管理",
     "title": "Web 功能门户",
-    "hint": "以下为网页版功能入口，将在内置浏览器中打开",
+    "hint": "当前能力已由 App 原生承载",
     "masterChat": "AI 总管",
     "sections": {
       "master": "AI 总管",
@@ -6781,13 +6781,18 @@
     "ruleAbsentAfter": "缺勤线",
     "ruleEnabled": "规则已启用",
     "ruleDisabled": "规则未启用",
-    "ruleMissing": "该班还没有考勤规则，先在网页端新建规则再出码",
+    "ruleMissing": "该班还没有考勤规则，点「考勤规则」在 App 内新建并保存即可出码",
     "qrSecretReady": "扫码密钥已配置",
     "qrSecretMissing": "扫码密钥未配置，出码会被拒绝",
     "rotateQr": "轮换扫码密钥",
     "rotateConfirm": "轮换后旧二维码立即失效，学生需要重新扫码。确认轮换？",
     "rotateDone": "扫码密钥已轮换",
-    "ruleEditHint": "阈值修改请到网页端：手机上改时间点容易选错，且改错会影响全班判定"
+    "ruleEditHint": "核对三个时间点后再保存；改错会影响全班判定。",
+    "ruleSave": "保存规则",
+    "ruleSaved": "考勤规则已保存",
+    "ruleSaveFailed": "保存考勤规则失败",
+    "ruleFormHint": "时间格式为 HH:MM（例如 08:10）；留空表示不改该阈值。",
+    "ruleEnabledLabel": "启用本班考勤规则"
   },
   "eduGrades": {
     "student": "学生",
@@ -7986,7 +7991,7 @@
     "apkDownloading": "正在下载安装包 {{progress}}%",
     "apkEta": "剩余约 {{eta}}",
     "apkInstalling": "正在打开安装程序…",
-    "apkBrowserOpening": "已交给浏览器下载，按提示安装即可",
+    "apkBrowserOpening": "正在下载安装包，按提示安装即可",
     "apkCancel": "取消",
     "apkHint": "安装包较大，建议在 Wi-Fi 下更新",
     "action": "立即更新"
@@ -8637,11 +8642,18 @@
   "douyinWorkspace": {
     "videos": "作品",
     "favorites": "收藏",
-    "loginHint": "请先在网页端登录抖音账号",
+    "loginHint": "尚未登录抖音，点「扫码登录」用抖音扫一扫即可。",
     "empty": "暂无作品",
     "likes": "点赞",
     "comments": "评论",
-    "openOriginal": "打开原视频"
+    "openOriginal": "打开原视频",
+    "scanLogin": "扫码登录",
+    "loginQrTitle": "抖音扫码登录",
+    "loginQrHint": "请用抖音 App 扫一扫；扫码确认后返回本页即可查看数据。",
+    "loginExpired": "二维码已过期，请刷新重试",
+    "loginSuccess": "抖音登录成功",
+    "loginFailed": "抖音登录失败",
+    "refreshQr": "刷新二维码"
   },
   "refundPolicy": {
     "listApply": "申请退款",
@@ -8688,14 +8700,16 @@
     "enterpriseTitle": "企业版咨询",
     "refundTitle": "退款与发票说明",
     "points": "含算力点",
-    "buyHint": "下单与支付请在网页端完成",
+    "buyHint": "如需购买，可在 App 的「充值」或「会员中心」完成。",
     "company": "公司 / 团队名称",
     "contact": "联系人",
     "way": "联系方式",
     "seats": "席位数量",
     "needs": "需求说明",
     "submit": "提交咨询",
-    "submitted": "已收到，我们会尽快联系你"
+    "submitted": "已收到，我们会尽快联系你",
+    "goRecharge": "去充值",
+    "goVip": "会员中心"
   },
   "fxScreen": {
     "title": "汇率换算",
@@ -8765,7 +8779,9 @@
     "title": "Figma 导入"
   },
   "oauthPlatform": {
-    "title": "开放平台"
+    "title": "开放平台",
+    "manageHint": "应用登记与密钥管理可在 App 内「管理后台 → OAuth 应用」完成；本页用于说明与查看自己的授权。",
+    "manageApps": "管理 OAuth 应用"
   },
   "docs": {
     "title": "文档中心"
@@ -8805,8 +8821,8 @@
     "capabilityCount": "{n} 项",
     "viewDepartment": "查看部门能力与页面",
     "otherPages": "另有 {n} 个页面，点开查看",
-    "openInBrowser": "在浏览器打开",
-    "footnote": "共 {n} 项能力，按部门归口；点能力看它保留的页面，页面在系统浏览器打开。",
+    "openInBrowser": "打开页面",
+    "footnote": "共 {n} 项能力，按部门归口；点能力看它保留的页面，页面全部在 App 内原生打开。",
     "emptyTitle": "没有匹配的能力",
     "emptyHint": "换个关键词，或清空部门筛选再试一次。",
     "resetFilters": "清空筛选",
@@ -8817,7 +8833,8 @@
     "capabilitiesUnit": "项能力",
     "pagesUnit": "个页面",
     "allPages": "全部页面 {n}",
-    "departmentFootnote": "能力卡只做入口整合：点主入口或页名直接在浏览器打开；所有页面都在，不会因为手机端看不到就消失。"
+    "departmentFootnote": "能力卡与页面清单都在 App 内原生打开，不跳浏览器；所有页面都在，不会因为屏幕小就消失。",
+    "pageNotAvailable": "该页面暂未在 App 内提供原生入口。"
   },
   "resourceEdit": {
     "createTitle": "新建资源",
@@ -8841,7 +8858,7 @@
       "image": "封面图地址",
       "imagePh": "可留空；填图片完整地址",
       "introduction": "详细介绍",
-      "introductionPh": "多段文字；富文本排版仍在桌面端",
+      "introductionPh": "多段文字；支持纯文本排版",
       "file": "资源文件"
     },
     "pickFile": "选择文件",
@@ -8888,14 +8905,15 @@
     "offlineDesc": "不信任本站时，用同一份公钥在本地跑命令行；不需要接口、数据库或服务端密钥。",
     "notJson": "文件不是合法 JSON",
     "rootNotObject": "导出包根节点必须是对象",
-    "requestFailed": "验签接口调用失败"
+    "requestFailed": "验签接口调用失败",
+    "hidePublicKey": "收起公开公钥"
   },
   "siteCoverage": {
     "title": "站点承载说明",
     "intro": "网页端每个页面在 App 里都有对应的原生屏，只有少数页面的形态只在桌面端成立。下面按类别逐条列清。",
     "summary": "网页端共 {total} 个页面：{native} 个在 App 有原生屏，{desktop} 个只在桌面端承载。",
-    "summaryHint": "点任一条路径可用系统浏览器打开网页本体，自己对照。",
-    "openA11y": "用浏览器打开 {path}",
+    "summaryHint": "下列为仅在桌面端承载的页面，只作说明，不再提供浏览器跳转按钮。",
+    "openA11y": "仅桌面端承载：{path}",
     "footnote": "本清单与仓库台账逐条对应，任一边改动另一边不跟就无法通过同步门。",
     "kind": {
       "detail-page": "详情页与单条查看",
@@ -8910,7 +8928,7 @@
     "why": {
       "detail-page": "按路径里的编号单条查看与处置，属于桌面管理端形态；App 不提供该单条入口。",
       "canvas-editor": "拖拽排版、代码面板与配色面板是鼠标键盘交互，手机上没有对应的操作面。",
-      "desktop-console": "后台控制台：宽表、图表与批量操作只在桌面端，管理入口不搬手机；用户侧数据在 App 对应列表能看。",
+      "desktop-console": "桌面控制台：宽表、图表与批量运营界面只在桌面端，App 不搬运这类操作台；用户侧数据仍可在 App 对应列表查看。",
       "desktop-float": "Electron 悬浮窗与画中画监看依赖桌面窗口，手机端没有宿主窗口。",
       "desktop-remote": "远控与终端不做原生复刻：桌面端承载完整能力；App 侧仅有远控设备列表，画面复用专用 WebView，终端管理留在桌面。",
       "oauth-redirect": "浏览器回跳后一段脚本就跳走，没有可浏览界面；App 走原生登录通道。",
@@ -9007,5 +9025,8 @@
     "required": "请检查填写内容：佣金 0-100，简介不超过 500 字",
     "loadFailed": "加载失败，点击重试",
     "detailTitle": "交易员详情"
+  },
+  "masterArtifacts": {
+    "openFailed": "这个产物暂时打不开，请重试或下载后查看。"
   }
 }

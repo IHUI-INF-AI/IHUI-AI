@@ -108,7 +108,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
                   删除角色「{ctx.roleDeleteTarget.displayName}」？
                 </h3>
                 <p className="mt-1 text-size-label leading-5 text-master-ink-muted">
-                  子智能体角色只存在服务进程里，没有回收站，删掉不能恢复；需要时只能重新创建。正在用这个角色的派单可能中断。
+                  子智能体角色没有回收站，删掉不能恢复；需要时只能重新创建。正在用这个角色的派单可能中断。
                 </p>
               </div>
             </div>

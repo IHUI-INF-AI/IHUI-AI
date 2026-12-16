@@ -20,10 +20,15 @@ import { TapTarget } from '@ihui/ui-react'
 
 import { describeMasterError } from './master-error-text'
 import { MasterButton } from './master-button'
+import {
+  MODEL_TIER_OPTIONS,
+  normalizeModelTier,
+  type MasterModelTier,
+} from './master-persona-options'
 
+export type { MasterModelTier } from './master-persona-options'
 export type MasterStyle = 'brief' | 'detailed'
 export type MasterProactivity = 'proactive' | 'passive'
-export type MasterModelTier = 'auto' | 'fast' | 'strong'
 
 export interface MasterPersonaValue {
   style: MasterStyle | null
@@ -58,12 +63,6 @@ const STYLE_OPTIONS: Array<{ value: MasterStyle; label: string; hint: string }> 
 const PROACTIVITY_OPTIONS: Array<{ value: MasterProactivity; label: string; hint: string }> = [
   { value: 'proactive', label: '主动', hint: '小事直接做，做完回报' },
   { value: 'passive', label: '先问再做', hint: '每一步都等你点头' },
-]
-
-const MODEL_TIER_OPTIONS: Array<{ value: MasterModelTier; label: string; hint: string }> = [
-  { value: 'auto', label: '自动', hint: '按部署默认走，不额外指定' },
-  { value: 'strong', label: '强档', hint: '压最强的那条腿，慢一点但稳' },
-  { value: 'fast', label: '快档', hint: '压最快的那条腿，先出结果再细修' },
 ]
 
 function summaryOf(value: MasterPersonaValue): string {
@@ -220,7 +219,7 @@ export function MasterPersonaSettings({
             </p>
             <div className="flex flex-wrap gap-1.5">
               {MODEL_TIER_OPTIONS.map((option) => {
-                const active = (draft.modelTier ?? 'auto') === option.value
+                const active = normalizeModelTier(draft.modelTier) === option.value
                 return (
                   <MasterButton
                     key={option.value}
@@ -236,7 +235,7 @@ export function MasterPersonaSettings({
             </div>
             <p className="mt-1 text-size-badge text-master-ink-faint">
               {
-                MODEL_TIER_OPTIONS.find((item) => item.value === (draft.modelTier ?? 'auto'))
+                MODEL_TIER_OPTIONS.find((item) => item.value === normalizeModelTier(draft.modelTier))
                   ?.hint
               }
             </p>

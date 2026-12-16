@@ -147,7 +147,7 @@
     "envNetworkBlocked": "ブロックされたネットワーク先",
     "envNetworkBlockedOne": "{host}:{port}(理由:{reason})",
     "grantRuleToggle": "承認してこの種のコマンドを許可に追加",
-    "grantRuleDesc": "コマンドプレフィックス「{prefix}…」を対象とする許可ルールを作成します。90 日後に自動失効し、Web アプリの許可ルールパネルから取り消せます。",
+    "grantRuleDesc": "コマンド接頭辞「{prefix}…」を対象に許可ルールを作成します。90 日後に自動失効します",
     "grantRuleConfirmTitle": "高リスクコマンドを許可しますか?",
     "grantRuleConfirmContent": "コマンド「{prefix}…」は高リスク操作に該当します。許可すると 90 日間は類似コマンドで再度確認されません。使用に伴うリスクはご自身の責任となります。"
   },
@@ -211,7 +211,7 @@
     "shareRewardLater": "あとで",
     "shareDefaultTitle": "IHUI AIコミュニティ - IHUI AIアシスタント",
     "shareDefaultDesc": "質問応答・講座おすすめ — AIに聞く、AIを探す、AIで学ぶ",
-    "linkCopiedBrowser": "リンクをコピーしました。ブラウザで開いてください",
+    "linkCopiedBrowser": "リンクをコピーしました",
     "conversationManageHint": "会話画面で履歴を管理してください",
     "albumPermRequired": "画像の保存にフォトライブラリの権限が必要です",
     "imgSavedAlbum": "アルバムに保存しました",
@@ -766,7 +766,7 @@
         "failed": "{server} の接続に失敗しました",
         "reconnecting": "{server} を {attempt}/{maxAttempts} 回目で再接続中"
       },
-      "mobileSettingsHint": "MCP 接続はデスクトップ版または Web 版で管理してください"
+      "mobileSettingsHint": "アプリの MCP ストアで接続状態の確認と MCP サービスのインストールができます。"
     },
     "connectorAuth": {
       "title": "{connectorName} に接続",
@@ -926,7 +926,7 @@
     "matNoDetailHint": "この素材の詳細は表示できません",
     "loadDetailFail": "詳細の読み込みに失敗",
     "netLoadFail": "ネットワークエラー、読み込み失敗",
-    "linkCopied": "リンクをコピーしました。ブラウザで貼り付けてください。",
+    "linkCopied": "クリップボードにコピーしました",
     "historyLoadFail": "履歴の読み込みに失敗しました。再試行してください。",
     "delConvTitle": "会話を削除",
     "delConvBody": "この会話を削除しますか？",
@@ -1190,7 +1190,7 @@
     "selfMedia": "セルフメディア",
     "context": "コンテキストエンジン",
     "pdfTools": "ドキュメント→Markdown",
-    "webPortal": "ウェブ版",
+    "webPortal": "すべての機能",
     "webPortalCenter": "Web 機能ポータル",
     "knowledgeRag": "RAG 知識ベース",
     "subagents": "サブエージェント",
@@ -1960,8 +1960,8 @@
     "myAgents": "マイエージェント",
     "recommended": "おすすめエージェント",
     "unknownAgent": "不明なエージェント",
-    "voiceHint": "音声検索は完全版でご利用ください",
-    "imageHint": "画像検索は完全版でご利用ください"
+    "voiceHint": "音声検索は利用できません。テキストで検索してください",
+    "imageHint": "画像検索は利用できません。テキストで検索してください"
   },
   "coupon": {
     "subtitle": "クーポンを使ってお得にご購入",
@@ -2830,14 +2830,14 @@
     "platformGoogle": "Google",
     "unbound": "未連携",
     "unbind": "連携解除",
-    "bindOnWeb": "ウェブで連携",
+    "bindOnWeb": "アカウントを連携",
     "unbindTitle": "アカウントの連携解除",
     "unbindConfirm": "「{platform}」の連携を解除しますか？",
     "unbindFailed": "連携解除に失敗しました",
     "refresh": "更新",
     "loadFailed": "読み込みに失敗しました",
     "retry": "再試行",
-    "webBindHint": "連携はウェブで完了してください。完了後にこの画面へ戻り更新してください。",
+    "webBindHint": "連携すると対応プラットフォームの認可ページが開きます。完了後にこの画面へ戻り更新してください。",
     "openBrowserFailed": "ブラウザを開けませんでした"
   },
   "usage": {
@@ -3694,7 +3694,7 @@
     "catPrivate": "プライベートドメイン",
     "catContent": "コンテンツ制作",
     "catData": "データ分析",
-    "receiveFreeBody": "リンクをコピーしました。ブラウザに貼り付けて開けます"
+    "receiveFreeBody": "クリップボードにコピーしました"
   },
   "studyProgress": {
     "title": "学習進捗",
@@ -5126,7 +5126,7 @@
     "knowledgeBase": "ナレッジベース",
     "settingsBilling": "請求管理",
     "title": "Web 機能ポータル",
-    "hint": "以下は Web 版機能の入口です。内蔵ブラウザで開きます",
+    "hint": "この機能はアプリ内でネイティブに利用できます",
     "masterChat": "AI チーフ",
     "sections": {
       "master": "AI チーフ",
@@ -6781,13 +6781,18 @@
     "ruleAbsentAfter": "欠席ライン",
     "ruleEnabled": "ルール有効",
     "ruleDisabled": "ルール無効",
-    "ruleMissing": "このクラスには出欠ルールがありません。先に Web 側でルールを作成してからコードを発行してください。",
+    "ruleMissing": "このクラスには出欠ルールがありません。「出欠ルール」からアプリ内で作成・保存するとコードを発行できます",
     "qrSecretReady": "スキャン用シークレット設定済み",
     "qrSecretMissing": "スキャン用シークレット未設定のためコード発行は拒否されます",
     "rotateQr": "スキャン用シークレットを更新",
     "rotateConfirm": "更新すると古い QR コードはすぐ無効になり、生徒は再スキャンが必要です。実行しますか？",
     "rotateDone": "スキャン用シークレットを更新しました",
-    "ruleEditHint": "しきい値の変更は Web 側で行ってください。スマホでの時刻指定は誤りやすく、誤るとクラス全体の判定に影響します。"
+    "ruleEditHint": "3 つの時刻を確認してから保存してください。誤るとクラス全体の判定に影響します。",
+    "ruleSave": "ルールを保存",
+    "ruleSaved": "出欠ルールを保存しました",
+    "ruleSaveFailed": "出欠ルールの保存に失敗しました",
+    "ruleFormHint": "時刻は HH:MM（例：08:10）。空欄はそのしきい値を変更しません。",
+    "ruleEnabledLabel": "このクラスの出欠ルールを有効にする"
   },
   "eduGrades": {
     "student": "生徒",
@@ -7986,7 +7991,7 @@
     "apkDownloading": "インストーラーをダウンロード中 {{progress}}%",
     "apkEta": "残り約 {{eta}}",
     "apkInstalling": "インストーラーを起動しています…",
-    "apkBrowserOpening": "ブラウザに引き継ぎました。案内に従ってインストールしてください",
+    "apkBrowserOpening": "インストーラーをダウンロード中です。案内に従ってインストールしてください",
     "apkCancel": "キャンセル",
     "apkHint": "パッケージが大きいため、Wi-Fi での更新を推奨します",
     "action": "今すぐ更新"
@@ -8601,11 +8606,18 @@
   "douyinWorkspace": {
     "videos": "作品",
     "favorites": "お気に入り",
-    "loginHint": "先にウェブで Douyin にログインしてください",
+    "loginHint": "Douyin に未ログインです。「スキャンしてログイン」を押し、Douyin でスキャンしてください。",
     "empty": "作品なし",
     "likes": "いいね",
     "comments": "コメント",
-    "openOriginal": "元動画を開く"
+    "openOriginal": "元動画を開く",
+    "scanLogin": "スキャンしてログイン",
+    "loginQrTitle": "Douyin QR ログイン",
+    "loginQrHint": "Douyin アプリでスキャンしてください。確認後にこのページへ戻るとデータを確認できます。",
+    "loginExpired": "QR コードの有効期限が切れました。更新して再試行してください",
+    "loginSuccess": "Douyin にログインしました",
+    "loginFailed": "Douyin ログインに失敗しました",
+    "refreshQr": "QR コードを更新"
   },
   "refundPolicy": {
     "listApply": "返金申請",
@@ -8652,14 +8664,16 @@
     "enterpriseTitle": "企業版お問い合わせ",
     "refundTitle": "返金・請求書について",
     "points": "含まれるクレジット",
-    "buyHint": "注文と支払いはウェブで行ってください",
+    "buyHint": "購入はアプリの「チャージ」または「会員センター」から行えます。",
     "company": "会社 / チーム名",
     "contact": "担当者",
     "way": "連絡先",
     "seats": "席数",
     "needs": "ご要望",
     "submit": "送信",
-    "submitted": "受け付けました。追ってご連絡します。"
+    "submitted": "受け付けました。追ってご連絡します。",
+    "goRecharge": "チャージ",
+    "goVip": "会員センター"
   },
   "fxScreen": {
     "title": "為替換算",
@@ -8765,7 +8779,9 @@
     "title": "Figma インポート"
   },
   "oauthPlatform": {
-    "title": "オープンプラットフォーム"
+    "title": "オープンプラットフォーム",
+    "manageHint": "アプリの登録とキー管理は App 内の「管理画面 → OAuth アプリ」から行えます。このページでは説明と自分の認可の確認ができます。",
+    "manageApps": "OAuth アプリを管理"
   },
   "docs": {
     "title": "ドキュメント"
@@ -8805,8 +8821,8 @@
     "capabilityCount": "{n} 件",
     "viewDepartment": "部門のケイパビリティとページを見る",
     "otherPages": "他に {n} ページ、タップで開く",
-    "openInBrowser": "ブラウザで開く",
-    "footnote": "全 {n} 件のケイパビリティを部門別に整理しています。タップすると残しているページを確認でき、ページはシステムブラウザで開きます。",
+    "openInBrowser": "ページを開く",
+    "footnote": "全 {n} 件のケイパビリティを部門別に整理しています。タップすると残しているページを確認でき、ページはすべてアプリ内でネイティブに開きます。",
     "emptyTitle": "該当するケイパビリティがありません",
     "emptyHint": "別のキーワードを試すか、部門フィルターを解除してください。",
     "resetFilters": "フィルターを解除",
@@ -8817,7 +8833,8 @@
     "capabilitiesUnit": "ケイパビリティ",
     "pagesUnit": "ページ",
     "allPages": "すべてのページ {n}",
-    "departmentFootnote": "ケイパビリティカードは入口の集約のみです。メイン入口やページ名をタップするとブラウザで開きます。スマホで表示できないという理由でページが消えることはありません。"
+    "departmentFootnote": "ケイパビリティカードとページ一覧はアプリ内でネイティブに開きます。ブラウザには移りません。スマホで表示できないという理由でページが消えることもありません。",
+    "pageNotAvailable": "このページはまだアプリ内にネイティブ入口がありません。"
   },
   "resourceEdit": {
     "createTitle": "リソースを新規作成",
@@ -8841,7 +8858,7 @@
       "image": "カバー画像 URL",
       "imagePh": "任意。画像の完全な URL",
       "introduction": "詳細説明",
-      "introductionPh": "段落テキスト。リッチテキスト整形はデスクトップ側",
+      "introductionPh": "複数段落のテキスト。プレーンテキスト形式に対応",
       "file": "リソースファイル"
     },
     "pickFile": "ファイルを選択",
@@ -8888,14 +8905,15 @@
     "offlineDesc": "本サイトを信頼しない場合は同じ公開鍵でローカルに CLI を実行してください。API・DB・サーバー鍵は不要です。",
     "notJson": "ファイルが正しい JSON ではありません",
     "rootNotObject": "エクスポートのルートはオブジェクトである必要があります",
-    "requestFailed": "検証 API の呼び出しに失敗しました"
+    "requestFailed": "検証 API の呼び出しに失敗しました",
+    "hidePublicKey": "公開鍵を閉じる"
   },
   "siteCoverage": {
     "title": "各ページの提供先",
     "intro": "Web 側のすべてのページにはアプリ内のネイティブ画面があります。デスクトップ専用の形でしか成り立たない少数のページだけを、以下に分類して並べます。",
     "summary": "Web 側は全 {total} ページ：{native} ページはアプリにネイティブ画面があり、{desktop} ページはデスクトップ専用です。",
-    "summaryHint": "パスをタップするとブラウザで Web ページを開いて見比べられます。",
-    "openA11y": "{path} をブラウザで開く",
+    "summaryHint": "以下はデスクトップ専用の機能だけです。説明のみで、ブラウザへ飛ぶボタンはありません。",
+    "openA11y": "デスクトップ専用：{path}",
     "footnote": "この一覧はリポジトリの台帳と一対一で対応しています。片方だけ変えると同期ゲートが通りません。",
     "kind": {
       "detail-page": "詳細ページ",
@@ -8910,7 +8928,7 @@
     "why": {
       "detail-page": "パス内の ID で 1 件だけ表示・処理する管理画面です。アプリではこの単票入口を提供しません。",
       "canvas-editor": "ドラッグ配置、コードパネル、配色パネルはマウスとキーボードの操作で、スマホに対応する操作面がありません。",
-      "desktop-console": "管理コンソール：ワイド表・グラフ・一括操作はデスクトップ専用です。ユーザー向けのデータはアプリの対応一覧で確認できます。",
+      "desktop-console": "デスクトップコンソール：ワイド表・グラフ・一括運用画面はデスクトップ専用で、アプリには移しません。ユーザー向けデータはアプリの対応一覧で確認できます。",
       "desktop-float": "Electron の浮動ウィンドウとピクチャインピクチャ監視はデスクトップのウィンドウが必要です。",
       "desktop-remote": "リモート制御とターミナルはネイティブで重複実装しません。デスクトップが全機能を担い、アプリは遠隔デバイス一覧のみ、画面は専用 WebView を再利用し、ターミナル管理はデスクトップに残します。",
       "oauth-redirect": "ブラウザから戻った直後にスクリプトで遷移するため閲覧できる画面がありません。アプリはネイティブログインを使います。",
@@ -9007,5 +9025,8 @@
     "required": "入力内容を確認してください：手数料 0〜100、自己紹介は 500 文字以内",
     "loadFailed": "読み込みに失敗しました。タップして再試行",
     "detailTitle": "トレーダー詳細"
+  },
+  "masterArtifacts": {
+    "openFailed": "この成果物は現在開けません。再試行するか、ダウンロードして確認してください。"
   }
 }

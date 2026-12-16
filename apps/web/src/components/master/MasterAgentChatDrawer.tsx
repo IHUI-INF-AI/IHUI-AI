@@ -4,16 +4,36 @@
 
 'use client'
 
-import { Loader2, MessageSquarePlus, X } from 'lucide-react'
+import { useState } from 'react'
+import { History, Loader2, MessageSquarePlus, Sparkles, Trash2, X } from 'lucide-react'
 
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
+import { toast } from '@/components/common/Toaster'
 
 import { AgentAvatar } from './agent-avatar'
 import { useAgentChat } from './agent-chat-model'
 import type { AgentChatTarget } from './agent-chat-types'
+import { MasterButton } from './master-button'
+import { prefillMasterDispatch } from './prefill-master-dispatch'
 import { TapTarget } from '@ihui/ui-react'
 
 export type { AgentChatTarget }
+
+const stampFormatter = new Intl.DateTimeFormat('zh-CN', {
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+
+/** 历史列表里的时间列：解析不了就留空，不显示 Invalid Date。 */
+function timeText(raw?: string | null): string {
+  if (!raw) return ''
+  const parsed = Date.parse(raw)
+  if (Number.isNaN(parsed)) return ''
+  return stampFormatter.format(new Date(parsed))
+}
 
 export function MasterAgentChatDrawer({
   agent,
@@ -23,15 +43,20 @@ export function MasterAgentChatDrawer({
   onClose: () => void
 }) {
   const displayName = agent.displayName?.trim() || agent.name?.trim() || '这个智能体'
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [confirmDeleteId, setConfirmDeleteId] = useState('')
   const {
     abortRef,
+    deleteSession,
+    historyLoading,
     messages,
     sendMessage,
     sending,
-    sessionIdRef,
-    setMessages,
-    setSessionId,
-    storageKey,
+    sessionId,
+    sessions,
+    sessionsLoading,
+    startNewSession,
+    switchSession,
   } = useAgentChat({ agent, displayName })
 
   const empty = (
@@ -44,10 +69,24 @@ export function MasterAgentChatDrawer({
         </p>
       )}
       <p className="mt-4 rounded-md border border-master-soft-4 bg-master-canvas px-3 py-2 text-size-caption leading-5 text-master-ink-muted">
-        这是单独对话，不派单、不改配置。要它干活，回总管下达任务。
+        这是单独对话，不派单、不改配置。要它干活，点右上角「交给总管」下达任务。
       </p>
     </div>
   )
+
+  const requestDelete = (sid: string) => {
+    if (confirmDeleteId === sid) {
+      setConfirmDeleteId('')
+      void deleteSession(sid).then((ok) => {
+        if (!ok) toast.error('没删掉', { description: '稍后再试一次' })
+      })
+      return
+    }
+    setConfirmDeleteId(sid)
+    window.setTimeout(() => {
+      setConfirmDeleteId((current) => (current === sid ? '' : current))
+    }, 3000)
+  }
 
   return (
     <div className="fixed inset-0 z-modal flex justify-end">
@@ -75,19 +114,41 @@ export function MasterAgentChatDrawer({
             </p>
           </div>
           {sending && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-master-ink-faint" />}
+          {/* 交给总管（2026-12-16）：单聊里聊清楚了、该派活了，不用自己再开面板敲 @名字 ——
+              预填「@名字 」到总管输入框，把「要它干什么」留给用户补完再发。 */}
+          <MasterButton
+            tone="line3"
+            size="caption"
+            className="h-8 shrink-0 gap-1 px-2"
+            aria-label={`交给总管派活给${displayName}`}
+            onClick={() => {
+              abortRef.current?.abort()
+              prefillMasterDispatch(displayName)
+              onClose()
+            }}
+          >
+            <Sparkles className="h-3.5 w-3.5 text-master-gold" aria-hidden />
+            交给总管
+          </MasterButton>
+          <TapTarget
+            type="button"
+            onClick={() => setHistoryOpen((value) => !value)}
+            aria-label="历史对话"
+            aria-expanded={historyOpen}
+            aria-pressed={historyOpen}
+            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition ${
+              historyOpen
+                ? 'bg-master-soft-2 text-master-ink'
+                : 'text-master-ink-muted hover:bg-master-soft-2'
+            }`}
+          >
+            <History className="h-4 w-4" />
+          </TapTarget>
           <TapTarget
             type="button"
             onClick={() => {
-              // 新开一段：清掉本地记住的会话 ID，下一轮由服务端生成新的 agent- 前缀 ID。
-              abortRef.current?.abort()
-              sessionIdRef.current = undefined
-              setSessionId(undefined)
-              setMessages([])
-              try {
-                window.localStorage.removeItem(storageKey)
-              } catch {
-                // 清不掉只影响下次打开时是否续上，不影响现在重开
-              }
+              startNewSession()
+              setHistoryOpen(false)
             }}
             aria-label="新对话"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
@@ -106,6 +167,79 @@ export function MasterAgentChatDrawer({
             <X className="h-4 w-4" />
           </TapTarget>
         </header>
+
+        {/* 历史对话（2026-12-16）：从服务端按 `agent-<定义ID>-` 前缀列出来的旧会话。
+            点一行切回那段对话，右边垃圾桶点两下才删（第一下变成「确认删除」）。 */}
+        {historyOpen && (
+          <div
+            data-testid="agent-chat-history-panel"
+            className="max-h-60 shrink-0 overflow-y-auto border-b border-master-soft-3 bg-master-canvas px-3 py-2"
+          >
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <p className="text-size-caption font-medium text-master-ink-muted">
+                历史对话{sessions.length ? `（${sessions.length}）` : ''}
+              </p>
+              {(sessionsLoading || historyLoading) && (
+                <Loader2 className="h-3 w-3 animate-spin text-master-ink-faint" aria-hidden />
+              )}
+            </div>
+            {sessions.length === 0 && !sessionsLoading ? (
+              <p className="px-1 py-2 text-size-caption text-master-ink-faint">
+                还没有历史对话，发第一句就会自动存下来。
+              </p>
+            ) : (
+              <ul className="space-y-1">
+                {sessions.map((item) => {
+                  const active = sessionId === item.session_id
+                  const title = (item.title || item.last_message || '未命名对话').trim() || '未命名对话'
+                  const confirming = confirmDeleteId === item.session_id
+                  const stamp = timeText(item.updated_at)
+                  return (
+                    <li
+                      key={item.session_id}
+                      data-testid="agent-chat-history-item"
+                      className={`flex items-center gap-1 rounded-md px-1 transition ${
+                        active ? 'bg-master-soft-2' : 'hover:bg-master-soft'
+                      }`}
+                    >
+                      <TapTarget
+                        type="button"
+                        disabled={sending}
+                        onClick={() => {
+                          switchSession(item.session_id)
+                          setHistoryOpen(false)
+                        }}
+                        aria-current={active ? 'true' : undefined}
+                        aria-label={`打开历史对话「${title}」`}
+                        className="min-w-0 flex-1 rounded px-1.5 py-1.5 text-left disabled:opacity-50"
+                      >
+                        <span className="block truncate text-size-label text-master-ink">{title}</span>
+                        <span className="mt-0.5 block truncate text-size-badge text-master-ink-faint">
+                          {[stamp, item.last_message].filter(Boolean).join(' · ')}
+                        </span>
+                      </TapTarget>
+                      <TapTarget
+                        type="button"
+                        disabled={sending}
+                        onClick={() => requestDelete(item.session_id)}
+                        aria-label={
+                          confirming ? `确认删除对话「${title}」` : `删除对话「${title}」`
+                        }
+                        className={`flex h-7 shrink-0 items-center justify-center rounded-md px-1.5 text-size-badge transition disabled:opacity-50 ${
+                          confirming
+                            ? 'bg-master-red-soft text-master-red'
+                            : 'text-master-ink-faint hover:bg-master-soft-2 hover:text-master-red'
+                        }`}
+                      >
+                        {confirming ? '确认删除' : <Trash2 className="h-3.5 w-3.5" />}
+                      </TapTarget>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+        )}
 
         <div className="min-h-0 flex-1">
           <ChatStreamPanel

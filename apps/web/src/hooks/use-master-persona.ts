@@ -23,6 +23,9 @@ const EMPTY: MasterPersonaValue = {
   modelTier: null,
 }
 
+/** 偏好保存后广播：驾驶舱的设置弹层与对话工具条里的档位选择器各持一份 hook 实例，靠它同步。 */
+export const MASTER_PERSONA_CHANGED_EVENT = 'master:persona-changed'
+
 interface PersonaProfileView {
   style?: MasterPersonaValue['style']
   proactivity?: MasterPersonaValue['proactivity']
@@ -60,6 +63,17 @@ export function useMasterPersona() {
     }
   }, [])
 
+  // 别处（档位选择器 / 人格设置弹层）保存成功后会广播新值，这里照单收下，
+  // 让同一页面里所有读偏好的地方立刻一致，不必等轮询或重新打开面板。
+  useEffect(() => {
+    const onChanged = (event: Event) => {
+      const detail = (event as CustomEvent<MasterPersonaValue>).detail
+      if (detail) setPersona(detail)
+    }
+    window.addEventListener(MASTER_PERSONA_CHANGED_EVENT, onChanged)
+    return () => window.removeEventListener(MASTER_PERSONA_CHANGED_EVENT, onChanged)
+  }, [])
+
   const save = useCallback(async (next: MasterPersonaValue): Promise<MasterPersonaValue> => {
     const view = await masterApi<PersonaProfileView>('/api/master/profile', {
       method: 'PUT',
@@ -72,6 +86,11 @@ export function useMasterPersona() {
     })
     const saved = toValue(view ?? {})
     setPersona(saved)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent<MasterPersonaValue>(MASTER_PERSONA_CHANGED_EVENT, { detail: saved }),
+      )
+    }
     return saved
   }, [])
 

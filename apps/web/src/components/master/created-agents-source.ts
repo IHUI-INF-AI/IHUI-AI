@@ -52,6 +52,8 @@ export function useCreatedAgentsSource() {
    */
   const [unifiedStale, setUnifiedStale] = useState(false)
   const unifiedRef = useRef<UnifiedAgentPayload | null>(null)
+  /** 上一次拉 /unified 的时刻：非「全部」视图也要给头部总账一份读数，15 秒内不重复打。 */
+  const unifiedAtRef = useRef(0)
   /**
    * 「全部（三套）」里注册表条目的完整定义（2026-12-12）：
    * /unified 只给摘要，卡片要的 version/isBuiltin/systemPrompt 缺一不可。
@@ -61,10 +63,12 @@ export function useCreatedAgentsSource() {
   const [unifiedDetails, setUnifiedDetails] = useState<Record<string, AgentDefinitionView>>({})
   const unifiedDetailsRef = useRef<Record<string, AgentDefinitionView>>({})
   const unifiedDetailTriedAt = useRef<Record<string, number>>({})
-  /** 子智能体角色只存在服务进程里，删掉不能恢复；确认弹层要把这句话写在明面上。 */
+  /** 子智能体角色删除：没有回收站，删掉不能恢复；确认弹层要把这句话写在明面上。 */
   const [roleDeleteTarget, setRoleDeleteTarget] = useState<UnifiedAgentItem | null>(null)
   const [roleDeleteBusy, setRoleDeleteBusy] = useState(false)
   const [roleDeleteError, setRoleDeleteError] = useState('')
+  /** 子智能体角色就地编辑：点「编辑角色」弹表单，改完 PUT 回 /api/subagents/roles/custom/{id}。 */
+  const [roleEditTarget, setRoleEditTarget] = useState<UnifiedAgentItem | null>(null)
   /** 工作台智能体删除：物理删 agents 行，走一次自有确认弹层（禁原生 confirm）。 */
   const [workspaceDeleteTarget, setWorkspaceDeleteTarget] = useState<UnifiedAgentItem | null>(null)
   const [workspaceDeleteBusy, setWorkspaceDeleteBusy] = useState(false)
@@ -199,6 +203,7 @@ export function useCreatedAgentsSource() {
           setUnifiedError(describeMasterError(err, '稍后刷新再试'))
         }
       } finally {
+        unifiedAtRef.current = Date.now()
         if (!silent) setUnifiedLoading(false)
       }
     },
@@ -282,7 +287,10 @@ export function useCreatedAgentsSource() {
       if (view === 'all') {
         await Promise.all([loadUnified(silent), load(silent)])
       } else {
-        await load(silent)
+        // 头部总账读数（共 N 个 · 三套各多少）常驻后，非「全部」视图也要有一份 /unified：
+        // 挂载首拍拉一次，之后最多每 15 秒静默补一拍，不和 5 秒的定义轮询同频。
+        const stale = Date.now() - unifiedAtRef.current >= 15_000
+        await Promise.all([stale ? loadUnified(true) : Promise.resolve(), load(silent)])
       }
     },
     { active: false, idleMs: view === 'all' ? 15_000 : 5_000, resetKey: view },
@@ -316,6 +324,7 @@ export function useCreatedAgentsSource() {
     roleDeleteBusy,
     roleDeleteError,
     roleDeleteTarget,
+    roleEditTarget,
     selected,
     setBulkBusy,
     setBulkDone,
@@ -339,6 +348,7 @@ export function useCreatedAgentsSource() {
     setRoleDeleteBusy,
     setRoleDeleteError,
     setRoleDeleteTarget,
+    setRoleEditTarget,
     setSelected,
     setUnified,
     setUnifiedError,

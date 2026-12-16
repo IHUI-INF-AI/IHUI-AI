@@ -18,17 +18,15 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { ImportAnalysisSheet } from './ImportAnalysisSheet'
 import type { ImportSource } from '@ihui/shared/import-analysis'
 
-import { badgeBox, cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, buttonAppearance, cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /**
  * 外部会话导入共享屏(D28 多端同步,2026-09-21 立)
  *
@@ -711,12 +709,8 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
     },
     resultBtnOutline: {
+      ...buttonAppearance(tk, 'outline', 'compact'),
       paddingHorizontal: rnSpacing['sm-loose'],
-      height: rnControlHeight.compact,
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
     },
     resultBtnOutlineText: {
       fontSize: rnType.label.size,
