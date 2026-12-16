@@ -40,9 +40,14 @@ def test_vendor_prefix_targets_gateway(monkeypatch):
 
 
 def test_pool_prefix_is_not_rewritten():
-    assert route.gateway_model_of("workbuddy/deepseek-v4-flash") is None
+    # 2026-12-16 更正:workbuddy/ 不是池内句柄,是网关 8802 上的一个 provider
+    # 前缀(relay-account-format.ts 的 RELAY_PROVIDERS 里有 workbuddy;号池表
+    # ai_relay_account_pool 里也有 workbuddy 的号)。原先把 workbuddy/ 当
+    # "已在池里" 放行 ⇒ 掉到 _resolve_provider 读 .env 里不存在的
+    # workbuddy_relay 配置 ⇒ MODEL_NOT_CONFIGURED,号明明在却用不上。
+    assert route.gateway_model_of("workbuddy/deepseek-v4-flash") == "workbuddy/deepseek-v4-flash"
     assert route.gateway_model_of("ihui/glm-5.3") is None
-    assert route.account_pool_resolution("workbuddy/deepseek-v4-flash") is None
+    assert route.account_pool_resolution("ihui/glm-5.3") is None
 
 
 def test_retired_and_local_prefixes_stay():
@@ -194,7 +199,8 @@ def test_relay_transport_leaves_non_pool_models_alone(monkeypatch):
     monkeypatch.setenv(route.ACCOUNT_POOL_TRANSPORT_ENV, route.TRANSPORT_RELAY)
     monkeypatch.setenv(route.ACCOUNT_POOL_RELAY_KEY_ENV, "k")
     assert route.account_pool_resolution("agnes/agnes-3.0-flash") is None
-    assert route.account_pool_resolution("workbuddy/deepseek-v4-flash") is None
+    # workbuddy/ 走 8802(2026-12-16 更正);不属"该被流放的模型"
+    assert route.account_pool_resolution("workbuddy/deepseek-v4-flash") is not None
     assert route.account_pool_resolution("") is None
 
 

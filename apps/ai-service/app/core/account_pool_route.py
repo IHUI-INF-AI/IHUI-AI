@@ -29,8 +29,15 @@ from typing import Any, TypedDict
 logger = logging.getLogger(__name__)
 
 # 已经是账号池句柄，再改写会变成二次路由。
+# 2026-12-16 更正：workbuddy/ 从这张表移出。
+#   现场：ai-service 调 workbuddy/deepseek-v3-2-volc 报 `MODEL_NOT_CONFIGURED`
+#   → 原因不是号池没号（号池里 workbuddy 有 3 个健康号），是 workbuddy/ 被
+#   判成「已是句柄、不再改写」，落到 `_resolve_provider` 的 workbuddy_relay 分支，
+#   而 .env 的 LLM_PROVIDERS 里根本没有 workbuddy_relay 这一项 ⇒ api_key 为空。
+#   实测 8802 网关（本机号池反代）直接吃 `workbuddy/deepseek-v3-2-volc` 这个名，
+#   带 tools 能原生返回 tool_calls —— 所以 workbuddy/ 必须和官方厂商形态一样，
+#   交给 account_pool_resolution 改写到 8802，而不是去查一个不存在的 provider 配置。
 _ALREADY_POOL_PREFIXES: tuple[str, ...] = (
-    "workbuddy/",
     "ihui/",
     "ihui_relay/",
     "raccoon/",
@@ -85,6 +92,10 @@ _OFFICIAL_VENDOR_PREFIXES: tuple[str, ...] = (
     "openai-fast",  # 裸名,不是 openai/ 形态
     "poolside/",  # poolside/laguna-xs-2.1
     "thinkingmachines/",  # thinkingmachines/inkling-2-small
+    # 2026-12-16:workbuddy/ 号池句柄同样由 8802 网关承接（网关 /v1 直接吃
+    # workbuddy/deepseek-v3-2-volc 这类带前缀的名字，带 tools 原生返回 tool_calls）。
+    # 留在 _ALREADY_POOL_PREFIXES 会让它去查 .env 里不存在的 workbuddy_relay 配置。
+    "workbuddy/",
 )
 
 # 与 apps/api/src/services/account-pool-gateway.ts 的头名逐字相同（HTTP 不区分大小写）。
