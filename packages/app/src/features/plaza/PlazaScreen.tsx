@@ -101,7 +101,7 @@ export function PlazaScreen({
   identitySheet,
   detail,
   colorScheme = 'light',
-  contentBottomPadding = 80,
+  contentBottomPadding = rnSpacingFor.pageBottom,
   contentTopPadding = 0,
 }: PlazaScreenProps) {
   const tk = getTokens(colorScheme)
@@ -403,7 +403,7 @@ function createStyles(tk: AppThemeTokens) {
     listContent: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
-      paddingBottom: 80,
+      paddingBottom: rnSpacingFor.pageBottom,
     } as ViewStyle,
     columnsRow: {
       flexDirection: 'row',

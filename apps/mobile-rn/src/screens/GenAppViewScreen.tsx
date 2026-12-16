@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   role: { fontSize: rnType.label.size },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
-    paddingBottom: 36,
+    paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
   pageNav: { gap: rnSpacing.sm, paddingBottom: rnSpacing['2xs'] },

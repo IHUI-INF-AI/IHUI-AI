@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.xs },
   body: {
     paddingTop: rnSpacingFor.pagePadTop,
-    paddingBottom: 36,
+    paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing['sm-loose'],
   },
   title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold },

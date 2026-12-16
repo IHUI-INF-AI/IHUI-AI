@@ -479,7 +479,7 @@ function createStyles(tk: AppThemeTokens) {
     indexContent: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
-      paddingBottom: 96, // TabBar 遮挡预留(非留白语义)
+      paddingBottom: rnSpacingFor.pageBottom + rnGeometry.fabBox + rnSpacing.sm, // FAB 遮挡预留(32+56+8=96,随 pageBottom/fabBox 角色联动)
     } as ViewStyle,
     // 预览区块
     previewSection: {
@@ -567,7 +567,7 @@ function createStyles(tk: AppThemeTokens) {
     listContent: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,
-      paddingBottom: 96,
+      paddingBottom: rnSpacingFor.pageBottom + rnGeometry.fabBox + rnSpacing.sm, // FAB 遮挡预留(32+56+8=96)
     } as ViewStyle,
     gridRow: {
       justifyContent: 'space-between',

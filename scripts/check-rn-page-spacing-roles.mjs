@@ -35,6 +35,11 @@
  *      ScrollView/View style 上的水平 padding 已移除,由骨架 gut=pagePadX 单源承担)。
  *   R4 档位存在:SPACING_STEPS 必须仍含 xl 与 3xl(角色 pagePadTop/pageBottom 的落点档,
  *      删档会让角色解析成 undefined 且不报错 —— 2026-12-16 实测 dist 未重建时正是这种静默 undefined)。
+ *   R5 页面级留白零写死数字(2026-12-16 第五轮):R3 只拦「引档 rnSpacing.*」,数字字面量(如 36/80/96)
+ *      同样脱离角色(改 spacing.ts 不跟着变)。全仓扫出 5 处 / 4 文件已清零:GenAppViewScreen 与
+ *      RecruitmentDetailScreen body 36→pageBottom;PlazaScreen 默认 contentBottomPadding 80→pageBottom;
+ *      StudyIndexScreen 两处 FAB 遮挡预留 96→pageBottom + rnGeometry.fabBox + rnSpacing.sm(32+56+8)。
+ *      0 放行;角色派生表达式放行;局部容器不判;行内 `// spacing-role-exempt:` 豁免。
  *
  * 取材面:默认工作树(本地自检);`--staged` 判索引面(提交链);`--self-test` 内置正反样本。
  * 应急:HUSKY_SKIP_RN_PAGE_SPACING_ROLES=1(判据误报时用,须在提交信息写定向说明)。
@@ -166,6 +171,11 @@ function walk(dirAbs, out = []) {
  * 块内;③ 同一行带 `spacing-role-exempt:` 注记的豁免。 */
 const DRIFT_PROP =
   /(?:^|[^\w$])(paddingTop|paddingBottom|paddingVertical|padding|paddingHorizontal|paddingLeft|paddingRight|paddingStart|paddingEnd)\s*:\s*rnSpacing(?:\[|\.)/
+/** R5(2026-12-16 第五轮):页面级留白的值写成数字/字符串字面量(0 除外)同样脱离角色 ——
+ *  改 spacing.ts 一处时这些屏不会跟着变。派生表达式(如 `rnSpacingFor.pageBottom + rnGeometry.fabBox + rnSpacing.sm`)
+ *  以角色为基,放行;`paddingBottom: 0` 设计归零,放行。 */
+const NUM_PROP =
+  /(?:^|[^\w$])(paddingTop|paddingBottom|paddingVertical|padding|paddingHorizontal|paddingLeft|paddingRight|paddingStart|paddingEnd)\s*:\s*(\d+(?:\.\d+)?|'[^']*'|"[^"]*"|\$\{[^}]*\})/
 const CONTAINER_DEF = /^\s*([A-Za-z_$][\w$]*)\s*:\s*\{/
 const EXEMPT_MARK = /spacing-role-exempt\s*:/
 
@@ -183,6 +193,19 @@ function braceDelta(s) {
 }
 
 export function pageLevelSpacingViolations(source) {
+  return scanPageLevelPadding(source, DRIFT_PROP).map((h) => h.line)
+}
+/** R5(2026-12-16 第五轮):页面级留白写死数字(0 除外)/字符串字面量的违规行号。 */
+export function pageLevelNumericPaddingViolations(source) {
+  return scanPageLevelPadding(source, NUM_PROP, (m) => {
+    const v = m[2]
+    return v === '0' || v === "'0'" || v === '"0"' || v.startsWith('${')
+  }).map((h) => h.line)
+}
+
+/** R3/R5 共用扫描核心:propRe 命中 ⇒ 页面级容器(同行 owner / 向上 12 行回溯)或内联
+ *  contentContainerStyle 块内 ⇒ 记违规;行内 `spacing-role-exempt:` 豁免。 */
+function scanPageLevelPadding(source, propRe, allowMatch) {
   const hits = []
   const lines = source.split(/\r?\n/)
   let inlineDepth = 0
@@ -203,10 +226,12 @@ export function pageLevelSpacingViolations(source) {
     if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) continue
     // 先剥行内注释再判(注释里写「原来是 paddingBottom: rnSpacing.xl」不算违规)
     const code = line.replace(/\/\/.*$/, '')
-    if (!DRIFT_PROP.test(code)) continue
+    const m = code.match(propRe)
+    if (!m) continue
+    if (allowMatch && allowMatch(m)) continue
     if (EXEMPT_MARK.test(line)) continue
     if (isInline) {
-      hits.push(i + 1)
+      hits.push({ line: i + 1 })
       continue
     }
     let owner = null
@@ -214,15 +239,15 @@ export function pageLevelSpacingViolations(source) {
     if (same) owner = same[1]
     else {
       for (let j = i - 1; j >= Math.max(0, i - 12); j--) {
-        const m = lines[j].match(CONTAINER_DEF)
-        if (m) {
-          owner = m[1]
+        const mm = lines[j].match(CONTAINER_DEF)
+        if (mm) {
+          owner = mm[1]
           break
         }
         if (/^\s*\},?\s*$/.test(lines[j])) break
       }
     }
-    if (owner && PAGE_NAME_EXACT.test(owner)) hits.push(i + 1)
+    if (owner && PAGE_NAME_EXACT.test(owner)) hits.push({ line: i + 1 })
   }
   return hits
 }
@@ -247,6 +272,12 @@ function runSelfTest() {
   const good = '  body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },\n'
   const goodInline = '  contentContainerStyle={{ paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rnSpacingFor.pageBottom }}\n'
   const commentOnly = '    // 原来是 padding: rnSpacing.lg / paddingBottom: rnSpacing.xl\n'
+  const badNum = '  body: { paddingBottom: 36 },\n'
+  const badNumInline = '        contentContainerStyle={{ paddingHorizontal: 16 }}\n'
+  const zeroNum = '  container: { paddingBottom: 0 },\n'
+  const localNum = '  card: { paddingBottom: 36 },\n'
+  const derivedNum = '  content: { paddingBottom: rnSpacingFor.pageBottom + rnGeometry.fabBox + rnSpacing.sm },\n'
+  const exemptNum = '  listContent: { paddingBottom: 96 }, // spacing-role-exempt: TabBar 遮挡预留\n'
   const cases = [
     ['body paddingTop 引档', pageLevelSpacingViolations(badTop).length === 1],
     ['跨行 paddingBottom 引档', pageLevelSpacingViolations(badBottom).length === 1],
@@ -265,6 +296,12 @@ function runSelfTest() {
     ['角色写法放行', pageLevelSpacingViolations(good).length === 0],
     ['内联水平角色 pagePadX 放行', pageLevelSpacingViolations(goodInline).length === 0],
     ['注释行不判', pageLevelSpacingViolations(commentOnly).length === 0],
+    ['页面级容器 paddingBottom 写死数字', pageLevelNumericPaddingViolations(badNum).length === 1],
+    ['内联 contentContainerStyle 写死数字', pageLevelNumericPaddingViolations(badNumInline).length === 1],
+    ['padding 0 设计归零放行', pageLevelNumericPaddingViolations(zeroNum).length === 0],
+    ['局部容器数字不判', pageLevelNumericPaddingViolations(localNum).length === 0],
+    ['角色派生表达式放行', pageLevelNumericPaddingViolations(derivedNum).length === 0],
+    ['行内豁免数字放行', pageLevelNumericPaddingViolations(exemptNum).length === 0],
   ]
   const failed = cases.filter(([, ok]) => !ok).map(([name]) => name)
   console.log(`[self-test] ${failed.length === 0 ? 'PASS' : 'FAIL'} 页面级垂直+水平留白判据(${cases.length} 例)${failed.length ? ' 失败: ' + failed.join('、') : ''}`)
@@ -359,6 +396,7 @@ function listScreenFiles() {
 }
 const R3_LIMIT = 40
 let r3Count = 0
+let r5Count = 0
 let r3Unread = 0
 const screenFiles = listScreenFiles()
 if (STAGED) ensureStaged(screenFiles)
@@ -378,8 +416,19 @@ for (const rel of screenFiles) {
       )
     }
   }
+  const numHits = pageLevelNumericPaddingViolations(src)
+  for (const line of numHits) {
+    r5Count++
+    if (r5Count <= R3_LIMIT) {
+      errors.push(
+        `R5 ${rel}:${line} 页面级留白写死数字(脱离唯一 token 角色):改 spacing.ts 一处时本屏不会跟着变 —— ` +
+          '改为 rnSpacingFor.pagePadTop / pageBottom / pagePadX,或以其为基的派生表达式(设计归零写 0,遮挡预留行内加 `// spacing-role-exempt: <原因>`)',
+      )
+    }
+  }
 }
 if (r3Count > R3_LIMIT) errors.push(`R3 共 ${r3Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+if (r5Count > R3_LIMIT) errors.push(`R5 共 ${r5Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r3Unread > 0) {
   // 铁律 3「没判≠判过」:读不到正文绝不能按 0 违规记绿(2026-12-16 实测 ENAMETOOLONG 盲绿就出在这)
   console.error(
@@ -401,7 +450,7 @@ if (errors.length > 0) {
 
 console.log(
   `✅ RN 页面容器间距唯一角色守门通过(${STAGED ? '索引面' : '工作树'}):` +
-    'PageFrame 消费 pagePadTop/pageBottom/pagePadX,三角色均有消费,页面级垂直+水平留白零引档。',
+    'PageFrame 消费 pagePadTop/pageBottom/pagePadX,三角色均有消费,页面级垂直+水平留白零引档、零写死数字。',
 )
 process.exit(0)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
