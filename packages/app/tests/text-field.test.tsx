@@ -24,6 +24,8 @@ import { createElement } from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { render, fireEvent } from '@testing-library/react'
 
+import { rnDarkTokens, rnLightTokens } from '@ihui/design-tokens'
+
 import { TextField } from '../src/components/TextField'
 import { AgentChatScreen } from '../src/features/agent-chat/AgentChatScreen'
 
@@ -114,16 +116,18 @@ const renderField = (props: Record<string, unknown> = {}) => {
 }
 
 describe('TextField 聚焦描边', () => {
-  it('常态取 1px 透明描边占位 —— 聚焦不得改宽度,只换颜色', () => {
+  it('常态取 1px 描边占位、色走 stroke.field 令牌 —— 聚焦不得改宽度,只换颜色', () => {
     const { input } = renderField()
     const rest = styleOf(input)
     expect(rest.borderWidth).toBe(1)
-    expect(rest.borderColor).toBe('transparent')
+    // 2026-12-15 起「静息色 = stroke.field」从注释里的意图变成实现:
+    // RESTING_BORDER 是模块级常量拿不到主题色,改由渲染期补 tk.stroke.field。
+    expect(rest.borderColor).toBe(rnLightTokens.stroke.field)
 
     fireEvent.focus(input)
     const focus = styleOf(input)
     expect(focus.borderWidth).toBe(1)
-    expect(focus.borderColor).not.toBe('transparent')
+    expect(focus.borderColor).toBe(rnLightTokens.stroke.focus)
   })
 
   it('浅色聚焦 = 纯黑 #000000(墨档),不是 brandAccent 蓝、也不是 surface 灰', () => {
@@ -138,11 +142,16 @@ describe('TextField 聚焦描边', () => {
     expect(styleOf(input).borderColor).toBe('#FFFFFF')
   })
 
+  it('深色常态 = stroke.field 白档 —— 深色页上黑描边等于看不见', () => {
+    const { input } = renderField({ colorScheme: 'dark' })
+    expect(styleOf(input).borderColor).toBe(rnDarkTokens.stroke.field)
+  })
+
   it('失焦回到常态(聚焦态不得粘住)', () => {
     const { input } = renderField()
     fireEvent.focus(input)
     fireEvent.blur(input)
-    expect(styleOf(input).borderColor).toBe('transparent')
+    expect(styleOf(input).borderColor).toBe(rnLightTokens.stroke.field)
   })
 
   it('调用方自带描边时逐字生效(本组件不得覆盖已定稿外观)', () => {
