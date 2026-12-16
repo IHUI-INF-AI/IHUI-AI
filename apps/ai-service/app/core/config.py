@@ -677,6 +677,13 @@ def _sync_env_file_to_os() -> None:
                 # 这一型本文件已记录 6 次(DB_SYNC_ / COOKIE_REFRESH_ / CHECKIN 各自一次),
                 # 本条是第 7 例。用前缀而非逐个列键:后续新增 KEEPALIVE_* 自动覆盖。
                 "KEEPALIVE_",
+                # 评测期 token 预算上限(2026-12-16):llm_budget_governor.BudgetConfig 的
+                # default_factory 以 os.environ 直读 LLM_BUDGET_*(日/小时 token 上限、
+                # 日成本上限),不在白名单则 .env 里写了也不生效 ⇒ 产品分 via-agent 批量
+                # 第 2 条就撞上"每小时 20 万 token"的默认硬停(实测 200,000/105.6%),
+                # 余下用例在 0.8 秒内被拒、读数被记成能力失败。同型"静默失效"第 8 例,
+                # 用前缀覆盖后续新增的 LLM_BUDGET_* 键。
+                "LLM_BUDGET_",
             )
         ):
             os.environ.setdefault(key, value)

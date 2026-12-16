@@ -465,6 +465,34 @@ def test_sync_env_force_first_tool_and_workspace_roots(monkeypatch, tmp_path):
 
     assert os.environ.get("AGENT_FORCE_FIRST_TOOL_CHOICE") == "required"
     assert os.environ.get("MCP_WORKSPACE_ROOTS") == r"C:\IHUI-AI"
+
+
+def test_sync_env_llm_budget_limits_to_os(monkeypatch, tmp_path):
+    """2026-12-16:评测期 token 预算上限必须从 .env 同步到 os.environ。
+
+    llm_budget_governor.BudgetConfig 以 os.environ 直读 LLM_BUDGET_* 三键(在模块
+    import 期即固化),不在 _sync_env_file_to_os 白名单里时 .env 写了也不生效 ⇒
+    产品分 via-agent 批量第二条就撞上"每小时 20 万 token"默认硬停(实测 105.6%)。
+    这里显式改 ENV_FILE 到临时文件,不依赖本机真 .env 里恰好有没有这两行。
+    """
+    import os
+
+    from app.core import config as config_mod
+
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "LLM_BUDGET_DAILY_TOKEN_LIMIT=20000000\n"
+        "LLM_BUDGET_HOURLY_TOKEN_LIMIT=5000000\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(config_mod, "ENV_FILE", env_file)
+    monkeypatch.delenv("LLM_BUDGET_DAILY_TOKEN_LIMIT", raising=False)
+    monkeypatch.delenv("LLM_BUDGET_HOURLY_TOKEN_LIMIT", raising=False)
+    config_mod._sync_env_file_to_os()
+
+    assert os.environ.get("LLM_BUDGET_DAILY_TOKEN_LIMIT") == "20000000"
+    assert os.environ.get("LLM_BUDGET_HOURLY_TOKEN_LIMIT") == "5000000"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 
