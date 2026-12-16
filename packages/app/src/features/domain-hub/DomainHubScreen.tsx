@@ -4,14 +4,16 @@
 
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
-import { ScrollView, StyleSheet, Text } from 'react-native'
-import { ChevronRight } from 'lucide-react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ChevronRight, Compass } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
+import { BrandHero } from '../../components/BrandHero'
+import { ICON_SIZES } from '@ihui/design-tokens'
 
 import { cardSurface, Tappable } from '@ihui/ui-native'
 /**
@@ -72,10 +74,22 @@ export function DomainHubScreen({
       }
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+        {title ? (
+          <View style={styles.heroWrap}>
+            <BrandHero
+              colorScheme={colorScheme}
+              eyebrow="IHUI HUB"
+              title={title}
+              icon={<Compass size={ICON_SIZES['2xl']} color={tk.brandAccent.deep} />}
+              testID="domain-hub-hero"
+            />
+          </View>
+        ) : null}
         {items.map((item) => (
           <Tappable
             key={item.key}
             style={styles.row}
+            testID={`domain-hub-row-${item.key}`}
             onPress={() => onSelect(item.key)}
             accessibilityRole="button"
             accessibilityLabel={item.label}
@@ -102,6 +116,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
+    heroWrap: { marginBottom: rnSpacing.sm },
     body: { flex: 1 },
     bodyContent: {
       paddingTop: rnSpacingFor.pagePadTop,
@@ -116,7 +131,12 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 56,
       paddingVertical: rnSpacing.md,
     },
-    rowLabel: { flex: 1, fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
+    rowLabel: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: tk.text.primary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
