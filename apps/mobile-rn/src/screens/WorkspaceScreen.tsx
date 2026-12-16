@@ -25,6 +25,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight } from 'lucide-react-native'
 import { CategoryMenu, SegmentedTabs, TextField } from '@ihui/rn-app'
+import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import Loading from '../components/common/Loading'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -310,7 +311,7 @@ export function WorkspaceScreen() {
         value={tab}
         onChange={(id) => setTab(id as TabKey)}
         colorScheme={resolvedTheme}
-        style={{ marginHorizontal: 16, marginBottom: 8 }}
+        style={{ marginHorizontal: rnSpacingFor.pagePadX, marginBottom: rnSpacing.sm }}
         testID="workspace-tab-switch"
       />
 

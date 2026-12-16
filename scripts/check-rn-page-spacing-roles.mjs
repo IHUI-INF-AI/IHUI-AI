@@ -197,6 +197,9 @@ const HORIZ_ROLE_PAD =
  *  `spacing-role-exempt: <原因>` 登记。 */
 const HORIZ_MARGIN_PROP = /(?:^|[^\w$])marginHorizontal\s*:\s*rnSpacing(?:For\b|\[|\.)/
 const CONTAINER_DEF = /^\s*([A-Za-z_$][\w$]*)\s*:\s*\{/
+/** R9:水平六属性 + 纯数字字面量(1 组=属性名,2 组=数值);`16.5` 也算,`0` 由调用处放行。 */
+const BARE_NUM_HORIZ_PROP =
+  /(?:^|[^\w$])(marginHorizontal|paddingHorizontal|marginLeft|marginRight|paddingLeft|paddingRight|marginStart|marginEnd|paddingStart|paddingEnd)\s*:\s*(\d+(?:\.\d+)?)\b/g
 const EXEMPT_MARK = /spacing-role-exempt\s*:/
 
 function braceDelta(s) {
@@ -247,6 +250,28 @@ export function pageLevelHorizontalMarginViolations(source) {
     hits.push({ line: i + 1 })
   }
   return hits.map((h) => h.line)
+}
+
+/** R9(2026-12-16 第十轮):Screen 文件里水平留白写**裸数字**(`marginHorizontal: 16` 这类,
+ *  既不是角色也不是 rpx/档位)的违规行号 —— 这是"改 token 一处、全屏不跟着变"的漏网形态,
+ *  只能靠人肉记住数值。判据:水平六属性 + 纯数字字面量,`0`(设计归零)放行,
+ *  `rpx(…)`/`rnSpacing.*`/`rnSpacingFor.*`/变量都不算裸数字,注释行与行内 `spacing-role-exempt:` 豁免。 */
+export function inlineNumericHorizontalViolations(source) {
+  const hits = []
+  const lines = source.split(/\r?\n/)
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const trimmed = line.trim()
+    if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) continue
+    if (EXEMPT_MARK.test(line)) continue
+    const code = line.replace(/\/\/.*$/, '')
+    for (const m of code.matchAll(BARE_NUM_HORIZ_PROP)) {
+      if (Number(m[2]) === 0) continue
+      hits.push(i + 1)
+      break
+    }
+  }
+  return hits
 }
 
 /** R3/R5 共用扫描核心:propRe 命中 ⇒ 页面级容器(同行 owner / 向上 12 行回溯)或内联
@@ -372,6 +397,13 @@ function runSelfTest() {
     ['内联 contentContainerStyle 写 rpx() 判红', pageLevelRpxPaddingViolations(badRpxInline).length === 1],
     ['局部容器 card 写 rpx() 不判', pageLevelRpxPaddingViolations(localRpx).length === 0],
     ['行内豁免 rpx() 放行', pageLevelRpxPaddingViolations(exemptRpx).length === 0],
+    ['屏内裸数字 marginHorizontal 判红', inlineNumericHorizontalViolations('  <View style={{ marginHorizontal: 16 }} />\n').length === 1],
+    ['屏内裸数字 paddingHorizontal 判红', inlineNumericHorizontalViolations('  card: { paddingHorizontal: 12 },\n').length === 1],
+    ['裸数字单边 paddingLeft 判红', inlineNumericHorizontalViolations('  row: { paddingLeft: 20 },\n').length === 1],
+    ['裸数字 0 设计归零放行', inlineNumericHorizontalViolations('  card: { marginHorizontal: 0 },\n').length === 0],
+    ['rpx/档位/角色都不算裸数字', inlineNumericHorizontalViolations('  a: { paddingHorizontal: rpx(12) },\n  b: { paddingHorizontal: rnSpacing.sm },\n  c: { paddingHorizontal: rnSpacingFor.pagePadX },\n  d: { paddingHorizontal: pad },\n').length === 0],
+    ['裸数字注释行不判', inlineNumericHorizontalViolations('  // 旧写法 paddingHorizontal: 16\n').length === 0],
+    ['裸数字行内豁免放行', inlineNumericHorizontalViolations('  a: { paddingHorizontal: 12 }, // spacing-role-exempt: 气泡内缩\n').length === 0],
   ]
   const failed = cases.filter(([, ok]) => !ok).map(([name]) => name)
   console.log(`[self-test] ${failed.length === 0 ? 'PASS' : 'FAIL'} 页面级垂直+水平留白判据(${cases.length} 例)${failed.length ? ' 失败: ' + failed.join('、') : ''}`)
@@ -471,6 +503,7 @@ let r3Unread = 0
 let r6Count = 0
 let r7Count = 0
 let r8Count = 0
+let r9Count = 0
 const screenFiles = listScreenFiles()
 if (STAGED) ensureStaged(screenFiles)
 for (const rel of screenFiles) {
@@ -509,6 +542,16 @@ const rpxHits = pageLevelRpxPaddingViolations(src)
       )
     }
   }
+  const bareNumHits = inlineNumericHorizontalViolations(src)
+  for (const line of bareNumHits) {
+    r9Count++
+    if (r9Count <= R3_LIMIT) {
+      errors.push(
+        `R9 ${rel}:${line} 屏内水平留白写成裸数字(人肉记数值,改 token 一处本屏不跟着变):` +
+          '页面级改 rnSpacingFor.pagePadX,局部控件改 rnSpacing.* 档位或 rpx();设计归零写 0,确属特例行内加 `// spacing-role-exempt: <原因>`',
+      )
+    }
+  }
 if (/<PageShell|<PageFrame/.test(src)) {
     // R6/R7 只判走骨架的屏:骨架已统一给 gut 留白,屏内再写水平内/外边距必然叠加或错位;
     // 未用骨架的独立 Screen(自带根布局)仍允许显式引用 pagePadX 角色做水平留白。
@@ -539,6 +582,7 @@ if (r5Count > R3_LIMIT) errors.push(`R5 共 ${r5Count} 处违规(仅列前 ${R3_
 if (r6Count > R3_LIMIT) errors.push(`R6 共 ${r6Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r7Count > R3_LIMIT) errors.push(`R7 共 ${r7Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r8Count > R3_LIMIT) errors.push(`R8 共 ${r8Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
+if (r9Count > R3_LIMIT) errors.push(`R9 共 ${r9Count} 处违规(仅列前 ${R3_LIMIT} 条)`)
 if (r3Unread > 0) {
   // 铁律 3「没判≠判过」:读不到正文绝不能按 0 违规记绿(2026-12-16 实测 ENAMETOOLONG 盲绿就出在这)
   console.error(
@@ -560,7 +604,7 @@ if (errors.length > 0) {
 
 console.log(
   `✅ RN 页面容器间距唯一角色守门通过(${STAGED ? '索引面' : '工作树'}):` +
-    'PageFrame 消费 pagePadTop/pageBottom/pagePadX,三角色均有消费,页面级留白零引档、零写死数字、零重复水平内边距、零水平外边距。',
+    'PageFrame 消费 pagePadTop/pageBottom/pagePadX,三角色均有消费,页面级留白零引档、零写死数字、零裸数字、零重复水平内边距、零水平外边距。',
 )
 process.exit(0)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
