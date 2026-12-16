@@ -364,7 +364,7 @@ export function LlmProviderFormSheet({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: rnSpacing.xs,
-                marginTop: 6,
+                marginTop: rnSpacing['xs-loose'],
               }}
             >
               <FileText size={ICON_SIZES.sm} color={tone.text.primary} />
@@ -429,7 +429,13 @@ export function LlmProviderFormSheet({
               </Tappable>
             ) : null}
           </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              marginTop: rnSpacing['xs-loose'],
+            }}
+          >
             <Text
               style={{
                 fontSize: rnType.caption.size,

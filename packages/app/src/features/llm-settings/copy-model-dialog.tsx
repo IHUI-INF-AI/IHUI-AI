@@ -119,7 +119,7 @@ export function LlmCopyModelDialog({
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tone.text.tertiary,
-    marginBottom: 4,
+    marginBottom: rnSpacing.xs,
   }
 
   const body = (
@@ -181,7 +181,7 @@ export function LlmCopyModelDialog({
               fontSize: rnType.body.size,
               lineHeight: rnType.body.lineHeight,
               color: tone.text.primary,
-              marginTop: 2,
+              marginTop: rnSpacing['2xs'],
             }}
           >
             {sourceModel?.modelId ?? '-'}

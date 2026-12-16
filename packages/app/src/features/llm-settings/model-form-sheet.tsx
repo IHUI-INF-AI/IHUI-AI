@@ -260,7 +260,7 @@ export function LlmModelFormSheet({
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tone.text.tertiary,
-    marginBottom: 4,
+    marginBottom: rnSpacing.xs,
   }
   const boxStyle = {
     borderWidth: 1,
@@ -523,7 +523,7 @@ export function LlmModelFormSheet({
                     fontSize: rnType.caption.size,
                     lineHeight: rnType.caption.lineHeight,
                     color: tone.text.tertiary,
-                    marginTop: 2,
+                    marginTop: rnSpacing['2xs'],
                   }}
                 >
                   {row.help}

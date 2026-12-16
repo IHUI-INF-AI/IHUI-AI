@@ -96,7 +96,7 @@ const textStyles = {
   subtitle: (tk: ReturnType<typeof getTokens>): CSSProperties => ({
     fontSize: rnType.label.size,
     color: tk.text.secondary,
-    marginTop: 2,
+    marginTop: rnSpacing['2xs'],
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',

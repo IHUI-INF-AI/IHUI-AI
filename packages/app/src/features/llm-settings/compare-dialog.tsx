@@ -171,7 +171,7 @@ export function LlmCompareDialog({
     alignItems: 'center',
     gap: rnSpacing.xs,
     paddingHorizontal: rnSpacing.xs,
-    paddingVertical: 4,
+    paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
     // 基础色(2026-12-13):base 只给宽度不给色、使用处 spread 后才补 —— RN 缺省边框色落黑,
@@ -475,7 +475,7 @@ export function LlmCompareDialog({
                     style={{
                       fontSize: rnType.caption.size,
                       color: tone.text.tertiary,
-                      marginTop: 2,
+                      marginTop: rnSpacing['2xs'],
                     }}
                   >
                     {o.provider.name}
@@ -487,7 +487,7 @@ export function LlmCompareDialog({
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: rnSpacing.xs,
-                      marginTop: 4,
+                      marginTop: rnSpacing.xs,
                     }}
                   >
                     <X size={10} color={tone.text.tertiary} />
@@ -509,7 +509,7 @@ export function LlmCompareDialog({
                       key={row.key}
                       style={{
                         paddingHorizontal: rnSpacing.sm,
-                        paddingVertical: 6,
+                        paddingVertical: rnSpacing['xs-loose'],
                         borderBottomWidth: 1,
                         borderBottomColor: tone.stroke.default,
                         backgroundColor: v.best ? hiBg : 'transparent',

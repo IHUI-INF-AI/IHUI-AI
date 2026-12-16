@@ -263,7 +263,7 @@ export function LlmBulkDialog({
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
     color: tone.text.tertiary,
-    marginBottom: 4,
+    marginBottom: rnSpacing.xs,
   }
 
   const header = (

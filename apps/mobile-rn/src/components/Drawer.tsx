@@ -447,7 +447,7 @@ function SwipeableConversationItem({
             borderRadius: rnRadiusFor.control,
             paddingLeft: rnSpacing['sm-loose'],
             paddingRight: rnSpacing['3xl'],
-            paddingVertical: 6,
+            paddingVertical: rnSpacing['xs-loose'],
             minHeight: 50,
           }}
           onPress={handleSelect}
@@ -481,7 +481,7 @@ function SwipeableConversationItem({
             <Text
               numberOfLines={1}
               style={{
-                marginTop: 2,
+                marginTop: rnSpacing['2xs'],
                 color: tokens.text.medium,
                 fontSize: rnType.badge.size,
                 includeFontPadding: false,
@@ -713,7 +713,7 @@ function NavGroupSection({ title, variant, defaultOpen, items }: NavGroupSection
       </Tappable>
       {expanded ? (
         // web 分组内容:flex-col gap-0.5 + pl-2(8px 右缩进) —— gap 2、左内边距 8
-        <View style={{ rowGap: rnSpacing['2xs'], paddingLeft: 8 }}>
+        <View style={{ rowGap: rnSpacing['2xs'], paddingLeft: rnSpacing.sm }}>
           {items.map((item) =>
             item.children && item.children.length > 0 ? (
               <NavExpandableRow key={item.key} item={item} />
@@ -1197,9 +1197,9 @@ export function Drawer(props: DrawerProps) {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                paddingLeft: 8,
-                paddingRight: 8,
-                paddingTop: 8,
+                paddingLeft: rnSpacing.sm,
+                paddingRight: rnSpacing.sm,
+                paddingTop: rnSpacing.sm,
               }}
             >
               {/* web 160px 侧栏顶部同形(实拍核对 2026-12-08):左侧品牌字标 80×26,
@@ -1241,12 +1241,15 @@ export function Drawer(props: DrawerProps) {
                 contentContainerStyle={styles.drawerScrollContent}
                 keyboardShouldPersistTaps="handled"
               >
-                <View className="pb-2" style={{ paddingHorizontal: 8, paddingTop: 8 }}>
+                <View
+                  className="pb-2"
+                  style={{ paddingHorizontal: rnSpacing.sm, paddingTop: rnSpacing.sm }}
+                >
                   {/* 1b. AI 总管(web SidebarQuickActions 第 1 枚,2026-11-28 定档):
                       不新开页,进 Master 工作台;与 web 同序置于「新建任务」上方。
                       web 每枚快捷块外面套 mb-1(4px),RN 也按 4dp 留缝,否则五行贴死、
                       与 web 的 40px 节奏差 4dp×4。 */}
-                  <View style={{ marginBottom: 4 }}>
+                  <View style={{ marginBottom: rnSpacing.xs }}>
                     <NavRow
                       item={{
                         key: 'quick-master',
@@ -1265,7 +1268,7 @@ export function Drawer(props: DrawerProps) {
 
                   {/* 2. 快捷区:「新建任务」透明行(web BTN_NEW_CONVERSATION_CLASS 同构:
                       2026-11-11 起不常驻灰底,避免被误读成选中态) */}
-                  <View style={{ marginBottom: 4 }}>
+                  <View style={{ marginBottom: rnSpacing.xs }}>
                     <Tappable
                       onPress={handleCreateNewChat}
                       className="flex-row items-center rounded-md active:opacity-60"
@@ -1284,7 +1287,7 @@ export function Drawer(props: DrawerProps) {
                   </View>
 
                   {/* 2a. 插件市场(web 快捷区第 3 枚 /plugins);RN 真实可达路由 = SkillMarketList */}
-                  <View style={{ marginBottom: 4 }}>
+                  <View style={{ marginBottom: rnSpacing.xs }}>
                     <NavRow
                       item={{
                         key: 'quick-plugin-market',
@@ -1300,12 +1303,12 @@ export function Drawer(props: DrawerProps) {
                   </View>
 
                   {/* 2b. 自动化任务(对齐 web 侧边栏快捷区第 4 枚 /self-media/automation) */}
-                  <View style={{ marginBottom: 4 }}>
+                  <View style={{ marginBottom: rnSpacing.xs }}>
                     <NavRow item={automationRow} />
                   </View>
 
                   {/* 2c. 产物中心(web 快捷区第 5 枚 /artifacts);RN 真实可达路由 = Artifacts */}
-                  <View style={{ marginBottom: 4 }}>
+                  <View style={{ marginBottom: rnSpacing.xs }}>
                     <NavRow
                       item={{
                         key: 'quick-artifacts',
@@ -1327,7 +1330,10 @@ export function Drawer(props: DrawerProps) {
                   <View style={styles.historyCard}>
                     <View
                       className="flex-row items-center justify-between"
-                      style={{ paddingHorizontal: 6, paddingBottom: 4 }}
+                      style={{
+                        paddingHorizontal: rnSpacing['xs-loose'],
+                        paddingBottom: rnSpacing.xs,
+                      }}
                     >
                       <Text
                         numberOfLines={1}
@@ -1352,7 +1358,7 @@ export function Drawer(props: DrawerProps) {
                               style={{
                                 borderRadius: rnRadiusFor.chip,
                                 backgroundColor: tokens.surface.muted,
-                                paddingHorizontal: 8,
+                                paddingHorizontal: rnSpacing.sm,
                                 paddingVertical: 3,
                                 justifyContent: 'center',
                                 minHeight: 18,
@@ -1494,7 +1500,7 @@ export function Drawer(props: DrawerProps) {
                       nestedScrollEnabled
                       showsVerticalScrollIndicator={false}
                       style={styles.historyList}
-                      contentContainerStyle={{ paddingBottom: 8 }}
+                      contentContainerStyle={{ paddingBottom: rnSpacing.sm }}
                     >
                       {!isLoggedIn || visibleConversations.length === 0 ? (
                         // web SidebarChatHistory 空态行同构:px-2 py-3 + gap-1.5 + 12px 灰字。
@@ -1527,8 +1533,8 @@ export function Drawer(props: DrawerProps) {
                           <View key={dg.bucket}>
                             <Text
                               style={{
-                                paddingHorizontal: 8,
-                                paddingVertical: 4,
+                                paddingHorizontal: rnSpacing.sm,
+                                paddingVertical: rnSpacing.xs,
                                 color: tokens.text.medium,
                                 opacity: 0.6,
                                 letterSpacing: 0.3,
@@ -1571,13 +1577,13 @@ export function Drawer(props: DrawerProps) {
                         accessibilityRole="button"
                         accessibilityLabel={t('drawer.viewAll')}
                         style={{
-                          marginTop: 4,
+                          marginTop: rnSpacing.xs,
                           flexDirection: 'row',
                           alignItems: 'center',
                           justifyContent: 'center',
                           columnGap: rnSpacing.xs,
-                          paddingHorizontal: 8,
-                          paddingVertical: 4,
+                          paddingHorizontal: rnSpacing.sm,
+                          paddingVertical: rnSpacing.xs,
                           borderRadius: rnRadiusFor.control,
                         }}
                       >
@@ -1624,8 +1630,8 @@ export function Drawer(props: DrawerProps) {
                       className="flex-row items-center rounded-md active:opacity-60"
                       style={{
                         height: WEB_MORE_HEIGHT,
-                        marginTop: 4,
-                        paddingHorizontal: 8,
+                        marginTop: rnSpacing.xs,
+                        paddingHorizontal: rnSpacing.sm,
                         columnGap: rnSpacing.sm,
                       }}
                       android_ripple={{ color: tokens.surface.muted }}
@@ -1667,7 +1673,7 @@ export function Drawer(props: DrawerProps) {
                       空态「添加常用功能」行。RN 暂无自定义收藏数据面,点击落到「全部功能」索引页;
                       渲染位置在「更多」之后、「热门」之前,与 web 同序(839 高度下热门自然落到屏外)。 */}
                   {isLoggedIn ? (
-                    <View style={{ paddingTop: 8 }}>
+                    <View style={{ paddingTop: rnSpacing.sm }}>
                       <View
                         className="flex-row items-center"
                         style={{
@@ -1824,7 +1830,10 @@ export function Drawer(props: DrawerProps) {
 
             {/* 6. 底部 UserRow(web SidebarUserRow 同构):头像 28 + 昵称,点击上浮菜单。
                 2026-10-21 与 web 同步:上下对称 8px;底色继续继承抽屉的 surface.bg(同源)。 */}
-            <View className="shrink-0" style={{ paddingHorizontal: 8, paddingVertical: 8 }}>
+            <View
+              className="shrink-0"
+              style={{ paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.sm }}
+            >
               {isLoggedIn ? (
                 <Tappable
                   onPress={() => setUserMenuOpen((v) => !v)}

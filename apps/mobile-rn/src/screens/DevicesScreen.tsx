@@ -86,7 +86,7 @@ export function DevicesScreen() {
           </Text>
           <Text
             style={{
-              marginTop: 2,
+              marginTop: rnSpacing['2xs'],
               fontSize: rnType.label.size,
               lineHeight: rnType.label.lineHeight,
               color: tokens.text.secondary,

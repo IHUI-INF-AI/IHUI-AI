@@ -110,7 +110,7 @@ export function MasterMemorySheet({
               flexDirection: 'row',
               alignItems: 'center',
               gap: rnSpacing['xs-loose'],
-              marginBottom: 8,
+              marginBottom: rnSpacing.sm,
             }}
           >
             <Search size={ICON_SIZES.sm} color={tk.text.secondary} />
@@ -147,13 +147,13 @@ export function MasterMemorySheet({
         {total > 0 ? (
           <ScrollView style={styles.sheetList} contentContainerStyle={styles.sheetListContent}>
             {visibleGroups.map((group) => (
-              <View key={group.scope} style={{ marginBottom: 14 }}>
+              <View key={group.scope} style={{ marginBottom: rnSpacing['md-loose'] }}>
                 <View
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    marginBottom: 6,
+                    marginBottom: rnSpacing['xs-loose'],
                   }}
                 >
                   <Text style={styles.sheetTitle}>{group.label}</Text>
@@ -164,7 +164,7 @@ export function MasterMemorySheet({
                     key={item.id}
                     // 长按可选中复制：用户常要把"总管记的这条"发给别人或贴进文档
                     selectable
-                    style={[styles.sheetHint, { marginBottom: 4, lineHeight: 19 }]}
+                    style={[styles.sheetHint, { marginBottom: rnSpacing.xs, lineHeight: 19 }]}
                   >
                     {item.text}
                   </Text>

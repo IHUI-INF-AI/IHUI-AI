@@ -94,10 +94,10 @@ export function MasterPersonaSheet({
       accessibilityState={{ selected: active }}
       style={{
         minHeight: 32,
-        paddingHorizontal: 12,
+        paddingHorizontal: rnSpacing.md,
         justifyContent: 'center',
-        marginRight: 8,
-        marginBottom: 8,
+        marginRight: rnSpacing.sm,
+        marginBottom: rnSpacing.sm,
         borderRadius: rnRadiusFor.panel,
         borderWidth: 1,
         borderColor: active ? tk.brand.cta : tk.stroke.field,
@@ -142,7 +142,9 @@ export function MasterPersonaSheet({
 
         <ScrollView style={styles.sheetList} contentContainerStyle={styles.sheetListContent}>
           <Text style={styles.sheetHint}>回答长短</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
+          <View
+            style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: rnSpacing['xs-loose'] }}
+          >
             {STYLE_OPTIONS.map((option) =>
               chip(draft.style === option.value, option.label, () =>
                 setDraft((current) => ({
@@ -158,8 +160,10 @@ export function MasterPersonaSheet({
             </Text>
           ) : null}
 
-          <Text style={[styles.sheetHint, { marginTop: 14 }]}>主动程度</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
+          <Text style={[styles.sheetHint, { marginTop: rnSpacing['md-loose'] }]}>主动程度</Text>
+          <View
+            style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: rnSpacing['xs-loose'] }}
+          >
             {PROACTIVITY_OPTIONS.map((option) =>
               chip(draft.proactivity === option.value, option.label, () =>
                 setDraft((current) => ({
@@ -175,7 +179,9 @@ export function MasterPersonaSheet({
             </Text>
           ) : null}
 
-          <Text style={[styles.sheetHint, { marginTop: 14 }]}>怎么称呼你（留空按默认）</Text>
+          <Text style={[styles.sheetHint, { marginTop: rnSpacing['md-loose'] }]}>
+            怎么称呼你（留空按默认）
+          </Text>
           <Input
             plain
             value={draft.preferredName ?? ''}
@@ -189,8 +195,8 @@ export function MasterPersonaSheet({
             placeholderTextColor={tk.text.secondary}
             style={{
               height: 36,
-              marginTop: 6,
-              paddingHorizontal: 10,
+              marginTop: rnSpacing['xs-loose'],
+              paddingHorizontal: rnSpacing['sm-loose'],
               borderRadius: rnRadiusFor.control,
               borderWidth: 1,
               borderColor: focused ? tk.stroke.focus : tk.stroke.field,
@@ -201,12 +207,14 @@ export function MasterPersonaSheet({
             }}
           />
 
-          <Text style={[styles.sheetHint, { marginTop: 12 }]}>
+          <Text style={[styles.sheetHint, { marginTop: rnSpacing.md }]}>
             只改说话方式；固定人格、工具面和审批纪律不受影响。
           </Text>
 
           {error ? (
-            <Text style={[styles.sheetHint, { color: tk.danger.deepText, marginTop: 8 }]}>
+            <Text
+              style={[styles.sheetHint, { color: tk.danger.deepText, marginTop: rnSpacing.sm }]}
+            >
               {error}
             </Text>
           ) : null}
@@ -216,7 +224,7 @@ export function MasterPersonaSheet({
               flexDirection: 'row',
               justifyContent: 'flex-end',
               alignItems: 'center',
-              marginTop: 16,
+              marginTop: rnSpacing.lg,
               gap: rnSpacing.sm,
             }}
           >
@@ -228,7 +236,7 @@ export function MasterPersonaSheet({
               disabled={saving}
               style={{
                 minHeight: 34,
-                paddingHorizontal: 12,
+                paddingHorizontal: rnSpacing.md,
                 justifyContent: 'center',
                 borderRadius: rnRadiusFor.control,
                 borderWidth: 1,
@@ -251,7 +259,7 @@ export function MasterPersonaSheet({
               disabled={saving}
               style={{
                 minHeight: 34,
-                paddingHorizontal: 14,
+                paddingHorizontal: rnSpacing['md-loose'],
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: rnSpacing.xs,
