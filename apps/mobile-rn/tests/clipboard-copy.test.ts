@@ -30,6 +30,7 @@ vi.mock('@ihui/ui-native', () => ({
   BADGE_PADDING_Y: 2,
   BADGE_RADIUS: 6,
   Checkbox: () => null,
+  Radio: () => null,
   // 2026-12-14:buttonAppearance/buttonForeground 是按钮单一档新增的纯函数出口。
   // 整包 mock 后必须给符号,否则 StyleSheet 里一展开就抛
   // 「No "buttonAppearance" export is defined on the "@ihui/ui-native" mock」。

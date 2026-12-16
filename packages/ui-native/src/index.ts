@@ -85,6 +85,7 @@ export { Badge, badgeVariants, type BadgeProps } from './badge'
 export { badgeBox, badgeTextStyle, BADGE_PADDING_X, BADGE_PADDING_Y, BADGE_RADIUS } from './badge-appearance'
 export { Switch, type SwitchProps } from './switch'
 export { Checkbox, type CheckboxProps } from './checkbox'
+export { Radio, type RadioProps } from './radio'
 export { AppColorSchemeContext, AppColorSchemeProvider, useAppColorScheme } from './color-scheme'
 export {
   openAppSettings,

@@ -39,7 +39,7 @@ import {
 } from '@ihui/design-tokens'
 import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
-import { Button, Checkbox, Tappable } from '@ihui/ui-native'
+import { Button, Checkbox, Radio, Tappable } from '@ihui/ui-native'
 import { formatYuanAmount, formatYuanCny } from '@ihui/shared/utils/format'
 export interface ConfirmPurchaseProduct {
   name: string
@@ -106,7 +106,6 @@ const PRODUCT_THUMB_EMOJI_SIZE = 24
 
 const BUTTON_FONT_SIZE = rnType.body.size
 
-const RADIO_SIZE = 18
 
 /**
  * 会员金色 #FFD700(任务约定可用)。权益高亮沿用 brandAccent.deep 灰蓝,
@@ -270,9 +269,7 @@ export function ConfirmPurchasePopUp({
                       </Text>
                     </View>
                     <Text style={styles.paymentName}>{m.name}</Text>
-                    <View style={[styles.radio, active ? styles.radioActive : null]}>
-                      {active ? <View style={styles.radioDot} /> : null}
-                    </View>
+                    <Radio checked={active} checkedColor={tokens.success.DEFAULT} />
                   </Tappable>
                 )
               })}
@@ -485,24 +482,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.bodySm.size,
     color: tokens.text.primary,
   } as TextStyle,
-  radio: {
-    width: RADIO_SIZE,
-    height: RADIO_SIZE,
-    borderRadius: RADIO_SIZE / 2,
-    borderWidth: 1.5,
-    borderColor: tokens.stroke.strong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-  radioActive: {
-    borderColor: tokens.success.DEFAULT,
-  } as ViewStyle,
-  radioDot: {
-    width: 10,
-    height: 10,
-    borderRadius: rnRadiusFor.full,
-    backgroundColor: tokens.success.DEFAULT,
-  } as ViewStyle,
   agreementRow: {
     width: '100%',
     marginTop: rnSpacing['sm-loose'],

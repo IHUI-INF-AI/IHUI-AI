@@ -10,7 +10,7 @@ import { useState } from 'react'
 import { Check } from 'lucide-react-native'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import BottomPops from './BottomPops'
-import { Button, Checkbox, Tappable } from '@ihui/ui-native'
+import { Button, Checkbox, Radio, Tappable } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { formatYuanAmount } from '@ihui/shared/utils/format'
 
@@ -77,7 +77,6 @@ export interface HandPlatePopsProps {
   onPay?: () => void
 }
 
-const RADIO_SIZE = 18
 
 /** 默认微信支付单选(会员购买模式) */
 const DEFAULT_PAYMENT_METHODS: HandPlatePaymentMethod[] = [
@@ -182,9 +181,7 @@ export function HandPlatePops({
                     </Text>
                   </View>
                   <Text style={styles.purchasePaymentName}>{m.name}</Text>
-                  <View style={[styles.radio, active ? styles.radioActive : null]}>
-                    {active ? <View style={styles.radioDot} /> : null}
-                  </View>
+                  <Radio checked={active} checkedColor={tokens.success.DEFAULT} />
                 </Tappable>
               )
             })}
@@ -315,24 +312,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     color: tokens.text.primary,
   } as TextStyle,
-  radio: {
-    width: RADIO_SIZE,
-    height: RADIO_SIZE,
-    borderRadius: RADIO_SIZE / 2,
-    borderWidth: 1.5,
-    borderColor: tokens.stroke.strong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
-  radioActive: {
-    borderColor: tokens.success.DEFAULT,
-  } as ViewStyle,
-  radioDot: {
-    width: 10,
-    height: 10,
-    borderRadius: rnRadiusFor.full,
-    backgroundColor: tokens.success.DEFAULT,
-  } as ViewStyle,
   purchaseAgreement: {
     flexDirection: 'row',
     alignItems: 'center',
