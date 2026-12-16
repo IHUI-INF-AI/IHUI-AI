@@ -374,8 +374,10 @@ test('T19 真仓 HEAD 面:预拼常量的覆盖面逐名在册(收紧的覆盖�
   //    "有常量 + 有读取现场"的口径它本来就不在册。它此前被判成 `no-content` 是**分类器盲区**
   //    (旧 `gitContentReads` 只认 `grep -l` 为枚举、不认 git grep 的逐行正文),不是脚本缺口;
   //    补 `grep` 之后它的档位改由下面第 2 段单独钉住,不得为了让它变绿去放宽 `no-content`。
+  // ⚠️ 2026-12-16 `check-adapter-wiring.mjs` 从名单移出:f91c7112a 给 44 道门统一补了
+  //    `requireWorktreeFace` 判面入口(只防错面,不换内容读取),该文件随之从 loose-fs 变为
+  //    half-wired;预拼常量的读取现场仍在,但触发判红的已不再只是本条规则,故不按 loose-fs 记账。
   const expected = [
-    'scripts/check-adapter-wiring.mjs',
     'scripts/check-db-schema-drift.mjs',
   ].sort()
   const verdicts = analyze(ROOT, 'head').verdicts
@@ -570,7 +572,9 @@ test('T22 白名单两处"已知漏报"的前提必须仍然成立(前提一变�
   //    2026-11-08:check-i18n-namespace-passing 已迁进取材层(--staged 用 catBatch 读索引 blob、
   //    只判暂存集),于是两跳前提对它**不再成立** → 从"已知漏报"名单移出,改钉"必须仍是 face",
   //    防止有人顺手把层读取改回 readFileSync(退回半接线 = 判据面又没换)。
-  //    check-tagsview-visual 仍保持两跳形态,原判据继续对它成立。
+  //    check-tagsview-visual 仍保持两跳形态:2026-12-16 f91c7112a 给它补了 requireWorktreeFace
+  //    判面入口(只防错面,不换内容读取),档位从 loose-fs 变为 half-wired;两跳漏报前提未变,
+  //    故同步期望档位为 half-wired,原数据流判据继续对它成立。
   assert.equal(
     kindOf('scripts/check-i18n-namespace-passing.mjs'),
     'face',
@@ -580,7 +584,7 @@ test('T22 白名单两处"已知漏报"的前提必须仍然成立(前提一变�
   for (const f of twoHop) {
     assert.equal(
       kindOf(f),
-      'loose-fs',
+      'half-wired',
       `${f} 的档位变了:两跳形态被重新估过,请同步本条与自检 P21 的期望`,
     )
     const code = maskComments(g(['show', `HEAD:${f}`]))
