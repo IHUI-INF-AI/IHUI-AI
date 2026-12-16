@@ -1,0 +1,183 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// @vitest-environment jsdom
+/**
+ * ChatFlowCanvas · 流式无限画布契约(2026-12-17 立)
+ *
+ * 钉住用户要的形态:AI 面板不是死消息流,而是无限画布里一个一个框往下流式输出。
+ */
+import * as React from 'react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ChatMessage } from '@/stores/chat'
+
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}))
+
+vi.mock('@/components/ai/markdown-stream', () => ({
+  MarkdownStream: (props: { content: string; isStreaming?: boolean }) => (
+    <div data-testid="flow-markdown" data-streaming={props.isStreaming ? '1' : '0'}>
+      {props.content}
+    </div>
+  ),
+}))
+
+vi.mock('@/components/chat/message-list/EmptyState', () => ({
+  EmptyState: (props: { emptyTitle: string; emptyHint: string }) => (
+    <div data-testid="flow-empty">
+      {props.emptyTitle}:{props.emptyHint}
+    </div>
+  ),
+}))
+
+import {
+  ChatFlowCanvas,
+  buildFlowNodes,
+  splitFlowContentBlocks,
+} from '@/components/chat/chat-flow-canvas'
+
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', ResizeObserverStub)
+  Object.defineProperty(window, 'requestAnimationFrame', {
+    configurable: true,
+    value: (cb: FrameRequestCallback) => {
+      cb(0)
+      return 1
+    },
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+function assistantMessage(overrides: Partial<ChatMessage> = {}): ChatMessage {
+  return {
+    id: 'a1',
+    role: 'assistant',
+    content: '',
+    createdAt: 1_700_000_000_000,
+    ...overrides,
+  } as ChatMessage
+}
+
+describe('splitFlowContentBlocks · 文本拆框', () => {
+  it('空行分段 → 每段一个输出框', () => {
+    expect(splitFlowContentBlocks('第一段\n\n第二段\n\n第三段')).toEqual([
+      '第一段',
+      '第二段',
+      '第三段',
+    ])
+  })
+
+  it('长段落按句子边界切块,流式增长时切点稳定', () => {
+    const sentence = '这是一个用来验证流式拆框的句子。'
+    const content = sentence.repeat(12)
+    const blocks = splitFlowContentBlocks(content)
+    expect(blocks.length).toBeGreaterThan(1)
+    expect(blocks.every((block) => block.length <= 160)).toBe(true)
+    // 再追加内容不会改动已经落成的框
+    const grown = splitFlowContentBlocks(`${content}后续追加的新内容。`)
+    expect(grown.slice(0, blocks.length - 1)).toEqual(blocks.slice(0, -1))
+  })
+
+  it('围栏代码块整体保留,不在代码中间拆框', () => {
+    const code = '```ts\nconst a = 1\n\nconst b = 2\n```'
+    expect(splitFlowContentBlocks(`说明\n\n${code}`)).toEqual(['说明', code])
+  })
+})
+
+describe('buildFlowNodes · 消息 → 节点框', () => {
+  it('输入、思考、工具、输出依次成框,流式标记落在最后一个输出框', () => {
+    const messages: ChatMessage[] = [
+      { id: 'u1', role: 'user', content: '帮我分析一下', createdAt: 1 } as ChatMessage,
+      assistantMessage({
+        reasoning: '先读取文件',
+        toolCalls: [
+          {
+            id: 'tc1',
+            toolName: 'read_file',
+            args: { path: 'README.md' },
+            status: 'success',
+            result: 'ok',
+          } as never,
+        ],
+        content: '结论第一段\n\n结论第二段',
+      }),
+    ]
+    const nodes = buildFlowNodes(messages, true)
+    expect(nodes.map((node) => node.kind)).toEqual([
+      'user',
+      'reasoning',
+      'tool',
+      'output',
+      'output',
+    ])
+    expect(nodes.at(-1)?.streaming).toBe(true)
+    expect(nodes.find((node) => node.kind === 'tool')?.title).toBe('read_file')
+  })
+
+  it('助手内容为空且正在流式时出现等待框', () => {
+    const nodes = buildFlowNodes([assistantMessage({ content: '' })], true)
+    expect(nodes).toHaveLength(1)
+    expect(nodes[0]?.kind).toBe('pending')
+  })
+})
+
+describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
+  it('空会话渲染欢迎态', () => {
+    render(<ChatFlowCanvas messages={[]} isStreaming={false} emptyTitle="开始" emptyHint="提问" />)
+    expect(screen.getByTestId('flow-empty').textContent).toContain('开始:提问')
+  })
+
+  it('流式新增内容会多落出一个框,最后一个框保持流式态', () => {
+    const user = { id: 'u1', role: 'user', content: '写一段话', createdAt: 1 } as ChatMessage
+    const { rerender } = render(
+      <ChatFlowCanvas
+        messages={[user, assistantMessage({ content: '第一段正在输出' })]}
+        isStreaming
+      />,
+    )
+    expect(screen.getByTestId('chat-flow-canvas').getAttribute('data-flow-node-count')).toBe('2')
+    let outputs = screen.getAllByTestId('flow-markdown')
+    expect(outputs).toHaveLength(1)
+    expect(outputs[0]?.getAttribute('data-streaming')).toBe('1')
+
+    rerender(
+      <ChatFlowCanvas
+        messages={[user, assistantMessage({ content: '第一段正在输出\n\n第二段继续流出' })]}
+        isStreaming
+      />,
+    )
+    expect(screen.getByTestId('chat-flow-canvas').getAttribute('data-flow-node-count')).toBe('3')
+    outputs = screen.getAllByTestId('flow-markdown')
+    expect(outputs).toHaveLength(2)
+    expect(outputs[1]?.textContent).toBe('第二段继续流出')
+    expect(outputs[1]?.getAttribute('data-streaming')).toBe('1')
+  })
+
+  it('画布工具栏可缩放并显示百分比', () => {
+    render(
+      <ChatFlowCanvas
+        messages={[{ id: 'u1', role: 'user', content: '你好', createdAt: 1 } as ChatMessage]}
+        isStreaming={false}
+      />,
+    )
+    expect(screen.getByTestId('chat-flow-canvas').getAttribute('data-flow-scale')).toBe('1.00')
+    fireEvent.click(screen.getByRole('button', { name: '放大画布' }))
+    expect(screen.getByTestId('chat-flow-canvas').getAttribute('data-flow-scale')).toBe('1.20')
+    fireEvent.click(screen.getByRole('button', { name: '缩小画布' }))
+    expect(screen.getByTestId('chat-flow-canvas').getAttribute('data-flow-scale')).toBe('1.00')
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

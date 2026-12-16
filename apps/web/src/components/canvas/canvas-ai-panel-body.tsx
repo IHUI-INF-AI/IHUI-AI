@@ -6,9 +6,6 @@
 
 import * as React from 'react'
 import dynamic from 'next/dynamic'
-import { useRouter } from 'next/navigation'
-import { MessageSquare } from 'lucide-react'
-import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { Button, Input } from '@ihui/ui-react'
 import type { CanvasNode } from '@ihui/shared/canvas'
 import {
@@ -17,78 +14,94 @@ import {
   type AiPanelToolTabKey,
 } from '@ihui/shared/canvas/registry'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
+import { useAuthStore } from '@/stores/auth'
+import { useChat } from '@/hooks/use-chat'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
+import { ChatFlowCanvas } from '@/components/chat/chat-flow-canvas'
 
 // 与 AI 侧面板同一份动态导入(不重复第二套组件);画布节点内只渲染单个组件内容
 const AiSidePanelTools = dynamic(
   () => import('@/components/ai/ai-side-panel-tools').then((m) => m.AiSidePanelTools),
-  { ssr: false, loading: () => <div className="p-3 text-size-caption text-muted-foreground">正在加载组件…</div> },
+  {
+    ssr: false,
+    loading: () => <div className="p-3 text-size-caption text-muted-foreground">正在加载组件…</div>,
+  },
 )
 
-/** AI 对话节点:展示当前会话摘要,可把草稿一键送进对话 */
+/**
+ * AI 对话节点(2026-12-17 重做为活画布):
+ * 节点内直接嵌入 ChatFlowCanvas,输入框发出的指令走真实聊天管线,
+ * 助手输出会以一个个节点框在节点内向下流式生成,不再跳回首页。
+ */
 function CanvasChatNodeBody() {
-  const router = useRouter()
   const chatStore = usePaneChatStore()
   const messages = chatStore((s) => s.messages)
   const conversationId = chatStore((s) => s.conversationId)
   const isStreaming = chatStore((s) => s.isStreaming)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const { sendMessage, stop } = useChat()
   const [draft, setDraft] = React.useState('')
-  const recent = React.useMemo(() => messages.slice(-6), [messages])
-  const sendToChat = () => {
+
+  const submit = () => {
     const content = draft.trim()
-    if (!content) return
-    chatStore.setState({ draftInput: content, draftAutoSend: true })
-    // 用客户端路由跳转，保留内存里的 chat store 草稿；整页 reload 会把刚写入的草稿冲掉。
-    router.push('/')
+    if (!content || isStreaming) return
+    if (!isAuthenticated) {
+      openLoginDialogOnce(
+        typeof window === 'undefined'
+          ? '/agent-canvas'
+          : window.location.pathname + window.location.search,
+      )
+      return
+    }
+    setDraft('')
+    void sendMessage(content)
+      .then((ok) => {
+        if (!ok) setDraft((current) => current || content)
+      })
+      .catch(() => setDraft((current) => current || content))
   }
+
   return (
     <div className="nodrag nopan nowheel flex h-full min-h-0 flex-col gap-2">
       <div className="flex items-center justify-between text-size-caption text-muted-foreground">
-        <span>{conversationId ? `当前会话 · ${messages.length} 条消息` : '尚未开始会话'}</span>
-        {isStreaming && <span className="text-primary">正在回复…</span>}
-      </div>
-      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto rounded-md bg-muted/30 p-2">
-        {recent.length === 0 ? (
-          <p className="py-6 text-center text-size-caption text-muted-foreground">
-            在下方输入想法,发送到 AI 对话开始创作
-          </p>
+        <span>
+          {conversationId ? `画布对话 · ${messages.length} 条消息` : '画布对话 · 等待第一条指令'}
+        </span>
+        {isStreaming ? (
+          <span className="inline-flex items-center gap-1 text-primary">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+            流式输出中
+          </span>
         ) : (
-          recent.map((message, index) => (
-            <div key={message.id ?? `${message.role}-${index}`} className="text-size-caption">
-              <span className="mr-1 font-medium text-foreground">
-                {message.role === 'user' ? '我' : 'AI'}:
-              </span>
-              <span className="text-muted-foreground">
-                {String(message.content ?? '').slice(0, 180)}
-              </span>
-            </div>
-          ))
+          <span>无限画布 · 实时同步</span>
         )}
       </div>
-      <div className="flex items-center gap-1.5">
+      <div className="min-h-0 flex-1 overflow-hidden rounded-md border border-stroke-default">
+        <ChatFlowCanvas messages={messages} isStreaming={isStreaming} compact className="h-full" />
+      </div>
+      <div className="flex items-center gap-1.5" data-flow-no-pan>
         <Input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault()
-              sendToChat()
+              submit()
             }
           }}
-          placeholder="写给 AI 的一句话…"
+          placeholder="在画布里给 AI 下达指令…"
           className="h-7 flex-1 text-size-caption"
         />
-        <Button type="button" size="sm" onClick={sendToChat} disabled={!draft.trim()}>
-          <MessageSquare className="h-3.5 w-3.5" />
-          <span>发到对话</span>
-        </Button>
+        {isStreaming ? (
+          <Button type="button" size="sm" variant="outline" onClick={stop}>
+            停止
+          </Button>
+        ) : (
+          <Button type="button" size="sm" onClick={submit} disabled={!draft.trim()}>
+            发送
+          </Button>
+        )}
       </div>
-      <a
-        href="/"
-        className="inline-flex w-fit items-center gap-1 text-size-caption text-muted-foreground hover:text-foreground"
-      >
-        回到完整对话
-        <ArrowUpRight className="h-3 w-3" />
-      </a>
     </div>
   )
 }
@@ -116,7 +129,9 @@ export const CanvasAiPanelNodeBody = React.memo(
         <div className="flex h-full flex-col items-center justify-center gap-1 p-4 text-center">
           <span className="text-label font-medium text-foreground">{meta.label}</span>
           <span className="text-size-caption text-muted-foreground">{meta.group}</span>
-          <span className="text-size-caption text-muted-foreground">放大画布或选中节点后加载组件内容</span>
+          <span className="text-size-caption text-muted-foreground">
+            放大画布或选中节点后加载组件内容
+          </span>
         </div>
       )
     }

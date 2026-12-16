@@ -1,0 +1,975 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * ChatFlowCanvas — 对话「流式无限画布」渲染器(2026-12-17 立)。
+ *
+ * 把一条会话从「一列死消息」改造成一张可平移/缩放的无限画布:
+ *  - 用户每次输入 = 一个输入框节点;
+ *  - 助手思考、每个工具调用、每段输出各自成框,沿中轴自上而下排布;
+ *  - 流式期间随着内容增长不断追加新框,最后一个框内文字实时刷新;
+ *  - 自动跟随最新输出(用户手动平移/缩放后暂停跟随,可点「跟随最新」恢复);
+ *  - 画布底层为点阵网格,支持滚轮平移、Ctrl/⌘ + 滚轮缩放、拖拽平移、双击适应。
+ *
+ * 本组件只消费消息数据与选中回调,不持有会话状态;发送/停止仍由宿主
+ * (AISidePanel 的 MessageInput 或画布对话节点内的输入框)负责。
+ */
+'use client'
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
+import type { ChatMessage, ToolCall } from '@/stores/chat'
+import type { InlineDiffInfo } from '@/components/ai/types'
+import { MarkdownStream } from '@/components/ai/markdown-stream'
+import { EmptyState } from '@/components/chat/message-list/EmptyState'
+import { cn } from '@/lib/utils'
+
+const WORLD_MAX_WIDTH = 760
+const WORLD_MIN_WIDTH = 300
+const FLOW_BLOCK_SOFT_LIMIT = 160
+const MIN_SCALE = 0.4
+const MAX_SCALE = 1.8
+
+type FlowNodeKind = 'user' | 'reasoning' | 'tool' | 'output' | 'pending' | 'error'
+
+interface FlowNode {
+  id: string
+  kind: FlowNodeKind
+  title: string
+  text: string
+  time: string
+  streaming?: boolean
+  messageId?: string
+  toolCall?: ToolCall
+}
+
+interface FlowTransform {
+  x: number
+  y: number
+  scale: number
+}
+
+export interface ChatFlowCanvasProps {
+  messages: ChatMessage[]
+  isStreaming: boolean
+  className?: string
+  /** 嵌入无限画布节点等窄容器时使用:空态更紧凑、工具栏更克制 */
+  compact?: boolean
+  isLoading?: boolean
+  loadingLabel?: string
+  emptyTitle?: string
+  emptyHint?: string
+  emptyExtra?: React.ReactNode
+  emptyKind?: 'welcome' | 'anchor-unresolved'
+  onTemplateSelect?: (content: string) => void
+  hasMoreHistory?: boolean
+  loadingMoreHistory?: boolean
+  onLoadMoreHistory?: () => void
+  onApplyDiff?: (messageId: string, toolCallId: string, diffInfo: InlineDiffInfo) => Promise<void>
+  onRejectDiff?: (messageId: string, toolCallId: string) => void
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
+}
+
+function formatClock(createdAt: number | undefined): string {
+  if (!createdAt || !Number.isFinite(createdAt)) return ''
+  try {
+    return new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' }).format(
+      createdAt,
+    )
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * 把一段文本拆成多个「输出框」:
+ *  - 先按空行分段(围栏代码块内部不拆);
+ *  - 长段落再按句子边界切成不超过 FLOW_BLOCK_SOFT_LIMIT 的块,
+ *    流式增长时切点稳定,已出现的框不会跳字。
+ */
+export function splitFlowContentBlocks(raw: string): string[] {
+  const normalized = String(raw ?? '').replace(/\r\n?/g, '\n')
+  if (!normalized.trim()) return []
+
+  const lines = normalized.split('\n')
+  const paragraphs: string[] = []
+  let buffer: string[] = []
+  let inFence = false
+
+  const flush = () => {
+    const text = buffer.join('\n').trim()
+    if (text) paragraphs.push(text)
+    buffer = []
+  }
+
+  for (const line of lines) {
+    if (/^\s*```/.test(line)) {
+      inFence = !inFence
+      buffer.push(line)
+      continue
+    }
+    if (!inFence && line.trim() === '') {
+      flush()
+      continue
+    }
+    buffer.push(line)
+  }
+  flush()
+
+  const blocks: string[] = []
+  for (const paragraph of paragraphs) {
+    if (paragraph.includes('```') || paragraph.length <= FLOW_BLOCK_SOFT_LIMIT) {
+      blocks.push(paragraph)
+      continue
+    }
+    let rest = paragraph
+    while (rest.length > FLOW_BLOCK_SOFT_LIMIT) {
+      const slice = rest.slice(0, FLOW_BLOCK_SOFT_LIMIT)
+      let cut = -1
+      const floor = Math.floor(FLOW_BLOCK_SOFT_LIMIT * 0.45)
+      for (let i = slice.length - 1; i >= floor; i -= 1) {
+        if (/[。！？.!?；;\n]/.test(slice[i] ?? '')) {
+          cut = i + 1
+          break
+        }
+      }
+      if (cut <= 0) cut = FLOW_BLOCK_SOFT_LIMIT
+      blocks.push(rest.slice(0, cut).trim())
+      rest = rest.slice(cut).trimStart()
+    }
+    if (rest.trim()) blocks.push(rest.trim())
+  }
+  return blocks.filter(Boolean)
+}
+
+function safePreview(value: unknown, maxLength = 320): string {
+  if (value === null || value === undefined) return ''
+  let text: string
+  if (typeof value === 'string') {
+    text = value
+  } else {
+    try {
+      text = JSON.stringify(value, null, 2)
+    } catch {
+      text = String(value)
+    }
+  }
+  if (!text) return ''
+  return text.length > maxLength ? `${text.slice(0, maxLength)}…` : text
+}
+
+function toolStatusLabel(tc: ToolCall): string {
+  if (tc.status === 'running') return '执行中'
+  if (tc.status === 'error' || tc.isError) return '执行失败'
+  if (tc.status === 'cancelled') return '已取消'
+  return tc.retryCount && tc.retryCount > 0 ? `已完成 · 重试 ${tc.retryCount} 次` : '已完成'
+}
+
+export function buildFlowNodes(messages: ChatMessage[], isStreaming: boolean): FlowNode[] {
+  const nodes: FlowNode[] = []
+  const lastIndex = messages.length - 1
+
+  messages.forEach((message, messageIndex) => {
+    const baseId = message.id || `${message.role}-${messageIndex}`
+    const time = formatClock(message.createdAt)
+    const isStreamingThis =
+      isStreaming && messageIndex === lastIndex && message.role === 'assistant'
+
+    if (message.role === 'user') {
+      const inputBlocks = splitFlowContentBlocks(String(message.content ?? ''))
+      if (inputBlocks.length === 0) {
+        nodes.push({
+          id: `${baseId}-u-0`,
+          kind: 'user',
+          title: '你输入',
+          text: '',
+          time,
+          messageId: message.id,
+        })
+      } else {
+        inputBlocks.forEach((block, blockIndex) => {
+          nodes.push({
+            id: `${baseId}-u-${blockIndex}`,
+            kind: 'user',
+            title: blockIndex === 0 ? '你输入' : `你输入 · 续 ${blockIndex + 1}`,
+            text: block,
+            time,
+            messageId: message.id,
+          })
+        })
+      }
+      return
+    }
+
+    if (message.role === 'system') return
+
+    const reasoning = typeof message.reasoning === 'string' ? message.reasoning.trim() : ''
+    if (reasoning) {
+      nodes.push({
+        id: `${baseId}-r`,
+        kind: 'reasoning',
+        title: '思考过程',
+        text: reasoning,
+        time,
+        streaming:
+          isStreamingThis &&
+          !String(message.content ?? '').trim() &&
+          !(message.toolCalls && message.toolCalls.length > 0),
+        messageId: message.id,
+      })
+    }
+
+    for (let toolIndex = 0; toolIndex < (message.toolCalls?.length ?? 0); toolIndex += 1) {
+      const toolCall = message.toolCalls?.[toolIndex]
+      if (!toolCall) continue
+      const argsText = safePreview(toolCall.partialArgs ?? toolCall.args)
+      const resultText = safePreview(toolCall.result)
+      const detailParts: string[] = []
+      if (argsText) detailParts.push(`入参\n${argsText}`)
+      if (resultText) detailParts.push(`结果\n${resultText}`)
+      if (toolCall.partialDiff) detailParts.push(`改动预览\n${toolCall.partialDiff}`)
+      nodes.push({
+        id: `${baseId}-t-${toolCall.id || toolIndex}`,
+        kind: 'tool',
+        title: toolCall.toolName || '工具调用',
+        text: detailParts.join('\n\n'),
+        time,
+        streaming: toolCall.status === 'running',
+        messageId: message.id,
+        toolCall,
+      })
+    }
+
+    const content = typeof message.content === 'string' ? message.content : ''
+    const contentBlocks = splitFlowContentBlocks(content)
+    if (contentBlocks.length > 0) {
+      contentBlocks.forEach((block, blockIndex) => {
+        const isLastBlock = blockIndex === contentBlocks.length - 1
+        nodes.push({
+          id: `${baseId}-c-${blockIndex}`,
+          kind: 'output',
+          title: blockIndex === 0 ? 'AI 输出' : `AI 输出 · 续 ${blockIndex + 1}`,
+          text: block,
+          time,
+          streaming: isStreamingThis && isLastBlock && message.streamCompleted !== true,
+          messageId: message.id,
+        })
+      })
+    }
+
+    if (message.error) {
+      nodes.push({
+        id: `${baseId}-e`,
+        kind: 'error',
+        title: '出错了',
+        text: String(message.error),
+        time,
+        messageId: message.id,
+      })
+    }
+
+    if (isStreamingThis && contentBlocks.length === 0 && !reasoning) {
+      const hasRunningTool = Boolean(message.toolCalls?.some((tc) => tc.status === 'running'))
+      if (!hasRunningTool) {
+        nodes.push({
+          id: `${baseId}-pending`,
+          kind: 'pending',
+          title: 'AI 正在思考',
+          text: '',
+          time,
+          streaming: true,
+          messageId: message.id,
+        })
+      }
+    }
+  })
+
+  if (isStreaming && !nodes.some((node) => node.streaming)) {
+    nodes.push({
+      id: `pending-tail-${messages.length}`,
+      kind: 'pending',
+      title: 'AI 正在思考',
+      text: '',
+      time: '',
+      streaming: true,
+    })
+  }
+
+  return nodes
+}
+
+const KIND_LABEL: Record<FlowNodeKind, string> = {
+  user: '输入',
+  reasoning: '思考',
+  tool: '工具',
+  output: '输出',
+  pending: '等待',
+  error: '错误',
+}
+
+interface FlowNodeCardProps {
+  node: FlowNode
+  copied: boolean
+  onCopy: (node: FlowNode) => void
+  onApplyDiff?: (messageId: string, toolCallId: string, diffInfo: InlineDiffInfo) => Promise<void>
+  onRejectDiff?: (messageId: string, toolCallId: string) => void
+}
+
+const FlowNodeCard = React.memo(function FlowNodeCard({
+  node,
+  copied,
+  onCopy,
+  onApplyDiff,
+  onRejectDiff,
+}: FlowNodeCardProps) {
+  const tc = node.toolCall
+  const diffInfo = tc?.diffInfo
+  const applyStatus = tc?.applyStatus ?? diffInfo?.applyStatus ?? 'pending'
+  const isStreamingNode = Boolean(node.streaming)
+
+  return (
+    <article
+      data-flow-node={node.id}
+      data-flow-node-kind={node.kind}
+      className={cn(
+        'relative mx-auto w-[92%] animate-in cursor-auto rounded-xl border px-4 py-3 text-foreground shadow-elevation-sm transition-colors fade-in-0 slide-in-from-bottom-1 duration-200',
+        node.kind === 'user' && 'border-stroke-strong bg-muted',
+        node.kind === 'reasoning' && 'border-stroke-default bg-muted',
+        node.kind === 'tool' && 'border-stroke-default bg-card',
+        node.kind === 'output' && 'border-stroke-default bg-card',
+        node.kind === 'error' && 'border-stroke-danger bg-card',
+        node.kind === 'pending' && 'border-dashed border-stroke-strong bg-card',
+        isStreamingNode && node.kind === 'output' && 'border-stroke-selected',
+      )}
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -top-[5px] left-1/2 h-2 w-2 -translate-x-1/2 rounded-full border border-stroke-strong bg-background"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -bottom-[5px] left-1/2 h-2 w-2 -translate-x-1/2 rounded-full border border-stroke-strong bg-background"
+      />
+
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          <span
+            className={cn(
+              'shrink-0 rounded-xs px-1.5 py-0.5 text-size-badge font-medium',
+              node.kind === 'user' && 'bg-foreground text-background',
+              node.kind === 'reasoning' && 'bg-background text-muted-foreground',
+              node.kind === 'tool' && 'bg-accent text-accent-foreground',
+              node.kind === 'output' && 'bg-muted text-foreground',
+              node.kind === 'error' && 'bg-danger text-danger-foreground',
+              node.kind === 'pending' && 'bg-muted text-muted-foreground',
+            )}
+          >
+            {KIND_LABEL[node.kind]}
+          </span>
+          <span className="min-w-0 truncate text-label font-medium">{node.title}</span>
+          {isStreamingNode && (
+            <span className="inline-flex shrink-0 items-center gap-1 text-size-caption text-primary">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+              {node.kind === 'tool' ? '执行中' : '流式输出中'}
+            </span>
+          )}
+          {node.time && (
+            <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
+              {node.time}
+            </span>
+          )}
+        </div>
+        {node.text && (
+          <Button
+            type="button"
+            size="2xs"
+            variant="ghost"
+            className="shrink-0"
+            onClick={() => onCopy(node)}
+          >
+            {copied ? '已复制' : '复制'}
+          </Button>
+        )}
+      </div>
+
+      {node.kind === 'pending' && (
+        <div className="mt-2 flex items-center gap-2 text-size-caption text-muted-foreground">
+          <span className="inline-flex gap-1">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted-foreground" />
+            <span
+              className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted-foreground"
+              style={{ animationDelay: '150ms' }}
+            />
+            <span
+              className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted-foreground"
+              style={{ animationDelay: '300ms' }}
+            />
+          </span>
+          等待模型输出，下一段内容会自动落成新的框…
+        </div>
+      )}
+
+      {node.kind === 'reasoning' && node.text && (
+        <div
+          data-flow-selectable="true"
+          data-flow-scroll="true"
+          className="mt-2 max-h-36 cursor-text select-text overflow-y-auto whitespace-pre-wrap break-words text-size-caption leading-relaxed text-muted-foreground"
+        >
+          {node.text}
+        </div>
+      )}
+
+      {node.kind === 'user' && (
+        <div
+          data-flow-selectable="true"
+          className="mt-2 cursor-text select-text whitespace-pre-wrap break-words text-body leading-relaxed"
+        >
+          {node.text || '（空输入）'}
+        </div>
+      )}
+
+      {node.kind === 'tool' && tc && (
+        <div className="mt-2 space-y-1.5" data-flow-selectable="true">
+          <div className="flex flex-wrap items-center gap-1.5 text-size-caption text-muted-foreground">
+            <span
+              className={cn(
+                'rounded-xs px-1.5 py-0.5 text-size-badge',
+                tc.status === 'running' && 'bg-muted text-muted-foreground',
+                tc.status === 'success' && !tc.isError && 'bg-accent text-accent-foreground',
+                (tc.status === 'error' || tc.isError) && 'bg-danger text-danger-foreground',
+                tc.status === 'cancelled' && 'bg-muted text-muted-foreground',
+              )}
+            >
+              {toolStatusLabel(tc)}
+            </span>
+            {typeof tc.durationMs === 'number' && tc.durationMs >= 0 && (
+              <span className="tabular-nums">{Math.round(tc.durationMs)} ms</span>
+            )}
+          </div>
+          {node.text && (
+            <pre
+              data-flow-scroll="true"
+              className="max-h-36 cursor-text select-text overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-stroke-subtle bg-background p-2 font-mono text-size-caption text-muted-foreground"
+            >
+              {node.text}
+            </pre>
+          )}
+          {diffInfo && node.messageId && (
+            <div className="flex flex-wrap items-center gap-1.5" data-flow-no-pan>
+              <span className="min-w-0 truncate text-size-caption text-muted-foreground">
+                修改文件：{diffInfo.file_path || '代码文件'}
+              </span>
+              {applyStatus === 'applied' ? (
+                <span className="text-size-caption text-primary">已应用</span>
+              ) : applyStatus === 'rejected' ? (
+                <span className="text-size-caption text-muted-foreground">已拒绝</span>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    size="2xs"
+                    variant="outline"
+                    onClick={() => void onApplyDiff?.(node.messageId ?? '', tc.id, diffInfo)}
+                  >
+                    应用改动
+                  </Button>
+                  <Button
+                    type="button"
+                    size="2xs"
+                    variant="ghost"
+                    onClick={() => onRejectDiff?.(node.messageId ?? '', tc.id)}
+                  >
+                    拒绝
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {node.kind === 'output' && (
+        <div
+          data-flow-selectable="true"
+          className="mt-2 cursor-text select-text text-body leading-relaxed"
+        >
+          <MarkdownStream content={node.text} isStreaming={isStreamingNode} />
+        </div>
+      )}
+
+      {node.kind === 'error' && (
+        <div
+          data-flow-selectable="true"
+          className="mt-2 cursor-text select-text whitespace-pre-wrap break-words text-size-caption text-danger"
+        >
+          {node.text}
+        </div>
+      )}
+    </article>
+  )
+})
+
+export function ChatFlowCanvas({
+  messages,
+  isStreaming,
+  className,
+  compact = false,
+  isLoading,
+  loadingLabel,
+  emptyTitle,
+  emptyHint,
+  emptyExtra,
+  emptyKind,
+  onTemplateSelect,
+  hasMoreHistory,
+  loadingMoreHistory,
+  onLoadMoreHistory,
+  onApplyDiff,
+  onRejectDiff,
+}: ChatFlowCanvasProps) {
+  const t = useTranslations('chat')
+  const tCommon = useTranslations('common')
+
+  const nodes = React.useMemo(() => buildFlowNodes(messages, isStreaming), [messages, isStreaming])
+
+  const viewportRef = React.useRef<HTMLDivElement | null>(null)
+  const worldRef = React.useRef<HTMLDivElement | null>(null)
+  const [viewportSize, setViewportSize] = React.useState({ w: 0, h: 0 })
+  const [transform, setTransform] = React.useState<FlowTransform>({ x: 0, y: 16, scale: 1 })
+  const transformRef = React.useRef(transform)
+  transformRef.current = transform
+  const [follow, setFollow] = React.useState(true)
+  const followRef = React.useRef(true)
+  const [copiedId, setCopiedId] = React.useState<string | null>(null)
+  const copyTimerRef = React.useRef<number | null>(null)
+
+  const worldWidth =
+    viewportSize.w > 0
+      ? Math.max(WORLD_MIN_WIDTH, Math.min(WORLD_MAX_WIDTH, viewportSize.w - 16))
+      : WORLD_MIN_WIDTH
+  const worldWidthRef = React.useRef(worldWidth)
+  worldWidthRef.current = worldWidth
+  const hasNodes = nodes.length > 0
+
+  /** 把视口滚到最新节点底部(跟随流式输出) */
+  const followLatest = React.useCallback(() => {
+    if (!followRef.current) return
+    const world = worldRef.current
+    const viewport = viewportRef.current
+    if (!world || !viewport) return
+    const vh = viewport.clientHeight
+    const vw = viewport.clientWidth
+    if (vh <= 0 || vw <= 0) return
+    const worldW = worldWidthRef.current
+    const contentHeight = world.offsetHeight
+    setTransform((prev) => {
+      const scaledHeight = contentHeight * prev.scale
+      const nextY = scaledHeight + 24 > vh ? vh - 24 - scaledHeight : 16
+      const nextX = (vw - worldW * prev.scale) / 2
+      if (Math.abs(prev.y - nextY) < 0.5 && Math.abs(prev.x - nextX) < 0.5) return prev
+      return { ...prev, x: nextX, y: nextY }
+    })
+  }, [])
+
+  // 视口尺寸观测
+  React.useEffect(() => {
+    const el = viewportRef.current
+    if (!el) return
+    const apply = () => setViewportSize({ w: el.clientWidth, h: el.clientHeight })
+    apply()
+    const ro = new ResizeObserver(apply)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [hasNodes])
+
+  // 切换会话或首次出现消息:回到画布顶部并重新开启跟随
+  const firstMessageId = messages[0]?.id ?? ''
+  const prevFirstMessageIdRef = React.useRef('')
+  React.useEffect(() => {
+    if (prevFirstMessageIdRef.current === firstMessageId) return
+    prevFirstMessageIdRef.current = firstMessageId
+    followRef.current = true
+    setFollow(true)
+    setTransform({ x: 0, y: 16, scale: 1 })
+    requestAnimationFrame(() => followLatest())
+  }, [firstMessageId, followLatest])
+
+  // 流式开始 → 自动恢复跟随最新
+  const prevStreamingRef = React.useRef(isStreaming)
+  React.useEffect(() => {
+    if (isStreaming && !prevStreamingRef.current) {
+      followRef.current = true
+      setFollow(true)
+    }
+    prevStreamingRef.current = isStreaming
+  }, [isStreaming])
+
+  // 新节点/文本增长时自动跟随(内容高度变化由 ResizeObserver 兜底)
+  const contentSignature = React.useMemo(
+    () =>
+      nodes.map((node) => `${node.id}:${node.text.length}:${node.streaming ? '1' : '0'}`).join('|'),
+    [nodes],
+  )
+  React.useLayoutEffect(() => {
+    if (followRef.current) followLatest()
+  }, [contentSignature, viewportSize.w, viewportSize.h, worldWidth, followLatest])
+
+  React.useEffect(() => {
+    const world = worldRef.current
+    if (!world) return
+    const ro = new ResizeObserver(() => {
+      if (followRef.current) followLatest()
+    })
+    ro.observe(world)
+    return () => ro.disconnect()
+  }, [hasNodes, followLatest])
+
+  // 视口宽度变化时保持画布水平居中(用户未缩放/拖拽时)
+  React.useEffect(() => {
+    if (!viewportSize.w) return
+    if (!followRef.current) return
+    followLatest()
+  }, [viewportSize.w, viewportSize.h, worldWidth, followLatest])
+
+  const zoomBy = React.useCallback((factor: number, clientX?: number, clientY?: number) => {
+    const viewport = viewportRef.current
+    if (!viewport) return
+    const rect = viewport.getBoundingClientRect()
+    const localX = clientX !== undefined ? clientX - rect.left : rect.width / 2
+    const localY = clientY !== undefined ? clientY - rect.top : rect.height / 2
+    followRef.current = false
+    setFollow(false)
+    setTransform((prev) => {
+      const nextScale = clamp(prev.scale * factor, MIN_SCALE, MAX_SCALE)
+      if (Math.abs(nextScale - prev.scale) < 0.0001) return prev
+      const worldX = (localX - prev.x) / prev.scale
+      const worldY = (localY - prev.y) / prev.scale
+      return {
+        scale: nextScale,
+        x: localX - worldX * nextScale,
+        y: localY - worldY * nextScale,
+      }
+    })
+  }, [])
+
+  const fitView = React.useCallback(() => {
+    const viewport = viewportRef.current
+    if (!viewport) return
+    followRef.current = true
+    setFollow(true)
+    const vw = viewport.clientWidth
+    const worldW = worldWidthRef.current
+    setTransform({ scale: 1, x: (vw - worldW) / 2, y: 16 })
+    requestAnimationFrame(() => followLatest())
+  }, [followLatest])
+
+  // 滚轮:普通滚轮平移画布,Ctrl/⌘ + 滚轮以光标为中心缩放
+  React.useEffect(() => {
+    const viewport = viewportRef.current
+    if (!viewport) return
+    const handleWheel = (event: WheelEvent) => {
+      const target = event.target as HTMLElement | null
+      if (target?.closest('[data-flow-scroll="true"]')) return
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault()
+        const factor = Math.exp(-event.deltaY * 0.0015)
+        zoomBy(factor, event.clientX, event.clientY)
+        return
+      }
+      event.preventDefault()
+      if (event.deltaX === 0 && event.deltaY === 0) return
+      followRef.current = false
+      setFollow(false)
+      setTransform((prev) => ({
+        ...prev,
+        x: prev.x - event.deltaX,
+        y: prev.y - event.deltaY,
+      }))
+    }
+    viewport.addEventListener('wheel', handleWheel, { passive: false })
+    return () => viewport.removeEventListener('wheel', handleWheel)
+  }, [zoomBy, hasNodes])
+
+  // 指针拖拽平移(输入控件、可选中文本与按钮不触发)
+  const dragRef = React.useRef<{
+    pointerId: number
+    startX: number
+    startY: number
+    startTx: number
+    startTy: number
+  } | null>(null)
+  const handlePointerDown = React.useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return
+    const target = event.target as HTMLElement | null
+    if (
+      target?.closest(
+        'button,a,input,textarea,select,[contenteditable="true"],[data-flow-no-pan],[data-flow-selectable="true"]',
+      )
+    ) {
+      return
+    }
+    const viewport = viewportRef.current
+    if (!viewport) return
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startTx: transformRef.current.x,
+      startTy: transformRef.current.y,
+    }
+    try {
+      viewport.setPointerCapture(event.pointerId)
+    } catch {
+      // 捕获失败不阻断拖拽
+    }
+    followRef.current = false
+    setFollow(false)
+  }, [])
+
+  const handlePointerMove = React.useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    const dx = event.clientX - drag.startX
+    const dy = event.clientY - drag.startY
+    setTransform((prev) => ({
+      ...prev,
+      x: drag.startTx + dx,
+      y: drag.startTy + dy,
+    }))
+  }, [])
+
+  const endDrag = React.useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    dragRef.current = null
+    try {
+      viewportRef.current?.releasePointerCapture(event.pointerId)
+    } catch {
+      // 已释放则忽略
+    }
+  }, [])
+
+  const handleCopy = React.useCallback((node: FlowNode) => {
+    if (!node.text) return
+    const clipboard = typeof navigator !== 'undefined' ? navigator.clipboard : undefined
+    if (!clipboard) return
+    void clipboard
+      .writeText(node.text)
+      .then(() => {
+        setCopiedId(node.id)
+        if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+        copyTimerRef.current = window.setTimeout(() => setCopiedId(null), 1600)
+      })
+      .catch(() => undefined)
+  }, [])
+
+  React.useEffect(
+    () => () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+    },
+    [],
+  )
+
+  const gridSize = 24 * transform.scale
+  const hasContent = hasNodes
+
+  if (!hasContent && !isStreaming) {
+    if (compact) {
+      return (
+        <div
+          className={cn(
+            'relative flex h-full min-h-0 w-full items-center justify-center overflow-hidden rounded-md bg-background p-4 text-center',
+            className,
+          )}
+          style={{
+            backgroundImage:
+              'radial-gradient(circle, var(--color-stroke-default) 1px, transparent 1px)',
+            backgroundSize: '20px 20px',
+          }}
+        >
+          <p className="max-w-[260px] text-size-caption leading-relaxed text-muted-foreground">
+            {isLoading
+              ? (loadingLabel ?? t('loading'))
+              : '在下方输入框输入指令，AI 输出会以一个个节点框在这张无限画布上向下流式生成。'}
+          </p>
+        </div>
+      )
+    }
+    return (
+      <div
+        className={cn('relative h-full min-h-0 w-full overflow-hidden bg-background', className)}
+        data-testid="chat-flow-canvas-empty"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle, var(--color-stroke-default) 1px, transparent 1px)',
+          backgroundSize: '24px 24px',
+        }}
+      >
+        <EmptyState
+          isLoading={isLoading}
+          loadingLabel={loadingLabel ?? t('loading')}
+          emptyTitle={emptyTitle ?? t('empty')}
+          emptyHint={emptyHint ?? t('emptyHint')}
+          extra={emptyExtra}
+          onTemplateSelect={emptyKind === 'anchor-unresolved' ? undefined : onTemplateSelect}
+          brandSlogan={emptyKind === 'welcome' ? tCommon('brandSlogan') : undefined}
+          t={t}
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div
+      ref={viewportRef}
+      data-testid="chat-flow-canvas"
+      data-flow-scale={transform.scale.toFixed(2)}
+      data-flow-node-count={nodes.length}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onDoubleClick={(event) => {
+        const target = event.target as HTMLElement | null
+        if (
+          target?.closest(
+            'button,a,input,textarea,select,[contenteditable="true"],[data-flow-no-pan],[data-flow-selectable="true"]',
+          )
+        ) {
+          return
+        }
+        fitView()
+      }}
+      className={cn(
+        'relative h-full min-h-0 w-full touch-none select-none overflow-hidden bg-background',
+        className,
+      )}
+      style={{
+        backgroundImage:
+          'radial-gradient(circle, var(--color-stroke-default) 1px, transparent 1px)',
+        backgroundSize: `${gridSize}px ${gridSize}px`,
+        backgroundPosition: `${transform.x}px ${transform.y}px`,
+        cursor: 'grab',
+      }}
+    >
+      <div
+        ref={worldRef}
+        data-testid="chat-flow-world"
+        className="absolute left-0 top-0 origin-top-left will-change-transform"
+        style={{
+          width: worldWidth,
+          transform: `translate3d(${transform.x}px, ${transform.y}px, 0) scale(${transform.scale})`,
+        }}
+      >
+        <div className={cn('relative flex flex-col gap-6 px-1 pb-8', compact ? 'pt-16' : 'pt-24')}>
+          {hasMoreHistory && onLoadMoreHistory && (
+            <div className="flex justify-center" data-flow-no-pan>
+              <Button
+                type="button"
+                size="2xs"
+                variant="outline"
+                disabled={Boolean(loadingMoreHistory)}
+                onClick={onLoadMoreHistory}
+              >
+                {loadingMoreHistory ? '加载历史中…' : '加载更早的对话'}
+              </Button>
+            </div>
+          )}
+
+          {nodes.map((node, index) => (
+            <div key={node.id} className="relative">
+              {index > 0 && (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute -top-6 left-1/2 h-6 w-px -translate-x-1/2 bg-stroke-strong"
+                />
+              )}
+              <FlowNodeCard
+                node={node}
+                copied={copiedId === node.id}
+                onCopy={handleCopy}
+                onApplyDiff={onApplyDiff}
+                onRejectDiff={onRejectDiff}
+              />
+            </div>
+          ))}
+
+          {isStreaming && (
+            <div className="flex justify-center pb-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-stroke-default bg-card px-2.5 py-1 text-size-caption text-muted-foreground shadow-elevation-sm">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+                流式输出中，新内容会继续落成下方的框
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-1.5 p-2">
+        <div
+          className="pointer-events-auto flex items-center gap-1.5 rounded-lg border border-stroke-default bg-card px-2 py-1 shadow-elevation-sm"
+          data-flow-no-pan
+        >
+          <span className="text-size-caption font-medium text-foreground">无限画布</span>
+          <span className="text-size-badge tabular-nums text-muted-foreground">
+            {nodes.length} 个框
+          </span>
+          {isStreaming && (
+            <span className="inline-flex items-center gap-1 text-size-badge text-primary">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
+              实时流式
+            </span>
+          )}
+        </div>
+        <div
+          className="pointer-events-auto flex items-center gap-1 rounded-lg border border-stroke-default bg-card px-1.5 py-1 shadow-elevation-sm"
+          data-flow-no-pan
+        >
+          <Button
+            type="button"
+            size="2xs"
+            variant="ghost"
+            onClick={() => zoomBy(1 / 1.2)}
+            aria-label="缩小画布"
+          >
+            缩小
+          </Button>
+          <span className="min-w-9 text-center text-size-badge tabular-nums text-muted-foreground">
+            {Math.round(transform.scale * 100)}%
+          </span>
+          <Button
+            type="button"
+            size="2xs"
+            variant="ghost"
+            onClick={() => zoomBy(1.2)}
+            aria-label="放大画布"
+          >
+            放大
+          </Button>
+          <Button type="button" size="2xs" variant="outline" onClick={fitView}>
+            适应
+          </Button>
+          <Button
+            type="button"
+            size="2xs"
+            variant={follow ? 'default' : 'outline'}
+            onClick={() => {
+              const next = !followRef.current
+              followRef.current = next
+              setFollow(next)
+              if (next) requestAnimationFrame(() => followLatest())
+            }}
+          >
+            {follow ? '跟随最新' : '回到最新'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
