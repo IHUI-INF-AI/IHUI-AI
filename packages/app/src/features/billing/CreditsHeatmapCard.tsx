@@ -177,14 +177,17 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
       ...cardSurfaceRaised(tk),
-      marginHorizontal: rnSpacing.md,
+      // 水平留白由页面骨架 PageFrame 统一给(pagePadX),卡片自身不再垫 marginHorizontal,
+      // 否则「订单页」热力图会比搜索框/订单卡窄一圈(2026-12-16 李总真机反馈)。
       marginBottom: rnSpacing.md,
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
     },
-    header: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+    // 2026-12-16 真机 v381:原横向行(title flex:1 + SegmentedTabs)里分段页签在 RN 上撑满整行,
+    // 标题被挤成 0 宽 ⇒ 卡片只见「会话|热力」不见「积分消耗热力图」。改为列向:标题独占一行、
+    // 页签整行在标题下方(对齐 Web 是同行的,窄屏只能分层,否则标题永远看不见)。
+    header: { gap: rnSpacing.sm },
     title: {
-      flex: 1,
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
