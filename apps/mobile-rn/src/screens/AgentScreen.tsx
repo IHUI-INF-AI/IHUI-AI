@@ -266,12 +266,14 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
    * 首屏两段展示同一批卡片(2026-11-26 RN 实拍)。`/api/agents/my` 只返回当前账号拥有的智能体,
    * 与「最近使用」天然错开。
    *
-   * 该接口不回 avatar(后端 `MyAgentApiRow` 只有 agentId/name/description/status/price/isFree),
-   * 故按 agentId 从已加载的 published 列表里补;补不到由 AgentMyApps 的首字母兜底(不显白块)。
-   * 失败静默保持空数组 —— 整段由消费方的条件渲染隐藏,不阻塞首屏其它区。 */
+   * 2026-12-16 实测:该接口已直接返回 avatar(/agents/coze/xxx.webp,与 name 同一行),
+   * 优先取它;缺省再按 agentId 从已加载的 published 列表里补;都不行由 AgentMyApps
+   * 的「首字母兜底 + 失败卸载图片层」承接(不显白块)。 */
   const loadMyAgents = useCallback(async (known: readonly Agent[]): Promise<void> => {
     try {
-      const res = await fetchApi<{ list?: { agentId: string; name: string }[] }>('/api/agents/my', {
+      const res = await fetchApi<{
+        list?: { agentId: string; name: string; avatar?: string | null }[]
+      }>('/api/agents/my', {
         params: { page: 1, pageSize: 6 },
       })
       if (!res.success) return
@@ -280,7 +282,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         (res.data?.list ?? []).slice(0, 6).map((a) => ({
           agentId: a.agentId,
           agentName: a.name,
-          avatar: resolveWebAssetUrl(byId.get(a.agentId)?.avatar),
+          avatar: resolveWebAssetUrl(a.avatar ?? byId.get(a.agentId)?.avatar),
         })),
       )
     } catch {
