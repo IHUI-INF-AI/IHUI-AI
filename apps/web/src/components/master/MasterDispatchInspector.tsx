@@ -12,7 +12,7 @@
  */
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { ChevronLeft, Network, RefreshCw, X } from 'lucide-react'
 
 import { getAllSubagentDispatches } from '@ihui/api-client'
@@ -28,7 +28,11 @@ import {
   timeText,
 } from './dispatch-inspector-meta'
 import type { SubagentDispatch } from '@ihui/shared/subagents'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Button, TapTarget } from '@ihui/ui-react'
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
 
 interface MasterDispatchInspectorProps {
   onClose: () => void
@@ -39,6 +43,46 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
   const [listLoading, setListLoading] = useState(false)
   const [listError, setListError] = useState('')
   const [selected, setSelected] = useState<SubagentDispatch | null>(null)
+
+  // 派单实况是盖住整页的模态抽屉：Esc 只退栈顶这层，Tab 不跑到背后，关掉后焦点还回去。
+  const panelRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLElement | null>(null)
+  const stackId = `dispatch-inspector:${useId()}`
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  useEffect(() => {
+    pushOverlay(stackId)
+    triggerRef.current = document.activeElement as HTMLElement | null
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (!isTopOverlay(stackId)) return
+        onCloseRef.current()
+        return
+      }
+      if (event.key !== 'Tab' || !panelRef.current) return
+      const focusable = Array.from(
+        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      )
+      if (focusable.length === 0) return
+      const first = focusable[0]!
+      const last = focusable[focusable.length - 1]!
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus()
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      popOverlay(stackId)
+      triggerRef.current?.focus()
+    }
+  }, [stackId])
 
   const loadList = useCallback(async (silent = false) => {
     if (!silent) setListLoading(true)
@@ -70,7 +114,13 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
         className="absolute inset-0 bg-black/30"
         onClick={onClose}
       />
-      <div className="relative flex h-full w-full max-w-[620px] flex-col bg-master-surface shadow-elevation-xl">
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="派单实况"
+        className="relative flex h-full w-full max-w-[620px] flex-col bg-master-surface shadow-elevation-xl"
+      >
         <header className="flex shrink-0 items-center justify-between gap-3 px-5 py-4">
           <div className="flex min-w-0 items-center gap-2">
             {selected && (

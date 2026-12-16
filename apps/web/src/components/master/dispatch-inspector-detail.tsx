@@ -31,11 +31,14 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
   const [messages, setMessages] = useState<AgentMessage[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [quotaError, setQuotaError] = useState('')
   const [msgsError, setMsgsError] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
+    setQuotaError('')
+    setMsgsError('')
     const [dagResult, quotaResult, msgResult] = await Promise.allSettled([
       fetchDispatchDag(dispatch.id),
       fetchDispatchQuotas(dispatch.id),
@@ -44,9 +47,12 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
     if (dagResult.status === 'fulfilled') setDag(dagResult.value)
     else setError(dagResult.reason instanceof Error ? dagResult.reason.message : 'DAG 读取失败')
     if (quotaResult.status === 'fulfilled') setQuotas(quotaResult.value)
+    else
+      setQuotaError(
+        quotaResult.reason instanceof Error ? quotaResult.reason.message : '配额读取失败',
+      )
     if (msgResult.status === 'fulfilled') {
       setMessages(msgResult.value.messages ?? [])
-      setMsgsError('')
     } else {
       setMsgsError(msgResult.reason instanceof Error ? msgResult.reason.message : '消息读取失败')
     }
@@ -97,6 +103,17 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
         }),
     [dispatch.id],
   )
+  // 手动重试与轮询分开：轮询失败保留上一拍内容，用户点重试时失败要明确报出来。
+  const retryMessages = useCallback(async () => {
+    setMsgsError('')
+    try {
+      const result = await fetchDispatchMessages(dispatch.id)
+      setMessages(result.messages ?? [])
+    } catch (err) {
+      setMsgsError(err instanceof Error ? err.message : '消息读取失败')
+    }
+  }, [dispatch.id])
+
   // SSE 在线时零轮询；流断开/终态后才让轮询接管。
   useSmartPoll(refreshMessages, { active: running && !streaming, activeMs: 2000, idleMs: 8000 })
 
@@ -119,9 +136,16 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
             正在读取…
           </p>
         ) : error ? (
-          <p className="rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
-            {error}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="shrink-0 underline underline-offset-2"
+            >
+              重新读取
+            </button>
+          </div>
         ) : dag ? (
           <div className="h-[320px] overflow-hidden rounded-lg border border-master-soft-4">
             <DagGraph dag={dag} />
@@ -136,7 +160,18 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
           <Gauge className="h-3.5 w-3.5 text-master-gold" />
           资源配额
         </h3>
-        {quotas ? (
+        {quotaError ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
+            <span>{quotaError}</span>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="shrink-0 underline underline-offset-2"
+            >
+              重新读取
+            </button>
+          </div>
+        ) : quotas ? (
           <div className="space-y-2.5 rounded-lg border border-master-line bg-master-surface px-3 py-2.5 text-size-caption">
             <QuotaBar
               label="时间"
@@ -173,9 +208,16 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
           智能体消息
         </h3>
         {msgsError ? (
-          <p className="rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
-            {msgsError}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
+            <span>{msgsError}</span>
+            <button
+              type="button"
+              onClick={() => void retryMessages()}
+              className="shrink-0 underline underline-offset-2"
+            >
+              重新读取
+            </button>
+          </div>
         ) : (
           <AgentMessageList messages={messages} isLoading={loading} />
         )}

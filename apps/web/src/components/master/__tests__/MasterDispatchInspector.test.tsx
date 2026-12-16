@@ -13,6 +13,7 @@ import {
   openDispatchMessagesStream,
 } from '@/lib/subagents-api'
 import { MasterDispatchInspector } from '../MasterDispatchInspector'
+import { __resetOverlayStack } from '@/lib/overlay-stack'
 
 /** DAG 图用 @xyflow/react，jsdom 里需要尺量能力；本测试只钉数据接线，图体渲染交给组件自身测试。 */
 vi.mock('@/components/subagents/DagGraph', () => ({
@@ -65,6 +66,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  __resetOverlayStack()
   vi.clearAllMocks()
 })
 
@@ -130,6 +132,53 @@ describe('MasterDispatchInspector', () => {
     })
     // onDone 只把轮询还回来，不清空已经收到的消息
     expect(screen.getByText('SSE 推来的第一条')).toBeTruthy()
+  })
+
+  it('按 Esc 关掉派单实况抽屉', async () => {
+    const onClose = vi.fn()
+    render(<MasterDispatchInspector onClose={onClose} />)
+    await screen.findByText(dispatch.goal)
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('DAG 读取失败时给「重新读取」，重试成功后图正常出现', async () => {
+    mockDag.mockRejectedValueOnce(new Error('DAG 暂时读不到')).mockResolvedValueOnce({
+      nodes: [],
+      edges: [],
+    } as never)
+    render(<MasterDispatchInspector onClose={() => {}} />)
+    fireEvent.click(await screen.findByText(dispatch.goal))
+
+    expect(await screen.findByText('DAG 暂时读不到')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '重新读取' }))
+    expect(await screen.findByTestId('dag-graph')).toBeTruthy()
+  })
+
+  it('消息读取失败时给「重新读取」，重试成功后消息正常上屏', async () => {
+    mockMessages
+      .mockRejectedValueOnce(new Error('消息暂时读不到'))
+      // useSmartPoll 挂载即补一拍（与首读并行），这一拍也让它失败，才留得住错误态待用户点重试
+      .mockRejectedValueOnce(new Error('消息暂时读不到'))
+      .mockResolvedValueOnce({
+        messages: [
+          {
+            id: 'msg-retry-1',
+            fromAgent: 'researcher',
+            toAgent: 'coder',
+            messageType: 'result',
+            content: '重试后恢复的消息',
+            timestamp: '2026-12-07T00:00:00.000Z',
+          } as never,
+        ],
+      })
+    render(<MasterDispatchInspector onClose={() => {}} />)
+    fireEvent.click(await screen.findByText(dispatch.goal))
+
+    expect(await screen.findByText('消息暂时读不到')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '重新读取' }))
+    expect(await screen.findByText('重试后恢复的消息')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
