@@ -976,3 +976,18 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
 - 2026-12-17 03:35 追加行为回归：`tests/test_doom_loop_wiring.py` 新增 `test_doom_loop_first_hit_concludes_with_final_answer` 与 `test_doom_loop_second_hit_still_hard_fails`，用假模型实测「首次命中→回填被拦截调用→关闭工具面→纯文本收尾成功」与「无视停止指令→第二次硬失败有界退出」两条路径，该文件 **8 passed in 92.60s**。
 - 唯一未完成复核的外因现读：WorkBuddy 可用账号 `18643389808` 的 Redis 冷却键 `relay:pool:cooldown:fcbb0003-7cd5-449b-876b-8b11d75104a3` 剩余约 42445 秒（到本地 2026-12-17 15:17 到期），到期前号池无 workbuddy 可用号；零付费约束下不买加量包，到期后可直接用同命令补跑全量。
 - 结论：**功能调用链路的可判用例 34/34 均有 PASS 实测；最新单次有效全量 32/34（94.1%）；剩余两项（012/044）与 clean6 新发现的三处产品/判据缺陷均已定位并修复、单测与行为回归锁定；唯一未完成项是号池额度恢复后的整批复跑复核（零付费约束下只能等免费额度恢复，不能买加量包）**。
+## 13.14 WorkBuddy 免费额度换号根治与 hy4flash 实测（2026-12-17 04:10 现读）
+
+### 13.14.1 三个根因与修复
+1. **额度用尽被永久摘号**：`relay-account-forwarder.ts`「credit 分类」原先既写 Redis 12h 冷却，又把数据库行 `tempUnschedulable=true`、`healthStatus='degraded'`。额度恢复/每日签到送额度后账号仍被 `accountSchedulableCondition()` 永久排除。现改为只保留冷却到期自动恢复，不摘号、不降健康度，并加两条单测（credit 不落 temp 标记；前 3 号额度耗尽同一请求切到第 4 号成功）。
+2. **候选上限 3 个**：`MAX_ACCOUNT_CANDIDATES=3` 会把同渠道第 4 个及以后可用号漏掉；现提高到 6，覆盖 WorkBuddy 全部号池。
+3. **冷却 12h 挡住次日免费额度**：WorkBuddy 每日签到（00:05 / 08:05，UTC+8）会重新发放免费额度，12h 冷却会让已到账额度继续被挡。现改为 1h 冷却，到期自动重试。
+4. **数据修复**：把被旧逻辑标成 `temp_unschedulable=true` 的 3 个启用 WorkBuddy 号（18643389808 / 19944895160 / 19390097993）恢复为 `temp_unschedulable=false, health_status=healthy`；现 3/3 可调度。
+5. **补领当日免费额度**：本轮评测前临时 ai-service 以 `IHUI_DISABLE_BACKGROUND_SERVICES=1` 运行，未执行 00:05 签到，导致 3 个号额度为 0。对启用中的 WorkBuddy 号执行当日签到后：18643389808 / 19944895160 / 19390097993 均返回 `签到成功(credit=100)`；13314346978 为 401 令牌过期（未启用正确凭据，不纳入）。
+
+### 13.14.2 实测证据
+- 单测：`pnpm --filter @ihui/api exec vitest run tests/relay-account-forwarder.test.ts` → **49 passed**。
+- 修复前实测（8809）：同一请求中 19390097993、19944895160 先后被尝试，均返回上游 429 code=14018「额度已用尽」；失败后库内 `temp_unschedulable=false`、`health_status=healthy`，不再被永久摘除（旧逻辑会写成 true）。
+- 签到后实测（8809）：`workbuddy/hy4flash` 普通对话 HTTP 200「可用」；带 tools 请求返回原生 `tool_calls`（`get_demo({"x":"hello"})`，finish_reason=tool_calls），证明 hy4flash 真实支持函数调用且走通号池。
+- 真实 via-agent 探针（8814 → 8809，`workbuddy/hy4flash`，5 条代表用例）：**4/5 PASS** —— 001 PASS(read_file)、011 PASS(search_codebase/read_file)、038 PASS、044 PASS(search_codebase/list_files/parse_document)；006 FAIL（TimeoutError 600s/360s 上限，模型反复调 search_codebase 50 次仍未 list_files）。结论：hy4flash 能稳定跑通 agent 工具调用，但在 006 这类的工具选择/收敛上弱于旧模型，不能再用旧模型 `deepseek-v3-2-volc` 的 32/34 冒充当代模型基线；后续若要把 hy4flash 作为正式基线，需整批 50 条复跑并把 006 这类失败如实计入产品分。
+- 结果文件：`apps/ai-service/fc-golden-hy4flash-probe1.json`；进度日志 `logs/fc-hy4flash-probe1.log`（均未跟踪，异常请核对）。
