@@ -15,13 +15,8 @@ import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
-import {
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
-import { Input, Tappable } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Button, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 
 interface RunResult {
@@ -223,26 +218,15 @@ export function SelfMediaChannelPanel({
     primary?: boolean
     onPress: () => void
   }) => (
-    <Tappable
-      onPress={onPress}
+    <Button
+      variant={primary ? 'default' : 'secondary'}
+      size="mini"
       disabled={busy}
-      style={[
-        styles.button,
-        primary
-          ? { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta, borderWidth: 1 }
-          : { backgroundColor: tk.surface.card, borderColor: tk.stroke.default, borderWidth: 1 },
-      ]}
+      onPress={onPress}
+      accessibilityLabel={label}
     >
-      <Text
-        style={{
-          color: primary ? tk.brand.ctaForeground : tk.text.primary,
-          fontSize: rnType.caption.size,
-          fontWeight: FONT_WEIGHTS.medium,
-        }}
-      >
-        {label}
-      </Text>
-    </Tappable>
+      {label}
+    </Button>
   )
 
   return (
@@ -369,7 +353,9 @@ export function SelfMediaChannelPanel({
             </View>
           </>
         )}
-        <Text style={caption}>发布走 dryRun 预演，不会直接群发；真实发布请在确认内容后由后台执行。</Text>
+        <Text style={caption}>
+          发布走 dryRun 预演，不会直接群发；真实发布请在确认内容后由后台执行。
+        </Text>
       </View>
 
       {error ? (
@@ -422,12 +408,5 @@ const styles = StyleSheet.create({
   },
   multiline: { minHeight: 88, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
-  button: {
-    alignItems: 'center',
-    borderRadius: rnRadiusFor.control,
-    justifyContent: 'center',
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xs'],
-  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

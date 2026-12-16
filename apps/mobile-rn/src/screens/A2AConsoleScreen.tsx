@@ -13,7 +13,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
-import { PageShell, getTokens } from '@ihui/rn-app'
+import { PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -22,7 +22,7 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Tappable, Loading, Input } from '@ihui/ui-native'
+import { Button, Loading, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -205,31 +205,12 @@ export function A2AConsoleScreen() {
           让一个智能体把任务交给另一个智能体：先登记能力，再按能力发任务。
         </Text>
 
-        <View style={styles.tabRow}>
-          {TABS.map(([key, label]) => (
-            <Tappable
-              key={key}
-              onPress={() => setTab(key)}
-              style={[
-                styles.tab,
-                {
-                  borderWidth: 1,
-                  backgroundColor: tab === key ? tk.brand.cta : tk.surface.muted,
-                  borderColor: tab === key ? tk.brand.cta : tk.stroke.default,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.tabText,
-                  { color: tab === key ? tk.brand.ctaForeground : tk.text.secondary },
-                ]}
-              >
-                {label}
-              </Text>
-            </Tappable>
-          ))}
-        </View>
+        <SegmentedTabs
+          items={TABS.map(([id, label]) => ({ id, label }))}
+          value={tab}
+          onChange={(id) => setTab(id as TabKey)}
+          colorScheme={resolvedTheme}
+        />
 
         {error ? (
           <View
@@ -285,19 +266,9 @@ export function A2AConsoleScreen() {
                 ) : null}
               </View>
             ))}
-            <Tappable
-              onPress={() => void loadAgents()}
-              style={[
-                styles.action,
-                {
-                  borderWidth: 1,
-                  backgroundColor: tk.surface.muted,
-                  borderColor: tk.stroke.default,
-                },
-              ]}
-            >
-              <Text style={{ color: tk.text.primary }}>刷新列表</Text>
-            </Tappable>
+            <Button variant="secondary" size="sm" onPress={() => void loadAgents()}>
+              刷新列表
+            </Button>
           </View>
         ) : null}
 
@@ -356,18 +327,15 @@ export function A2AConsoleScreen() {
               tk={tk}
               multiline
             />
-            <Tappable
-              onPress={() => void sendTask()}
+            <Button
+              variant="default"
+              size="sm"
+              loading={submitting}
               disabled={submitting}
-              style={[
-                styles.action,
-                { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-              ]}
+              onPress={() => void sendTask()}
             >
-              <Text style={{ color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold }}>
-                {submitting ? '发送中…' : '发送任务'}
-              </Text>
-            </Tappable>
+              {submitting ? '发送中…' : '发送任务'}
+            </Button>
             {task ? (
               <View
                 style={[
@@ -394,19 +362,9 @@ export function A2AConsoleScreen() {
                     {JSON.stringify(task.result, null, 2)}
                   </Text>
                 ) : null}
-                <Tappable
-                  onPress={() => void refreshTask()}
-                  style={[
-                    styles.action,
-                    {
-                      borderWidth: 1,
-                      backgroundColor: tk.surface.muted,
-                      borderColor: tk.stroke.default,
-                    },
-                  ]}
-                >
-                  <Text style={{ color: tk.text.primary }}>刷新状态</Text>
-                </Tappable>
+                <Button variant="secondary" size="sm" onPress={() => void refreshTask()}>
+                  刷新状态
+                </Button>
               </View>
             ) : null}
           </View>
@@ -463,13 +421,6 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
-  tabRow: { flexDirection: 'row', gap: rnSpacing.xs },
-  tab: {
-    borderRadius: rnRadius.md,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.xs,
-  },
-  tabText: { fontSize: rnType.bodySm.size },
   section: { gap: rnSpacing.sm },
   card: { borderRadius: rnRadius.lg, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardTitle: {
@@ -484,11 +435,6 @@ const styles = StyleSheet.create({
     lineHeight: rnType.caption.lineHeight,
   },
   banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },
-  action: {
-    alignItems: 'center',
-    borderRadius: rnRadius.md,
-    padding: rnSpacing.sm,
-  },
   input: {
     borderRadius: rnRadius.md,
     fontSize: rnType.bodySm.size,

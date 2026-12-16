@@ -12,7 +12,7 @@ import { useAgentRuntime, toolDisplayKey, permissionDecisionWord } from '@ihui/s
 import { permissionTierWordKeys } from '@ihui/shared/chat'
 import { useI18n } from '../i18n'
 
-import { Button, Input, Loading, Tappable } from '@ihui/ui-native'
+import { Button, Input, Loading } from '@ihui/ui-native'
 
 /** 端内 legacy 包装只取 sessionId;共享层组件要求的 labels/t 由本端 useI18n 自行解析,不向调用方摊派。 */
 export interface LegacyAgentRuntimePanelProps {
@@ -68,16 +68,14 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
         {status === 'completed' ? <Check size={ICON_SIZES.xs} color={tokens.success.deep} /> : null}
         {status === 'failed' ? <X size={ICON_SIZES.xs} color={tokens.danger.deepText} /> : null}
         <View className="flex-1" />
-        <Tappable
+        <Button
+          variant="tertiary"
+          size="mini"
           onPress={handleClear}
           disabled={status === 'running'}
-          className="rounded-md px-2 py-1 active:opacity-60"
-          style={{ backgroundColor: tokens.surface.muted }}
         >
-          <Text className="text-xs" style={{ color: tokens.text.medium }}>
-            {t('agent.runtimeClear')}
-          </Text>
-        </Tappable>
+          {t('agent.runtimeClear')}
+        </Button>
       </View>
 
       {/* minHeight 与小程序同档(120):短内容时面板不塌成一条,两端同形 */}
