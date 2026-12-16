@@ -1412,6 +1412,12 @@ _SUPPLY_FAILURE_MARKERS = (
     "APITimeoutError",
     "账号池上游不可用",
     "上游不可用",
+    # 2026-12-16:via-agent 产品分重跑第 2 条(fc-golden-002,单进程无并发)也撞上
+    # nvidia_nim 免费通道间歇 404/429:经 LiteLLM 重试 3 次后由 agent 循环回传
+    # 「[LLM_ERROR] litellm.NotFoundError ... Error code: 404」。这是供给没给够,
+    # 不是产品做错(和 spark-x2.6 的断连/超时同一性质),不能记成能力失败。
+    "[LLM_ERROR]",
+    "litellm.",
 )
 
 

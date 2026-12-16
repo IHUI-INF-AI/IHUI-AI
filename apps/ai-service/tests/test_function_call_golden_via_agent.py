@@ -340,4 +340,31 @@ def test_supply_streak_breaker_counts_and_resets():
 
     # 默认关闭(limit=0):状态永远 0、永不熔断,行为与改造前逐字一致
     assert runner._next_supply_streak(5, timeout_r, 0) == (0, False)
+
+
+def test_upstream_llm_errors_count_as_supply_failures():
+    """2026-12-16:via-agent 实测撞到的上游 404/429 也算供给没给够,不是产品做错。
+
+    fc-golden-002 单进程重跑(无并发)仍拿到「[LLM_ERROR] litellm.NotFoundError ...
+    Error code: 404 LiteLLM Retried: 3 times」—— 通道间歇失效,与超时/断连同性质;
+    不识别就会被记成能力失败把产品分压低,或在连续失败时漏熔断。
+    """
+    r404 = {
+        "ok": False,
+        "reasons": [
+            "[LLM_ERROR] litellm.NotFoundError: NotFoundError: OpenAIException "
+            "- Error code: 404 LiteLLM Retried: 3 times"
+        ],
+    }
+    assert runner._is_supply_failure(r404) is True
+
+    r429 = {
+        "ok": False,
+        "reasons": ["[LLM_ERROR] litellm.RateLimitError: Error code: 429 - Too Many Requests"],
+    }
+    assert runner._is_supply_failure(r429) is True
+
+    # 模型真做错(漏调工具/答非所问)仍判产品失败,不许被供给标记吞掉
+    assert runner._is_supply_failure({"ok": False, "reasons": ["未调用任何工具"]}) is False
+    assert runner._is_supply_failure({"ok": False, "reasons": ["any 未命中:search_web"]}) is False
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
