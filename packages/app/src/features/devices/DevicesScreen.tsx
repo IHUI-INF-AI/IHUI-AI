@@ -17,8 +17,7 @@
  * 这是 AGENTS.md §0.3「拿不准就不给动作」的落地 —— 撤销设备这种不可逆动作绝不能因为
  * 宿主没接线就静默执行。
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { formatMmSs } from '@ihui/shared/utils/format'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
@@ -74,11 +73,7 @@ export interface DevicesScreenProps {
   onToast: OnToast
   /** 不可逆动作确认(撤销设备)。返回 true 才真的执行;必填,理由同 onToast */
   onConfirm: (title: string, message: string, confirmText: string) => Promise<boolean>
-  /**
-   * 宿主专有顶部入口(不传则不渲染)。位置在「无在线设备」提示之后、配对码卡片之前。
-   * RN 传:远程控制电脑卡片 —— 该路由只有原生端有(手机接管同账号在线电脑的实时画面),
-   * web 与小程序没有对应页,故不传。
-   */
+  /** 宿主专有顶部入口(不传则不渲染):「无在线设备」提示后、配对码卡片前;RN 传远程控制电脑卡片 */
   renderTopSlot?: () => ReactNode
 }
 /** 任务状态 → i18n 键(与 RN 旧屏 / Web devices 页同序) */
