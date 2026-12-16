@@ -46,11 +46,13 @@ const PANES: Array<{ key: CockpitPane; label: string; icon: typeof MessageSquare
  */
 const BAR_BG = 'bg-master-ink text-master-ink-foreground dark:bg-master-canvas dark:text-master-ink'
 
-/** 宽屏那三枚动作按钮共用的**形状**；颜色全交给 `MasterButton` 的 `onDark` 档。
+/** 页头三枚动作按钮共用的**形状**；颜色全交给 `MasterButton` 的 `onDark` 档。
  *  显隐按**页头自身宽度**判（`@container`），不按视口：AI 面板一展开，
  *  驾驶舱可能只剩 600px，视口还是 1280 —— 按视口判会把主按钮挤出裁切。
+ *  2026-12-16：窄容器不再整枚隐藏（那样手机上记忆/偏好/工作台永远点不到），
+ *  改成只留图标、到 520px 以上再出文字，四枚动作都留得住。
  *  （2026-12-15：三枚原为裸 `<button>` + 手写色值，已收进域薄壳，见门 343 口径。） */
-const ACTION_SHAPE = 'hidden h-8 shrink-0 gap-1 px-2.5 text-size-label @[520px]:inline-flex'
+const ACTION_SHAPE = 'inline-flex h-8 shrink-0 gap-1 px-2 text-size-label @[520px]:px-2.5'
 
 export interface MasterCockpitHeaderProps {
   pane: CockpitPane
@@ -76,7 +78,7 @@ export function MasterCockpitHeader({
   return (
     <header
       className={cn(
-        'flex h-11 shrink-0 items-center gap-2 overflow-hidden px-4 font-normal @container',
+        'flex h-11 shrink-0 items-center gap-1 overflow-hidden px-3 font-normal @container @[520px]:gap-2 @[520px]:px-4',
         BAR_BG,
       )}
     >
@@ -114,6 +116,7 @@ export function MasterCockpitHeader({
               type="button"
               onClick={() => onPaneChange(item.key)}
               aria-pressed={active}
+              aria-label={item.label}
               className={cn(
                 'h-auto',
                 'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption transition',
@@ -123,29 +126,49 @@ export function MasterCockpitHeader({
               )}
             >
               <Icon className="h-3 w-3" aria-hidden />
-              {item.label}
+              <span className="hidden @[440px]:inline">{item.label}</span>
             </Button>
           )
         })}
       </nav>
 
-      <div className={cn('shrink-0', compactDock ? 'hidden' : 'lg:ml-auto')}>
+      {/* 窄容器（手机 / 被对话面板挤窄）先收起状态数字，等 @760px 有地方了再显示，
+          避免它把最右边的「总管对话」挤出裁切。 */}
+      <div className={cn('shrink-0', compactDock ? 'hidden' : 'hidden @[760px]:block lg:ml-auto')}>
         <MasterStatusBar onDark />
       </div>
 
-      <MasterButton tone="onDark" size="caption" onClick={onOpenMemory} className={ACTION_SHAPE}>
+      <MasterButton
+        tone="onDark"
+        size="caption"
+        onClick={onOpenMemory}
+        aria-label="记忆"
+        className={ACTION_SHAPE}
+      >
         <Brain className="h-3.5 w-3.5" aria-hidden />
-        记忆
+        <span className="hidden @[520px]:inline">记忆</span>
       </MasterButton>
 
-      <MasterButton tone="onDark" size="caption" onClick={onOpenPersona} className={ACTION_SHAPE}>
+      <MasterButton
+        tone="onDark"
+        size="caption"
+        onClick={onOpenPersona}
+        aria-label="偏好"
+        className={ACTION_SHAPE}
+      >
         <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
-        偏好
+        <span className="hidden @[520px]:inline">偏好</span>
       </MasterButton>
 
-      <MasterButton tone="onDark" size="caption" onClick={onOpenWorkspace} className={ACTION_SHAPE}>
+      <MasterButton
+        tone="onDark"
+        size="caption"
+        onClick={onOpenWorkspace}
+        aria-label="工作台"
+        className={ACTION_SHAPE}
+      >
         <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
-        工作台
+        <span className="hidden @[520px]:inline">工作台</span>
       </MasterButton>
 
       <MasterButton
@@ -155,10 +178,10 @@ export function MasterCockpitHeader({
         aria-label="打开总管对话（右侧 AI 面板）"
         // 墨底条上不能再放墨底主按钮（同色融掉），这一处翻成金底墨字：
         // 用的仍是域内令牌，不写裸色；悬停走基座的 opacity-90。
-        className="h-8 shrink-0 gap-1 border-master-gold bg-master-gold text-master-ink dark:text-master-canvas"
+        className="h-8 shrink-0 gap-1 border-master-gold bg-master-gold px-2 text-master-ink dark:text-master-canvas @[520px]:px-3"
       >
         <MessageSquare className="h-3.5 w-3.5" aria-hidden />
-        总管对话
+        <span className="hidden @[520px]:inline">总管对话</span>
       </MasterButton>
     </header>
   )

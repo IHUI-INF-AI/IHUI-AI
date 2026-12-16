@@ -8,7 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { failEnvelope, okEnvelope } from './envelope-response'
 
-const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+const toastMock = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+  info: vi.fn(),
+}))
 vi.mock('@/components/common/Toaster', () => ({ toast: toastMock }))
 
 import { MasterSessionBar } from '../master-session-bar'
@@ -31,6 +35,7 @@ const SESSIONS = [
 beforeEach(() => {
   toastMock.success.mockReset()
   toastMock.error.mockReset()
+  toastMock.info.mockReset()
 })
 
 afterEach(() => {
@@ -143,6 +148,32 @@ describe('MasterSessionBar 打磨（2026-12-16）', () => {
     await waitFor(() => expect(toastMock.error).toHaveBeenCalled())
     expect(toastMock.error.mock.calls[0]?.[0]).toBe('名称没改成')
     expect(screen.getByLabelText('会话新名称')).toBeTruthy()
+  })
+
+  it('总管正在回答时点切换或新对话不会静默无反应，而是明确说为什么现在不能切', async () => {
+    const onSwitch = vi.fn()
+    const onNew = vi.fn()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope({ total: 2, sessions: SESSIONS })),
+    )
+    renderBar({ busy: true, sessionId: 'master-2', onSwitch, onNew })
+    fireEvent.click(screen.getByText('历史对话'))
+    await screen.findByText('整理周报')
+
+    fireEvent.click(screen.getByText('整理周报'))
+    expect(onSwitch).not.toHaveBeenCalled()
+    expect(toastMock.info).toHaveBeenCalledWith(
+      '总管正在回答，等它说完再切换对话',
+      expect.objectContaining({ description: expect.any(String) }),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '新对话' }))
+    expect(onNew).not.toHaveBeenCalled()
+    expect(toastMock.info).toHaveBeenLastCalledWith(
+      '总管正在回答，等它说完再新开对话',
+      expect.objectContaining({ description: expect.any(String) }),
+    )
   })
 
   it('删除失败要给明确提示，且不会误报当前会话已被删', async () => {
