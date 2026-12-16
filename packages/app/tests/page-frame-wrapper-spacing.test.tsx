@@ -20,7 +20,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { pageFrameWrapperSpacingViolations } from '../../../scripts/lib/rn-page-wrapper-spacing.mjs'
+import { pageFrameWrapperSpacingViolations } from '../../../scripts/lib/rn-page-wrapper-spacing.mjs' // arch-exempt: 回归锁必须 import 守门同一份 R11 结构判据(§22c 单一真相源,测试面借用非生产依赖边);正解=策略表建"判据测试层"登记 until 2027-01-16
 
 const v = (source: string) => pageFrameWrapperSpacingViolations(source)
 

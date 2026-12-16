@@ -6,7 +6,8 @@
 
 import * as React from 'react'
 import dynamic from 'next/dynamic'
-import { ArrowUpRight, MessageSquare } from 'lucide-react'
+import { MessageSquare } from 'lucide-react'
+import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { Button, Input } from '@ihui/ui-react'
 import type { CanvasNode } from '@ihui/shared/canvas'
 import {

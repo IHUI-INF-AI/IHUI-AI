@@ -13,6 +13,8 @@ import { Button, Tappable } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useTheme } from '../../context/ThemeContext'
+import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
+import { useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 
 type AppTokens = ReturnType<typeof getTokens>
 
@@ -26,10 +28,11 @@ export function CanvasSheet({ title, onClose, children }: CanvasSheetProps) {
   const { resolvedTheme } = useTheme()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
   const styles = useMemo(() => makeStyles(tk), [tk])
+  const panelMaxHeightStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall)
   return (
     <View style={styles.backdrop}>
       <Tappable style={styles.backdropTap} onPress={onClose} accessibilityLabel="关闭面板" />
-      <View style={styles.panel}>
+      <View style={[styles.panel, panelMaxHeightStyle]}>
         <View style={styles.head}>
           <Text style={[styles.title, { color: tk.text.primary }]}>{title}</Text>
           <Button variant="outline" size="sm" onPress={onClose}>
@@ -69,7 +72,7 @@ function makeStyles(tk: AppTokens) {
       bottom: 0,
     },
     panel: {
-      maxHeight: '82%',
+      maxHeight: undefined, // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.tall) 叠加
       borderTopLeftRadius: rnRadiusFor.panel,
       borderTopRightRadius: rnRadiusFor.panel,
       borderWidth: 1,

@@ -107,7 +107,7 @@ async def _agent_catalog_section(user_id: str | None) -> str:
 _MEMORY_RECALL_QUERY_MAX = 500
 
 
-def _memory_recall_query(req: "MasterChatRequest") -> str:
+def _memory_recall_query(req: MasterChatRequest) -> str:
     """本轮对话用于长期记忆相关召回的查询词：用户这句话 + 当前页面坐标。
 
     2026-12-16 前这里传的是空串（只按重要度取固定前 5 条），记忆不会随本轮问题变化。
