@@ -100,13 +100,21 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/a2a',
   '/account-pool',
   '/agent-canvas',
+  '/agent-plan/progress',
   '/agent-teams',
   '/agent-workbench',
   '/agents',
+  '/agents/categories',
+  '/agents/featured',
+  '/agents/stats',
+  '/ai-generation/video-tasks',
   '/ai-world',
+  '/ai-world/create',
   '/ai-world/favorites',
   '/available-channels',
   '/chat/history',
+  '/chat/settings',
+  '/chat/templates',
   '/checkin',
   '/cloud-run',
   '/computer-use',
@@ -117,6 +125,8 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/forge',
   '/knowledge-base',
   '/knowledge-base',
+  '/knowledge-base/edit',
+  '/knowledge-base/search',
   '/knowledge-cards',
   '/knowledge-graph',
   '/knowledge-rag',
@@ -135,6 +145,7 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/registry',
   '/repo-wiki',
   '/sag2',
+  '/skills/market/purchases',
   '/spec',
   '/subagents',
   '/team-knowledge',
@@ -148,6 +159,7 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
  *  2026-12-11:学习记录/我的考试/账号安全改指学员中心、会员考试记录与设置中心真页。
  *  2026-12-17:同步 12-14 归位(设置入口由交易域移入个人域),快照补 `/settings` 1 条,21→22。 */
 const PERSONAL_PRE_CONVERGENCE_SNAPSHOT = [
+  '/app-permissions',
   '/comments',
   '/favorites',
   '/favorites',
@@ -156,7 +168,11 @@ const PERSONAL_PRE_CONVERGENCE_SNAPSHOT = [
   '/following?tab=followers',
   '/help',
   '/member/exam/record',
+  '/mobile-dashboard',
   '/notifications',
+  '/onboarding',
+  '/rules',
+  '/search/history',
   '/settings',
   '/settings/login-security',
   '/student',
@@ -334,9 +350,10 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 〔2026-10-30〕AI 域 +1(收敛后新入口 `/account-pool`,见上方快照注记)
     // 〔2026-11-16〕财务部 `/finance-ai` 移出到独立 financeGroup —— 它本不在本快照
     // (2026-11-16 收敛时误挂进 AI 清单且未计入快照),移出后 AI_HUB_ITEMS 顶层仍 15 项。
-    expect(AI_HUB_ITEMS).toHaveLength(15)
-    // 〔2026-12-17〕同步 12-14 归位:设置入口移入个人域,顶层 5→6。
-    expect(PERSONAL_HUB_ITEMS).toHaveLength(6)
+    // 〔2026-12-17〕零入口孤儿页补登记:AI 域 +11,顶层 15→26;个人域 +5,顶层 6→11。
+    expect(AI_HUB_ITEMS).toHaveLength(26)
+    // 〔2026-12-17〕同步 12-14 归位:设置入口移入个人域,顶层 5→6;本次补登记 +5 → 11。
+    expect(PERSONAL_HUB_ITEMS).toHaveLength(11)
   })
 
   it('② href 多重集逐字守恒(AI 56 条 / 个人 21 条,不丢项不造新)', () => {
@@ -412,9 +429,10 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     )
     // 13 = 假数据页下线后仍留在「四档全隐藏」里的非档位项(models/channels、available-channels 等
     // 档位项已被藏),〔2026-12-07〕原 14 随 /models/overview 下线 -1
-    expect(flattenNavItems(allHidden)).toHaveLength(13)
-    // 正向对照:不藏时 44 项全在 —— 否则上面的 not.toContain 会因为"项压根不在"而空过
-    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(44)
+    // 〔2026-12-17〕零入口补登记 11 项均未标档 → 13+11=24;不藏时 44+11=55。
+    expect(flattenNavItems(allHidden)).toHaveLength(24)
+    // 正向对照:不藏时 55 项全在 —— 否则上面的 not.toContain 会因为"项压根不在"而空过
+    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(55)
     // role 层对两域无差别:admin 与普通用户看到的一样多(permission 层没被拿来当降噪用)
     expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, true, ['*:*:*'], [])).length).toBe(
       flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], [])).length,
@@ -459,8 +477,8 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     expect(simpleAi.length).toBeLessThan(fullAi.length)
     // 42 = flatten 44 去重后(两对"父项+子菜单"各少 1);〔2026-10-30〕随 `/account-pool` +1,
     //      〔2026-11-08〕随 `/sag2`(c20e4a5797)再 +1;〔2026-12-07〕模型域 12 个假数据页
-    //      308 到真实现后 -12
-    expect(fullAi).toHaveLength(42)
+    //      308 到真实现后 -12;〔2026-12-17〕零入口补登记 11 条(无重复 href)→ 42+11=53。
+    expect(fullAi).toHaveLength(53)
     // 个人域在任何档位组合下都不该掉项(本域一项都没标档)
     setPersona({ id: 'u1', roleId: 0, permissions: [] }, [
       'developer',
@@ -468,8 +486,8 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
       'advancedAi',
       'experimental',
     ])
-    // 〔2026-12-17〕同步 12-14 归位:设置入口移入个人域,去重后 19→20。
-    expect(domainHubHrefs(PERSONAL_HUB_ITEMS)).toHaveLength(20)
+    // 〔2026-12-17〕同步 12-14 归位:设置入口移入个人域,去重后 19→20;本次零入口补登记 5 条 → 25。
+    expect(domainHubHrefs(PERSONAL_HUB_ITEMS)).toHaveLength(25)
   })
 
   it('⑥ 文案独立:两域入口页各取本域命名空间的 title+subtitle,五语言齐备且不与分组头同名', () => {

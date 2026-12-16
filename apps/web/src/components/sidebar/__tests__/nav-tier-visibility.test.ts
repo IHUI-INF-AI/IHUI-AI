@@ -70,21 +70,22 @@ describe('侧边栏简洁模式:可见项计量', () => {
     //      〔2026-11-08〕随 `/sag2`(SAG2 词法多跳检索工作台,c20e4a5797)入本域 +1。
     //      〔2026-11-28〕`/master` 不再作为侧栏导航项:总管入口移到顶部快捷区,故本域 -1。
     //      〔2026-12-07〕假数据页下线 -12(54 → 44)。
+    //      〔2026-12-17〕零入口孤儿页补登记 11 条(均未标档,不增加收掉数)→ 44+11=55。
     const all = itemsForNormalUser(AI_HUB_ITEMS)
     const full = flattenNavItems(all).length
     const simplified = flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length
-    expect(full).toBe(44)
+    expect(full).toBe(55)
     expect(full - simplified).toBe(31)
-    expect(simplified).toBe(13)
+    expect(simplified).toBe(24)
   })
 
   it('个人域清单不受档位影响(全是用户自己的东西,一个都没标档)', () => {
     // 正向对照:本域若被顺手补上 advancedOnly,收敛后的域入口对普通用户就是空页。
     // 2026-12-11:个人学习/考试三页 308 归一后退役重复入口,22→21。
-    // 2026-12-17:同步 12-14 归位(设置入口移入个人域),21→22。
+    // 2026-12-17:同步 12-14 归位(设置入口移入个人域),21→22;零入口补登记 5 条 → 27。
     const all = itemsForNormalUser(PERSONAL_HUB_ITEMS)
-    expect(flattenNavItems(all).length).toBe(22)
-    expect(flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length).toBe(22)
+    expect(flattenNavItems(all).length).toBe(27)
+    expect(flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length).toBe(27)
     expect(flattenNavItems(all).some((i) => i.advancedOnly !== undefined)).toBe(false)
   })
 

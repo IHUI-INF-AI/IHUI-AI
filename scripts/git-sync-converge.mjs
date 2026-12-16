@@ -1012,12 +1012,20 @@ export const UNION_VERDICT_SHAPES = [
     countGroup: 1,
     detail: true,
   },
+  // 2026-12-17 补登记(--declare-ours-loss / 路径值级丢弃闸 / detached / CAS 旧值):union-converge 新长出的
+  // 静态顶格结论打印点先漏登记,门 S6 装车漂移锁实测判红;形态单源仍在 --declare-* 声明档族与 CAS 族内收口。
+  {
+    id: 'path-value-loss-gate',
+    re: /^\s*❌ 路径值级丢弃闸(?:无法判定|拒绝落地)/,
+    detail: true,
+  },
+  { id: 'detached-head', re: /^\s*❌ HEAD 处于 detached/ },
   { id: 'flag-gate-undetermined', re: /^\s*❌ 闸未判定:/ },
   { id: 'usage-error', re: /^\s*❌ 用法错:/ },
   { id: 'flag-value-error', re: /^\s*❌ --\S+ 需要一个/ },
   { id: 'resolve-arg-error', re: /^\s*❌ \S+ 需要 <path>=<内容文件>/ },
-  { id: 'declaration-doc-error', re: /^\s*❌ --(?:supersede|fold-keep|declare-side-loss|accept-state-growth)\b/ },
-  { id: 'cas-fail', re: /^\s*❌ CAS 失败/ },
+  { id: 'declaration-doc-error', re: /^\s*❌ --(?:supersede|fold-keep|declare-side-loss|declare-ours-loss|accept-state-growth)\b/ },
+  { id: 'cas-fail', re: /^\s*❌ CAS (?:失败|旧值)/ },
   { id: 'post-landing-red', re: /^\s*❌ 落地后受影响判据复跑判红/ },
   { id: 'post-landing-unjudged', re: /^\s*❌ 落地后受影响判据复跑有臂无法判定/ },
   { id: 'undeclared', re: /^\[union-converge\] UNDETERMINED 未判定:/ },

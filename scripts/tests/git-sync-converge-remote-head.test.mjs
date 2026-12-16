@@ -22,6 +22,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { __test__ as src } from '../git-sync-converge.mjs'
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
@@ -80,6 +81,11 @@ test('真临时仓:跟踪 ref 落后时,旧取法拿到的是过期值而 resolv
     const bare = join(dir, 'origin.git')
     const work = join(dir, 'work')
     const other = join(dir, 'other')
+    // G-158 起 scratch 落点搬进仓内 `<repo>/.DevEnv`(该层有 G-158 边界哨兵坏 gitfile:坏在
+    // "发现仓"这一步).在 .DevEnv 下的临时仓里跑 git,若不设 ceiling 会先撞 .DevEnv/.git 直接
+    // fatal(gitfile does not point to a valid repository) —— 夹具自伤,不是被测判据。用 git 自带
+    // GIT_CEILING_DIRECTORIES 把发现向上的脚步停在 .DevEnv 之前(实测:指向仓根仍会踩到,须指 .DevEnv)。
+    const DEV_ENV_CEILING = fileURLToPath(new URL('../../.DevEnv', import.meta.url))
     const g = (cwd, args) =>
       execFileSync('git', ['-c', 'safe.directory=*', '-c', 'core.quotepath=false', ...args], {
         cwd,
@@ -87,6 +93,7 @@ test('真临时仓:跟踪 ref 落后时,旧取法拿到的是过期值而 resolv
         windowsHide: true,
         timeout: 120_000,
         stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...process.env, GIT_CEILING_DIRECTORIES: DEV_ENV_CEILING },
       }).trim()
     mkdirSync(bare, { recursive: true })
     // 裸仓必须把 HEAD 指到 main:否则 clone 端会因"远程 HEAD 指向不存在的分支"检出空树,

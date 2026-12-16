@@ -340,6 +340,9 @@ export const EDU_HUB_ITEMS: NavItem[] = [
   { href: '/lecturers', labelKey: 'lecturers', icon: Users },
   // /schedule 实为定时任务管理页(label 已从「课表」改为「任务调度」,学生课表在 /edu/schedule)
   { href: '/schedule', labelKey: 'schedule', icon: Calendar },
+  // 2026-12-17 页面治理(零入口孤儿页补登记):家长绑定与学习专题两页原先全站 0 入口。
+  { href: '/edu/parent/bind', labelKey: 'parentBind', icon: UserPlus },
+  { href: '/learn/topic', labelKey: 'learnTopic', icon: Layers },
   // /edu 8 项整合(原 /edu/layout.tsx 页面级菜单栏)
   ...EDU_ITEMS,
 ]
@@ -441,6 +444,8 @@ export const TRADE_HUB_ITEMS: NavItem[] = [
   { href: '/invoices', labelKey: 'invoices', icon: Receipt },
   { href: '/activities', labelKey: 'activities', icon: Gift },
   { href: '/oauth/my-authorized', labelKey: 'oauthMyAuthorized', icon: KeyRound },
+  // 2026-12-17 页面治理(零入口孤儿页补登记):佣金计划页原先全站 0 入口。
+  { href: '/commission/plan', labelKey: 'commissionPlan', icon: TrendingUp },
   // /member 15 项整合(原 /member/layout.tsx 页面级菜单栏)
   ...MEMBER_ITEMS,
 ]
@@ -516,6 +521,10 @@ export const DEVELOPER_HUB_ITEMS: NavItem[] = [
   },
   // 低频开发者工具(原「开发者工具」折叠子菜单 14 项,收敛后摊平进本清单)
   ...DEVELOPER_TOOLS_CHILDREN,
+  // 2026-12-17 页面治理(零入口孤儿页补登记):以下 3 个开发者域真实可用页面原先全站 0 入口。
+  { href: '/developer/capabilities', labelKey: 'developerCapabilities', icon: LayoutGrid },
+  { href: '/developer/conversations', labelKey: 'developerConversations', icon: MessageSquare },
+  { href: '/remote-terminal', labelKey: 'remoteTerminal', icon: Terminal },
 ]
 
 /**
@@ -681,6 +690,19 @@ export const AI_HUB_ITEMS: NavItem[] = [
     children: KNOWLEDGE_CHILDREN,
     quick: true,
   },
+  // 2026-12-17 页面治理(零入口孤儿页补登记):以下 11 个 AI 域真实可用页面原先全站 0 入口,
+  // 统一挂进 AI 域入口页。仅补入口,页面与 URL 一个不改。
+  { href: '/agent-plan/progress', labelKey: 'agentPlanProgress', icon: ClipboardList },
+  { href: '/agents/categories', labelKey: 'agentCategories', icon: Tag },
+  { href: '/agents/featured', labelKey: 'agentFeatured', icon: Sparkles },
+  { href: '/agents/stats', labelKey: 'agentStats', icon: BarChart3 },
+  { href: '/ai-generation/video-tasks', labelKey: 'aiVideoTasks', icon: Clapperboard },
+  { href: '/ai-world/create', labelKey: 'aiWorldCreate', icon: Plus },
+  { href: '/chat/settings', labelKey: 'chatSettings', icon: Settings },
+  { href: '/chat/templates', labelKey: 'chatTemplates', icon: LayoutTemplate },
+  { href: '/knowledge-base/edit', labelKey: 'knowledgeBaseEdit', icon: FileEdit },
+  { href: '/knowledge-base/search', labelKey: 'knowledgeBaseSearch', icon: FileCheck },
+  { href: '/skills/market/purchases', labelKey: 'skillPurchases', icon: Package },
 ]
 
 /**
@@ -722,6 +744,12 @@ export const PERSONAL_HUB_ITEMS: NavItem[] = [
   { href: '/settings', labelKey: 'settings', icon: Settings, quick: true },
   { href: '/feedback', labelKey: 'feedback', icon: MessageSquare, quick: true },
   { href: '/help', labelKey: 'help', icon: HelpCircle, quick: true },
+  // 2026-12-17 页面治理(零入口孤儿页补登记):以下 5 个个人域真实可用页面原先全站 0 入口。
+  { href: '/app-permissions', labelKey: 'appPermissions', icon: ShieldCheck },
+  { href: '/mobile-dashboard', labelKey: 'mobileDashboard', icon: MonitorSmartphone },
+  { href: '/onboarding', labelKey: 'onboardingGuide', icon: Rocket },
+  { href: '/rules', labelKey: 'rulesCenter', icon: ScrollText },
+  { href: '/search/history', labelKey: 'searchHistory', icon: History },
 ]
 
 /**
