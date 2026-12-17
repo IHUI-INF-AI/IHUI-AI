@@ -185,7 +185,7 @@ describe('大屏「AI 号池」读数口径', () => {
     // 账号池:13/14 可调度,剩下 1 条是被摘除的死号
     expect(within(at('可调度账户')).getByText('13 / 14')).toBeTruthy()
     // 临期只读可调度号(68,400s = 19 小时);死号的"已过期"不再冒充池子最短临期
-    expect(within(at('最早Token过期')).getByText('19小时')).toBeTruthy()
+    expect(within(at('最早令牌过期')).getByText('19小时')).toBeTruthy()
     expect(within(view.container).queryByText('已过期')).toBeNull()
     // 死号仍然可见,但归到"池内拉黑账号"这一格
     expect(within(at('池内拉黑账号')).getByText('1')).toBeTruthy()
@@ -204,7 +204,7 @@ describe('大屏「AI 号池」读数口径', () => {
     // 脏值行分池点名(合计格只给一个数,查不到是哪张表)
     expect(within(at('未分类记录')).getByText('密钥 0 · 账户 0')).toBeTruthy()
     // 24h 内临期的可调度账户数,挂在「最早Token过期」同一格读
-    expect(within(at('最早Token过期')).getByText('最早过期 · 24h内过期 1')).toBeTruthy()
+    expect(within(at('最早令牌过期')).getByText('最早过期 · 24h内过期 1')).toBeTruthy()
     // 按供应商:一家全灭在汇总面上只掉一个数,这里必须逐家看得见
     // 断言取**展示名**(页面已统一走 resolveVendorDisplayName;内部 code 不得漏给用户):
     // stepfun → chat.vendor.stepfun「阶跃星辰」;codearts 在 VENDOR_LABEL 里直接是「CodeArts」
@@ -250,7 +250,7 @@ describe('大屏「AI 号池」读数口径', () => {
     expect(within(at('可调度账户')).getByText('1 / 2')).toBeTruthy()
     expect(within(at('未分类记录')).getByText('1')).toBeTruthy()
     // 老后端给的是全池最短临期(含死号)⇒ 这里如实显示「已过期」
-    expect(within(at('最早Token过期')).getByText('已过期')).toBeTruthy()
+    expect(within(at('最早令牌过期')).getByText('已过期')).toBeTruthy()
     // 新字段取不到 ⇒ 未判定灰,不是 0
     expect(within(at('低余额')).getByText('—')).toBeTruthy()
 

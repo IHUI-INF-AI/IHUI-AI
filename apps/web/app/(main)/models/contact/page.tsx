@@ -3,18 +3,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { getTranslations } from 'next-intl/server'
-import { Mail, MessageCircle, Phone, Send, Users } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowRight, Building2, LifeBuoy, Mail, MessageCircle, Phone, Users } from 'lucide-react'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  Textarea,
-} from '@ihui/ui-react'
+import { Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 
 export default async function ContactPage() {
@@ -24,7 +16,7 @@ export default async function ContactPage() {
     {
       icon: MessageCircle,
       label: t('contact.channels.qq'),
-      value: '1234567890',
+      value: '502319984',
       desc: t('contact.channels.qqDesc'),
     },
     {
@@ -36,13 +28,13 @@ export default async function ContactPage() {
     {
       icon: Mail,
       label: t('contact.channels.email'),
-      value: 'lizong@aizhs.top',
+      value: '502319984@qq.com',
       desc: t('contact.channels.emailDesc'),
     },
     {
       icon: Phone,
       label: t('contact.channels.phone'),
-      value: '400-888-8888',
+      value: '18643389808',
       desc: t('contact.channels.phoneDesc'),
     },
   ]
@@ -73,46 +65,43 @@ export default async function ContactPage() {
         })}
       </div>
 
-      {/* 联系表单 */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">{t('contact.form.title')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form className="space-y-3">
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-3">
-              <div className="space-y-1.5">
-                <Label className="text-label">{t('contact.form.name')}</Label>
-                <Input placeholder={t('contact.form.namePlaceholder')} className="h-9 text-body" />
+      {/* 办理入口 */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Link href="/enterprise/inquiry" className="block">
+          <Card className="h-full transition-colors hover:bg-muted/40">
+            <CardContent className="flex items-start gap-3 p-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Building2 className="h-4 w-4" />
               </div>
-              <div className="space-y-1.5">
-                <Label className="text-label">{t('contact.form.email')}</Label>
-                <Input
-                  type="email"
-                  placeholder={t('contact.form.emailPlaceholder')}
-                  className="h-9 text-body"
-                />
+              <div className="min-w-0 flex-1">
+                <div className="section-title-sm">{t('contact.businessTitle')}</div>
+                <p className="mt-1 text-label text-muted-foreground">{t('contact.businessDesc')}</p>
+                <span className="mt-2 inline-flex items-center gap-1 text-label font-medium text-primary">
+                  {t('contact.businessAction')}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </span>
               </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-label">{t('contact.form.subject')}</Label>
-              <Input placeholder={t('contact.form.subjectPlaceholder')} className="h-9 text-body" />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-label">{t('contact.form.message')}</Label>
-              <Textarea
-                placeholder={t('contact.form.messagePlaceholder')}
-                rows={5}
-                className="w-full rounded-md border border-stroke-default bg-background px-3 py-2 text-body text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-stroke-default focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus dark:bg-stroke-default/30"
-              />
-            </div>
-            <Button type="submit" className="gap-1.5">
-              <Send className="h-4 w-4" />
-              {t('contact.form.submit')}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
+        </Link>
+        <Link href="/support" className="block">
+          <Card className="h-full transition-colors hover:bg-muted/40">
+            <CardContent className="flex items-start gap-3 p-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <LifeBuoy className="h-4 w-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="section-title-sm">{t('contact.supportTitle')}</div>
+                <p className="mt-1 text-label text-muted-foreground">{t('contact.supportDesc')}</p>
+                <span className="mt-2 inline-flex items-center gap-1 text-label font-medium text-primary">
+                  {t('contact.supportAction')}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+      </div>
 
       {/* 工作时间 */}
       <Card>

@@ -8472,7 +8472,9 @@
         "stageHunk": "ステージ",
         "unstageHunk": "ステージ解除",
         "staged": "ステージ済み",
-        "unstaged": "未ステージ"
+        "unstaged": "未ステージ",
+        "accept": "承認",
+        "reject": "拒否"
       },
       "dragHandle": "ドラッグして位置を調整",
       "elapsedTitle": "経過 {time}",
@@ -19479,7 +19481,24 @@
       "businessAction": "企業向けお問い合わせを送信",
       "supportTitle": "カスタマーサポート",
       "supportDesc": "アカウント、請求、利用に関する問題はヘルプセンターからチケットをご提出ください",
-      "supportAction": "ヘルプセンターへ"
+      "supportAction": "ヘルプセンターへ",
+      "channels": {
+        "qq": "ビジネスQQ",
+        "qqDesc": "平日 9:00〜22:00 オンライン",
+        "wechat": "WeChat",
+        "wechatDesc": "スキャンまたは検索で追加し、用件を明記してください",
+        "email": "ビジネスメール",
+        "emailDesc": "法人向け購入、プライベートデプロイ、カスタマイズ相談",
+        "phone": "ビジネス電話",
+        "phoneDesc": "平日 9:00〜18:00（李春川）"
+      },
+      "hours": {
+        "title": "対応時間",
+        "weekday": "月曜〜金曜",
+        "weekend": "土曜〜日曜",
+        "holiday": "祝日",
+        "closed": "休業"
+      }
     },
     "contextLength": "コンテキスト：",
     "detail": {

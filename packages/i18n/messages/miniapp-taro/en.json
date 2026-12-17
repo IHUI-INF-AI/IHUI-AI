@@ -4131,7 +4131,7 @@
   "qrCode": {
     "title": "My QR Code",
     "scanTip": "Scan the QR code to learn and grow with me",
-    "share": "Share",
+    "share": "Share invite link",
     "loading": "QR Code Loading",
     "from": "From: {name}",
     "generating": "QR Code Generating",

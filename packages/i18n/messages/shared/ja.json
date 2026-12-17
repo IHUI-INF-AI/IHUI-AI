@@ -4930,7 +4930,7 @@
         "fetchFailed": "取得に失敗しました",
         "retry": "再試行",
         "noRemote": "リモートが設定されていません",
-        "unsupportedProvider": "サポート되지 않는 제공자",
+        "unsupportedProvider": "サポートされていないプロバイダー",
         "credentialsMissing": "認証情報が見つかりません",
         "connectGithub": "GitHub に接続",
         "empty": "変更リクエストがありません",

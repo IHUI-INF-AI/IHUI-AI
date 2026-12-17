@@ -173,7 +173,7 @@ export interface WebViewFrameLabels {
 const DEFAULT_WEB_VIEW_FRAME_LABELS: WebViewFrameLabels = {
   loadingText: '加载中...',
   screenshotNotice: '该网站禁止嵌入，已切换到截图模式',
-  blockedTitle: 'URL 不安全，已拦截',
+  blockedTitle: '地址不安全，已拦截',
   failedTitle: '加载失败',
   externalTitle: '无法在面板内嵌入',
   retry: '重试',

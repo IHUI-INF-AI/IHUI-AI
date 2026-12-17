@@ -48,20 +48,26 @@ const paneChatState = vi.hoisted(() => ({
   isStreaming: false,
   usageByMessageId: {} as Record<string, unknown>,
 }))
-vi.mock('@/stores/chat-pane-context', () => ({
-  ChatPaneProvider: (props: { children: React.ReactNode }) => <>{props.children}</>,
-  // 替身必须给出**真实 ChatState 形状**:StreamTelemetryBar(useStreamTelemetry)按
-  // `s.isStreaming` 的真假驱动流式计时状态机;selector 恒返回 undefined 时
-  // `undefined !== false` 每帧都被当成一次开流转移 ⇒ 渲染期 setState 无限循环
-  // (React "Too many re-renders")。新任务 pane 的清台 effect 仍走同一个 setState spy。
-  usePaneChatStore: () => {
-    const useStore = (selector: (s: typeof paneChatState) => unknown) => selector(paneChatState)
-    return Object.assign(useStore, {
+vi.mock('@/stores/chat-pane-context', () => {
+  // 真实现由 useMemo 锁同一引用;替身也必须稳定返回同一 store,
+  // 否则 useStreamTelemetry 的 effect 依赖 chatStore 每帧变化 + sample() 新对象 setState ⇒ 无限渲染 OOM。
+  const useStore = Object.assign(
+    (selector?: (s: typeof paneChatState) => unknown) =>
+      selector ? selector(paneChatState) : paneChatState,
+    {
       setState: paneStoreSetStateSpy,
       getState: () => paneChatState,
-    })
-  },
-}))
+    },
+  )
+  return {
+    ChatPaneProvider: (props: { children: React.ReactNode }) => <>{props.children}</>,
+    // 替身必须给出**真实 ChatState 形状**:StreamTelemetryBar(useStreamTelemetry)按
+    // `s.isStreaming` 的真假驱动流式计时状态机;selector 恒返回 undefined 时
+    // `undefined !== false` 每帧都被当成一次开流转移 ⇒ 渲染期 setState 无限循环
+    // (React "Too many re-renders")。新任务 pane 的清台 effect 仍走同一个 setState spy。
+    usePaneChatStore: () => useStore,
+  }
+})
 
 // 新任务 pane 的内核依赖:mock 后钉"本 pane 只把 useChat 出口递给输入面"这一条接线
 const sendSpy = vi.hoisted(() => vi.fn())
@@ -214,6 +220,7 @@ vi.mock('@ihui/ui-react', () => ({
   Input: (props: { id?: string; value?: string; onChange?: unknown }) => (
     <input id={props.id} defaultValue={props.value} />
   ),
+  TapTarget: (props: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button {...props} />,
 }))
 
 import { WORKBENCH_PANE_ID, WORKBENCH_ROUTE } from '@ihui/shared/ui/chat-workbench-shell-spec'
