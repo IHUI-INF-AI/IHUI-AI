@@ -25,7 +25,6 @@ export type { PlazaScreenProps } from '@ihui/types'
 
 import {
   DISPLAY_GLYPH_SIZES,
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
