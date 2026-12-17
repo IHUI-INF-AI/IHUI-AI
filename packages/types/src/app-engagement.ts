@@ -479,14 +479,7 @@ export interface CheckInScreenProps {
  * (apps/api/src/routes/social.ts)。传后端未登记的类型会被 zod 400。
  */
 export type FavoriteFilterTab =
-  | 'all'
-  | 'project'
-  | 'file'
-  | 'doc'
-  | 'post'
-  | 'comment'
-  | 'aiworld'
-  | 'agent'
+  'all' | 'project' | 'file' | 'doc' | 'post' | 'comment' | 'aiworld' | 'agent'
 export interface FavoriteItemRow {
   id: string
   targetType: string

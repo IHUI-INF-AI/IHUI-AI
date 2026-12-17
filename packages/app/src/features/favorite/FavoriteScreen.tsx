@@ -194,7 +194,8 @@ export function FavoriteScreen({
           ) : null
         }
         renderItem={({ item }) => {
-          const openable = onPressItem !== undefined && (isItemOpenable ? isItemOpenable(item) : true)
+          const openable =
+            onPressItem !== undefined && (isItemOpenable ? isItemOpenable(item) : true)
           const cardMain = (
             <>
               {item.cover ? (
