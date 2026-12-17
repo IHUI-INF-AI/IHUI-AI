@@ -90,9 +90,12 @@ test('第五型(shim 在而入口文件没了)**双向**:删入口必判红、�
 test('真仓反向对照:eslint / prettier 的 shim 第五维必须判绿(这条一红就是恒红门)', () => {
   // 判据在夹具里绿不代表在**真实 pnpm 生成物**上绿 —— 模板形态有成千上万种,
   // 而本门在提交链上是 blocking:真仓红 = 每次提交被逼 --no-verify = 全部守门作废。
-  const cmds = gate.lintStagedCommands(JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')))
-  assert.ok(cmds.length >= 1, '根 lint-staged 没提出任何命令 ⇒ 本用例是空转')
-  for (const cmd of cmds) {
+  const pkg = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8'))
+  assert.ok(pkg['lint-staged'] && Object.keys(pkg['lint-staged']).length >= 1, '根 lint-staged 配置缺失 ⇒ 本用例是空转')
+  const cmds = gate.lintStagedCommands(pkg)
+  // 根 lint-staged 现已用 `node ./node_modules/<pkg>/bin/...` 直呼入口(不依赖 .bin shim),
+  // lintStagedCommands 按设计会滤掉 node ⇒ 仍直接对 eslint / prettier 两个真实 shim 做反向对照。
+  for (const cmd of new Set([...cmds, 'eslint', 'prettier'])) {
     const r = gate.resolveShimEntry(REPO, cmd)
     assert.ok(
       r.state === 'ok' || r.state === 'unresolved' || r.state === 'no-shim',

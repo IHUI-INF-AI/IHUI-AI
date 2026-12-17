@@ -17,7 +17,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { test } from 'node:test'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -147,7 +147,7 @@ test('T6 私钥材料必须被拒收,而不是"看不见"', () => {
 
 test('T7 自检连跑两次同结论(只能跑一次的取证等于没取证)', () => {
   const run = () =>
-    execFileSync(process.execPath, [SELFTEST], {
+    execFileSync(process.execPath, ['--import', pathToFileURL(join(REPO, 'apps/api/node_modules/tsx/dist/loader.mjs')).href, SELFTEST], {
       encoding: 'utf8',
       cwd: REPO,
       timeout: 120_000,

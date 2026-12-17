@@ -166,16 +166,26 @@ export function SettingsScreen({
           此前是裸 View,在手机上"账号"分区及其下全部内容被裁掉且滚不到(实测滚动手势零响应)。 */}
       <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.body}>
         {user && onEditProfile ? (
-          <PressableCard style={styles.userCard} onPress={onEditProfile} colorScheme={colorScheme}>
-            <Avatar
-              size={48}
-              name={user.nickname || 'U'}
-              source={user.avatar ? { uri: user.avatar } : undefined}
-              textColor={tk.text.primary}
-              accessibilityLabel={user.nickname || t('profile.nickname')}
-              imageTestID="settings-avatar-image"
-              fallbackTestID="settings-avatar-fallback"
-            />
+          <PressableCard
+            accessibilityRole="button"
+            style={styles.userCard}
+            onPress={onEditProfile}
+            colorScheme={colorScheme}
+          >
+            {user.avatar ? (
+              <AppImage
+                testID="settings-avatar-image"
+                source={{ uri: user.avatar }}
+                style={styles.avatar}
+                accessibilityLabel={user.nickname || t('profile.nickname')}
+              />
+            ) : (
+              <View testID="settings-avatar-fallback" style={styles.avatar}>
+                <Text style={styles.avatarText}>
+                  {user.nickname?.charAt(0).toUpperCase() || 'U'}
+                </Text>
+              </View>
+            )}
             <View style={styles.userMeta}>
               <Text style={styles.nickname}>{user.nickname || t('profile.nickname')}</Text>
               <Text style={styles.subText}>{t('profile.editProfile')}</Text>

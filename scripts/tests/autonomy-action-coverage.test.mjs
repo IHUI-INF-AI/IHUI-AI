@@ -71,7 +71,7 @@ function actionValueSpan(text, from) {
     else if (c === ')' || c === ']' || c === '}') {
       if (depth === 0) return text.slice(from, i)
       depth -= 1
-    } else if ((c === ',' || c === '\n') && depth === 0) return text.slice(from, i)
+    } else if (c === ',' && depth === 0) return text.slice(from, i)
   }
   return text.slice(from)
 }
@@ -88,27 +88,42 @@ function ternaryBranches(value) {
   return value
 }
 
-/** ①+② 从源码收割(直写 + 三元分支 + 登记过的模板并集)。 */
+function collectActionLiterals(raw, out) {
+  const prefixes = [
+    ['valve-', VALVE_ACTIONS],
+    ['artifact-manifest-', ARTIFACT_MANIFEST_STATES],
+    ['runner-preflight-', PREFLIGHT_STATES],
+  ]
+  // 顺序要紧:**先**按原样识别模板并展开,**再**摘掉 `${...}`,**最后**才对剩余部分做三元切片。
+  // 反过来先切三元会把 `` `valve-${`` 的开头切没(那个 `?` 在插值里面),
+  // 于是 valve 一族全部漏收、而插值里的拼料 `'unjudged'` 反而被当成发射名 —— 实测连踩两次。
+  let rest = raw
+  for (const [prefix, union] of prefixes) {
+    if (!raw.includes('`' + prefix + '${')) continue
+    for (const v of union) out.add(prefix + v)
+    rest = rest.replace(/\$\{[^}]*\}/g, ' ')
+  }
+  rest = ternaryBranches(rest)
+  // 三元条件里的字面量(`state === 'regression'`)是条件值,不是动作名;别名形态会把整段
+  // 条件+分支一起交进来,不剥掉就会把 'regression' 这类比较值误收成发射动作。
+  rest = rest.replace(/(?:===|!==|==|!=)\s*'[^']*'/g, ' ')
+  for (const lit of rest.matchAll(/'([a-z][a-z0-9-]{2,})'/g)) out.add(lit[1])
+}
+
+/** ①+② 从源码收割(直写 + 三元分支 + 登记过的模板并集 + 变量别名)。 */
 function harvestFromSource(text) {
   const out = new Set()
   for (const m of text.matchAll(/\baction:\s*/g)) {
     const raw = actionValueSpan(text, m.index + m[0].length)
-    const prefixes = [
-      ['valve-', VALVE_ACTIONS],
-      ['artifact-manifest-', ARTIFACT_MANIFEST_STATES],
-      ['runner-preflight-', PREFLIGHT_STATES],
-    ]
-    // 顺序要紧:**先**按原样识别模板并展开,**再**摘掉 `${...}`,**最后**才对剩余部分做三元切片。
-    // 反过来先切三元会把 `` `valve-${`` 的开头切没(那个 `?` 在插值里面),
-    // 于是 valve 一族全部漏收、而插值里的拼料 `'unjudged'` 反而被当成发射名 —— 实测连踩两次。
-    let rest = raw
-    for (const [prefix, union] of prefixes) {
-      if (!raw.includes('`' + prefix + '${')) continue
-      for (const v of union) out.add(prefix + v)
-      rest = rest.replace(/\$\{[^}]*\}/g, ' ')
+    collectActionLiterals(raw, out)
+    // `action: someVar` 的别名形态:runner-face-* 用 const faceAction = 条件 ? 'x' : 'y'
+    // 再传进 record;不追别名会把它误判成"豁免表里没人收得到的死条目"。
+    const alias = raw.trim().match(/^([A-Za-z_$][\w$]*)$/)?.[1]
+    if (alias) {
+      const re = new RegExp(`\\b(?:const|let|var)\\s+${alias}\\s*=\\s*([^\\n]+)`)
+      const decl = text.match(re)
+      if (decl) collectActionLiterals(decl[1], out)
     }
-    rest = ternaryBranches(rest)
-    for (const lit of rest.matchAll(/'([a-z][a-z0-9-]{2,})'/g)) out.add(lit[1])
   }
   // 赋值形态(`action = 'x'`)同样是发射点,而且调度器里多数分支就是这么写的。
   // 上一版只扫 `action:` 属性形态 ⇒ `session-no-write` 这类"先赋值再 return {action}"的档名

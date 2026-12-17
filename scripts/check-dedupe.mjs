@@ -339,8 +339,9 @@ async function main() {
   }
 
   if (!existsSync(LOCKFILE)) {
-    console.log('[check:dedupe] 未找到 pnpm-lock.yaml,跳过检查。')
-    return process.exit(0)
+    // 判定面缺失 = 未判定(§0.3):不能把"没看到锁文件"读成"没有碎片化"放行。
+    console.error('[check:dedupe] ❌ 未判定:pnpm-lock.yaml 判定面缺失(找不到锁文件)')
+    return process.exit(2)
   }
 
   let entries = []

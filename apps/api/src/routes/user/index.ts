@@ -13,6 +13,7 @@ import articlesRoutes from './articles-routes.js'
 import knowledgeRoutes from './knowledge-routes.js'
 import studyRoutes from './study-routes.js'
 import mcpRoutes from './mcp-routes.js'
+import openclawRoutes from './openclaw-routes.js'
 import proxyRoutes from './proxy-routes.js'
 import settingsRoutes from './settings-routes.js'
 import aiModelsRoutes from './ai-models-routes.js'
@@ -38,6 +39,7 @@ export const missingUserRoutes: FastifyPluginAsync = async (server) => {
   await server.register(knowledgeRoutes)
   await server.register(studyRoutes)
   await server.register(mcpRoutes)
+  await server.register(openclawRoutes)
   await server.register(proxyRoutes)
   await server.register(settingsRoutes)
   await server.register(aiModelsRoutes)

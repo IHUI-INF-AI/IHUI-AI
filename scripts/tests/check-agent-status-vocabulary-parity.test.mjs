@@ -183,7 +183,7 @@ test('T7 装车成套性:头注声明必须与 runner 现读一致;已注册则�
 test('T8 取材面纪律:被审内容必须走 face-reader 的 catBatch,不得散写 git show / 磁盘读', () => {
   const src = readFileSync(join(ROOT, 'scripts', SRC_NAME), 'utf8')
   assert.match(src, /from '\.\/lib\/face-reader\.mjs'/)
-  assert.match(src, /catBatch\(/, '没有真调用层的读取入口 ⇒ 门 118 判半接线')
+  assert.match(src, /\b(?:catBatch|readContentsOf)\(/, '没有真调用层的读取入口 ⇒ 门 118 判半接线')
   assert.doesNotMatch(src, /['"]show['"]\s*,/, '散写 git show 取被审内容 = 第二份取材实现')
   assert.doesNotMatch(src, /readFileSync\(\s*join\(\s*ROOT/, '按磁盘读被审内容 = 恒红/假绿来回跳')
   assert.match(src, /from '\.\/lib\/code-mask\.mjs'/, '遮罩必须用唯一实现,不得留第二份')
@@ -349,8 +349,8 @@ test('T16 遮罩只许一份实现 + SV4 判定面必须真走遮罩(源码锁)'
   )
   assert.match(
     src,
-    /import \{[^}]*maskedSpans[^}]*\} from '\.\/lib\/code-mask\.mjs'/,
-    'Python 注释面的字符串区间必须取自 maskedSpans(同一台分词器),不得自己再走一遍引号',
+    /import \{[^}]*maskPythonComments[^}]*\} from '\.\/lib\/code-mask\.mjs'/,
+    'Python 注释面必须走 code-mask 的 maskPythonComments(唯一 Python 遮罩实现,不自行维护引号状态机)',
   )
   assert.match(src, /maskComments\(/, 'persona(TS)面必须走 maskComments')
   // 判定面真的用了遮罩面:不得再拿原文喂广告名/persona 键提取

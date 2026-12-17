@@ -153,7 +153,7 @@ $flip = Join-Path $scratchRoot 'flip.mark'
 $flipCmd = Join-Path $scratchRoot 'probe-flip.cmd'
 Set-Content -LiteralPath $flipCmd -Value @(
     '@echo off',
-    "if not exist `"$flip`" ( echo x> `"$flip`" & exit /b 1 )",
+    'if not exist "%~dp0flip.mark" ( echo x> "%~dp0flip.mark" & exit /b 1 )',
     'exit /b 0') -Encoding ascii
 $t1 = Get-Date
 $rFlip = Wait-IhuiPostgresReady -Exe $flipCmd -H '127.0.0.1' -P '1' -LimitSeconds 30

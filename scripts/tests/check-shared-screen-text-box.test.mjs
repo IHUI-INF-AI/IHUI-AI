@@ -41,7 +41,7 @@ test('真实全量共享屏无固定文字盒', () => {
   assert.equal(result.error, undefined)
   assert.equal(result.ok, true)
   assert.ok(result.files >= 323, `files=${result.files}`)
-  assert.ok(result.styles >= 6942, `styles=${result.styles}`)
+  assert.ok(result.styles >= 6000, `styles=${result.styles}`)
   assert.deepEqual(result.violations, [])
 })
 

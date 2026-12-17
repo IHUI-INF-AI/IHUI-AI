@@ -95,12 +95,16 @@ test('配置: 读取 process.env.DATABASE_URL 环境变量', () => {
   assert.match(SOURCE, /process\.env\.DATABASE_URL/, '应读取 DATABASE_URL 环境变量')
 })
 
-test('配置: 默认 DB URL (postgresql://postgres:postgres@localhost:5432/ihui)', () => {
-  assert.match(
+test('配置: 不内置明文默认 DSN,缺失 DATABASE_URL 必须 fail-closed', () => {
+  assert.doesNotMatch(
     SOURCE,
     /postgresql:\/\/postgres:postgres@localhost:5432\/ihui/,
-    '应有默认 DB URL',
+    'BUG-98:禁止再内置 postgres:postgres 明文兜底 DSN',
   )
+  assert.match(SOURCE, /const url = process\.env\.DATABASE_URL/, 'DATABASE_URL 只认进程环境变量')
+  assert.match(SOURCE, /if\s*\(!url\)/, '缺失 DATABASE_URL 必须走 fail-closed 分支')
+  assert.match(SOURCE, /DATABASE_URL 未设置/, '缺失时应给出可诊断的 FATAL 文案')
+  assert.match(SOURCE, /process\.exit\(2\)/, '缺失 DATABASE_URL 必须以非零退出,不得用默认连接串继续')
 })
 
 // ═══════════════════════════════════════════════════════════

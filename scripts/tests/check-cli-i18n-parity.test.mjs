@@ -31,8 +31,21 @@ const SOURCE_SCRIPT = join(__dirname, '..', 'check-cli-i18n-parity.mjs')
 /** 创建临时环境(复制脚本到 <tmp>/scripts/)。 */
 function createTempEnv() {
   const dir = mkScratch('ihui-cli-i18n-')
-  mkdirSync(join(dir, 'scripts'), { recursive: true })
+  mkdirSync(join(dir, 'scripts', 'lib'), { recursive: true })
   copyFileSync(SOURCE_SCRIPT, join(dir, 'scripts', 'check-cli-i18n-parity.mjs'))
+  // 门体改走 requireWorktreeFace 后启动即 import face-reader;临时环境必须带其依赖闭包,
+  // 否则所有 CLI 夹具在模块解析阶段就 exit 1(测的就不是业务判据了)。
+  for (const f of [
+    'lib/face-reader.mjs',
+    'lib/gate-body-provenance.mjs',
+    'lib/gitdir.mjs',
+    'lib/scratch-dir.mjs',
+    'lib/flag-value.mjs',
+    'lib/mirror-verify.mjs',
+    'seal-c-root-stray.mjs',
+  ]) {
+    copyFileSync(join(__dirname, '..', f), join(dir, 'scripts', f))
+  }
   return dir
 }
 

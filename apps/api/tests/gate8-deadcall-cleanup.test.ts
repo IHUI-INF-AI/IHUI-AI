@@ -253,9 +253,9 @@ describe('G-962 裁决批次(2026-10-22):真值面对齐后的防回潮源锁', 
     expect(stripComments(read('../../../apps/web/app/(main)/groups/page.tsx'))).toContain(
       '/members',
     )
-    expect(stripComments(read('../../../apps/web/app/(main)/user/follow/page.tsx'))).toContain(
-      '/follows',
-    )
+    expect(
+      stripComments(read('../../../apps/web/app/(main)/following/PageClient.tsx')),
+    ).toContain('/api/follows')
     expect(
       stripComments(read('../../../apps/web/app/(main)/student/my-resources/page.tsx')),
     ).toContain('/api/resources/')

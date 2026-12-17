@@ -14,6 +14,7 @@ import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { __test__ as T } from '../check-style-key-consumption.mjs'
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'

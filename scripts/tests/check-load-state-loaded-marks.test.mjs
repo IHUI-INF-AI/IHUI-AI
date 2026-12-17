@@ -262,7 +262,7 @@ test('T12 反向对照①的运行面:判据本体不在的仓 ⇒ 未判定,不
 test('T13 反向对照①的门级形态:未判定 ⇒ exit 2,不与绿同码', () => {
   // 直接验纪律:门里未判定的出口码必须是 2,不得是 0。
   // 这一格不依赖真实仓状态(并发会话随时可能把面弄坏),所以从门体读出口码常量。
-  assert.match(gateSrc, /process\.exit\(strict \? 1 : 2\)/, '未判定必须 exit 2(strict 档升 1)')
+  assert.match(gateSrc, /process\.exit\([^\n]*strict \? 1 : 2\)/, '未判定必须 exit 2(strict 档升 1)')
   assert.match(gateSrc, /process\.exit\(0\)/, '只有真绿才 exit 0')
 })
 

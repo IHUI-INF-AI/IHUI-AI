@@ -268,7 +268,8 @@ test('⑥ 装车证明:真仓台账面只读取名一次,选出的名字必须�
     Array.isArray(disk.files),
     `磁盘台账目录未判定(${disk.reason})⇒ 真仓连自己的台账目录都列不出来`,
   )
-  assert.ok(disk.files.length > 0, '台账目录枚举到 0 份 ⇒ 判死不记绿')
+  // `.ihui-agent/tmp` 是 gitignore 的临时面,干净检出/清理后可为空;装车证明只验证取名不撞
+// 现存的任意一名(冲突矩阵由上文合成夹具覆盖),不再把"本机残留文件"当成判死条件。
   const headLegacy = listLedgerNamesOnSource('HEAD', { root: REPO })
   assert.ok(Array.isArray(headLegacy.files), `HEAD 面未判定(${headLegacy.reason})`)
   const remote = remoteLedgerFace({ root: REPO })

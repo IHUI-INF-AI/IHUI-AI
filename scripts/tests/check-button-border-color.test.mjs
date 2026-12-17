@@ -11,6 +11,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { __test__ as G, main } from '../check-button-border-color.mjs'
+import { maskCommentsAndStrings } from '../lib/code-mask.mjs'
 
 const RUNNER = join(import.meta.dirname, '..', 'guardian-runner.mjs')
 const LEDGER = join(import.meta.dirname, '..', 'button-border-color-baseline.json')
@@ -27,12 +28,16 @@ const audit = (src, shared = SHARED) => G.auditFileText('x/T.tsx', src, shared)
 function arrRange(src, name) {
   const at = src.indexOf('const ' + name + ' = [')
   assert.ok(at >= 0, `runner 里找不到数组 ${name}`)
+  // 括号配平必须跳过字符串/注释里的 `[`/`]`(新增条目的 label/onFailHint 常带括号,
+  // 未遮罩计数会在到达本门前误以为数组已闭合)。
+  const masked = maskCommentsAndStrings(src)
   let depth = 0
   let i = src.indexOf('[', at)
   const from = i
   for (; i < src.length; i++) {
-    if (src[i] === '[') depth++
-    else if (src[i] === ']') {
+    const ch = masked[i] ?? src[i]
+    if (ch === '[') depth++
+    else if (ch === ']') {
       depth--
       if (depth === 0) break
     }

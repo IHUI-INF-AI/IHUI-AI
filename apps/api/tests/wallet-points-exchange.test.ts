@@ -19,7 +19,7 @@ describe('钱包 → 积分兑换桥', () => {
   const service = read('apps/api/src/services/wallet-points-exchange-service.ts')
   const route = read('apps/api/src/routes/wallet.ts')
   const migration = read('packages/database/drizzle/20261125151000_wallet_points_exchange.sql')
-  const web = read('apps/web/app/(main)/wallet/page.tsx')
+  const web = read('apps/web/src/features/assets/views/wallet/index.tsx')
   const webMessages = read('packages/i18n/messages/web/zh-CN.json')
 
   it('服务层:行锁 + 余额条件扣款 + 1:1 加积分', () => {

@@ -41,7 +41,9 @@ function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name)
     if (statSync(full).isDirectory()) {
-      if (isExcludedDirName(name) || name === 'node_modules') continue
+      // `coverage` 是构建产物名,但 src 下也有真实源码目录 components/connectors/coverage:
+      // 本门只扫 apps/web/src,这里不能把它当产物跳过,否则 HEAD 面漏收 5 个文件。
+      if ((isExcludedDirName(name) && name !== 'coverage') || name === 'node_modules') continue
       walk(full, out)
     } else if (SCAN_EXTS.some((e) => name.endsWith(e))) {
       out.push(full)
@@ -143,8 +145,9 @@ function checkPortalElement(lines, startIdx, relPath, findings, absPath) {
     if (!line || !line.includes('<div')) continue
     // 自该行向后收集 10 行内的元素属性(含跨行 JSX)
     const snippet = lines.slice(i, i + 18).join('\n')
+    // className={cn('fixed …')} 是本仓常规写法,只认 className="…" 会把合规代码误判 FAIL。
     const hasFixedClass = /\b(?:fixed|absolute)\b/.test(
-      (snippet.match(/className=\{?[`'"]([^`'"]*)/)?.[1] ?? '')
+      (snippet.match(/className\s*=\s*\{?\s*(?:cn\s*\(\s*)?[`'"]([^`'"]*)/)?.[1] ?? '')
     )
     const hasInlinePosition = /position:\s*['"](fixed|absolute)['"]/.test(snippet)
     // 引用形制(`style={{ ...PANEL_STYLE, top }}` / `style={panelStyle}`)先做常量解析:

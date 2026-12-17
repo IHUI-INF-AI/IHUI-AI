@@ -187,6 +187,7 @@ export function Sheet({
           ) : null}
           {scroll ? (
             <ScrollView
+              keyboardShouldPersistTaps="handled"
               // 父级 maxHeight 已封顶:这里必须可收缩,否则超长内容把卡片撑出屏幕
               className="shrink"
               contentContainerClassName={contentGap ? 'gap-md' : undefined}

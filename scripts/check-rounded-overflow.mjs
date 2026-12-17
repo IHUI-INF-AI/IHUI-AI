@@ -321,16 +321,32 @@ let files = []
 let addedLinesMap = new Map()
 
 if (isStaged) {
+  // 取数面先确证可用:非 git 目录里 gitRaw 会抛错,不能把"取不到"吞成"暂存区没变更"
+  // (那正是 §0.3「没判判过」禁的失效方向)。
+  try {
+    gitRaw(['rev-parse', '--git-dir'], ROOT)
+  } catch (e) {
+    console.error(
+      `${C.red}⚠️  未判定:取数面不可用(staged 需要 git 索引面,当前目录取不到:${String(e?.message ?? e).slice(0, 160)})${C.reset}`,
+    )
+    process.exit(2)
+  }
   addedLinesMap = getStagedAddedLines()
   files = getStagedFiles().filter((f) => addedLinesMap.has(f))
   if (files.length === 0) {
-    console.log(`${C.green}✅ 暂存区无 .tsx/.jsx 变更,跳过${C.reset}`)
+    console.log(`${C.green}✅ 暂存区无 .tsx/.jsx 变更(确证为空:git diff --cached 返回 0 个候选),跳过${C.reset}`)
     process.exit(0)
   }
 } else {
   // 全量:扫 apps/ + packages/
   for (const sub of ['apps', 'packages']) {
     files = files.concat(collectFiles(join(ROOT, sub)))
+  }
+  if (files.length === 0) {
+    console.error(
+      `${C.red}⚠️  未判定:全量模式候选面取不到(apps/ + packages/ 枚举到 0 个 .tsx/.jsx;不把空集判绿)${C.reset}`,
+    )
+    process.exit(2)
   }
 }
 

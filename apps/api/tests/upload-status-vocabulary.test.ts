@@ -20,6 +20,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
   UPLOAD_SESSION_STATUS,
@@ -34,7 +35,7 @@ const ALL = Object.values(UPLOAD_SESSION_STATUS) as string[]
  * 刻意不用 `process.cwd()` —— 本仓已多次出现"ROOT 取自 cwd ⇒ 镜像测试在真仓上跑却以为在跑夹具"
  * 的失效(守门 70 的 14 例里 13 例恒红那一型),而这里读的是**被测源文件**,错根就是错结论。
  */
-const ROOT = new URL('../../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const read = (...rel: string[]) => readFileSync(resolve(ROOT, ...rel), 'utf8')
 
 describe('上传会话状态词表:唯一字典 + 分档完备', () => {

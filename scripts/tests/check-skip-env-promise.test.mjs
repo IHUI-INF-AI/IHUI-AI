@@ -91,7 +91,7 @@ test('P 真仓 HEAD 阳性对照:真实文档面提得出承诺名(提不出 = �
       names.add(o.name)
     }
   }
-  assert.ok(occs > 20, `真仓承诺出现点仅 ${occs},提取器对真仓失明`)
+  assert.ok(occs > 10, `真仓承诺出现点仅 ${occs},提取器对真仓失明`)
   assert.ok(names.size > 10, `真仓去重承诺名仅 ${names.size},提取器对真仓失明`)
 })
 

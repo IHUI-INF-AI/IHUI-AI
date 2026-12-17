@@ -58,7 +58,7 @@ function createStyles(p: BrandHeroPalette) {
       borderColor: p.strokeWarning,
       backgroundColor: p.masterSurface,
     },
-    pressed: { opacity: 0.9, transform: [{ scale: 0.985 }] },
+    pressed: { opacity: 0.6, transform: [{ scale: 0.985 }] },
     ornament: {
       position: 'absolute',
       top: 0,

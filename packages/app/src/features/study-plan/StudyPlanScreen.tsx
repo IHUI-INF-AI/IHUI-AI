@@ -112,6 +112,7 @@ export function StudyPlanScreen({
               const clamped = clampPercent(item.progress)
               return (
                 <PressableCard
+                  accessibilityRole="button"
                   key={item.id}
                   style={styles.card}
                   onPress={() => onPressItem(item)}
@@ -131,7 +132,7 @@ export function StudyPlanScreen({
                   <ProgressBar
                     value={clamped}
                     radius={rnRadiusFor.panel}
-                    fillColor={tk.success.DEFAULT}
+                    fillColor={tk.success.deepText}
                     style={styles.progressBar}
                   />
                   <View style={styles.cardFoot}>

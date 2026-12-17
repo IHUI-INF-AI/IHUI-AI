@@ -148,25 +148,12 @@ describe('compressContextIfNeeded 集成 preCompact/postCompact', () => {
   let tmpDir: string;
   let markerPath: string;
   let hooksPath: string;
+  let markerSeq = 0;
   let origConfig: string | undefined;
 
   beforeAll(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ihui-hooks-ext-'));
-    markerPath = path.join(tmpDir, 'marker.txt');
     hooksPath = path.join(tmpDir, 'hooks.json');
-    const echoPre = isWindows
-      ? `cmd /c echo pre > "${markerPath}"`
-      : `sh -c 'echo pre > "${markerPath}"'`;
-    // post 写入前先等 1s:异步执行面上 pre/post 两条子进程并发在跑,这一秒把 marker 的
-    // 先后顺序(pre 截断写在前、post 追加写在后)从"进程调度运气"钉成确定序,断言才有牙。
-    const echoPost = isWindows
-      ? `cmd /c ping -n 2 127.0.0.1 >nul & echo post >> "${markerPath}"`
-      : `sh -c 'sleep 1; echo post >> "${markerPath}"'`;
-    const hooks: HooksConfig = {
-      preCompact: [{ name: 'mark-pre', command: echoPre, blockOnError: false }],
-      postCompact: [{ name: 'mark-post', command: echoPost, blockOnError: false }],
-    };
-    fs.writeFileSync(hooksPath, JSON.stringify(hooks));
   });
 
   afterAll(() => {
@@ -176,7 +163,22 @@ describe('compressContextIfNeeded 集成 preCompact/postCompact', () => {
   beforeEach(() => {
     origConfig = process.env.IHUI_HOOKS_CONFIG;
     process.env.IHUI_HOOKS_CONFIG = hooksPath;
-    try { fs.unlinkSync(markerPath); } catch { /* 文件不存在忽略 */ }
+    // 每个用例独占一枚 marker:上一用例后台钩子进程若在极端负载下晚到落盘,
+    // 也不会写进下一用例的判据面;配合 waitForMarkerContent('pre','post') 双等。
+    markerPath = path.join(tmpDir, `marker-${++markerSeq}.txt`);
+    const echoPre = isWindows
+      ? `cmd /c echo pre > "${markerPath}"`
+      : `sh -c 'echo pre > "${markerPath}"'`;
+    // post 写入前先等 2s:异步执行面上 pre/post 两条子进程并发在跑,这两秒把 marker 的
+    // 先后顺序(pre 截断写在前、post 追加写在后)从"进程调度运气"钉成确定序,断言才有牙。
+    const echoPost = isWindows
+      ? `cmd /c ping -n 3 127.0.0.1 >nul & echo post >> "${markerPath}"`
+      : `sh -c 'sleep 2; echo post >> "${markerPath}"'`;
+    const hooks: HooksConfig = {
+      preCompact: [{ name: 'mark-pre', command: echoPre, blockOnError: false }],
+      postCompact: [{ name: 'mark-post', command: echoPost, blockOnError: false }],
+    };
+    fs.writeFileSync(hooksPath, JSON.stringify(hooks));
   });
 
   afterEach(() => {
@@ -195,15 +197,15 @@ describe('compressContextIfNeeded 集成 preCompact/postCompact', () => {
     return msgs;
   }
 
-  /** 异步执行面上钩子是后台跑的:等 marker 里出现 substr(=本用例自己的 post 已落盘)再断言 */
-  async function waitForMarkerContent(substr: string): Promise<string> {
+  /** 异步执行面上钩子是后台跑的:等 marker 里出现全部 substr(两条钩子均已落盘)再断言 */
+  async function waitForMarkerContent(...substrs: string[]): Promise<string> {
     let content = '';
     await vi.waitFor(
       () => {
         content = fs.readFileSync(markerPath, 'utf-8');
-        expect(content).toContain(substr);
+        for (const substr of substrs) expect(content).toContain(substr);
       },
-      { timeout: 8000, interval: 50 },
+      { timeout: 12000, interval: 50 },
     );
     return content;
   }
@@ -215,7 +217,7 @@ describe('compressContextIfNeeded 集成 preCompact/postCompact', () => {
     const result = compressContextIfNeeded(messages, { contextLimit: 700 });
 
     expect(result.compressed).toBe(true);
-    const content = await waitForMarkerContent('post');
+    const content = await waitForMarkerContent('pre', 'post');
     expect(content).toContain('pre');
     expect(content).toContain('post');
   });
@@ -235,7 +237,7 @@ describe('compressContextIfNeeded 集成 preCompact/postCompact', () => {
     const messages = buildLargeMessages(20);
     compressContextIfNeeded(messages, { contextLimit: 500 });
 
-    const content = await waitForMarkerContent('post');
+    const content = await waitForMarkerContent('pre', 'post');
     const preIdx = content.indexOf('pre');
     const postIdx = content.indexOf('post');
     expect(preIdx).toBeGreaterThanOrEqual(0);
@@ -256,7 +258,7 @@ describe('compressContextIfNeeded 集成 preCompact/postCompact', () => {
     expect(result.compressed).toBe(true);
     expect(result.trigger).toBe('truncated');
     // 截断成功走正常压缩完成路径,钩子配对触发
-    const content = await waitForMarkerContent('post');
+    const content = await waitForMarkerContent('pre', 'post');
     expect(content).toContain('pre');
     expect(content).toContain('post');
   });
@@ -274,7 +276,7 @@ describe('compressContextIfNeeded 集成 preCompact/postCompact', () => {
     expect(result.compressed).toBe(false);
     expect(result.trigger).toBe('incompressible');
     // preCompact 已触发,防循环返回也补发 postCompact(after=before),保持钩子配对语义
-    const content = await waitForMarkerContent('post');
+    const content = await waitForMarkerContent('pre', 'post');
     expect(content).toContain('pre');
     expect(content).toContain('post');
   });

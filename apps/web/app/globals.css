@@ -260,6 +260,15 @@ html[data-i18n-pending] {
  *   ② 字体守门 scripts/check-typography-face-coverage.mjs 可据此对账「每个被请求的字重都有面」;
  *   ③ 日后若补入真 Semibold 面,必须把本行收窄回 700 并同步档位表,否则 600 会被这里继续抢走。 */
 
+/* Light 300 沿用同源 Light 子集,补齐 UI 主族显式字重面(避免请求 300 时落到 400 面)。 */
+@font-face {
+  font-family: 'HarmonyOS Sans SC UI';
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/HarmonyOS_SansSC_Light.subset.woff2') format('woff2');
+}
+
 /* 2026-12-13 首屏字体分片：按 unicode-range 拆成「核心 651 字 + 剩余 2,301 字」。
    首页/工作区首屏只下载核心片(约 78KB/面)；核心片未覆盖的汉字才按需补下剩余片。
    两片同源同字面、范围互斥，不换脸、不重复。 */
@@ -1166,24 +1175,6 @@ html[data-reduce-motion='true'] *::after {
   scroll-behavior: auto !important; /* -- ihui-allow-important: 同上,关掉平滑滚动是「减弱动效」的一部分 */
 }
 
-html[data-high-contrast='true'] {
-  --color-stroke-subtle: rgba(0, 0, 0, 0.3);
-  --color-stroke-default: hsl(0 0% 55%);
-  --color-stroke-strong: hsl(0 0% 45%);
-  --color-stroke-field: hsl(0 0% 50%);
-  --color-stroke-inverse: rgba(255, 255, 255, 0.5);
-  --color-muted-foreground: hsl(0 0% 30%);
-}
-
-html.dark[data-high-contrast='true'] {
-  --color-stroke-subtle: rgba(255, 255, 255, 0.3);
-  --color-stroke-default: hsl(0 0% 55%);
-  --color-stroke-strong: hsl(0 0% 65%);
-  --color-stroke-field: hsl(0 0% 60%);
-  --color-stroke-inverse: rgba(0, 0, 0, 0.5);
-  --color-muted-foreground: hsl(0 0% 82%);
-}
-
 html[data-link-underline='true'] a {
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -1412,6 +1403,24 @@ html.dark[data-custom-theme='true'] {
     var(--custom-dark-muted)
   );
   --color-shell-panel: var(--custom-dark-card);
+}
+
+html[data-high-contrast='true'] {
+  --color-stroke-subtle: rgba(0, 0, 0, 0.3);
+  --color-stroke-default: hsl(0 0% 55%);
+  --color-stroke-strong: hsl(0 0% 45%);
+  --color-stroke-field: hsl(0 0% 50%);
+  --color-stroke-inverse: rgba(255, 255, 255, 0.5);
+  --color-muted-foreground: hsl(0 0% 30%);
+}
+
+html.dark[data-high-contrast='true'] {
+  --color-stroke-subtle: rgba(255, 255, 255, 0.3);
+  --color-stroke-default: hsl(0 0% 55%);
+  --color-stroke-strong: hsl(0 0% 65%);
+  --color-stroke-field: hsl(0 0% 60%);
+  --color-stroke-inverse: rgba(0, 0, 0, 0.5);
+  --color-muted-foreground: hsl(0 0% 82%);
 }
 
 /* ---- v3b:AI 总管暖纸主题作用域(2026-12-17 收敛) ----

@@ -22,8 +22,9 @@ import { __test__ as GATE } from '../check-readout-no-break.mjs'
 import { gitRaw } from '../lib/face-reader.mjs'
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
 
-const { REPO_ROOT, TARGET_REL, FACE_REV } = GATE
+const { REPO_ROOT, TARGET_REL, TARGET_VIEW_REL, FACE_REV } = GATE
 const REAL_PAGE = join(REPO_ROOT, TARGET_REL)
+const REAL_VIEW = join(REPO_ROOT, TARGET_VIEW_REL)
 
 function git(root, args) {
   return execFileSync('git', ['-c', 'safe.directory=*', '-C', root, ...args], {
@@ -44,11 +45,16 @@ function initRepo(prefix) {
   return root
 }
 
-function writePage(root, text) {
-  const p = join(root, TARGET_REL)
-  mkdirSync(dirname(p), { recursive: true })
-  writeFileSync(p, text)
-  git(root, ['add', '--', TARGET_REL])
+function writePage(root, cssText, viewText = readFileSync(REAL_VIEW, 'utf8')) {
+  for (const [rel, text] of [
+    [TARGET_REL, cssText],
+    [TARGET_VIEW_REL, viewText],
+  ]) {
+    const p = join(root, rel)
+    mkdirSync(dirname(p), { recursive: true })
+    writeFileSync(p, text)
+    git(root, ['add', '--', rel])
+  }
 }
 
 const PAGE = readFileSync(REAL_PAGE, 'utf8')

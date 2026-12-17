@@ -1,15 +1,15 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-17T12:42:15.327Z",
+  "sealedAt": "2026-12-17T15:19:12.094Z",
   "sealedBy": "root-guard --seal",
-  "reason": "复核主权根护栏：guardian-runner 与 AGENTS 铁律为已入库有效内容，清单随主线合并回退后重封对齐",
+  "reason": "guardian-runner 纳入 339 皮肤覆盖门/357 裸 decode 门并统一 label 换行格式,复核后重封",
   "targets": [
     {
       "id": "guardian-runner",
       "path": "scripts/guardian-runner.mjs",
       "mode": "file",
-      "sha256": "a34bfd00abd7cbb828a4f1b872a8c0ae8fc25796edb5f6fa94c641a64c6fcc1c"
+      "sha256": "8deb916284750430391bee5e160c7cc5cb55c0b7d863ee1a067479de7c76f7aa"
     },
     {
       "id": "judgement-libs",
@@ -22,7 +22,7 @@
       "path": "AGENTS.md",
       "mode": "section",
       "start": "## 0. 全局铁律",
-      "sha256": "d63083932dd2b9408dc2f7fc93bff710c45035e39190634f1a838e2268e68633"
+      "sha256": "8dd65988880849aa19c3ad91463b25d13e61920183c32f42b6f7c8d1027e2928"
     },
     {
       "id": "git-guardian",

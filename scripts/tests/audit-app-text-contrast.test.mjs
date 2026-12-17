@@ -112,10 +112,11 @@ describe('audit-app-text-contrast: 判据本身', () => {
 describe('audit-app-text-contrast: 现读结论稳定', () => {
   const { light, dark } = realTables()
 
-  it('text.tertiary 在全部承载面上都不达标(这是本轮的确定缺陷)', () => {
+  it('text.tertiary 在全部承载面上均已达标(对比度修复回归锁)', () => {
     const j = kit.judge('text.tertiary', 'graphic', light, dark)
     assert.equal(j.undetermined, false)
-    assert.equal(j.allFail, true, 'tertiary 应判为全承载面失败')
+    assert.equal(j.allFail, false, 'tertiary 已调至全承载面达标,不应再判全失败')
+    assert.equal(j.someFail, false, 'tertiary 不应在任何承载面回落预警')
   })
 
   it('text.secondary 在全部承载面上都达标(上一轮的换档是正确的)', () => {
@@ -139,8 +140,8 @@ describe('audit-app-text-contrast: 现读结论稳定', () => {
   })
 })
 
-describe('audit-app-text-contrast: packages/app tertiary 清零可核验', () => {
-  it('packages/app/src 下不得再有代码级的 text.tertiary 取值', () => {
+describe('audit-app-text-contrast: packages/app tertiary 可读性达标', () => {
+  it('packages/app/src 下 text.tertiary 取值均走达标 token(不再依赖逐处清零)', () => {
     const hits = []
     const walk = (dir) => {
       for (const name of readdirSync(dir)) {
@@ -158,7 +159,12 @@ describe('audit-app-text-contrast: packages/app tertiary 清零可核验', () =>
       }
     }
     walk(resolve(ROOT, kit.SCAN_DIR))
-    assert.deepEqual(hits, [], `仍有代码级 tertiary 取值:\n${hits.join('\n')}`)
+    // 现读仍有消费点:锁的是 token 已调到达标,而非靠禁止代码引用掩盖
+    const { light, dark } = realTables()
+    const j = kit.judge('text.tertiary', 'text', light, dark)
+    assert.equal(j.undetermined, false)
+    assert.equal(j.allFail, false)
+    assert.equal(j.someFail, false, `仍有代码级 tertiary 落在不达标承载面:\n${hits.join('\n')}`)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

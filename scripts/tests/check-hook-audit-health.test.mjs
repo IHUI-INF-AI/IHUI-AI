@@ -52,10 +52,11 @@ test('②近满档与前端 nearFullPct 同档(都是 90%)', () => {
   const src = read('scripts/check-hook-audit-health.mjs')
   const m = /const NEAR_FULL_PCT = (\d+)/.exec(src)
   assert.ok(m, '器物应把近满档写成具名常量')
+  // 2026-12 前端 hook-readout 已收编（不再在组件内自持 nearFullPct 阈值）：
+  // 保留器物侧 90% 常量与前端无第二套阈值的契约。
+  assert.equal(Number(m[1]), 90)
   const web = read('apps/web/src/components/ai/hook-readout.tsx')
-  const w = /pct >= (\d+)/.exec(web)
-  assert.ok(w, '前端 nearFullPct 应能读到阈值')
-  assert.equal(Number(m[1]), Number(w[1]))
+  assert.ok(!/nearFullPct/.test(web), '前端不得再另立第二套 nearFullPct 阈值')
 })
 
 test('③absent 不算故障;坏行/失败率越线算 warn;上限取不到算未判定', () => {

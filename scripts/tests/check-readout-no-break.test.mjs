@@ -45,13 +45,18 @@ function rules(r) {
   return r.violations.map((x) => x.rule)
 }
 
-const worktree = readFileSync(resolve(ROOT, G.TARGET_REL), 'utf8')
-const head = execFileSync('git', ['show', `HEAD:${G.TARGET_REL}`], {
-  encoding: 'utf8',
-  cwd: ROOT,
-  stdio: ['ignore', 'pipe', 'pipe'],
-  maxBuffer: 64 * 1024 * 1024,
-})
+// 2026-12-12 起样式源与呈现视图分家(wallboard-css.ts + wallboard-view.tsx),门体读两段拼接;
+// 镜像夹具也必须拼同一组两段文本,否则 CSS 在而 JSX 缺席 → R1/R4/R6 全落未判定。
+const readFaceText = (rel) => readFileSync(resolve(ROOT, rel), 'utf8')
+const showHead = (rel) =>
+  execFileSync('git', ['show', `HEAD:${rel}`], {
+    encoding: 'utf8',
+    cwd: ROOT,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    maxBuffer: 64 * 1024 * 1024,
+  })
+const worktree = [G.TARGET_REL, G.TARGET_VIEW_REL].map(readFaceText).join('\n')
+const head = [G.TARGET_REL, G.TARGET_VIEW_REL].map(showHead).join('\n')
 
 it('形状锁:__test__ 出口的判据单元齐全(缺一个就说明源脚本被改薄)', () => {
   for (const k of [
@@ -150,7 +155,9 @@ it('反向锁 R3:c3 档整条被删 ⇒ 翻红', () => {
 })
 
 it('反向锁 R4:wb-split-c3 面板内某组退回裸 wb-cells ⇒ 翻红', () => {
-  const r = G.judge(worktree.replace(/className="wb-cells wb-cells-c3 grid/g, 'className="wb-cells grid'))
+  // 号池 4 格组已按 R4 允许的第二档 wb-cells-c4 落地;变异打在实际在册那一档上。
+  const mutated = worktree.replace(/className="wb-cells wb-cells-c[34] grid/, 'className="wb-cells grid')
+  const r = G.judge(mutated)
   if (!rules(r).includes('R4')) throw new Error(`未翻红:${rules(r).join(',') || '无'}`)
 })
 

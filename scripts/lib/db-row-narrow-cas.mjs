@@ -209,7 +209,8 @@ export function maskCode(text) {
 }
 
 /** UPDATE 形态:裸 SQL、drizzle `.update(`、SQLAlchemy。 */
-const UPDATE_FORM_RE = /\bupdate\s+[\w"`'.\]]+\s+set\b|\.update\s*\(|\bUPDATE\b[\s\S]{0,120}?\bSET\b/
+const UPDATE_FORM_RE =
+  /\bupdate\s+[\w"`'.\]]+\s+set\b|\.update\s*\([^)\n]*\)[\s\S]{0,80}?\.set\s*\(|\bUPDATE\b[\s\S]{0,120}?\bSET\b/
 /**
  * 维护性修复族:只有**这一族**的 DB 行写才进本门射程(其余 DB 写不属本票)。
  * 词形**只认 repair/heal/backfill/reconcile 及其屈折**(`heal` 后面接 `th` 的 `health`
@@ -255,15 +256,9 @@ function writePathText(code, pos) {
     if (!line.trim()) continue
     const headInd = indentOf(line)
     if (headInd >= ind || !looksLikeFunctionHeadLine(line)) continue
-    let end = lines.length - 1
-    for (let j = i + 1; j < lines.length; j += 1) {
-      const lj = lines[j]
-      if (lj.trim() && indentOf(lj) <= headInd && lj.trimStart().startsWith('}')) {
-        end = j
-        break
-      }
-    }
-    return lines.slice(i, end + 1).join('\n')
+    // 自称面取**函数签名头**(含内联路由路径/箭头行):函数体里的业务词(如领域常量
+    // `ReconcileResult`、只读状态 `isThingBackfillApplied()`)不等于这条写自称在"修复"。
+    return lines[i]
   }
   return code
 }

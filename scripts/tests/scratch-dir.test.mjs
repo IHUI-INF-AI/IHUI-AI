@@ -369,9 +369,9 @@ test('G-286:scanForNestedScratchRoot 有界(预算耗尽 ⇒ truncated,不是"�
   }
 })
 
-test('CI 可移植性:win32 臂必须逐字保持「盘根 + DevEnv/Temp」(不得被非 win 那一臂带漂)', () => {
+test('CI 可移植性:win32 臂必须逐字保持「仓内 .DevEnv/Temp」(不得被非 win 那一臂带漂)', () => {
   const win = chooseScratchRoot({ moduleDir: 'D:\\IHUI-AI\\scripts\\lib', platform: 'win32', env: {} })
-  assert.equal(win, join('D:\\', 'DevEnv', 'Temp', SCRATCH_DIR_NAME), `Windows 臂改了落点: ${win}`)
+  assert.equal(win, join('D:\\IHUI-AI', '.DevEnv', 'Temp', SCRATCH_DIR_NAME), `Windows 臂改了落点: ${win}`)
 })
 
 test('CI 可移植性:非 win32 臂不得推导成文件系统根下的 DevEnv(GitHub runner 实测 EACCES)', () => {

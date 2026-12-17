@@ -114,7 +114,7 @@ describe('Trae 工具协议桥', () => {
       { role: 'tool', content: '晴，3~12 度', name: 'get_weather', tool_call_id: 'call_1' },
     ])
     expect(text).toContain('[Tool Calls] get_weather({"city":"北京"})')
-    expect(text).toContain('[Tool Result]\n(get_weather) 晴，3~12 度')
+    expect(text).toContain('[Your Tool Result]\n(get_weather) 晴，3~12 度')
   })
 
   it('长任务历史超预算 → 压缩旧回环并保留首条任务锚点', () => {

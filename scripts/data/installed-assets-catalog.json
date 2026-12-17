@@ -79,8 +79,8 @@
     },
     {
       "path": ".ihui/skills/archify/bin/open-artifact.mjs",
-      "sha256": "b0ab5f37c4f4556f76040dc862744afe9d4b65f319f35e1f9b505e0344b9c409",
-      "bytes": 4144
+      "sha256": "2a1d2bd0f58fd87303d1cc3ee43617a20ed4f5cf356b39988a34079fbd083207",
+      "bytes": 4833
     },
     {
       "path": ".ihui/skills/archify/bin/preview.mjs",
@@ -2239,8 +2239,8 @@
     },
     {
       "path": ".ihui/skills/finance-tax-automation/SKILL.md",
-      "sha256": "c481a7035b6de94e5985b2e602901e369c46ebbbaed32829c22c1d542ec876ea",
-      "bytes": 10323
+      "sha256": "33578dd29e2086177aca87343f94519748cf3eac6546fe2b81937fc0e1dc5705",
+      "bytes": 10327
     },
     {
       "path": ".ihui/skills/rea-surpass/SKILL.md",
@@ -2248,5 +2248,5 @@
       "bytes": 6346
     }
   ],
-  "totalBytes": 22413583
+  "totalBytes": 22414276
 }

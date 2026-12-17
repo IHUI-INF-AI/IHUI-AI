@@ -21,18 +21,12 @@
 import { readFileSync, statSync } from 'node:fs'
 import { readJsxTag, maskComments } from './lib/scan-utils.mjs'
 import { hasReadableContent } from './lib/rn-a11y.mjs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 const DEFAULT_MANIFEST = resolve(ROOT, 'scripts/data/top50-screens-a11y.json')
-const TOUCH = new Set([
-  'Pressable',
-  'TouchableOpacity',
-  'TouchableHighlight',
-  'TouchableWithoutFeedback',
-])
 
 /** 把注释替换为等长空格,保证行号与下标不变。 */
 /** 从 `<Tag` 起找到开标签的 `>`,跳过引号与 `{...}`;返回标签文本与结束下标。 */
@@ -78,7 +72,7 @@ export function checkTop50A11y(opts = {}) {
     let screenTouchables = 0
     let screenViolations = 0
     const re =
-      /<(Pressable|TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|TextInput)\b/g
+      /<(Pressable|TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|Tappable|PressableCard|TextInput)\b/g
     let m
     while ((m = re.exec(src))) {
       const tagName = m[1]

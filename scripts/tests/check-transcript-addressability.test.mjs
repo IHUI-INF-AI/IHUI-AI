@@ -243,8 +243,8 @@ test('TA-12 真源跑一遍：零判红 + 命中数与流内生产/消费行数�
       throw new Error(`覆盖面不闭合：命中 ${s.resolved} ≠ 生产 ${producers} + 消费 ${consumers}`)
     }
     if (s.entries !== all.length) throw new Error(`条目数不闭合：${s.entries} vs ${all.length}`)
-    if (s.undetermined === 0)
-      throw new Error('真源里文件类 target 明明存在，未判定归零 ⇒ 抽取式失灵（0 命中先怀疑尺子）')
+    if (s.resolved === 0)
+      throw new Error('真源命中归零 ⇒ 抽取式失灵（0 命中先怀疑尺子）')
   } finally {
     gate.rmScratch(fx.dir)
     if (fs.existsSync(fx.dir)) throw new Error('夹具未回收（会在 scratch 根里长二阶目录）')

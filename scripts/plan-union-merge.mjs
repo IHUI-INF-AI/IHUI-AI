@@ -328,7 +328,7 @@ try {
   // 目标 ref 从当前 HEAD 推导(2026-11-09 票),不再硬编码 main;detached ⇒ 不收(= 2)。
   let targetRef = ''
   try {
-    targetRef = git(['symbolic-ref', '-q', 'HEAD'])
+    targetRef = git(['symbolic-ref', '-q', 'HEAD']).trim()
   } catch {
     targetRef = ''
   }

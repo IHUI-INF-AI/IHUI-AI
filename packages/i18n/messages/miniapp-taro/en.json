@@ -23,7 +23,6 @@
     "sourceWechat": "WeChat Chat History",
     "sourceWechatHint": "Exported files: .zip archive / .txt plain text",
     "pickFile": "Choose an exported file from a WeChat chat",
-    "parse": "Parse",
     "uploadHint": "Text export formats supported (.zip archive / .txt plain text), up to 20MB per file",
     "fileSelected": "Selected: {name}",
     "parsing": "Processing...",
@@ -75,9 +74,6 @@
     "analysisSubmit": "Start analysis"
   },
   "search": {
-    "tabs": {
-      "files": "Files"
-    },
     "placeholder": "Search courses, instructors, content",
     "empty": "No results found"
   },
@@ -116,8 +112,7 @@
     "user": "User",
     "more": "More",
     "discountAmount": "Discount",
-    "loadFailed": "Failed to load",
-    "operationFailed": "Operation failed"
+    "loadFailed": "Failed to load"
   },
   "login": {
     "loginSuccess": "Login successful",
@@ -528,9 +523,6 @@
       "other": "Other"
     }
   },
-  "error": {
-    "network": "Network error"
-  },
   "network": {
     "offline": "Network offline, some features unavailable",
     "slow": "Slow network, responses may be delayed",
@@ -799,7 +791,6 @@
     "switchAgent": {
       "confirm": "Confirm Switch"
     },
-    "thinkingTip": "Tips: You can click the three dots in the top right to float the mini program, and come back later~",
     "tishi": {
       "close": "Close",
       "needInput": "Please provide the following information for more precise assistance",
@@ -1070,18 +1061,6 @@
     "filePickFailed": "Failed to select file",
     "imagePickFailed": "Failed to select image"
   },
-  "aiAssistantChat": {
-    "title": "AI Assistant",
-    "defaultName": "AI Assistant",
-    "empty": "No assistants available",
-    "statusActive": "Running",
-    "statusDraft": "Draft",
-    "statusInactive": "Disabled",
-    "statusUnknown": "Unknown",
-    "noUrl": "No access URL",
-    "loadFailed": "Load failed",
-    "openWorkflow": "Open workflow"
-  },
   "agentDialogue": {
     "sendFailed": "Send failed, please retry",
     "loadFailed": "Load failed",
@@ -1193,10 +1172,6 @@
     "introLabel": "Intro"
   },
   "exam": {
-    "attempts": "Attempts",
-    "duration": "Duration",
-    "passScore": "Pass score",
-    "totalScore": "Total score",
     "detail": {
       "loadFailed": "Exam load failed",
       "questionCount": "Questions",
@@ -1909,8 +1884,6 @@
     "defaultTitle": "Join us"
   },
   "register": {
-    "show": "Show password",
-    "hide": "Hide password",
     "resendIn": "Resend in {{countdown}}s",
     "enterPhone": "Please enter your phone number",
     "codeSent": "Code sent",
@@ -2320,20 +2293,7 @@
     }
   },
   "vipTrader": {
-    "openTitle": "Open membership",
-    "openTrader": "Open trader membership",
-    "openNow": "Activate Membership Now",
-    "opened": "Activated Successfully",
-    "title": "VIP Trader",
-    "subtitle": "Exclusive trader benefits",
-    "badge": "Trader Exclusive",
-    "heroDesc": "Open annual for ¥{price}, get {points} credits, plus distribution and custom benefits",
-    "entryTeam": "My Team",
-    "entryStats": "Earnings Stats",
-    "entryWithdraw": "Withdraw",
-    "benefits": "Exclusive Benefits",
-    "benefitCount": "{count} items",
-    "lifetime": "Lifetime access"
+    "openTitle": "Open membership"
   },
   "vip": {
     "viewEnterprise": "View Enterprise plan",
@@ -2582,9 +2542,7 @@
   "model": {
     "configTitle": "Model Config",
     "temperature": "Temperature (0-2)",
-    "maxToken": "Max Token",
     "systemPrompt": "System Prompt",
-    "streaming": "Streaming Output",
     "empty": "No Models",
     "topK": "Top-K candidates"
   },
@@ -2684,13 +2642,7 @@
     "hookFailureTitle": "Hook execution failed: {name}"
   },
   "tabBar": {
-    "community": "Community",
-    "agent": "AI agent",
-    "square": "Square",
-    "user": "Me",
-    "share": "Share Planet",
     "market": "AI Apps",
-    "plaza": "Plaza",
     "chat": "Community",
     "company": "Company",
     "feed": "News",
@@ -3264,16 +3216,6 @@
   "VoiceInput": {
     "p1": "Failed to start recording"
   },
-  "securityAudit": {
-    "title": "Security Audit",
-    "empty": "No audit records",
-    "type": {
-      "login": "Login",
-      "permission": "Permission",
-      "sensitive": "Sensitive",
-      "other": "Other"
-    }
-  },
   "memberSettings": {
     "title": "Member Preferences",
     "notification": "Notifications",
@@ -3320,73 +3262,10 @@
       "draft": "Draft"
     }
   },
-  "eduDashboard": {
-    "title": "Edu Dashboard",
-    "studyHours": "Study hours",
-    "totalCourses": "Courses",
-    "completedCourses": "Completed",
-    "inProgressCourses": "In progress",
-    "avgProgress": "Avg progress",
-    "totalExams": "Exams",
-    "passedExams": "Passed",
-    "totalCerts": "Certificates",
-    "recentCourses": "Recent learning",
-    "noCourses": "No learning records",
-    "progress": "Progress"
-  },
   "webViewPortal": {
-    "remoteConsole": "Remote Control",
-    "agentCreate": "Create Agent",
-    "learnHome": "Learning Center",
-    "publishAccountPool": "Publish Account Pool",
-    "publishAiDraft": "AI Draft",
-    "hrMyPerf": "My performance",
-    "hrMyTraining": "My training",
-    "hrMyExpense": "My expenses",
-    "news": "News",
-    "learnTopic": "Topic Lessons",
-    "kbSearch": "Knowledge Search",
-    "skillsMarketHome": "Skills Plaza",
-    "aiGeneration": "AI Generation",
-    "videoTasks": "Video Tasks",
-    "chatFavorites": "Favorite Chats",
-    "cardFavorites": "Card Favorites",
-    "chatSettings": "Chat Settings",
-    "searchHistory": "Search History",
-    "agentPlan": "Agent Plans",
-    "agentPlanProgress": "Plan Progress",
-    "myAgents": "My Agents",
-    "subagentDetail": "Subagent Detail",
-    "subagentDispatch": "New Dispatch",
-    "agentSecurity": "Agent Security",
-    "modelRecord": "Model Filings",
-    "examSignUps": "Exam Registrations",
-    "buyConfirm": "Order Confirm",
-    "distributionWithdrawRecords": "Distribution Withdrawals",
     "pluginMarket": "Plugin Market",
-    "skillsMarket": "Skills Market",
-    "memoryManager": "Memory Manager",
-    "agentRules": "Agent Rules",
-    "publishMonitor": "Publish Monitor",
-    "dramaStudio": "Drama Scripts",
-    "myResources": "My Resources",
-    "mySignUps": "My Enrollments",
-    "certificateDownload": "Certificate Download",
-    "marginWallet": "Margin Wallet",
-    "withdrawRecords": "Withdrawal Records",
-    "cloudRuns": "Cloud Agent Runs",
-    "mediaTasks": "Media Tasks",
-    "voices": "Voice Assets",
-    "webTools": "Web Tools",
-    "letters": "Direct Messages",
-    "artifacts": "Artifacts",
-    "invitations": "Invitations",
-    "eduPoints": "Edu Points",
-    "knowledgeBase": "Knowledge Base",
-    "settingsBilling": "Billing Management",
     "title": "Web Feature Portal",
     "hint": "Open web features in the built-in browser",
-    "masterChat": "AI Chief",
     "sections": {
       "master": "AI Chief",
       "eduAi": "AI Education",
@@ -3404,127 +3283,10 @@
       "openPlatform": "Open Platform",
       "company": "OPC Company"
     },
-    "eduAi": {
-      "policy": "Policy",
-      "certification": "Certification",
-      "courses": "Courses",
-      "aigcTools": "AIGC Tools",
-      "map": "Learning Map",
-      "marking": "AI Grading",
-      "outbound": "AI Outbound",
-      "tbox": "T-Box",
-      "videoCompose": "Video Compose",
-      "voice": "AI Voice"
-    },
-    "eduManagement": {
-      "schedule": "Scheduling",
-      "attendance": "Attendance",
-      "grades": "Grades",
-      "homework": "Homework",
-      "canteenProcurement": "Canteen Procurement"
-    },
-    "eduParent": "Parent Portal",
-    "eduSchedule": "Timetable",
-    "developer": {
-      "keys": "API Keys",
-      "apiDocs": "API Docs",
-      "webhooks": "Webhooks",
-      "logs": "Logs",
-      "billing": "Billing",
-      "relay": "Relay Gateway"
-    },
-    "selfMedia": {
-      "koubo": "Script Draft",
-      "wechat": "WeChat OA",
-      "automation": "Automation"
-    },
-    "publish": {
-      "workspace": "Works Library",
-      "analytics": "Publish Analytics",
-      "calendar": "Publish Calendar"
-    },
-    "knowledgeGraph": "Knowledge Graph",
-    "tools": {
-      "voiceStt": "Voice to Text",
-      "pdf": "PDF Tools"
-    },
-    "resources": "Resources",
-    "stock": "Stock",
-    "fundData": "Funds",
-    "models": {
-      "overview": "Overview",
-      "keys": "Keys",
-      "usage": "Usage",
-      "prompts": "Prompts",
-      "eval": "Evaluation"
-    },
-    "workspace": "Workspace",
-    "tags": "Tags",
-    "topics": "Topics",
-    "context": "Context",
-    "traders": "Traders",
-    "members": "Members",
-    "lecturers": "Lecturers",
-    "oauth": {
-      "authorized": "Authorizations"
-    },
-    "enterprise": "Enterprise",
-    "featureCenter": "Feature Center",
-    "workspacePermissions": "Workspace Permissions",
-    "admin": {
-      "home": "Admin Home",
-      "dashboardStat": "Dashboard",
-      "users": "Users",
-      "memberUsers": "Members",
-      "orders": "Orders",
-      "refund": "Refunds",
-      "wallet": "Wallet",
-      "withdrawal": "Withdrawals",
-      "articles": "Article Review",
-      "eduCourse": "Course Review",
-      "eduExam": "Exam Review",
-      "live": "Live",
-      "point": "Points",
-      "news": "News",
-      "agents": "Agents",
-      "feedbacks": "Feedbacks",
-      "ticket": "Tickets",
-      "configs": "System Config"
-    },
-    "analytics": {
-      "dashboard": "Dashboard",
-      "bi": "BI Dashboard",
-      "cost": "Cost Dashboard"
-    },
     "docs": {
-      "home": "Docs",
-      "quickstart": "Quick Start",
-      "gettingStarted": "Getting Started",
-      "faq": "FAQ",
-      "help": "Help Center"
+      "faq": "FAQ"
     },
-    "openPlatform": {
-      "mcpStore": "MCP Store",
-      "mcpProjects": "MCP Projects",
-      "connectors": "Connectors",
-      "registry": "Capability Registry",
-      "apiTest": "API Testing",
-      "capabilityMarket": "Capability Market"
-    },
-    "workflows": {
-      "home": "Workflows",
-      "automations": "Automations",
-      "orchestration": "Orchestration",
-      "schedule": "Scheduled Tasks"
-    },
-    "knowledgeCards": "Knowledge Cards",
-    "knowledgePlanet": "Knowledge Planet",
-    "hrAttendance": "My attendance",
-    "hrLeave": "My leave",
-    "hrPayroll": "Payslips",
-    "settingsAppearance": "Appearance & typography",
-    "appsStudio": "AI app studio",
-    "company": "My Company"
+    "knowledgePlanet": "Knowledge Planet"
   },
   "accountPool": {
     "title": "My Account Pool",
@@ -4298,16 +4060,6 @@
     "empty": "No points rules",
     "title": "Points Rules"
   },
-  "pointsMall": {
-    "balance": "Points balance",
-    "empty": "No products",
-    "pointsUnit": "points",
-    "redeem": "Redeem",
-    "retry": "Retry",
-    "stock": "Stock",
-    "subtitle": "Redeem gifts with points",
-    "title": "Points Mall"
-  },
   "pointsRecord": {
     "title": "Token Value Details",
     "tabAll": "All",
@@ -4697,10 +4449,6 @@
     "creditsHeatmapTabHeatmap": "Heatmap",
     "creditsHeatmapTabSessions": "Sessions",
     "creditsHeatmapLegendLabel": "Legend",
-    "creditsHeatmapLegendZero": "None",
-    "creditsHeatmapLegendLow": "Low",
-    "creditsHeatmapLegendMid": "Medium",
-    "creditsHeatmapLegendHigh": "High",
     "creditsHeatmapDay": "{date}: {count} uses",
     "creditsHeatmapSessionsEmpty": "No session details"
   },
@@ -5243,11 +4991,7 @@
     "coverPlaceholder": "Enter cover image URL",
     "categoryPlaceholder": "Select category",
     "remarkPlaceholder": "Enter remark (optional)",
-    "select": "Select",
-    "categoryPickerTitle": "Select Category",
-    "saving": "Saving...",
-    "freeOn": "Free",
-    "freeOff": "Paid"
+    "saving": "Saving..."
   },
   "aiWorkspace": {
     "title": "Project Details",
@@ -5418,7 +5162,6 @@
     "generate": "Generate Code",
     "myCodes": "My Codes",
     "invitees": "Invitees",
-    "loading": "Loading...",
     "emptyCodes": "No codes yet, generate one above",
     "emptyInvitees": "No invitees yet",
     "user": "User",
@@ -5440,23 +5183,10 @@
     "subtitle": "One-on-one private chat with platform users",
     "searchPlaceholder": "Search contacts..."
   },
-  "newsCategoryPage": {
-    "backToList": "Back to news",
-    "subtitle": "Stay up to date",
-    "notFound": "News not found",
-    "empty": "No news",
-    "pinned": "Pinned",
-    "publishedAt": "Published {date}",
-    "total": "{total} articles",
-    "prev": "Previous",
-    "next": "Next",
-    "loading": "Loading..."
-  },
   "searchHistoryPage": {
     "title": "Search History",
     "subtitle": "Your recent searches",
     "clearAll": "Clear All",
-    "loading": "Loading...",
     "empty": "No search history",
     "back": "Back"
   },
@@ -5966,9 +5696,6 @@
   "chatSettingsPage": {
     "model": "Model"
   },
-  "eduExamListPage": {
-    "start": "Start Exam"
-  },
   "eduProgressPage": {
     "weeklyHours": "Study hours this week"
   },
@@ -6111,7 +5838,6 @@
     "revokeFailed": "Failed to revoke",
     "delegate": "Delegate session",
     "delegatePickHint": "Pick a session to delegate to \"{name}\"",
-    "delegateLoading": "Loading sessions...",
     "delegateEmpty": "No sessions available",
     "delegateBusy": "Delegating...",
     "delegateFailed": "Delegation failed",
@@ -6119,7 +5845,6 @@
     "untitledConversation": "Untitled session",
     "tasks": "Tasks",
     "tasksTitle": "Delegated tasks",
-    "tasksLoading": "Loading tasks...",
     "tasksEmpty": "No task records",
     "tasksFailed": "Failed to load tasks",
     "statusQueued": "Queued",
@@ -6217,7 +5942,6 @@
     "stateStreaming": "Generating"
   },
   "businessCardManage": {
-    "title": "My Business Card",
     "myCards": "My Cards",
     "favorites": "Favorite Cards",
     "emptyMine": "No cards yet. Create one first.",
@@ -6243,7 +5967,6 @@
     "submit": "Hand to hub",
     "submitHint": "Say “note” to record only; say “park” to park; cloud requests will be told it is not connected yet",
     "sync": "Sync",
-    "loading": "Loading…",
     "emptyTitle": "No work items yet.",
     "emptyBody": "Say something above and one will appear here.",
     "staleWarning": "Refresh failed; showing the previous reading: {message}",
@@ -6306,17 +6029,8 @@
     "saveAlbum": "Save to album",
     "editCard": "Edit card",
     "customize": "Customize card",
-    "delete": "Delete",
-    "unnamed": "Unnamed",
-    "loadFailBody": "Load failed",
     "shareWechat": "WeChat friends",
     "shareMoments": "Moments",
-    "uploadFail": "Card image upload failed",
-    "updated": "Business card updated",
-    "submitFail": "Submit failed",
-    "customFail": "Card customization failed. Retry.",
-    "deleteConfirm": "Delete this card?",
-    "deleteFail": "Delete failed",
     "title": "My Business Card"
   }
 }

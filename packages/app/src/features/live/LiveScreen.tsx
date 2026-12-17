@@ -108,6 +108,7 @@ export function LiveScreen({
             const key = statusKey(item)
             return (
               <PressableCard
+                accessibilityRole="button"
                 style={[styles.card, { backgroundColor: 'transparent' }]}
                 onPress={() => onPressItem(item.id)}
                 colorScheme={colorScheme}

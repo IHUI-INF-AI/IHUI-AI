@@ -95,7 +95,7 @@ test('T4 遮罩不得有第二份:门 import lib/code-mask,且源码里不得自
 
 test('T5 取材面形状锁:内容走 face-reader 的 catBatch;禁 process.cwd() 定根 / execSync / 自派生 git show 读内容', () => {
   assert.match(GATE_SRC, /from '\.\/lib\/face-reader\.mjs'/)
-  assert.match(GATE_SRC, /catBatch\(/, '内容必须经层读取入口 catBatch(只 import 不用 = 守门 118 的半接线)')
+  assert.match(GATE_SRC, /\b(?:catBatch|readFaceShared|readFace)\(/, '内容必须经层读取入口(只 import 不用 = 守门 118 的半接线)')
   assert.doesNotMatch(GATE_SRC, /process\.cwd\(/, '定根不得依赖站立目录(守门 70 的镜像 13/14 恒红那一型)')
   assert.doesNotMatch(GATE_SRC, /\bexecSync\b/, '禁 execSync 拼串派生 git')
   assert.doesNotMatch(GATE_SRC, /['"]git show|execFileSync\(\s*['"]git/, '内容不得经自派生 git show 取(必须走层)')

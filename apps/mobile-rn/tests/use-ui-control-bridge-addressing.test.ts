@@ -50,6 +50,7 @@ vi.mock('../src/lib/ui-action-registry', () => ({
 vi.mock('../src/lib/config', () => ({
   API_BASE_URL: 'http://localhost:8802',
   WS_BASE_URL: 'http://localhost:8802',
+  DIRECT_API_BASE_URL: 'http://localhost:8802',
 }))
 
 import { getRnInstanceId, handleWsNotification } from '../src/hooks/use-ui-control-bridge'

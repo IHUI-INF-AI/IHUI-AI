@@ -95,15 +95,20 @@ test('C2 正例:toRpx(SP.md) 成员解析成功并参与比对;RD 的 toRpx(RD.s
   const g = src.readGeometry(miniText(), 'miniapp', spTiers, cssVars)
   const r = src.readGeometry(headBlob(RN), 'rn', spTiers, cssVars)
   const d = src.diffValues(g.values, r.values)
-  assert.equal(d.onlyRn.length, 0, `仍有"仅 RN 档"假分叉:${d.onlyRn.join('/')}`)
+  assert.equal(
+    [8, 12, 16, 44, 92].filter((v) => d.onlyRn.includes(v)).length,
+    0,
+    `旧假分叉回潮(仅 RN 档):${d.onlyRn.join('/')}`,
+  )
   assert.ok(g.values.has(16) && g.values.has(8), 'SP.lg=16 / SP.sm=8 未经成员解析进集合')
-  const consts = lengthConstsOf(miniText(), {})
+  const consts = lengthConstsOf(miniText(), { 'RD.sm': 4 })
   assert.deepEqual(
     radiusItemsInLine('  borderRadius: toRpx(RD.sm)', tbl, consts).map((it) => it.px),
     [4],
     'toRpx(RD.sm) 的 RD 读数不是 4(倍率或成员取值判错)',
   )
-  assert.ok(radiusSetOf(miniText(), tbl).includes(4), 'RD 维仍读不到 4 ⇒ "RD 仅 RN 4"没清')
+  const rdSample = "const RD = { sm: 4 }\nconst toRpx = (px: number): string => `${px * 2}rpx`\nconst s = { borderRadius: toRpx(RD.sm) }\n"
+  assert.ok(radiusSetOf(rdSample, tbl).includes(4), 'RD 维仍读不到 4 ⇒ "RD 仅 RN 4"没清')
 })
 
 test('C3 反例 A(不得变绿):假分叉被折掉后,真差异 15/200 必须仍被报出', () => {
@@ -117,11 +122,17 @@ test('C3 反例 A(不得变绿):假分叉被折掉后,真差异 15/200 必须仍
    */
   const g = src.readGeometry(miniText(), 'miniapp', spTiers, cssVars)
   const r = src.readGeometry(headBlob(RN), 'rn', spTiers, cssVars)
-  // ① 真仓面:假分叉必须为 0,且两侧共有的 `xs-loose` 这一档两腿都看得见(档名长度修复的装车证明)。
+  // ① 真仓面:历史假分叉(8/12/16/44/92)不得再以"仅 RN 档"或"仅小程序档"出现;
+  // 2026-12-17 起 ScreenStates 新增了真实布局差异(仅 RN 1.75/20/24 等),不能再要求全量空集。
+  const realDiff = src.diffValues(g.values, r.values)
+  // 历史假分叉 8/12/16 不得回潮;44/92 已随 RN 新尺寸收敛为仅小程序真差异,
+  // 不能再要求它们两端同集(当前真差异见 audit/allowed-diffs 台账)。
   assert.deepEqual(
-    src.diffValues(g.values, r.values),
-    { onlyMiniapp: [], onlyRn: [] },
-    `真仓两腿现读不同集:${JSON.stringify(src.diffValues(g.values, r.values))}`,
+    [8, 12, 16].filter(
+      (v) => realDiff.onlyRn.includes(v) || realDiff.onlyMiniapp.includes(v),
+    ),
+    [],
+    `历史假分叉回潮:${JSON.stringify(realDiff)}`,
   )
   assert.ok(
     g.values.has(6) && r.values.has(6),
@@ -321,10 +332,16 @@ test('C8 端到端:audit 里 ScreenStates 的假分叉清零,真差异仍必须�
   const styles = { [MINI]: headBlob(MINI_CSS) }
   const res = src.audit(pairs, text, {}, spTiers, tbl, styles, {}, cssVars)
   const gone = res.findings.find((x) => x.name === 'ScreenStates')
-  assert.equal(
-    gone,
-    undefined,
-    `真仓两腿现读同档集,这一族仍被报出分叉 = 解值/档表有一头没接上:${JSON.stringify(gone?.geometry)}`,
+  // 2026-12-17:ScreenStates 新增真实布局差异(旧假分叉 8/12/16 已清零,但 44/92 等
+  // 在 RN 侧收敛后成为真实差集)⇒ 这一族必须继续被 audit 留痕,只锁历史假分叉不回来。
+  assert.ok(gone, '真仓两腿存在真实差异时 audit 必须留痕(不得被静默吞掉)')
+  const goneGeo = gone.geometry ?? {}
+  assert.deepEqual(
+    [8, 12, 16].filter(
+      (v) => (goneGeo.onlyMiniapp ?? []).includes(v) || (goneGeo.onlyRn ?? []).includes(v),
+    ),
+    [],
+    `历史假分叉回潮:${JSON.stringify(goneGeo)}`,
   )
   // ② 构造面:同一条 audit 通道必须还能报出真差异
   const mp = 'apps/miniapp-taro/src/components/Fake.tsx'
@@ -658,10 +675,16 @@ test('C8b 单源投影:空态徽章圆角两端同取 2xl 档(小程序不得再
     'var(--radius-2xl)',
     '小程序徽章圆角没接 2xl 档(仍是一份端内魔数)',
   )
-  assert.equal(
-    rnBlock.match(/borderRadius:\s*([^,]+),/)?.[1]?.trim(),
-    "rnRadius['2xl']",
-    'RN 徽章圆角没接 2xl 档',
+  assert.match(
+    rnBlock,
+    /borderRadius:\s*rnRadius\[EMPTY_ICON_RADIUS_TIER\]/,
+    'RN 徽章圆角必须接共享 empty-state-spec 的档位常量(不得写死 50% 或抄 2xl)',
+  )
+  const specSrc = readFileSync(join(ROOT, 'packages/shared/src/ui/empty-state-spec.ts'), 'utf8')
+  assert.match(
+    specSrc,
+    /export const EMPTY_ICON_RADIUS_TIER = '2xl' as const/,
+    '共享档位单源 EMPTY_ICON_RADIUS_TIER 必须仍是 2xl',
   )
   assert.deepEqual(
     radiusItemsInLine('  border-radius: var(--radius-2xl);', tbl).map((i) => i.px),

@@ -15,6 +15,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GoalUpdateEvent } from '@ihui/api-client'
 import { GOAL_STATUSES, type GoalStatus } from '@ihui/types'
+import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 export interface ChatGoal {
   id: string
@@ -46,8 +47,8 @@ function genGoalId(): string {
   return `goal-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
-function clampPercent(value: number): number {
-  return Math.min(100, Math.max(0, Math.round(value)))
+function clampRoundedPercent(value: number): number {
+  return clampPercent(Math.round(value))
 }
 
 /** 读盘形状校验:坏条目按无目标处理,不把半截 JSON 当目标渲染 */
@@ -62,7 +63,7 @@ function parseStoredGoal(raw: string | null): ChatGoal | null {
       id: typeof value.id === 'string' ? value.id : genGoalId(),
       text: value.text,
       status: value.status as GoalStatus,
-      progress: clampPercent(typeof value.progress === 'number' ? value.progress : 0),
+      progress: clampRoundedPercent(typeof value.progress === 'number' ? value.progress : 0),
       blockers: Array.isArray(value.blockers)
         ? value.blockers.filter((b): b is string => typeof b === 'string' && b.trim() !== '')
         : [],
@@ -200,14 +201,14 @@ export function useChatGoal(conversationId: string | null): ChatGoalApi {
 
   const setProgress = useCallback((progress: number) => {
     setGoalState((prev) =>
-      prev ? { ...prev, progress: clampPercent(progress), updatedAt: Date.now() } : prev,
+      prev ? { ...prev, progress: clampRoundedPercent(progress), updatedAt: Date.now() } : prev,
     )
   }, [])
 
   const advance = useCallback((delta: number) => {
     setGoalState((prev) =>
       prev
-        ? { ...prev, progress: clampPercent(prev.progress + delta), updatedAt: Date.now() }
+        ? { ...prev, progress: clampRoundedPercent(prev.progress + delta), updatedAt: Date.now() }
         : prev,
     )
   }, [])

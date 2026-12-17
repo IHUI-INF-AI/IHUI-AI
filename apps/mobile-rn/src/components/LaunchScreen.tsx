@@ -24,6 +24,7 @@ import { NativeModules, Platform, StyleSheet, Text, useWindowDimensions, View } 
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg'
 import { useTheme } from '../context/ThemeContext'
+import { scaleText } from '@ihui/rn-app'
 import { useOptionalI18n } from '../i18n'
 import { paletteFor } from '../theme/launch-palette'
 import { LaunchMark } from './LaunchMark'
@@ -224,10 +225,16 @@ export function LaunchScreen({
       </View>
 
       <View style={[styles.footer, { bottom: footerBottom }]}>
-        <Text allowFontScaling={false} style={[styles.footerBrand, { color: palette.mark }]}>
+        <Text
+          allowFontScaling={false}
+          style={[styles.footerBrand, scaleText(styles.footerBrand), { color: palette.mark }]}
+        >
           IHUI AI
         </Text>
-        <Text allowFontScaling={false} style={[styles.footerMeta, { color: palette.tagline }]}>
+        <Text
+          allowFontScaling={false}
+          style={[styles.footerMeta, scaleText(styles.footerMeta), { color: palette.tagline }]}
+        >
           {copy.footerMeta}
         </Text>
       </View>

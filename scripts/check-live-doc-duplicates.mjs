@@ -232,9 +232,9 @@ function main(argv) {
     return 2
   }
   const face = argv.includes('--staged') ? 'staged' : argv.includes('--worktree') ? 'worktree' : 'head'
-  const scan = scanFaceDocs({ face })
+  const scan = scanFaceDocs({ root, face })
   if (scan.status !== 'ok') {
-    console.error(`❌ ${face} 面读取失败 ⇒ 未判定(不记绿也不冒红):${scan.reason}`)
+    console.error(`❌ 枚举面取不到:${face} 面读取失败 ⇒ 未判定(不记绿也不冒红):${scan.reason}`)
     return 2
   }
   const docs = scan.docs

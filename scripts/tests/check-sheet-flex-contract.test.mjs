@@ -208,7 +208,7 @@ test('T8 接线锁:门 217 注册在 guardian-runner(blocking + stagedTriggers,�
     1,
     '同一 script 不得注册两次',
   )
-  const block = lines.slice(Math.max(0, at - 4), at + 5).join('\n')
+  const block = lines.slice(Math.max(0, at - 10), at + 16).join('\n')
   assert.match(block, /id: '217'/, '门号漂移会让下一次取号撞号(原注 213/214 已两度让位给上游门)')
   assert.match(block, /mode: 'blocking'/, '必须是 blocking(pre-commit 阻断),不许被降级成 warn')
   assert.match(block, /stagedTriggers: \[/, '触发面必须是数组形态,裸串会让链崩')

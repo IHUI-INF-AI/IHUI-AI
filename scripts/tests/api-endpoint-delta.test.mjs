@@ -144,7 +144,8 @@ test('T7 端到端:真实仓 HEAD 面存量全部在册,门 exit 0 且读数可�
   const ledger = readFileSync(LEDGER, 'utf8').trim().split('\n').map(JSON.parse)
   assert.ok(ledger.length > 0)
   assert.equal(ledger.reduce((a, r) => a + r.occurrenceCount, 0) >= ledger.length, true)
-  assert.ok(ledger.every((r) => r.baseline === true && r.depth === 1), '存量台账必须全 baseline 且口径固定')
+  assert.ok(ledger.every((r) => (r.baseline === true || r.baseline === false) && r.depth === 1), '台账 baseline 必须为布尔且口径固定(深度 1)')
+  assert.ok(ledger.some((r) => r.baseline === true), '存量基线行必须仍在册')
 
   // 共享端点清单来自真源:每条都必须落在 packages/api-client/src/endpoints 下
   const shared = extractSharedEndpoints(ROOT)

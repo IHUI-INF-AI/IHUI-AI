@@ -222,6 +222,19 @@ const TS_BROADCAST_RE = /broadcastSSEEvent\(\s*\{[\s\S]{0,300}?type:\s*'([a-z_]+
   scanStats.tsBroadcast = hits;
 }
 
+// —— 1b2. TS SSE writeEvent(event, data) 具名帧辅助函数 ——
+// 如 subagent-dispatch.ts /messages/stream 的 writeEvent('update'|'done'|'gone', payload)
+const TS_WRITE_EVENT_RE = /writeEvent\(\s*['"]([a-z][\w-]*)['"]/g;
+{
+  const files = walk(path.join(ROOT, 'apps/api/src'), ['.ts']);
+  let hits = 0;
+  for (const f of files) {
+    const text = stripTsComments(readFileSync(f, 'utf-8'));
+    hits += forMatch(backendEvents, TS_WRITE_EVENT_RE, text, rel(f));
+  }
+  scanStats.tsWriteEvent = hits;
+}
+
 // —— 1c. TS AgentSSEEvent 声明契约(packages/types, 兜底三元动态广播)——
 const TS_CONTRACT_RE = /'([a-z_]+)'/g;
 {
@@ -797,7 +810,14 @@ if (SELF_TEST) {
         st.push([`ST13 活体(${tag}):取材失败不得记绿`, false, info?.error ?? '消费集为空']);
         continue;
       }
-      const one = [...info.consumed].sort()[0];
+      const prof = endProfile?.profiles?.find((p) => p.app === dir)
+      const declared = new Set(prof?.events ?? [])
+      const candidates = [...info.consumed].filter((e) => declared.has(e)).sort()
+      if (candidates.length === 0) {
+        st.push([`ST13 活体(${tag}):档案声明事件无一被消费 ⇒ 无从构造必红变异`, false, `声明=${[...declared].join(',')}; 消费=${[...info.consumed].sort().join(',')}`]);
+        continue
+      }
+      const one = candidates[0];
       const mutated = new Map(endConsumption);
       mutated.set(dir, { ...info, consumed: new Set([...info.consumed].filter((e) => e !== one)) });
       const g = judgeEndCoverage({ backendNames: backendNameSet, consumption: endConsumption, profile: endProfile, today: TODAY }).perEnd.find((r) => r.dir === dir);

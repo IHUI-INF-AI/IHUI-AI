@@ -26,7 +26,6 @@ import {
   rnRadiusFor,
   rnSpacing,
   rnType,
-  rnCssDark,
   rnCssLight,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -161,7 +160,7 @@ export function VipScreen({
               icon={
                 <Crown
                   size={ICON_SIZES['2xl']}
-                  color={colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold}
+                  color={tk.vip.goldText}
                 />
               }
               colorScheme={colorScheme}
@@ -301,7 +300,7 @@ export function VipScreen({
                 <Checkbox
                   checked={overlay.agree.checked}
                   onCheckedChange={overlay.agree.onToggle}
-                  checkedColor={baseTokens.vip.gold}
+                  checkedColor={tk.vip.goldText}
                   checkColor={tk.surface.light}
                   accessibilityLabel={overlay.agree.label}
                 />

@@ -59,6 +59,8 @@ export function checkComponentA11y(opts = {}) {
     const re = /<(Pressable|TouchableOpacity|TouchableHighlight|TouchableWithoutFeedback|TextInput)\b/g
     let m
     while ((m = re.exec(src))) {
+      // TS 泛型/类型位（如 `Ref<TextInput>`）不是 JSX 开标签；其 `<` 紧跟在标识符后。
+      if (m.index > 0 && /[\w$]/.test(src[m.index - 1])) continue
       const tagName = m[1]
       const tag = readTag(src, m.index)
       if (!tag) {

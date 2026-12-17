@@ -347,9 +347,10 @@ describe('/goal R2 收场审查 git 派生预算(自治派发空转真断链)', 
     const bufValue = Function(`"use strict"; return (${bufExpr});`)() as number;
     expect(bufValue).toBeGreaterThanOrEqual(64 * 1024 * 1024);
     expect(Number(timeout.replace(/_/g, ''))).toBeGreaterThanOrEqual(60_000);
-    // fail-closed 的内容扫描预算必须原样在位,不得被顺手放大
+    // fail-closed 的内容扫描字节预算必须原样在位,不得被顺手放大;
+    // 文件数上限 2026-12-09 按 secret-scan.ts 立因由 30 调为 200(仍受上面字节预算约束)。
     expect(src).toContain('const MAX_SCAN_TOTAL_BYTES = 409_600;');
-    expect(src).toContain('const MAX_SCAN_FILES_PER_REVIEW = 30;');
+    expect(src).toContain('const MAX_SCAN_FILES_PER_REVIEW = 200;');
   });
 });
 

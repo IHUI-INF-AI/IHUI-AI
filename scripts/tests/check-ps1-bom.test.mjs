@@ -393,13 +393,12 @@ async function mutant(from, to, label) {
     GATE_SRC.includes(from),
     `变异锚点在门体源码里找不到(「${label}」):判据已被改写,变异自证会退化成假证,先修测试再谈别的`,
   )
-  // 变异件落 scratch 后,门体里对 `./lib/scratch-dir.mjs` 的相对 import 会指向 scratch 的
-  // 影子路径(目录不存在 ⇒ ERR_MODULE_NOT_FOUND,变异自证退化成"夹具坏了")。改写为真仓绝对
-  // URL:测的仍是**生产判据本体**,只是把它的依赖钉回装车位置。
-  const SCRATCH_IMPORT = "from './lib/scratch-dir.mjs'"
-  const scratchAbs = `from '${pathToFileURL(join(REPO_ROOT, 'scripts', 'lib', 'scratch-dir.mjs')).href}'`
-  const text = GATE_SRC.split(SCRATCH_IMPORT)
-    .join(scratchAbs)
+  // 变异件落 scratch 后,门体里所有相对 `./lib/...` import 会指向 scratch 的影子路径
+  // (目录不存在 ⇒ ERR_MODULE_NOT_FOUND,变异自证退化成"夹具坏了")。逐条改写为真仓绝对
+  // URL:测的仍是**生产判据本体**,只是把它的依赖闭包钉回装车位置。
+  const text = GATE_SRC.replace(/from '(\.\/lib\/[^']+)'/g, (_, rel) => {
+    return `from '${pathToFileURL(join(REPO_ROOT, 'scripts', rel.slice(2))).href}'`
+  })
     .replace(from, to)
   assert.notEqual(text, GATE_SRC, `变异未落地(「${label}」)= 什么都没测`)
   if (to === '') assert.ok(!text.includes(from), `变异后原判据仍在(「${label}」)`)

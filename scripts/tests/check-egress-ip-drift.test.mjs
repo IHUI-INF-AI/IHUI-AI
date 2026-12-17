@@ -17,6 +17,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { __test__ as T } from '../check-egress-ip-drift.mjs'
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
+import { copyScriptWithClosure } from '../lib/scratch-module-closure.mjs'
 
 const cases = []
 const t = (name, fn) => cases.push({ name, fn })
@@ -155,8 +156,13 @@ t('X14 变异对照:把比较逻辑摘掉的副本必判不出同一 drift 夹�
   if (!src.includes(needle)) fail('变异锚点行不在源文件里 —— 锚点漂了,本对照已失效')
   const dir = mkScratch('eo-drift-mut-')
   try {
-    const mut = join(dir, 'mutated.mjs')
-    mkdirSync(dir, { recursive: true })
+    const mutDir = join(dir, 'scripts')
+    copyScriptWithClosure(
+      join(dirname(fileURLToPath(import.meta.url)), '..'),
+      'check-egress-ip-drift.mjs',
+      mutDir,
+    )
+    const mut = join(mutDir, 'check-egress-ip-drift.mjs')
     writeFileSync(mut, src.replace(needle, 'function sameIp(a, b) { return true }'), 'utf8')
     const M = (await import(pathToFileURL(mut).href)).__test__
     const a = T.aggregate(T.judgeRows([row()], '93.184.216.34', NOW))

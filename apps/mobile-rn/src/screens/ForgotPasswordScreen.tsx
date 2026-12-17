@@ -87,7 +87,11 @@ export function ForgotPasswordScreen() {
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
     >
-      <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+      <ScrollView
+        style={styles.body}
+        contentContainerStyle={styles.bodyContent}
+        keyboardShouldPersistTaps="handled"
+      >
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
@@ -137,7 +141,7 @@ export function ForgotPasswordScreen() {
           autoCapitalize="none"
           colorScheme={resolvedTheme}
         />
-        {error ? <Text style={[styles.message, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
+        {error ? <Text style={[styles.message, { color: tk.danger.deepText }]}>{error}</Text> : null}
         {message ? (
           <Text style={[styles.message, { color: tk.text.secondary }]}>{message}</Text>
         ) : null}

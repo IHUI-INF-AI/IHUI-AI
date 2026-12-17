@@ -72,7 +72,7 @@ test('T1 镜像只 import 生产实现,不得有第二份判据/遮噪', () => {
 test('T2 门体走统一取材层(HEAD blob),不得按磁盘判被审内容(守门 118 同口径)', () => {
   assert.match(gateSrc, /from '\.\/lib\/face-reader\.mjs'/)
   assert.match(gateSrc, /selectFace/, '面选择必须走共用出口')
-  assert.match(gateSrc, /catBatch/, 'HEAD/索引面取材必须走 catBatch')
+  assert.match(gateSrc, /\b(?:catBatch|readContentsOf|readFaceShared|readFace)\b/, 'HEAD/索引面取材必须走层读取入口')
   // 默认面必须是 head(不得默认读工作树 —— 并发会话在飞时那不是判定面)
   assert.match(gateSrc, /def: 'head'/)
 })

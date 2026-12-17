@@ -128,7 +128,7 @@ test('T4 三面三答:索引脏而 HEAD 干净 ⇒ --staged 红、head 绿(不�
 test('T5 取材面形状锁:必须走 face-reader 的 catBatch,不得回到按磁盘判', () => {
   const src = readFileSync(path.join(REPO, GATE_REL), 'utf8')
   assert.ok(/from '\.\/lib\/face-reader\.mjs'/.test(src), '未引取材层')
-  assert.ok(/catBatch\(/.test(src), '未用 catBatch 读被审内容(半接线 = 门自认没收紧)')
+  assert.ok(/\b(?:catBatch|readContentsOf|readFaceShared|readFace)\(/.test(src), '未用层读取入口读被审内容(半接线 = 门自认没收紧)')
   assert.ok(!/readFileSync\(/.test(src), '门脚本不得按磁盘读被审内容(共享工作树会滞后 HEAD)')
   assert.ok(/selectFace\(/.test(src), '未走 selectFace 判档')
 })

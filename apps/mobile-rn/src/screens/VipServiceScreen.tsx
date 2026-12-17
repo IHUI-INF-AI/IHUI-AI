@@ -241,7 +241,7 @@ export function VipEnterpriseScreen() {
             ]}
           />
         </View>
-        {error ? <Text style={[styles.error, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
+        {error ? <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text> : null}
         {done ? <Text style={[styles.meta, { color: tk.text.primary }]}>{done}</Text> : null}
         <Button disabled={busy} onPress={() => void submit()}>
           {t('vipService.submit')}

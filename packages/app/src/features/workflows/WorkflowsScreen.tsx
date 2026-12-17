@@ -119,6 +119,7 @@ export function WorkflowsScreen({
       />
       {items.map((item) => (
         <PressableCard
+          accessibilityRole="button"
           key={item.id}
           style={styles.card}
           onPress={() => onOpen(item.id)}

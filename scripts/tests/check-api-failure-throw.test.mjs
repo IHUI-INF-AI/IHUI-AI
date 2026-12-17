@@ -61,7 +61,7 @@ test('T3 豁免族必须登记进守门 108 的存活期表(否则豁免只有�
 test('T4 取材面形状锁:内容必须经 face-reader 的层读,不得回磁盘直读', () => {
   const src = readFileSync(SRC, 'utf8')
   assert.match(src, /from '\.\/lib\/face-reader\.mjs'/, '本门必须走 face-reader(全量判 HEAD blob)')
-  assert.match(src, /catBatch\(/, '没调用层的读取入口 = 半接线(守门 118 那一型)')
+  assert.match(src, /\b(?:catBatch|readFaceShared|readFace)\(/, '没调用层的读取入口 = 半接线(守门 118 那一型)')
   assert.ok(
     !/readFileSync\(\s*join\(\s*ROOT/.test(src),
     '不得用 ROOT 拼磁盘路径读被审内容(共享工作树滞后 HEAD 时会换结论)',

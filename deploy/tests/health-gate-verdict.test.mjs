@@ -39,7 +39,7 @@ function findPwsh() {
   const cands = [
     process.env.PWSH_PATH,
     'C:/Program Files/PowerShell/7/pwsh.exe',
-    'C:/Program Files (x86)/PowerShell/7/pwsh.exe',
+    'C:/Program Files (x86)/PowerShell/7/pwsh.exe', 'C:/Program Files/PowerShell/7/7/pwsh.exe',
   ].filter(Boolean)
   for (const c of cands) if (existsSync(c)) return c
   return null
@@ -95,7 +95,7 @@ test('T4 措辞锁:"部署成功"只许住在证明过的那一支', () => {
   const hits = s.match(/Ok "健康门禁通过,部署成功"/g) || []
   if (hits.length !== 1) throw new Error(`「健康门禁通过,部署成功」出现 ${hits.length} 次(应为恰好 1 次)`)
   // 结构判定而非邻近判定:变异自证(M3)证明"1200 字符内出现过守卫串"这种尺子会照样报绿 ——
-  // 守卫串可以留在文件里却不再护着这一行。所以必须验紧邻上一行。
+  // 守卫串可以留在文件里却不再护着这一行。所以必须验紧邻上一行 + 整条 if/elseif/else 链。
   const lines = s.split(/\r?\n/)
   const at = lines.findIndex((l) => l.includes('Ok "健康门禁通过,部署成功"'))
   if (at < 1) throw new Error('找不到该行 ⇒ 措辞已被改写,请连本测试一起改')
@@ -103,22 +103,26 @@ test('T4 措辞锁:"部署成功"只许住在证明过的那一支', () => {
   if (prev !== '} else {') {
     throw new Error(`该行紧邻的上一行是 "${prev}" 而非 "} else {" ⇒ 它已脱离 unproven 分支的保护,未证明会被无条件记成成功`)
   }
-  const guard = lines.slice(Math.max(0, at - 20), at).findIndex((l) => /if \(\$script:HealthGateUnproven\) \{/.test(l))
-  if (guard < 0) throw new Error('else 分支的同一侧没有 $script:HealthGateUnproven 判定 ⇒ 这个 else 不是那条守卫的 else')
+  const before = lines.slice(0, at - 1)
+  const guard = before.map((l, i) => ({ l, i })).filter((x) => /if \(\$script:HealthGateUnproven\) \{/.test(x.l)).pop()
+  if (!guard) throw new Error('else 分支的同一侧没有 $script:HealthGateUnproven 判定 ⇒ 这个 else 不是那条守卫的 else')
+  const chain = before.slice(guard.i).map((l) => l.trim())
+  const entryAt = chain.findIndex((l) => /^}?\s*elseif \(\$script:HealthGateEntryBroken\) \{/.test(l))
+  if (entryAt < 0) throw new Error('unproven 守卫链后缺少 entry-broken 分支 ⇒ 入口故障可能被误记为成功')
+  if (lines[at - 2].trim() !== '}') throw new Error('} else { 前不是 entry-broken 分支的收口 ⇒ 结构已漂')
 })
 
-test('T5 身份锁:未证明告警的 -m 必须是常量串', () => {
+test('T5 身份锁:未证明分支保持成功轮静默,只记日志/台账不发部署邮件', () => {
   const s = read(DEPLOY)
-  // 锚定到健康门禁"未证明"那条告警(2026-11-11 收窄:原正则会误命中金丝雀告警行 2864,
-  // 那条 -m 身份串含 $CanaryUnprovenNotify 插值,是金丝雀另一张票的议题,不是本测试该管的)。
-  const m = s.match(/Invoke-FailNotify -Severity warning -m "(健康门禁未取得全绿证明[^"]*)"/)
-  if (!m) throw new Error('找不到"未证明"那条告警的调用点 ⇒ 响的那一半没装车')
-  if (/\$\w|\$\(/.test(m[1])) {
-    throw new Error(`告警身份里混进了插值(会每轮换身份 ⇒ 同一件事连寄 N 封):${m[1]}`)
-  }
-  if (!/-Detail "[^"]*GATE-UNPROVEN/.test(s)) {
-    throw new Error('计数明细没有走 -Detail ⇒ 要么进身份(违门 224),要么丢失')
-  }
+  const start = s.search(/if \(\$script:HealthGateUnproven\) \{/)
+  if (start < 0) throw new Error('找不到 unproven 分支')
+  const end = s.indexOf("} elseif ($script:HealthGateEntryBroken) {", start)
+  if (end < 0) throw new Error('找不到 unproven 分支收口')
+  const branch = s.slice(start, end)
+  if (!/Write-DeployDecision -Action 'pass-unproven'/.test(branch)) throw new Error('未证明分支没有落决策台账 ⇒ 事后不可核')
+  if (!/GATE-UNPROVEN/.test(branch)) throw new Error('未证明分支缺少 GATE-UNPROVEN 可数标记 ⇒ 监控无从统计')
+  if (/Invoke-FailNotify/.test(branch)) throw new Error('未证明分支重新发部署邮件 ⇒ 2026-12-03 成功轮静默约定被破坏')
+  if (!/不打印「部署成功」/.test(branch)) throw new Error('未证明分支缺少"不打印部署成功"的显式日志说明')
 })
 
 test('T7 第二条腿已接上:源站直探必须带真 Host,否则那条腿是假的', () => {
@@ -141,16 +145,22 @@ test('T8 入口故障不许触发回滚,也不许冒绿', () => {
   const lines = s.split(/\r?\n/)
   const at = lines.findIndex((l) => l.includes('Ok "健康门禁通过,部署成功"'))
   if (at < 1) throw new Error('找不到"部署成功"行')
-  const before = lines.slice(Math.max(0, at - 30), at).join('\n')
-  if (!/elseif \(\$script:HealthGateEntryBroken\) \{/.test(before)) {
+  const before = lines.slice(0, at)
+  const guard = before.map((l, i) => ({ l, i })).filter((x) => /if \(\$script:HealthGateUnproven\) \{/.test(x.l)).pop()
+  if (!guard) throw new Error('找不到 unproven/entry-broken 守卫链')
+  const branchText = lines.slice(guard.i, at - 1).join('\n')
+  if (!/elseif \(\$script:HealthGateEntryBroken\) \{/.test(branchText)) {
     throw new Error('"部署成功"不在 entry-broken 分支之后 ⇒ 入口故障会被记成成功')
   }
-  // entry-broken 这一支必须 return $true(不回滚),且必须单独响一次
+  if (!/Write-DeployDecision -Action 'pass-entry-broken'/.test(branchText)) throw new Error('entry-broken 分支没落决策台账 ⇒ 事后不可核')
+  if (/Ok "健康门禁通过,部署成功"/.test(branchText)) throw new Error('entry-broken 分支内出现部署成功 ⇒ 会冒绿')
+  // entry-broken 这一支必须 return $true(不回滚),且自愈失败后必须单独响一次
   const eb = s.indexOf("if ($v.Decision -eq 'entry-broken')")
   if (eb < 0) throw new Error('Test-HealthGate 里没有 entry-broken 分支 ⇒ 它会被当成 fail 而回滚好构建')
   const seg = s.slice(eb, eb + 700)
   if (!/return \$true/.test(seg)) throw new Error('entry-broken 分支没有 return $true ⇒ 会走回滚')
-  if (!/Invoke-FailNotify[^\n]*公网入口不可达/.test(s)) throw new Error('入口故障没有到人通道(§5e 失败必须响)')
+  if (!/\$script:EntryBrokenPending = \$true/.test(s)) throw new Error('entry-broken 未进入自愈后复核通道 ⇒ 瞬态抖动会误报或永久静音')
+  if (!/Invoke-FailNotify -Severity warning[^\n]*公网入口异常/.test(s)) throw new Error('入口故障自愈失败后没有到人通道(§5e 失败必须响)')
 })
 
 test('T9 llm 源站直探腿已接上:公网 unknown 可经源站 liveness 折算为绿(反潮锁)', () => {

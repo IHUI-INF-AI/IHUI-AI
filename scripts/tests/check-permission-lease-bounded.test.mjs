@@ -29,7 +29,7 @@ const src = readFileSync(GATE, 'utf8');
 
 test('T1 取材面纪律:必须走 face-reader 的 catBatch,不得散写 git show / 磁盘读内容', () => {
   assert.match(src, /from '\.\/lib\/face-reader\.mjs'/);
-  assert.match(src, /catBatch\(/);
+  assert.match(src, /\b(?:catBatch|readFaceShared|readFace)\(/);
   assert.doesNotMatch(src, /gitRaw\(\s*\[[^\]]*'show'/, '内容不得由散写 `git show` 取');
   assert.doesNotMatch(src, /readFileSync\([^)]*join\(ROOT/, '被审内容不得按磁盘读(工作树会滞后 HEAD)');
 });

@@ -987,7 +987,7 @@ test('R8 真仓 A/B:HEAD 现值必 0,把真文件的正配档改回墨档必 >0(
   })
   assert.equal(gate.findR8Violations(head.split('\n')).length, 0, 'HEAD 该文件必已清')
   const reverted = head.replace(
-    /borderBottomColor: tokens\.brandAccent\.deep/,
+    /borderBottomColor: tokens\.stroke\.selected/,
     'borderBottomColor: tokens.brand.DEFAULT',
   )
   assert.notEqual(reverted, head, '回退替换没生效 ⇒ 本条会是恒绿')
@@ -1227,9 +1227,18 @@ test('R4 真内容 A/B:PlazaScreen(票面 4 处缺陷原产地)HEAD 现值 0,把
     0,
     'PlazaScreen 的 4 处黑压黑已人工改正(现值 0)—— 本条的"0"由下面的回退注入证明是判出来的',
   )
-  const regressed = lines.map((l) => l.replace(/color: tk\.brand\.ctaForeground/g, 'color: tk.text.primary'))
-  assert.notEqual(regressed.join('\n'), head, '回退替换没生效 ⇒ 本条会是恒绿')
-  const pairs = gate.findR4Violations(regressed)
+  const regressedRaw = lines
+    .map((l) => l.replace(/color: tk\.brand\.ctaForeground/g, 'color: tk.text.primary'))
+    .join('\n')
+  // 2026-12-17:chatBtn 的底色已随共享 <Button variant="default"> 下沉,style 块自身只剩
+  // padding(不再被 R4 当作 bgChunk)。为保住「真内容正例」这条阳性对照,把历史墨档底色行
+  // 注回同一 style 块 —— 前景回退 + 底色在册,正是票面聊一聊按钮事故的原形态。
+  const regressed = regressedRaw.replace(
+    /(\n    chatBtn: \{\n)/,
+    '$1      backgroundColor: tk.brand.DEFAULT,\n',
+  )
+  assert.notEqual(regressed, head, '回退替换没生效 ⇒ 本条会是恒绿')
+  const pairs = gate.findR4Violations(regressed.split('\n'))
   // 2026-12-12:retry 入口已下沉到共享错误态组件(本文件只剩 onRetry 传参),
   // 票面形态改用仍在场的兄弟键对做注入阳性 —— 不靠"仓库里还留着这个 bug"。
   // 2026-12-16:emptyBtn 已收编为共享 <Button style={styles.emptyBtn}> 的薄壳(自身只剩 marginTop,
@@ -1238,7 +1247,7 @@ test('R4 真内容 A/B:PlazaScreen(票面 4 处缺陷原产地)HEAD 现值 0,把
     assert.ok(pairs.includes(want), `票面点名的缺陷形态必须判出:${want}(实得 ${JSON.stringify(pairs)})`)
   }
   assert.equal(
-    gate.findR1Violations(regressed).length,
+    gate.findR1Violations(regressed.split('\n')).length,
     0,
     '同一份回退内容 R1 必须仍 0 —— 证明该形态在 R1 视野外,命中完全挂在 R4 上',
   )

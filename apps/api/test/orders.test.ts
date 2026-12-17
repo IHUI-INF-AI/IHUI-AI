@@ -118,12 +118,14 @@ vi.mock('../src/db/order-queries.js', () => ({
 }))
 
 // ---------- order-service / audit-service mock ----------
-const { mockCompleteOrderWithSaga, mockLogAction } = vi.hoisted(() => ({
+const { mockCompleteOrderWithSaga, mockRefundOrder, mockLogAction } = vi.hoisted(() => ({
   mockCompleteOrderWithSaga: vi.fn(),
+  mockRefundOrder: vi.fn(async () => ({ success: true })),
   mockLogAction: vi.fn(),
 }))
 vi.mock('../src/services/order-service.js', () => ({
   completeOrderWithSaga: mockCompleteOrderWithSaga,
+  refundOrder: mockRefundOrder,
 }))
 vi.mock('../src/services/audit-service.js', () => ({ logAction: mockLogAction }))
 

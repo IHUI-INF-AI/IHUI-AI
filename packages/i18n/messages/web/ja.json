@@ -21614,21 +21614,6 @@
       "title": "開発者の声"
     }
   },
-  "privateMessages": {
-    "conversations": "リスト",
-    "input": {
-      "placeholder": "メッセージを..."
-    },
-    "loadMore": "もっとる",
-    "loading": "読み込み中...",
-    "noConversations": "会話なし",
-    "noMessages": "メッセージがありません",
-    "noMessagesHint": "メッセージがありません。をってみましょう！",
-    "searchPlaceholder": "会話を検索",
-    "selectHint": "をしてチャットを",
-    "subtitle": "のユーザーとの11メッセージ",
-    "title": "メッセージセンター"
-  },
   "prompts": {
     "create": "プロンプトを作成",
     "delete": "削除",

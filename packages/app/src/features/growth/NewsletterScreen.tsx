@@ -369,7 +369,7 @@ function createStyles(tk: AppThemeTokens) {
     errorText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.danger.DEFAULT,
+      color: tk.danger.deepText,
     },
     cta: {
       gap: rnSpacing['2xs'],

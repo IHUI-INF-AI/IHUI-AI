@@ -599,7 +599,9 @@ export function deliveredOf(pkgName, entryRel, ctx, seen = new Set()) {
 // ───────────────────────────────────────────────────────────────── 取材与判据
 
 function listFacePaths(face, root = ROOT) {
-  return listFacePathsFor(root, face, { timeout: GIT_TIMEOUT })
+  // --staged 判的是完整索引面(diff 收窄会漏掉未改动的包清单/消费者);
+  // listFacePathsFor 的 staged 档是变更 diff,完整索引清单走 worktree(ls-files) 档。
+  return listFacePathsFor(root, face === 'staged' ? 'worktree' : face, { timeout: GIT_TIMEOUT })
 }
 
 /**

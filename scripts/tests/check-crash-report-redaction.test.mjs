@@ -146,7 +146,7 @@ test('T3 撞号反向锁:全 runner 任何 id 不得出现两次(含本门编号
 test('T4 取材面形状锁:内容必须走 face-reader 的读取入口,不得回磁盘/自派生 git 散读', () => {
   const src = readFileSync(SRC, 'utf8')
   assert.match(src, /from '\.\/lib\/face-reader\.mjs'/, '本门必须走 face-reader(全量判 HEAD blob)')
-  assert.match(src, /catBatch\(/, '没调用层的读取入口 = 半接线(守门 118 那一型)')
+  assert.match(src, /\b(?:catBatch|readFaceShared|readFace)\(/, '没调用层的读取入口 = 半接线(守门 118 那一型)')
   assert.match(src, /maskCommentsAndStrings/, '遮罩必须共用 lib(门 131/135 同一条禁令)')
   assert.ok(
     !/function maskCommentsAndStrings\(/.test(src),

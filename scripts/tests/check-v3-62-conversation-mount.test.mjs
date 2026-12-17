@@ -55,7 +55,7 @@ test('T1 接线成套性:现在不得被声称已接提交链;一旦被接上则
 
 test('T2 取材面形状锁:必须走 face-reader 的读取入口,不得按磁盘或自派生 git show 判内容', () => {
   assert.match(src, /from '\.\/lib\/face-reader\.mjs'/, '必须引 face-reader(门 118 的 face 档)')
-  assert.match(src, /catBatch\(/, '内容必须经 catBatch 读,否则"引了层仍按磁盘判"= 半接线')
+  assert.match(src, /\b(?:readFaceShared|readFace|catBatch)\(/, '内容必须经统一面读取入口读,否则"引了层仍按磁盘判"= 半接线')
   assert.doesNotMatch(src, /git\s+show\b/, '不得自派生 git show 取内容')
   assert.doesNotMatch(src, /readFileSync\(\s*join\(\s*ROOT/, '不得按仓库根拼路径读被审内容')
   assert.doesNotMatch(

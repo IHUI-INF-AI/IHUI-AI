@@ -305,7 +305,6 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   'edu/class/members': { label: '班级成员', endpoint: '/api/admin/edu/classes' },
   'edu/course/chapters': { label: '课程章节', endpoint: '/api/admin/learn/lessons' },
   'edu/course/pay': { label: '课程付费配置', endpoint: '/api/admin/zhs-legacy/pay' },
-  'edu/exam/questions/[type]': { label: '题库管理', endpoint: '/api/admin/exam/papers' },
   'edu/student/detail': { label: '学生详情', endpoint: '/api/admin/users' },
   'edu/teacher/detail': { label: '教师详情', endpoint: '/api/admin/users' },
   'gen-ui/ai': { label: '生成式 AI 页面', endpoint: '/api/admin/configs' },

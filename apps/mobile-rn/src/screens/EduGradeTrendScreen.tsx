@@ -15,6 +15,7 @@ import {
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 type Route = RouteProp<RootStackParamList, 'EduGradeTrend'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -101,7 +102,7 @@ function toWeakness(row: WeaknessRawRow): EduGradeWeaknessItem {
   const computed = totalScore > 0 ? (avgScore / totalScore) * 100 : 0
   const percentage =
     row.percentage !== null && row.percentage !== undefined ? toNumber(row.percentage) : computed
-  const clamped = Math.min(100, Math.max(0, percentage))
+  const clamped = clampPercent(percentage)
   const isWeak =
     typeof row.isWeak === 'boolean'
       ? row.isWeak

@@ -471,9 +471,9 @@ describe('GET /api/chat/models', () => {
     const body = res.json() as { data: { models: Array<Record<string, unknown>> } }
     const row = body.data.models[0]!
     expect(row.id).toBe('@cf/qwen/qwen2.5-coder-32b-instruct')
-    expect(row.name).toBe('Qwen Qwen2.5 Coder 32B Instruct')
+    expect(row.name).toBe('Qwen2.5 Coder 32B Instruct')
     expect((row.routes as Array<Record<string, unknown>>)[0]?.name).toBe(
-      'Qwen Qwen2.5 Coder 32B Instruct',
+      'Qwen2.5 Coder 32B Instruct',
     )
   })
 

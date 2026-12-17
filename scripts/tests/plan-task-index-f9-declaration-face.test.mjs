@@ -191,8 +191,10 @@ test('真仓两脸(台账面判变窄 / 台账⊕归档件判引用档):宽口�
     `宽面取不齐 ⇒ 判死,绝不回落到"只有台账":${wideFace.undetermined.join(' / ') || wideFace.notes.join(' / ')}`,
   )
   const wf = f9Faces(wideFace.text)
-  assert.ok(wf.wide.length > wf.collisions.length, `宽面同样必须变窄,实测 wide=${wf.wide.length} declared=${wf.collisions.length}`)
-  assert.ok(wf.references.length > 0, `引用图必须非空,实测 ${JSON.stringify(wf.references.map((g) => g.key))}`)
+  // 2026-12-17:归档件随台账收口清空后宽面也可为 0 组;单调性与"引用档逐条报名"按存在性锁,
+  // 严格变窄的阳性证明由本文件 ② 的 CROSS_REF 夹具承担(不依赖活台账此刻尚欠着伪组)。
+  assert.ok(wf.wide.length >= wf.collisions.length, `宽面必须保持超集,实测 wide=${wf.wide.length} declared=${wf.collisions.length}`)
+  if (wf.wide.length > 0) assert.ok(wf.wide.length > wf.collisions.length, `宽面有成组时须见声明位收窄,实测 wide=${wf.wide.length} declared=${wf.collisions.length}`)
   for (const g of wf.references)
     assert.ok(g.titleCount >= 2 && g.titles.length >= 2, `引用档必须逐条报名,实测 ${JSON.stringify(g)}`)
   assert.ok(

@@ -17,6 +17,27 @@ vi.mock('../../plugins/auth.js', async (importOriginal) => {
   return { ...actual, authenticate: vi.fn() }
 })
 
+// 2026-12-08 起渠道/记忆/技能/自动化统一落 user_preferences(group='openclaw');
+// 这组用例只验证路由语义与按 userId 隔离,用内存表替掉 DB 查询。
+const prefStore = vi.hoisted(() => ({ rows: new Map<string, string>() }))
+vi.mock('../../db/user-preferences-queries.js', () => ({
+  USER_PREFERENCE_GROUPS: { openclaw: 'openclaw' },
+  findUserPreferences: vi.fn(async (userId: string, group: string) => {
+    const prefix = `${userId}:${group}:`
+    const list: Array<{ key: string; value: string | null }> = []
+    for (const [k, value] of prefStore.rows) {
+      if (!k.startsWith(prefix)) continue
+      list.push({ key: k.slice(prefix.length), value })
+    }
+    return { list }
+  }),
+  upsertUserPreference: vi.fn(
+    async (userId: string, group: string, key: string, value: string) => {
+      prefStore.rows.set(`${userId}:${group}:${key}`, value)
+    },
+  ),
+}))
+
 import { missingUserRoutes } from '../missing-user-routes.js'
 import { openclawRoutes } from '../openclaw-routes.js'
 import { authenticate } from '../../plugins/auth.js'
@@ -95,6 +116,7 @@ describe('OpenClaw 渠道 connect/disconnect (未登记候选渠道)', () => {
   })
 
   beforeEach(() => {
+    prefStore.rows.clear()
     vi.mocked(authenticate).mockReset()
     mockAuth('channel-test-user')
   })

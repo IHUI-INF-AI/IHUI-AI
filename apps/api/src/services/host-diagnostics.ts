@@ -18,6 +18,7 @@
  */
 import os from 'node:os'
 import { existsSync, readFileSync } from 'node:fs'
+import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 export type TriBool = boolean | null
 
@@ -193,7 +194,7 @@ export function scoreHostRisk(facts: RiskFacts): RiskScore {
   }
 
   const raw = hits.reduce((sum, h) => sum + h.weight, 0)
-  const score = Math.max(0, Math.min(100, raw))
+  const score = clampPercent(raw)
   const level: RiskScore['level'] = score >= 60 ? 'high' : score >= 30 ? 'medium' : 'low'
   return { score, level, hits, undetermined, disclaimer: RISK_DISCLAIMER }
 }

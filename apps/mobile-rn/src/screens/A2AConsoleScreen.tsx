@@ -233,7 +233,7 @@ export function A2AConsoleScreen() {
               },
             ]}
           >
-            <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
+            <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
         {notice ? (
@@ -374,7 +374,7 @@ export function A2AConsoleScreen() {
                     执行智能体：{task.assigned_agent_id}
                   </Text>
                 ) : null}
-                {task.error ? <Text style={{ color: tk.danger.DEFAULT }}>{task.error}</Text> : null}
+                {task.error ? <Text style={{ color: tk.danger.deepText }}>{task.error}</Text> : null}
                 {task.result !== undefined ? (
                   <Text style={[styles.mono, { color: tk.text.secondary }]}>
                     {JSON.stringify(task.result, null, 2)}

@@ -16,7 +16,7 @@
  * 所以这里每一臂都成对写 —— 换了范围必须仍然拦得住"已选组没删净",否则分不清"放宽范围"与"关掉判据"。
  */
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
@@ -342,7 +342,14 @@ describe('R5 端到端(独立临时仓,拿真 git 问 HEAD)', () => {
       bypassGit(['config', 'user.email', 'e2e@example.invalid'], { root: dir })
       bypassGit(['config', 'user.name', 'e2e-fixture'], { root: dir })
       writeFileSync(path.join(dir, 'PROJECT_PLAN.md'), text, 'utf8')
-      bypassGit(['add', 'PROJECT_PLAN.md'], { root: dir })
+      // 台账自愈(守门 71)要求两本摘除台账在位;最小夹具也放空账本,否则缺账被判 undetermined(rc=2)。
+      mkdirSync(path.join(dir, '.ihui-agent', 'state'), { recursive: true })
+      writeFileSync(path.join(dir, '.ihui-agent', 'state', 'stale-claim-strip.jsonl'), '', 'utf8')
+      writeFileSync(path.join(dir, '.ihui-agent', 'state', 'plan-row-drop.jsonl'), '', 'utf8')
+      bypassGit(
+        ['add', 'PROJECT_PLAN.md', '.ihui-agent/state/stale-claim-strip.jsonl', '.ihui-agent/state/plan-row-drop.jsonl'],
+        { root: dir },
+      )
       bypassGit(['commit', '-q', '-m', 'seed'], { root: dir })
       return dir
     } catch (e) {
@@ -672,7 +679,7 @@ describe('R5 形状锁补:共用核与分块旗标成套性(被摘线不得被�
     assert.deepEqual(inspectArgs(['--dedupe-open-rows', '--max-rows', '25', '--rounds', '60', '--commit']).unknown, [])
     assert.ok(inspectArgs(['--dedupe-open-rows', '25']).unknown.includes('25'), '没有被值旗标领着的裸位置参数必须仍被拒 —— 放宽到"所有裸值"就没人管错位的参数了')
     assert.match(SRC, /VALUE_FLAGS\.includes\(list\[i - 1\]\)/, 'inspectArgs 必须从 VALUE_FLAGS 派生,不得再抄一份 if 链')
-    assert.match(SRC, /if \(has\('--help'\)\) return printHelp\(\)/, '--help 必须真的接进 main,否则它只是白名单里一个空名字')
+    assert.match(SRC, /if \(has\('--help'\)(?:\s*\|\|\s*has\('-h'\))?\) return printHelp\(\)/, '--help 必须真的接进 main,否则它只是白名单里一个空名字')
     assert.match(SRC, /--max-rows <N>/, '--help 里必须解释新旗标(只列名字不解释,与没有 --help 同义)')
     assert.match(SRC, /--rounds <N>/, '同上')
   })

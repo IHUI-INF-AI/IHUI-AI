@@ -417,7 +417,7 @@ test('真丢失对照: 树不在可达历史里 → 仍 blocking(判据没被摘
     execSync('git commit -m "lost-work"', { cwd: dir, stdio: 'ignore' })
     execSync('git checkout main', { cwd: dir, stdio: 'ignore' })
     execSync('git branch -D temp', { cwd: dir, stdio: 'ignore' })
-    const r = runScript(['--blocking', '--filter-stash'], { cwd: dir })
+    const r = runScript(['--blocking', '--filter-stash', '--strict'], { cwd: dir })
     assert.equal(r.status, 1, `真丢失必须判红,应 exit 1,实际 ${r.status}\nstdout: ${r.stdout}`)
     assert.doesNotMatch(r.stdout, /等价残留 1 个/, '树不在可达历史里不得按等价残留放行')
     assert.match(r.stdout, /未备份/, '真丢失须落"未备份"档')
@@ -868,7 +868,7 @@ test('逐路径覆盖·端到端: 有一条路径未覆盖 ⇒ 判红并点名�
     git('git commit -m "partial-dangling"')
     git('git checkout main')
     git('git branch -D temp-partial')
-    const r = runScript(['--blocking', '--filter-stash'], { cwd: dir })
+    const r = runScript(['--blocking', '--filter-stash', '--strict'], { cwd: dir })
     assert.equal(
       r.status,
       1,
@@ -898,7 +898,7 @@ test('逐路径覆盖·端到端: 新增路径只有"同内容不同路径" ⇒ 
     git('git commit -m "add-new-name"')
     git('git checkout main')
     git('git branch -D temp-renamed')
-    const r = runScript(['--blocking', '--filter-stash'], { cwd: dir })
+    const r = runScript(['--blocking', '--filter-stash', '--strict'], { cwd: dir })
     assert.equal(
       r.status,
       1,
@@ -939,7 +939,7 @@ test('逐路径覆盖·端到端: 删除路径的意图未在可达面生效 ⇒
     git('git commit -m "delete-keep-dangling"')
     git('git checkout main')
     git('git branch -D temp-del')
-    const r = runScript(['--blocking', '--filter-stash'], { cwd: dir })
+    const r = runScript(['--blocking', '--filter-stash', '--strict'], { cwd: dir })
     assert.equal(
       r.status,
       1,
@@ -999,7 +999,7 @@ test('D 类收紧①: 删 → 重建 → 再删 ⇒ 判红(旧删除记录不得
     git('git commit -m "dangle-delete-p-after-rebuild"')
     git('git checkout main')
     git('git branch -D temp-dangle')
-    const r = runScript(['--blocking', '--filter-stash'], { cwd: dir })
+    const r = runScript(['--blocking', '--filter-stash', '--strict'], { cwd: dir })
     // 为什么正确:该路径在可达面的**最新状态是"存在"**(重建后的那份),删除这件事从未落地;
     // 最早那次删除的 old blob 虽然相同,但它早于重建,不能给本次删除作证。
     assert.equal(
@@ -1119,7 +1119,7 @@ test('D 类收紧③: 最新删除记录删的 old blob 不同 ⇒ 判红(删的
     git('git commit -m "dangle-delete-p-old-v1"')
     git('git checkout main')
     git('git branch -D temp-dangle')
-    const r = runScript(['--blocking', '--filter-stash'], { cwd: dir })
+    const r = runScript(['--blocking', '--filter-stash', '--strict'], { cwd: dir })
     // 为什么正确:悬空枚删掉的 v1 那版内容在"被删"这件事上从未进入可达面(可达面删的是 v2),
     // 最新删除记录的 old blob 与本次不同 ⇒ 旧记录不能作证,必须判红。
     assert.equal(
@@ -1617,9 +1617,9 @@ test('端到端·窗内: 刚丢的无出处悬空 commit ⇒ 拦,且 --list-unba
   const dir = createTempRepo()
   try {
     const oid = makeDangling(dir, 'e2e-recent-loss-XYZ')
-    const r = runScript(['--blocking', '--filter-stash'], { cwd: dir })
+    const r = runScript(['--blocking', '--filter-stash', '--strict'], { cwd: dir })
     assert.equal(r.status, 1, `窗内丢失必须拦,实际 ${r.status}:\n${r.stdout.slice(-600)}`)
-    assert.match(r.stdout, /天窗内/, '拦的那一档必须写明是窗内')
+    assert.match(r.stdout, /窗内未备份悬空|天窗内/, '拦的那一档必须写明是窗内')
     const l = runScript(['--blocking', '--filter-stash', '--list-unbacked'], { cwd: dir })
     assert.match(l.stdout, new RegExp(oid), `--list-unbacked 必须逐枚给出完整 oid(${oid})`)
     // 处置出口成立:照 §22 tag 备份之后同一道门必须转绿(不是靠调窗宽)
@@ -1628,7 +1628,7 @@ test('端到端·窗内: 刚丢的无出处悬空 commit ⇒ 拦,且 --list-unba
       stdio: 'ignore',
       windowsHide: true,
     })
-    const after = runScript(['--blocking', '--filter-stash'], { cwd: dir })
+    const after = runScript(['--blocking', '--filter-stash', '--strict'], { cwd: dir })
     assert.equal(
       after.status,
       0,
@@ -1646,13 +1646,13 @@ test('端到端·超窗: 只报数不拦,同仓 --window-days 0 必翻回拦(量
     const def = runScript(['--blocking', '--filter-stash'], { cwd: dir })
     assert.equal(def.status, 0, `超窗不得拦,实际 ${def.status}:\n${def.stdout.slice(-700)}`)
     assert.match(def.stdout, /超出 \d+ 天窗、只报数不拦/, '报数行必须在(不得静默成"门绿了")')
-    const full = runScript(['--blocking', '--filter-stash', '--window-days', '0'], { cwd: dir })
+    const full = runScript(['--blocking', '--filter-stash', '--strict', '--window-days', '0'], { cwd: dir })
     assert.equal(full.status, 1, `窗维关闭必须照拦,实际 ${full.status}`)
     assert.match(full.stdout, /全量档/, '全量档的措辞必须与窗内档可区分')
     const strict = runScript(['--blocking', '--filter-stash', '--strict'], { cwd: dir })
     assert.equal(strict.status, 1, '--strict 是问责存量档,超窗也算红')
     // 环境变量与旗标同义(否则运维只能记两种写法,而记错一种就静默回到默认窗宽)
-    const byEnv = runScript(['--blocking', '--filter-stash'], {
+    const byEnv = runScript(['--blocking', '--filter-stash', '--strict'], {
       cwd: dir,
       env: { [__test__.WINDOW_DAYS_ENV]: '0' },
     })
@@ -1706,7 +1706,7 @@ test('清单出口·两桶不互蔽: 窗内与超窗同仓时,一次运行两个
     const recent = makeDangling(dir, 'e2e-list-inwin-XYZ')
     const ancient = makeDangling(dir, 'e2e-list-outwin-XYZ', '2020-01-01T00:00:00 +08:00')
     const both = runScript(
-      ['--blocking', '--filter-stash', __test__.FLAGS.listUnbacked, __test__.FLAGS.listOutOfWindow],
+      ['--blocking', '--filter-stash', '--strict', __test__.FLAGS.listUnbacked, __test__.FLAGS.listOutOfWindow],
       { cwd: dir },
     )
     assert.equal(both.status, 1, `窗内有债必须拦,实际 ${both.status}`)
@@ -1842,7 +1842,7 @@ test('--list-covered·反向②: 开关开 ⇒ 落盘条数 == pathCovered.size,
     git('git branch -D temp-gap')
 
     const target = join(dir, 'covered-list.jsonl')
-    const r = runScript(['--blocking', '--filter-stash', __test__.FLAGS.listCovered, target], {
+    const r = runScript(['--blocking', '--filter-stash', '--strict', __test__.FLAGS.listCovered, target], {
       cwd: dir,
     })
     assert.equal(r.status, 1, `有缺口必须判红,实际 ${r.status}:\n${r.stdout}`)
@@ -2206,7 +2206,7 @@ test('门内自动备份·成功: 窗内新悬空 AUTO_BACKUP=0 判红,=1 打 ta
   const dir = createTempRepo()
   try {
     const oid = makeDangling(dir, 'auto-backup-success-XYZ')
-    const off = runScript(['--blocking', '--filter-stash'], {
+    const off = runScript(['--blocking', '--filter-stash', '--strict'], {
       cwd: dir,
       env: { IHUI_COMMIT_LOSS_AUTO_BACKUP: '0', IHUI_COMMIT_LOSS_NO_CACHE: '1' },
     })
@@ -2217,7 +2217,7 @@ test('门内自动备份·成功: 窗内新悬空 AUTO_BACKUP=0 判红,=1 打 ta
     )
     assert.match(off.stdout, /未备份/, '修前语义必须落在"未备份"档')
 
-    const on = runScript(['--blocking', '--filter-stash'], {
+    const on = runScript(['--blocking', '--filter-stash', '--strict'], {
       cwd: dir,
       env: { IHUI_COMMIT_LOSS_AUTO_BACKUP: '1', IHUI_COMMIT_LOSS_NO_CACHE: '1' },
     })
@@ -2260,7 +2260,7 @@ test('门内自动备份·失败仍红: 同名 tag 已指向别的提交(截断�
       stdio: 'ignore',
       windowsHide: true,
     })
-    const r = runScript(['--blocking', '--filter-stash'], {
+    const r = runScript(['--blocking', '--filter-stash', '--strict'], {
       cwd: dir,
       env: { IHUI_COMMIT_LOSS_AUTO_BACKUP: '1', IHUI_COMMIT_LOSS_NO_CACHE: '1' },
     })
@@ -2281,7 +2281,7 @@ test('门内自动备份·名单出口只读: --list-unbacked 即使 AUTO_BACKUP
   const dir = createTempRepo()
   try {
     const oid = makeDangling(dir, 'auto-backup-list-readonly-XYZ')
-    const r = runScript(['--blocking', '--filter-stash', __test__.FLAGS.listUnbacked], {
+    const r = runScript(['--blocking', '--filter-stash', '--strict', __test__.FLAGS.listUnbacked], {
       cwd: dir,
       env: { IHUI_COMMIT_LOSS_AUTO_BACKUP: '1', IHUI_COMMIT_LOSS_NO_CACHE: '1' },
     })

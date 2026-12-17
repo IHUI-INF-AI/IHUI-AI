@@ -193,8 +193,11 @@ function rejectedMatch(ident, text) {
     new RegExp(`^\\s*import\\s+\\b${id}\\b(?:\\s|,|$)`, 'mi'),
     // 直接调用:<ident>(...)
     new RegExp(`\\b${id}\\s*\\(`, 'i'),
-    // 成员访问:<ident>.<member>
-    new RegExp(`\\b${id}\\s*\\.\\s*[A-Za-z_]`, 'i'),
+    // 成员访问:<ident>.<member>(排除字符串里的文件名/资源扩展名,如 astrbot.jpg / chatlab.json)
+    new RegExp(
+      `(?<![/@])\\b${id}\\s*\\.\\s*(?!(?:jpe?g|png|webp|gif|json|m?js|cjs|tsx?|py|md|txt|html|css|svg|ico|woff2?|lock)\\b)[A-Za-z_]`,
+      'i',
+    ),
   ]
   return patterns.some((p) => p.test(text))
 }

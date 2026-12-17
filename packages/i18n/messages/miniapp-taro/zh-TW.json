@@ -23,7 +23,6 @@
     "sourceWechat": "微信聊天記錄",
     "sourceWechatHint": "匯出檔案:.zip 壓縮檔 / .txt 純文字",
     "pickFile": "從微信對話中選擇匯出檔案",
-    "parse": "解析",
     "uploadHint": "支援文字匯出格式(zip 壓縮檔 / txt 純文字),單一檔案不超過 20MB",
     "fileSelected": "已選擇:{name}",
     "parsing": "處理中...",
@@ -75,9 +74,6 @@
     "analysisSubmit": "發起分析"
   },
   "search": {
-    "tabs": {
-      "files": "檔案"
-    },
     "placeholder": "搜尋課程、講師、內容",
     "empty": "未找到相關內容"
   },
@@ -116,8 +112,7 @@
     "user": "使用者",
     "more": "更多",
     "discountAmount": "優惠",
-    "loadFailed": "載入失敗",
-    "operationFailed": "操作失敗"
+    "loadFailed": "載入失敗"
   },
   "login": {
     "loginSuccess": "登入成功",
@@ -528,9 +523,6 @@
       "other": "其他"
     }
   },
-  "error": {
-    "network": "網路錯誤"
-  },
   "network": {
     "offline": "網路已斷開,部分功能無法使用",
     "slow": "網路較慢,回應可能延遲",
@@ -799,7 +791,6 @@
     "switchAgent": {
       "confirm": "確認切換"
     },
-    "thinkingTip": "Tips:您可以先點擊右上角三個點浮窗小程式,過一會兒再回來喲~",
     "tishi": {
       "close": "關閉",
       "needInput": "小方需要您輸入以下相關內容,以便於更精準的解決您的需求",
@@ -1070,18 +1061,6 @@
     "filePickFailed": "檔案選擇失敗",
     "imagePickFailed": "圖片選擇失敗"
   },
-  "aiAssistantChat": {
-    "title": "AI 助手",
-    "defaultName": "AI 助手",
-    "empty": "暫無可用助手",
-    "statusActive": "執行中",
-    "statusDraft": "草稿",
-    "statusInactive": "已停用",
-    "statusUnknown": "未知",
-    "noUrl": "暫無存取位址",
-    "loadFailed": "載入失敗",
-    "openWorkflow": "開啟工作流"
-  },
   "agentDialogue": {
     "sendFailed": "傳送失敗,請重試",
     "loadFailed": "載入失敗",
@@ -1193,10 +1172,6 @@
     "introLabel": "簡介"
   },
   "exam": {
-    "attempts": "考試次數",
-    "duration": "考試時長",
-    "passScore": "及格分",
-    "totalScore": "總分",
     "detail": {
       "loadFailed": "考試載入失敗",
       "questionCount": "題目數量",
@@ -1909,8 +1884,6 @@
     "defaultTitle": "加入我們"
   },
   "register": {
-    "show": "顯示密碼",
-    "hide": "隱藏密碼",
     "resendIn": "{{countdown}} 秒後重新發送",
     "enterPhone": "請輸入手機號碼",
     "codeSent": "驗證碼已發送",
@@ -2320,20 +2293,7 @@
     }
   },
   "vipTrader": {
-    "openTitle": "開通會員",
-    "openTrader": "開通操盤手會員",
-    "openNow": "一鍵開通會員",
-    "opened": "開通成功",
-    "title": "VIP 操盤手",
-    "subtitle": "尊享操盤手專屬權益",
-    "badge": "操盤手專屬",
-    "heroDesc": "¥{price} 開通年付,贈送 {points} 點算力,尊享大額分銷與專屬定製權益",
-    "entryTeam": "我的團隊",
-    "entryStats": "收益統計",
-    "entryWithdraw": "去提現",
-    "benefits": "專屬權益",
-    "benefitCount": "共 {count} 項",
-    "lifetime": "終身有效"
+    "openTitle": "開通會員"
   },
   "vip": {
     "viewEnterprise": "查看企業版方案",
@@ -2582,9 +2542,7 @@
   "model": {
     "configTitle": "模型配置",
     "temperature": "溫度 (0-2)",
-    "maxToken": "最大 Token",
     "systemPrompt": "系統提示詞",
-    "streaming": "流式輸出",
     "empty": "暫無模型",
     "topK": "候選詞數量"
   },
@@ -2684,13 +2642,7 @@
     "hookFailureTitle": "Hook 執行失敗:{name}"
   },
   "tabBar": {
-    "community": "智匯社群",
-    "agent": "AI agent",
-    "square": "廣場",
-    "user": "我的",
-    "share": "分享星球",
     "market": "AI應用",
-    "plaza": "廣場",
     "chat": "社群",
     "company": "公司",
     "feed": "資訊",
@@ -3264,16 +3216,6 @@
   "VoiceInput": {
     "p1": "錄音啟動失敗"
   },
-  "securityAudit": {
-    "title": "安全審計",
-    "empty": "暫無審計記錄",
-    "type": {
-      "login": "登入",
-      "permission": "權限",
-      "sensitive": "敏感",
-      "other": "其他"
-    }
-  },
   "memberSettings": {
     "title": "會員偏好",
     "notification": "通知偏好",
@@ -3320,73 +3262,10 @@
       "draft": "草稿"
     }
   },
-  "eduDashboard": {
-    "title": "教育看板",
-    "studyHours": "學習時長",
-    "totalCourses": "課程總數",
-    "completedCourses": "已完成",
-    "inProgressCourses": "進行中",
-    "avgProgress": "平均進度",
-    "totalExams": "考試次數",
-    "passedExams": "通過",
-    "totalCerts": "證書數",
-    "recentCourses": "最近學習",
-    "noCourses": "暫無學習記錄",
-    "progress": "進度"
-  },
   "webViewPortal": {
-    "remoteConsole": "遠端控制",
-    "agentCreate": "建立智慧體",
-    "learnHome": "學習中心",
-    "publishAccountPool": "發布帳號池",
-    "publishAiDraft": "AI 出稿",
-    "hrMyPerf": "我的績效",
-    "hrMyTraining": "我的培訓",
-    "hrMyExpense": "我的報銷",
-    "news": "資訊",
-    "learnTopic": "課程專題",
-    "kbSearch": "知識庫檢索",
-    "skillsMarketHome": "技能廣場",
-    "aiGeneration": "AI 生成",
-    "videoTasks": "視頻任務",
-    "chatFavorites": "對話收藏",
-    "cardFavorites": "名片收藏",
-    "chatSettings": "對話參數",
-    "searchHistory": "搜索歷史",
-    "agentPlan": "智能體計劃",
-    "agentPlanProgress": "計劃進度",
-    "myAgents": "我的智能體",
-    "subagentDetail": "子智能體詳情",
-    "subagentDispatch": "新建派單",
-    "agentSecurity": "智能體安全策略",
-    "modelRecord": "模型備案",
-    "examSignUps": "我的考試報名",
-    "buyConfirm": "課程購買確認",
-    "distributionWithdrawRecords": "分銷提現記錄",
     "pluginMarket": "插件市場",
-    "skillsMarket": "技能市場",
-    "memoryManager": "記憶管理臺",
-    "agentRules": "運行規則",
-    "publishMonitor": "發佈監測",
-    "dramaStudio": "短劇劇本",
-    "myResources": "我的資源",
-    "mySignUps": "我的報名",
-    "certificateDownload": "證書下載",
-    "marginWallet": "保證金錢包",
-    "withdrawRecords": "提現記錄",
-    "cloudRuns": "雲託管執行記錄",
-    "mediaTasks": "媒體任務",
-    "voices": "語音資源",
-    "webTools": "網頁工具",
-    "letters": "站內信",
-    "artifacts": "產物中心",
-    "invitations": "邀請管理",
-    "eduPoints": "教育積分",
-    "knowledgeBase": "知識庫",
-    "settingsBilling": "賬單管理",
     "title": "Web 功能入口",
     "hint": "以下為網頁版功能入口，將於內建瀏覽器開啟",
-    "masterChat": "AI 總管",
     "sections": {
       "master": "AI 總管",
       "eduAi": "教育 AI",
@@ -3404,127 +3283,10 @@
       "openPlatform": "開放平臺",
       "company": "OPC 公司"
     },
-    "eduAi": {
-      "policy": "政策解讀",
-      "certification": "認證中心",
-      "courses": "課程中心",
-      "aigcTools": "AIGC 工具",
-      "map": "學習地圖",
-      "marking": "AI 批改",
-      "outbound": "智能外呼",
-      "tbox": "T-Box",
-      "videoCompose": "影片合成",
-      "voice": "AI 語音"
-    },
-    "eduManagement": {
-      "schedule": "排課管理",
-      "attendance": "考勤管理",
-      "grades": "成績管理",
-      "homework": "作業管理",
-      "canteenProcurement": "食堂採購記帳"
-    },
-    "eduParent": "家長端",
-    "eduSchedule": "課表",
-    "developer": {
-      "keys": "API 金鑰",
-      "apiDocs": "API 文件",
-      "webhooks": "Webhook",
-      "logs": "呼叫日誌",
-      "billing": "帳單",
-      "relay": "Relay 閘道"
-    },
-    "selfMedia": {
-      "koubo": "口播稿",
-      "wechat": "公眾號",
-      "automation": "自動化"
-    },
-    "publish": {
-      "workspace": "作品庫",
-      "analytics": "發布分析",
-      "calendar": "發布日曆"
-    },
-    "knowledgeGraph": "知識圖譜",
-    "tools": {
-      "voiceStt": "語音轉文字",
-      "pdf": "PDF 工具"
-    },
-    "resources": "資源庫",
-    "stock": "股票行情",
-    "fundData": "基金行情",
-    "models": {
-      "overview": "模型總覽",
-      "keys": "模型金鑰",
-      "usage": "用量統計",
-      "prompts": "Prompt 管理",
-      "eval": "模型評測"
-    },
-    "workspace": "工作區",
-    "workspacePermissions": "工作區權限",
-    "tags": "標籤",
-    "topics": "話題",
-    "context": "上下文管理",
-    "traders": "交易員",
-    "members": "會員列表",
-    "lecturers": "講師",
-    "oauth": {
-      "authorized": "授權管理"
-    },
-    "enterprise": "企業服務",
-    "featureCenter": "能力中心",
-    "admin": {
-      "home": "管理後臺首頁",
-      "dashboardStat": "數據概覽",
-      "users": "使用者管理",
-      "memberUsers": "會員管理",
-      "orders": "訂單管理",
-      "refund": "退款管理",
-      "wallet": "錢包管理",
-      "withdrawal": "提現管理",
-      "articles": "文章審核",
-      "eduCourse": "課程審核",
-      "eduExam": "試卷審核",
-      "live": "直播管理",
-      "point": "積分管理",
-      "news": "資訊管理",
-      "agents": "智慧代理人管理",
-      "feedbacks": "使用者反饋",
-      "ticket": "工單管理",
-      "configs": "系統設定"
-    },
-    "analytics": {
-      "dashboard": "數據看板",
-      "bi": "BI 看板",
-      "cost": "成本看板"
-    },
     "docs": {
-      "home": "文件中心",
-      "quickstart": "快速上手",
-      "gettingStarted": "新手指南",
-      "faq": "常見問題",
-      "help": "幫助中心"
+      "faq": "常見問題"
     },
-    "openPlatform": {
-      "mcpStore": "MCP 市集",
-      "mcpProjects": "MCP 專案",
-      "connectors": "連接器生態",
-      "registry": "能力註冊表",
-      "apiTest": "API 偵錯",
-      "capabilityMarket": "能力市場"
-    },
-    "workflows": {
-      "home": "工作流程",
-      "automations": "自動化任務",
-      "orchestration": "編排中心",
-      "schedule": "定時任務"
-    },
-    "knowledgeCards": "知識卡片",
-    "knowledgePlanet": "知識星球",
-    "hrAttendance": "我的考勤",
-    "hrLeave": "我的請假",
-    "hrPayroll": "薪資單",
-    "settingsAppearance": "外觀與排版",
-    "appsStudio": "AI 應用臺",
-    "company": "我的公司"
+    "knowledgePlanet": "知識星球"
   },
   "accountPool": {
     "title": "個人號池",
@@ -4298,16 +4060,6 @@
     "empty": "暫無積分規則",
     "title": "積分規則"
   },
-  "pointsMall": {
-    "balance": "目前積分",
-    "empty": "暫無商品",
-    "pointsUnit": "積分",
-    "redeem": "兌換",
-    "retry": "重試",
-    "stock": "庫存",
-    "subtitle": "用積分兌換好禮",
-    "title": "積分商城"
-  },
   "pointsRecord": {
     "title": "智匯值明細",
     "tabAll": "全部",
@@ -4697,10 +4449,6 @@
     "creditsHeatmapTabHeatmap": "熱力",
     "creditsHeatmapTabSessions": "會話",
     "creditsHeatmapLegendLabel": "圖例",
-    "creditsHeatmapLegendZero": "無消耗",
-    "creditsHeatmapLegendLow": "低",
-    "creditsHeatmapLegendMid": "中",
-    "creditsHeatmapLegendHigh": "高",
     "creditsHeatmapDay": "{date}：{count} 次",
     "creditsHeatmapSessionsEmpty": "暫無會話明細"
   },
@@ -5243,11 +4991,7 @@
     "coverPlaceholder": "請輸入封面圖 URL",
     "categoryPlaceholder": "請選擇分類",
     "remarkPlaceholder": "請輸入備注(選填)",
-    "select": "選擇",
-    "categoryPickerTitle": "選擇分類",
-    "saving": "儲存中...",
-    "freeOn": "免費",
-    "freeOff": "收費"
+    "saving": "儲存中..."
   },
   "aiWorkspace": {
     "title": "專案詳情",
@@ -5418,7 +5162,6 @@
     "generate": "生成邀請碼",
     "myCodes": "我的邀請碼",
     "invitees": "已邀請用戶",
-    "loading": "加載中...",
     "emptyCodes": "暫無邀請碼，點擊右上角生成",
     "emptyInvitees": "暫無已邀請用戶",
     "user": "用戶",
@@ -5440,23 +5183,10 @@
     "subtitle": "與平臺用戶一對一的私密溝通",
     "searchPlaceholder": "搜索聯系人..."
   },
-  "newsCategoryPage": {
-    "backToList": "返回資訊",
-    "subtitle": "瞭解最新動態",
-    "notFound": "資訊不存在",
-    "empty": "暫無資訊",
-    "pinned": "置頂",
-    "publishedAt": "發布於 {date}",
-    "total": "共 {total} 篇",
-    "prev": "上一頁",
-    "next": "下一頁",
-    "loading": "加載中..."
-  },
   "searchHistoryPage": {
     "title": "搜尋紀錄",
     "subtitle": "最近的搜索記錄",
     "clearAll": "清空",
-    "loading": "載入中...",
     "empty": "暫無搜尋紀錄",
     "back": "返回"
   },
@@ -5966,9 +5696,6 @@
   "chatSettingsPage": {
     "model": "模型"
   },
-  "eduExamListPage": {
-    "start": "開始考試"
-  },
   "eduProgressPage": {
     "weeklyHours": "本週學習時長"
   },
@@ -6111,7 +5838,6 @@
     "revokeFailed": "撤銷失敗",
     "delegate": "委派會話",
     "delegatePickHint": "選擇要委派到「{name}」的會話",
-    "delegateLoading": "正在載入會話...",
     "delegateEmpty": "暫無可委派的會話",
     "delegateBusy": "委派中...",
     "delegateFailed": "委派失敗",
@@ -6119,7 +5845,6 @@
     "untitledConversation": "未命名會話",
     "tasks": "任務",
     "tasksTitle": "委派任務",
-    "tasksLoading": "正在載入任務...",
     "tasksEmpty": "暫無任務記錄",
     "tasksFailed": "任務載入失敗",
     "statusQueued": "排隊中",
@@ -6217,7 +5942,6 @@
     "stateStreaming": "生成中"
   },
   "businessCardManage": {
-    "title": "我的名片",
     "myCards": "我的名片",
     "favorites": "收藏的名片",
     "emptyMine": "還沒有名片，先新建一張",
@@ -6243,7 +5967,6 @@
     "submit": "交給中樞",
     "submitHint": "說「記一下」只記一筆；說「先壓著」先壓著；提到雲機會提示還沒接上",
     "sync": "同步",
-    "loading": "載入中…",
     "emptyTitle": "還沒有工作項。",
     "emptyBody": "上面說一句，這裡就會長出一條。",
     "staleWarning": "重新整理失敗，顯示的是上一次的讀數：{message}",
@@ -6306,17 +6029,8 @@
     "saveAlbum": "儲存相簿",
     "editCard": "編輯名片",
     "customize": "客製名片",
-    "delete": "刪除",
-    "unnamed": "未命名",
-    "loadFailBody": "載入失敗",
     "shareWechat": "微信好友",
     "shareMoments": "朋友圈",
-    "uploadFail": "名片圖片上傳失敗",
-    "updated": "名片已更新",
-    "submitFail": "名片提交失敗",
-    "customFail": "名片定製失敗，請重試",
-    "deleteConfirm": "確定刪除這張名片嗎？",
-    "deleteFail": "刪除失敗",
     "title": "我的名片"
   }
 }

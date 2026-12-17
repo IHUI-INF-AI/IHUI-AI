@@ -11,8 +11,6 @@ import type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab } from '../..
 import {
   FONT_WEIGHTS,
   ICON_SIZES,
-  rnCssDark,
-  rnCssLight,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -72,7 +70,7 @@ export function TaskCenterScreen({
 
   const filtered = tasks.filter((task) => task.type === activeTab)
   const doneCount = filtered.filter((task) => task.completed || task.claimed).length
-  const masterGold = colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold
+  const masterGold = tk.vip.goldText
 
   return (
     <PageShell
@@ -145,7 +143,7 @@ export function TaskCenterScreen({
                     <ProgressBar
                       value={progressPct}
                       radius={rnRadiusFor.card}
-                      fillColor={done ? tk.success.DEFAULT : tk.brandAccent.deep}
+                      fillColor={done ? tk.success.deepText : tk.brandAccent.deep}
                       style={styles.progressBarBg}
                       testID={`task-progress-${task.id}`}
                     />

@@ -214,10 +214,14 @@ test('T6b 逃生舱不得是假的:门体承诺的 HUSKY_SKIP_* 必须在 runner
     // ① 门体脚本必须真读这个变量(否则声明了也没人消费)
     const body = readFileSync(join(root, script), 'utf8')
     assert.ok(body.includes(env), `${script} 必须自己读 ${env}(否则 runner 声明了也是空舱)`)
-    // ② runner 的注册项必须声明它 —— 取 script 行往后 1200 字符的注册块
+    // ② runner 的注册项必须声明它 —— 按本门注册块完整边界取
+    // (2026-12-17:30a 条目含两段设计注释,固定 1200 字符窗在注释变长后够不到 skipEnv,
+    // 误报假逃生舱;按块首 `{` 到块尾 `},` 取才不受注释长度影响)
     const i = runner.indexOf(`script: '${script}'`)
     assert.ok(i > 0, `guardian-runner.mjs 里找不到 ${script} 的注册项`)
-    const block = runner.slice(i, i + 1200)
+    const start = runner.lastIndexOf('{', i)
+    const end = runner.indexOf('\n  },', i)
+    const block = end > start ? runner.slice(start, end + 5) : runner.slice(i, i + 3000)
     assert.ok(
       block.includes(`skipEnv: '${env}'`),
       `${script} 的注册项缺 skipEnv: '${env}' ⇒ 假逃生舱(设了变量也没效果,只剩 --no-verify 一条路)`,

@@ -96,7 +96,7 @@ test('T1 未注册时头注不得自称已接线(注册了也不得自称未接�
 test('T2 取材面形状锁:catBatch/selectFace 在位,散写 git show 与磁盘直读不得出现', () => {
   const src = readFileSync(GATE, 'utf8')
   assert.match(src, /from '\.\/lib\/face-reader\.mjs'/, '必须引共用取材层')
-  assert.match(src, /catBatch\(/, '没有真调用层的读取入口 ⇒ 门 118 判半接线')
+  assert.match(src, /\b(?:catBatch|readFaceShared|readFace)\(/, '没有真调用层的读取入口 ⇒ 门 118 判半接线')
   assert.match(src, /selectFace\(/, '判定面选择必须由层统一(少一个面=悄悄多一面)')
   assert.match(src, /readWorktreeFile\(/, '--worktree 逃生舱也必须走层')
   assert.doesNotMatch(src, /['"]show['"]\s*,/, '散写 git show 取被审内容 = 第二份取材实现')

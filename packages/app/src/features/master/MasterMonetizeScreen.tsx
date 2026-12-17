@@ -301,6 +301,7 @@ export function MasterMonetizeScreen({
       />
       <View style={styles.body} testID={testID}>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           style={styles.scroll}
           contentContainerStyle={styles.content}
           refreshControl={

@@ -19,6 +19,7 @@
         "done",
         "error",
         "fallback",
+        "gone",
         "insights",
         "message",
         "message_send",
@@ -50,6 +51,7 @@
         "tool_call",
         "tool_result",
         "trace",
+        "update",
         "usage",
         "workspace_lock_acquired",
         "workspace_lock_released"
@@ -101,12 +103,14 @@
         "usage"
       ],
       "knownGaps": {
-        "reason": "小程序存量未接(D138 续传层逐步补齐),补齐前显式登记,不得静默。permission 单列:产品的消费链是完整的 —— AgentRuntimePanel 经 useAgentRuntime 解构 permission,shared 的 use-agent-runtime.ts 用 onPermission 回调落 state,api-client 的 agent-runtime.ts 以 case 'permission' 分发。但本门是字面量提及口径(带引号的事件名 或 AGENT_TASK_EVENTS 常量),扫不到「解构 hook 返回值」这一形态,故从 events 移到 knownGaps 如实登记,与 Web 端 knownGaps 里「消费面在 packages/api-client 分发器」的既有口径一致。到期日与同组一致,补齐门判据或补显式锚点后清账。2026-11-21 补:hook-run 是后端新增的「钩子运行结果」帧(第 26/37 项落地),本端暂无该帧消费面 ⇒ 按同一口径显式登记,不静默。",
+        "reason": "小程序存量未接(D138 续传层逐步补齐),补齐前显式登记,不得静默。permission 单列:产品的消费链是完整的 —— AgentRuntimePanel 经 useAgentRuntime 解构 permission,shared 的 use-agent-runtime.ts 用 onPermission 回调落 state,api-client 的 agent-runtime.ts 以 case 'permission' 分发。但本门是字面量提及口径(带引号的事件名 或 AGENT_TASK_EVENTS 常量),扫不到「解构 hook 返回值」这一形态,故从 events 移到 knownGaps 如实登记,与 Web 端 knownGaps 里「消费面在 packages/api-client 分发器」的既有口径一致。到期日与同组一致,补齐门判据或补显式锚点后清账。2026-11-21 补:hook-run 是后端新增的「钩子运行结果」帧(第 26/37 项落地),本端暂无该帧消费面 ⇒ 按同一口径显式登记,不静默。 2026-12-17 补:subagent-dispatch /messages/stream 的 update/gone 帧仅 Web 派单实况订阅消费,其余端无对应 UI 入口,按既有缺口口径显式登记。",
         "until": "2026-12-31",
         "events": [
           "agent-status",
           "delta",
+          "gone",
           "hook-failed",
+          "hook-run",
           "insights",
           "memory_context",
           "message_send",
@@ -130,9 +134,9 @@
           "tool_result",
           "trace",
           "trace_summary",
+          "update",
           "workspace_lock_acquired",
-          "workspace_lock_released",
-          "hook-run"
+          "workspace_lock_released"
         ]
       }
     },
@@ -141,9 +145,14 @@
       "label": "App(RN)",
       "reason": "RN 端首版只接少量关键帧(任务状态/收尾),其余帧暂无对应 UI;按 HEAD 自身存量登记棘轮基线,只拦新增漏接与静默摘除。",
       "until": "2026-12-31",
-      "events": ["done", "error", "status", "tool-call-start"],
+      "events": [
+        "done",
+        "error",
+        "status",
+        "tool-call-start"
+      ],
       "knownGaps": {
-        "reason": "RN 存量未接(第一轮棘轮基线),逐帧补齐前显式登记,不得静默。budget 一帧:本批(2026-11-06)新增 ai-service 生产端(agents.py 预算硬停帧);RN 已展示「因预算停止」,但消费走 api-client 类型化 onBudget 回调,端内无逐名字面量,门 2c 提及口径扫不到(真实消费证据在门 2b 解析面)。2026-11-21 补:hook-run 是后端新增的「钩子运行结果」帧(第 26/37 项落地),本端暂无该帧消费面 ⇒ 按同一口径显式登记,不静默。",
+        "reason": "RN 存量未接(第一轮棘轮基线),逐帧补齐前显式登记,不得静默。budget 一帧:本批(2026-11-06)新增 ai-service 生产端(agents.py 预算硬停帧);RN 已展示「因预算停止」,但消费走 api-client 类型化 onBudget 回调,端内无逐名字面量,门 2c 提及口径扫不到(真实消费证据在门 2b 解析面)。2026-11-21 补:hook-run 是后端新增的「钩子运行结果」帧(第 26/37 项落地),本端暂无该帧消费面 ⇒ 按同一口径显式登记,不静默。 2026-12-17 补:subagent-dispatch /messages/stream 的 update/gone 帧仅 Web 派单实况订阅消费,其余端无对应 UI 入口,按既有缺口口径显式登记。",
         "until": "2026-12-31",
         "events": [
           "agent-status",
@@ -154,7 +163,9 @@
           "delta",
           "fallback",
           "goal_updated",
+          "gone",
           "hook-failed",
+          "hook-run",
           "insights",
           "memory_context",
           "message",
@@ -191,10 +202,10 @@
           "tool_result",
           "trace",
           "trace_summary",
+          "update",
           "usage",
           "workspace_lock_acquired",
-          "workspace_lock_released",
-          "hook-run"
+          "workspace_lock_released"
         ]
       }
     },
@@ -203,9 +214,15 @@
       "label": "共享屏层",
       "reason": "共享屏层当前只承载少量帧的透传/展示,其余帧在该层无消费点;按 HEAD 存量登记。",
       "until": "2026-12-31",
-      "events": ["error", "message", "question", "session", "status"],
+      "events": [
+        "error",
+        "message",
+        "question",
+        "session",
+        "status"
+      ],
       "knownGaps": {
-        "reason": "共享屏层存量未接,按 HEAD 存量登记棘轮基线。budget 一帧:本批(2026-11-06)新增 ai-service 生产端(agents.py 预算硬停帧);共享屏层经 apps/mobile-rn ChatScreen 与 api-client 回调展示,本层无独立命名帧分发器。2026-11-21 补:hook-run 是后端新增的「钩子运行结果」帧(第 26/37 项落地),本端暂无该帧消费面 ⇒ 按同一口径显式登记,不静默。",
+        "reason": "共享屏层存量未接,按 HEAD 存量登记棘轮基线。budget 一帧:本批(2026-11-06)新增 ai-service 生产端(agents.py 预算硬停帧);共享屏层经 apps/mobile-rn ChatScreen 与 api-client 回调展示,本层无独立命名帧分发器。2026-11-21 补:hook-run 是后端新增的「钩子运行结果」帧(第 26/37 项落地),本端暂无该帧消费面 ⇒ 按同一口径显式登记,不静默。 2026-12-17 补:subagent-dispatch /messages/stream 的 update/gone 帧仅 Web 派单实况订阅消费,其余端无对应 UI 入口,按既有缺口口径显式登记。",
         "until": "2026-12-31",
         "events": [
           "agent-status",
@@ -217,7 +234,9 @@
           "done",
           "fallback",
           "goal_updated",
+          "gone",
           "hook-failed",
+          "hook-run",
           "insights",
           "memory_context",
           "message_send",
@@ -252,10 +271,10 @@
           "tool_result",
           "trace",
           "trace_summary",
+          "update",
           "usage",
           "workspace_lock_acquired",
-          "workspace_lock_released",
-          "hook-run"
+          "workspace_lock_released"
         ]
       }
     },
@@ -277,7 +296,7 @@
         "tool-call-start"
       ],
       "knownGaps": {
-        "reason": "扩展存量未接(该帧无对应 UI 面),显式登记。budget 一帧:本批(2026-11-06)新增 ai-service 生产端(agents.py 预算硬停帧);扩展侧无对话预算 UI 落点。2026-11-21 补:hook-run 是后端新增的「钩子运行结果」帧(第 26/37 项落地),本端暂无该帧消费面 ⇒ 按同一口径显式登记,不静默。",
+        "reason": "扩展存量未接(该帧无对应 UI 面),显式登记。budget 一帧:本批(2026-11-06)新增 ai-service 生产端(agents.py 预算硬停帧);扩展侧无对话预算 UI 落点。2026-11-21 补:hook-run 是后端新增的「钩子运行结果」帧(第 26/37 项落地),本端暂无该帧消费面 ⇒ 按同一口径显式登记,不静默。 2026-12-17 补:subagent-dispatch /messages/stream 的 update/gone 帧仅 Web 派单实况订阅消费,其余端无对应 UI 入口,按既有缺口口径显式登记。",
         "until": "2026-12-31",
         "events": [
           "agent-status",
@@ -287,7 +306,9 @@
           "delta",
           "done",
           "goal_updated",
+          "gone",
           "hook-failed",
+          "hook-run",
           "insights",
           "memory_context",
           "message_send",
@@ -319,10 +340,10 @@
           "tool_result",
           "trace",
           "trace_summary",
+          "update",
           "usage",
           "workspace_lock_acquired",
-          "workspace_lock_released",
-          "hook-run"
+          "workspace_lock_released"
         ]
       }
     },
@@ -333,7 +354,7 @@
       "until": "2026-12-31",
       "events": [],
       "knownGaps": {
-        "reason": "桌面端存量未接,按 HEAD 存量登记棘轮基线。budget 一帧:本批(2026-11-06)新增 ai-service 生产端(agents.py 预算硬停帧);桌面端暂无对话流消费面。2026-11-21 补:hook-run 是后端新增的「钩子运行结果」帧(第 26/37 项落地),本端暂无该帧消费面 ⇒ 按同一口径显式登记,不静默。",
+        "reason": "桌面端存量未接,按 HEAD 存量登记棘轮基线。budget 一帧:本批(2026-11-06)新增 ai-service 生产端(agents.py 预算硬停帧);桌面端暂无对话流消费面。2026-11-21 补:hook-run 是后端新增的「钩子运行结果」帧(第 26/37 项落地),本端暂无该帧消费面 ⇒ 按同一口径显式登记,不静默。 2026-12-17 补:subagent-dispatch /messages/stream 的 update/gone 帧仅 Web 派单实况订阅消费,其余端无对应 UI 入口,按既有缺口口径显式登记。",
         "until": "2026-12-31",
         "events": [
           "agent-status",
@@ -346,7 +367,9 @@
           "error",
           "fallback",
           "goal_updated",
+          "gone",
           "hook-failed",
+          "hook-run",
           "insights",
           "memory_context",
           "message",
@@ -385,10 +408,10 @@
           "tool_result",
           "trace",
           "trace_summary",
+          "update",
           "usage",
           "workspace_lock_acquired",
-          "workspace_lock_released",
-          "hook-run"
+          "workspace_lock_released"
         ]
       }
     },
@@ -417,7 +440,7 @@
         "usage"
       ],
       "knownGaps": {
-        "reason": "CLI 存量未接,按 HEAD 存量登记棘轮基线。2026-11-21 补:hook-run 是后端新增的「钩子运行结果」帧(第 26/37 项落地),本端暂无该帧消费面 ⇒ 按同一口径显式登记,不静默。",
+        "reason": "CLI 存量未接,按 HEAD 存量登记棘轮基线。2026-11-21 补:hook-run 是后端新增的「钩子运行结果」帧(第 26/37 项落地),本端暂无该帧消费面 ⇒ 按同一口径显式登记,不静默。 2026-12-17 补:subagent-dispatch /messages/stream 的 update/gone 帧仅 Web 派单实况订阅消费,其余端无对应 UI 入口,按既有缺口口径显式登记。",
         "until": "2026-12-31",
         "events": [
           "agent-status",
@@ -426,7 +449,9 @@
           "compaction",
           "delta",
           "goal_updated",
+          "gone",
           "hook-failed",
+          "hook-run",
           "insights",
           "memory_context",
           "message_send",
@@ -452,9 +477,9 @@
           "tool-delegate",
           "tool-result",
           "trace_summary",
+          "update",
           "workspace_lock_acquired",
-          "workspace_lock_released",
-          "hook-run"
+          "workspace_lock_released"
         ]
       }
     }

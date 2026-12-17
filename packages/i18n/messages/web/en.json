@@ -21804,21 +21804,6 @@
       "title": "What Developers Say"
     }
   },
-  "privateMessages": {
-    "conversations": "Conversations",
-    "input": {
-      "placeholder": "Type a message..."
-    },
-    "loadMore": "Load more",
-    "loading": "Loading...",
-    "noConversations": "No conversations",
-    "noMessages": "No messages",
-    "noMessagesHint": "No messages yet. Send one to say hello!",
-    "searchPlaceholder": "Search conversations",
-    "selectHint": "Select a conversation to start chatting",
-    "subtitle": "One-on-one messages with other users",
-    "title": "Message Center"
-  },
   "prompts": {
     "create": "Create Prompt",
     "delete": "Delete",

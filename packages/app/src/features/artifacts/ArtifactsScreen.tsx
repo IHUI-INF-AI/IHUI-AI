@@ -63,8 +63,16 @@ export const ARTIFACT_KIND_PALETTE: Record<ArtifactItem['kind'], { bg: string; f
   video_ref: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
 }
 
+const ARTIFACT_KIND_LABEL_KEYS: Readonly<Record<string, string>> = {
+  html_report: 'artifacts.kindHtmlReport',
+  slides: 'artifacts.kindSlides',
+  sheet: 'artifacts.kindSheet',
+  doc: 'artifacts.kindDoc',
+  video_ref: 'artifacts.kindVideoRef',
+}
+
 function kindLabelKey(kind: ArtifactItem['kind']): string {
-  return `artifacts.kind_${kind}`
+  return ARTIFACT_KIND_LABEL_KEYS[kind] ?? 'artifacts.kindUnknown'
 }
 
 /** created_at → 相对时间文案(阈值与 web formatCreated 一致)。 */

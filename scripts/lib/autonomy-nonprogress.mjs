@@ -57,6 +57,12 @@ export const NON_PROGRESS_ACTIONS = Object.freeze([
   // 计入空转是有方向的收紧(不是放宽):不计,同一枚"非动判据面不可"的票会每小时白占一份日预算,
   // 把 B53 那型饿死在另一个入口上重演。
   'artifact-protected-face',
+  // 代码面尺子/票面验收/代提交顺延在落账前拦下:本班占了派发额度却没有产物进仓 ⇒ 属空转。
+  'artifact-commit-deferred',
+  'artifact-verify-failed',
+  'artifact-code-regression',
+  // 会话停滞哨兵命中的终态:与 session-timeout 同型,占了班次没有交付。
+  'session-stalled',
   'valve-observe-stop',
   'valve-unjudged-block',
   // 2026-11-04 由"发射集 vs 分档集"对账补上的五枚(此前 23 枚发射动作里 8 枚是票级却两档都不在,
@@ -225,6 +231,99 @@ export const ACTION_EXEMPTIONS = Object.freeze({
   'probe-undetermined': {
     reason: '轮级:通路自检判不出(仓根取不到),不记成功也不按票扣',
     site: 'auto-evolve.mjs probe',
+  },
+  // ---- 2026-12-17 补:发射集新增动作逐枚分档(全部按发射点形状判,不是"看着无害") ----
+  unparsed: {
+    reason: '供给器末行 JSON 解析失败时的返回值,只喂日志打印,从未作为 record 动作写进票台账',
+    site: 'auto-evolve.mjs runSupplyLeg',
+  },
+  'code-ruler-ok': {
+    reason: '代码面尺子通过的诊断侧账,同班落账结果另记 artifact-committed ⇒ 再计即双计',
+    site: 'auto-evolve.mjs runCodeRulerGate',
+  },
+  'code-ruler-regression': {
+    reason: '代码面尺子判红的诊断侧账,同班落账结果另记 artifact-code-regression ⇒ 再计即双计',
+    site: 'auto-evolve.mjs runCodeRulerGate/runLayeredPreCommitGate',
+  },
+  'code-ruler-undetermined': {
+    reason: '代码面尺子未判定的诊断侧账,不冒充票级空转也不代替落账结果',
+    site: 'auto-evolve.mjs runCodeRulerGate',
+  },
+  'code-ruler-layered-ok': {
+    reason: '分层尺子通过的诊断侧账,同班落账结果另记 artifact-committed ⇒ 再计即双计',
+    site: 'auto-evolve.mjs runLayeredPreCommitGate',
+  },
+  'no-progress-local-only': {
+    reason: '紧跟 dispatch-settled(no-progress) 的同轮留痕,阶梯已按结算行计一次 ⇒ 再计即双计',
+    site: 'auto-evolve.mjs settlePriorDispatches 循环',
+  },
+  'artifact-retry-skipped': {
+    reason: '遗留清单对应的票已不在派单面,本轮没有新班次也不重复扣票空转',
+    site: 'auto-evolve.mjs 遗留清单补落账',
+  },
+  'session-no-write-retry': {
+    reason: '换模型重试前的标记行,重试结果随后必有 session-* 行记账 ⇒ 再计即双计',
+    site: 'auto-evolve.mjs session-no-write 重试',
+  },
+  'runner-retry': {
+    reason: '发起腿失败重试前的标记行,重试结果随后另行落账 ⇒ 再计即双计',
+    site: 'auto-evolve.mjs dispatchSession 重试',
+  },
+  'gate-repair-retry': {
+    reason: '落账闸拦下后重派前的标记行,修复会话结果随后另行落账 ⇒ 再计即双计',
+    site: 'auto-evolve.mjs gate-repair 重试',
+  },
+  'provider-limited': {
+    reason: '上游限流/额度受限,发射端明确不计票连败与日预算 ⇒ 不是票面空转',
+    site: 'auto-evolve.mjs 配额换腿分支',
+  },
+  'quality-leg-error': {
+    reason: '质量腿自身异常诊断行,发生在 artifact-committed 之后 ⇒ 不能污染票空转计数',
+    site: 'auto-evolve.mjs 质量腿 catch',
+  },
+  'probe-leg-fail': {
+    reason: '轮级:probe 单条腿失败留痕,不带 ticketKey,归通路自检处置',
+    site: 'auto-evolve.mjs probeSession',
+  },
+  'worktree-lease-deferred': {
+    reason: '轮级:工作树写租约被占而整轮让路,不带 ticketKey,不按票扣',
+    site: 'auto-evolve.mjs CLI 入口写租约',
+  },
+  'autonomy-close': {
+    reason: '轮级:结清轮完成留痕,不带 ticketKey,不是任何一枚票的班次',
+    site: 'auto-evolve.mjs CLI 结清轮',
+  },
+  'autonomy-close-failed': {
+    reason: '轮级:结清轮未完成留痕,不带 ticketKey,归结清腿自身处置',
+    site: 'auto-evolve.mjs CLI 结清轮',
+  },
+  'dispatch-downweighted-skip': {
+    reason: '48h 降权期内的派发前跳过,没有发起会话,不能把罚期等待当新空转',
+    site: 'auto-evolve.mjs filterDownweightedRows 循环',
+  },
+  'ticket-closed-history': {
+    reason: '历史已结清回潮行的去重跳过,不是本票新班次,再计会把回潮行重复扣分',
+    site: 'auto-evolve.mjs 派发循环 closedTicketKeys',
+  },
+  'dispatch-stale-target': {
+    reason: '票面目标文件已不存在的派发前跳过,未开会话也未占班次',
+    site: 'auto-evolve.mjs 派发循环 missingTicketTargets',
+  },
+  'dispatch-network-unavailable': {
+    reason: '依赖票 registry 探针不可达的派发前跳过,发射端注明可归类不是空转',
+    site: 'auto-evolve.mjs 派发循环 registryReachable',
+  },
+  'class-cooled': {
+    reason: '票类冷却期内的等待态留痕,没有真派会话;冷却到期自动回派单面',
+    site: 'auto-evolve.mjs 派发循环 classCoolingOf',
+  },
+  'ticket-cooled': {
+    reason: '票键冷却期内的等待态留痕,没有真派会话;冷却到期自动回派单面',
+    site: 'auto-evolve.mjs 派发循环 ticketKeyCoolingOf',
+  },
+  'class-cooled-round': {
+    reason: '轮级零派发收尾读数,无 ticketKey,且刻意让供给断档链断在这里',
+    site: 'auto-evolve.mjs 零派发收尾 record',
   },
 })
 

@@ -22,6 +22,7 @@ import { AnnotationAnchorCapture } from '@/components/chat/annotation-anchor'
 import { toast } from '@/components/common'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 /**
  * PPTX 版式化预览(2026-11-26 立)。
@@ -340,7 +341,7 @@ function gradientFillCss(
   const stops = kids(fill, 'gsLst').flatMap((list) =>
     kids(list, 'gs').map((stop) => {
       const color = colorOfFill(stop, context)
-      const pos = Math.max(0, Math.min(100, (numAttr(stop, 'pos') ?? 0) / 1000))
+      const pos = clampPercent((numAttr(stop, 'pos') ?? 0) / 1000)
       return color ? { color, pos } : null
     }),
   )

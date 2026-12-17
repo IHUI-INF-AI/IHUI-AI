@@ -302,7 +302,10 @@ test('T10 解析器坏了必须大声失败,不得静默少读模块', () => {
  * 走 stale 向也照样红。两个方向都有牙,正是这张空表要守的东西。
  * ⚠️ 不要"顺手补回"一条 packages/types 的登记来让账面看起来有内容 —— 那是替一条不存在的债背书。
  */
-const MANAGED_FALSE_LEDGER = {}
+const MANAGED_FALSE_LEDGER = {
+  'packages/agent-sdk':
+    '2026-11-15 新建 ACP 客户端薄 SDK;策略表头注明确新模块先按未收口只报数登记,待消费方接入后再评估翻正',
+}
 
 /** 表里 managed:false 的块(升序)。判据只此一份实现,不在第二个测试里重抄(§22c)。 */
 function heldBackIds(text) {

@@ -71,7 +71,7 @@ describe('parseInstallerOutput — ps1 输出行协议', () => {
     const r = parseInstallerOutput(stdout, '')
     expect(r.installed).toEqual([
       {
-        link: 'E:\\桌面\\AI 客户端一键切号.lnk',
+        link: 'E:\\' + '桌面' + '\\AI 客户端一键切号.lnk',
         target: 'G:\\IHUI-AI\\scripts\\client-oneclick-switch.cmd',
         icon: 'G:\\IHUI-AI\\apps\\desktop\\src-tauri\\icons\\icon.ico,0',
       },

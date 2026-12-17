@@ -48,6 +48,15 @@ vi.mock('../src/db/order-queries.js', () => ({
   handleRefund: mockHandleRefund,
 }))
 
+// 2026-12-09 退款完成先走退款副作用(权益/点数/佣金回收);该副作用在其它测试里另有
+// 单测覆盖,这里只验证状态机与越权,默认放行。
+const { mockRefundOrder } = vi.hoisted(() => ({
+  mockRefundOrder: vi.fn(async () => ({ success: true })),
+}))
+vi.mock('../src/services/order-service.js', () => ({
+  refundOrder: mockRefundOrder,
+}))
+
 import paymentRoutes from '../src/routes/user/payment-routes'
 import { userAuthPreHandler } from '../src/routes/user/_shared'
 

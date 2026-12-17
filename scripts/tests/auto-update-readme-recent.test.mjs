@@ -129,6 +129,7 @@ function buildScratchRepo(kind) {
   const dir = mkScratch('readme-anchor-guard')
   mkdirSync(join(dir, 'scripts/lib'), { recursive: true })
   copyFileSync(SRC, join(dir, 'scripts/auto-update-readme-recent.mjs'))
+  copyFileSync(join(REPO, 'scripts/lib/markdown-block.mjs'), join(dir, 'scripts/lib/markdown-block.mjs'))
   writeFileSync(
     join(dir, 'scripts/lib/face-reader.mjs'),
     [

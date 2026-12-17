@@ -248,8 +248,19 @@ describe('形状锁:shared 判据面必须保持非 Node 纯度', () => {
     },
   );
 
-  it('除类型外零 import(纯判据、IO 留端内)', () => {
-    const imports = srcText.split('\n').filter((l) => /^\s*import\s/.test(l));
+  it('除类型与纯 shared 工具外零 import(纯判据、IO 留端内)', () => {
+    // 2026-12-13 起 isRecord 收归 shared/utils/record-guard 唯一出口(纯函数,不读盘不碰 Node);
+    // 形状锁只拦值级依赖,放行这一枚已集中化的纯工具,其余仍要求零 import。
+    const imports = srcText
+      .split('\n')
+      .filter((l) => /^\s*import\s/.test(l))
+      .filter((l) => !/^\s*import\s+type\s/.test(l))
+      .filter(
+        (l) =>
+          !/^\s*import\s+\{\s*isRecord\s*\}\s+from\s+['"]\.\.\/utils\/record-guard['"]\s*;?\s*$/.test(
+            l,
+          ),
+      );
     expect(imports).toEqual([]);
   });
 });

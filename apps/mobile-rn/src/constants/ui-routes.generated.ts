@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: c5a7acce781b294a571edd64bfb1edc288d368d6
-// inputsSha256: b4625e2fce700a2850c5ca53b3a226f23f8b8b7d1f8f9a7fdaee325a944fa474
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 24fec049a2a29833c1b661a504a48f78e2ab10b3149f9588046f2fc0a9f2dcbc
-// input: apps/mobile-rn/src/navigation/linking.ts 92ee71f4dbe0242dd0ee4d2fb6fd840636270bbf337169567ac44e14d284d052
+// sourceCommit: 6ee07cc66983770136a242accfad1294aa271735
+// inputsSha256: eb4d9b65402c08ce4cd417d5579d949393a1b35d115d3693ad020278a7fe1db9
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 6914ef4b46d53c9acbd02c723a5d2bde566caca9195616b03db9f97dd0db8e4c
+// input: apps/mobile-rn/src/navigation/linking.ts 2d0f941098cc0a2d1d1e94dc801eb39aeeedc4d8b33e1dbbdbbcea76dd9a4f82
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-17T15:17:44.030Z
+// generatedAt: 2026-12-17T07:51:11.795Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 443 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 446 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -81,7 +81,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'MasterLedger', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MasterExpand', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MasterMonetize', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'MasterTeams', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MasterAgentChat', tab: false, requiresParams: true, requiredParams: ['agentId'] },
   { name: 'SecurityCenter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ApiKeys', tab: false, requiresParams: false, requiredParams: [] },

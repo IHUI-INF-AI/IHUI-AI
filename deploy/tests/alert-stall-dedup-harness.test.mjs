@@ -36,7 +36,7 @@ const MODULE = join(REPO, 'deploy', 'win', 'alert-dedup.ps1')
 const HARNESS = join(HERE, 'alert-stall-dedup-harness.ps1')
 
 function findPwsh() {
-  const cands = [process.env.PWSH_PATH, 'C:/Program Files/PowerShell/7/pwsh.exe', 'C:/Program Files (x86)/PowerShell/7/pwsh.exe'].filter(Boolean)
+  const cands = [process.env.PWSH_PATH, 'C:/Program Files/PowerShell/7/pwsh.exe', 'C:/Program Files (x86)/PowerShell/7/pwsh.exe', 'C:/Program Files/PowerShell/7/7/pwsh.exe'].filter(Boolean)
   for (const c of cands) if (existsSync(c)) return c
   return null
 }

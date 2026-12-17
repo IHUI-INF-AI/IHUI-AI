@@ -29,9 +29,14 @@ function stringItems(source, opener, closer, label) {
   const start = source.indexOf(opener)
   if (start < 0) throw new Error(`${label}: 找不到 ${opener}`)
   const rest = source.slice(start + opener.length)
-  const end = rest.indexOf(closer)
-  if (end < 0) throw new Error(`${label}: ${opener} 未闭合`)
-  const items = [...rest.slice(0, end).matchAll(/['"]([a-z_]+)['"]/g)].map((m) => m[1])
+  const kept = []
+  for (const line of rest.split(/\r?\n/)) {
+    const trimmed = line.trim()
+    if (trimmed.startsWith(closer)) break
+    if (trimmed.startsWith('#') || trimmed.startsWith('//')) continue
+    kept.push(line)
+  }
+  const items = [...kept.join('\n').matchAll(/['"]([a-z_]+)['"]/g)].map((m) => m[1])
   if (items.length === 0) throw new Error(`${label}: 字面量里一个成员都没解析到,判据失效`)
   return items
 }
@@ -160,7 +165,7 @@ test('page_* 清单:契约 ↔ 类型 ↔ 服务端 ↔ web 携带面逐字同(�
     webCarriedTools(),
     `web 携带的 ${prefix}* 工具名与服务端注册名不同形`,
   )
-  assert.equal(contract.length, 7, '契约动词数变了要同步本条与披露文档的桌面一节')
+  assert.equal(contract.length, 10, '契约动词数变了要同步本条与披露文档的桌面一节')
 })
 
 test('申报面与执行面同源:扩展不得手抄第二份清单,也不得自拼注入表达式', () => {

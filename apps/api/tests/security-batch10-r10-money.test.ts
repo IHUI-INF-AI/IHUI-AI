@@ -19,9 +19,10 @@
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-const ROOT = new URL('../../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const read = (...rel: string[]) => readFileSync(resolve(ROOT, ...rel), 'utf8')
 
 function blockOf(src: string, marker: string, span = 2200): string {

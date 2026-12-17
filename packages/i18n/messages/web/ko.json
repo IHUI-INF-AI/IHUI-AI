@@ -21608,21 +21608,6 @@
       "title": "개발자들의 평가"
     }
   },
-  "privateMessages": {
-    "conversations": "대화 목록",
-    "input": {
-      "placeholder": "메시지 입력..."
-    },
-    "loadMore": "더 보기",
-    "loading": "로딩 중...",
-    "noConversations": "대화 없음",
-    "noMessages": "메시지 없음",
-    "noMessagesHint": "메시지가 없습니다. 인사를 보내보세요!",
-    "searchPlaceholder": "대화 검색",
-    "selectHint": "대화를 선택하여 채팅 시작",
-    "subtitle": "다른 사용자와의 1:1 메시지",
-    "title": "메시지 센터"
-  },
   "prompts": {
     "create": "프롬프트 생성",
     "delete": "삭제",

@@ -89,9 +89,9 @@ test('T5 对 HEAD 面必须量得出候选(阳性对照)', () => {
   const faceMod = gate // 生产入口同样导出
   const listed = faceMod.listCandidatesFor ? faceMod.listCandidatesFor('head', ROOT) : []
   assert.ok(listed.length > 100, `HEAD 面枚举到 ${listed.length} 个候选文件 ⇒ 判死,不得记绿`)
-  const files = faceMod.readFace('head', ROOT, listed)
-  let unread = 0
-  for (const [, v] of files) if (v === null) unread += 1
+  const faceRead = faceMod.readFace('head', ROOT, listed)
+  const files = faceRead.files ?? faceRead
+  const unread = faceRead.failures?.length ?? 0
   assert.ok(files.size - unread > 100, '正文几乎全取不到 ⇒ 未判定,不得当结论')
   const res = faceMod.auditFace(files)
   assert.ok(res.candidates > 0, 'HEAD 面一个候选都没量到 ⇒ 尺子对本型失明,不得出合格证')

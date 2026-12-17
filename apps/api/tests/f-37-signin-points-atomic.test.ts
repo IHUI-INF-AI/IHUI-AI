@@ -48,6 +48,9 @@ const { mockAuthenticate, state, counters, flags, tables } = vi.hoisted(() => {
         'id',
         'userId',
         'points',
+        'dailyPoints',
+        'dailyPointsDate',
+        'reservedPoints',
         'totalEarned',
         'totalSpent',
         'level',
@@ -144,12 +147,16 @@ vi.mock('../src/db/index.js', () => {
       select: () => ({
         from: (table: unknown) => {
           const rows = rowsFor(table, store)
+          const limited = () =>
+            Object.assign(Promise.resolve(rows.slice()), {
+              limit: async (n: number) => rows.slice(0, n),
+            })
           return {
             where: () =>
-              Object.assign(Promise.resolve(rows.slice()), {
-                limit: async (n: number) => rows.slice(0, n),
+              Object.assign(limited(), {
+                orderBy: () => limited(),
               }),
-            orderBy: async () => rows.slice(),
+            orderBy: () => limited(),
           }
         },
       }),
@@ -205,6 +212,9 @@ vi.mock('../src/db/index.js', () => {
                 id: base?.id ?? nextId('points'),
                 userId: base?.userId,
                 points: Number(base?.points ?? 0) + amount,
+                dailyPoints: Number(base?.dailyPoints ?? 0),
+                dailyPointsDate: base?.dailyPointsDate ?? null,
+                reservedPoints: Number(base?.reservedPoints ?? 0),
                 totalEarned: Number(base?.totalEarned ?? 0) + amount,
                 totalSpent: Number(base?.totalSpent ?? 0),
                 level: 1,
@@ -266,6 +276,10 @@ function seedPoints() {
       id: 'points-1',
       userId: USER_ID,
       points: 0,
+      dailyPoints: 0,
+      // 当日赠送额度已对齐 ⇒ ensureDailyCreditRow 走热点直返,不引入额外跨日发放语义
+      dailyPointsDate: todayString(),
+      reservedPoints: 0,
       totalEarned: 0,
       totalSpent: 0,
       level: 1,

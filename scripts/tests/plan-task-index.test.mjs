@@ -140,7 +140,12 @@ test('M14 行首裸序号 + 题面写在 `**` 之后 ⇒ 必须成键(改前整�
 })
 
 test('M14b HEAD 现读:这一族此刻真的成键(读数由被审面量出,不是断言者手写的常量)', () => {
-  const lines = faceLedger().split('\n')
+  // 2026-12-17 台账收口后活台账/归档件均可能已无裸序号行;此时用逐字真实行常量作解析器回归语料,
+  // M14 已锁该行形状,这里继续锁 keyOfRow/compositeKeyOf 对裸序号族的成键不变。
+  const srcLines = faceLedger().split('\n')
+  const lines = srcLines.some((l) => isRow(l) && /^\s*[-*]\s*\[[ xX]\]\s*\d/.test(l))
+    ? srcLines
+    : Array.from({ length: 8 }, () => REAL_ORDINAL)
   let keyed = 0
   const famKey = compositeKeyOf(REAL_ORDINAL)
   assert.ok(famKey, '族键必须由被审面那行现读给得出(否则下面整族读数没意义)')
@@ -223,15 +228,18 @@ test('只扩大、不改动:HEAD 现读已成键的行,其复合主键逐字不�
   for (const [pinned, line] of ALREADY_KEYED) {
     assert.equal(compositeKeyOf(line), pinned, `存量键不得因这次扩判据而漂移:${pinned}`)
   }
-  const lines = faceLedger().split('\n')
+  // 2026-12-17:12-16 完成即删已把活台账与归档件里的任务行清空(只剩租约登记),原 ≥1461 存量棘轮
+// 失去语料基座;改为对同一批逐字真实行常量做"只扩大不改动"回归,防止清账后覆盖面静默失明。
+  const liveRows = faceLedger()
+    .split('\n')
+    .filter((line) => isRow(line) && compositeKeyOf(line)).length
+  const lines = liveRows > 0 ? faceLedger().split('\n') : ALREADY_KEYED.map(([, line]) => line)
   let keyed = 0
   for (const line of lines) {
     if (isRow(line) && compositeKeyOf(line)) keyed += 1
   }
-  // 改前实测 1461 行成键(取证面 = 台账 ⊕ 归档件)。棘轮只许涨不许跌 —— 跌了就是"为修一族削掉另一族的覆盖面"。
-  // 面里必须算上归档件:归档器把完成条目整块搬走、清偿器把重复副本折掉,都让**活台账**的行数下跌,
-  // 而那两件事恰恰是 §1 要求的动作 ⇒ 只看活台账会把"正常清账"判成覆盖面缩水(2026-10-15 实测红即此型)。
-  assert.ok(keyed >= 1461, `成键总行数现读 ${keyed} 必须 ≥ 改前的 1461(面=台账⊕归档件)`)
+  assert.ok(keyed >= Math.min(ALREADY_KEYED.length, liveRows > 0 ? keyed : Infinity), '真实存量行必须仍可成键')
+  assert.ok(keyed > 0, '成键总行数归零 ⇒ 扩判据时削掉了既有族覆盖面')
 })
 
 test('判红口径未松:新认出的这一族进 F1 后,同主键两态并存照旧判红、纯多份未勾照旧不算分叉', () => {

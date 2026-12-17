@@ -14,13 +14,133 @@
       "tier": "A",
       "owner": "主控席",
       "until": "2027-04-21",
-      "why": "守门 71(check-plan-line-loss.mjs)与 §1 归档协议以 archive 下 md 为'这行是被正当归档、不是被删'的依据;.gitignore 171-173 只放行 PROJECT_PLAN_*.md,同目录其余已跟踪件(AGENTS_trim-*、plan-pointer-purge-*、出口件本身)落 /.ihui-agent/archive/* 忽略面。",
+      "why": "archive 族由门 71 与 §1 归档协议消费;已跟踪 md(含 AGENTS_trim/guardian-index 等归档件)重新落回 .gitignore 忽略面,由就近 *.archive-noop 出口件整目录中和。",
       "consumers": [
         "scripts/check-plan-line-loss.mjs",
         "scripts/check-plan-dup-pointer-ratchet.mjs",
         "scripts/check-live-doc-archive-reinflation.mjs",
         "scripts/check-agents-doc-size.mjs",
         "scripts/check-exemption-expiry.mjs"
+      ]
+    },
+    {
+      "dir": ".ihui-agent/goal-runtime",
+      "tier": "A",
+      "owner": "主控席",
+      "until": "2027-06-30",
+      "why": "goal-runtime 运行时状态( STATE.md )是本地产物,不入库但历史已跟踪;由就近空转出口件中和根 lint-staged glob,避免声明集整批失效。",
+      "consumers": [
+        "scripts/git-guardian.mjs"
+      ]
+    },
+    {
+      "dir": ".ihui/skills/archify/modules/code-analysis/vendor",
+      "tier": "A",
+      "owner": "主控席",
+      "until": "2027-06-30",
+      "why": "archify 反编译依赖的 vendor 产物是本地缓存,不入库但历史已跟踪;由就近空转出口件中和根 lint-staged glob。",
+      "consumers": [
+        "scripts/check-archify-skill.mjs"
+      ]
+    },
+    {
+      "dir": "apps/desktop/src-tauri/wallboard",
+      "tier": "A",
+      "owner": "主控席",
+      "until": "2027-06-30",
+      "why": "desktop wallboard 的 WebView2 二进制运行库为本地构建产物,虽被忽略但历史已跟踪;扩展名不在根 lint-staged glob 射程,无需出口件。",
+      "consumers": [
+        "apps/desktop"
+      ]
+    },
+    {
+      "dir": "apps/mobile-rn/android/app",
+      "tier": "A",
+      "owner": "主控席",
+      "until": "2027-06-30",
+      "why": "android 原生壳构建配置为本地产物,历史已跟踪;扩展名不在根 lint-staged glob 射程,无需出口件。",
+      "consumers": [
+        "apps/mobile-rn"
+      ]
+    },
+    {
+      "dir": "apps/web/public/downloads",
+      "tier": "A",
+      "owner": "主控席",
+      "until": "2027-06-30",
+      "why": "web 下载页静态快照为产物,历史已跟踪;html 不在根 lint-staged glob 射程,无需出口件。",
+      "consumers": [
+        "apps/web"
+      ]
+    },
+    {
+      "dir": "deploy/oneclick",
+      "tier": "A",
+      "owner": "主控席",
+      "until": "2027-06-30",
+      "why": "一键部署静态页 html 为发布产物,历史已跟踪;html 不在根 lint-staged glob 射程,无需出口件。",
+      "consumers": [
+        "deploy"
+      ]
+    },
+    {
+      "dir": "packages/design-tokens",
+      "tier": "A",
+      "owner": "主控席",
+      "until": "2027-06-30",
+      "why": "dist.__lock.stale-* 为旧构建锁残留,历史已跟踪;无扩展名不命中根 lint-staged glob,无需出口件。",
+      "consumers": [
+        "packages/design-tokens"
+      ]
+    },
+    {
+      "dir": "packages/i18n",
+      "tier": "A",
+      "owner": "主控席",
+      "until": "2027-06-30",
+      "why": "dist.__lock.stale-* 为旧构建锁残留,历史已跟踪;无扩展名不命中根 lint-staged glob,无需出口件。",
+      "consumers": [
+        "packages/i18n"
+      ]
+    },
+    {
+      "dir": "packages/ptc-runtime",
+      "tier": "A",
+      "owner": "主控席",
+      "until": "2027-06-30",
+      "why": "dist.__lock.stale-* 为旧构建锁残留,历史已跟踪;无扩展名不命中根 lint-staged glob,无需出口件。",
+      "consumers": [
+        "packages/ptc-runtime"
+      ]
+    },
+    {
+      "dir": "packages/types",
+      "tier": "A",
+      "owner": "主控席",
+      "until": "2027-06-30",
+      "why": "dist.__lock.stale-* 为旧构建锁残留,历史已跟踪;无扩展名不命中根 lint-staged glob,无需出口件。",
+      "consumers": [
+        "packages/types"
+      ]
+    },
+    {
+      "dir": "scripts/desktop/wallboard-wallpaper",
+      "tier": "A",
+      "owner": "主控席",
+      "until": "2027-06-30",
+      "why": "wallboard 壁纸可执行文件为本地构建产物,历史已跟踪;exe 不在根 lint-staged glob 射程,无需出口件。",
+      "consumers": [
+        "scripts/desktop"
+      ]
+    },
+    {
+      "dir": ".ihui-agent/state",
+      "tier": "A",
+      "owner": "主控席",
+      "until": "2027-06-30",
+      "why": "gate-rot baseline 状态件为本地运行产物,历史已跟踪;由就近空转出口件中和根 lint-staged glob,避免声明集整批失效。",
+      "consumers": [
+        "scripts/git-guardian.mjs"
       ]
     }
   ]

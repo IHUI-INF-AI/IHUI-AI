@@ -13,8 +13,7 @@ import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
   ICON_SIZES,
-  rnCssDark,
-  rnCssLight,
+  rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -77,7 +76,7 @@ export function RankingScreen({
   const rangeItems = useMemo(() => RANGES.map((r) => ({ id: r, label: t(RANGE_KEYS[r]!) })), [t])
   const formatAmount = amountFormatter ?? ((value: number) => String(value))
   const me = top3.find((item) => item.isMe) ?? rest.find((item) => item.isMe)
-  const masterGold = colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold
+  const masterGold = tk.vip.goldText
 
   const rankColor = (rank: number) => {
     if (rank === 1) return tk.warning.amberText
@@ -253,6 +252,23 @@ function createStyles(tk: AppThemeTokens) {
     podiumFirst: {
       backgroundColor: tk.warning.amberLight,
       borderColor: tk.stroke.warning,
+    },
+    // 头像框一律无描边(李总定档,门 344 R36):名次色只给名次徽章/名次文字,头像框不叠 border。
+    podiumAvatar: {
+      width: 48,
+      height: 48,
+      borderRadius: rnRadius['2xl'],
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: tk.surface.muted,
+      overflow: 'hidden',
+    },
+    avatarImg: { width: '100%', height: '100%', borderRadius: rnRadiusFor.card },
+    avatarInitial: {
+      fontSize: rnType.headline.size,
+      lineHeight: rnType.headline.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
     },
     podiumName: {
       marginTop: rnSpacing.sm,

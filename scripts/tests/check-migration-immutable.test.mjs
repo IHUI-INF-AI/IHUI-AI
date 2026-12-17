@@ -23,7 +23,7 @@
  *   F1–F5 登记台账五态(临时仓 --staged):未登记 ⇒ 1;登记+hash+证据齐 ⇒ 0;
  *           hash 不符 ⇒ 2;verified 缺 ⇒ 2;过期 ⇒ 2
  *   F6 新增未入库迁移不受登记约束(仍是"不可变性还不适用")
- *   F7 真仓 10 笔全登记:IM1 存量 10 / 已登记 10 / 未登记 0,head 与 --strict 均 rc 0
+ *   F7 真仓存量全登记:IM1 已登记 === 存量 / 未登记 0,head 与 --strict 均 rc 0
  */
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -206,11 +206,10 @@ test('T5 真仓 HEAD 面端到端:看不见存量不算通过(默认只报数,--
   // **与本票同族的教训**: 锚定**会变的量**的字面量, 等于给自己埋一颗定时炸弹。
   assert.match(plain.stdout, /\[判定面=head\][\s\S]*可比对 \d+/)
 
-  // 2026-11-06 变更:存量 10 笔已全部登记进 migration-rewrite-ledger.jsonl ⇒
-  // --strict 不再判红(登记 + 从零 370/370 + 夹具断言是正规通道,不是 skip)。
+  // 存量改写逐笔登记进 migration-rewrite-ledger.jsonl ⇒ --strict 不判红。
   const strict = runGate(['--strict'])
-  assert.equal(strict.status, 0, `--strict 下已登记 10 笔必须放行,stdout=${strict.stdout} stderr=${strict.stderr}`)
-  assert.match(strict.stdout, /IM1 存量 10\/ 已登记 10\/ 未登记 0/, '已登记/未登记两桶必须如实报数')
+  assert.equal(strict.status, 0, `--strict 下已登记存量必须放行,stdout=${strict.stdout} stderr=${strict.stderr}`)
+  assert.match(strict.stdout, /IM1 存量 \d+\/ 已登记 \d+\/ 未登记 0/, '已登记/未登记两桶必须如实报数')
 
   const json = runGate(['--json'])
   const parsed = JSON.parse(json.stdout)
@@ -218,8 +217,8 @@ test('T5 真仓 HEAD 面端到端:看不见存量不算通过(默认只报数,--
   assert.equal(parsed.exit, 0)
   assert.ok(parsed.counts.compared > 300, `可比对候选须覆盖 journal 全部 tag,实得 ${parsed.counts.compared}`)
   assert.equal(parsed.counts.undetermined, 0, '真仓 HEAD 面不该有未判定;有就是判据失明')
-  assert.equal(parsed.counts.stockReds, 10, '真仓存量改写应为登记册里的 10 笔')
-  assert.equal(parsed.counts.registeredIm1, 10, '10 笔存量改写必须全部命中台账登记')
+  assert.ok(parsed.counts.stockReds > 0, '真仓应有已登记的存量改写样本')
+  assert.equal(parsed.counts.registeredIm1, parsed.counts.stockReds, '存量改写必须全部命中台账登记')
   assert.equal(parsed.counts.unregisteredIm1, 0, '未登记桶必须为空(否则 --strict 会红)')
   assert.equal(parsed.counts.badRegistrations, 0, '登记与正文必须逐笔相符')
   for (const r of parsed.stockReds) assert.match(r.base, /^[0-9a-f]{40}$/, '基线必须点名到具体提交')
@@ -500,20 +499,20 @@ test('F6 新增未入库迁移不受登记约束 ⇒ rc 0 且进 notLanded', () 
   }
 })
 
-test('F7 真仓 10 笔全登记:IM1 存量 10 / 已登记 10 / 未登记 0,head 与 --strict 均 rc 0', () => {
+test('F7 真仓存量全登记:IM1 已登记 === 存量 / 未登记 0,head 与 --strict 均 rc 0', () => {
   const plain = runGate([])
   assert.equal(plain.status, 0, `全量档必须 rc 0,stdout=${plain.stdout} stderr=${plain.stderr}`)
-  assert.match(plain.stdout, /IM1 存量 10\/ 已登记 10\/ 未登记 0/)
+  assert.match(plain.stdout, /IM1 存量 \d+\/ 已登记 \d+\/ 未登记 0/)
   assert.match(plain.stdout, /IM2 本次改写 0\/ 已登记 0\/ 未登记 0/)
 
   const strict = runGate(['--strict'])
   assert.equal(strict.status, 0, `--strict 必须 rc 0(有登记),stdout=${strict.stdout} stderr=${strict.stderr}`)
-  assert.match(strict.stdout, /IM1 存量 10\/ 已登记 10\/ 未登记 0/)
+  assert.match(strict.stdout, /IM1 存量 \d+\/ 已登记 \d+\/ 未登记 0/)
 
   const j = JSON.parse(runGate(['--json']).stdout)
   assert.equal(j.exit, 0)
-  assert.equal(j.counts.stockReds, 10)
-  assert.equal(j.counts.registeredIm1, 10, '目标读数:已登记 10')
+  assert.ok(j.counts.stockReds > 0)
+  assert.equal(j.counts.registeredIm1, j.counts.stockReds, '目标读数:已登记 === 存量')
   assert.equal(j.counts.unregisteredIm1, 0, '目标读数:未登记 0')
   assert.equal(j.counts.badRegistrations, 0)
 })

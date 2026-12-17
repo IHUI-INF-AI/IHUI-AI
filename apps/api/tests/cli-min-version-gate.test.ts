@@ -180,7 +180,7 @@ describe('app-version 既有端点 — 响应体逐字不变（等价回归）',
       url: '/api/app-version/check-update?platform=web&version=1.0.0',
     })
     expect(web.payload).toBe(
-      '{"code":0,"message":"success","data":{"hasUpdate":false,"latestVersion":"1.0.0","forceUpdate":false,"downloadUrl":null,"minimumVersion":null}}',
+      '{"code":0,"message":"success","data":{"hasUpdate":false,"latestVersion":"1.0.0","latestBuildNumber":null,"forceUpdate":false,"downloadUrl":null,"minimumVersion":null}}',
     )
     const cli = await server.inject({
       method: 'GET',

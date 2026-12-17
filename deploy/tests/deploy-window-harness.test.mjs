@@ -25,7 +25,7 @@ const MODULE = join(REPO, 'deploy', 'win', 'deploy-window-common.ps1')
 const PS51 = 'C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe'
 
 function findPwsh() {
-  const cands = [process.env.PWSH_PATH, 'C:/Program Files/PowerShell/7/pwsh.exe', 'C:/Program Files (x86)/PowerShell/7/pwsh.exe'].filter(Boolean)
+  const cands = [process.env.PWSH_PATH, 'C:/Program Files/PowerShell/7/pwsh.exe', 'C:/Program Files (x86)/PowerShell/7/pwsh.exe', 'C:/Program Files/PowerShell/7/7/pwsh.exe'].filter(Boolean)
   for (const c of cands) if (existsSync(c)) return c
   return null
 }

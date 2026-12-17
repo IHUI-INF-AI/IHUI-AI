@@ -437,8 +437,9 @@ test('H17 两把尺子合一:同一枚发丝线在 11d 族 7 与本门同一判�
 
   // 两侧历史口径一并锁住(11d S62/S63 与 D24 已钉,不许在合一中漂开)
   // 裸 h-full + w-px:尺子判 divider 并带 railSuspect,族 7 同样照判 —— 合一后两边都计数
-  expectHit('<div className="h-full w-px bg-stroke-default" />\n', 'w-px')
-  expectHit('<div className="w-full h-px bg-stroke-default" />\n', 'h-px')
+  expectHit('<div className="h-full w-px bg-border" />\n', 'w-px')
+  // 裸 w-full + h-px 无色无交互特征 ⇒ 两把尺子一致判 divider(旧期望 draggable-splitter 已随型③收窄失效)
+  expectHit('<div className="w-full h-px bg-border" />\n', 'h-px')
 })
 
 test('H18 顺序即判据:≥3px 彩色块不落 accent 桶(粗尺寸过滤在彩色底判定之前)+ 阳性对照', () => {

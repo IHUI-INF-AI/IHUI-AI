@@ -43,7 +43,7 @@ export function RatingStars({
   const total = Math.max(0, Math.floor(max))
   const filled = Math.max(0, Math.min(total, Math.round(Number.isFinite(value) ? value : 0)))
   const activeColor = tone === 'vip' ? tk.vip.goldText : tk.warning.amberText
-  const activeFill = tone === 'vip' ? tk.vip.gold : tk.warning.DEFAULT
+  const activeFill = tone === 'vip' ? tk.vip.goldText : tk.warning.amberText
   const inactiveColor = tone === 'vip' ? tk.stroke.default : tk.text.secondary
 
   return (

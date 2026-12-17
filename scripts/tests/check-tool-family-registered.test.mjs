@@ -318,7 +318,7 @@ test('T6 定根纪律:不得靠 cwd 定仓库,且必须走 face-reader', () => {
   const src = readFileSync(GUARD, 'utf8')
   assert.ok(!/const\s+ROOT\s*=\s*process\.cwd\(\)/.test(src), 'ROOT 不得由 cwd 推(守门 70 的失效型)')
   assert.ok(/from '\.\/lib\/face-reader\.mjs'/.test(src), '取材必须走 scripts/lib/face-reader.mjs')
-  assert.match(src, /catBatch\(/, '必须用层的批量读取(半接线 = 守门 118 判红那一型)')
+  assert.match(src, /\b(?:readFaceShared|readFace|catBatch)\(/, '必须用层的批量读取(半接线 = 守门 118 判红那一型)')
   assert.ok(!/\bgitRaw\(\[?'show'/.test(src), '不得自己散写 `git show` 取正文')
 })
 

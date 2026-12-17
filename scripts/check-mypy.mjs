@@ -183,7 +183,9 @@ export function faceLabelOf(face) {
 
 /** 在一个面上枚举可检文件清单(只做路径枚举,内容一律经 catBatch)。 */
 export function listFacePaths(root, face) {
-  return listFacePathsFor(root, face, { timeout: GIT_TIMEOUT })
+  // listFacePathsFor 枚举整仓;本门只检 apps/ai-service 下可物化的 Python/pyi/配置,
+  // 必须先按 isMaterializable 收口,否则会把 2 万+ 非 Python 文件拖进物化面。
+  return listFacePathsFor(root, face, { timeout: GIT_TIMEOUT }).filter(isMaterializable)
 }
 
 /**

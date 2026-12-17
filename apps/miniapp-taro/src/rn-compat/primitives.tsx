@@ -101,6 +101,8 @@ export interface RNCompatProps {
     busy?: boolean
     expanded?: boolean
   }
+  /** 读屏可访问性数值(RN ViewProps 原生位;ProgressBar 等共享组件使用,小程序侧只补类型面) */
+  accessibilityValue?: { min?: number; max?: number; now?: number; text?: string }
   onPress?: (e: GestureResponderEvent) => void
   onLongPress?: (e: GestureResponderEvent) => void
   onPressIn?: (e: GestureResponderEvent) => void
@@ -524,11 +526,13 @@ export const TouchableOpacity = View
  * BackChevron/MoreLink)在小程序宿主下编不过(TS2322/TS7031)。
  * 只给 Pressable 放宽,View/Text 仍按原样(它们本来就不接受函数形态)。
  */
+export type PressableStateCallbackType = { pressed: boolean }
+
 export interface PressableProps extends Omit<RNCompatProps, 'style' | 'children'> {
   style?:
     | StyleProp<ViewStyle | TextStyle>
-    | ((state: { pressed: boolean }) => StyleProp<ViewStyle | TextStyle>)
-  children?: ReactNode | ((state: { pressed: boolean }) => ReactNode)
+    | ((state: PressableStateCallbackType) => StyleProp<ViewStyle | TextStyle>)
+  children?: ReactNode | ((state: PressableStateCallbackType) => ReactNode)
   /**
    * ref 位:RN 的 Pressable 是 forwardRef 组件,ui-native 的 Tappable 正按
    * `forwardRef<ComponentRef<typeof Pressable>>` 派生 ref 类型。本层的 Pressable 是普通函数组件,
@@ -1263,6 +1267,9 @@ export const TextInput = forwardRef(TextInputInner) as unknown as (
    */
   props: RNTextInputProps & { ref?: Ref<TextInputHandle> },
 ) => ReactElement
+
+/** RN 侧把组件名同时当实例类型用(`Ref<TextInput>`);小程序兼容层补同名类型位。 */
+export type TextInput = TextInputHandle
 
 function keyTypeOf(keyboardType: string): string {
   return keyboardType === 'default' ? 'text' : keyboardType

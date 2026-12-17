@@ -18,6 +18,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import {
   UPLOAD_MERGE_ENV_KEY,
@@ -33,7 +34,7 @@ import { PROTOCOL_UPLOAD_LIMITS } from '../src/services/upload-integrity.js'
 
 /** 仓库根由本文件位置推导(不用 cwd —— 守门 70 的镜像测试 13/14 恒红那一型):
  *  tests → api → apps → 根,三层。 */
-const ROOT = new URL('../../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const read = (...rel: string[]) => readFileSync(resolve(ROOT, ...rel), 'utf8')
 const routeSrc = read('apps', 'api', 'src', 'routes', 'chunked-upload.ts')
 

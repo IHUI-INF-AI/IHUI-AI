@@ -79,7 +79,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   distribution: { route: 'Distribution' },
   'member/dashboard': { route: 'MemberDashboard' },
   orders: { route: 'Order' },
-  payment: { route: 'Payment' },
   assets: { route: 'Assets' },
   invoices: { route: 'Invoices' },
   'user/subscription': { route: 'Subscriptions' },
@@ -207,11 +206,11 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   tools: { route: 'Tools' },
   'tools/voice-stt': { route: 'VoiceStt' },
   vip: { route: 'Vip' },
+  'vip/details': { route: 'Vip' },
 
   // ── 第三批（2026-12-15 由 RootNavigator 注册表反查屏名，只收语义逐字一致的）──
   a2a: { route: 'A2AConsole' },
   'agent-canvas': { route: 'AgentCanvas' },
-  'agent-teams': { route: 'Subagents' },
   'agent-workbench': { route: 'MyAgents' },
   'ai-skills': { route: 'AiSkill' },
   'ai-world/favorites': { route: 'AiWorldFavorites' },
@@ -270,7 +269,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'exam/wrong-questions': { route: 'WrongQuestions' },
   'learn/review': { route: 'LearnReview' },
   'knowledge-cards': { route: 'KnowledgeRagManage' },
-  'context-compaction': { route: 'Context' },
   'edu-ai/map': { route: 'LearnMap' },
   members: { route: 'MemberDashboard' },
   registry: { route: 'McpStore' },

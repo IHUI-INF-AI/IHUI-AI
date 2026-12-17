@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "queries": [
+    {
+      "id": "q01",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:1",
+      "tables": ["users"]
+    },
+    {
+      "id": "q02",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:2",
+      "tables": ["users"]
+    },
+    {
+      "id": "q03",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:3",
+      "tables": ["users"]
+    },
+    {
+      "id": "q04",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:4",
+      "tables": ["users"]
+    },
+    {
+      "id": "q05",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:5",
+      "tables": ["users"]
+    },
+    {
+      "id": "q06",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:6",
+      "tables": ["users"]
+    },
+    {
+      "id": "q07",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:7",
+      "tables": ["users"]
+    },
+    {
+      "id": "q08",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:8",
+      "tables": ["users"]
+    },
+    {
+      "id": "q09",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:9",
+      "tables": ["users"]
+    },
+    {
+      "id": "q10",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:10",
+      "tables": ["users"]
+    },
+    {
+      "id": "q11",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:11",
+      "tables": ["users"]
+    },
+    {
+      "id": "q12",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:12",
+      "tables": ["users"]
+    },
+    {
+      "id": "q13",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:13",
+      "tables": ["users"]
+    },
+    {
+      "id": "q14",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:14",
+      "tables": ["users"]
+    },
+    {
+      "id": "q15",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:15",
+      "tables": ["users"]
+    },
+    {
+      "id": "q16",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:16",
+      "tables": ["users"]
+    },
+    {
+      "id": "q17",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:17",
+      "tables": ["users"]
+    },
+    {
+      "id": "q18",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:18",
+      "tables": ["users"]
+    },
+    {
+      "id": "q19",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:19",
+      "tables": ["users"]
+    },
+    {
+      "id": "q20",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:20",
+      "tables": ["users"]
+    },
+    {
+      "id": "q21",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:21",
+      "tables": ["users"]
+    },
+    {
+      "id": "q22",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:22",
+      "tables": ["users"]
+    },
+    {
+      "id": "q23",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:23",
+      "tables": ["users"]
+    },
+    {
+      "id": "q24",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:24",
+      "tables": ["users"]
+    },
+    {
+      "id": "q25",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:25",
+      "tables": ["users"]
+    },
+    {
+      "id": "q26",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:26",
+      "tables": ["users"]
+    },
+    {
+      "id": "q27",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:27",
+      "tables": ["users"]
+    },
+    {
+      "id": "q28",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:28",
+      "tables": ["users"]
+    },
+    {
+      "id": "q29",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:29",
+      "tables": ["users"]
+    },
+    {
+      "id": "q30",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:30",
+      "tables": ["users"]
+    },
+    {
+      "id": "q31",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:31",
+      "tables": ["users"]
+    },
+    {
+      "id": "q32",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:32",
+      "tables": ["users"]
+    },
+    {
+      "id": "q33",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:33",
+      "tables": ["users"]
+    },
+    {
+      "id": "q34",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:34",
+      "tables": ["users"]
+    },
+    {
+      "id": "q35",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:35",
+      "tables": ["users"]
+    },
+    {
+      "id": "q36",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:36",
+      "tables": ["users"]
+    },
+    {
+      "id": "q37",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:37",
+      "tables": ["users"]
+    },
+    {
+      "id": "q38",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:38",
+      "tables": ["users"]
+    },
+    {
+      "id": "q39",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:39",
+      "tables": ["users"]
+    },
+    {
+      "id": "q40",
+      "sql": "SELECT 1 AS ok",
+      "source": "src/services/example.ts:40",
+      "tables": ["users"]
+    }
+  ]
+}

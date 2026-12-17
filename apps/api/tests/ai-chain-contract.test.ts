@@ -141,9 +141,26 @@ describe('AI 对话链路契约', () => {
       await server.close()
     })
 
-    it('未登录返?401', async () => {
-      const res = await server.inject({ method: 'GET', url: '/api/llm/models' })
-      expect(res.statusCode).toBe(401)
+    it('未登录可匿名浏览公开模型目录(2026-12-15 起 /models 放开,不再 401)', async () => {
+      const originalFetch = globalThis.fetch
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          models: [{ id: 'gpt-4o' }, { id: 'public-model' }],
+          default: 'public-model',
+        }),
+      }) as unknown as typeof globalThis.fetch
+      try {
+        const res = await server.inject({ method: 'GET', url: '/api/llm/models' })
+        expect(res.statusCode).toBe(200)
+        const body = res.json()
+        expect(body.code).toBe(0)
+        // 匿名身份走 fail-closed 过滤:真实付费 key 的受限模型不得泄给未登录访客
+        expect(body.data.models.map((m: { id: string }) => m.id)).toEqual(['public-model'])
+      } finally {
+        globalThis.fetch = originalFetch
+      }
     })
 
     it('admin 登录后返回模型列?代理 AI-service)', async () => {

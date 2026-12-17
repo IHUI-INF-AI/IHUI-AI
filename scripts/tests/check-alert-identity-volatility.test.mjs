@@ -236,7 +236,9 @@ test('⑤ 量算仪射程:发信台账必须是它的源之一,取不到报 null
   // 现在比**段元组**,不锁拼接写法;窗口改用花括号配平的函数体(定窗会把重构后的实现切没)。
   const exitSrc = String(headBlob('apps/api/scripts/notify-deploy-failure.ts'))
   const fn = funcBody(exitSrc, 'defaultMailSendLedgerPath')
-  const ledgerSegs = [...fn.matchAll(/'([^']+)'/g)]
+  // 用 `*` 而非 `+`:函数体里有空串 `''`(process.env 兜底),`+` 会跳过空串的闭引号
+// 与下一个开引号错配,后续分段字面量全部读丢。
+  const ledgerSegs = [...fn.matchAll(/'([^']*)'/g)]
     .map((m) => m[1])
     .filter((s) => s === '.ihui-agent' || s === 'state' || s === 'mail-send-ledger.jsonl')
   assert.deepEqual(

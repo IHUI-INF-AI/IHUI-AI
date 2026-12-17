@@ -5574,6 +5574,24 @@ const checks = [
     ].join('\n'),
   },
 
+  // --- 裸 decodeURIComponent 差值棘轮门(2026-10-25 立;2026-12-16 补回主 checks 接线)---
+  {
+    id: '357',
+    label: '裸 decodeURIComponent 差值棘轮门(blocking;只拦本次新增裸调用,存量报数;src 射程含小程序/RN/共享屏/Web/扩展/桌面)',
+    script: 'check-bare-decode-uri.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['apps/miniapp-taro', 'apps/mobile-rn', 'packages/app', 'packages/ui-native', 'apps/web', 'apps/extension', 'apps/desktop/src'],
+    skipEnv: 'HUSKY_SKIP_BARE_DECODE_URI',
+    onFailHint: [
+      '',
+      '  💡 端上二次 decode 遇到孤立 % 会抛 URIError 整页崩;改用 packages/shared/src/utils/safe-decode-uri.ts 的唯一出口 safeDecodeURIComponent。',
+      '     确需原生抛语义时行尾加 // bare-decode-uri-exempt: <原因>',
+      '     紧急跳过(不推荐):HUSKY_SKIP_BARE_DECODE_URI=1 git commit ...',
+      '',
+    ].join('\n'),
+  },
+
   // --- 217/218(2026-10-15/16 立;原注 213/214→214/215 两度与上游撞号让位顺延:213 已归盘根写入门、214 已归 ApiKeyPermission 三面对账;病理五类实锤/hex 取材口径逐字归档 .ihui-agent/archive/guardian-runner-comments-pre-6000-2026-10-14.md §门214/215,2026-10-16 C1 腾行)---
   {
     id: '217',
@@ -5915,7 +5933,8 @@ const checks = [
   // --- 计划/台账(1 项,blocking)---
   {
     id: '234',
-    label: '计划台账侧车字段一致性(新增行有侧车 ∧ 标头==侧车投影)',
+    label:
+      '计划台账侧车字段一致性(新增行有侧车 ∧ 标头==侧车投影)',
     script: 'check-plan-fields.mjs',
     args: [],
     mode: 'blocking',
@@ -7143,54 +7162,75 @@ const checks = [
     // 立因:这道闸有两份形态 —— plugins/withReleaseApiBaseGuard.cjs(真相源)与
     // android/app/build.gradle 里的同名块(产物)。android/ 整目录在 .gitignore 内、是 prebuild
     // 产物 ⇒ 只改一边即漂移:构建用产物、文档指真相源,下一个人无从判断哪份算数。
-    {
-      id: '345',
-      label: '🧷 移动端 API 基址闸:config plugin 真相源与 build.gradle 产物必须同形',
-      script: 'check-mobile-api-base-guard-parity.mjs',
-      args: [],
-      mode: 'blocking',
-      stagedTriggers: ['apps/mobile-rn/android/', 'apps/mobile-rn/plugins/', 'scripts/check-mobile-api-base-guard-parity.mjs'],
-      skipEnv: 'HUSKY_SKIP_MOBILE_API_BASE_GUARD_PARITY',
-      onFailHint: [
-        '  💡 红 = 真相源(plugins/withReleaseApiBaseGuard.cjs)与产物(android/app/build.gradle 的同名块)不同形。',
-        '     android/ 整目录在 .gitignore 内,是 prebuild 产物:改判据只改 plugin,再跑',
-        '     `npx expo prebuild -p android` 重新生成产物;若手改产物,必须把同一改动补进 plugin。',
-        '     自检:node scripts/check-mobile-api-base-guard-parity.mjs --self-test',
-        '     复跑:node scripts/check-mobile-api-base-guard-parity.mjs(HEAD 面) / --worktree(含未提交改动)',
-        '     应急放行:HUSKY_SKIP_MOBILE_API_BASE_GUARD_PARITY=1(须在提交信息写定向说明)',
-      ].join('\n'),
-    },
+  {
+    id: '345',
+    label: '🧷 移动端 API 基址闸:config plugin 真相源与 build.gradle 产物必须同形',
+    script: 'check-mobile-api-base-guard-parity.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['apps/mobile-rn/android/', 'apps/mobile-rn/plugins/', 'scripts/check-mobile-api-base-guard-parity.mjs'],
+    skipEnv: 'HUSKY_SKIP_MOBILE_API_BASE_GUARD_PARITY',
+    onFailHint: [
+      '  💡 红 = 真相源(plugins/withReleaseApiBaseGuard.cjs)与产物(android/app/build.gradle 的同名块)不同形。',
+      '     android/ 整目录在 .gitignore 内,是 prebuild 产物:改判据只改 plugin,再跑',
+      '     `npx expo prebuild -p android` 重新生成产物;若手改产物,必须把同一改动补进 plugin。',
+      '     自检:node scripts/check-mobile-api-base-guard-parity.mjs --self-test',
+      '     复跑:node scripts/check-mobile-api-base-guard-parity.mjs(HEAD 面) / --worktree(含未提交改动)',
+      '     应急放行:HUSKY_SKIP_MOBILE_API_BASE_GUARD_PARITY=1(须在提交信息写定向说明)',
+    ].join('\n'),
+  },
     // 347:收编屏行数回涨(2026-12-13 立)。
     // 立因:`41bf6dfc5` 基于早于 `a38587ae0` 的旧基线合并,把设备屏整块盖回 916 行自包含屏、
     // 删掉共享屏 renderTopSlot 插槽、削掉 7 例测试与 5 语言词条;门 344 判不出这一型
     // (旧版自包含屏本身不违反 R1–R24,但「同一件事的第二条出口」又回来了)。
     // 基线固定为收编后形态(只许降不许涨),并且只在登记文件被改时才判
     // ⇒ 存量回滚即使已落库,本门也不会变成恒红(§12e)。
-    {
-      id: '347',
-      label: '📏 收编屏行数回涨(共享薄壳只许降不许涨,回滚级回涨必红)',
-      script: 'check-rn-screen-collapse-regression.mjs',
-      args: [],
-      mode: 'blocking',
-      stagedTriggers: [
-        'apps/mobile-rn/src/screens/DevicesScreen.tsx',
-        'apps/mobile-rn/src/screens/PatrolScreen.tsx',
-        'apps/mobile-rn/src/screens/RepoWikiScreen.tsx',
-        'apps/mobile-rn/src/screens/TeamKnowledgeScreen.tsx',
-        'packages/app/src/features/devices/DevicesScreen.tsx',
-        'scripts/data/rn-screen-collapse-baseline.json',
-      ],
-      skipEnv: 'HUSKY_SKIP_RN_SCREEN_COLLAPSE',
-      onFailHint: [
-        '  💡 红 = 已收编为共享薄壳的屏被整块退回旧版(行数暴涨 / 共享插槽被删 / 关键形态丢失)。',
-        '     典型事故 2026-12-13:41bf6dfc5 基于旧基线合并,设备屏 98 行 → 916 行、renderTopSlot 被删。',
-        '     出路:按基线 entries[].collapsedBy 的产物恢复(如 git checkout a38587ae0 -- <文件>),',
-        '     不要改 maxLines;只有「重新收编」才允许手改 scripts/data/rn-screen-collapse-baseline.json。',
-        '     自检:node scripts/check-rn-screen-collapse-regression.mjs --self-test',
-        '     复跑:node scripts/check-rn-screen-collapse-regression.mjs(HEAD 面) / --worktree(含未提交改动)',
-        '     应急放行:HUSKY_SKIP_RN_SCREEN_COLLAPSE=1 git commit ...(须在提交信息写定向说明)',
-      ].join('\n'),
-    },
+  {
+    id: '347',
+    label: '📏 收编屏行数回涨(共享薄壳只许降不许涨,回滚级回涨必红)',
+    script: 'check-rn-screen-collapse-regression.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/mobile-rn/src/screens/DevicesScreen.tsx',
+      'apps/mobile-rn/src/screens/PatrolScreen.tsx',
+      'apps/mobile-rn/src/screens/RepoWikiScreen.tsx',
+      'apps/mobile-rn/src/screens/TeamKnowledgeScreen.tsx',
+      'packages/app/src/features/devices/DevicesScreen.tsx',
+      'scripts/data/rn-screen-collapse-baseline.json',
+    ],
+    skipEnv: 'HUSKY_SKIP_RN_SCREEN_COLLAPSE',
+    onFailHint: [
+      '  💡 红 = 已收编为共享薄壳的屏被整块退回旧版(行数暴涨 / 共享插槽被删 / 关键形态丢失)。',
+      '     典型事故 2026-12-13:41bf6dfc5 基于旧基线合并,设备屏 98 行 → 916 行、renderTopSlot 被删。',
+      '     出路:按基线 entries[].collapsedBy 的产物恢复(如 git checkout a38587ae0 -- <文件>),',
+      '     不要改 maxLines;只有「重新收编」才允许手改 scripts/data/rn-screen-collapse-baseline.json。',
+      '     自检:node scripts/check-rn-screen-collapse-regression.mjs --self-test',
+      '     复跑:node scripts/check-rn-screen-collapse-regression.mjs(HEAD 面) / --worktree(含未提交改动)',
+      '     应急放行:HUSKY_SKIP_RN_SCREEN_COLLAPSE=1 git commit ...(须在提交信息写定向说明)',
+    ].join('\n'),
+  },
+  // --- 339 (2026-12-16 新增,皮肤色板角色覆盖):新增 --color-* 必须在皮肤段亮/暗两档映射或进豁免台账。
+  {
+    id: '339',
+    label: '🎨 皮肤色板角色覆盖门(角色漏映射即红)',
+    script: 'check-skin-surface-coverage.mjs',
+    args: [],
+    mode: 'blocking',
+    skipEnv: 'HUSKY_SKIP_SKIN_SURFACE_COVERAGE',
+    stagedTriggers: [
+      'apps/web/app/globals.css',
+      'packages/design-tokens/src/styles/tokens.css',
+      'scripts/data/skin-surface-exemptions.json',
+      'scripts/check-skin-surface-coverage.mjs',
+    ],
+    onFailHint: [
+      '  💡 红 = tokens.css 新增的 --color-* 角色既未在 globals.css 皮肤段映射,也未登记豁免。',
+      '     改法:在亮/暗两档同时补映射,或在 scripts/data/skin-surface-exemptions.json 登记 pattern+reason。',
+      '     应急放行:HUSKY_SKIP_SKIN_SURFACE_COVERAGE=1 git commit ...(不推荐;跳过会留痕)',
+    ].join('\n'),
+  },
+
   // 340:验收报告引用的证据资产必须真实存在(2026-12-09 立)。
   // 立因:真机截图资产被并发提交批量摘除,报告引用的证据在远端悬空,全链无人拦截。
   // 判据单源 = 报告正文引用;孤儿资产只报数;取不到面 ⇒ exit 2 未判定(§0.3)。
@@ -7462,30 +7502,11 @@ const checks = [
     skipEnv: 'HUSKY_SKIP_RN_ICON_SIZES',
     onFailHint: "\n  💡 红 = 图标尺寸没走统一 token(裸数字 / 拿字号当图标 / 本地 ICON 常量)。\n     可交互/列表/顶栏图标统一取 @ihui/design-tokens 的 ICON_SIZES 八档;\n     空态/结果页/二维码占位等非交互大号图形走 DISPLAY_GLYPH_SIZES 三档。\n     单独复验:node scripts/check-rn-icon-sizes.mjs(HEAD 面) / --worktree(含未提交改动)\n     紧急跳过(不推荐):HUSKY_SKIP_RN_ICON_SIZES=1 git commit ...(须在提交信息写定向说明)\n".replace(/\\n/g, '\n'),
   },
-  // 容器描边角色系统(12 角色 + 三档宽度白名单,唯一真相源 packages/design-tokens/src/styles/tokens.css)。
-  // R1 12 角色单源;R2 旧别名/旧工具类清零 + 三档宽度白名单;R3 中性 alpha 角色禁再叠 /N;
-  // R4 角色表齐全;R5 豁免必须有理由。
-  {
-    id: '323',
-    label: '🧱 容器描边体系(blocking:12 角色单源 + 三档宽度白名单 + 旧别名/旧工具类清零)',
-    script: 'check-border-system.mjs',
-    args: [],
-    mode: 'blocking',
-    stagedTriggers: ['apps/', 'packages/', 'scripts/check-border-system.mjs'],
-    skipEnv: 'HUSKY_SKIP_BORDER_SYSTEM',
-    onFailHint: [
-      '  💡 取角色名:stroke-subtle(嵌套内区)/ stroke-default(卡片面板)/ stroke-strong(弹层菜单)/',
-      '     stroke-inverse(玻璃深色浮层)/ stroke-field(输入控件)/ stroke-focus(聚焦,唯一墨档)/',
-      '     stroke-selected(选中强调)/ stroke-danger/warning/success/info/brand-ai(语义反馈)。',
-      '  💡 宽度只允许三档:STROKE_WIDTH.hairline/base/emphasis(0.5 / 1 / 2),禁任意 px 字面量。',
-      '  💡 不得在 alpha 角色上再写 /N(subtle/default/strong/inverse/field 已是 alpha),',
-      '     旧 --color-border/--color-input/--color-ring/--color-border-medium 与对应工具类已清零。',
-      '  单独复验:node scripts/check-border-system.mjs',
-    ].join('\n'),
-  },
   // --- UI 按钮描边颜色对账(裸 border 藏全局默认,2026-11-11 实拍事故同源,1 项,blocking)---
   // 判据与 OUT_OF_SCOPE(CSS `border:` 简写面、RN StyleSheet 分离声明面)逐条见脚本头注;
   // 台账 scripts/button-border-color-baseline.json 棘轮(键 = 文件|border-color-implicit,只允许下降)。
+  // ⚠️ 同型事故(门 150 头注):注册必须进主 checks 数组 —— runner 迭代入口是
+  // `pushGate ? pushGateChecks : checks`,被并进 pushGateChecks 等于没装;镜像 T1 钉这一条。
   {
     id: '315',
     label: '按钮描边颜色显式化对账(裸 border 无基础色 ⇒ border-color-implicit)',
@@ -7501,24 +7522,6 @@ const checks = [
       '     共享描边档(值按被审面解析,门内不认字符串副本)。',
       '  判据与 CSS/RN 面 OUT_OF_SCOPE 见 scripts/check-button-border-color.mjs 头注;台账只允许下降。',
     ].join('\n'),
-  },
-]
-
-// === push 门检查集(2026-08-31 新增) ===
-// .husky/pre-push 直跑 `pnpm typecheck:full`,多会话并行时被其他会话非暂存损坏文件误伤
-// (上千个 TS1005 全部来自非暂存文件,却输出"❌ 全量 typecheck 失败,推送已阻止")。
-// 新增 scripts/check-typecheck.mjs 包装做 staged-scope 降级判定(全部报错文件均不在
-// 暂存区 → 降级为警告放行),经 --push-gate 显式启用;hook 本体不在改动允许范围内。
-const pushGateChecks = [
-  {
-    id: '23',
-    label: '📋 staged 文件清单(info)',
-    script: 'check-staged-files.mjs',
-    args: [],
-    mode: 'info',
-    // 本门读的正是本次暂存区内容 ⇒ 射程就是"任何提交"。此前留空不是"跑全量",而是让
-    // 本通道结构上不复跑(提交通道把空读成任何提交都跑,两通道在此反义)。
-    stagedTriggers: ['**/*'],
   },
   // --- 角色档合规对账(元素类别→档位,77 不判的那一型)(1 项,blocking)---
   {
@@ -7540,6 +7543,24 @@ const pushGateChecks = [
       '  存量还剩多少:同命令加 --json(数字一律现读,勿照文档抄)。',
       '  紧急跳过:HUSKY_SKIP_RADIUS_ROLE_CONFORMANCE=1(仅限红确属他人文件时)。',
     ].join('\n'),
+  },
+]
+
+// === push 门检查集(2026-08-31 新增) ===
+// .husky/pre-push 直跑 `pnpm typecheck:full`,多会话并行时被其他会话非暂存损坏文件误伤
+// (上千个 TS1005 全部来自非暂存文件,却输出"❌ 全量 typecheck 失败,推送已阻止")。
+// 新增 scripts/check-typecheck.mjs 包装做 staged-scope 降级判定(全部报错文件均不在
+// 暂存区 → 降级为警告放行),经 --push-gate 显式启用;hook 本体不在改动允许范围内。
+const pushGateChecks = [
+  {
+    id: '23',
+    label: '📋 staged 文件清单(info)',
+    script: 'check-staged-files.mjs',
+    args: [],
+    mode: 'info',
+    // 本门读的正是本次暂存区内容 ⇒ 射程就是"任何提交"。此前留空不是"跑全量",而是让
+    // 本通道结构上不复跑(提交通道把空读成任何提交都跑,两通道在此反义)。
+    stagedTriggers: ['**/*'],
   },
   // --- 旁路落地声明面对账(写回旧态那一型;G-978069 复裁判据落地)(1 项,blocking)---
   {

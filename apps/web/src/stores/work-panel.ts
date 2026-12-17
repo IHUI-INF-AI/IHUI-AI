@@ -1250,7 +1250,7 @@ export const useWorkPanelStore = create<WorkPanelState>()(
         createCoalescedPersistStorage<Partial<WorkPanelState>>(
           createWorkPanelPersistStorage<Partial<WorkPanelState>>(
             ssrStorage as PersistStorage<Partial<WorkPanelState>>,
-          ),
+          ) ?? (ssrStorage as PersistStorage<Partial<WorkPanelState>>),
         ),
       ),
       // D50②:hydrate 完成前挂起 chat 作用域装配(防止 persist 的浅合并把已装入的

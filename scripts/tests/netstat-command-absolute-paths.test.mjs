@@ -50,7 +50,10 @@ function assertAbsoluteNetstat(body, { label, call }) {
     body.includes("process.env.SystemRoot || process.env.windir || 'C:\\\\Windows'"),
     `${label}:SYSTEM_ROOT 必须按 SystemRoot || windir || 固定盘符 容错`,
   )
-  assert.ok(body.includes(".replace(/[\\\\/]+$/, '')"), `${label}:SYSTEM_ROOT 必须去掉尾部斜杠`)
+  assert.ok(
+    body.replace(/\s+/g, '').replace(/,\)/g, ')').includes(String.raw`.replace(/[\\/]+$/,'')`),
+    `${label}:SYSTEM_ROOT 必须去掉尾部斜杠`,
+  )
   assert.ok(body.includes('candidates.find((p) => existsSync(p))'), `${label}:候选必须按当次存在性选在位者`)
   assert.ok(body.includes("'C:\\\\Windows\\\\System32\\\\netstat.exe'"), `${label}:候选表必须有硬编码兜底`)
 }

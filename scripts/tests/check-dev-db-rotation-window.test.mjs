@@ -21,7 +21,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createServer } from 'node:net'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -36,6 +36,20 @@ const { probeWindow, readLastRotation, decideWindow, runWindowCheck } = GEN
 const DAY = 86400000
 const NOW = Date.parse('2026-11-01T12:00:00.000Z')
 const tmpDir = mkdtempSync(join(tmpdir(), 'ihui-devdb-window-'))
+// 变异体落在 tmpDir 里执行;门体启动会 import lib/face-reader(requireWorktreeFace),
+// 必须把取材层依赖闭包一并拷到变异体旁,否则两条变异臂在模块解析阶段就红(测不到判据)。
+mkdirSync(join(tmpDir, 'lib'), { recursive: true })
+for (const f of [
+  'lib/face-reader.mjs',
+  'lib/gate-body-provenance.mjs',
+  'lib/gitdir.mjs',
+  'lib/scratch-dir.mjs',
+  'lib/flag-value.mjs',
+  'lib/mirror-verify.mjs',
+  'seal-c-root-stray.mjs',
+]) {
+  copyFileSync(join(ROOT, 'scripts', f), join(tmpDir, f))
+}
 test.after(() => {
   try {
     rmSync(tmpDir, { recursive: true, force: true })
@@ -197,7 +211,12 @@ test('⑤b 变异【删掉端口判定】⇒ ① 的 deferred 必须变 due(判�
 // ⑥ 真·CLI 三态冒烟:用现盘留痕(缺失时落 undetermined),永远 exit 0
 test('⑥ CLI 冒烟:现盘/临时留痕任一情形都 exit 0', () => {
   const ledger = ledgerWith(1, 'smoke')
-  const r = spawnSync(process.execPath, [SCRIPT, '--ledger', ledger], { encoding: 'utf8', timeout: 60000 })
+  // CLI 冒烟不吃测试注入的 NOW(固定 2026-11-01,墙体时间走超 30 天会变 due):
+  // 把留痕 ts 改到当前时刻前 1 天,只留"未超期 ⇒ skip"这一维给 CLI 端到端。
+  const smokeRow = JSON.parse(readFileSync(ledger, 'utf8').trim())
+  smokeRow.ts = new Date(Date.now() - DAY).toISOString()
+  writeFileSync(ledger, `${JSON.stringify(smokeRow)}\n`, 'utf8')
+  const r = spawnSync(process.execPath, [SCRIPT, '--ledger', ledger, '--ports', '59997,59998,59999'], { encoding: 'utf8', timeout: 60000 })
   assert.equal(r.status, 0)
   assert.match(r.stdout, /\[dev-db-rotation-window\] state=skip/)
   assert.ok(existsSync(SCRIPT))

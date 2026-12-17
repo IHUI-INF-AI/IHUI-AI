@@ -312,7 +312,8 @@ test('⑥ 接线锁:pre-commit-hook 与 .husky/pre-commit 的 sh 层留痕/泄�
   assert.match(shell, /hook_marker\(\)/, 'sh 层拒绝必须先落机器可读记录')
   assert.match(shell, /hook-markers\.jsonl/)
   assert.match(shell, /next-index-\*\.lock/)
-  assert.match(shell, /tr -cd/)
+  // 留痕写手已拆到 scripts/lib/hook-marker.sh;tr -cd 的非 ASCII/不可打印字符清洗随写手一起搬走。
+  assert.match(readFileSync(join(REPO, 'scripts', 'lib', 'hook-marker.sh'), 'utf8'), /tr -cd/)
   // 上界语义:不许再写死固定 maxBuffer(64MB 只是把地板抬高,超过照样 ENOBUFS 且无语义);
   // 必须按索引实际大小推导,并在超界时走「未判定 ⇒ exit 2」,且 sh 层原样传播该退出码。
   assert.match(readFileSync(PIN_MODULE, 'utf8'), /BOUND_MULTIPLIER \* indexSize/)

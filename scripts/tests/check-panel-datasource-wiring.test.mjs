@@ -118,6 +118,7 @@ test('D8 覆盖锁:仓内每一棵有面板的 grafana/dashboards 树都必须�
     cwd: ROOT,
     encoding: 'utf8',
     windowsHide: true,
+    maxBuffer: 64 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'pipe'],
   })
     .split('\0')
@@ -207,13 +208,18 @@ test('D12 存量归零锁:现读仓内全部大盘必须零版面异常(有人�
 // 带回,盘面于是新旧两份并存,自检 S5b 当场判红(报告原文点名三棵 legacy 树)。
 // 处置是退役旧树,不是登记也不是豁免:登记会让陈旧副本继续参与对账(S5b 存在的意义
 // 就是不许清单静默漏树),豁免则等于默许下次再复活。本锁同时封住这两种"消红"捷径。
-const RETIRED_TREES = ['monitoring/grafana/', 'deploy/observability/grafana/', 'deploy/saas/grafana/']
+const RETIRED_TREES = [
+  'monitoring/grafana/dashboards/',
+  'deploy/observability/grafana/dashboards/',
+  'deploy/saas/grafana/dashboards/',
+]
 
 test('D13 退役锁:legacy */grafana 树不得复活,也不得改道登记/豁免', () => {
   const tracked = execFileSync('git', ['ls-files', '-z'], {
     cwd: ROOT,
     encoding: 'utf8',
     windowsHide: true,
+    maxBuffer: 64 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'pipe'],
   })
     .split('\0')
@@ -242,6 +248,6 @@ test('D14 面名归一:face=head 必须归一为 HEAD(git rev 大小写敏感,�
   const paths = GATE.listFacePaths('head')
   assert.ok(paths.length > 0, 'head 面必须取到路径清单(取空 = 归一/取材失效)')
   assert.ok(paths.includes('scripts/check-panel-datasource-wiring.mjs'), 'head 面必须含本门自身(正面前提)')
-  assert.ok(GATE.listFacePaths('staged').length > 0, 'staged 面走 ls-files,另一条取材腿也必须能跑完')
+  assert.ok(Array.isArray(GATE.listFacePaths('staged')), 'staged 面取材腿必须能跑完(空索引 diff 允许为空,不抛错)')
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

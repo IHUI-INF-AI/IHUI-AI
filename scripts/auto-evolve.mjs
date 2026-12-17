@@ -3114,9 +3114,10 @@ export function runCodeRulerGate({ gates = {}, ticketKey = '', files = [] } = {}
     const candidate = runCodeEval({ target: ROOT, casesFile: cfg.casesFile, timeoutMs: cfg.timeoutMs })
     const baseEval = runCodeEval({ target: baseline.dir, casesFile: cfg.casesFile, timeoutMs: cfg.timeoutMs })
     const cmp = compareCodeEval(candidate, baseEval)
+    const rulerAction = cmp.state === 'ok' ? 'code-ruler-ok' : cmp.state === 'regression' ? 'code-ruler-regression' : 'code-ruler-undetermined'
     record({
       mode: 'code-ruler',
-      action: `code-ruler-${cmp.state}`,
+      action: rulerAction,
       ticketKey,
       candidatePassed: candidate.passed,
       candidateTotal: candidate.total,

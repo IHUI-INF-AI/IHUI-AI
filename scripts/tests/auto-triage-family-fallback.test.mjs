@@ -180,8 +180,8 @@ test('A6 registerToPlan:没给族逐字仍是 {{NEXT_ID:G}}(既有镜像锁),给
 
 // ── A7 ──
 test('A7 形状锁:本器零第二份取号尺子,登记分支必须先挑族(§0.6/§0.9)', () => {
-  assert.match(SRC, /import \{ resolveIdTokens \} from '\.\/live-doc-edit\.mjs'/)
-  assert.match(SRC, /import \{ TASK_ID_PATTERN \} from '\.\/check-plan-line-loss\.mjs'/)
+  assert.match(SRC, /import\s*\{[^}]*\bresolveIdTokens\b[^}]*\}\s*from\s*'\.\/live-doc-edit\.mjs'/)
+  assert.match(SRC, /import\s*\{[^}]*\bTASK_ID_PATTERN\b[^}]*\}\s*from\s*'\.\/check-plan-line-loss\.mjs'/)
   // "什么算一个号 / 下一号是谁"一概不住本器
   assert.doesNotMatch(SRC, /usedIdsOfPrefix/, '不得 import 号集判据(那是 plan-task-index 那一份)')
   assert.doesNotMatch(SRC, /nextTaskIdLabel/, '不得 import 下一号尺子(挑族只问"能不能发",不自算号)')

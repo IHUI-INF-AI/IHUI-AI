@@ -19,6 +19,7 @@ import {
 } from '@ihui/design-tokens'
 import { useUpdateReady } from '@/hooks/use-update-ready'
 import { openExternalUrl } from '@/lib/tauri-bridge'
+import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 /**
  * 桌面更新提示（2026-11-30 跨端收口，第二版）。
@@ -127,10 +128,7 @@ export function UpdatePrompt() {
 
   if (!visible && !bootstrap && !rollbackNotice && !showProgress) return null
 
-  const pct =
-    typeof downloadPercent === 'number'
-      ? Math.max(0, Math.min(100, Math.round(downloadPercent)))
-      : 0
+  const pct = typeof downloadPercent === 'number' ? clampPercent(Math.round(downloadPercent)) : 0
   const version = status.available ?? status.current
   const notes = status.notes?.trim() ?? ''
 

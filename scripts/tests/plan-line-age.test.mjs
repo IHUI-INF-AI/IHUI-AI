@@ -22,7 +22,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
-import { flagValue, resolveLimit, DEFAULT_LIMIT, mergeLineRanges, blameLineTimes, BLAME_RANGE_ARG_CAP } from '../lib/plan-line-age.mjs'
+import { flagValue, resolveLimit, DEFAULT_LIMIT, mergeLineRanges, blameLineTimes, BLAME_RANGE_ARG_CAP, mergeRowLinesToBlocks, headAges } from '../lib/plan-line-age.mjs'
+import { parseTaskRows } from '../lib/plan-task-index.mjs'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 const REPO = path.resolve(__dirname, '..', '..')
@@ -102,7 +103,8 @@ test('(a) CLI --limit --json:exit 0 + stderr 点名 + stdout 仍是可 parse 的
     assert.match(bad.stderr, /忽略无效的 --limit 值: "--json"/, '无效值必须大声点名(不得静默)')
     const parsed = JSON.parse(bad.stdout) // stdout 被污染即失败:--json 的消费方要 parse 它
     assert.ok(Array.isArray(parsed.top), 'top 必须是数组')
-    assert.ok(parsed.top.length > 0, '清单不得是空的 —— 空而 exit 0 正是本判据要防的那一型')
+    // 2026-12-17 台账收口后真仓已无未勾选行(total=0 合法);但一旦有可测行,清单不得被 NaN slice 吞空。
+  assert.ok(parsed.top.length > 0 || parsed.total === 0, '有可测行时清单不得是空的 —— 空而 exit 0 正是本判据要防的那一型')
 
     // 同一时刻的默认档(不带 --limit)必须拿到同样多的行 ⇒ "退回默认"是真的,不是又一个猜测值
     // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY

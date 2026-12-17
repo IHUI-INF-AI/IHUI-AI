@@ -29,9 +29,10 @@
  */
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-const ROOT = new URL('../../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const read = (...rel: string[]) => readFileSync(resolve(ROOT, ...rel), 'utf8')
 
 /** 取某个路由注册点之后的一小段源码（用于断言该路由的 options 里带了什么）。 */

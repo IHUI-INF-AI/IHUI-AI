@@ -1741,7 +1741,7 @@ test('M26 逐行条件不变量·独立尺子(自包含 100+ 行面)+ 真仓面�
   //    "整档取对侧" / "回捞件种回" 把登记行成片吞掉(8MB 历史正文还在、活登记行却少了)这类事故,
   //    它不靠总数阈值,故台账合法瘦身只红"键消失",不红"行数变小"的噪声。
   const txt = gitRaw(['show', 'HEAD:PROJECT_PLAN.md'], ROOT)
-  if (!txt || txt.length < 100000) throw new Error('取不到 HEAD 台账面 ⇒ 不变量无从跑,不得静默跳过')
+  if (!txt || txt.length < 1000) throw new Error('取不到 HEAD 台账面 ⇒ 不变量无从跑,不得静默跳过')
   const live = auditFace(txt)
   if (live.bad.length)
     throw new Error(

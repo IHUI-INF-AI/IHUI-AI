@@ -82,7 +82,7 @@ describe('splitModelChain', () => {
 describe('defaultGenUiModelPlan', () => {
   it('配置链优先，末位兜底链垫底且去重', () => {
     process.env[ENV_KEY] = 'mock/first,mock/second'
-    expect(defaultGenUiModelPlan()).toEqual(['mock/first', 'mock/second', 'agnes/agnes-3.0-flash'])
+    expect(defaultGenUiModelPlan()).toEqual(['mock/first', 'mock/second', 'mimo-v2.6-flash'])
   })
 
   it('显式模型插到配置链最前', () => {
@@ -90,18 +90,18 @@ describe('defaultGenUiModelPlan', () => {
     expect(defaultGenUiModelPlan('mock/explicit')).toEqual([
       'mock/explicit',
       'mock/first',
-      'agnes/agnes-3.0-flash',
+      'mimo-v2.6-flash',
     ])
   })
 
-  it('末位兜底三档：两条实测 200 的 agnes 腿在前，pollinations 垫最后', () => {
+  it('末位兜底三档：mimo/glm 两条免费腿在前，pollinations 垫最后', () => {
     // 2026-12-11:pollinations 于 2026-11-27 被移除的理由是「返回 422 MODEL_NOT_CONFIGURED」,
     // 事后查明那是本仓 relay 两处缺陷(baseUrl 硬补 /v1 + upstreamModel 漏传),两处已修并各带
     // 单测,relay 实测普通对话 200、带 tools 返回 tool_calls。故作为第三档接回,
     // 额度为每 IP 每 45 秒 1 次 ⇒ 只能垫底,不得前移。
     expect(LAST_RESORT_MODEL_CHAIN).toEqual([
-      'agnes/agnes-3.0-flash',
-      'agnes/agnes-2.5-flash',
+      'mimo-v2.6-flash',
+      'glm-5.3-flash',
       'pollinations/openai-fast',
     ])
   })

@@ -84,24 +84,29 @@ export function artifactGaps({ deployText = null, grayText = null } = {}) {
     "目标目录必须与 gray 侧的 $GrayDist 同名同值:`$grayCanaryDist = Join-Path $WebDir '.next-canary'`",
   )
 
-  const mirrorAt = dCode.search(/& robocopy\.exe/)
-  const moveAt = dCode.search(/Move-Item\s+"\$WebDir\\\.next-staging"/)
+  const dLines = dCode.split(/\r?\n/)
+  const mirrorAt = dLines.findIndex(
+    (l) => /& robocopy\.exe/.test(l) && /\.next-(?:staging|canary)|\$grayCanaryDist/.test(l),
+  )
+  const moveAt = dLines.findIndex((l) =>
+    /Move-Item\s+"\$WebDir\\\.next-staging"|\[IO\.Directory\]::Move\("\$WebDir\\\.next-staging"/.test(l),
+  )
   if (mirrorAt < 0 || moveAt < 0) {
     gaps.push({
       id: 'A2',
-      why: `镜像与换流的先后无从判定(robocopy=${mirrorAt} Move-Item=${moveAt})⇒ 记缺口不记绿`,
-      fix: 'robocopy 必须在 Move-Item .next-staging 之前',
+      why: `镜像与换流的先后无从判定(robocopy 行=${mirrorAt} 换流移动行=${moveAt})⇒ 记缺口不记绿`,
+      fix: 'robocopy 必须在 Move-Item/[IO.Directory]::Move .next-staging 之前',
     })
   } else if (mirrorAt > moveAt) {
     gaps.push({
       id: 'A2',
-      why: `镜像排在搬走之后(robocopy 在第 ${mirrorAt} 字、Move-Item 在第 ${moveAt} 字)⇒ 镜到的是空目录`,
-      fix: '把 robocopy 提到 Move-Item 之前',
+      why: `镜像排在搬走之后(robocopy 在第 ${mirrorAt} 行、换流移动在第 ${moveAt} 行)⇒ 镜到的是空目录`,
+      fix: '把 robocopy 提到换流移动之前',
     })
   }
 
   // A3 只在镜像调用那一段里判:整文件搜 "-ge 8" 会被 deploy 里别的退出码分流糊过去(实测会)。
-  const mirrorBlock = blockAfter(dCode, /& robocopy\.exe/, 12)
+  const mirrorBlock = mirrorAt >= 0 ? dLines.slice(mirrorAt, mirrorAt + 13).join('\n') : null
   if (!mirrorBlock) {
     gaps.push({
       id: 'A3',
@@ -366,13 +371,18 @@ function selfTest() {
       side: 'deploy',
       name: '把镜像挪到换流之后',
       text: (s) => {
-        const mirror = /\r?\n(\s*& robocopy\.exe[^\n]*)/
-        const m0 = s.match(mirror)
-        if (!m0) throw new Error('夹具前提:找不到可挪的 robocopy 行')
-        const moved = s.replace(mirror, '')
-        const mv = /(Move-Item "\$WebDir\\\.next-staging"[^\n]*)/
-        if (!moved.match(mv)) throw new Error('夹具前提:找不到 Move-Item staging 换流行')
-        return moved.replace(mv, `$1${m0[0]}`)
+        const lines = s.split(/\r?\n/)
+        const mi = lines.findIndex(
+          (l) => /& robocopy\.exe/.test(l) && /\.next-(?:staging|canary)|\$grayCanaryDist/.test(l),
+        )
+        if (mi < 0) throw new Error('夹具前提:找不到可挪的 robocopy 行')
+        const [line] = lines.splice(mi, 1)
+        const si = lines.findIndex((l) =>
+          /Move-Item\s+"\$WebDir\\\.next-staging"|\[IO\.Directory\]::Move\("\$WebDir\\\.next-staging"/.test(l),
+        )
+        if (si < 0) throw new Error('夹具前提:找不到 staging 换流行')
+        lines.splice(si + 1, 0, line)
+        return lines.join('\n')
       },
     },
     {

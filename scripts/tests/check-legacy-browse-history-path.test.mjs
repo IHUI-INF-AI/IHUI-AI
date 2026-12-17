@@ -203,22 +203,28 @@ test('T4 后端三个端点确实挂在 /browse-history 上(改名本身没漏)'
 test('T5 三个写入/读取侧调用点都指向新路径(漏一处就是 404)', () => {
   // 只数**真实的调用表达式**(api(...)/fetchApi(...)),不数注释里提到路径的那几行 ——
   // 否则注释一改就假红,而注释改动恰恰是最频繁的。
+  // 2026-11 起 web/RN 端内直拼路径已收口到 @ihui/api-client 包装器:
+  // 站点侧断言包装器调用点,并统一断言包装器定义里的底层路径仍是新路径。
   const sites = [
-    ['apps/web/app/(main)/member/history/page.tsx', 2],
-    ['apps/web/app/(main)/articles/[id]/PageClient.tsx', 1],
-    ['apps/mobile-rn/src/screens/HistoryScreen.tsx', 1],
+    ['apps/web/app/(main)/member/history/page.tsx', /\b(?:list|clear)BrowseHistory\s*\(/g, 2],
+    ['apps/web/app/(main)/articles/[id]/PageClient.tsx', /\brecordBrowseVisit\s*\(/g, 1],
+    ['apps/mobile-rn/src/screens/HistoryScreen.tsx', /\blistBrowseHistory\s*\(/g, 1],
   ]
-  for (const [rel, expected] of sites) {
+  for (const [rel, callRe, expected] of sites) {
     const src = readFileSync(join(REPO_ROOT, rel), 'utf8')
-    // 2026-10-21:页面已迁到单源 `apiOrThrow`(ceec372e6d 起 page.tsx:39/46)⇒ 调用形态不是
-    // `api()/fetchApi()` 了。判据方向不变(仍要求"每个站点各一处、且不留旧路径"),只是把
-    // 现役的单源包装器一并认进调用形态。
-    const callRe = /(?:\bapi|\bapiOrThrow|\bfetchApi)(?:<[^>]*>)?\(\s*[`'"]\/api\/browse-history/g
     const n = (src.match(callRe) ?? []).length
-    assert.equal(n, expected, `${rel}:期望 ${expected} 处 api()/fetchApi() 调用 /api/browse-history,实到 ${n}`)
+    assert.equal(n, expected, `${rel}:期望 ${expected} 处 browse-history 包装器调用,实到 ${n}`)
     // 注释里也不许留旧路径(那会误导下一个照着注释改的人)
     assert.doesNotMatch(src, LEGACY_PATH_RE, `${rel}:仍残留旧路径 /api/history`)
   }
+  const endpointSrc = readFileSync(
+    join(REPO_ROOT, 'packages/api-client/src/endpoints/visit-tracking.ts'),
+    'utf8',
+  )
+  const endpoints = (
+    endpointSrc.match(/\bfetchApi(?:<[^>]*>)?\(\s*[`'"]\/api\/browse-history/g) ?? []
+  ).length
+  assert.ok(endpoints >= 3, `api-client 浏览历史包装器底层路径不足 3 处,实到 ${endpoints}`)
 })
 
 test('T6 三处排除都是刻意的,且都没扩大到全仓豁免', () => {

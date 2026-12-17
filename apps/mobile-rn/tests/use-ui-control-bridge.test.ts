@@ -81,6 +81,7 @@ vi.mock('../src/lib/config', () => ({
   // 两臂刻意取不同值:桥接若错用 REST 基址建 WS,分域断言当场失败
   API_BASE_URL: 'https://www.aizhs.top',
   WS_BASE_URL: 'https://api.aizhs.top',
+  DIRECT_API_BASE_URL: 'https://www.aizhs.top',
   // 能力上报的 version 自 1632ce0603 起改走 APP_VERSION 单源(此前写死 '1.0.0'),
   // 哨兵值用来区分"读了配置单源"与"又写死一个版本号"
   APP_VERSION: APP_VERSION_SENTINEL,

@@ -7,6 +7,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { ADMIN_DESKTOP_ONLY, ADMIN_PAGES } from '../src/screens/admin-pages.generated'
 
@@ -464,7 +465,12 @@ describe('看板 / 画布 / 能力矩阵原生屏', () => {
   it('共享能力数据与 Web 唯一源不漂移', () => {
     const out = execFileSync(
       process.execPath,
-      ['--import', 'tsx', join(ROOT, '../../scripts/gen-capability-docs.mjs'), '--check'],
+      [
+        '--import',
+        pathToFileURL(join(ROOT, '../api/node_modules/tsx/dist/loader.mjs')).href,
+        join(ROOT, '../../scripts/gen-capability-docs.mjs'),
+        '--check',
+      ],
       { encoding: 'utf8', timeout: 120_000 },
     )
     expect(out).toContain('[gen-capability-docs] 一致')
@@ -1546,9 +1552,9 @@ describe('站点承载说明原生屏（逐条说明哪些网页不在 App 承�
 
   it('台账读数与清单 summary 一致', () => {
     expect(ledgerExcluded.length).toBe(20)
-    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(829)
-    expect(DATA).toContain('total: 849')
-    expect(DATA).toContain('native: 829')
+    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(820)
+    expect(DATA).toContain('total: 840')
+    expect(DATA).toContain('native: 820')
     expect(DATA).toContain('desktop: 20')
   })
 

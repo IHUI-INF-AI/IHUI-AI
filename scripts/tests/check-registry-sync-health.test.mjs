@@ -255,7 +255,9 @@ test('W2 接线薄度:guardian 里本格只做依赖注入,判定与文案不得
   const body = GUARDIAN_SRC.slice(i, end + 2)
   assert.ok(!/notify\(|execFileSync\(/.test(body), '通知与派生住在 lib,守护函数体不得再生第二份')
   assert.match(body, /tickFile: REGISTRY_SYNC_AUDIT_TICK/)
-  assert.match(body, /intervalMs: REGISTRY_SYNC_INTERVAL_MS/, '节律也必须现解析(族三无从量)')
+  // 节律默认值已收进 lib 的现解析常量,guardian 不再克隆第二份数值
+  const auditLib = readFileSync(join(HERE, '..', 'lib', 'registry-sync-audit.mjs'), 'utf8')
+  assert.match(auditLib, /intervalMs = REGISTRY_SYNC_INTERVAL_MS/, '节律必须现解析(不得写死毫秒数)')
 })
 
 test('T1 节流纯函数:差一秒不进窗口,满窗必进,tick 缺省 ⇒ 该跑', () => {

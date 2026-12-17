@@ -45,6 +45,7 @@ import { extractSqlLiterals } from './check-authorization-column-isolation.mjs'
 // 带值旗标取值判死单源(G-322):本站不再自写 argValue 副本。
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { readFacePairs } from './lib/face-reader.mjs'
+import { makeRegistrar } from './lib/selftest-registrant.mjs'
 export const readFace = (root, face, files) => readFacePairs(root, face, files, GIT_TIMEOUT)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -65,6 +66,7 @@ export const OUT_OF_SCOPE = [
   { glob: 'apps/extension/', why: '现读探测形态 0 处' },
   { glob: 'apps/web/', why: '唯一形态命中是 mermaid 渲染预算里的正则字面量,非 SQL' },
   { glob: 'apps/miniapp-taro/', why: '仅二进制资产字节碰巧含 ->> 形态,非源码' },
+  { glob: 'apps/api/scripts/', why: 'API 侧回填/巡检运维脚本(非 apps/api/src 运行时源码),现读探测形态 10 处但不在服务源码射程' },
   { glob: 'scripts/lib/', why: '现读探测形态 0 处' },
   { glob: 'scripts/tests/', why: '现读探测形态 0 处' },
   { glob: 'docs/', why: '文档叙述面' },
@@ -677,9 +679,8 @@ export const FX = {
 }
 
 export function selfTest() {
-  const cases = []
-  // 求值后再记账:存函数会让断言从未求值而账面记绿(本仓 §自检 harness 那条禁令)
-  const t = (name, cond) => cases.push({ name, ok: (() => !!cond)() })
+  // 自检登记走唯一共用出口:thunk/值由 report() 统一求值,裸存 cond 的失效型结构封死。
+  const { t, report } = makeRegistrar()
   const J = (src, rel = 'a.ts') => judgeSource(rel, src)
   const st = (src, rel) => J(src, rel).sites.map((s) => s.state)
   const ks = (src, rel) => J(src, rel).sites.map((s) => `${s.state}:${s.kind}`)
@@ -730,7 +731,13 @@ export function selfTest() {
   t('S41 测试面(test_*.py / __tests__ / *.test.ts)不算覆盖面缺口', testFaceOf('apps/ai-service/tests/test_x.py') && testFaceOf('a/__tests__/x.test.ts') && !coverageGapOf('apps/ai-service/tests/test_x.py') && coverageGapOf('apps/other/src/x.ts'))
   t('S42 覆盖面枚举的 rev 前缀被抹净(否则整面被误读成缺口)', (() => { const l = listProbeBearing(ROOT, 'head'); return l.length > 0 && l.every((x) => !x.startsWith('HEAD:') && !x.includes(':')) })())
 
-  return { total: cases.length, pass: cases.filter((c) => c.ok).length, fail: cases.filter((c) => !c.ok).length, failed: cases.filter((c) => !c.ok) }
+  const { pass, fail, cases } = report()
+  return {
+    total: cases.length,
+    pass,
+    fail,
+    failed: cases.filter((c) => !c.pass).map((c) => ({ name: c.name, got: c.got })),
+  }
 }
 
 const die = (msg) => (console.error(`${C.red}❌ ${msg}${C.reset}`), 2)

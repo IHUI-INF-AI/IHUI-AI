@@ -20,6 +20,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { CloseButton, cardSurfaceRaised, ProgressBar, Tappable } from '@ihui/ui-native'
 import { MoreLink } from '../../components/MoreLink'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 /** 学习进度行(与 GET /api/study/progress/all 的字段一一对应) */
 export interface HomeDashboardProgressItem {
   courseId: string
@@ -208,7 +209,7 @@ export function HomeDashboardScreen({
             </Tappable>
           ) : (
             progress.items.map((item) => {
-              const pct = Math.max(0, Math.min(100, Math.round((item.progress ?? 0) * 100)))
+              const pct = clampPercent(Math.round((item.progress ?? 0) * 100))
               return (
                 <Tappable
                   key={item.courseId}

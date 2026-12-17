@@ -23,7 +23,7 @@ const HARNESS = join(HERE, 'admin-pwd-drift-harness.ps1')
 const MODULE = join(HERE, '..', 'win', 'admin-credential.ps1')
 
 function findPwsh() {
-  const cands = [process.env.PWSH_PATH, 'C:/Program Files/PowerShell/7/pwsh.exe', 'C:/Program Files (x86)/PowerShell/7/pwsh.exe'].filter(Boolean)
+  const cands = [process.env.PWSH_PATH, 'C:/Program Files/PowerShell/7/pwsh.exe', 'C:/Program Files (x86)/PowerShell/7/pwsh.exe', 'C:/Program Files/PowerShell/7/7/pwsh.exe'].filter(Boolean)
   for (const c of cands) if (existsSync(c)) return c
   return null
 }

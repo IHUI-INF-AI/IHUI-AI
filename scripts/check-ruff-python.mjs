@@ -28,7 +28,7 @@
  * 紧急跳过:HUSKY_SKIP_RUFF=1 git commit ...
  */
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
@@ -251,7 +251,13 @@ export function materializeFace(root, face, paths) {
 /** uvx 位置:默认走 PATH 的名称;`IHUI_RUFF_GATE_UVX` 是换机/夹具的显式出口(不是跳门)。 */
 export function resolveUvx(env = process.env) {
   const override = String(env.IHUI_RUFF_GATE_UVX || '').trim()
-  return override || 'uvx'
+  if (override) return override
+  // 仓根自带 uvx.exe(Windows):probeUvx 在 ROOT 下用裸名能命中,但 judgeFace 会把面物化到
+  // scratch 临时目录再拉起 uvx,那里裸名就 ENOENT(面判未判定)。先钉到仓根绝对路径。
+  for (const cand of [join(ROOT, 'uvx.exe'), join(ROOT, 'uvx')]) {
+    if (existsSync(cand)) return cand
+  }
+  return 'uvx'
 }
 
 function spawnUvx(exe, args, cwd, timeout) {

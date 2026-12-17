@@ -459,7 +459,7 @@ export function decideExit({ reds, undetermined, strict, mode }) {
 
 /* ------------------------------------------------------------------ 输出 */
 
-function render(res, strict, mode) {
+function render(res, strict = false, mode = res.fellBack ? 'full' : res.face) {
   const lines = []
   lines.push(
     `判定面=${FACE_LABEL[res.face]}${res.fellBack ? '(暂存集为空/无源码 ⇒ 回退 HEAD 全量,已如实点名)' : ''} ` +
@@ -478,7 +478,6 @@ function render(res, strict, mode) {
     for (const s of res.sameNameDiffValue) lines.push(`    · ${s}`)
   }
   if (res.reds.length) {
-    const mode = res.fellBack ? 'full' : res.face
     lines.push(
       `  ${mode === 'staged' || strict ? '❌ 判红' : '⚠️ 存量红(全量档只报数;问责跑 --strict,提交链档只拦新增)'} ${res.reds.length} 组(同值两份即红,修复出口=提到一处并由其余引用):`,
     )
@@ -723,6 +722,7 @@ export const __test__ = {
   readFace,
   analyze,
   decideExit,
+  render,
   SELF_SKIP,
   SCAN_DIRS,
 }

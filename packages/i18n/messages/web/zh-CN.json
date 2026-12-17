@@ -21792,21 +21792,6 @@
       "title": "开发者怎么说"
     }
   },
-  "privateMessages": {
-    "conversations": "会话列表",
-    "input": {
-      "placeholder": "输入消息..."
-    },
-    "loadMore": "加载更多",
-    "loading": "加载中...",
-    "noConversations": "暂无会话",
-    "noMessages": "暂无消息",
-    "noMessagesHint": "暂无消息，发送一条打个招呼吧",
-    "searchPlaceholder": "搜索会话",
-    "selectHint": "选择一个会话开始聊天",
-    "subtitle": "与其他用户的一对一消息",
-    "title": "私信"
-  },
   "prompts": {
     "create": "新建提示词",
     "delete": "删除",
