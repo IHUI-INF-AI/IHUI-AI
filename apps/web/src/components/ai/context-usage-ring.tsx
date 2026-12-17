@@ -668,7 +668,8 @@ export function ContextUsageRing({
         </button>
       ) : (
         <Tooltip content={triggerLabel} side="top">
-          <Button size="icon"
+          <Button
+            size="icon"
             ref={triggerRef}
             onClick={() => setIsOpen((prev) => !prev)}
             // E2E 锚点(2026-09-14 补回):aria-label 是百分比动态插值,floating-panel-viewport
@@ -682,7 +683,8 @@ export function ContextUsageRing({
             // 焦点环常驻(此文件未显式 triggerRef.focus 归还,但 click-outside 关闭后 trigger
             // 仍可能短暂持有焦点,加 data-state 是零成本防御)。
             data-state={isOpen ? 'open' : 'closed'}
-           variant="icon-muted">
+            variant="icon-muted"
+          >
             <TriggerRing
               ratio={ratio}
               usedTokens={usedTokens}
@@ -958,7 +960,7 @@ export function ContextUsageRing({
                     disabled={compressDisabled}
                     className={cn(
                       'h-auto',
-                      'inline-flex items-center justify-center gap-1 rounded-md border border-border bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
+                      'inline-flex items-center justify-center gap-1 rounded-md border border-stroke-default bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
                       'hover:bg-accent hover:text-accent-foreground',
                       'disabled:cursor-not-allowed disabled:opacity-50',
                       // 2026-07-19 中文 + 图标垂直对齐
@@ -979,7 +981,7 @@ export function ContextUsageRing({
                     disabled={compressDisabled}
                     className={cn(
                       'h-auto',
-                      'inline-flex items-center justify-center gap-1 rounded-md border border-border bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
+                      'inline-flex items-center justify-center gap-1 rounded-md border border-stroke-default bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
                       'hover:bg-accent hover:text-accent-foreground',
                       'disabled:cursor-not-allowed disabled:opacity-50',
                       '[&>span]:translate-y-[var(--text-vcenter-offset)]',

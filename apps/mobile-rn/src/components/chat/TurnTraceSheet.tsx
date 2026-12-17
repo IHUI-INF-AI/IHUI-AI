@@ -14,7 +14,7 @@
 import { Button, Tappable } from '@ihui/ui-native'
 import { useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   buildTurnTraceRows,
   groupToolIterations,
@@ -49,7 +49,7 @@ export function TurnTraceStrip({ messages, t, onOpen }: TurnTraceStripProps) {
       accessibilityRole="button"
       accessibilityLabel={t('chat.traceTitle')}
     >
-      <BarChart3 size={rnType.bodySm.size} color={tokens.text.secondary} />
+      <BarChart3 size={ICON_SIZES.sm} color={tokens.text.secondary} />
       <Text style={styles.stripLabel}>{t('chat.traceTitle')}</Text>
       <Text style={styles.stripMeta} numberOfLines={1}>
         {t('chat.traceStripMeta', {
@@ -57,7 +57,7 @@ export function TurnTraceStrip({ messages, t, onOpen }: TurnTraceStripProps) {
           tokens: formatTokens(summary.totals.usage.totalTokens),
         })}
       </Text>
-      <ChevronRight size={rnType.bodySm.size} color={tokens.text.secondary} />
+      <ChevronRight size={ICON_SIZES.sm} color={tokens.text.secondary} />
     </Tappable>
   )
 }
@@ -119,7 +119,7 @@ export function TurnTraceSheet({
                 accessibilityRole="button"
                 accessibilityLabel={t('chat.streamInspectorOpen')}
               >
-                <Activity size={rnType.caption.size} color={tokens.text.secondary} />
+                <Activity size={ICON_SIZES.xs} color={tokens.text.secondary} />
                 <Text style={styles.inspectorText}>{t('chat.streamInspectorOpen')}</Text>
               </Button>
             ) : null}
@@ -129,7 +129,7 @@ export function TurnTraceSheet({
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
             >
-              <X size={rnType.title.size} color={tokens.text.medium} />
+              <X size={ICON_SIZES.md} color={tokens.text.medium} />
             </Tappable>
           </View>
         </View>
@@ -219,7 +219,7 @@ function TurnRow({
               {t(failed ? 'chat.traceStatusError' : 'chat.traceStatusOk')}
             </Text>
             <ChevronDown
-              size={rnType.bodySm.size}
+              size={ICON_SIZES.sm}
               color={tokens.text.secondary}
               style={expanded ? styles.chevronOpen : undefined}
             />
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.default,
   },
   stripLabel: {
@@ -463,11 +463,11 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.default,
   },
   rowFailed: {
-    borderColor: tokens.danger.light,
+    borderColor: tokens.stroke.danger,
     backgroundColor: tokens.danger.light,
   },
   rowHead: {
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
   iteration: {
     gap: rnSpacing.xs,
     paddingLeft: rnSpacing.sm,
-    borderLeftWidth: 2,
+    borderLeftWidth: STROKE_WIDTH.emphasis,
     borderLeftColor: tokens.stroke.default,
   },
   iterationHead: {
@@ -567,11 +567,11 @@ const styles = StyleSheet.create({
     padding: rnSpacing.sm,
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.default,
   },
   toolFailed: {
-    borderColor: tokens.danger.light,
+    borderColor: tokens.stroke.danger,
   },
   toolHead: {
     flexDirection: 'row',

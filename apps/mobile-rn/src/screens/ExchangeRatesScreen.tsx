@@ -8,7 +8,14 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, getTokens, PageShell, TextField } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -96,7 +103,11 @@ export function ExchangeRatesScreen() {
           <View
             style={[
               styles.card,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.default,
+              },
             ]}
           >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{t('fxScreen.live')}</Text>
@@ -158,7 +169,11 @@ export function ExchangeRatesScreen() {
           <View
             style={[
               styles.card,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.default,
+              },
             ]}
           >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>

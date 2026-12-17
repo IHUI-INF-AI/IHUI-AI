@@ -7,7 +7,14 @@ import Taro from '@tarojs/taro'
 import { useI18n, useTt, type TtFn } from '@/i18n'
 import EmptyState from '@/components/EmptyState'
 import { View, Text, Image } from '@tarojs/components'
-import { FONT_WEIGHTS, cn, rnRadius, TARO_RPX_PER_PX, taroSpacing, taroType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  cn,
+  rnRadius,
+  TARO_RPX_PER_PX,
+  taroSpacing,
+  taroType,
+} from '@ihui/design-tokens'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
   MODEL_LIST_BADGE_FONT_PX,
@@ -157,7 +164,12 @@ export default function ModelList({
   const dark = resolvedTheme === 'dark'
   const publicNameOf = (model: ModelItem): string => publicModelLabel(model.name)
   const vendorOf = (model: ModelItem): string | undefined =>
-    resolveModelVendorAsset({ id: model.id, name: model.name, provider: model.provider, bareModel: model.bare_model })
+    resolveModelVendorAsset({
+      id: model.id,
+      name: model.name,
+      provider: model.provider,
+      bareModel: model.bare_model,
+    })
   const [historyExpanded, setHistoryExpanded] = useState(false)
   const measureIdRef = useRef('')
   if (!measureIdRef.current) measureIdRef.current = `model-list-measure-${++MODEL_LIST_MEASURE_SEQ}`
@@ -248,7 +260,7 @@ export default function ModelList({
                   width: rpx(40),
                   height: rpx(40),
                   borderRadius: rnRadius.lg,
-                  background: 'var(--color-border)',
+                  background: 'var(--color-stroke-default)',
                 }}
               />
               <View
@@ -256,7 +268,7 @@ export default function ModelList({
                 style={{
                   width: rpx(160),
                   height: rpx(16),
-                  background: 'var(--color-border)',
+                  background: 'var(--color-stroke-default)',
                   borderRadius: rnRadius.lg,
                 }}
               />
@@ -304,7 +316,12 @@ export default function ModelList({
         {/* 分类标题(对齐原项目 .title,display:none 在原项目但保留为视觉锚点)*/}
         {currentType && TYPE_LABELS(tt)[currentType] ? (
           <View style={{ padding: '0 15rpx', height: rpx(40), display: 'none' }}>
-            <Text style={{ fontSize: toUnit(MODEL_LIST_SECTION_HEADER_FONT_PX), fontWeight: FONT_WEIGHTS.semibold }}>
+            <Text
+              style={{
+                fontSize: toUnit(MODEL_LIST_SECTION_HEADER_FONT_PX),
+                fontWeight: FONT_WEIGHTS.semibold,
+              }}
+            >
               {TYPE_LABELS(tt)[currentType]}
             </Text>
           </View>
@@ -591,7 +608,7 @@ export default function ModelList({
         {showArchived
           ? split.archived.map((group) => (
               <View key={`archived-${group.category}`}>
-                {/* 分组标题:用途分类 + 数量(用间距分隔,不用 border 分割线)*/}
+                {/* 分组标题:用途分类 + 数量(用间距分隔,不用 border border-stroke-default 分割线)*/}
                 <View
                   style={{
                     padding: `${rpx(taroSpacing.sm)} ${rpx(taroSpacing.md)} ${rpx(taroSpacing['2xs'])}`,
@@ -751,7 +768,9 @@ export default function ModelList({
             </View>
             <View className="flex-1 min-w-none">
               <View className="flex items-center">
-                <Text className="text-body font-medium text-foreground truncate">{publicNameOf(model)}</Text>
+                <Text className="text-body font-medium text-foreground truncate">
+                  {publicNameOf(model)}
+                </Text>
                 {/* 选中态:U+2713 勾字符改矢量;size 走本族勾字号单一源
                     MODEL_LIST_CHECK_GLYPH_PX(=12px,与原 text-label 同档)× TARO_RPX_PER_PX,
                     端内不另立数字;color = 原类名的 text-primary */}

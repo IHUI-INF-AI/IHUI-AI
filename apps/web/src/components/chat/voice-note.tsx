@@ -494,13 +494,14 @@ export function VoiceNote({
             {showPhaseLabel && (
               <div
                 className={cn(
-                  'mb-2 rounded-md border px-2 py-1 text-label',
+                  'mb-2 rounded-md border border-stroke-default px-2 py-1 text-label',
                   phase === 'completed' &&
-                    'border-emerald-500/30 bg-emerald-500/5 text-emerald-600',
-                  phase === 'cancelled' && 'border-muted bg-muted/30 text-muted-foreground',
+                    'border-stroke-success/30 bg-emerald-500/5 text-emerald-600',
+                  phase === 'cancelled' &&
+                    'border-stroke-default bg-muted/30 text-muted-foreground',
                   (phase === 'failed' || phase === 'error' || phase === 'interrupted') &&
-                    'border-destructive/30 bg-destructive/5 text-destructive',
-                  busy && phase !== 'failed' && 'border-border bg-muted/30 text-foreground',
+                    'border-stroke-danger/30 bg-destructive/5 text-destructive',
+                  busy && phase !== 'failed' && 'border-stroke-default bg-muted/30 text-foreground',
                 )}
                 data-testid="voice-note-phase"
                 data-phase={phase}
@@ -517,7 +518,7 @@ export function VoiceNote({
             {/* 错误文案(权限拒绝/无设备/启动失败/保存失败/识别中断) */}
             {errorCode && (
               <div
-                className="mb-2 rounded-md border border-destructive/30 bg-destructive/5 px-2 py-1 text-label text-destructive"
+                className="mb-2 rounded-md border border-stroke-danger/30 bg-destructive/5 px-2 py-1 text-label text-destructive"
                 data-testid="voice-note-error"
               >
                 {t(`errors.${errorCode}`)}
@@ -527,7 +528,7 @@ export function VoiceNote({
             {/* 转写结果 */}
             {phase === 'completed' && transcript && !emptyResult && (
               <div
-                className="mb-2 max-h-32 overflow-auto rounded-md border bg-muted/30 px-2 py-1 text-label"
+                className="mb-2 max-h-32 overflow-auto rounded-md border border-stroke-default bg-muted/30 px-2 py-1 text-label"
                 data-testid="voice-note-transcript"
               >
                 {transcript}
@@ -671,7 +672,7 @@ export function VoiceNote({
             {/* 归档列表(服务端事实源:新建→落库→插入对话→删除) */}
             {listError && (
               <div
-                className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 px-2 py-1 text-label text-destructive"
+                className="mt-3 rounded-md border border-stroke-danger/30 bg-destructive/5 px-2 py-1 text-label text-destructive"
                 data-testid="voice-note-list-error"
               >
                 {t('errors.loadFailed')}
@@ -757,7 +758,8 @@ export function VoiceNote({
                             </Button>
                           </Tooltip>
                         )}
-                        <Button aria-label="删除"
+                        <Button
+                          aria-label="删除"
                           variant="ghost"
                           size="icon-sm"
                           data-testid="voice-note-archive-delete"
@@ -773,7 +775,7 @@ export function VoiceNote({
                           data-testid="voice-note-group-editor"
                         >
                           <input
-                            className="min-w-0 flex-1 rounded-md border bg-background px-1.5 py-0.5 text-label"
+                            className="min-w-0 flex-1 rounded-md border border-stroke-default bg-background px-1.5 py-0.5 text-label"
                             value={groupDraft}
                             onChange={(e) => setGroupDraft(e.target.value)}
                             onKeyDown={(e) => {

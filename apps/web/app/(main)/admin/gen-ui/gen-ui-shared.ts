@@ -4,7 +4,9 @@
 
 import type { PageSpecSource } from '@/gen-ui/spec/store'
 
-export function parseJson(text: string): { ok: true; value: unknown } | { ok: false; error: string } {
+export function parseJson(
+  text: string,
+): { ok: true; value: unknown } | { ok: false; error: string } {
   try {
     return { ok: true, value: JSON.parse(text) }
   } catch (error) {
@@ -34,7 +36,7 @@ export function formatMetaTime(value?: string): string {
 }
 
 export const TEXTAREA_CLASS =
-  'h-[440px] w-full resize-y rounded-md border border-input bg-transparent p-3 font-mono text-xs leading-relaxed shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-[440px] w-full resize-y rounded-md border border-stroke-field bg-transparent p-3 font-mono text-xs leading-relaxed shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 /** GET /api/gen-table/tables 的行（只取用到的字段） */
 export interface GenTableRow {

@@ -69,13 +69,13 @@ export default function ArticlesPage() {
   if (error) {
     return (
       <div className="m-2 flex flex-col items-center gap-2">
-        <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-destructive text-xs text-center">
+        <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-stroke-danger text-xs text-center">
           {error}
         </div>
         <button
           type="button"
           onClick={() => void load()}
-          className="px-3 py-1.5 text-xs rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="px-3 py-1.5 text-xs rounded-md border border-stroke-default bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
         >
           {t('common.retry')}
         </button>
@@ -97,7 +97,7 @@ export default function ArticlesPage() {
           {articles.map((a) => (
             <Card
               key={a.id}
-              className="rounded-lg border-border shadow-none cursor-pointer hover:bg-muted/50 transition-colors"
+              className="rounded-lg border-stroke-default shadow-none cursor-pointer hover:bg-muted/50 transition-colors"
               onClick={() => openItemInWeb(`/articles/${encodeURIComponent(a.id)}`)}
             >
               <CardHeader className="px-3 py-2">

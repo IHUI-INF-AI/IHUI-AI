@@ -90,9 +90,7 @@ export default function CircleDetailPage() {
           <ArrowLeft className="mr-1.5 h-4 w-4" />
           {tc('back')}
         </Button>
-        <div className="form-error-box">
-          {(circleError as Error)?.message ?? t('empty')}
-        </div>
+        <div className="form-error-box">{(circleError as Error)?.message ?? t('empty')}</div>
       </div>
     )
   }
@@ -155,7 +153,7 @@ export default function CircleDetailPage() {
             {t('loading')}
           </div>
         ) : posts.length === 0 ? (
-          <div className="rounded-lg border border-dashed py-10 text-center text-body text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default border-dashed py-10 text-center text-body text-muted-foreground">
             {tc('noPosts')}
           </div>
         ) : (

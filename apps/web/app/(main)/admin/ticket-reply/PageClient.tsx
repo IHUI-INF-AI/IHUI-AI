@@ -86,7 +86,7 @@ export default function AdminTicketReplyPage() {
           emptyState="暂无回复"
         />
       ) : (
-        <div className="rounded-md border border-dashed px-4 py-8 text-center text-muted-foreground">
+        <div className="rounded-md border border-stroke-default border-dashed px-4 py-8 text-center text-muted-foreground">
           请通过工单页面进入查看回复
         </div>
       )}

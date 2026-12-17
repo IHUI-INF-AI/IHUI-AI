@@ -479,7 +479,7 @@ export function RemindersTab({
                 placeholder="留空则使用系统默认催缴文案"
                 value={message}
                 onChange={(e) => onMessageChange(e.target.value)}
-                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               />
             </div>
           </div>

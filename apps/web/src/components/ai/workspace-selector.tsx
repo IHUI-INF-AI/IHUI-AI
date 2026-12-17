@@ -298,7 +298,7 @@ export function WorkspaceSelector() {
             sideOffset={6}
             // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
             collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
-            className="z-popover min-w-[16rem] max-w-[20rem] overflow-hidden rounded-lg border bg-card p-1 text-card-foreground shadow-elevation-md"
+            className="z-popover min-w-[16rem] max-w-[20rem] overflow-hidden rounded-lg border border-stroke-default bg-card p-1 text-card-foreground shadow-elevation-md"
           >
             <DropdownMenu.Label className="px-2 py-1.5 text-label font-semibold uppercase tracking-wide text-muted-foreground">
               {tw('recentWorkspaces')}

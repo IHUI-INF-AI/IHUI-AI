@@ -224,7 +224,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
                   {t('batchImport.export')}
                 </Button>
               </div>
-              <label className="flex cursor-pointer flex-col items-center gap-2 ui-control rounded-md border border-dashed border-input bg-muted/20 p-3 hover:bg-muted/40">
+              <label className="flex cursor-pointer flex-col items-center gap-2 ui-control rounded-md border border-dashed border-stroke-field bg-muted/20 p-3 hover:bg-muted/40">
                 <Upload className="h-8 w-8 text-muted-foreground" />
                 <span className="text-body font-medium">{t('batchImport.selectFile')}</span>
                 <span className="text-label text-muted-foreground">CSV 格式,支持 36 平台</span>
@@ -244,7 +244,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
                 <FileText className="h-4 w-4 text-muted-foreground" />
                 <span>{t('batchImport.previewCount', { count: rows.length })}</span>
               </div>
-              <div className="max-h-48 overflow-y-auto rounded-md border border-border bg-muted/20 p-2">
+              <div className="max-h-48 overflow-y-auto rounded-md border border-stroke-default bg-muted/20 p-2">
                 <table className="w-full text-label">
                   <thead>
                     <tr className="text-left text-muted-foreground">
@@ -298,7 +298,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
                 </div>
               </div>
               {result.errors.length > 0 && (
-                <div className="max-h-32 overflow-y-auto rounded-md border border-rose-500/20 bg-rose-500/5 p-2">
+                <div className="max-h-32 overflow-y-auto rounded-md border border-stroke-danger/20 bg-rose-500/5 p-2">
                   {result.errors.map((e, i) => (
                     <div
                       key={i}

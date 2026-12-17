@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -169,7 +170,7 @@ export function PublishAiDraftScreen() {
           <BrandHero
             colorScheme={resolvedTheme}
             eyebrow="IHUI AI"
-            title={"一句话出稿"}
+            title={'一句话出稿'}
             style={{ marginBottom: rnSpacing.sm }}
           />
           <Text style={[styles.label, { color: tk.text.secondary }]}>这次想讲什么 *</Text>
@@ -183,7 +184,7 @@ export function PublishAiDraftScreen() {
             style={[
               styles.textarea,
               {
-                borderWidth: 1,
+                borderWidth: STROKE_WIDTH.base,
                 color: tk.text.primary,
                 borderColor: tk.stroke.subtle,
                 backgroundColor: tk.surface.inputBg,
@@ -202,8 +203,8 @@ export function PublishAiDraftScreen() {
                   style={[
                     styles.chip,
                     {
-                      borderWidth: 1,
-                      borderColor: active ? tk.brandAccent.deep : tk.stroke.subtle,
+                      borderWidth: STROKE_WIDTH.base,
+                      borderColor: active ? tk.stroke.selected : tk.stroke.subtle,
                       backgroundColor: active ? tk.brand.cta : 'transparent',
                     },
                   ]}
@@ -240,8 +241,8 @@ export function PublishAiDraftScreen() {
                     style={[
                       styles.chip,
                       {
-                        borderWidth: 1,
-                        borderColor: active ? tk.brandAccent.deep : tk.stroke.subtle,
+                        borderWidth: STROKE_WIDTH.base,
+                        borderColor: active ? tk.stroke.selected : tk.stroke.subtle,
                         backgroundColor: active ? tk.brand.cta : 'transparent',
                       },
                     ]}
@@ -281,7 +282,11 @@ export function PublishAiDraftScreen() {
             <View
               style={[
                 styles.card,
-                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                {
+                  borderWidth: STROKE_WIDTH.base,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.subtle,
+                },
               ]}
             >
               {result.title ? (

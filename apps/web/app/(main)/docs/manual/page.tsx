@@ -125,7 +125,7 @@ const chapters = [
     href: '/docs/manual/getting-started',
     titleKey: 'manual.getting-started.title',
     descKey: 'manual.getting-started.desc',
-    
+
     icon: Rocket,
   },
   {
@@ -133,7 +133,7 @@ const chapters = [
     href: '/docs/manual/ai-chat',
     titleKey: 'manual.ai-chat.title',
     descKey: 'manual.ai-chat.desc',
-    
+
     icon: MessageCircle,
   },
   {
@@ -141,7 +141,7 @@ const chapters = [
     href: '/docs/manual/agent',
     titleKey: 'manual.agent.title',
     descKey: 'manual.agent.desc',
-    
+
     icon: Bot,
   },
   {
@@ -149,7 +149,7 @@ const chapters = [
     href: '/docs/manual/knowledge-base',
     titleKey: 'manual.knowledge-base.title',
     descKey: 'manual.knowledge-base.desc',
-    
+
     icon: BookOpen,
   },
   {
@@ -157,7 +157,7 @@ const chapters = [
     href: '/docs/manual/billing',
     titleKey: 'manual.billing.title',
     descKey: 'manual.billing.desc',
-    
+
     icon: Coins,
   },
   {
@@ -165,7 +165,7 @@ const chapters = [
     href: '/docs/manual/account',
     titleKey: 'manual.account.title',
     descKey: 'manual.account.desc',
-    
+
     icon: Settings,
   },
   {
@@ -173,7 +173,7 @@ const chapters = [
     href: '/docs/manual/faq',
     titleKey: 'manual.faq.title',
     descKey: 'manual.faq.desc',
-    
+
     icon: HelpCircle,
   },
   {
@@ -181,7 +181,7 @@ const chapters = [
     href: '/docs/manual/developer-access',
     titleKey: 'manual.developer-access.title',
     descKey: 'manual.developer-access.desc',
-    
+
     icon: Terminal,
   },
 ]
@@ -197,7 +197,7 @@ export default async function ManualIndexPage() {
 
       {/* Hero */}
       <header className="space-y-4 text-center">
-        <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <BookOpen className="h-3.5 w-3.5" />
           {t('manual.overview.title')}
         </div>
@@ -215,7 +215,7 @@ export default async function ManualIndexPage() {
           <li key={ch.href}>
             <a
               href={ch.href}
-              className="group flex items-center gap-4 rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+              className="group flex items-center gap-4 rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
             >
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-cta/10 text-primary min-[768px]:h-14 min-[768px]:w-14">
                 {typeof ch.icon === 'string' ? ch.icon : <ch.icon className="h-6 w-6" />}
@@ -226,10 +226,10 @@ export default async function ManualIndexPage() {
                     {t('common.chapterBadge', { num: ch.num })}
                   </span>
                 </div>
-                <h2 className="text-base font-semibold min-[768px]:text-lg">
-                  {t(ch.titleKey)}
-                </h2>
-                <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground min-[768px]:text-body">{t(ch.descKey)}</p>
+                <h2 className="text-base font-semibold min-[768px]:text-lg">{t(ch.titleKey)}</h2>
+                <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground min-[768px]:text-body">
+                  {t(ch.descKey)}
+                </p>
               </div>
               <ChevronRight
                 className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1"
@@ -244,7 +244,7 @@ export default async function ManualIndexPage() {
       <div className="mt-12 flex flex-wrap items-center justify-between gap-3">
         <a
           href="/docs"
-          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg border bg-card px-4 py-2 text-body hover:bg-accent"
+          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-lg border border-stroke-default bg-card px-4 py-2 text-body hover:bg-accent"
         >
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
           <span>{t('common.backToDocs')}</span>
@@ -261,4 +261,3 @@ export default async function ManualIndexPage() {
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

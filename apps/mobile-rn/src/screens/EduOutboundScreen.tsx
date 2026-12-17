@@ -7,7 +7,14 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, getTokens, PageShell, TextField } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { Button, Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -140,7 +147,11 @@ export function EduOutboundScreen() {
         <View
           style={[
             styles.card,
-            { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            {
+              borderWidth: STROKE_WIDTH.base,
+              backgroundColor: tk.surface.card,
+              borderColor: tk.stroke.default,
+            },
           ]}
         >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
@@ -198,7 +209,7 @@ export function EduOutboundScreen() {
               style={[
                 styles.card,
                 {
-                  borderWidth: 1,
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
                   borderColor: tk.stroke.default,
                 },
@@ -219,7 +230,10 @@ export function EduOutboundScreen() {
                   accessibilityRole="button"
                   disabled={actionId === row.id}
                   onPress={() => void act(row.id, 'start')}
-                  style={[styles.action, { borderWidth: 1, borderColor: tk.stroke.strong }]}
+                  style={[
+                    styles.action,
+                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.strong },
+                  ]}
                 >
                   <Text style={[styles.actionText, { color: tk.text.primary }]}>
                     {t('outboundScreen.start')}
@@ -229,7 +243,10 @@ export function EduOutboundScreen() {
                   accessibilityRole="button"
                   disabled={actionId === row.id}
                   onPress={() => void act(row.id, 'stop')}
-                  style={[styles.action, { borderWidth: 1, borderColor: tk.stroke.strong }]}
+                  style={[
+                    styles.action,
+                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.strong },
+                  ]}
                 >
                   <Text style={[styles.actionText, { color: tk.text.primary }]}>
                     {t('outboundScreen.stop')}
@@ -239,7 +256,10 @@ export function EduOutboundScreen() {
                   accessibilityRole="button"
                   disabled={actionId === row.id}
                   onPress={() => void showStats(row.id)}
-                  style={[styles.action, { borderWidth: 1, borderColor: tk.stroke.strong }]}
+                  style={[
+                    styles.action,
+                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.strong },
+                  ]}
                 >
                   <Text style={[styles.actionText, { color: tk.text.primary }]}>
                     {t('outboundScreen.stats')}

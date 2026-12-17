@@ -15,6 +15,7 @@ import { useMemo } from 'react'
 import { Download, Eye, MessageSquare, PackageOpen, RefreshCw } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -144,7 +145,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['sm-loose'],
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: STROKE_WIDTH.hairline,
       borderTopColor: tk.stroke.default,
     },
     rowMain: { flex: 1, minWidth: 0, gap: rnSpacing.xs },
@@ -249,7 +250,7 @@ export function ArtifactsScreen({
       },
       pagerBtn: {
         borderRadius: rnRadiusFor.control,
-        borderWidth: StyleSheet.hairlineWidth,
+        borderWidth: STROKE_WIDTH.hairline,
         borderColor: tk.stroke.strong,
         paddingHorizontal: rnSpacing['sm-loose'],
         paddingVertical: rnSpacing['xs-loose'],

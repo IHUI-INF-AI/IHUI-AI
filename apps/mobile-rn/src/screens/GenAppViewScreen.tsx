@@ -18,6 +18,7 @@ import { fetchApi } from '@ihui/api-client'
 import { Button, Loading, Tappable } from '@ihui/ui-native'
 import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -205,7 +206,7 @@ export function GenAppViewScreen() {
                     style={[
                       styles.pageChip,
                       {
-                        borderWidth: 1,
+                        borderWidth: STROKE_WIDTH.base,
                         backgroundColor: active ? tk.brand.cta : tk.surface.muted,
                         borderColor: tk.stroke.subtle,
                       },

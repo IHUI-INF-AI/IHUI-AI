@@ -145,19 +145,23 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <Button size="icon"
+            <Button
+              size="icon"
               onClick={() => void loadList(false)}
               disabled={listLoading}
               aria-label="刷新派单列表"
-              className="border border-master-line bg-master-surface text-master-ink-muted hover:bg-master-soft-2"
-             variant="icon-muted">
+              className="border border-stroke-default bg-master-surface text-master-ink-muted hover:bg-master-soft-2"
+              variant="icon-muted"
+            >
               <RefreshCw className={listLoading ? 'animate-spin' : ''} />
             </Button>
-            <Button size="icon"
+            <Button
+              size="icon"
               onClick={onClose}
               aria-label="关闭派单实况"
-              className="border border-master-line bg-master-surface text-master-ink-muted hover:bg-master-soft-2"
-             variant="icon-muted">
+              className="border border-stroke-default bg-master-surface text-master-ink-muted hover:bg-master-soft-2"
+              variant="icon-muted"
+            >
               <X />
             </Button>
           </div>
@@ -167,7 +171,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
           {selected ? (
             <DispatchDetail dispatch={selected} />
           ) : listError ? (
-            <div className="rounded-md border border-master-red-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
+            <div className="rounded-md border border-stroke-danger/25 bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
               {listError}
               <button
                 type="button"
@@ -190,7 +194,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
                   <TapTarget
                     type="button"
                     onClick={() => setSelected(dispatch)}
-                    className="w-full rounded-lg border border-master-soft-4 bg-master-canvas px-3 py-2.5 text-left transition hover:border-master-line-2 hover:bg-master-surface"
+                    className="w-full rounded-lg border border-stroke-subtle bg-master-canvas px-3 py-2.5 text-left transition hover:border-stroke-default hover:bg-master-surface"
                   >
                     <div className="flex items-center gap-2">
                       <Network className="h-3.5 w-3.5 shrink-0 text-master-gold" />

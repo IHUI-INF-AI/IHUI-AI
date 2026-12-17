@@ -59,7 +59,7 @@ export function DictTable({
 
   if (list.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+      <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
         {t('dict.noData')}
       </div>
     )
@@ -70,7 +70,7 @@ export function DictTable({
       {list.map((d) => {
         const isOpen = expanded.has(d.id)
         return (
-          <div key={d.id} className="overflow-hidden rounded-lg border">
+          <div key={d.id} className="overflow-hidden rounded-lg border border-stroke-default">
             <div className="flex items-center justify-between bg-muted/30 px-4 py-3">
               <button
                 onClick={() => onToggle(d.id)}

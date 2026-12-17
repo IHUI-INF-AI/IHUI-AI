@@ -376,7 +376,7 @@ export function ModelsPricingContent(): React.JSX.Element {
             )}
           </div>
         ) : error ? (
-          <div className="flex flex-col items-center gap-3 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+          <div className="flex flex-col items-center gap-3 rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
             <span>
               {(error as Error).message === 'MODELS_PRICING_LOAD_FAILED'
                 ? t('loadError')
@@ -388,7 +388,7 @@ export function ModelsPricingContent(): React.JSX.Element {
             </Button>
           </div>
         ) : grouped.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
+          <div className="flex flex-col items-center gap-3 rounded-md border border-stroke-default border-dashed py-8 text-center text-body text-muted-foreground">
             <span>{keyword.trim() ? t('noMatch', { keyword: keyword.trim() }) : t('empty')}</span>
             <AiAssistButton
               ctx={{
@@ -493,8 +493,8 @@ export function ModelsPricingContent(): React.JSX.Element {
                       })}
                     </TableBody>
                   </Table>
-                  </CardContent>
-                </Card>
+                </CardContent>
+              </Card>
             )
           })
         )}

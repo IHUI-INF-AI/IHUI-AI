@@ -24,6 +24,7 @@ import {
   rnControlHeight,
   rnRadiusFor,
   rnSpacing,
+  STROKE_WIDTH,
   rnType,
 } from '@ihui/design-tokens'
 import type { CategoryItem, ColorSchemeName } from './types'
@@ -88,7 +89,6 @@ export interface AnchorRect {
 /** 面板统一内边距 / 选项间距 / 描边宽:容器贴合内容时共用同一份数值,避免面板一侧留白。 */
 const PANEL_GAP = rnSpacing.sm
 const PANEL_PADDING = rnSpacing.sm
-const PANEL_BORDER_WIDTH = 1
 /** 面板与触发器的垂直间距:取「相关元素间」档 12dp,恰好越过标准页头动作槽下方的 12dp 内距。 */
 const PANEL_ANCHOR_GAP = rnSpacing.md
 /** 少分类时用于测量前的临时面板宽度(与历史最小可读宽一致)。 */
@@ -102,7 +102,7 @@ export function computePanelContentWidth(chipWidths: readonly number[]): number 
   if (chipWidths.length === 0) return null
   const chipsTotal = chipWidths.reduce((sum, width) => sum + width, 0)
   return (
-    chipsTotal + PANEL_GAP * (chipWidths.length - 1) + PANEL_PADDING * 2 + PANEL_BORDER_WIDTH * 2
+    chipsTotal + PANEL_GAP * (chipWidths.length - 1) + PANEL_PADDING * 2 + STROKE_WIDTH.base * 2
   )
 }
 
@@ -437,7 +437,7 @@ export function CategoryMenu({
                           active={active}
                           primitives={rnCategoryPrimitives}
                           renderIcon={renderRnCategoryIcon}
-                          defaultIconSize={14}
+                          defaultIconSize={ICON_SIZES.sm}
                           iconColor={tk.text.secondary}
                           activeIconColor={tk.brand.ctaForeground}
                           textStyle={styles.chipText}
@@ -482,7 +482,7 @@ function createStyles(tk: AppThemeTokens) {
       maxWidth: '100%',
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.field,
       backgroundColor: tk.surface.card,
       flexDirection: 'row',
@@ -522,7 +522,7 @@ function createStyles(tk: AppThemeTokens) {
     panel: {
       position: 'absolute',
       borderRadius: rnRadiusFor.panel,
-      borderWidth: PANEL_BORDER_WIDTH,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.field,
       backgroundColor: tk.surface.card,
       overflow: 'hidden',
@@ -553,11 +553,11 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.field,
       backgroundColor: tk.surface.card,
     },
-    chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+    chipActive: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
     chipActivePressed: {
       backgroundColor: tk.brand.cta,
       borderColor: tk.stroke.selected,

@@ -176,7 +176,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
       </TapTarget>
 
       {open && (
-        <div className="mt-1 w-72 rounded-md border border-border bg-muted/30 p-2">
+        <div className="mt-1 w-72 rounded-md border border-stroke-default bg-muted/30 p-2">
           {/* 发言锁(麦)实况 + 抢麦/接管/交麦入口 */}
           <div
             className="mb-2 flex items-center justify-between gap-2"
@@ -257,7 +257,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
                     <NativeSelect
-                      className="rounded-md border border-border bg-background px-1 py-0.5"
+                      className="rounded-md border border-stroke-default bg-background px-1 py-0.5"
                       aria-label={t('tierLabel')}
                       data-testid="collab-tier-select"
                       value={c.tier}

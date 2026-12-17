@@ -416,7 +416,14 @@ function sanitizePalette(raw: unknown, fallback: CustomThemePalette): CustomThem
   if (typeof raw !== 'object' || raw === null) return { ...fallback }
   const input = raw as Record<string, unknown>
   const out = { ...fallback }
-  for (const key of ['primary', 'background', 'foreground', 'card', 'muted', 'border'] as const) {
+  for (const key of [
+    'primary',
+    'background',
+    'foreground',
+    'card',
+    'muted',
+    'border border-stroke-default',
+  ] as const) {
     const value = input[key]
     if (typeof value === 'string' && HEX_COLOR.test(value)) out[key] = value.toLowerCase()
   }

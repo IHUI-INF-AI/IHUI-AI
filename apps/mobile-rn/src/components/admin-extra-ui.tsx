@@ -9,7 +9,7 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { CategoryMenu, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Button, Input } from '@ihui/ui-native'
 
 export type AdminColorScheme = 'light' | 'dark'
@@ -30,7 +30,7 @@ export function useAdminUi(colorScheme: AdminColorScheme) {
   const card = {
     backgroundColor: tk.surface.card,
     borderColor: tk.stroke.default,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
   }
   return { tk, card }
 }
@@ -40,7 +40,7 @@ export function inputStyleOf(tk: AdminTk, multiline = false) {
     backgroundColor: tk.surface.inputBg,
     borderColor: tk.stroke.field,
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     color: tk.text.primary,
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,

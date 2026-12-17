@@ -243,7 +243,7 @@ export function ProviderCardV2({
               {!provider.hasApiKey ? (
                 <Badge
                   variant="outline"
-                  className="shrink-0 whitespace-nowrap border-amber-500 text-label text-amber-600"
+                  className="shrink-0 whitespace-nowrap border-stroke-warning text-label text-amber-600"
                 >
                   {t('noKey')}
                 </Badge>
@@ -344,7 +344,7 @@ export function ProviderCardV2({
               {t('loading')}
             </div>
           ) : models.length === 0 ? (
-            <div className="rounded-md border border-dashed py-3 text-center text-label text-muted-foreground">
+            <div className="rounded-md border border-stroke-default border-dashed py-3 text-center text-label text-muted-foreground">
               {t('noModels')}
               <Button
                 type="button"
@@ -361,7 +361,7 @@ export function ProviderCardV2({
               {models.map((m) => (
                 <li
                   key={m.id}
-                  className={`flex items-center justify-between gap-2 rounded-md border bg-muted/20 px-2 py-1.5 text-label ${
+                  className={`flex items-center justify-between gap-2 rounded-md border border-stroke-default bg-muted/20 px-2 py-1.5 text-label ${
                     !m.enabled ? 'opacity-50' : ''
                   }`}
                 >
@@ -379,55 +379,61 @@ export function ProviderCardV2({
                   <div className="flex shrink-0 items-center gap-0.5">
                     <Tooltip content={t('test')}>
                       <span className="inline-flex">
-                        <Button size="icon-3xs"
+                        <Button
+                          size="icon-3xs"
                           type="button"
 
                           onClick={() => testModelMut.mutate(m.id)}
                           disabled={testModelMut.isPending || !provider.hasApiKey}
-                         variant="icon-muted">
-                          {testModelMut.isPending ? (
-                            <Loader2 className="animate-spin" />
-                          ) : (
-                            <Zap />
-                          )}
+                          variant="icon-muted"
+                        >
+                          {testModelMut.isPending ? <Loader2 className="animate-spin" /> : <Zap />}
                         </Button>
                       </span>
                     </Tooltip>
                     <Tooltip content={t('compare')}>
-                      <Button size="icon-3xs"
+                      <Button
+                        size="icon-3xs"
                         type="button"
 
                         onClick={() => onCompareModel(provider, m)}
-                       variant="icon-muted">
+                        variant="icon-muted"
+                      >
                         <ArrowLeftRight />
                       </Button>
                     </Tooltip>
                     <Tooltip content={t('copyToProvider')}>
-                      <Button size="icon-3xs"
+                      <Button
+                        size="icon-3xs"
                         type="button"
 
                         onClick={() => onCopyModelToProvider(provider, m)}
-                       variant="icon-muted">
+                        variant="icon-muted"
+                      >
                         <Copy />
                       </Button>
                     </Tooltip>
                     <Tooltip content={t('edit')}>
-                      <Button size="icon-3xs"
+                      <Button
+                        size="icon-3xs"
                         type="button"
 
                         onClick={() => onEditModel(provider, m)}
-                       variant="icon-muted">
+                        variant="icon-muted"
+                      >
                         <Edit3 />
                       </Button>
                     </Tooltip>
                     <Tooltip content={t('delete')}>
                       <span className="inline-flex">
-                        <Button size="icon-3xs"
+                        <Button
+                          size="icon-3xs"
                           type="button"
                           className="text-muted-foreground hover:text-destructive"
                           onClick={() => handleDeleteModel(m)}
                           disabled={delModelMut.isPending}
-                         variant="icon-muted">
+                          variant="icon-muted"
+                        >
                           <Trash2 />
                         </Button>
                       </span>
@@ -441,7 +447,7 @@ export function ProviderCardV2({
 
         {/* Upstream models (折叠) */}
         {showUpstream ? (
-          <div className="rounded-md border bg-muted/30 p-2">
+          <div className="rounded-md border border-stroke-default bg-muted/30 p-2">
             {fetchMut.isPending ? (
               <div className="flex items-center justify-center gap-1.5 py-3 text-label text-muted-foreground">
                 <Loader2 className="h-3 w-3 animate-spin" />

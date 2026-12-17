@@ -459,7 +459,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
                       onChange={(event) => setFlatQuery(event.target.value)}
                       placeholder={t('common.search')}
                       aria-label={t('common.search')}
-                      className="h-8 w-full rounded-md border border-stroke-field bg-background pl-8 pr-2 text-label outline-none focus:border-primary"
+                      className="h-8 w-full rounded-md border border-stroke-field bg-background pl-8 pr-2 text-label outline-none focus:border-stroke-focus"
                     />
                   </div>
                   {visibleMoreSections.map((section) => (
@@ -472,9 +472,7 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
                     </div>
                   ))}
                   {visibleMoreFlatItems.length === 0 && (
-                    <p className="px-2 py-1.5 meta-text">
-                      {t('common.empty')}
-                    </p>
+                    <p className="px-2 py-1.5 meta-text">{t('common.empty')}</p>
                   )}
                 </div>
               )}

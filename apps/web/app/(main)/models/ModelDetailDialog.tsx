@@ -240,7 +240,7 @@ export function ModelDetailDialog({
           {model.relayPublic &&
             !isMetered &&
             (typeof relayInputPrice === 'number' || typeof relayOutputPrice === 'number') && (
-              <div className="rounded-md border border-sky-200 bg-sky-50/60 px-3 py-2.5 dark:border-sky-900 dark:bg-sky-950/20">
+              <div className="rounded-md border border-stroke-info bg-sky-50/60 px-3 py-2.5 dark:border-stroke-info dark:bg-sky-950/20">
                 <div className="flex items-center gap-1.5 text-size-caption font-medium text-sky-800 dark:text-sky-300 [&>span]:translate-y-[var(--text-vcenter-offset)]">
                   <Cable className="h-3 w-3" />
                   <span>{t('market.relayPricingTitle')}</span>

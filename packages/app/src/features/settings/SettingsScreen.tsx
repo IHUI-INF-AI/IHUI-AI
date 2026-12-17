@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnRadius,
   rnRadiusFor,
@@ -448,7 +449,7 @@ function SelectRow({
       {Glyph ? (
         <View style={styles.rowLead}>
           <Glyph
-            size={rnGeometry.glyphMd}
+            size={ICON_SIZES.xl}
             color={selected ? tk.brandAccent.deep : tk.text.secondary}
           />
           <View style={styles.rowMeta}>
@@ -464,7 +465,7 @@ function SelectRow({
       ) : (
         <Text style={styles.rowLabel}>{label}</Text>
       )}
-      {selected ? <Check size={rnGeometry.glyphSm} color={styles.checkMark.color} /> : null}
+      {selected ? <Check size={ICON_SIZES.md} color={styles.checkMark.color} /> : null}
     </Tappable>
   )
 }
@@ -523,7 +524,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       // 2026-12-15 真机 v136-settings:整张资料卡铺 surface.muted,亮档比页底还暗、
       // 看上去像"禁用态",而它明明可点(右侧箭头)。卡片一律走 surface.card + 中性描边。
       backgroundColor: tk.surface.card,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.subtle,
       gap: rnSpacing.md,
     },
@@ -627,7 +628,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     modalCard: {
       // 2026-12-14 纯色化:弹层不再透,与 ModalPanel 同一套实底卡面
       backgroundColor: tk.surface.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.panel,
       padding: rnSpacing['md-loose'],
@@ -641,7 +642,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       marginBottom: rnSpacing.xs,
     },
     pwdInput: {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,

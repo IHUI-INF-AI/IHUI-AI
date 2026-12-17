@@ -43,7 +43,9 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
         )}
         {p.currentStatus === 'pending_review' && (
           <>
-            <Button size="xs" variant="success"
+            <Button
+              size="xs"
+              variant="success"
               type="button"
               onClick={p.handleApprove}
               disabled={p.reviewLoading}
@@ -56,7 +58,9 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
               )}
               <span>通过</span>
             </Button>
-            <Button size="xs" variant="destructive"
+            <Button
+              size="xs"
+              variant="destructive"
               type="button"
               onClick={p.handleReject}
               disabled={p.reviewLoading}
@@ -65,11 +69,12 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
               <Square className="h-3 w-3" />
               <span>拒绝</span>
             </Button>
-            <input type="text"
+            <input
+              type="text"
               value={p.reviewComment}
               onChange={(e) => p.setReviewComment(e.target.value)}
               placeholder={t('rejectReasonPlaceholder')}
-              className="h-7 flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-foreground/20 focus:outline-none"
+              className="h-7 flex-1 rounded-md border border-stroke-default bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
             />
           </>
         )}

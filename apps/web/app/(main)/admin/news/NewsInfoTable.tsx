@@ -247,7 +247,7 @@ export function NewsInfoTable(props: Props) {
         )}
       </div>
 
-      <div className="overflow-x-auto ui-card rounded-lg border">
+      <div className="overflow-x-auto ui-card rounded-lg border border-stroke-default">
         <DataTable<(typeof infoList)[number]>
           columns={columns}
           data={infoList}

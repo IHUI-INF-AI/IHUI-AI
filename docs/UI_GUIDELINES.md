@@ -37,12 +37,12 @@ IHUI-AI 前端遵循 **compact 紧凑 + elegant 优雅** 风格,通过 `packages
 
 ### 2.1 状态徽章颜色规则
 
-| 状态 | 颜色 | 场景 |
-|------|------|------|
-| draft(草稿) | 灰色(`bg-muted`) | 未发布内容 |
-| published(已发布) | 绿色(`bg-success`) | 已发布内容 |
-| 积分正数 | 绿色(`text-success`) | 积分增加 |
-| 积分负数 | 红色(`text-destructive`) | 积分扣减 |
+| 状态              | 颜色                     | 场景       |
+| ----------------- | ------------------------ | ---------- |
+| draft(草稿)       | 灰色(`bg-muted`)         | 未发布内容 |
+| published(已发布) | 绿色(`bg-success`)       | 已发布内容 |
+| 积分正数          | 绿色(`text-success`)     | 积分增加   |
+| 积分负数          | 红色(`text-destructive`) | 积分扣减   |
 
 ### 2.2 hover 规则
 
@@ -88,16 +88,16 @@ function getInitials(name: string): string {
 
 **档位值的唯一真相源是 `packages/design-tokens/src/radius.js` 的 `RADIUS_STEPS`，"哪类元素用哪档"的唯一记录是同文件的 `RADIUS_ROLES`。** 本表是它两节的展开，改档位只改 JS 表、再回头同步本表，不得在本表另立数字。
 
-| Tailwind 类 | 像素值 | 角色键 | 用途 |
-|-------------|--------|--------|------|
-| `rounded-xs` | 2px | `tiny` | 极小元素（标签内角、计数点） |
-| `rounded-md` | 6px | `control` | 小元素（按钮、输入框）——**项目最小控件圆角**（2026-11-26 定档，原 4px `rounded-sm` 档已删除并全部并入本档） |
-| `rounded-md` | 6px | `chip` | 中等元素（导航项、chip） |
-| `rounded-lg` | 8px | `card` | **卡片、下拉、列表项容器** |
-| `rounded-xl` | 12px | `panel` | 大容器（面板、弹窗） |
-| `rounded-2xl` | 16px | `hero` | 特大容器（主卡片） |
-| `rounded-md` | 6px | `popover` | **轻量浮层**（右键菜单、tooltip、贴锚小菜单）—— 不是 panel：一个 160px 宽的菜单套 12px 会变成卡片；也不同于**下拉列表**（下拉列表按 `card`） |
-| `rounded-2xl` | 16px | `bubble` | **聊天气泡**（会话流消息盒）—— 与卡片不同类，两端实测同值 16px，并进 `card` 等于把聊天界面重新设计 |
+| Tailwind 类   | 像素值 | 角色键    | 用途                                                                                                                                         |
+| ------------- | ------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rounded-xs`  | 2px    | `tiny`    | 极小元素（标签内角、计数点）                                                                                                                 |
+| `rounded-md`  | 6px    | `control` | 小元素（按钮、输入框）——**项目最小控件圆角**（2026-11-26 定档，原 4px `rounded-sm` 档已删除并全部并入本档）                                  |
+| `rounded-md`  | 6px    | `chip`    | 中等元素（导航项、chip）                                                                                                                     |
+| `rounded-lg`  | 8px    | `card`    | **卡片、下拉、列表项容器**                                                                                                                   |
+| `rounded-xl`  | 12px   | `panel`   | 大容器（面板、弹窗）                                                                                                                         |
+| `rounded-2xl` | 16px   | `hero`    | 特大容器（主卡片）                                                                                                                           |
+| `rounded-md`  | 6px    | `popover` | **轻量浮层**（右键菜单、tooltip、贴锚小菜单）—— 不是 panel：一个 160px 宽的菜单套 12px 会变成卡片；也不同于**下拉列表**（下拉列表按 `card`） |
+| `rounded-2xl` | 16px   | `bubble`  | **聊天气泡**（会话流消息盒）—— 与卡片不同类，两端实测同值 16px，并进 `card` 等于把聊天界面重新设计                                           |
 
 > **身份怎么被认出来（2026-09-28 票㉘）**：守门 150 的类别证据按强弱排序，**名字与身份优先于颜色档** ——
 > ① 显式取用 `rnRadiusFor.<role>`（最硬，作者已经把类别说出来）；② 元素自身的 JSX 标签名 / 样式键名；
@@ -125,14 +125,14 @@ border-radius: 50%    ❌
 
 仅限**非容器装饰元素**(不承载主要内容/交互):
 
-| 豁免 | 场景 | 检测特征 |
-|------|------|----------|
-| `<img>` / `<Image>` / `AvatarImage` | 头像图片本身 | `<img ... rounded-full` |
-| Switch Thumb | Radix Switch 拇指 | `block rounded-full bg-background shadow-lg` / `data-[state=checked]:translate-x` |
-| Radio | Radix RadioGroup Indicator | `flex h-4 w-4 items-center justify-center rounded-full border border-input` |
-| `<=14px` 装饰点 | 纯装饰状态点 | `w-2 h-2` / `h-1.5 w-1.5` |
-| 未读红点底 | 红点背景 | `bg-red-500` + `min-w-[16px] h-4` |
-| `animate-spin` | 进度环 / LoadingSpinner | `border` + `animate-spin` |
+| 豁免                                | 场景                       | 检测特征                                                                          |
+| ----------------------------------- | -------------------------- | --------------------------------------------------------------------------------- |
+| `<img>` / `<Image>` / `AvatarImage` | 头像图片本身               | `<img ... rounded-full`                                                           |
+| Switch Thumb                        | Radix Switch 拇指          | `block rounded-full bg-background shadow-lg` / `data-[state=checked]:translate-x` |
+| Radio                               | Radix RadioGroup Indicator | `flex h-4 w-4 items-center justify-center rounded-full border border-input`       |
+| `<=14px` 装饰点                     | 纯装饰状态点               | `w-2 h-2` / `h-1.5 w-1.5`                                                         |
+| 未读红点底                          | 红点背景                   | `bg-red-500` + `min-w-[16px] h-4`                                                 |
+| `animate-spin`                      | 进度环 / LoadingSpinner    | `border` + `animate-spin`                                                         |
 
 > 详见 [GATEKEEPERS.md 第 11 项](./GATEKEEPERS.md)。
 
@@ -178,24 +178,24 @@ a.text-xs:has(> svg):has(> span) > span,
 
 跨 11 个侧边栏 nav 验证(`getBoundingClientRect` + Range 实测):
 
-| 偏移值 | delta | 结论 |
-|--------|-------|------|
-| 0.5px | +0.4px | 过冲,文字略低于图标 |
-| 0.4px | +0.2px | 可接受 |
-| **0.3px** | **0.0px** | **完美居中,选定** ★ |
-| 0.2px | -0.2px | 文字略高于图标 |
-| 0.0px | -0.5px | 自然态,文字明显高于图标 |
+| 偏移值    | delta     | 结论                    |
+| --------- | --------- | ----------------------- |
+| 0.5px     | +0.4px    | 过冲,文字略低于图标     |
+| 0.4px     | +0.2px    | 可接受                  |
+| **0.3px** | **0.0px** | **完美居中,选定** ★     |
+| 0.2px     | -0.2px    | 文字略高于图标          |
+| 0.0px     | -0.5px    | 自然态,文字明显高于图标 |
 
 ### 4.3 配套组件与常量
 
-| 资源 | 路径 | 用途 |
-|------|------|------|
-| `CenteredText` 组件 | `apps/web/src/components/common/CenteredText.tsx` | 非语义元素(div/li)场景显式应用偏移 |
-| `NAV_ITEM_BASE_CLASS` | `apps/web/src/lib/nav-styles.ts` | 侧边栏 / 顶栏主导航项基础类 |
-| `NAV_CHILD_CLASS` | `apps/web/src/lib/nav-styles.ts` | 展开子项(缩进 5 单位) |
-| `BTN_NEW_CONVERSATION_CLASS` | `apps/web/src/lib/nav-styles.ts` | 通用按钮(新建任务 / 工具栏) |
-| `HEADER_BAR_CLASS` | `apps/web/src/lib/nav-styles.ts` | 顶部标题栏(h-14) |
-| `MODEL_SELECTOR_TRIGGER_CLASS` | `apps/web/src/lib/nav-styles.ts` | 模型选择器下拉触发器 |
+| 资源                           | 路径                                              | 用途                               |
+| ------------------------------ | ------------------------------------------------- | ---------------------------------- |
+| `CenteredText` 组件            | `apps/web/src/components/common/CenteredText.tsx` | 非语义元素(div/li)场景显式应用偏移 |
+| `NAV_ITEM_BASE_CLASS`          | `apps/web/src/lib/nav-styles.ts`                  | 侧边栏 / 顶栏主导航项基础类        |
+| `NAV_CHILD_CLASS`              | `apps/web/src/lib/nav-styles.ts`                  | 展开子项(缩进 5 单位)              |
+| `BTN_NEW_CONVERSATION_CLASS`   | `apps/web/src/lib/nav-styles.ts`                  | 通用按钮(新建任务 / 工具栏)        |
+| `HEADER_BAR_CLASS`             | `apps/web/src/lib/nav-styles.ts`                  | 顶部标题栏(h-14)                   |
+| `MODEL_SELECTOR_TRIGGER_CLASS` | `apps/web/src/lib/nav-styles.ts`                  | 模型选择器下拉触发器               |
 
 **`CenteredText` 用法**:
 
@@ -203,7 +203,7 @@ a.text-xs:has(> svg):has(> span) > span,
 import { CenteredText } from '@/components/common/CenteredText'
 
 // 非语义元素(div/li)场景用 CenteredText 显式应用偏移
-<div className="flex h-9 items-center gap-2">
+;<div className="flex h-9 items-center gap-2">
   <Icon className="h-4 w-4" />
   <CenteredText>我的学习</CenteredText>
 </div>
@@ -216,7 +216,9 @@ import { CenteredText } from '@/components/common/CenteredText'
 ```css
 /* ❌ 严禁 -mt-px / margin-top: -1px 反向微调 */
 /* 实测让 delta 从 0 变 -0.5,反向恶化 */
-.nav-item span { margin-top: -1px; }
+.nav-item span {
+  margin-top: -1px;
+}
 ```
 
 ### 4.5 守门
@@ -228,11 +230,11 @@ import { CenteredText } from '@/components/common/CenteredText'
 用户实拍反馈"查看更多按钮图标跟文字错位"。量产后确认这不是一处疏忽,而是一类写法错误:
 **箭头被当成文字写**(字符 `›` / `>`),而且给的字号比它自己的标签还大。
 
-| 端 | 唯一实现 | 取用形态 |
-| -- | -------- | -------- |
+| 端                           | 唯一实现                                                        | 取用形态                                                            |
+| ---------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
 | RN(mobile-rn + packages/app) | `packages/app/src/components/MoreLink.tsx`(`@ihui/rn-app` 导出) | `<MoreLink label={t('common.more')} onPress={…} colorScheme={…} />` |
-| web | `apps/web/src/components/common/view-more-link.tsx` | `<ViewMoreLink label={tc('more')} href={…} />` |
-| 小程序 | 复用 `LineIcon name="chevron-right"`(`icons.ts` 已含,零新素材) | `<SectionHeader … />` 或页面级 flex 行 |
+| web                          | `apps/web/src/components/common/view-more-link.tsx`             | `<ViewMoreLink label={tc('more')} href={…} />`                      |
+| 小程序                       | 复用 `LineIcon name="chevron-right"`(`icons.ts` 已含,零新素材)  | `<SectionHeader … />` 或页面级 flex 行                              |
 
 **三条硬约束**:
 
@@ -259,14 +261,15 @@ import { CenteredText } from '@/components/common/CenteredText'
 
 ## 5. 禁止分割线
 
-| 禁止 | 替代方案 |
-|------|----------|
-| `<hr>` | 容器背景色对比(`bg-card` vs `bg-background`) |
-| `divide-y` / `divide-x` | 间距分隔(`gap-*`) |
-| 单边 `border-t`/`b`/`l`/`r` 当分割线 | 容器完整描边(`border border-border`) |
+| 禁止                                 | 替代方案                                     |
+| ------------------------------------ | -------------------------------------------- |
+| `<hr>`                               | 容器背景色对比(`bg-card` vs `bg-background`) |
+| `divide-y` / `divide-x`              | 间距分隔(`gap-*`)                            |
+| 单边 `border-t`/`b`/`l`/`r` 当分割线 | 容器完整描边(`border border-stroke-default`) |
 
 **允许**:
-- 容器完整描边(`border border-border`)
+
+- 容器完整描边(`border border-stroke-default`)
 - 容器背景色对比(`bg-card` vs `bg-background`)
 - 间距分隔(`gap-*`)
 
@@ -274,12 +277,12 @@ import { CenteredText } from '@/components/common/CenteredText'
 
 ## 6. 禁止渐变遮罩
 
-| 禁止 | 替代方案 |
-|------|----------|
-| `mask-image` | 显式 UI 元素 |
-| `-webkit-mask-image` | "查看更多"按钮 |
-| `linear-gradient` 用作边缘淡出 | 计数徽章 |
-| | 分页 |
+| 禁止                           | 替代方案       |
+| ------------------------------ | -------------- |
+| `mask-image`                   | 显式 UI 元素   |
+| `-webkit-mask-image`           | "查看更多"按钮 |
+| `linear-gradient` 用作边缘淡出 | 计数徽章       |
+|                                | 分页           |
 
 ---
 
@@ -291,10 +294,10 @@ import { CenteredText } from '@/components/common/CenteredText'
 
 `.login-scope` 内需要呈现"凹槽"语义的容器(TabsList、密码强度条轨道等)**必须用显式 `hsl()` 值,禁止用 `var(--color-muted)`** — 后者会被 `.login-scope` 覆写为白,绕不开继承链。
 
-| 元素 | 选择器 | 亮色 | 暗色 | 与 bg-card L 差距 |
-|------|--------|------|------|------------------|
-| TabsList 凹槽容器 | `.login-scope [role='tablist']` | `hsl(0 0% 92%)` `#EBEBEB` | `hsl(0 0% 18%)` `#2E2E2E` | ~8%(对称) |
-| 密码强度条轨道 | `.login-scope [data-slot='strength-track']` | `hsl(0 0% 92%)` `#EBEBEB` | `hsl(0 0% 18%)` `#2E2E2E` | ~8%(对称) |
+| 元素              | 选择器                                      | 亮色                      | 暗色                      | 与 bg-card L 差距 |
+| ----------------- | ------------------------------------------- | ------------------------- | ------------------------- | ----------------- |
+| TabsList 凹槽容器 | `.login-scope [role='tablist']`             | `hsl(0 0% 92%)` `#EBEBEB` | `hsl(0 0% 18%)` `#2E2E2E` | ~8%(对称)         |
+| 密码强度条轨道    | `.login-scope [data-slot='strength-track']` | `hsl(0 0% 92%)` `#EBEBEB` | `hsl(0 0% 18%)` `#2E2E2E` | ~8%(对称)         |
 
 **实现位置**:`apps/web/app/globals.css` 第 263-278 行。
 
@@ -303,6 +306,7 @@ import { CenteredText } from '@/components/common/CenteredText'
 ### 7.2 守门
 
 `apps/web/tests/visual/login-tabs-groove.spec.ts`:2 个 test case(light + dark),断言:
+
 - TabsList 容器亮 `rgb(235, 235, 235)` / 暗 `rgb(46, 46, 46)`
 - strength-track 轨道亮 `rgb(235, 235, 235)` / 暗 `rgb(46, 46, 46)`
 
@@ -311,19 +315,19 @@ import { CenteredText } from '@/components/common/CenteredText'
 ```css
 /* globals.css 第 240 行 */
 .login-scope {
-  --color-accent: hsl(0 0% 100%);      /* 亮色:hover 凸出为纯白 */
+  --color-accent: hsl(0 0% 100%); /* 亮色:hover 凸出为纯白 */
   --color-accent-foreground: hsl(0 0% 3.9%);
   --color-muted: hsl(0 0% 100%);
 }
 .dark .login-scope {
-  --color-accent: hsl(0 0% 22%);       /* 暗色:hover 提到 22% */
+  --color-accent: hsl(0 0% 22%); /* 暗色:hover 提到 22% */
   --color-muted: hsl(0 0% 22%);
 }
 .login-scope .border-input:hover {
-  border-color: hsl(0 0% 3.9% / 0.2);  /* 亮色:hover 边框微微变深 */
+  border-color: hsl(0 0% 3.9% / 0.2); /* 亮色:hover 边框微微变深 */
 }
 .dark .login-scope .border-input:hover {
-  border-color: hsl(0 0% 98% / 0.2);   /* 暗色:hover 边框微微变浅 */
+  border-color: hsl(0 0% 98% / 0.2); /* 暗色:hover 边框微微变浅 */
 }
 ```
 
@@ -339,10 +343,10 @@ import { CenteredText } from '@/components/common/CenteredText'
 
 用 `top-<radius> bottom-<radius>`(纵向)或 `left-<radius> right-<radius>`(横向)替代:
 
-| 父容器圆角 | 替代类(纵向) | 替代类(横向) |
-|------------|----------------|----------------|
-| `rounded-lg`(8px) | `top-2 bottom-2` | `left-2 right-2` |
-| `rounded-xl`(12px) | `top-3 bottom-3` | `left-3 right-3` |
+| 父容器圆角          | 替代类(纵向)     | 替代类(横向)     |
+| ------------------- | ---------------- | ---------------- |
+| `rounded-lg`(8px)   | `top-2 bottom-2` | `left-2 right-2` |
+| `rounded-xl`(12px)  | `top-3 bottom-3` | `left-3 right-3` |
 | `rounded-2xl`(16px) | `top-4 bottom-4` | `left-4 right-4` |
 
 ### 8.2 拖拽手柄
@@ -363,8 +367,7 @@ import { CenteredText } from '@/components/common/CenteredText'
 
 ## 9. 输入框规则
 
-- **亮色**:浅灰描边(`--color-input: hsl(0 0% 89.8%)`)
-- **暗色**:深灰描边(`--color-input: hsl(0 0% 22%)`)
+- **亮色/暗色**:输入框统一走语义角色 `--color-stroke-field`(亮 `rgba(0, 0, 0, 0.14)` / 暗 `rgba(255, 255, 255, 0.16)`)
 - **不要其他颜色**
 
 ### 9.1 CSS 颜色 token 嵌套守门
@@ -373,11 +376,11 @@ import { CenteredText } from '@/components/common/CenteredText'
 
 ```css
 /* ❌ 禁止 */
-border-color: hsl(var(--color-input));
+border-color: hsl(var(--color-stroke-field));
 background: rgb(var(--color-muted));
 
 /* ✅ 正确 */
-border-color: var(--color-input);
+border-color: var(--color-stroke-field);
 /* 需要透明度用 color-mix */
 background: color-mix(in srgb, var(--color-muted) 60%, transparent);
 ```
@@ -405,6 +408,7 @@ background: color-mix(in srgb, var(--color-muted) 60%, transparent);
 ```
 
 **豁免**:
+
 - `<Modal>` / `<Alert>` / `<StatCard>` 等组件自带 `title` prop
 - `<Button asChild title="...">`(透传)
 - `<iframe title="...">`(a11y 必需)
@@ -437,14 +441,14 @@ background: color-mix(in srgb, var(--color-muted) 60%, transparent);
 
 `packages/ui/src/index.ts` 导出 25+ 组件:
 
-| 分类 | 组件 |
-|------|------|
-| 基础 | Button、Input、Label、Checkbox、Switch |
-| 容器 | Card(+ Header/Title/Description/Content/Footer)、Dialog、Sheet |
-| 导航 | Sidebar(+ SidebarItem/SidebarGroup)、Tabs、TreeSelect |
+| 分类 | 组件                                                                  |
+| ---- | --------------------------------------------------------------------- |
+| 基础 | Button、Input、Label、Checkbox、Switch                                |
+| 容器 | Card(+ Header/Title/Description/Content/Footer)、Dialog、Sheet        |
+| 导航 | Sidebar(+ SidebarItem/SidebarGroup)、Tabs、TreeSelect                 |
 | 数据 | Table(+ Header/Body/Footer/Head/Row/Cell)、DataTable、Badge、VipBadge |
-| 反馈 | Tooltip、Collapsible、CodeBlock、LogViewer |
-| 其他 | Select、Upload、ThemeLogo、Resizable、WebViewFrame、WorkPanel |
+| 反馈 | Tooltip、Collapsible、CodeBlock、LogViewer                            |
+| 其他 | Select、Upload、ThemeLogo、Resizable、WebViewFrame、WorkPanel         |
 
 ### 12.2 使用示例
 
@@ -478,7 +482,7 @@ export function UserCard() {
 - [ ] 无 `<hr>` / `divide-y` / `divide-x` / 单边 border 当分割线(§5)
 - [ ] 无 `mask-image` / `linear-gradient` 渐变遮罩(§6)
 - [ ] 圆角容器内 absolute 子元素用 `top-<radius> bottom-<radius>` 避让(§8)
-- [ ] 输入框描边用 `var(--color-input)`,无 `hsl(var(--xxx))` 嵌套(§9)
+- [ ] 输入框描边用 `var(--color-stroke-field)`,无 `hsl(var(--xxx))` 嵌套(§9)
 - [ ] hover 用 subtle 颜色变化,无蓝色发光边框(§2.2)
 - [ ] 用 `<Tooltip>` 替代原生 `title`(§10)
 - [ ] className 模板字面量用 `cn()` 合并,无 BASE/BRANCH size 冲突(§11)
@@ -493,17 +497,17 @@ export function UserCard() {
 `html[data-custom-theme='true']` 与 `html.dark[data-custom-theme='true']` 两段里映射;
 新增任何 `--color-*` 容器/描边角色时,必须同时回答"是否随皮肤":
 
-| 族 | 变量 | 随皮肤 |
-| --- | --- | --- |
-| 基础面 | background / foreground / card / popover / muted / secondary / accent / sidebar 族 / shell-panel / chrome / screen-canvas / surface-light / glass-bg / muted-soft | ✅ |
-| 品牌主色 | primary / primary-foreground / brand-accent-deep / cta / cta-foreground / link / link-bg / selection / selection-foreground | ✅ |
-| 描边 | border / input / border-medium / stroke-subtle·default·strong·field·focus·selected | ✅ |
-| 容器底 | streamed-container-bg(+hover) / float-indicator-bg / tag-inactive-bg / pinned-tag-bg / track-active-bg | ✅ |
-| 文字 | text-medium / text-tertiary / muted-foreground | ✅ |
-| 语义 | success / warning / danger / destructive / info 全族 | ❌ 语义恒定 |
-| 装饰 | gold / vip / rank-* / brand / brand-* / gradient-* / ai-input-glow-* / model-type-* | ❌ 品牌资产 |
-| 遮罩/提示 | scrim / scrim-foreground / notification-bg / warm-bg / toast-* | ❌ 对比度优先 |
-| 结构透明度 | black-* / white-* 阶 / stroke-inverse / surface-dark 深面 | ❌ 叠层 alpha |
+| 族         | 变量                                                                                                                                                              | 随皮肤        |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| 基础面     | background / foreground / card / popover / muted / secondary / accent / sidebar 族 / shell-panel / chrome / screen-canvas / surface-light / glass-bg / muted-soft | ✅            |
+| 品牌主色   | primary / primary-foreground / brand-accent-deep / cta / cta-foreground / link / link-bg / selection / selection-foreground                                       | ✅            |
+| 描边       | 随肤:stroke-subtle/default/strong/field/selected;全局固定:stroke-inverse/focus/danger/warning/success/info/brand-ai                                               | 部分          |
+| 容器底     | streamed-container-bg(+hover) / float-indicator-bg / tag-inactive-bg / pinned-tag-bg / track-active-bg                                                            | ✅            |
+| 文字       | text-medium / text-tertiary / muted-foreground                                                                                                                    | ✅            |
+| 语义       | success / warning / danger / destructive / info 全族                                                                                                              | ❌ 语义恒定   |
+| 装饰       | gold / vip / rank-* / brand / brand-* / gradient-* / ai-input-glow-* / model-type-*                                                                               | ❌ 品牌资产   |
+| 遮罩/提示  | scrim / scrim-foreground / notification-bg / warm-bg / toast-*                                                                                                    | ❌ 对比度优先 |
+| 结构透明度 | black-* / white-* 阶 / stroke-inverse / surface-dark 深面                                                                                                         | ❌ 叠层 alpha |
 
 - **高对比 > 皮肤**:`html[data-high-contrast]` 两块必须排在皮肤段**之后**(同特异度后写者胜,
   顺序即优先级,勿上移);皮肤用户开高对比时描边回中性高对比阶梯。
@@ -520,4 +524,5 @@ export function UserCard() {
 - [architecture.md §4 前端架构](./architecture.md) — 路由组织 / API 调用 / i18n / 登录弹窗视觉规范
 - [I18N.md](./I18N.md) — 前端 i18n 使用
 - [PACKAGES.md](./PACKAGES.md) — `@ihui/ui-react` / `@ihui/ui-native` 组件库
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

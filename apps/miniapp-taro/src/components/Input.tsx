@@ -33,7 +33,7 @@ const HEIGHT_CLASS: Record<number, string> = { 36: 'h-9' }
 const RADIUS_CLASS: Record<typeof INPUT_RADIUS_TIER, string> = { md: 'rounded-md' }
 const PADDING_X_CLASS: Record<number, string> = { 12: 'px-md' }
 const TEXT_CLASS: Record<typeof INPUT_TEXT_TIER, string> = { sm: 'text-body' }
-const BORDER_WIDTH_CLASS: Record<number, string> = { 1: 'border' }
+const BORDER_WIDTH_CLASS: Record<number, string> = { 1: 'border border-stroke-default' }
 
 export type InputProps = ComponentProps<typeof TaroInput>
 
@@ -57,7 +57,7 @@ export function Input({ className, style, onFocus, onBlur, cursorSpacing, ...pro
         BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
         PADDING_X_CLASS[INPUT_PADDING_X_PX],
         TEXT_CLASS[INPUT_TEXT_TIER],
-        'border-input',
+        'border-stroke-field',
         className,
       )}
       style={mergedStyle}

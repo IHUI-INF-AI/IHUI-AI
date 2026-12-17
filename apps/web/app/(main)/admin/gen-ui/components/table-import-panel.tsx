@@ -205,12 +205,12 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
       </div>
 
       {notice && (
-        <div className="font-[weight:inherit] rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-label text-primary">
+        <div className="font-[weight:inherit] rounded-md border border-stroke-selected/30 bg-primary/10 px-3 py-2 text-label text-primary">
           {notice}
         </div>
       )}
       {panelError && (
-        <div className="font-[weight:inherit] rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-label text-destructive">
+        <div className="font-[weight:inherit] rounded-md border border-stroke-danger/40 bg-destructive/10 px-3 py-2 text-label text-destructive">
           {panelError}
         </div>
       )}
@@ -223,7 +223,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             if (event.key === 'Enter') importTable.mutate()
           }}
           placeholder="直接输入业务表名，如 e2e_gen_widget"
-          className="font-[weight:inherit] h-9 w-64 rounded-md border border-input bg-transparent px-3 text-body"
+          className="font-[weight:inherit] h-9 w-64 rounded-md border border-stroke-field bg-transparent px-3 text-body"
         />
         <Button
           variant="outline"
@@ -254,7 +254,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             const value = event.target.value
             setImportTableId(value ? Number(value) : null)
           }}
-          className="font-[weight:inherit] h-9 w-full max-w-md rounded-md border border-input bg-transparent px-3 text-body"
+          className="font-[weight:inherit] h-9 w-full max-w-md rounded-md border border-stroke-field bg-transparent px-3 text-body"
         >
           <option value="">选择一张已导入的表</option>
           {tablesQuery.data.list.map((table) => (
@@ -332,14 +332,14 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           {saveReadOnly.isSuccess && saveReadOnly.data && (
             <div
               data-testid="gen-ui-readonly-save-status"
-              className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-size-caption text-primary"
+              className="rounded-md border border-stroke-selected/30 bg-primary/5 px-2 py-1 text-size-caption text-primary"
             >
               只读保护已{saveReadOnly.data.readOnly ? '开启' : '关闭'}：
               {saveReadOnly.data.tableName}
             </div>
           )}
           {saveReadOnly.isError && (
-            <div className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
+            <div className="rounded-md border border-stroke-danger/40 bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
               保存只读保护失败：{saveReadOnly.error.message}
             </div>
           )}
@@ -389,7 +389,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                       value={dictType}
                       disabled={saveColumn.isPending}
                       onChange={(event) => patchColumn(column, { dictType: event.target.value })}
-                      className="font-[weight:inherit] h-8 w-full min-w-[180px] rounded-md border border-input bg-transparent px-2 text-label"
+                      className="font-[weight:inherit] h-8 w-full min-w-[180px] rounded-md border border-stroke-field bg-transparent px-2 text-label"
                     >
                       <option value="">自动/未设置</option>
                       {dictTypesQuery.data?.map((item) => (
@@ -429,7 +429,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           {saveColumn.isSuccess && saveColumn.variables && (
             <div
               data-testid="gen-ui-column-save-status"
-              className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-size-caption text-primary"
+              className="rounded-md border border-stroke-selected/30 bg-primary/5 px-2 py-1 text-size-caption text-primary"
             >
               字段设置已保存：{saveColumn.variables.columnName}（
               {Object.entries(saveColumn.variables.patch)
@@ -439,7 +439,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             </div>
           )}
           {saveColumn.isError && (
-            <div className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
+            <div className="rounded-md border border-stroke-danger/40 bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
               保存字段失败：{saveColumn.error.message}
             </div>
           )}
@@ -584,10 +584,10 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             {generatedCheck && (
               <div
                 className={cn(
-                  'rounded-md border px-2 py-1',
+                  'rounded-md border border-stroke-default px-2 py-1',
                   generatedCheck.ok
-                    ? 'border-primary/30 bg-primary/5 text-primary'
-                    : 'border-destructive/40 bg-destructive/10 text-destructive',
+                    ? 'border-stroke-selected/30 bg-primary/5 text-primary'
+                    : 'border-stroke-danger/40 bg-destructive/10 text-destructive',
                 )}
               >
                 校验{generatedCheck.ok ? '通过' : '未通过'} · 错误 {generatedCheck.errors.length}
@@ -608,7 +608,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             </Button>
           </div>
         ) : (
-          <div className="font-[weight:inherit] rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-md border border-stroke-danger/40 bg-destructive/10 px-2 py-1 text-label text-destructive">
             生成失败：{generated.error}
           </div>
         ))}

@@ -24,6 +24,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, CategoryMenu, PageShell, getTokens } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -489,17 +490,21 @@ export function DeveloperConsoleScreen() {
   )
 
   // 描边宽度与颜色同源:宽度不进 StyleSheet 静态档,深浅色切换才不会掉回 RN 默认黑
-  const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default, borderWidth: 1 }
+  const card = {
+    backgroundColor: tk.surface.card,
+    borderColor: tk.stroke.default,
+    borderWidth: STROKE_WIDTH.base,
+  }
   const inputStyle = [
     styles.input,
     {
       backgroundColor: tk.surface.inputBg,
       borderColor: tk.stroke.field,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       color: tk.text.primary,
     },
   ]
-  const lineDivider = { borderTopWidth: 1, borderColor: tk.stroke.subtle }
+  const lineDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.stroke.subtle }
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
 
@@ -546,7 +551,7 @@ export function DeveloperConsoleScreen() {
         </View>
 
         {error ? (
-          <View style={[styles.card, card, { borderColor: tk.danger.DEFAULT }]}>
+          <View style={[styles.card, card, { borderColor: tk.stroke.danger }]}>
             <Text style={{ ...body, color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}

@@ -243,7 +243,7 @@ export default function TenantBackupsPage() {
               loading={isLoading}
               errorState={
                 error ? (
-                  <span className="block rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3">
+                  <span className="block rounded-lg border border-stroke-danger/30 bg-rose-500/10 px-4 py-3">
                     {error.message}
                   </span>
                 ) : undefined

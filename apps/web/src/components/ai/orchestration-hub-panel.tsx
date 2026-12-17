@@ -121,18 +121,18 @@ interface Trace {
 // 2026-11-28:字色补亮色 -600 档(面板容器 bg-background/80 随主题变亮,原深色主题 -400 字色
 // 在浅色模式下 critical 警告等近不可读),dark: 保留 -400
 const PILLAR_STYLE: Record<string, string> = {
-  rules: 'text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/30',
-  hook: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
-  spec: 'text-violet-600 dark:text-violet-400 bg-violet-500/10 border-violet-500/30',
-  context: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/30',
-  subagent: 'text-orange-600 dark:text-orange-400 bg-orange-500/10 border-orange-500/30',
-  terminal: 'text-pink-600 dark:text-pink-400 bg-pink-500/10 border-pink-500/30',
-  budget: 'text-red-600 dark:text-red-400 bg-red-500/10 border-red-500/30',
+  rules: 'text-blue-600 dark:text-blue-400 bg-blue-500/10 border-stroke-info/30',
+  hook: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-stroke-success/30',
+  spec: 'text-violet-600 dark:text-violet-400 bg-violet-500/10 border-stroke-brand-ai/30',
+  context: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-stroke-info/30',
+  subagent: 'text-orange-600 dark:text-orange-400 bg-orange-500/10 border-stroke-warning/30',
+  terminal: 'text-pink-600 dark:text-pink-400 bg-pink-500/10 border-stroke-brand-ai/30',
+  budget: 'text-red-600 dark:text-red-400 bg-red-500/10 border-stroke-danger/30',
 }
 
 const PILLAR_ORDER = ['rules', 'hook', 'spec', 'context', 'subagent', 'terminal', 'budget']
 
-const PILLAR_FALLBACK = 'text-zinc-600 dark:text-zinc-400 bg-zinc-500/10 border-zinc-500/30'
+const PILLAR_FALLBACK = 'text-zinc-600 dark:text-zinc-400 bg-zinc-500/10 border-stroke-subtle'
 
 function pillarStyle(pillar?: string): string {
   if (!pillar) return PILLAR_FALLBACK
@@ -353,7 +353,7 @@ function EventFeedTab() {
   return (
     <div className="flex flex-col gap-3">
       {/* 顶部统计条 */}
-      <div className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-muted/30 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-3 rounded-md border border-stroke-default bg-muted/30 px-3 py-2">
         <div className="flex items-center gap-1.5 text-label">
           <Zap className="h-3.5 w-3.5 text-amber-400" />
           <span className="text-muted-foreground">{t('events.events24h')}</span>
@@ -364,7 +364,7 @@ function EventFeedTab() {
             <span
               key={k}
               className={cn(
-                'rounded border px-1.5 py-0.5 text-size-badge tabular-nums',
+                'rounded border border-stroke-default px-1.5 py-0.5 text-size-badge tabular-nums',
                 pillarStyle(k),
               )}
             >
@@ -394,10 +394,10 @@ function EventFeedTab() {
           onClick={() => setPillarFilter(null)}
           className={cn(
             'h-auto',
-            'rounded-md border px-2 py-1 text-label transition-colors',
+            'rounded-md border border-stroke-default px-2 py-1 text-label transition-colors',
             pillarFilter === null
-              ? 'border-brand-accent-deep bg-cta text-cta-foreground'
-              : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted',
+              ? 'border-stroke-selected bg-cta text-cta-foreground'
+              : 'border-stroke-default bg-muted/40 text-muted-foreground hover:bg-muted',
           )}
         >
           {t('events.filterAll')}
@@ -410,9 +410,9 @@ function EventFeedTab() {
             onClick={() => setPillarFilter(p)}
             className={cn(
               'h-auto',
-              'rounded-md border px-2 py-1 text-label transition-colors',
+              'rounded-md border border-stroke-default px-2 py-1 text-label transition-colors',
               pillarFilter === p
-                ? 'border-brand-accent-deep bg-cta text-cta-foreground'
+                ? 'border-stroke-selected bg-cta text-cta-foreground'
                 : cn('hover:opacity-80', pillarStyle(p)),
             )}
           >
@@ -433,15 +433,12 @@ function EventFeedTab() {
             const isOpen = expanded[id] ?? false
             const eventType = e.event_type ?? e.type ?? '-'
             return (
-              <div
-                key={id}
-                className="rounded-md border border-border bg-card px-2.5 py-2"
-              >
+              <div key={id} className="rounded-md border border-stroke-default bg-card px-2.5 py-2">
                 <div className="flex items-center gap-2">
                   <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', sevStyle.dot)} />
                   <span
                     className={cn(
-                      'rounded border px-1.5 py-0.5 text-size-badge font-medium',
+                      'rounded border border-stroke-default px-1.5 py-0.5 text-size-badge font-medium',
                       eventTypeStyle(eventType),
                     )}
                   >
@@ -449,7 +446,7 @@ function EventFeedTab() {
                   </span>
                   <span
                     className={cn(
-                      'rounded border px-1.5 py-0.5 text-size-badge',
+                      'rounded border border-stroke-default px-1.5 py-0.5 text-size-badge',
                       pillarStyle(e.pillar),
                     )}
                   >
@@ -555,10 +552,7 @@ function DecisionsTab() {
             const actions = asArray<DecisionAction>(d.actions)
             const totalDur = d.duration_ms ?? actions.reduce((s, a) => s + num(a.duration_ms), 0)
             return (
-              <div
-                key={id}
-                className="rounded-md border border-border bg-card px-2.5 py-2"
-              >
+              <div key={id} className="rounded-md border border-stroke-default bg-card px-2.5 py-2">
                 <div className="flex flex-wrap items-center gap-2 text-label">
                   <span className="text-muted-foreground">{relativeTime(d.ts)}</span>
                   <ChevronRight className="h-3 w-3 text-muted-foreground" />
@@ -568,7 +562,7 @@ function DecisionsTab() {
                   {d.playbook && (
                     <>
                       <ChevronRight className="h-3 w-3 text-muted-foreground" />
-                      <span className="rounded border border-violet-500/30 bg-violet-500/10 px-1.5 py-0.5 text-size-badge text-violet-400">
+                      <span className="rounded border border-stroke-brand-ai/30 bg-violet-500/10 px-1.5 py-0.5 text-size-badge text-violet-400">
                         {d.playbook}
                       </span>
                     </>
@@ -587,10 +581,10 @@ function DecisionsTab() {
                         <span
                           key={ai}
                           className={cn(
-                            'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-size-badge',
+                            'inline-flex items-center gap-1 rounded border border-stroke-default px-1.5 py-0.5 text-size-badge',
                             ok
-                              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-                              : 'border-red-500/30 bg-red-500/10 text-red-400',
+                              ? 'border-stroke-success/30 bg-emerald-500/10 text-emerald-400'
+                              : 'border-stroke-danger/30 bg-red-500/10 text-red-400',
                           )}
                         >
                           {ok ? (
@@ -627,7 +621,7 @@ function DecisionsTab() {
             return (
               <div
                 key={pb.id}
-                className="flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-2"
+                className="flex items-center gap-2 rounded-md border border-stroke-default bg-card px-2.5 py-2"
               >
                 <Shield
                   className={cn(
@@ -650,10 +644,10 @@ function DecisionsTab() {
                   disabled={isToggling}
                   className={cn(
                     'h-auto',
-                    'inline-flex h-5 shrink-0 items-center gap-1 rounded-md border px-1.5 text-size-badge transition-colors disabled:opacity-50',
+                    'inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-stroke-default px-1.5 text-size-badge transition-colors disabled:opacity-50',
                     enabled
-                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-                      : 'border-border bg-muted/40 text-muted-foreground hover:bg-muted',
+                      ? 'border-stroke-success/30 bg-emerald-500/10 text-emerald-400'
+                      : 'border-stroke-default bg-muted/40 text-muted-foreground hover:bg-muted',
                   )}
                 >
                   {isToggling ? (
@@ -720,7 +714,7 @@ function BudgetTab() {
   return (
     <div className="flex flex-col gap-3">
       {/* 顶部用量汇总 */}
-      <div className="rounded-md border border-border bg-card p-3">
+      <div className="rounded-md border border-stroke-default bg-card p-3">
         <div className="mb-2 flex items-center gap-1.5 text-label font-medium">
           <DollarSign className="h-3.5 w-3.5 text-emerald-400" />
           <span>{t('budget.todayUsage')}</span>
@@ -731,9 +725,7 @@ function BudgetTab() {
             <span className="text-size-badge text-muted-foreground">{t('budget.tokens')}</span>
           </div>
           <div className="flex flex-col">
-            <span className="section-title tabular-nums text-emerald-400">
-              ${cost.toFixed(4)}
-            </span>
+            <span className="section-title tabular-nums text-emerald-400">${cost.toFixed(4)}</span>
             <span className="text-size-badge text-muted-foreground">{t('budget.cost')}</span>
           </div>
           <div className="ml-auto flex flex-col items-end">
@@ -769,7 +761,7 @@ function BudgetTab() {
       </div>
 
       {/* 7 天趋势 */}
-      <div className="rounded-md border border-border bg-card p-3">
+      <div className="rounded-md border border-stroke-default bg-card p-3">
         <div className="mb-2 text-label font-medium text-muted-foreground">{t('budget.trend')}</div>
         {trend.length === 0 ? (
           <Unavailable message={t('unavailable')} />
@@ -799,7 +791,7 @@ function BudgetTab() {
       </div>
 
       {/* 支柱预算 */}
-      <div className="rounded-md border border-border bg-card p-3">
+      <div className="rounded-md border border-stroke-default bg-card p-3">
         <div className="mb-2 text-label font-medium text-muted-foreground">
           {t('budget.pillarBudget')}
         </div>
@@ -841,7 +833,7 @@ function BudgetTab() {
       </div>
 
       {/* 成本分解 */}
-      <div className="rounded-md border border-border bg-card p-3">
+      <div className="rounded-md border border-stroke-default bg-card p-3">
         <div className="mb-2 text-label font-medium text-muted-foreground">
           {t('budget.costBreakdown')}
         </div>
@@ -945,10 +937,7 @@ function TelemetryTab() {
               const hs = HEALTH_STYLE[status]
               const key = p.pillar ?? `pillar-${i}`
               return (
-                <div
-                  key={key}
-                  className="rounded-md border border-border bg-card p-2"
-                >
+                <div key={key} className="rounded-md border border-stroke-default bg-card p-2">
                   <div className="flex items-center gap-1.5">
                     <span className={cn('h-1.5 w-1.5 rounded-full', hs.dot)} />
                     <span
@@ -999,7 +988,7 @@ function TelemetryTab() {
             return (
               <div
                 key={id}
-                className="flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5"
+                className="flex items-center gap-2 rounded-md border border-stroke-default bg-card px-2.5 py-1.5"
               >
                 {ok ? (
                   <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-400" />
@@ -1013,7 +1002,7 @@ function TelemetryTab() {
                 </Tooltip>
                 <span
                   className={cn(
-                    'rounded border px-1.5 py-0.5 text-size-badge',
+                    'rounded border border-stroke-default px-1.5 py-0.5 text-size-badge',
                     pillarStyle(tr.pillar),
                   )}
                 >
@@ -1061,14 +1050,14 @@ export function OrchestrationHubPanel() {
   const [activeTab, setActiveTab] = React.useState<TabKey>('events')
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-background">
+    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-stroke-default bg-background">
       {/* 标题栏 */}
       <header className="flex h-11 shrink-0 items-center gap-2 bg-muted/30 px-3">
         <div className="flex h-6 w-6 items-center justify-center rounded-md bg-cta text-cta-foreground">
           <Activity className="h-3.5 w-3.5" />
         </div>
         <span className="section-title-sm">{t('title')}</span>
-        <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-size-badge text-emerald-400">
+        <span className="inline-flex items-center gap-1 rounded border border-stroke-success/30 bg-emerald-500/10 px-1.5 py-0.5 text-size-badge text-emerald-400">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
           <span>{t('status.running')}</span>
         </span>

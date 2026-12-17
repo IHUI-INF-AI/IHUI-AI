@@ -174,7 +174,7 @@ export function ImportAnalysisDialog({
 
         {catalog.phase === 'error' && (
           <p
-            className="rounded-md border border-destructive/40 bg-destructive/10 p-2.5 text-size-caption text-destructive"
+            className="rounded-md border border-stroke-danger/40 bg-destructive/10 p-2.5 text-size-caption text-destructive"
             data-testid="import-analysis-error"
             role="alert"
           >
@@ -206,7 +206,9 @@ export function ImportAnalysisDialog({
                         onClick={() => handleSelect(s)}
                         className={cn(
                           'p-2',
-                          selectedId === s.id ? 'text-foreground' : 'border-border hover:bg-accent',
+                          selectedId === s.id
+                            ? 'text-foreground'
+                            : 'border-stroke-default hover:bg-accent',
                         )}
                       >
                         <span className="block text-label font-medium">{s.title}</span>
@@ -219,7 +221,7 @@ export function ImportAnalysisDialog({
                 </>
               )}
 
-              <details className="rounded-md border border-border px-2 py-1.5">
+              <details className="rounded-md border border-stroke-default px-2 py-1.5">
                 <summary className="cursor-pointer text-size-caption text-muted-foreground">
                   {t('analysisBrowseAll', { count: catalog.all.length })}
                 </summary>
@@ -227,7 +229,7 @@ export function ImportAnalysisDialog({
                   <NativeSelect
                     aria-label={t('analysisCategoryLabel')}
                     data-testid="import-analysis-category"
-                    className="w-full rounded-md border border-border bg-background px-2 py-1 text-size-caption"
+                    className="w-full rounded-md border border-stroke-default bg-background px-2 py-1 text-size-caption"
                     value={categoryId ?? ''}
                     onChange={(e) => setCategoryId(e.target.value || null)}
                   >
@@ -251,7 +253,7 @@ export function ImportAnalysisDialog({
                             'h-auto',
                             selectedId === s.id
                               ? 'rounded-md border border-stroke-selected bg-primary/10 p-1.5 text-left text-size-caption'
-                              : 'rounded-md border border-border p-1.5 text-left text-size-caption hover:bg-accent',
+                              : 'rounded-md border border-stroke-default p-1.5 text-left text-size-caption hover:bg-accent',
                           )}
                         >
                           {s.title}

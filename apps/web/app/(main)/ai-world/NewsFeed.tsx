@@ -103,9 +103,9 @@ function NewsCard({ item }: { item: AiWorldItem }) {
   const isAihot = provider === 'AIHOT'
 
   return (
-    <article className="group rounded-lg border bg-card p-4 transition-colors hover:border-foreground/20 hover:bg-accent/30">
+    <article className="group rounded-lg border bg-card p-4 transition-colors hover:border-stroke-strong hover:bg-accent/30">
       <div className="flex items-start gap-3">
-        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-muted/40">
+        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-stroke-default bg-muted/40">
           {selected ? (
             <Sparkles className="h-4 w-4 text-amber-500" />
           ) : (
@@ -234,7 +234,7 @@ function DailyBrief({
             </div>
 
             {daily.highlights.length === 0 && (
-              <div className="rounded-lg border border-white/10 bg-white/[0.04] p-3 text-label leading-relaxed text-slate-300">
+              <div className="rounded-lg border border-stroke-inverse dark:border-stroke-default bg-white/[0.04] p-3 text-label leading-relaxed text-slate-300">
                 {t('briefEmpty')}
               </div>
             )}
@@ -247,7 +247,7 @@ function DailyBrief({
                     href={highlight.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group/h rounded-lg border border-white/10 bg-white/[0.04] p-3 transition-colors hover:bg-white/[0.09]"
+                    className="group/h rounded-lg border border-stroke-inverse dark:border-stroke-default bg-white/[0.04] p-3 transition-colors hover:bg-white/[0.09]"
                   >
                     <div className="mb-1 flex items-center gap-1.5 text-badge text-slate-400">
                       <span className="flex h-4 w-4 items-center justify-center rounded bg-white/10 font-semibold text-slate-200">
@@ -351,7 +351,10 @@ function Stats({ facets }: { facets: AiWorldNewsFacets | undefined }) {
       {items.map((item) => {
         const Icon = item.icon
         return (
-          <div key={item.label} className="rounded-lg border bg-card px-3 py-2">
+          <div
+            key={item.label}
+            className="rounded-lg border border-stroke-default bg-card px-3 py-2"
+          >
             <div className="flex items-center gap-1 text-badge text-muted-foreground">
               <Icon className="h-3 w-3" />
               {item.label}
@@ -478,7 +481,7 @@ export function NewsFeed() {
         <DailyBrief brief={brief} facets={facets} />
       )}
 
-      <div className="space-y-3 rounded-xl border bg-card p-3">
+      <div className="space-y-3 rounded-xl border border-stroke-default bg-card p-3">
         <div className="flex flex-wrap items-center gap-1">
           {SCOPES.map((item) => (
             <TapTarget
@@ -537,7 +540,7 @@ export function NewsFeed() {
       </div>
 
       {error ? (
-        <Card className="border-destructive/30">
+        <Card className="border-stroke-danger/30">
           <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
             <CircleAlert className="h-5 w-5 text-destructive" />
             <div className="text-body font-medium">{t('loadFailed')}</div>

@@ -137,7 +137,7 @@ export default function EnglishAgentsPage() {
       <div className="mx-auto max-w-5xl px-6 py-12 md:py-16">
         {/* Hero */}
         <section className="mb-16 flex flex-col items-center text-center md:mb-24">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-lg border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Bot className="h-3.5 w-3.5" />
             200+ Templates · Visual Orchestration · MCP Native
           </div>
@@ -164,9 +164,7 @@ export default function EnglishAgentsPage() {
         {/* Use Case Categories */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="page-title text-foreground md:text-3xl">
-              Built for Every Use Case
-            </h2>
+            <h2 className="page-title text-foreground md:text-3xl">Built for Every Use Case</h2>
             <p className="mt-3 text-muted-foreground">
               Six categories of ready-to-deploy agent templates.
             </p>
@@ -189,9 +187,7 @@ export default function EnglishAgentsPage() {
         {/* How It Works */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="page-title text-foreground md:text-3xl">
-              How It Works
-            </h2>
+            <h2 className="page-title text-foreground md:text-3xl">How It Works</h2>
             <p className="mt-3 text-muted-foreground">
               From template to production in three steps.
             </p>
@@ -229,7 +225,7 @@ export default function EnglishAgentsPage() {
                 {MCP_TOOLS.map((tool) => (
                   <div
                     key={tool.name}
-                    className="flex items-start gap-3 rounded-lg border border-border bg-card p-3 transition-colors hover:bg-accent/50"
+                    className="flex items-start gap-3 rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent/50"
                   >
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
                       <tool.icon className="h-4 w-4" />
@@ -261,9 +257,7 @@ export default function EnglishAgentsPage() {
 
         {/* Footer CTA */}
         <section className="mb-8 text-center">
-          <h2 className="page-title text-foreground md:text-3xl">
-            Ready to build your agent?
-          </h2>
+          <h2 className="page-title text-foreground md:text-3xl">Ready to build your agent?</h2>
           <p className="mt-3 text-muted-foreground">Start from a template or create your own.</p>
           <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
             <Button asChild variant="default" size="lg">

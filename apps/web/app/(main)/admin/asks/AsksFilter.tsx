@@ -42,7 +42,7 @@ export function AsksFilter({ search, setSearch, onCreate, mockMode }: Props) {
         </Button>
       </div>
       {mockMode && (
-        <div className="w-full rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-400">
+        <div className="w-full rounded-md border border-stroke-warning/30 bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-400">
           [!] {t('mockMode')}
         </div>
       )}

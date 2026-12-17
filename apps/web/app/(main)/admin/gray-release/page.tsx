@@ -37,7 +37,7 @@ interface GrayRule {
 
 const EMPTY = { name: '', description: '', percentage: 10, target: '' }
 const textareaClass =
-  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 export default function GrayReleasePage() {
   const t = useTranslations('adminTools')
@@ -178,7 +178,7 @@ export default function GrayReleasePage() {
           {tc('search')}
         </div>
       ) : rules.length === 0 ? (
-        <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+        <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
           {t('grayRelease.noData')}
         </div>
       ) : (

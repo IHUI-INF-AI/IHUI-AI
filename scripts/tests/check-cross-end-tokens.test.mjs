@@ -271,7 +271,9 @@ test('R4:shadcn 的 HSL 整数舍入不得算漂移,而真漂移不得被容差�
   // 一个解析漏洞足以把"可零视觉同源"整个判成"属主决策",所以这条必须钉死。
   assert.ok(colorsAgree('#fafafa', 'oklch(98.5% 0 none)'), 'none 色相必须按 0 处理(无彩轴)')
   assert.ok(colorsAgree('#737373', 'oklch(55.6% 0 none)'), 'gray/neutral 500 无彩档必须判等')
-  assert.ok(colorsAgree('#ffffff', 'oklch(100% 0 none)') || colorsAgree('#fefefe', 'oklch(100% 0 none)'))
+  assert.ok(
+    colorsAgree('#ffffff', 'oklch(100% 0 none)') || colorsAgree('#fefefe', 'oklch(100% 0 none)'),
+  )
   // 畸形输入不得抛(门的失效方向是"这一维判不出",不是崩整个门)
   assert.equal(colorsAgree('oklch(abc)', '#112233'), false)
   assert.equal(colorsAgree('oklch()', '#112233'), false)
@@ -376,7 +378,13 @@ const r6run = (code, usage, baselineRot = null) => {
     tiers: fxTiers,
     original: code,
   })
-  return checkAlphaUsage({ usages: tokens, usage, colors: FX_COLORS, plugin: alphaPlugin, baselineRot })
+  return checkAlphaUsage({
+    usages: tokens,
+    usage,
+    colors: FX_COLORS,
+    plugin: alphaPlugin,
+    baselineRot,
+  })
 }
 const t1 = (mod, kind = 'bg') => ({ [kind]: [mod] })
 
@@ -386,10 +394,17 @@ test('R6 判据有牙(成对):缺登记必红 / 补上必绿 / 无人用必红 /
   assert.equal(miss.missing.length, 1, '未登记的用量必须判红')
   assert.equal(miss.missing[0].key, 'bg-card/50', '必须点名是哪个形态')
   // ② 补一行 → 同一份源码立刻转绿
-  assert.equal(r6run('className="bg-card/50"', { card: t1('50'), primary: t1('10') }).missing.length, 0)
+  assert.equal(
+    r6run('className="bg-card/50"', { card: t1('50'), primary: t1('10') }).missing.length,
+    0,
+  )
   // ③ 反向:表里登了、三端源码没人写 = 清单腐烂(每条登记都等于往小程序主包塞一条死规则)
   const rot = r6run('className="bg-primary/10"', { primary: t1('10'), muted: t1('40') })
-  assert.deepEqual(rot.rot.map((x) => x.key), ['bg-muted/40'], '腐烂必须逐条点名')
+  assert.deepEqual(
+    rot.rot.map((x) => x.key),
+    ['bg-muted/40'],
+    '腐烂必须逐条点名',
+  )
   // ④ 判不出的形态(动态拼接)只报数,绝不判红 —— 误报会逼人 --no-verify,连带废掉全部守门
   const dyn = extractAlphaUsages(maskComments('const c = `bg-${tier}/${op}`', false), {
     tiers: fxTiers,
@@ -428,7 +443,11 @@ test('R6 行内豁免必须带原因且逐行生效', () => {
     'className="bg-card/50" // alpha-plugin-exempt: 浮层专用\nconst pad = 1\nconst pad2 = 2\nconst p = "bg-card/60"'
   const r = r6run(code, {})
   assert.equal(r.exempted, 1, '标记只救本行')
-  assert.deepEqual(r.missing.map((x) => x.key), ['bg-card/60'], '下一行的用量必须照判红')
+  assert.deepEqual(
+    r.missing.map((x) => x.key),
+    ['bg-card/60'],
+    '下一行的用量必须照判红',
+  )
 })
 
 test('R6 单一实现:产出规则必须来自插件本体,本门不得复写第二份', () => {
@@ -501,7 +520,7 @@ async function buildRepo(tag) {
     'packages/design-tokens/src/elevation.ts',
   ]) {
     let content = readFileSync(join(ROOT, rel), 'utf8')
-    if (rel.endsWith('tailwind-alpha-plugin.js'))
+    if (rel.endsWith('tailwind-alpha-plugin.ts'))
       // 夹具只带一个源文件 ⇒ 必须配一张同样小的表,否则"腐烂"是夹具造的,不是判据抓的
       content = content.replace(
         /export const ALPHA_USAGE = \{[\s\S]*?\n\}/,
@@ -529,14 +548,18 @@ async function buildRepo(tag) {
   git(['commit', '-q', '-m', 'fixture'])
   const run = (args) => {
     try {
-      const out = execFileSync(process.execPath, [join(dir, 'scripts/check-cross-end-tokens.mjs'), ...args], {
-        cwd: dir,
-        encoding: 'utf8',
-        windowsHide: true,
-        timeout: 180_000,
-        // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-        stdio: ['ignore', 'pipe', 'pipe'],
-      })
+      const out = execFileSync(
+        process.execPath,
+        [join(dir, 'scripts/check-cross-end-tokens.mjs'), ...args],
+        {
+          cwd: dir,
+          encoding: 'utf8',
+          windowsHide: true,
+          timeout: 180_000,
+          // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
+          stdio: ['ignore', 'pipe', 'pipe'],
+        },
+      )
       return { code: 0, out }
     } catch (e) {
       return { code: e.status, out: String(e.stdout || '') + String(e.stderr || '') }
@@ -550,7 +573,11 @@ test('R6 取材口径端到端:未提交的改动不得钉红无关提交,暂存
   const first = run([])
   assert.equal(first.code, 0, `夹具首跑必须全绿,实得:\n${first.out}`)
   // 别人(或本人)只改工作树、没暂存 ⇒ HEAD 面不得因此判红
-  put(srcRel, readFileSync(join(dir, srcRel), 'utf8') + 'export const B = () => <View className="bg-card/50" />\n')
+  put(
+    srcRel,
+    readFileSync(join(dir, srcRel), 'utf8') +
+      'export const B = () => <View className="bg-card/50" />\n',
+  )
   assert.equal(run([]).code, 0, '未提交的改动不得钉红 —— 按磁盘读就会在这里假红')
   // 一旦暂存(= 这枚提交真的带走它)⇒ 必须红并点名
   git(['add', srcRel])
@@ -575,7 +602,11 @@ test('取材面端到端:两份 token 源的比对必须随判定面走(旧行�
   const baseSha = git(['rev-parse', 'HEAD']).trim()
   const rnRelPath = join(dir, RN_REL)
   const drifted = readFileSync(rnRelPath, 'utf8').replace("gold: '#FFD700'", "gold: '#123456'")
-  assert.notEqual(drifted, readFileSync(rnRelPath, 'utf8'), '夹具必须真改到那个色值(改不动=用例空转)')
+  assert.notEqual(
+    drifted,
+    readFileSync(rnRelPath, 'utf8'),
+    '夹具必须真改到那个色值(改不动=用例空转)',
+  )
 
   assert.equal(run([]).code, 0, '基线:干净仓必须绿')
   put(RN_REL, drifted) // 只改磁盘,不 add 不 commit
@@ -612,7 +643,10 @@ test('R6 解析器与真登记表:解析结果必须能驱动真产出函数', a
   assert.equal(built.unknownKinds.length, 0, '表里每个前缀都必须在能力表内')
   // "解析结果真能驱动产出"这条**改用构造面**证明:与仓库当天有没有人写 /alpha 无关,
   // 且这张构造表就是 R6 归零后仍然要保证能工作的那件事。
-  const probe = { primary: { bg: ['10'], border: ['20', '30', '40'] }, muted: { bg: ['40', '[0.12]'] } }
+  const probe = {
+    primary: { bg: ['10'], border: ['20', '30', '40'] },
+    muted: { bg: ['40', '[0.12]'] },
+  }
   const builtProbe = alphaPlugin.buildAlphaUtilities(probe, reg.colors)
   assert.equal(builtProbe.unresolvable.length, 0, '构造表必须全部可解析')
   assert.ok(
@@ -682,7 +716,7 @@ test('装车形状:本门必须真走取材层,且不得自带 batch 解析(含"
     checkCrashShape('main().catch((e) => { console.error(e.message); process.exit(2) })')
       .catchHasStack,
     false,
-    '不带栈的 catch 必须判红'
+    '不带栈的 catch 必须判红',
   )
 })
 
@@ -691,8 +725,9 @@ test('resolveTsPath 拿到不存在的表 ⇒ 具名 UndeterminedError 且点名
   const { resolveTsPath, UndeterminedError } = m.__test__ ?? m
   assert.throws(
     () => resolveTsPath(undefined, ['rnGhostTokens', 'gold']),
-    (e) => e instanceof UndeterminedError && /rnGhostTokens/.test(e.message) && /取不到/.test(e.message),
-    '必须是具名"无法判定",且消息里要点名是哪张表'
+    (e) =>
+      e instanceof UndeterminedError && /rnGhostTokens/.test(e.message) && /取不到/.test(e.message),
+    '必须是具名"无法判定",且消息里要点名是哪张表',
   )
   // 反向对照:正常 body 不得被新守卫误伤
   assert.doesNotThrow(() => resolveTsPath('vip: { gold: "#FFD700" };', ['vip', 'gold']))
@@ -714,8 +749,8 @@ const r8hits = (code) =>
   m0.__test__.extractHandCopiedColors(m0.__test__.maskComments(code, false), code, R8_IDX)
 
 test('R8 正向对照:组件里写回同值 hex 必须命中,且大小写同视(首版只认小写 ⇒ 整型隐身)', () => {
-  const upper = 'const s = { color: \'#C41E7A\' }'
-  const lower = 'const s = { color: \'#c41e7a\' }'
+  const upper = "const s = { color: '#C41E7A' }"
+  const lower = "const s = { color: '#c41e7a' }"
   for (const [name, code] of [
     ['大写', upper],
     ['小写', lower],
@@ -762,11 +797,23 @@ test('R8 行内豁免必须带原因,且只救本行或紧邻上一行(逐行,�
 })
 
 test('R8 棘轮:HEAD 存量不得钉红无关提交,本次新引入的那一枚照红(否则恒红门逼人 --no-verify)', () => {
-  const mk = (rel, hex, exempt = false) => ({ rel, key: hex, hex, exempt, ln: 1, line: '', via: {} })
+  const mk = (rel, hex, exempt = false) => ({
+    rel,
+    key: hex,
+    hex,
+    exempt,
+    ln: 1,
+    line: '',
+    via: {},
+  })
   const eff = [mk('a.tsx', '#c41e7a'), mk('b.tsx', '#1888ee'), mk('c.tsx', '#517bff', true)]
   const headKeys = new Set(['a.tsx #c41e7a']) // a 是存量,b 是本次新写,c 已带原因豁免
   const { fresh, inherited } = m0.__test__.pickFreshHandCopies(eff, headKeys)
-  assert.deepEqual(fresh.map((f) => f.rel), ['b.tsx'], '只有"本次新引入且未豁免"的才判红')
+  assert.deepEqual(
+    fresh.map((f) => f.rel),
+    ['b.tsx'],
+    '只有"本次新引入且未豁免"的才判红',
+  )
   assert.equal(inherited, 1, '存量必须如实计数,不得静默消失')
   // 全量档没有"上一枚提交"可言 ⇒ 一律照判(与 R7 同一取向)
   assert.equal(m0.__test__.pickFreshHandCopies(eff, null).fresh.length, 2)
@@ -832,10 +879,15 @@ test('R8 真仓不变量:HEAD 面零判红、禁用值集非空、被本票派�
     assert.equal(hit, undefined, `${rel} 仍被判为手抄:${hit && hit.detail}`)
   }
   // 阳性对照:把组件改回手抄形态,同一把尺子必须立刻命中(证明上一条不是恒绿)
-  const fixed = readFileSync(join(ROOT, 'packages/app/src/features/model-plaza/ModelPlazaScreen.tsx'), 'utf8')
+  const fixed = readFileSync(
+    join(ROOT, 'packages/app/src/features/model-plaza/ModelPlazaScreen.tsx'),
+    'utf8',
+  )
   const regressed = fixed.replace('color: tk.modelType.image,', "color: '#C41E7A',")
   assert.notEqual(regressed, fixed, '变异夹具必须真的改到')
-  const idx = new Map([['#c41e7a', { rnPath: 'rnTokens.modelType.image', cssVar: '--color-model-type-image' }]])
+  const idx = new Map([
+    ['#c41e7a', { rnPath: 'rnTokens.modelType.image', cssVar: '--color-model-type-image' }],
+  ])
   const hits = m0.__test__.extractHandCopiedColors(
     m0.__test__.maskComments(regressed, false),
     regressed,

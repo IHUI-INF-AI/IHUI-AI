@@ -255,7 +255,7 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
           })
         )}
 
-        <div className="mt-3 rounded-md border bg-muted/30 p-3">
+        <div className="mt-3 rounded-md border border-stroke-default bg-muted/30 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <code className="font-mono text-base font-semibold">{output}</code>
             <span className="text-label text-muted-foreground">{describeCron(output)}</span>

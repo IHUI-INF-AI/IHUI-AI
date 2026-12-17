@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentChatMessage, AgentChatScreenProps } from '../../types'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnRadius,
   rnSpacing,
@@ -211,7 +212,7 @@ function createStyles(tk: AppThemeTokens) {
     input: {
       flex: 1,
       minHeight: rnControlHeight.touch,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,

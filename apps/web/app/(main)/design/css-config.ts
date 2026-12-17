@@ -84,7 +84,12 @@ const CSS_GROUPS: CssGroup[] = [
       { key: 'height', label: 'design.css.height', type: 'text', group: 'boxModel' },
       { key: 'padding', label: 'design.css.padding', type: 'text', group: 'boxModel' },
       { key: 'margin', label: 'design.css.margin', type: 'text', group: 'boxModel' },
-      { key: 'border', label: 'design.css.border', type: 'text', group: 'boxModel' },
+      {
+        key: 'border border-stroke-default',
+        label: 'design.css.border',
+        type: 'text',
+        group: 'boxModel',
+      },
       { key: 'borderRadius', label: 'design.css.borderRadius', type: 'text', group: 'boxModel' },
       {
         key: 'boxSizing',

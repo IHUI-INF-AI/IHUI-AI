@@ -20,7 +20,7 @@ import {
   type QueueDeniedAction,
   type QueueDenyReason,
 } from '@ihui/shared/chat/input-notices'
-import { ICON_SIZES, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { STROKE_WIDTH, ICON_SIZES, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xs,
     paddingHorizontal: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.inputBg,
   },

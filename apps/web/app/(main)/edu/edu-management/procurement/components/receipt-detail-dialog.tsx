@@ -111,7 +111,7 @@ export function ReceiptDetailDialog({
         ) : (
           <div className="space-y-5">
             {/* 主信息 */}
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border bg-muted/30 p-4 text-body md:grid-cols-3">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-stroke-default bg-muted/30 p-4 text-body md:grid-cols-3">
               <div>
                 <span className="text-muted-foreground">{t('detail.dateLabel')}</span>{' '}
                 {p.procurementDate}
@@ -159,7 +159,7 @@ export function ReceiptDetailDialog({
             {/* 明细 */}
             <div>
               <h4 className="mb-2 section-title-sm">{t('detail.itemsTitle')}</h4>
-              <div className="overflow-x-auto rounded-md border">
+              <div className="overflow-x-auto rounded-md border border-stroke-default">
                 <table className="w-full text-body">
                   <thead className="bg-muted/50">
                     <tr>
@@ -221,7 +221,10 @@ export function ReceiptDetailDialog({
                   {verifications.map((v) => {
                     const typeKey = VERIFY_TYPE_KEYS[v.type]
                     return (
-                      <div key={`${v.round}-${v.at}`} className="rounded-md border p-3 text-body">
+                      <div
+                        key={`${v.round}-${v.at}`}
+                        className="rounded-md border border-stroke-default p-3 text-body"
+                      >
                         <div className="mb-1 flex flex-wrap items-center gap-2">
                           <span className="font-medium">{typeKey ? t(typeKey) : v.type}</span>
                           {v.ok ? (
@@ -286,7 +289,7 @@ export function ReceiptDetailDialog({
                 <img
                   src={p.receiptImageUrl ?? undefined}
                   alt={t('detail.imageAlt')}
-                  className="max-h-96 w-full rounded-md border object-contain"
+                  className="max-h-96 w-full rounded-md border border-stroke-default object-contain"
                 />
               </div>
             )}

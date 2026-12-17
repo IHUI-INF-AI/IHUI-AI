@@ -221,7 +221,7 @@ function ModelCell({
 
 function MetricCard({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className="min-w-0 rounded-lg border bg-muted/20 p-2.5">
+    <div className="min-w-0 rounded-lg border border-stroke-default bg-muted/20 p-2.5">
       <div className="text-badge font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </div>
@@ -253,7 +253,7 @@ function OverallAllTable({ data }: { data: Data }) {
   const firstLongtail = shown.findIndex((row) => row.tier === 'longtail')
   if (all.length === 0) {
     return (
-      <div className="font-[weight:inherit] rounded-md border bg-muted/20 px-3 py-4 text-label text-muted-foreground">
+      <div className="font-[weight:inherit] rounded-md border border-stroke-default bg-muted/20 px-3 py-4 text-label text-muted-foreground">
         全源平均总榜正在生成；九源快照刷新后自动出现。
       </div>
     )
@@ -274,7 +274,7 @@ function OverallAllTable({ data }: { data: Data }) {
             setVisible(50)
           }}
           placeholder="搜模型或厂商"
-          className="font-[weight:inherit] h-7 w-44 rounded-md border bg-card px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+          className="font-[weight:inherit] h-7 w-44 rounded-md border border-stroke-default bg-card px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-stroke-focus"
         />
         <span className="text-caption text-muted-foreground">
           {rows.length === all.length
@@ -454,7 +454,7 @@ function CrossTable({ data }: { data: Data }) {
 
 function DetailMetric({ label, value }: { label: string; value: string | null }) {
   return (
-    <div className="rounded-md border bg-muted/20 px-2.5 py-2">
+    <div className="rounded-md border border-stroke-default bg-muted/20 px-2.5 py-2">
       <div className="text-badge text-muted-foreground">{label}</div>
       <div className="mt-0.5 section-title-sm tabular-nums">{value ?? '—'}</div>
     </div>
@@ -578,7 +578,7 @@ function AaTable({ data }: { data: Data }) {
                     {selected.benchmarks.map((b) => (
                       <div
                         key={b.key}
-                        className="flex items-center justify-between gap-2 rounded border bg-muted/20 px-2 py-1.5"
+                        className="flex items-center justify-between gap-2 rounded border border-stroke-default bg-muted/20 px-2 py-1.5"
                         title={b.key}
                       >
                         <span className="truncate text-caption text-muted-foreground">
@@ -637,7 +637,7 @@ function LmarenaTable({ data }: { data: Data }) {
         <NativeSelect
           value={active?.id ?? 'overall'}
           onChange={(e) => setScope(e.target.value)}
-          className="font-[weight:inherit] h-7 rounded-md border bg-card px-2 text-label text-foreground outline-none focus:ring-1 focus:ring-ring"
+          className="font-[weight:inherit] h-7 rounded-md border border-stroke-default bg-card px-2 text-label text-foreground outline-none focus:ring-1 focus:ring-stroke-focus"
           aria-label="LMArena 分类榜"
         >
           {categories.map((c) => (
@@ -823,7 +823,7 @@ function BoardsTable({ data }: { data: Data }) {
   }, [boardId])
   if (!active) {
     return (
-      <div className="font-[weight:inherit] rounded-md border bg-muted/20 px-3 py-4 text-label text-muted-foreground">
+      <div className="font-[weight:inherit] rounded-md border border-stroke-default bg-muted/20 px-3 py-4 text-label text-muted-foreground">
         新增平台快照尚未就绪；接口恢复后会自动出现。
       </div>
     )
@@ -843,7 +843,7 @@ function BoardsTable({ data }: { data: Data }) {
         <NativeSelect
           value={active.id}
           onChange={(event) => setBoardId(event.target.value)}
-          className="font-[weight:inherit] h-7 max-w-[260px] rounded-md border bg-card px-2 text-label text-foreground outline-none focus:ring-1 focus:ring-ring"
+          className="font-[weight:inherit] h-7 max-w-[260px] rounded-md border border-stroke-default bg-card px-2 text-label text-foreground outline-none focus:ring-1 focus:ring-stroke-focus"
           aria-label="更多分榜选择"
         >
           {boards.map((board) => (
@@ -882,7 +882,7 @@ function BoardsTable({ data }: { data: Data }) {
             setVisible(50)
           }}
           placeholder="搜模型或厂商"
-          className="font-[weight:inherit] h-7 w-44 rounded-md border bg-card px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+          className="font-[weight:inherit] h-7 w-44 rounded-md border border-stroke-default bg-card px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-stroke-focus"
         />
         <span className="text-caption text-muted-foreground">
           {rows.length === active.rows.length
@@ -960,7 +960,7 @@ function SourcesFooter({ data }: { data: Data }) {
   // 只保留真正指向数据集的第二入口,消除同页同一地址出现两次。
   const datasetSources = data.sources.filter((s) => Boolean(s.dataset))
   return (
-    <div className="rounded-lg border bg-muted/20 p-3">
+    <div className="rounded-lg border border-stroke-default bg-muted/20 p-3">
       <div className="flex items-center gap-1.5 text-label font-semibold">
         <Info className="h-3.5 w-3.5" />
         <span>数据来源与口径</span>
@@ -972,7 +972,7 @@ function SourcesFooter({ data }: { data: Data }) {
             href={s.url}
             target="_blank"
             rel="noreferrer"
-            className="group min-w-0 rounded-md border bg-card px-2.5 py-2 transition-colors hover:bg-accent/40"
+            className="group min-w-0 rounded-md border border-stroke-default bg-card px-2.5 py-2 transition-colors hover:bg-accent/40"
           >
             <div className="flex items-center justify-between gap-1">
               <span className="truncate text-label font-medium">{s.name}</span>
@@ -1101,7 +1101,7 @@ export function AuthoritativeBenchmark() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-card p-1">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-stroke-default bg-card p-1">
           {VIEWS.map((v) => {
             const Icon = v.icon
             const active = view === v.key

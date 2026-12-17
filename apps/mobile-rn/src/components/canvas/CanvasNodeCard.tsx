@@ -11,7 +11,7 @@ import { PanResponder, StyleSheet, Text, View } from 'react-native'
 import type { ViewStyle } from 'react-native'
 import { AppImage } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { CanvasStore } from '@ihui/shared/canvas'
 import { getCanvasNodeSpec, isAiPanelNodeType, worldToScreen } from '@ihui/shared/canvas'
 import type { CanvasNode, CanvasViewport } from '@ihui/shared/canvas'
@@ -157,7 +157,7 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
                   style={[
                     styles.nodeMedia,
                     styles.mediaFallback,
-                    { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle },
+                    { backgroundColor: tk.stroke.subtle, borderColor: tk.stroke.subtle },
                   ]}
                 >
                   <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]}>
@@ -171,7 +171,7 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
                 style={[
                   styles.nodeMedia,
                   styles.mediaFallback,
-                  { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle },
+                  { backgroundColor: tk.stroke.subtle, borderColor: tk.stroke.subtle },
                 ]}
               >
                 <Text style={[styles.nodeMeta, { color: tk.text.tertiary }]} numberOfLines={4}>
@@ -186,14 +186,14 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
         {selected ? (
           <View
             pointerEvents="none"
-            style={[styles.selectionRing, { borderColor: tk.brandAccent.deep }]}
+            style={[styles.selectionRing, { borderColor: tk.stroke.selected }]}
           />
         ) : null}
         <View
           pointerEvents="none"
           style={[
             styles.portIn,
-            { backgroundColor: tk.surface.card, borderColor: tk.brandAccent.deep },
+            { backgroundColor: tk.surface.card, borderColor: tk.stroke.selected },
           ]}
         />
         <View
@@ -222,7 +222,7 @@ function makeStyles(tk: AppTokens) {
     nodeShell: {
       flex: 1,
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
       overflow: 'hidden',
@@ -271,7 +271,7 @@ function makeStyles(tk: AppTokens) {
     mediaFallback: {
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.subtle,
       padding: rnSpacing.xs,
     },
@@ -281,8 +281,8 @@ function makeStyles(tk: AppTokens) {
       left: 0,
       right: 0,
       bottom: 0,
-      borderWidth: 2,
-      borderColor: tk.brandAccent.deep,
+      borderWidth: STROKE_WIDTH.emphasis,
+      borderColor: tk.stroke.selected,
       borderRadius: rnRadiusFor.card,
     },
     portIn: {
@@ -293,8 +293,8 @@ function makeStyles(tk: AppTokens) {
       height: 12,
       marginTop: -rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.full,
-      borderWidth: 2,
-      borderColor: tk.brandAccent.deep,
+      borderWidth: STROKE_WIDTH.emphasis,
+      borderColor: tk.stroke.selected,
     },
     portOut: {
       position: 'absolute',

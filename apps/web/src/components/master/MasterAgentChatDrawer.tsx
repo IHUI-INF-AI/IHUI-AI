@@ -128,7 +128,7 @@ export function MasterAgentChatDrawer({
           {agent.description}
         </p>
       )}
-      <p className="mt-4 rounded-md border border-master-soft-4 bg-master-canvas px-3 py-2 text-size-caption leading-5 text-master-ink-muted">
+      <p className="mt-4 rounded-md border border-stroke-subtle bg-master-canvas px-3 py-2 text-size-caption leading-5 text-master-ink-muted">
         这是单独对话，不派单、不改配置。要它干活，点右上角「交给总管」下达任务。
       </p>
     </div>
@@ -165,9 +165,9 @@ export function MasterAgentChatDrawer({
         role="dialog"
         aria-modal="true"
         aria-label={`与${displayName}对话`}
-        className="relative flex h-full w-full max-w-[560px] flex-col border-l border-master-line-3 bg-master-surface shadow-elevation-xl"
+        className="relative flex h-full w-full max-w-[560px] flex-col border-l border-stroke-subtle bg-master-surface shadow-elevation-xl"
       >
-        <header className="flex shrink-0 items-center gap-3 border-b border-master-soft-3 px-4 py-3">
+        <header className="flex shrink-0 items-center gap-3 border-b border-stroke-subtle px-4 py-3">
           <AgentAvatar name={displayName} size="md" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-size-body font-semibold text-master-ink">{displayName}</p>
@@ -236,7 +236,7 @@ export function MasterAgentChatDrawer({
         {historyOpen && (
           <div
             data-testid="agent-chat-history-panel"
-            className="max-h-60 shrink-0 overflow-y-auto border-b border-master-soft-3 bg-master-canvas px-3 py-2"
+            className="max-h-60 shrink-0 overflow-y-auto border-b border-stroke-subtle bg-master-canvas px-3 py-2"
           >
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <p className="text-size-caption font-medium text-master-ink-muted">
@@ -266,7 +266,8 @@ export function MasterAgentChatDrawer({
               <ul className="space-y-1">
                 {sessions.map((item) => {
                   const active = sessionId === item.session_id
-                  const title = (item.title || item.last_message || '未命名对话').trim() || '未命名对话'
+                  const title =
+                    (item.title || item.last_message || '未命名对话').trim() || '未命名对话'
                   const confirming = confirmDeleteId === item.session_id
                   const stamp = timeText(item.updated_at)
                   return (
@@ -289,7 +290,9 @@ export function MasterAgentChatDrawer({
                         aria-label={`打开历史对话「${title}」`}
                         className="min-w-0 flex-1 rounded px-1.5 py-1.5 text-left disabled:opacity-50"
                       >
-                        <span className="block truncate text-size-label text-master-ink">{title}</span>
+                        <span className="block truncate text-size-label text-master-ink">
+                          {title}
+                        </span>
                         <span className="mt-0.5 block truncate text-size-badge text-master-ink-faint">
                           {[stamp, item.last_message].filter(Boolean).join(' · ')}
                         </span>

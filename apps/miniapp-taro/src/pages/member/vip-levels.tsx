@@ -51,7 +51,7 @@ export default function VipLevels({ levels, error, onRetry }: VipLevelsProps) {
   const tt = useTt()
 
   return (
-    <View className="mx-[20rpx] mb-[24rpx] p-[28rpx] bg-background border border-border rounded-lg">
+    <View className="mx-[20rpx] mb-[24rpx] p-[28rpx] bg-background border border-stroke-default rounded-lg">
       <Text className="block text-heading font-semibold text-foreground mb-[24rpx]">
         {tt('vip.plans', '套餐选择')}
       </Text>
@@ -75,7 +75,10 @@ export default function VipLevels({ levels, error, onRetry }: VipLevelsProps) {
         levels.map((level) => {
           const benefitsCount = level.benefits ? Object.keys(level.benefits).length : 0
           return (
-            <View key={level.id} className="mb-[16rpx] p-[20rpx] border border-border rounded-lg">
+            <View
+              key={level.id}
+              className="mb-[16rpx] p-[20rpx] border border-stroke-default rounded-lg"
+            >
               <View className="flex items-center justify-between">
                 <Text className="text-body font-semibold text-foreground">{level.levelName}</Text>
                 <Text className="text-label text-muted-foreground">

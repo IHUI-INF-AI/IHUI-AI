@@ -103,7 +103,7 @@ export default async function ContactPage() {
               <Textarea
                 placeholder={t('contact.form.messagePlaceholder')}
                 rows={5}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-body text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-border focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus dark:bg-input/30"
+                className="w-full rounded-md border border-stroke-field bg-background px-3 py-2 text-body text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-stroke-default focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus dark:bg-input/30"
               />
             </div>
             <Button type="submit" className="gap-1.5">

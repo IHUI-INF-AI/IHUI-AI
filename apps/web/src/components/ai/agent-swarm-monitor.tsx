@@ -80,7 +80,7 @@ export function AgentSwarmMonitor({
         <CardTitle className="text-base">{t('title')}</CardTitle>
         <div className="flex items-center gap-1">
           {/* 视图切换按钮组(列表 / 拓扑,2026-07-22 立) */}
-          <div className="flex items-center rounded-md border border-border">
+          <div className="flex items-center rounded-md border border-stroke-default">
             <TapTarget
               type="button"
               onClick={() => setViewMode('list')}
@@ -157,7 +157,7 @@ export function AgentSwarmMonitor({
             {agentList.length > 0 && (
               <div>
                 <h4 className="mb-2 text-body font-medium">{t('agentStatus')}</h4>
-                <div className="overflow-hidden rounded-lg border">
+                <div className="overflow-hidden rounded-lg border border-stroke-default">
                   <div className="overflow-x-auto">
                     <table className="w-full text-body">
                       <thead className="bg-muted/30">
@@ -261,7 +261,10 @@ export function AgentSwarmMonitor({
                 <h4 className="mb-2 text-body font-medium">{t('executionResults')}</h4>
                 <div className="space-y-2">
                   {results.map((r) => (
-                    <div key={r.step_id} className="rounded-lg border p-2.5 text-body">
+                    <div
+                      key={r.step_id}
+                      className="rounded-lg border border-stroke-default p-2.5 text-body"
+                    >
                       <div className="flex items-center justify-between">
                         <span className="font-medium">{r.step_action}</span>
                         <span className="text-label text-muted-foreground">
@@ -324,7 +327,12 @@ function InfoItem({
   mono?: boolean
 }) {
   return (
-    <div className={cn('rounded-md border bg-muted/20 px-2.5 py-1.5', fullWidth && 'col-span-2')}>
+    <div
+      className={cn(
+        'rounded-md border border-stroke-default bg-muted/20 px-2.5 py-1.5',
+        fullWidth && 'col-span-2',
+      )}
+    >
       <div className="text-label text-muted-foreground">{label}</div>
       <div className={cn('mt-0.5 break-words text-body font-medium', mono && 'font-mono')}>
         {value}
@@ -335,7 +343,7 @@ function InfoItem({
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border bg-muted/20 px-2.5 py-1.5">
+    <div className="rounded-md border border-stroke-default bg-muted/20 px-2.5 py-1.5">
       <div className="text-label text-muted-foreground">{label}</div>
       <div className="mt-0.5 section-title-sm">{value}</div>
     </div>

@@ -35,16 +35,14 @@ export function Testimonials(): React.JSX.Element {
   return (
     <section className="mx-auto mt-14 max-w-5xl">
       <div className="text-center">
-        <h2 className="page-heading">
-          {t('testimonials.title')}
-        </h2>
+        <h2 className="page-heading">{t('testimonials.title')}</h2>
         <p className="mx-auto mt-2 max-w-2xl text-body text-muted-foreground min-[768px]:text-base">
           {t('testimonials.subtitle')}
         </p>
       </div>
       <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
         {items.map((item, idx) => (
-          <Card key={idx} className="border-border">
+          <Card key={idx} className="border-stroke-default">
             <CardContent className="min-[640px]:p-3 flex flex-col gap-3 p-3">
               <div className="flex items-center gap-1">
                 {Array.from({ length: 5 }).map((_, i) => (

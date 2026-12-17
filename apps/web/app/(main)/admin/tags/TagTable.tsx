@@ -124,7 +124,7 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
 
   return (
     <>
-      <div className="rounded-lg border">
+      <div className="rounded-lg border border-stroke-default">
         <div className="flex items-center gap-2 px-4 py-2.5 text-label font-medium uppercase text-muted-foreground">
           <Hash className="h-3.5 w-3.5" />
           {t('cloudTitle')}

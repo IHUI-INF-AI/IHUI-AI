@@ -13,6 +13,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ChevronRight, Search } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnControlHeight,
@@ -53,7 +54,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.medium,
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.field,
       backgroundColor: tk.surface.inputBg,
     },

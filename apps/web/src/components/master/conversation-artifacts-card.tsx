@@ -17,13 +17,19 @@ import {
   type ConversationArtifact,
 } from './conversation-artifacts-meta'
 
-export function ArtifactCard({ item, onPreview }: { item: ConversationArtifact; onPreview: () => void }) {
+export function ArtifactCard({
+  item,
+  onPreview,
+}: {
+  item: ConversationArtifact
+  onPreview: () => void
+}) {
   const Icon = KIND_ICONS[item.kind] ?? FileText
   const previewable = item.kind === 'html_report' || item.kind === 'slides'
   return (
     <li
       data-testid={`master-artifact-row-${item.id}`}
-      className="rounded-lg border border-master-soft-4 bg-master-canvas p-4 transition hover:border-master-line-2 hover:bg-master-surface"
+      className="rounded-lg border border-stroke-subtle bg-master-canvas p-4 transition hover:border-stroke-default hover:bg-master-surface"
     >
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-master-soft-3">
@@ -68,14 +74,10 @@ export function ArtifactCard({ item, onPreview }: { item: ConversationArtifact; 
         </div>
       </div>
       <div className="mt-3 flex items-center gap-2 pt-3">
-        {previewable && (
-          <MasterButton onClick={onPreview} >
-            预览
-          </MasterButton>
-        )}
+        {previewable && <MasterButton onClick={onPreview}>预览</MasterButton>}
         <a
           href={`/api/artifacts/${item.id}/download`}
-          className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+          className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
         >
           <Download className="h-3.5 w-3.5" />
           下载

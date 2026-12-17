@@ -5,7 +5,14 @@
 /**
  * 「AI 总管」共享屏样式表 · 来源页感知条 / 会话产物速览 / 语音输入（2026-12-10 O76 第二十九刀），从 master-styles 原样抽出。
  */
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -19,7 +26,7 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.popover,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
@@ -39,7 +46,7 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.popover,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
@@ -58,7 +65,7 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.popover,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.card,
     },
@@ -86,7 +93,7 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.popover,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
@@ -99,12 +106,12 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
     voiceButton: { width: rnControlHeight.medium },
     voiceButtonActive: {
       backgroundColor: tk.danger.deepText,
-      borderColor: tk.danger.deepText,
+      borderColor: tk.stroke.danger,
     },
     // 连续对话开启态:品牌实底 + CTA 反白(与全局主按钮同源,tokens 一处改三端同动)
     voiceButtonHandsFree: {
       backgroundColor: tk.brand.cta,
-      borderColor: tk.brand.cta,
+      borderColor: tk.stroke.selected,
     },
     // 中性语音状态条:与错误条同位置但更轻,不做成红色告警(正常态不是故障)
     voiceStatusBar: {

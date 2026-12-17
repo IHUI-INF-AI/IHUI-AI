@@ -25,8 +25,8 @@
 .rc-loading-spinner {
   width: var(--spacing-3xl);
   height: var(--spacing-3xl);
-  border: 6rpx solid var(--color-white-30);
-  border-top-color: var(--color-primary-foreground);
+  border: 4rpx solid var(--color-stroke-inverse);
+  border-top-color: var(--color-stroke-inverse);
   border-radius: var(--radius-lg);
   animation: rc-spin 0.8s linear infinite;
 }
@@ -116,7 +116,7 @@
   background: var(--color-card);
 }
 .rc-preset--active {
-  border-color: var(--color-brand-accent-deep);
+  border-color: var(--color-stroke-selected);
 }
 .rc-preset-text {
   display: block;
@@ -149,7 +149,7 @@
   width: 100%;
 }
 .rc-input--active {
-  border-color: var(--color-brand-accent-deep);
+  border-color: var(--color-stroke-selected);
 }
 /* 充值比例提示 — 对齐 RN rateBox(边框白卡/内距 10/radius 12/gap 4,单行化) */
 .rc-token-tip {
@@ -225,7 +225,7 @@
   margin-bottom: var(--spacing-sm-loose);
 }
 .rc-method--active {
-  border-color: var(--color-brand-accent-deep);
+  border-color: var(--color-stroke-selected);
 }
 .rc-method-icon {
   width: 56rpx;
@@ -264,7 +264,7 @@
   justify-content: center;
 }
 .rc-radio--on {
-  border-color: var(--color-brand-accent-deep);
+  border-color: var(--color-stroke-selected);
   background: var(--color-cta);
 }
 /* .rc-radio-mark 已删:勾字符换成 LineIcon 后该规则零使用者(守门 110 的孤儿类名),

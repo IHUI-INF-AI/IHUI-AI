@@ -123,7 +123,7 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
                   gap: rpx(16),
                   padding: rpx(16),
                   borderRadius: rnRadius.md,
-                  border: '2rpx solid var(--color-border)',
+                  border: '2rpx solid var(--color-stroke-default)',
                   background: 'var(--color-card)',
                   boxSizing: 'border-box',
                 }}

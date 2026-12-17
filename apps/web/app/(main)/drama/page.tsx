@@ -28,7 +28,7 @@ interface LineRewrite {
 }
 
 const inputCls =
-  'flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-elevation-sm transition-colors hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus placeholder:text-muted-foreground'
+  'flex h-9 w-full rounded-md border border-stroke-field bg-transparent px-3 py-1 text-sm shadow-elevation-sm transition-colors hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus placeholder:text-muted-foreground'
 
 export default function DramaPage() {
   const t = useTranslations('drama.editor')
@@ -142,7 +142,7 @@ export default function DramaPage() {
             />
           )}
           {enhanceResult && (
-            <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-body">
+            <div className="space-y-2 rounded-lg border border-stroke-default bg-muted/30 p-3 text-body">
               <div>
                 <span className="font-medium">{t('enhance.consistency')}</span>
                 <pre className="mt-1 overflow-auto whitespace-pre-wrap text-label">
@@ -200,7 +200,7 @@ export default function DramaPage() {
               />
             </div>
             <Textarea
-              className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus placeholder:text-muted-foreground"
+              className="flex min-h-[80px] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus placeholder:text-muted-foreground"
               placeholder={t('lineRewrite.contentPlaceholder')}
               value={content}
               onChange={(e) => setContent(e.target.value)}
@@ -228,7 +228,7 @@ export default function DramaPage() {
             />
           )}
           {lineResult && (
-            <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-body">
+            <div className="space-y-2 rounded-lg border border-stroke-default bg-muted/30 p-3 text-body">
               <div>
                 <span className="font-medium text-muted-foreground">
                   {t('lineRewrite.original')}

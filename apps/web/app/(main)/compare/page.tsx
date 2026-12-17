@@ -31,7 +31,12 @@ const compareJsonLd = {
       '@id': 'https://www.aizhs.top/compare#breadcrumb',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: '产品对比', item: 'https://www.aizhs.top/compare' },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: '产品对比',
+          item: 'https://www.aizhs.top/compare',
+        },
       ],
     },
   ],
@@ -288,7 +293,7 @@ export default function CompareIndexPage() {
       />
       <PageShell as="main" className="mx-auto w-full max-w-6xl">
         <section className="space-y-5 text-center">
-          <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+          <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Layers className="h-3.5 w-3.5 text-primary" />
             产品对比
           </div>
@@ -305,7 +310,7 @@ export default function CompareIndexPage() {
             <Link
               key={slug}
               href={`/compare/${slug}`}
-              className="group rounded-lg border bg-card p-3 shadow-elevation-sm"
+              className="group rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-sm"
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-heading font-semibold">IHUI AI vs {competitor}</h2>
@@ -326,9 +331,7 @@ export default function CompareIndexPage() {
 
         {/* 综合对比表格 */}
         <section className="mt-12">
-          <h2 className="page-heading">
-            综合对比表
-          </h2>
+          <h2 className="page-heading">综合对比表</h2>
           <p className="page-subtitle">7 大平台 12 项指标一目了然</p>
           <div className="mt-6 table-shell bg-card shadow-elevation-sm">
             <table className="w-full min-w-[760px]">
@@ -378,12 +381,8 @@ export default function CompareIndexPage() {
 
         {/* 其余 31 个深度对比（顶部已展示 Dify / FastGPT） */}
         <section className="mt-12">
-          <h2 className="page-heading">
-            更多深度对比
-          </h2>
-          <p className="page-subtitle">
-            IHUI-AI 与另外 {MORE_COUNT} 个竞品的逐一深度对比
-          </p>
+          <h2 className="page-heading">更多深度对比</h2>
+          <p className="page-subtitle">IHUI-AI 与另外 {MORE_COUNT} 个竞品的逐一深度对比</p>
           <div className="mt-6 space-y-4">
             {MORE_COMPARISONS.map(({ group, items }) => (
               <div key={group}>
@@ -393,7 +392,7 @@ export default function CompareIndexPage() {
                     <Link
                       key={slug}
                       href={`/compare/ihui-vs-${slug}`}
-                      className="inline-flex items-center ui-control rounded-md border bg-card px-2.5 py-1 text-label transition-colors hover:bg-primary/5"
+                      className="inline-flex items-center ui-control rounded-md border border-stroke-default bg-card px-2.5 py-1 text-label transition-colors hover:bg-primary/5"
                     >
                       {LABELS[slug] ?? slug}
                     </Link>
@@ -405,11 +404,9 @@ export default function CompareIndexPage() {
         </section>
 
         {/* CTA */}
-        <section className="mt-12 rounded-lg border bg-primary/5 p-3 text-center">
+        <section className="mt-12 rounded-lg border border-stroke-default bg-primary/5 p-3 text-center">
           <Sparkles className="mx-auto h-10 w-10 text-primary" />
-          <h2 className="mt-4 page-heading">
-            立即开始使用 IHUI-AI
-          </h2>
+          <h2 className="mt-4 page-heading">立即开始使用 IHUI-AI</h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
             开源、免费、8 端同源,176 模型 + LangGraph + MCP + A2A 三栈合一。
           </p>

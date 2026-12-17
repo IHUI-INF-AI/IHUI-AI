@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { CheckCircle2, Sparkles, X } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -205,7 +206,7 @@ export function WrongQuestionsScreen({
         {showExamIdSlot ? (
           <Input
             plain
-            style={[styles.examIdInput, examIdFocused && { borderColor: tk.text.primary }]}
+            style={[styles.examIdInput, examIdFocused && { borderColor: tk.stroke.focus }]}
             value={examId}
             onChangeText={onExamIdChange}
             onFocus={() => setExamIdFocused(true)}
@@ -369,7 +370,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.compact,
       borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.label.size,

@@ -185,7 +185,7 @@ export function AppsClient() {
             variant="outline"
             type="button"
             onClick={copyPrompt}
-            className="font-[weight:inherit] rounded-md border border-border px-3 py-1.5 text-body hover:bg-muted"
+            className="font-[weight:inherit] rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted"
           >
             {t('copyPrompt')}
           </Button>
@@ -200,7 +200,7 @@ export function AppsClient() {
       </div>
 
       {creating ? (
-        <section className="space-y-3 rounded-lg border border-border bg-card p-4">
+        <section className="space-y-3 rounded-lg border border-stroke-default bg-card p-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="font-[weight:inherit] space-y-1 text-body">
               <span className="font-[weight:inherit] text-label text-muted-foreground">
@@ -210,7 +210,7 @@ export function AppsClient() {
                 value={appId}
                 onChange={(event) => setAppId(event.target.value)}
                 placeholder="my-dashboard"
-                className="font-[weight:inherit] w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-body"
+                className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-background px-2.5 py-1.5 text-body"
               />
             </label>
             <label className="font-[weight:inherit] space-y-1 text-body">
@@ -221,7 +221,7 @@ export function AppsClient() {
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder={t('myApps')}
-                className="font-[weight:inherit] w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-body"
+                className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-background px-2.5 py-1.5 text-body"
               />
             </label>
             <label className="font-[weight:inherit] space-y-1 text-body">
@@ -231,7 +231,7 @@ export function AppsClient() {
               <NativeSelect
                 value={slot}
                 onChange={(event) => setSlot(event.target.value as CapabilityAppSlot)}
-                className="font-[weight:inherit] w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-body"
+                className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-background px-2.5 py-1.5 text-body"
               >
                 {CAPABILITY_APP_SLOTS.map((item) => (
                   <option key={item} value={item}>
@@ -249,11 +249,11 @@ export function AppsClient() {
               value={json}
               onChange={(event) => setJson(event.target.value)}
               spellCheck={false}
-              className="font-[weight:inherit] min-h-64 w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-label"
+              className="font-[weight:inherit] min-h-64 w-full rounded-md border border-stroke-default bg-background px-3 py-2 font-mono text-label"
             />
           </label>
           {issues.length > 0 ? (
-            <ul className="font-[weight:inherit] space-y-1 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-label text-red-700 dark:text-red-300">
+            <ul className="font-[weight:inherit] space-y-1 rounded-md border border-stroke-danger/30 bg-red-500/10 px-3 py-2 text-label text-red-700 dark:text-red-300">
               {issues.map((item, index) => (
                 <li key={index}>{item}</li>
               ))}
@@ -272,7 +272,7 @@ export function AppsClient() {
               variant="outline"
               type="button"
               onClick={resetForm}
-              className="font-[weight:inherit] rounded-md border border-border px-3 py-1.5 text-body hover:bg-muted"
+              className="font-[weight:inherit] rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted"
             >
               {t('reset')}
             </Button>
@@ -281,13 +281,13 @@ export function AppsClient() {
       ) : null}
 
       {!authenticated && !loading ? (
-        <div className="font-[weight:inherit] rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700 dark:text-amber-300">
+        <div className="font-[weight:inherit] rounded-lg border border-stroke-warning/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700 dark:text-amber-300">
           {t('loginHint')}
         </div>
       ) : null}
 
       {error ? (
-        <div className="font-[weight:inherit] rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-body text-red-700 dark:text-red-300">
+        <div className="font-[weight:inherit] rounded-lg border border-stroke-danger/30 bg-red-500/10 px-3 py-2 text-body text-red-700 dark:text-red-300">
           {error}
         </div>
       ) : null}
@@ -297,7 +297,7 @@ export function AppsClient() {
       ) : null}
 
       {!loading && apps.length === 0 ? (
-        <div className="font-[weight:inherit] rounded-lg border border-dashed border-border px-4 py-8 text-center text-body text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-default px-4 py-8 text-center text-body text-muted-foreground">
           {t('emptyHint')}
         </div>
       ) : null}
@@ -306,7 +306,7 @@ export function AppsClient() {
         {apps.map((app) => (
           <div
             key={app.id}
-            className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4"
+            className="flex flex-col gap-2 rounded-lg border border-stroke-default bg-card p-4"
           >
             <div className="flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-md bg-muted">
@@ -338,7 +338,7 @@ export function AppsClient() {
                 variant="bare"
                 type="button"
                 onClick={() => void handleDelete(app)}
-                className="h-auto font-[weight:inherit] rounded-md border border-border px-2.5 py-1 text-label hover:bg-muted"
+                className="h-auto font-[weight:inherit] rounded-md border border-stroke-default px-2.5 py-1 text-label hover:bg-muted"
               >
                 {t('delete')}
               </Button>

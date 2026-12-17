@@ -105,16 +105,14 @@ export default function KnowledgeRagChunksPage() {
       </Link>
 
       <header className="space-y-2">
-        <h1 className="page-heading">
-          {doc.title}
-        </h1>
+        <h1 className="page-heading">{doc.title}</h1>
         <p className="text-label text-muted-foreground">
           {t('totalCount', { count: doc.chunkCount })}
         </p>
       </header>
 
       {items.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-12 text-center text-body text-muted-foreground">
+        <div className="rounded-lg border border-stroke-default border-dashed p-12 text-center text-body text-muted-foreground">
           {t('empty')}
         </div>
       ) : (

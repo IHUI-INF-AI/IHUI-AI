@@ -127,7 +127,7 @@ export default function DeployDiagnosisPage() {
       </div>
 
       {/* 浏览器无法读服务器文件,必须手动粘贴 */}
-      <div className="flex items-start gap-2 rounded-lg border border-dashed p-3 text-body text-muted-foreground">
+      <div className="flex items-start gap-2 rounded-lg border border-stroke-default border-dashed p-3 text-body text-muted-foreground">
         <Info className="mt-0.5 h-4 w-4 shrink-0" />
         <span>{t('pasteNote')}</span>
       </div>
@@ -160,7 +160,7 @@ export default function DeployDiagnosisPage() {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-body text-red-600">
+        <div className="rounded-lg border border-stroke-danger/30 bg-red-500/5 p-3 text-body text-red-600">
           {error}
         </div>
       )}
@@ -222,7 +222,7 @@ export default function DeployDiagnosisPage() {
                 report.fixCommands.map((cmd, i) => (
                   <div
                     key={i}
-                    className="flex items-center justify-between gap-2 rounded-md border p-2"
+                    className="flex items-center justify-between gap-2 rounded-md border border-stroke-default p-2"
                   >
                     <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre font-mono text-label">
                       {cmd}
@@ -253,7 +253,7 @@ export default function DeployDiagnosisPage() {
           </Card>
 
           {!report.parseOk && report.raw && (
-            <div className="rounded-lg border border-dashed p-3">
+            <div className="rounded-lg border border-stroke-default border-dashed p-3">
               <p className="mb-2 text-label text-muted-foreground">{t('rawNote')}</p>
               <pre className="max-h-64 overflow-auto whitespace-pre-wrap font-mono text-label">
                 {report.raw}
@@ -263,7 +263,7 @@ export default function DeployDiagnosisPage() {
         </div>
       ) : (
         !running && (
-          <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-body text-muted-foreground">
             {t('empty')}
           </div>
         )

@@ -91,7 +91,7 @@ export default function ConnectorAuthDetailPageClient() {
 
       <section
         aria-labelledby="connector-auth-state"
-        className="rounded-lg border border-border bg-card p-3"
+        className="rounded-lg border border-stroke-default bg-card p-3"
       >
         <h2 id="connector-auth-state" className="mb-1 text-body font-medium">
           {t('connectorAuthStateTitle')}
@@ -126,7 +126,7 @@ export default function ConnectorAuthDetailPageClient() {
 
       <section
         aria-labelledby="connector-auth-scope"
-        className="mt-4 rounded-lg border border-border bg-card p-3"
+        className="mt-4 rounded-lg border border-stroke-default bg-card p-3"
       >
         <h2 id="connector-auth-scope" className="mb-1 text-body font-medium">
           {t('connectorAuthScopeTitle')}
@@ -157,7 +157,7 @@ export default function ConnectorAuthDetailPageClient() {
 
       <section
         aria-labelledby="connector-auth-docs"
-        className="mt-4 rounded-lg border border-border bg-card p-3"
+        className="mt-4 rounded-lg border border-stroke-default bg-card p-3"
       >
         <div className="mb-1 flex items-center gap-2">
           <h2 id="connector-auth-docs" className="text-body font-medium">

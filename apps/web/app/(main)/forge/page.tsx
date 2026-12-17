@@ -408,7 +408,7 @@ export default function ForgePage() {
                 </label>
                 <Textarea
                   id="forge-objective"
-                  className="font-[weight:inherit] min-h-24 w-full rounded-md border bg-background px-3 py-2 text-body"
+                  className="font-[weight:inherit] min-h-24 w-full rounded-md border border-stroke-default bg-background px-3 py-2 text-body"
                   placeholder={t('objectivePlaceholder')}
                   value={objective}
                   onChange={(event) => setObjective(event.target.value)}
@@ -420,7 +420,7 @@ export default function ForgePage() {
                 </label>
                 <input
                   id="forge-title"
-                  className="font-[weight:inherit] h-9 w-full rounded-md border bg-background px-3 text-body"
+                  className="font-[weight:inherit] h-9 w-full rounded-md border border-stroke-default bg-background px-3 text-body"
                   placeholder={t('runTitlePlaceholder')}
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
@@ -433,7 +433,7 @@ export default function ForgePage() {
                   </label>
                   <NativeSelect
                     id="forge-template"
-                    className="font-[weight:inherit] h-9 w-full rounded-md border bg-background px-2 text-body"
+                    className="font-[weight:inherit] h-9 w-full rounded-md border border-stroke-default bg-background px-2 text-body"
                     value={template}
                     onChange={(event) => setTemplate(event.target.value)}
                   >
@@ -447,7 +447,7 @@ export default function ForgePage() {
                   </label>
                   <NativeSelect
                     id="forge-rounds"
-                    className="font-[weight:inherit] h-9 w-full rounded-md border bg-background px-2 text-body"
+                    className="font-[weight:inherit] h-9 w-full rounded-md border border-stroke-default bg-background px-2 text-body"
                     value={maxRounds}
                     onChange={(event) => setMaxRounds(Number(event.target.value))}
                   >
@@ -490,8 +490,8 @@ export default function ForgePage() {
                     type="button"
                     onClick={() => void selectRun(run.run_id)}
                     className={cn(
-                      'w-full rounded-md border p-3 text-left transition hover:bg-muted/50',
-                      selectedId === run.run_id && 'border-sky-500 bg-sky-500/5',
+                      'w-full rounded-md border border-stroke-default p-3 text-left transition hover:bg-muted/50',
+                      selectedId === run.run_id && 'border-stroke-info bg-sky-500/5',
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -572,7 +572,7 @@ export default function ForgePage() {
 
                 <div className="space-y-3">
                   {detail.stages.map((stage) => (
-                    <div key={stage.key} className="rounded-lg border p-3">
+                    <div key={stage.key} className="rounded-lg border border-stroke-default p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           {stage.status === 'done' ? (

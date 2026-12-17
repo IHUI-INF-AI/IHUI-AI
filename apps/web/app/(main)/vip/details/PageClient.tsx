@@ -349,7 +349,7 @@ function DetailsContent() {
           {tp('amount')}:{' '}
           <span className="font-bold text-foreground">{formatCNY(order.amount)}</span>
         </p>
-        <div className="flex justify-center rounded-lg border border-border bg-white p-3">
+        <div className="flex justify-center rounded-lg border border-stroke-default bg-white p-3">
           <QRCodeCanvas value={qrValue} size={240} level="M" />
         </div>
         <p className="text-label text-muted-foreground">
@@ -372,7 +372,7 @@ function DetailsContent() {
   if (order && order.payInfo?.mock) {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
-        <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-4 text-body text-amber-700">
+        <div className="rounded-lg border border-stroke-warning/50 bg-amber-500/10 p-4 text-body text-amber-700">
           {t('payChannelUnavailable')}
           <br />
           {tp('orderNo')}: {order.orderNo}
@@ -389,7 +389,7 @@ function DetailsContent() {
   if (order && order.payInfo?.error) {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-body text-destructive">
+        <div className="rounded-lg border border-stroke-danger/50 bg-destructive/10 p-4 text-body text-destructive">
           {t('orderFailed')}: {order.payInfo.error}
         </div>
         <Button variant="outline" onClick={() => setOrder(null)}>
@@ -494,8 +494,8 @@ function DetailsContent() {
                 <label
                   key={m.id}
                   className={cn(
-                    'flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-body transition-colors',
-                    method === m.id ? 'border-brand-accent-deep bg-primary/5' : 'hover:bg-accent',
+                    'flex cursor-pointer items-center gap-3 rounded-lg border border-stroke-default px-3 py-2.5 text-body transition-colors',
+                    method === m.id ? 'border-stroke-selected bg-primary/5' : 'hover:bg-accent',
                   )}
                 >
                   <input

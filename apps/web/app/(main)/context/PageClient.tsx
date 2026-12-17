@@ -109,7 +109,7 @@ export default function ContextOverviewPage() {
           {t('loading')}
         </div>
       ) : sourcesQ.error || vizQ.error ? (
-        <div className="flex items-center gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body text-destructive">
+        <div className="flex items-center gap-3 rounded-md border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>
             {t('loadFailed')}:{(sourcesQ.error ?? vizQ.error)?.message ?? t('unknownError')}
@@ -164,7 +164,7 @@ export default function ContextOverviewPage() {
             <Link
               key={p.href}
               href={p.href}
-              className="group flex flex-col gap-1 rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+              className="group flex flex-col gap-1 rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
             >
               <div className="flex items-center justify-between">
                 <p className="text-body font-medium">{t(p.titleKey)}</p>

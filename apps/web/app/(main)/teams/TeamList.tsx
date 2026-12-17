@@ -36,9 +36,7 @@ export function TeamList({ data, isLoading, error }: Props) {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {error.message}
-        </div>
+        <div className="form-error-box">{error.message}</div>
       ) : data && data.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {data.map((team) => (
@@ -73,7 +71,7 @@ export function TeamList({ data, isLoading, error }: Props) {
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
           <Users className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>

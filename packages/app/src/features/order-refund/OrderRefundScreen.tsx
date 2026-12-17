@@ -9,6 +9,7 @@ import type { TFunction } from '../../types'
 import type { OnToast } from '@ihui/types'
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnRadius,
   rnRadiusFor,
@@ -325,11 +326,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    reasonChipActive: { borderColor: tk.brandAccent.deep },
+    reasonChipActive: { borderColor: tk.stroke.selected },
     reasonText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -341,7 +342,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       minHeight: 80,
       fontSize: rnType.title.size,

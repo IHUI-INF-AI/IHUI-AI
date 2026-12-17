@@ -8,6 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { QrCodeItem, QrCodeScreenProps } from '../../types'
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
   rnSpacing,
@@ -164,7 +165,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 200,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
       alignItems: 'center',
       justifyContent: 'center',

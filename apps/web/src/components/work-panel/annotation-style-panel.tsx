@@ -24,7 +24,7 @@ import { ADD_TEXT_REFERENCE_EVENT } from '@/components/chat/annotation-anchor'
 export const VISUAL_STYLE_FIELDS = [
   'color',
   'backgroundColor',
-  'border',
+  'border border-stroke-default',
   'borderRadius',
   'fontSize',
   'margin',
@@ -179,7 +179,7 @@ export function AnnotationStylePanel({
                 onChange={(e) => setStyles((prev) => ({ ...prev, [field]: e.target.value }))}
                 disabled={typeof styles[field] !== 'string'}
                 data-testid={`style-${field}`}
-                className="h-6 rounded-md border border-input bg-background px-1.5 text-size-caption text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:opacity-40"
+                className="h-6 rounded-md border border-stroke-field bg-background px-1.5 text-size-caption text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:opacity-40"
               />
             </label>
           )

@@ -63,7 +63,7 @@ export function MessageBubble({ message, isSelf }: Props) {
             variant="bare"
             type="button"
             onClick={() => setZoomed(true)}
-            className="h-auto block max-h-48 overflow-hidden rounded-md border border-input"
+            className="h-auto block max-h-48 overflow-hidden rounded-md border border-stroke-field"
           >
             <Image
               src={toMediaImageUrl(message.content)}

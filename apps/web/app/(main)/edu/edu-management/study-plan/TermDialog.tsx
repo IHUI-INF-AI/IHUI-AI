@@ -68,7 +68,7 @@ export function TermDialog({
           <DialogTitle>{t('termManagement')}</DialogTitle>
         </DialogHeader>
 
-        <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border p-2">
+        <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-stroke-default p-2">
           {terms.length === 0 ? (
             <p className="py-4 text-center text-body text-muted-foreground">{t('noTerms')}</p>
           ) : (
@@ -124,7 +124,7 @@ export function TermDialog({
           <label className="flex items-center gap-2 text-body">
             <input
               type="checkbox"
-              className="h-4 w-4 rounded-md border-gray-300"
+              className="h-4 w-4 rounded-md border-stroke-strong"
               checked={isCurrent}
               onChange={(e) => setIsCurrent(e.target.checked)}
             />

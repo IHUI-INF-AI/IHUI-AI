@@ -7,7 +7,16 @@
 import * as React from 'react'
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
 
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+} from '@ihui/ui-react'
 
 export interface ApproveRefundTarget {
   id: string
@@ -59,7 +68,7 @@ export function ApproveRefundDialog({
         </DialogHeader>
         {refund && (
           <div className="space-y-3 py-2">
-            <div className="rounded-md border p-3 text-body space-y-1">
+            <div className="rounded-md border border-stroke-default p-3 text-body space-y-1">
               <p>
                 <span className="text-muted-foreground">学员：</span>
                 {refund.studentName}

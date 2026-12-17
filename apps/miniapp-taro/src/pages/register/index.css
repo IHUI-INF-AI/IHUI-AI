@@ -70,7 +70,7 @@
   align-items: center;
   height: 100rpx;
   padding: 0 var(--spacing-md);
-  border: 1rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-xl);
   background-color: var(--color-muted);
 }
@@ -103,7 +103,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1rpx solid var(--color-brand-accent-deep);
+  border: 2rpx solid var(--color-stroke-selected);
   border-radius: var(--radius-xl);
   background-color: var(--color-card);
   flex-shrink: 0;
@@ -231,7 +231,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-right: 1rpx solid var(--color-stroke-default);
+  border-right: 2rpx solid var(--color-stroke-default);
   flex-shrink: 0;
   margin-right: var(--spacing-sm);
 }
@@ -239,9 +239,9 @@
 .xiaicc-img {
   width: 0;
   height: 0;
-  border-left: 5rpx solid transparent;
-  border-right: 5rpx solid transparent;
-  border-top: 9rpx solid var(--color-muted-foreground);
+  border-left: 4rpx solid transparent;
+  border-right: 4rpx solid transparent;
+  border-top: 9rpx solid var(--color-stroke-strong); /* border-width-exempt: 下拉三角装饰 */
   margin-left: var(--spacing-2xs);
 }
 
@@ -257,7 +257,7 @@
   left: 0;
   right: 0;
   margin-top: var(--spacing-xs);
-  border: 1rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-md);
   background-color: var(--color-card);
   box-shadow: var(--shadow-elevation-lg);

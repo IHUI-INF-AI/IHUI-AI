@@ -14,37 +14,37 @@ const COLOR_MAP: Record<
   { border: string; bg: string; icon: string; badge: string }
 > = {
   blue: {
-    border: 'border-blue-500/40',
+    border: 'border-stroke-info/40',
     bg: 'bg-blue-500/5',
     icon: 'text-blue-500',
     badge: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
   },
   amber: {
-    border: 'border-amber-500/40',
+    border: 'border-stroke-warning/40',
     bg: 'bg-amber-500/5',
     icon: 'text-amber-500',
     badge: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
   },
   emerald: {
-    border: 'border-emerald-500/40',
+    border: 'border-stroke-success/40',
     bg: 'bg-emerald-500/5',
     icon: 'text-emerald-500',
     badge: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
   },
   violet: {
-    border: 'border-violet-500/40',
+    border: 'border-stroke-brand-ai/40',
     bg: 'bg-violet-500/5',
     icon: 'text-violet-500',
     badge: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
   },
   red: {
-    border: 'border-red-500/40',
+    border: 'border-stroke-danger/40',
     bg: 'bg-red-500/5',
     icon: 'text-red-500',
     badge: 'bg-red-500/10 text-red-600 dark:text-red-400',
   },
   slate: {
-    border: 'border-slate-400/40',
+    border: 'border-stroke-strong',
     bg: 'bg-slate-400/5',
     icon: 'text-muted-foreground',
     badge: 'bg-muted text-muted-foreground',
@@ -80,7 +80,7 @@ export function StepNode({ data, selected }: NodeProps<Node<StepNodeData>>) {
         <Handle
           type="target"
           position={Position.Top}
-          className="!border-2 !border-border !bg-background"
+          className="!border-2 !border-stroke-default !bg-background"
         />
       )}
 
@@ -125,7 +125,7 @@ export function StepNode({ data, selected }: NodeProps<Node<StepNodeData>>) {
         <Handle
           type="source"
           position={Position.Bottom}
-          className="!border-2 !border-border !bg-background"
+          className="!border-2 !border-stroke-default !bg-background"
         />
       )}
       {/* 条件节点有两个输出 */}
@@ -135,14 +135,14 @@ export function StepNode({ data, selected }: NodeProps<Node<StepNodeData>>) {
             type="source"
             position={Position.Bottom}
             id="then"
-            className="!border-2 !border-emerald-500 !bg-background"
+            className="!border-2 !border-stroke-success !bg-background"
             style={{ left: '30%' }}
           />
           <Handle
             type="source"
             position={Position.Bottom}
             id="else"
-            className="!border-2 !border-red-500 !bg-background"
+            className="!border-2 !border-stroke-danger !bg-background"
             style={{ left: '70%' }}
           />
         </>

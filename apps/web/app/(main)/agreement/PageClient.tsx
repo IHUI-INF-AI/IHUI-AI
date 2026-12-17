@@ -68,7 +68,7 @@ export default function AgreementPage() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
       {/* 协议类型切换 */}
-      <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
+      <div className="flex flex-wrap gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
         {TABS.map((tab) => (
           <Button
             variant="bare"

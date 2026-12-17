@@ -6,7 +6,15 @@
 
 import * as React from 'react'
 import { Loader2, MessageSquare } from 'lucide-react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, cn, TapTarget } from '@ihui/ui-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  cn,
+  TapTarget,
+} from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
@@ -120,14 +128,14 @@ export function AgentSessionList({ agentId }: Props) {
 
   if (!agentId) {
     return (
-      <div className="flex h-full items-center justify-center rounded-lg border bg-card p-3 text-center text-label text-muted-foreground">
+      <div className="flex h-full items-center justify-center rounded-lg border border-stroke-default bg-card p-3 text-center text-label text-muted-foreground">
         选择 Agent 后查看会话历史
       </div>
     )
   }
 
   return (
-    <div className="flex h-full flex-col rounded-lg border bg-card">
+    <div className="flex h-full flex-col rounded-lg border border-stroke-default bg-card">
       <div className="px-3 py-2 text-body font-medium">
         会话历史
         <span className="ml-2 text-label font-normal text-muted-foreground">{sessions.length}</span>
@@ -195,7 +203,7 @@ export function AgentSessionList({ agentId }: Props) {
                 : ''}
             </DialogDescription>
           </DialogHeader>
-          <div className="max-h-[55vh] overflow-auto rounded-md border bg-background p-3">
+          <div className="max-h-[55vh] overflow-auto rounded-md border border-stroke-default bg-background p-3">
             {msgLoading ? (
               <div className="flex items-center justify-center py-8 text-label text-muted-foreground">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

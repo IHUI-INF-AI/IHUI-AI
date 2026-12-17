@@ -30,7 +30,7 @@ function renderTabs(
   tf: (k: string) => string,
 ) {
   return (
-    <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-muted/30 p-1">
+    <div className="flex flex-wrap items-center gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
       {tabs.map((tab) => (
         <TapTarget
           key={tab.value}

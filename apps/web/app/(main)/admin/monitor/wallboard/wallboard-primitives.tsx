@@ -133,7 +133,7 @@ export function Panel({
   return (
     <section
       className={cn(
-        'ui-lift wb-panel relative flex min-h-0 flex-col rounded-xl border border-border bg-card',
+        'ui-lift wb-panel relative flex min-h-0 flex-col rounded-xl border border-stroke-default bg-card',
         className,
       )}
     >
@@ -204,7 +204,7 @@ export function StatCell({
   hint?: string
 }) {
   return (
-    <div className="rounded-lg border border-border bg-muted/60 px-2.5 py-2">
+    <div className="rounded-lg border border-stroke-default bg-muted/60 px-2.5 py-2">
       <div className="text-size-badge tracking-[0.12em] text-muted-foreground">{label}</div>
       <div
         className={cn(
@@ -273,7 +273,11 @@ export function MeterRow({
  * 页面排行里的端前缀(四端同表):web 写裸路径,RN/小程序/插件按埋点前缀拆出来单独着色 ——
  * 否则「这个页面是谁在用」在大屏上读不出来。
  */
-export function platformPrefixOf(url: string): { prefix: string | null; rest: string; tone: string } {
+export function platformPrefixOf(url: string): {
+  prefix: string | null
+  rest: string
+  tone: string
+} {
   if (url.startsWith('/rn/')) return { prefix: '/rn/', rest: url.slice(4), tone: 'text-violet-400' }
   if (url.startsWith('/mp/')) return { prefix: '/mp/', rest: url.slice(4), tone: 'text-amber-400' }
   if (url.startsWith('/ex/'))
@@ -285,7 +289,7 @@ export function platformPrefixOf(url: string): { prefix: string | null; rest: st
 export function ChartEmpty({ text }: { text: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-      <span className="rounded-md border border-border bg-card px-2.5 py-1 text-size-badge text-muted-foreground">
+      <span className="rounded-md border border-stroke-default bg-card px-2.5 py-1 text-size-badge text-muted-foreground">
         {text}
       </span>
     </div>

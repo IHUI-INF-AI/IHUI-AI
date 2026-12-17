@@ -336,7 +336,7 @@ export function DocumentAnnotationsPanel({
       </div>
 
       {error ? (
-        <div className="mx-3 mt-2 rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-size-caption text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">
+        <div className="mx-3 mt-2 rounded-md border border-stroke-danger bg-rose-50 px-2 py-1.5 text-size-caption text-rose-600 dark:border-stroke-danger/60 dark:bg-rose-950/30 dark:text-rose-300">
           {error}
         </div>
       ) : null}
@@ -364,11 +364,11 @@ export function DocumentAnnotationsPanel({
                 key={root.id}
                 tabIndex={-1}
                 className={cn(
-                  'rounded-lg border p-2.5 outline-none transition-shadow',
+                  'rounded-lg border border-stroke-default p-2.5 outline-none transition-shadow',
                   root.status === 'resolved'
-                    ? 'border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-900/40 dark:bg-emerald-950/10'
+                    ? 'border-stroke-success/80 bg-emerald-50/40 dark:border-stroke-success/40 dark:bg-emerald-950/10'
                     : 'border-stroke-subtle bg-muted/20',
-                  focused && 'ring-2 ring-violet-500/70 ring-offset-1',
+                  focused && 'ring-2 ring-stroke-brand-ai/70 ring-offset-1',
                 )}
                 data-testid="document-annotation-thread"
                 data-annotation-id={root.id}

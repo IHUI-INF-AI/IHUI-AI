@@ -201,7 +201,7 @@ export default function HistoryPage() {
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
           <BarChart3 className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('history.noHistory')}</p>
         </div>
@@ -212,7 +212,9 @@ export default function HistoryPage() {
               key={task.id}
               id={`publish-task-${task.id}`}
               className={
-                focusedTask?.id === task.id ? 'rounded-lg ring-2 ring-primary/30' : undefined
+                focusedTask?.id === task.id
+                  ? 'rounded-lg ring-2 ring-stroke-selected/30'
+                  : undefined
               }
             >
               <TaskCard

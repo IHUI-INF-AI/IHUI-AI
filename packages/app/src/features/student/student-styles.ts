@@ -13,6 +13,7 @@
  * 品牌色(进度条/进行中数值/快捷入口图标底)一律走 tk.brand token,不硬编码。
  */
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnDarkTokens,
   rnHue,
@@ -298,7 +299,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.xs,
     },
     input: {
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.strong,
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -308,7 +309,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     inputArea: {
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.strong,
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing['sm-loose'],

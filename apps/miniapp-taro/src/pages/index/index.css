@@ -9,7 +9,7 @@
  *
  * 作用域:仅 pages/index/index.tsx 使用。
  * 设计 token:青色品牌色 / 导航栏背景 / 输入框背景等已迁移为语义 token
- * (--color-link / --color-link-bg / --color-brand / --color-border 等),
+ * (--color-link / --color-link-bg / --color-brand / --color-stroke-default 等),
  * 与 web 端亮色 token 体系统一,CSS 变量向下继承,子组件通过原变量名引用。
  *
  * 动画:7 个 @keyframes 对齐原项目 pulse / slideUp / rotate / flipIn /
@@ -23,7 +23,7 @@
   /* 容器 / 背景色 */
   --color-nav-bg: var(--color-link-bg);
   --color-nav-title: var(--color-foreground);
-  --color-input-bg: var(--color-link-bg);
+  --color-stroke-field-bg: var(--color-link-bg);
   --color-active-bg: var(--color-link-bg);
   --color-card-subtle: var(--color-card);
   --color-bg-warm: var(--color-background);
@@ -236,7 +236,7 @@
 .ai-chu-row-active {
   /* 豁免类别:选中行居中光晕(offset 0 0),是色令牌效果光非层级投影 */
   /* 强调描边取 brandAccent 档(§4 描边不得取墨档;原 var(--color-foreground) 是近黑描边) */
-  border-color: var(--color-brand-accent-deep);
+  border-color: var(--color-stroke-selected);
   box-shadow: 0 0 10rpx var(--color-black-10);
 }
 
@@ -493,7 +493,7 @@
 
 /* ===== 模型列表选中样式增强 ===== */
 .ai-chu-row-selected {
-  border-color: var(--color-link) !important;
+  border-color: var(--color-stroke-selected) !important;
   background: linear-gradient(135deg, var(--color-link-bg), var(--color-muted)) !important;
   box-shadow: none !important;
 }

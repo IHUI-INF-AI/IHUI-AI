@@ -145,7 +145,7 @@ export default function AdminCommentsPage() {
       </div>
 
       {mockMode && (
-        <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-400">
+        <div className="rounded-md border border-stroke-warning/30 bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-400">
           [!] {t('mockMode')}
         </div>
       )}

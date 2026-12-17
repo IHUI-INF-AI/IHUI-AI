@@ -173,7 +173,7 @@ export default function EduAICoursesPage() {
     const display =
       typeof value === 'boolean' ? (value ? t('required') : t('elective')) : String(value)
     return (
-      <div className="ui-card rounded-lg border bg-muted/40 p-3">
+      <div className="ui-card rounded-lg border border-stroke-default bg-muted/40 p-3">
         <p className="text-label font-medium text-muted-foreground">{label}</p>
         <p className="mt-1 text-body whitespace-pre-wrap">{display}</p>
       </div>
@@ -337,7 +337,7 @@ export default function EduAICoursesPage() {
             description={(error as Error).message}
           />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
             <BookOpen className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('empty')}</p>
           </div>
@@ -385,9 +385,7 @@ export default function EduAICoursesPage() {
                 description={(detailQuery.error as Error).message}
               />
             ) : !detail ? (
-              <div className="empty-state-center">
-                {t('noDetail')}
-              </div>
+              <div className="empty-state-center">{t('noDetail')}</div>
             ) : (
               (tab === 'k12' ? k12DetailFields : uniDetailFields).map(([label, value]) =>
                 renderField(label, value),

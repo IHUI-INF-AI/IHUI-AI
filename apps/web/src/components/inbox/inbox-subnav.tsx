@@ -45,7 +45,7 @@ export function InboxSubnav({ active }: { active: 'messages' | 'notifications' }
               fontWeight: 500,
               color: 'var(--color-text-secondary, #66727d)',
               background: 'var(--color-surface-card, #fff)',
-              border: '1px solid var(--color-border-light, #e8edf2)',
+              border: '1px solid var(--color-stroke-default-light, #e8edf2)',
             }
         return isActive ? (
           <span key={item.key} aria-current="page" style={style}>

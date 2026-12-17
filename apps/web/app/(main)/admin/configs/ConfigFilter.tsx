@@ -24,7 +24,7 @@ export function ConfigFilter({ category, setCategory }: Props) {
         : 'text-muted-foreground hover:text-foreground',
     )
   return (
-    <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
+    <div className="flex flex-wrap gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
       <button onClick={() => setCategory('all')} className={tabCls(category === 'all')}>
         {t('allCategories')}
       </button>

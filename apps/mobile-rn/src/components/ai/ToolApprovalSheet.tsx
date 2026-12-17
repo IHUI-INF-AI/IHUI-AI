@@ -15,7 +15,14 @@ import type {
   ToolApprovalReasonCode,
 } from '@ihui/api-client'
 import { postToolApprovalResponse } from '@ihui/api-client'
-import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+} from '@ihui/design-tokens'
 import type { ToolApprovalScope } from '@ihui/types'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
@@ -688,7 +695,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
   },
@@ -696,7 +703,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.muted,
   },
@@ -724,7 +731,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.inputBg,
     color: tokens.text.primary,
@@ -758,7 +765,7 @@ const styles = StyleSheet.create({
   // 常驻在面板外的那张记录卡:card 角色 ⇒ rnRadiusFor.card(守门 150 的档名即角色)
   trayCard: {
     ...cardSurface(tokens),
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     padding: rnSpacing.md,
     gap: rnSpacing.xs,
   },

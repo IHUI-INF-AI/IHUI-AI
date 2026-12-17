@@ -83,9 +83,7 @@ export default function WebPortalPage() {
       {/* 根容器 / 分组 / 行视觉对齐 pages/setting(同一设计语言) */}
       <View className="min-h-screen bg-background pb-[48rpx] pt-[24rpx]">
         <View className="mx-[20rpx] mt-[8rpx] rounded-lg bg-muted p-[24rpx]">
-          <Text className="text-label text-muted-foreground">
-            {t('webViewPortal.hint')}
-          </Text>
+          <Text className="text-label text-muted-foreground">{t('webViewPortal.hint')}</Text>
         </View>
 
         {WEB_PORTAL_SECTIONS.map((section) => (
@@ -93,7 +91,7 @@ export default function WebPortalPage() {
             <Text className="mb-[16rpx] block text-body text-muted-foreground">
               {tt(section.titleKey, section.fallbackLabel)}
             </Text>
-            <View className="flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-[color:var(--color-border)]">
+            <View className="flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-[color:var(--color-stroke-default)]">
               {section.entries.map((entry) => (
                 <View
                   key={entry.key}

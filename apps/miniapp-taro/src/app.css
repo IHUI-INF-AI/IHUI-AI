@@ -260,8 +260,6 @@ progress {
   --color-accent-foreground: #171717;
   --color-destructive: #ff3333;
   --color-destructive-foreground: #fafafa;
-  --color-border: rgba(0, 0, 0, 0.1);
-  --color-input: rgba(0, 0, 0, 0.14);
   --color-success: #21c45d;
   --color-success-foreground: #fafafa;
   --color-warning: #f59f0a;
@@ -326,7 +324,6 @@ progress {
   --color-warm-bg: #fff4e6;
   --color-text-tertiary: #686868;
   --color-text-medium: #404040;
-  --color-border-medium: rgba(0, 0, 0, 0.16);
   --color-brand-accent-light: #ebebeb;
   --color-surface-dark: #262626;
   --color-vip-card: #262626;
@@ -418,7 +415,6 @@ progress {
 
   /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-chrome: #ffffff;
-
 
   /* 以下 4 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-info-text: #09709f;
@@ -553,7 +549,7 @@ progress {
   --color-stroke-inverse: rgba(255, 255, 255, 0.2);
   --color-stroke-field: rgba(0, 0, 0, 0.14);
   --color-stroke-focus: #000000;
-  --color-stroke-selected: #4a7a96;
+  --color-stroke-selected: #456f88;
   --color-stroke-danger: #dc2626;
 
   /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
@@ -589,7 +585,6 @@ progress {
   --glyph-decor-lg: 320rpx;
 
   /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
-  --color-ring: rgba(0, 0, 0, 0.24);
 
   /* 以下 13 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-master-canvas: #fbfaf7;
@@ -648,6 +643,12 @@ progress {
   --color-master-gold-line: #e4d6bd;
   --color-master-orange-line: #e8c9b4;
   --color-master-drawer-shadow: rgba(34, 28, 18, 0.12);
+
+  /* 以下 4 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-stroke-warning: #f59f0a;
+  --color-stroke-success: #21c45d;
+  --color-stroke-info: #0da2e7;
+  --color-stroke-brand-ai: #7c3aed;
 }
 
 /* ===== 阿里妈妈方圆体 VF — 统一项目字体 (对齐原项目) =====
@@ -800,8 +801,6 @@ iframe#webpack-dev-server-client-overlay {
   --color-accent-foreground: #171717;
   --color-destructive: #ff3333;
   --color-destructive-foreground: #fafafa;
-  --color-border: rgba(0, 0, 0, 0.1);
-  --color-input: rgba(0, 0, 0, 0.14);
   --color-success: #21c45d;
   --color-success-foreground: #fafafa;
   --color-warning: #f59f0a;
@@ -866,7 +865,6 @@ iframe#webpack-dev-server-client-overlay {
   --color-warm-bg: #fff4e6;
   --color-text-tertiary: #686868;
   --color-text-medium: #404040;
-  --color-border-medium: rgba(0, 0, 0, 0.16);
   --color-brand-accent-light: #ebebeb;
   --color-surface-dark: #262626;
   --color-vip-card: #262626;
@@ -910,7 +908,6 @@ iframe#webpack-dev-server-client-overlay {
   /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-chrome: #ffffff;
 
-
   /* 以下 4 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-info-text: #09709f;
   --color-success-text: #157a3a;
@@ -935,7 +932,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-stroke-inverse: rgba(255, 255, 255, 0.2);
   --color-stroke-field: rgba(0, 0, 0, 0.14);
   --color-stroke-focus: #000000;
-  --color-stroke-selected: #4a7a96;
+  --color-stroke-selected: #456f88;
   --color-stroke-danger: #dc2626;
 
   /* 以下 3 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
@@ -944,7 +941,6 @@ iframe#webpack-dev-server-client-overlay {
   --color-ai-input-glow-strong: rgba(139, 92, 246, 0.18);
 
   /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
-  --color-ring: rgba(0, 0, 0, 0.24);
 
   /* 以下 13 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-master-canvas: #fbfaf7;
@@ -999,7 +995,13 @@ iframe#webpack-dev-server-client-overlay {
   --color-master-gold-line: #e4d6bd;
   --color-master-orange-line: #e8c9b4;
   --color-master-drawer-shadow: rgba(34, 28, 18, 0.12);
-/* ===== Tailwind v3 alpha 通道三元组(自动同步自 tokens.css,勿手动编辑;
+
+  /* 以下 4 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-stroke-warning: #f59f0a;
+  --color-stroke-success: #21c45d;
+  --color-stroke-info: #0da2e7;
+  --color-stroke-brand-ai: #7c3aed;
+  /* ===== Tailwind v3 alpha 通道三元组(自动同步自 tokens.css,勿手动编辑;
      给 bg/text/border-*-/<透明度> 用,见 packages/design-tokens/src/tailwind-alpha-plugin.ts)===== */
   --color-foreground-rgb: 10, 10, 10;
   --color-primary-rgb: 0, 0, 0;
@@ -1012,6 +1014,9 @@ iframe#webpack-dev-server-client-overlay {
   /* 以下 2 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-info-rgb: 13, 162, 231;
   --color-danger-rgb: 220, 38, 38;
+
+  /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-stroke-danger-rgb: 220, 38, 38;
 }
 
 /* ===== 透明度色板(自动同步自 tokens.css 独立 :root 块,勿手动编辑)===== */
@@ -1109,8 +1114,6 @@ iframe#webpack-dev-server-client-overlay {
   --color-accent-foreground: #fafafa;
   --color-destructive: #ff3333;
   --color-destructive-foreground: #fafafa;
-  --color-border: rgba(255, 255, 255, 0.12);
-  --color-input: rgba(255, 255, 255, 0.16);
   --color-success: #2dd269;
   --color-success-foreground: #fafafa;
   --color-warning: #eea62b;
@@ -1156,7 +1159,6 @@ iframe#webpack-dev-server-client-overlay {
   --color-warm-bg: rgba(250, 204, 21, 0.14);
   --color-text-tertiary: #8e8e8e;
   --color-text-medium: #d4d4d4;
-  --color-border-medium: rgba(255, 255, 255, 0.2);
   --color-surface-dark: #171717;
   --color-vip-card: #262626;
   --color-brand-accent-light: #262626;
@@ -1199,7 +1201,6 @@ iframe#webpack-dev-server-client-overlay {
   /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-chrome: #262626;
 
-
   /* 以下 4 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-info-text: #30aee8;
   --color-success-text: #2dd269;
@@ -1218,7 +1219,6 @@ iframe#webpack-dev-server-client-overlay {
   --color-stroke-danger: #ef4444;
 
   /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
-  --color-ring: rgba(255, 255, 255, 0.28);
 
   /* 以下 13 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
   --color-master-canvas: #1a1815;
@@ -1273,6 +1273,15 @@ iframe#webpack-dev-server-client-overlay {
   --color-master-gold-line: #5a4a2a;
   --color-master-orange-line: #5b4530;
   --color-master-drawer-shadow: rgba(0, 0, 0, 0.45);
+
+  /* 以下 4 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-stroke-warning: #eea62b;
+  --color-stroke-success: #2dd269;
+  --color-stroke-info: #30aee8;
+  --color-stroke-brand-ai: #a78bfa;
+
+  /* 以下 1 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --color-stroke-danger-rgb: 239, 68, 68;
 }
 
 /* ===== 通用工具类 ===== */
@@ -1691,7 +1700,7 @@ iframe#webpack-dev-server-client-overlay {
 
 .btn-outline {
   background-color: transparent;
-  border: 1rpx solid var(--color-border);
+  border: 2rpx solid var(--color-stroke-default);
   color: var(--color-foreground);
 }
 
@@ -1727,7 +1736,7 @@ image {
    登录页 与 「我的」里的登录弹窗兜底(2026-10-23 机主定档:小程序不该有登录页,
    账号密码是微信一键验证拿不到时的退路,必须住在弹窗里)。两端共用同一份字段样式,
    不在端内出现第二套输入框视觉(§0.6);页面侧标记与类名一行未改。
-   取色只用 token:描边取中性 --color-border(§4 描边不得取墨档),圆角取角色档 control→sm。 */
+   取色只用 token:描边取中性 --color-stroke-field(§4 描边不得取墨档),圆角取角色档 control→sm。 */
 .login-field {
   display: flex;
   flex-direction: column;
@@ -1756,7 +1765,7 @@ image {
 
 .login-input {
   height: 80rpx;
-  border: 1rpx solid var(--color-border);
+  border: 2rpx solid var(--color-stroke-field);
   border-radius: var(--radius-md);
   padding: 0 24rpx;
   font-size: var(--text-body);
@@ -1814,7 +1823,12 @@ image {
   --color-foreground: #202623;
   --color-card: #fcfaf2;
   --color-muted: #ebe5d6;
-  --color-border: #c7c0af;
+  --color-stroke-subtle: rgba(32, 38, 35, 0.06);
+  --color-stroke-default: #c7c0af;
+  --color-stroke-strong: rgba(32, 38, 35, 0.18);
+  --color-stroke-field: rgba(32, 38, 35, 0.14);
+  --color-stroke-focus: #9e3b2e;
+  --color-stroke-selected: #9e3b2e;
   --color-muted-foreground: #59625f;
   --color-secondary: #ebe5d6;
   --ink-tile: #707a7d;
@@ -1863,7 +1877,12 @@ image {
   --color-foreground: #e9e4d8;
   --color-card: #1b2023;
   --color-muted: #232a2d;
-  --color-border: #3a4348;
+  --color-stroke-subtle: rgba(233, 228, 216, 0.08);
+  --color-stroke-default: #3a4348;
+  --color-stroke-strong: rgba(233, 228, 216, 0.22);
+  --color-stroke-field: rgba(233, 228, 216, 0.16);
+  --color-stroke-focus: #c25a49;
+  --color-stroke-selected: #c25a49;
   --color-muted-foreground: #b6b1a5;
   --color-secondary: #232a2d;
   --ink-tile: #6b7578;

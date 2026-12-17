@@ -180,7 +180,7 @@ export default function AdapterConfigForm({ platform, adapter, onSaved }: Adapte
               return (
                 <div
                   key={f.name}
-                  className="flex items-center justify-between gap-3 rounded-md border border-border p-3"
+                  className="flex items-center justify-between gap-3 rounded-md border border-stroke-default p-3"
                 >
                   <div className="space-y-0.5">
                     <Label className="text-body">

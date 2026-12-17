@@ -100,7 +100,11 @@ function Badge({ status }: { status: string }) {
 }
 
 function Row({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-lg border bg-card p-3 space-y-1.5">{children}</div>
+  return (
+    <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-1.5">
+      {children}
+    </div>
+  )
 }
 
 function Meta({ label, value }: { label: string; value: React.ReactNode }) {

@@ -75,12 +75,12 @@ interface PatrolStatus {
 }
 
 const STATUS_META: Record<LedgerStatus, { label: string; className: string }> = {
-  ok: { label: '一致', className: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
-  missing: { label: '缺账本', className: 'border-amber-200 bg-amber-50 text-amber-700' },
-  corrupt: { label: '账本损坏', className: 'border-red-200 bg-red-50 text-red-700' },
-  ahead: { label: '账本领先', className: 'border-orange-200 bg-orange-50 text-orange-700' },
-  behind: { label: '账本落后', className: 'border-amber-200 bg-amber-50 text-amber-700' },
-  mismatch: { label: '内容不一致', className: 'border-red-200 bg-red-50 text-red-700' },
+  ok: { label: '一致', className: 'border-stroke-success bg-emerald-50 text-emerald-700' },
+  missing: { label: '缺账本', className: 'border-stroke-warning bg-amber-50 text-amber-700' },
+  corrupt: { label: '账本损坏', className: 'border-stroke-danger bg-red-50 text-red-700' },
+  ahead: { label: '账本领先', className: 'border-stroke-warning bg-orange-50 text-orange-700' },
+  behind: { label: '账本落后', className: 'border-stroke-warning bg-amber-50 text-amber-700' },
+  mismatch: { label: '内容不一致', className: 'border-stroke-danger bg-red-50 text-red-700' },
 }
 
 function formatTime(value: string | null): string {
@@ -181,7 +181,7 @@ export default function GenUiAuditLedgerPage() {
         return (
           <span
             className={cn(
-              'inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-caption',
+              'inline-flex whitespace-nowrap rounded-md border border-stroke-default px-2 py-0.5 text-caption',
               meta.className,
             )}
             data-testid="gen-ui-ledger-overview-status"
@@ -240,8 +240,10 @@ export default function GenUiAuditLedgerPage() {
       <section
         data-testid="gen-ui-ledger-patrol"
         className={cn(
-          'rounded-lg border bg-shell-panel p-4',
-          lastPatrol?.issueCount && !lastPatrol.error ? 'border-red-200' : 'border-stroke-field',
+          'rounded-lg border border-stroke-default bg-shell-panel p-4',
+          lastPatrol?.issueCount && !lastPatrol.error
+            ? 'border-stroke-danger'
+            : 'border-stroke-field',
         )}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -300,7 +302,7 @@ export default function GenUiAuditLedgerPage() {
         )}
 
         {lastPatrol?.error && (
-          <p className="font-[weight:inherit] mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-label text-red-700">
+          <p className="font-[weight:inherit] mt-3 rounded-md border border-stroke-danger bg-red-50 px-3 py-2 text-label text-red-700">
             巡检执行失败：{lastPatrol.error}
           </p>
         )}
@@ -308,7 +310,7 @@ export default function GenUiAuditLedgerPage() {
         {lastPatrol && !lastPatrol.error && lastPatrol.issueCount > 0 && (
           <div
             data-testid="gen-ui-ledger-patrol-alert"
-            className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-label text-red-700"
+            className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md border border-stroke-danger bg-red-50 px-3 py-2 text-label text-red-700"
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
@@ -327,7 +329,7 @@ export default function GenUiAuditLedgerPage() {
         )}
 
         {runPatrol.isError && (
-          <p className="font-[weight:inherit] mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-label text-red-700">
+          <p className="font-[weight:inherit] mt-3 rounded-md border border-stroke-danger bg-red-50 px-3 py-2 text-label text-red-700">
             手动巡检失败：{runPatrol.error instanceof Error ? runPatrol.error.message : '未知错误'}
           </p>
         )}
@@ -341,7 +343,7 @@ export default function GenUiAuditLedgerPage() {
       )}
 
       {query.isError && (
-        <div className="font-[weight:inherit] rounded-lg border border-red-200 bg-red-50 px-4 py-6 text-body text-red-700">
+        <div className="font-[weight:inherit] rounded-lg border border-stroke-danger bg-red-50 px-4 py-6 text-body text-red-700">
           读取失败：{query.error instanceof Error ? query.error.message : '未知错误'}
         </div>
       )}
@@ -363,7 +365,7 @@ export default function GenUiAuditLedgerPage() {
               </div>
               <p className="mt-2 text-display font-semibold">{query.data.ledgerFiles}</p>
             </div>
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+            <div className="rounded-lg border border-stroke-success bg-emerald-50 p-4">
               <div className="font-[weight:inherit] flex items-center gap-2 text-label text-emerald-700">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 一致
@@ -374,9 +376,9 @@ export default function GenUiAuditLedgerPage() {
             </div>
             <div
               className={cn(
-                'rounded-lg border p-4',
+                'rounded-lg border border-stroke-default p-4',
                 query.data.issueCount > 0
-                  ? 'border-red-200 bg-red-50'
+                  ? 'border-stroke-danger bg-red-50'
                   : 'border-stroke-field bg-shell-panel',
               )}
             >

@@ -44,7 +44,7 @@ const THUMB_SIZE_CLASS: Record<number, string> = {
 }
 const TRACK_RADIUS_CLASS: Record<typeof SWITCH_TRACK_RADIUS_TIER, string> = { md: 'rounded-md' }
 const THUMB_RADIUS_CLASS: Record<typeof SWITCH_THUMB_RADIUS_TIER, string> = { sm: 'rounded-md' }
-const BORDER_CLASS: Record<number, string> = { 1.5: 'border-[1.5px]' }
+const BORDER_CLASS: Record<number, string> = { 1: 'border' }
 const PADDING_CLASS: Record<number, string> = { 4: 'p-xs' }
 
 /** 本端承载数值(不属几何契约,端内定档):动画时长与硬投影厚度,与 RN/web 同值。 */
@@ -84,7 +84,7 @@ export function Switch({
         onCheckedChange?.(!checked)
       }}
       className={cn(
-        'flex flex-row items-center border-foreground', // border-ink-exempt: Switch 新拟态定稿 —— 框与 3px 硬投影同色才成立体感,与 web/RN 同一处定稿 until 2027-09-26
+        'flex flex-row items-center border-stroke-strong', // border-ink-exempt: Switch 新拟态定稿 —— 框与 3px 硬投影同色才成立体感,与 web/RN 同一处定稿 until 2027-09-26
         TRACK_W_CLASS[w],
         TRACK_H_CLASS[h],
         TRACK_RADIUS_CLASS[SWITCH_TRACK_RADIUS_TIER],

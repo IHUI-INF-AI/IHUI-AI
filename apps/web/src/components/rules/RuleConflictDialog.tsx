@@ -111,7 +111,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
       className="fixed inset-0 z-modal flex items-center justify-center bg-white/40 p-3 dark:bg-black/40"
       onClick={(e) => e.target === e.currentTarget && onClose?.()}
     >
-      <div className="flex max-h-[85vh] w-full max-w-lg flex-col space-y-3 rounded-lg border border-border bg-card p-3 shadow-elevation-lg">
+      <div className="flex max-h-[85vh] w-full max-w-lg flex-col space-y-3 rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-lg">
         <div className="flex items-center justify-between">
           <span className="section-title-sm">{t('conflictDetectTitle')}</span>
           <CloseButton aria-label={tCommon('close')} onClick={onClose} />
@@ -123,7 +123,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
             {t('detecting')}
           </div>
         ) : error ? (
-          <div className="font-[weight:inherit] rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-md border border-stroke-danger/50 bg-destructive/10 px-3 py-2 text-label text-destructive">
             {error}
           </div>
         ) : conflicts.length === 0 ? (
@@ -150,13 +150,13 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
                 onChange={(e) => setArbitrationContext(e.target.value)}
                 placeholder={t('arbitrationContextPlaceholder')}
                 rows={2}
-                className="font-[weight:inherit] thin-scroll w-full resize-none rounded-md border border-border bg-background px-2 py-1.5 text-label leading-relaxed outline-none focus:border-foreground/20"
+                className="font-[weight:inherit] thin-scroll w-full resize-none rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label leading-relaxed outline-none focus:border-stroke-focus"
               />
             </div>
             {conflicts.map((conflict, idx) => (
               <div
                 key={`${conflict.type}-${idx}`}
-                className="space-y-1.5 rounded-md border border-border bg-background px-3 py-2"
+                className="space-y-1.5 rounded-md border border-stroke-default bg-background px-3 py-2"
               >
                 <div className="flex items-center gap-2">
                   <span
@@ -176,7 +176,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
                       type="button"
                       onClick={() => handleArbitrate(idx, conflict.ruleIds)}
                       disabled={arbitrating !== null || !arbitrationContext.trim()}
-                      className="h-auto shrink-0 rounded-md border border-border px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+                      className="h-auto shrink-0 rounded-md border border-stroke-default px-2 py-1 text-size-badge text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
                     >
                       {arbitrating === idx ? t('negotiating') : t('llmNegotiate')}
                     </Button>

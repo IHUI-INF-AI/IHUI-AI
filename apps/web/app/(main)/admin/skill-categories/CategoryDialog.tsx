@@ -11,7 +11,17 @@ import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import * as LucideIcons from 'lucide-react'
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, Button, Input, Label } from '@ihui/ui-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  Button,
+  Input,
+  Label,
+} from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 import { CATEGORY_ICONS } from './helpers'
@@ -110,17 +120,19 @@ export function CategoryFormDialog({
                 const selected = form.icon === iconName
                 return (
                   <Tooltip key={iconName} content={iconName}>
-                    <Button size="icon"
+                    <Button
+                      size="icon"
                       aria-pressed={selected}
                       aria-label={iconName}
                       onClick={() => update('icon', iconName)}
                       className={cn(
-                        'border',
+                        'border border-stroke-default',
                         selected
-                          ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                          : 'border-input',
+                          ? 'border-stroke-selected bg-primary/10 text-primary'
+                          : 'border-stroke-field',
                       )}
-                     variant="icon-muted">
+                      variant="icon-muted"
+                    >
                       {renderPreviewIcon(iconName)}
                     </Button>
                   </Tooltip>

@@ -15,7 +15,7 @@ import {
   submitExamRecord,
 } from '@ihui/api-client'
 import { EmptyState } from '@ihui/rn-app'
-import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import {
   ActionButton,
@@ -384,9 +384,9 @@ export function AdminAnswerOnline({ colorScheme }: AdminPageProps) {
                           }}
                           style={{
                             backgroundColor: on ? tk.brand.cta : tk.surface.inputBg,
-                            borderColor: on ? tk.brand.cta : tk.stroke.field,
+                            borderColor: on ? tk.stroke.selected : tk.stroke.field,
                             borderRadius: rnRadiusFor.chip,
-                            borderWidth: 1,
+                            borderWidth: STROKE_WIDTH.base,
                             paddingHorizontal: rnSpacing.sm,
                             paddingVertical: rnSpacing.xs,
                           }}

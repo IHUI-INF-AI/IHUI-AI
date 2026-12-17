@@ -128,9 +128,7 @@ export default function TokenWalletPage() {
                   {(balanceQ.error as Error).message}
                 </div>
               ) : (
-                <div className="page-heading">
-                  {balanceQ.data?.balance ?? 0}
-                </div>
+                <div className="page-heading">{balanceQ.data?.balance ?? 0}</div>
               )}
             </CardContent>
           </Card>
@@ -152,7 +150,7 @@ export default function TokenWalletPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="overflow-hidden rounded-lg border">
+            <div className="overflow-hidden rounded-lg border border-stroke-default">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/50">
@@ -166,10 +164,7 @@ export default function TokenWalletPage() {
                 <TableBody>
                   {flowsQ.isLoading ? (
                     <TableRow>
-                      <TableCell
-                        colSpan={5}
-                        className="empty-state"
-                      >
+                      <TableCell colSpan={5} className="empty-state">
                         <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                         {t('loading')}
                       </TableCell>
@@ -182,10 +177,7 @@ export default function TokenWalletPage() {
                     </TableRow>
                   ) : items.length === 0 ? (
                     <TableRow>
-                      <TableCell
-                        colSpan={5}
-                        className="empty-state"
-                      >
+                      <TableCell colSpan={5} className="empty-state">
                         <Wallet className="empty-state-icon" />
                         {t('empty')}
                       </TableCell>

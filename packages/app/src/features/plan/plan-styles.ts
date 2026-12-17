@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnHue,
   rnRadius,
@@ -78,7 +79,12 @@ export function createPlanStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    scroll: { padding: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
+    scroll: {
+  // 水平留白由 PageFrame 骨架 gut=pagePadX 统一给(2026-12-17),这里只留垂直呼吸。
+  paddingVertical: rnSpacing.md,
+  paddingBottom: rnSpacingFor.pageBottom,
+  gap: rnSpacing.md,
+},
     hero: { gap: rnSpacing.xs },
     heroTitle: {
       fontSize: rnType.heading.size,
@@ -237,7 +243,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     btnDisabled: { opacity: 0.5 },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     input: {
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadiusFor.control,
@@ -309,11 +315,11 @@ export function createPlanStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.chip,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    chipActive: { backgroundColor: tk.selection.DEFAULT, borderColor: tk.selection.DEFAULT },
+    chipActive: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -341,7 +347,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     },
     diffSummaryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     diffChangeRow: {
-      borderLeftWidth: 3,
+      borderLeftWidth: STROKE_WIDTH.emphasis,
       borderLeftColor: tk.stroke.strong,
       paddingLeft: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],

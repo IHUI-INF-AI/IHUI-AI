@@ -5,8 +5,23 @@
 'use client'
 
 import * as React from 'react'
-import { Handle, NodeResizer, Position, useViewport, type Node, type NodeProps } from '@xyflow/react'
-import { FileText, Image as ImageIcon, MessageSquare, Music, Sparkles, Type, Video } from 'lucide-react'
+import {
+  Handle,
+  NodeResizer,
+  Position,
+  useViewport,
+  type Node,
+  type NodeProps,
+} from '@xyflow/react'
+import {
+  FileText,
+  Image as ImageIcon,
+  MessageSquare,
+  Music,
+  Sparkles,
+  Type,
+  Video,
+} from 'lucide-react'
 import { getCanvasNodeSpec, type CanvasNode } from '@ihui/shared/canvas'
 import { useCanvasWorkbench } from './canvas-context'
 import { CanvasMediaNodeBody } from './canvas-media-node-body'
@@ -58,13 +73,13 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
       <Handle
         type="target"
         position={Position.Left}
-        className="!h-2.5 !w-2.5 !min-h-0 !min-w-0 !border-2 !border-card !bg-primary"
+        className="!h-2.5 !w-2.5 !min-h-0 !min-w-0 !ring-2 !ring-card !bg-primary"
       />
       <div
         data-testid={`canvas-node-${node.id}`}
         data-node-type={node.type}
         className={cn(
-          'flex h-full w-full flex-col overflow-hidden rounded-lg border bg-card text-foreground shadow-elevation-sm transition-colors',
+          'flex h-full w-full flex-col overflow-hidden rounded-lg border border-stroke-default bg-card text-foreground shadow-elevation-sm transition-colors',
           selected ? 'border-stroke-focus' : 'border-stroke-default hover:border-stroke-strong',
         )}
       >
@@ -90,7 +105,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
       <Handle
         type="source"
         position={Position.Right}
-        className="!h-2.5 !w-2.5 !min-h-0 !min-w-0 !border-2 !border-card !bg-primary"
+        className="!h-2.5 !w-2.5 !min-h-0 !min-w-0 !ring-2 !ring-card !bg-primary"
       />
     </>
   )

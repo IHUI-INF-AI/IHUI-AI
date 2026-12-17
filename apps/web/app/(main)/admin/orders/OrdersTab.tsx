@@ -25,7 +25,22 @@ import {
   ORDER_TYPE_KEY,
 } from './types'
 import { DataTable, type Column } from '@/components/data'
-import { Button, Input, Label, Select, SelectTrigger, SelectContent, SelectItem, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Input,
+  Label,
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  TapTarget,
+} from '@ihui/ui-react'
 
 const inputSm = 'h-8 text-xs'
 
@@ -341,7 +356,7 @@ export function OrdersTab({
   ]
 
   const selectClass =
-    'h-8 w-full rounded-md border border-input bg-transparent px-2 py-1 text-xs shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+    'h-8 w-full rounded-md border border-stroke-field bg-transparent px-2 py-1 text-xs shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
   const hasSearch =
     search.userId ||
@@ -370,7 +385,7 @@ export function OrdersTab({
         </HasPermi>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-muted/30 p-1">
+      <div className="flex flex-wrap items-center gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
         {ORDER_STATUS_TABS.map((tb) => (
           <TapTarget
             key={tb.value}
@@ -509,11 +524,7 @@ export function OrdersTab({
             <DialogHeader>
               <DialogTitle>{editing ? '编辑订单' : '新增订单'}</DialogTitle>
             </DialogHeader>
-            {err && (
-              <div className="form-error">
-                {err}
-              </div>
-            )}
+            {err && <div className="form-error">{err}</div>}
             <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="o-userId">用户ID *</Label>

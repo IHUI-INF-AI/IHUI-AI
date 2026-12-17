@@ -69,7 +69,7 @@ interface PolicyDetailData {
 }
 
 const selectClass =
-  'h-9 rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-9 rounded-md border border-stroke-field bg-transparent px-2 py-1 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 const LEVEL_VALUES = ['national', 'ministerial', 'local'] as const
 type LevelValue = (typeof LEVEL_VALUES)[number]
@@ -174,7 +174,6 @@ export default function EduAiPolicyPage() {
 
   return (
     <PageShell className="space-y-4">
-      
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 page-title">
           <Landmark className="h-7 w-7 text-primary" />

@@ -15,6 +15,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -121,7 +122,11 @@ export function AgentTimelineScreen() {
         <View
           style={[
             styles.card,
-            { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            {
+              borderWidth: STROKE_WIDTH.base,
+              backgroundColor: tk.surface.card,
+              borderColor: tk.stroke.default,
+            },
           ]}
         >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>会话 ID</Text>
@@ -136,7 +141,7 @@ export function AgentTimelineScreen() {
             style={[
               styles.input,
               {
-                borderWidth: 1,
+                borderWidth: STROKE_WIDTH.base,
                 borderColor: tk.stroke.default,
                 color: tk.text.primary,
                 backgroundColor: tk.surface.inputBg,
@@ -152,7 +157,11 @@ export function AgentTimelineScreen() {
           <View
             style={[
               styles.banner,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.danger,
+              },
             ]}
           >
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
@@ -164,7 +173,11 @@ export function AgentTimelineScreen() {
           <View
             style={[
               styles.card,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.default,
+              },
             ]}
           >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>汇总</Text>
@@ -198,7 +211,7 @@ export function AgentTimelineScreen() {
               style={[
                 styles.event,
                 {
-                  borderWidth: 1,
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
                   borderColor: tk.stroke.default,
                 },

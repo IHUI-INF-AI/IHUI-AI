@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 import { MessageSquare, Plus, Users } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -170,7 +171,7 @@ export function CircleIndexScreen({
         >
           {items.length === 0 ? (
             <EmptyState
-              icon={<Users size={36} color={tk.text.secondary} />}
+              icon={<Users size={ICON_SIZES['4xl']} color={tk.text.secondary} />}
               title={t('circle.empty')}
               actionLabel={t('circle.index.goPublish')}
               onAction={onCreatePost}
@@ -245,7 +246,7 @@ function createStyles(tk: AppThemeTokens) {
       width: '100%',
       marginBottom: rnSpacing.sm,
       overflow: 'hidden',
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
     },
     cardPressed: {
       opacity: 0.6,

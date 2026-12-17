@@ -90,7 +90,10 @@ export function StudyPlanList({
                           </Badge>
                           <Badge variant="outline">{t(PLAN_TYPE_KEYS[plan.planType])}</Badge>
                           {isUnsplitted && (
-                            <Badge variant="outline" className="border-amber-300 text-amber-600">
+                            <Badge
+                              variant="outline"
+                              className="border-stroke-warning text-amber-600"
+                            >
                               {t('unsplitted')}
                             </Badge>
                           )}

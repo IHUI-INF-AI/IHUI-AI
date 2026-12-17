@@ -10,6 +10,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -365,13 +366,13 @@ function makeStyles() {
       height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.strong,
       alignItems: 'center',
       justifyContent: 'center',
     },
     typeChipActive: {
-      borderColor: tokens.brandAccent.deep,
+      borderColor: tokens.stroke.selected,
       backgroundColor: tokens.surface.muted,
     },
     typeChipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
@@ -380,7 +381,7 @@ function makeStyles() {
       height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.strong,
       color: tokens.text.primary,
       fontSize: rnType.body.size,

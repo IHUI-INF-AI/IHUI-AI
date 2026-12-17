@@ -8,6 +8,7 @@ import type { FeedbackScreenProps, FeedbackType } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -335,7 +336,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 70,
       height: 70,
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderStyle: 'dashed',
       borderColor: tk.stroke.default,
       alignItems: 'center',

@@ -39,7 +39,7 @@
 }
 .refund-tab-active {
   color: var(--color-primary);
-  border-color: var(--color-brand-accent-deep);
+  border-color: var(--color-stroke-selected);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -137,7 +137,7 @@
   margin-top: var(--spacing-sm);
   padding: var(--spacing-sm) var(--spacing-sm-loose);
   background: var(--color-success-tint);
-  border: 2rpx solid var(--color-success-tint-strong);
+  border: 2rpx solid var(--color-stroke-success);
   border-radius: var(--radius-md);
   font-size: var(--text-label);
   color: var(--color-success);
@@ -162,7 +162,7 @@
 .refund-action-primary {
   color: var(--color-primary);
   background: var(--color-stroke-default);
-  border-color: var(--color-text-tertiary);
+  border-color: var(--color-stroke-default);
 }
 
 /* ===== 退款进度时间线 ===== */

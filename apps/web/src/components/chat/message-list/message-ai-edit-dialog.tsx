@@ -44,7 +44,7 @@ export function MessageAiEditDialog(props: MessageAiEditDialogProps) {
           rows={8}
           data-testid={`message-ai-edit-textarea-${messageId}`}
           className={cn(
-            'w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-body',
+            'w-full resize-y rounded-md border border-stroke-default bg-background px-3 py-2 text-body',
             'text-foreground placeholder:text-muted-foreground',
             ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
           )}

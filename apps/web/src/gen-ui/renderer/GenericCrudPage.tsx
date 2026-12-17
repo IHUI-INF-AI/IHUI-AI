@@ -21,7 +21,27 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TapTarget,
+} from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -59,7 +79,7 @@ export interface GenericCrudPageProps {
 
 function SpecFallback({ result }: { result: ValidateResult }) {
   return (
-    <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4">
+    <div className="rounded-lg border border-stroke-danger/40 bg-destructive/10 p-4">
       <p className="text-body font-medium text-destructive">页面规格校验未通过，已阻止渲染</p>
       <ul className="font-[weight:inherit] mt-2 space-y-1 text-label text-destructive">
         {result.errors.slice(0, 12).map((error) => (
@@ -517,20 +537,14 @@ export function GenericCrudPage({
               </TableRow>
             ) : listQuery.isLoading ? (
               <TableRow>
-                <TableCell
-                  colSpan={colSpan}
-                  className="empty-state"
-                >
+                <TableCell colSpan={colSpan} className="empty-state">
                   <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
                   {compiled.texts.loading}
                 </TableCell>
               </TableRow>
             ) : pagedRows.length === 0 ? (
               <TableRow>
-                <TableCell
-                  colSpan={colSpan}
-                  className="empty-state"
-                >
+                <TableCell colSpan={colSpan} className="empty-state">
                   {compiled.texts.empty}
                 </TableCell>
               </TableRow>
@@ -622,11 +636,7 @@ export function GenericCrudPage({
                 {editingRow ? compiled.form.editTitle : compiled.form.createTitle}
               </DialogTitle>
             </DialogHeader>
-            {formError && (
-              <div className="font-[weight:inherit] form-error">
-                {formError}
-              </div>
-            )}
+            {formError && <div className="font-[weight:inherit] form-error">{formError}</div>}
             <div className="grid gap-4 sm:grid-cols-2">
               {compiled.form.fields.map((field) => (
                 <FieldRow
@@ -667,11 +677,7 @@ export function GenericCrudPage({
           <DialogHeader>
             <DialogTitle>{deleteAction?.confirm ?? deleteAction?.label ?? '删除'}</DialogTitle>
           </DialogHeader>
-          {formError && (
-            <div className="font-[weight:inherit] form-error">
-              {formError}
-            </div>
-          )}
+          {formError && <div className="font-[weight:inherit] form-error">{formError}</div>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeletingRow(null)}>
               {t('common.cancel')}

@@ -179,10 +179,10 @@ export default function KnowledgeGraphPage() {
       {feedback && (
         <div
           className={cn(
-            'flex items-center gap-2 rounded-md border px-3 py-2 text-body',
+            'flex items-center gap-2 rounded-md border border-stroke-default px-3 py-2 text-body',
             feedback.type === 'success'
-              ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-200'
-              : 'border-red-200 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200',
+              ? 'border-stroke-success bg-green-50 text-green-800 dark:border-stroke-success dark:bg-green-950 dark:text-green-200'
+              : 'border-stroke-danger bg-red-50 text-red-800 dark:border-stroke-danger dark:bg-red-950 dark:text-red-200',
           )}
         >
           <AlertCircle className="h-4 w-4" />
@@ -262,7 +262,7 @@ export default function KnowledgeGraphPage() {
                 {t('emptyState')}
               </div>
             ) : (
-              <div className="overflow-auto rounded-md border bg-muted/30">
+              <div className="overflow-auto rounded-md border border-stroke-default bg-muted/30">
                 <svg
                   viewBox="0 0 800 600"
                   className="h-[420px] min-[768px]:h-[600px] w-full"

@@ -142,11 +142,11 @@ export default function DemandAuditDetailPage() {
           {tc('loading')}
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-10 text-center text-destructive">
+        <div className="rounded-lg border border-stroke-danger/30 bg-destructive/5 px-4 py-10 text-center text-destructive">
           {(error as Error).message}
         </div>
       ) : !row ? (
-        <div className="rounded-lg border empty-state">{tc('noData')}</div>
+        <div className="rounded-lg border border-stroke-default empty-state">{tc('noData')}</div>
       ) : (
         <>
           <Card>

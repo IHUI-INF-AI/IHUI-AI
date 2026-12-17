@@ -351,7 +351,7 @@ const VENDORS: readonly CompatVendor[] = [
 ]
 
 const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 // OpenAI 原生响应 { choices: [{ message: { content } }] };content 为空时回退 reasoning_content(推理模型)
 function extractChatText(data: unknown): string {
@@ -462,7 +462,7 @@ export const ChatGenOpenAICompat = React.memo(function ChatGenOpenAICompat() {
         {answer ? (
           <div className="space-y-1">
             <div className="text-body font-medium">{t('result')}</div>
-            <div className="whitespace-pre-wrap rounded-md border bg-muted/40 p-3 text-body">
+            <div className="whitespace-pre-wrap rounded-md border border-stroke-default bg-muted/40 p-3 text-body">
               {answer}
             </div>
           </div>

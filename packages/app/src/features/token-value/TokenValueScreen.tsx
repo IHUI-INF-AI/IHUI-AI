@@ -15,6 +15,7 @@ import type {
 } from '../../types'
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnSpacingFor,
@@ -350,7 +351,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius['2xl'],
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
     },

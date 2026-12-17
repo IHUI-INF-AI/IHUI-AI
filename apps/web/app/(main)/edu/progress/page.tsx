@@ -152,7 +152,7 @@ export default function EduProgressPage() {
                     <div
                       key={m.id}
                       className={cn(
-                        'flex items-center gap-3 rounded-md border p-2 text-body transition-colors hover:bg-accent',
+                        'flex items-center gap-3 rounded-md border border-stroke-default p-2 text-body transition-colors hover:bg-accent',
                       )}
                     >
                       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">

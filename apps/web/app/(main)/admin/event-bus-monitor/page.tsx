@@ -129,7 +129,7 @@ export default function EventBusMonitorPage() {
             {tc('search')}
           </div>
         ) : !stats ? (
-          <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
             {t('eventBus.noData')}
           </div>
         ) : (

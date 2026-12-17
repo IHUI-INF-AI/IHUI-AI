@@ -26,6 +26,7 @@ import { tokens } from '../theme/active-tokens'
 import { PRIVACY_POLICY_PARAGRAPHS, PRIVACY_POLICY_TITLE } from '../constants/privacyPolicy'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   ELEVATION_STEPS,
@@ -53,7 +54,6 @@ const CARD_PADDING_HORIZONTAL = rnSpacing.xl
 const CARD_PADDING_VERTICAL = rnSpacing.lg
 const SHIELD_SIZE = 44
 const SHIELD_BG = 'rgba(0,0,0,0.08)'
-const SHIELD_RING = 'rgba(0,0,0,0.12)'
 const TITLE_FONT_SIZE = rnType.titleLg.size
 const SUBTITLE_FONT_SIZE = rnType.label.size
 const SAFE_BAR_BG = 'rgba(0,0,0,0.04)'
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   card: {
     width: CARD_WIDTH_RATIO,
     backgroundColor: tokens.surface.card,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.subtle,
     // 角色档 panel(弹窗体)→ xl(12)
     borderRadius: rnRadiusFor.panel,
@@ -197,8 +197,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: SHIELD_BG,
-    borderWidth: 1,
-    borderColor: SHIELD_RING,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.subtle,
   } as ViewStyle,
   title: {
     fontSize: TITLE_FONT_SIZE,

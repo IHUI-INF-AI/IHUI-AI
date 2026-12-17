@@ -28,7 +28,14 @@ import {
 import { SectionCard, ToggleField } from './controls'
 const MagicIcon = semanticIconComponent('aiMagic')
 
-const PALETTE_KEYS = ['primary', 'background', 'foreground', 'card', 'muted', 'border'] as const
+const PALETTE_KEYS = [
+  'primary',
+  'background',
+  'foreground',
+  'card',
+  'muted',
+  'border border-stroke-default',
+] as const
 type PaletteKey = (typeof PALETTE_KEYS)[number]
 type ThemeMode = 'light' | 'dark'
 
@@ -96,7 +103,7 @@ export function CustomThemeCard() {
         const palette = theme[mode]
         const primaryFg = contrastForeground(palette.primary)
         return (
-          <div key={mode} className="space-y-3 rounded-md border p-3">
+          <div key={mode} className="space-y-3 rounded-md border border-stroke-default p-3">
             <div className="flex items-center gap-2 text-body font-medium">
               {mode === 'light' ? (
                 <Sun className="h-4 w-4" aria-hidden="true" />
@@ -117,7 +124,7 @@ export function CustomThemeCard() {
                       onChange={(event) => updatePalette(mode, key, event.target.value)}
                       aria-label={`${mode} ${paletteLabels[key]}`}
                       data-testid={`appearance-custom-${mode}-${key}`}
-                      className="h-7 w-9 cursor-pointer rounded-md border bg-transparent p-0.5"
+                      className="h-7 w-9 cursor-pointer rounded-md border border-stroke-default bg-transparent p-0.5"
                     />
                     <span className="w-16 font-mono text-size-caption uppercase text-muted-foreground">
                       {palette[key]}
@@ -129,12 +136,14 @@ export function CustomThemeCard() {
 
             {/* 实时预览:直接用当前色板渲染,不受明暗主题影响 */}
             <div
-              className="flex flex-wrap items-center gap-2 rounded-md border p-2.5"
-              style={{
-                background: palette.background,
-                color: palette.foreground,
-                borderColor: palette.border,
-              }}
+              className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-default p-2.5"
+              style={
+                {
+                  background: palette.background,
+                  color: palette.foreground,
+                  ['--color-stroke-default' as string]: palette.border,
+                } as React.CSSProperties
+              }
             >
               <span
                 className="rounded-md px-2.5 py-1 text-label font-medium"
@@ -143,8 +152,13 @@ export function CustomThemeCard() {
                 {t('themePreviewPrimary')}
               </span>
               <span
-                className="rounded-lg border px-2.5 py-1 text-label"
-                style={{ background: palette.card, borderColor: palette.border }}
+                className="rounded-lg border border-stroke-default px-2.5 py-1 text-label"
+                style={
+                  {
+                    background: palette.card,
+                    ['--color-stroke-default' as string]: palette.border,
+                  } as React.CSSProperties
+                }
               >
                 {t('themePreviewOutline')}
               </span>

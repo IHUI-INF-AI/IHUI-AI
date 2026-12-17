@@ -42,7 +42,7 @@ export function FaqContent(): React.JSX.Element {
     <PageShell as="main" className="mx-auto w-full max-w-5xl">
       {/* Hero */}
       <section className="space-y-4 text-center">
-        <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <HelpCircle className="h-3.5 w-3.5 text-primary" />
           {t('heroBadge')}
         </div>
@@ -63,7 +63,7 @@ export function FaqContent(): React.JSX.Element {
           <a
             key={cat.id}
             href={`#category-${cat.id}`}
-            className="rounded border bg-card px-3 py-1.5 text-label font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground min-[768px]:text-body"
+            className="rounded border border-stroke-default bg-card px-3 py-1.5 text-label font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground min-[768px]:text-body"
           >
             {t(cat.key)}
           </a>
@@ -90,12 +90,10 @@ export function FaqContent(): React.JSX.Element {
                   return (
                     <details
                       key={item.id}
-                      className="group rounded-lg border bg-card p-3 shadow-elevation-sm"
+                      className="group rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-sm"
                     >
                       <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-                        <h3 className="section-title-sm min-[768px]:text-base">
-                          {t(questionKey)}
-                        </h3>
+                        <h3 className="section-title-sm min-[768px]:text-base">{t(questionKey)}</h3>
                         <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
                       </summary>
                       <div className="mt-3 pt-3 text-body leading-relaxed text-muted-foreground min-[768px]:text-base">
@@ -111,11 +109,9 @@ export function FaqContent(): React.JSX.Element {
       </div>
 
       {/* CTA */}
-      <section className="mt-16 rounded-2xl border bg-primary/5 p-3 text-center">
+      <section className="mt-16 rounded-2xl border border-stroke-default bg-primary/5 p-3 text-center">
         <MessageCircle className="mx-auto h-10 w-10 text-primary" />
-        <h2 className="mt-4 page-heading">
-          {t('ctaTitle')}
-        </h2>
+        <h2 className="mt-4 page-heading">{t('ctaTitle')}</h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
           {t('ctaDesc')}
         </p>

@@ -20,6 +20,7 @@ import type {
 } from '../../types'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   ELEVATION_STEPS,
   rnSpacing,
@@ -601,7 +602,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
     },
     earningsItems: { flexDirection: 'row', marginTop: rnSpacing.md },
@@ -622,7 +623,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       marginTop: rnSpacing.md,
       paddingTop: rnSpacing.sm,
-      borderTopWidth: 1,
+      borderTopWidth: STROKE_WIDTH.base,
       borderTopColor: tk.stroke.default,
     },
     earningsFooterValue: {
@@ -734,7 +735,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
     },
     ratesTitle: {

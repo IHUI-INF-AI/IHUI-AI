@@ -269,7 +269,7 @@ function NewPublishPage() {
             onUploadCover={(f) => uploadFile(f, 'cover')}
           />
           {tags.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1 rounded-md border px-3 py-2">
+            <div className="flex flex-wrap items-center gap-1 rounded-md border border-stroke-default px-3 py-2">
               {tags.map((tag) => (
                 <Button
                   key={tag}
@@ -289,7 +289,7 @@ function NewPublishPage() {
             onSelectAll={() => setSelected(new Set(platformMap.keys()))}
             onClearAll={() => setSelected(new Set())}
           />
-          <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
+          <div className="flex items-center justify-between gap-3 rounded-md border border-stroke-default px-3 py-2">
             <div className="min-w-0">
               <Label htmlFor="publish-use-pool" className="text-body font-medium">
                 {t('new.usePool')}

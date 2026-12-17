@@ -106,7 +106,7 @@ export function DownloadDetailContent({
           {platform === 'desktop' && (
             <a
               href="#windows-first-run"
-              className="mb-3 flex items-start gap-2 rounded-lg border border-sky-500/25 bg-sky-500/5 px-3 py-2.5 transition-colors hover:bg-sky-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus"
+              className="mb-3 flex items-start gap-2 rounded-lg border border-stroke-info/25 bg-sky-500/5 px-3 py-2.5 transition-colors hover:bg-sky-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus"
             >
               <ShieldAlert
                 className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400"

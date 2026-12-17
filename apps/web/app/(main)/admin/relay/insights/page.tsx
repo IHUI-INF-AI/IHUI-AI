@@ -41,17 +41,17 @@ interface InsightsResult {
 const SEV_STYLE: Record<Severity, { badge: string; border: string; label: string }> = {
   critical: {
     badge: 'bg-red-500/10 text-red-600 dark:text-red-400',
-    border: 'border-red-500/30',
+    border: 'border-stroke-danger/30',
     label: '严重',
   },
   warning: {
     badge: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    border: 'border-amber-500/30',
+    border: 'border-stroke-warning/30',
     label: '警告',
   },
   info: {
     badge: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-    border: 'border-sky-500/25',
+    border: 'border-stroke-info/25',
     label: '提示',
   },
 }
@@ -103,7 +103,10 @@ export default function InsightsPage() {
       {summary && (
         <div className="grid grid-cols-3 gap-3">
           {(['critical', 'warning', 'info'] as const).map((s) => (
-            <div key={s} className="rounded-lg border bg-card p-3 text-center">
+            <div
+              key={s}
+              className="rounded-lg border border-stroke-default bg-card p-3 text-center"
+            >
               <p className="text-display font-medium tabular-nums">{summary[s]}</p>
               <p className={cn('mt-1 rounded-md px-2 py-0.5 text-label', SEV_STYLE[s].badge)}>
                 {SEV_STYLE[s].label}
@@ -114,7 +117,7 @@ export default function InsightsPage() {
       )}
 
       {error && (
-        <p className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body text-destructive">
+        <p className="rounded-md border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
           {(error as Error).message}
         </p>
       )}
@@ -131,7 +134,10 @@ export default function InsightsPage() {
       ) : (
         <div className="space-y-3">
           {insights.map((i, idx) => (
-            <Card key={idx} className={cn('border', SEV_STYLE[i.severity].border)}>
+            <Card
+              key={idx}
+              className={cn('border border-stroke-default', SEV_STYLE[i.severity].border)}
+            >
               <CardContent className="min-[640px]:p-3 space-y-1.5 p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span

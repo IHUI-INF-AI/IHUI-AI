@@ -642,7 +642,8 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                       已回滚
                     </span>
                   ) : (
-                    <Button variant="outline"
+                    <Button
+                      variant="outline"
                       type="button"
                       onClick={handleRollback}
                       disabled={!evidence!.rollback.available || rollbackState === 'rolling'}
@@ -664,7 +665,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
               )}
               {evidence!.conflict && (
                 <div
-                  className="rounded-md border border-destructive/30 bg-destructive/5 px-1.5 py-1 text-size-badge"
+                  className="rounded-md border border-stroke-danger/30 bg-destructive/5 px-1.5 py-1 text-size-badge"
                   data-testid="timeline-evidence-conflict"
                 >
                   <div className="font-medium text-destructive">

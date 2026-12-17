@@ -18,6 +18,7 @@
 import { useMemo, useState } from 'react'
 import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
@@ -26,6 +27,7 @@ import {
   rnType,
   rnRadiusFor,
   rnSpacingFor,
+  rnCssLight,
 } from '@ihui/design-tokens'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
 import { Clock, Image as ImageIcon, Mic, Plus, Sparkle } from 'lucide-react-native'
@@ -231,7 +233,7 @@ function createStyles(tk: AppThemeTokens) {
     bannerRow: { gap: rnSpacing.md, paddingVertical: rnSpacing['2xs'] },
     banner: {
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.subtle,
       overflow: 'hidden',
       justifyContent: 'flex-end',
@@ -259,8 +261,8 @@ function createStyles(tk: AppThemeTokens) {
       width: 88,
       height: 88,
       borderRadius: RADIUS_FULL,
-      borderWidth: 1,
-      borderColor: 'rgba(255,255,255,0.16)',
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: rnCssLight.strokeInverse,
       right: -22,
       top: -26,
     },
@@ -269,7 +271,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 46,
       height: 46,
       borderRadius: RADIUS_FULL,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.inverse,
       right: 30,
       top: 26,
@@ -298,7 +300,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.subtle,
       borderRadius: rnRadiusFor.card,
       padding: rnSpacing.sm,
@@ -327,7 +329,7 @@ function createStyles(tk: AppThemeTokens) {
       flexShrink: 1,
       minWidth: 0,
       minHeight: 264,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.subtle,
       borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
@@ -525,7 +527,7 @@ export function CommunityHomeScreen({
                       {/* 2026-11-28:字符 ✦ → lucide 矢量图标(web PageClient 装饰星同型) */}
                       <View style={[styles.bannerSparkle, { opacity: 0.16 }]}>
                         <Sparkle
-                          size={36}
+                          size={ICON_SIZES['4xl']}
                           color={tk.gray['50']}
                           fill={tk.gray['50']}
                           strokeWidth={0}

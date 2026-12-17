@@ -146,7 +146,7 @@ export default function ExportPage() {
               <NativeSelect
                 value={themeId}
                 onChange={(e) => setThemeId(e.target.value)}
-                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-body"
+                className="h-9 w-full rounded-md border border-stroke-field bg-transparent px-3 text-body"
               >
                 {themes.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -194,7 +194,7 @@ export default function ExportPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             <div
-              className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-3 text-body text-muted-foreground"
+              className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed p-3 text-body text-muted-foreground"
               role="button"
               tabIndex={0}
               onClick={() => fileRef.current?.click()}

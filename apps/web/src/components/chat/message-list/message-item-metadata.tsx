@@ -41,7 +41,7 @@ export function MessageMetadata({
 }: MessageMetadataProps) {
   return (
     <div
-      className="mt-1.5 rounded-md border border-border bg-muted/30 p-2 text-label"
+      className="mt-1.5 rounded-md border border-stroke-default bg-muted/30 p-2 text-label"
       data-testid={`message-metadata-panel-${messageId}`}
     >
       <UsageBreakdown usage={usage} model={model} />

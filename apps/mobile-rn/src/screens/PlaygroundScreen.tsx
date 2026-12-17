@@ -15,7 +15,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Input, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -113,7 +120,7 @@ export function PlaygroundScreen() {
   const inputStyle = [
     styles.input,
     {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       backgroundColor: tk.surface.inputBg,
       borderColor: tk.stroke.field,
       color: tk.text.primary,
@@ -212,7 +219,11 @@ export function PlaygroundScreen() {
           onPress={() => void send()}
           style={[
             styles.primary,
-            { borderWidth: 1, backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+            {
+              borderWidth: STROKE_WIDTH.base,
+              backgroundColor: tk.stroke.selected,
+              borderColor: tk.stroke.selected,
+            },
           ]}
         >
           <Text style={{ color: tk.brand.ctaForeground }}>{busy ? '请求中…' : '发送请求'}</Text>
@@ -222,7 +233,11 @@ export function PlaygroundScreen() {
           <View
             style={[
               styles.banner,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.danger,
+              },
             ]}
           >
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
@@ -233,7 +248,11 @@ export function PlaygroundScreen() {
           <View
             style={[
               styles.card,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.default,
+              },
             ]}
           >
             <Text

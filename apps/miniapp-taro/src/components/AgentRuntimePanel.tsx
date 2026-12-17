@@ -66,7 +66,7 @@ export default function AgentRuntimePanel({ sessionId: initialSessionId }: Agent
       <ScrollView scrollY className="" style={{ maxHeight: '40vh', minHeight: '120px' }}>
         <View className="p-md">
           {plan && (
-            <View className="mb-md p-md rounded-md bg-muted border border-border">
+            <View className="mb-md p-md rounded-md bg-muted border border-stroke-default">
               <Text className="block mb-[12rpx] text-label font-medium text-muted-foreground">
                 {t('ai.agentDetail.runtimePlan')}
               </Text>
@@ -77,7 +77,7 @@ export default function AgentRuntimePanel({ sessionId: initialSessionId }: Agent
           )}
 
           {permission && (
-            <View className="mb-md p-md rounded-md bg-[var(--color-warning-light)] border border-[var(--color-warning-amber-light)]">
+            <View className="mb-md p-md rounded-md bg-[var(--color-warning-light)] border border-stroke-warning">
               <Text className="block mb-[12rpx] text-label font-medium text-[var(--color-warning-amber-text)]">
                 {t('ai.agentDetail.runtimePermission')}:{' '}
                 {permissionDecisionWord(permission.decision, (k) => t(`stepDecision.${k}`))}
@@ -102,7 +102,7 @@ export default function AgentRuntimePanel({ sessionId: initialSessionId }: Agent
           )}
 
           {error && (
-            <View className="mb-md p-md rounded-md bg-destructive/10 border border-[var(--color-danger-light)]">
+            <View className="mb-md p-md rounded-md bg-destructive/10 border border-stroke-danger">
               <Text className="block mb-xs text-label font-medium text-[var(--color-danger)]">
                 {t('ai.agentDetail.runtimeError')}
               </Text>
@@ -128,7 +128,7 @@ export default function AgentRuntimePanel({ sessionId: initialSessionId }: Agent
             placeholder={t('ai.agentDetail.runtimeInputPlaceholder')}
             disabled={status === 'running'}
             maxlength={-1}
-            className="flex-1 min-h-[120rpx] p-sm text-body rounded-md border border-border bg-card"
+            className="flex-1 min-h-[120rpx] p-sm text-body rounded-md border border-stroke-default bg-card"
           />
           {status === 'running' ? (
             <Button

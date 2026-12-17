@@ -371,7 +371,7 @@ export function WorkspaceScreen() {
               // 版式先占住,避免加载完再跳一次版(与共享层 ScreenSkeleton 同一出口)
               <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
             ) : error ? (
-              <View className="mx-4 mb-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
+              <View className="mx-4 mb-3 rounded-lg border border-stroke-danger/40 bg-destructive/10 p-3">
                 <Text className="mb-3 text-xs text-danger-text">{error}</Text>
                 <Button size="sm" className="self-start" onPress={() => void loadProjects()}>
                   {t('common.retry')}
@@ -443,7 +443,7 @@ export function WorkspaceScreen() {
             {permLoading ? (
               <Loading variant="skeleton" skeleton="list" skeletonCount={3} />
             ) : permError ? (
-              <View className="mx-4 mb-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
+              <View className="mx-4 mb-3 rounded-lg border border-stroke-danger/40 bg-destructive/10 p-3">
                 <Text className="mb-3 text-xs text-danger-text">{permError}</Text>
                 <Button size="sm" className="self-start" onPress={() => void loadPermissions()}>
                   {t('common.retry')}

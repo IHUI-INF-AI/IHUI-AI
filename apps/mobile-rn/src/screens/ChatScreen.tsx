@@ -300,6 +300,8 @@ import { parseMessageContent } from '../utils/message-parse'
 import { API_BASE_URL } from '../lib/config'
 
 import {
+  DISPLAY_GLYPH_SIZES,
+  STROKE_WIDTH,
   ICON_SIZES,
   rnGeometry,
   rnSpacing,
@@ -4412,7 +4414,7 @@ export function ChatScreen() {
         <Tappable style={styles.modalMask} onPress={hideQrCode}>
           <Pressable style={styles.qrCodeContent} onPress={(e) => e.stopPropagation()}>
             <Tappable hitSlop={8} onPress={hideQrCode} style={styles.qrCodeClose}>
-              <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
+              <X size={ICON_SIZES.xl} color={tokens.text.secondary} />
             </Tappable>
             <Tappable
               ref={qrCodeViewRef}
@@ -4420,7 +4422,7 @@ export function ChatScreen() {
               collapsable={false}
               onLongPress={handleLongPressQrCode}
             >
-              <QrCode size={240} color={tokens.text.primary} />
+              <QrCode size={DISPLAY_GLYPH_SIZES.qrCanvas} color={tokens.text.primary} />
             </Tappable>
             <Text style={styles.qrCodeTitle}>{tStatic('home.qrHint')}</Text>
             <Tappable onLongPress={handleLongPressQrCode} style={styles.qrCodeHint}>
@@ -4650,7 +4652,7 @@ export function ChatScreen() {
             {({ pressed }) => (
               <View style={[styles.panelItem, pressed && styles.panelItemPressed]}>
                 <View style={styles.panelIconTile}>
-                  <item.Icon size={rnGeometry.glyphMd} color={tokens.text.primary} />
+                  <item.Icon size={ICON_SIZES.xl} color={tokens.text.primary} />
                 </View>
                 <Text style={styles.panelItemText}>{item.label}</Text>
               </View>
@@ -4767,7 +4769,7 @@ export function ChatScreen() {
             accessibilityLabel={t('home.closePreview')}
           >
             {/* 底改实底白后字形必须换档:白底配 text.primary(亮近黑 / 暗近白),不再用 surface.light 白字 */}
-            <X size={rnGeometry.glyphMd} color={tokens.text.primary} />
+            <X size={ICON_SIZES.xl} color={tokens.text.primary} />
           </Tappable>
           <Tappable
             hitSlop={10}
@@ -4779,7 +4781,7 @@ export function ChatScreen() {
             accessibilityLabel={t('chat.menuAnnotateImage')}
           >
             {/* D124:图片标注编辑器入口(与关闭钮同一行,左移一个按钮位) */}
-            <PenLine size={rnGeometry.glyphMd} color={tokens.text.primary} />
+            <PenLine size={ICON_SIZES.xl} color={tokens.text.primary} />
           </Tappable>
         </View>
       </AppModal>
@@ -4924,10 +4926,10 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xs,
     paddingHorizontal: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
   },
-  questionOptionOn: { borderColor: tokens.brandAccent.deep, backgroundColor: tokens.surface.muted },
+  questionOptionOn: { borderColor: tokens.stroke.selected, backgroundColor: tokens.stroke.subtle },
   questionActions: { flexDirection: 'row', gap: rnSpacing.xs, marginTop: rnSpacing['2xs'] },
   questionSubmitText: {
     color: tokens.brand.ctaForeground,
@@ -4942,7 +4944,7 @@ const styles = StyleSheet.create({
     padding: rnSpacing.sm,
     borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.card,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
     gap: rnSpacing['xs-loose'],
     ...ELEVATION_STEPS.xl,
@@ -4981,7 +4983,7 @@ const styles = StyleSheet.create({
   questionReason: {
     fontSize: rnType.caption.size,
     color: tokens.text.medium,
-    borderLeftWidth: 2,
+    borderLeftWidth: STROKE_WIDTH.emphasis,
     borderLeftColor: tokens.stroke.strong,
     paddingLeft: rnSpacing.xs,
   },
@@ -5018,7 +5020,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xs,
     paddingHorizontal: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.popover,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.field,
     backgroundColor: tokens.surface.inputBg,
     color: tokens.text.primary,
@@ -5085,8 +5087,8 @@ const styles = StyleSheet.create({
   msgErrorCard: {
     width: '100%',
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: tokens.danger.light,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.danger,
     backgroundColor: tokens.error.bg,
     overflow: 'hidden',
   },
@@ -5560,7 +5562,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['sm-loose'],
     borderRadius: rnRadiusFor.card,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.body.size,

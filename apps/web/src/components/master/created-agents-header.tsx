@@ -26,7 +26,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
             <h2 className="whitespace-nowrap text-size-headline font-semibold leading-8 text-master-ink">
               我的智能体
             </h2>
-            <div className="flex shrink-0 whitespace-nowrap rounded-md border border-master-line bg-master-surface p-0.5">
+            <div className="flex shrink-0 whitespace-nowrap rounded-md border border-stroke-default bg-master-surface p-0.5">
               <TapTarget
                 type="button"
                 onClick={() => {
@@ -162,7 +162,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
 
       {ctx.selectedCount > 0 && (
         <div className="shrink-0 px-7 pt-4">
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-master-line-2 bg-master-soft-2 px-3 py-2 text-size-label text-master-ink-muted">
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-default bg-master-soft-2 px-3 py-2 text-size-label text-master-ink-muted">
             <span>已选 {ctx.selectedCount} 个</span>
             {ctx.bulkBusy ? (
               <span className="inline-flex items-center gap-1.5">
@@ -203,7 +203,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
       {(ctx.notice || (ctx.error && (ctx.hasDefinitions || ctx.view === 'deleted'))) && (
         <div className="shrink-0 px-7 pt-4">
           {ctx.notice && (
-            <div className="flex items-start gap-2 rounded-md border border-master-soft-4 bg-master-canvas px-4 py-2.5 text-size-label text-master-ink-muted">
+            <div className="flex items-start gap-2 rounded-md border border-stroke-subtle bg-master-canvas px-4 py-2.5 text-size-label text-master-ink-muted">
               <span className="min-w-0 flex-1">{ctx.notice}</span>
               <TapTarget
                 type="button"
@@ -216,7 +216,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
             </div>
           )}
           {ctx.error && (
-            <div className="rounded-md border border-master-red-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
+            <div className="rounded-md border border-stroke-danger/25 bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
               {ctx.error}
               <TapTarget
                 type="button"
@@ -235,7 +235,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
           想先单独聊聊的，卡片上有「对话」入口。 */}
       {ctx.justCreated && ctx.view !== 'deleted' && (
         <div className="shrink-0 px-7 pt-4">
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-master-green-soft bg-master-green-soft px-4 py-2.5 text-size-label text-master-ink">
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-success/30 bg-master-green-soft px-4 py-2.5 text-size-label text-master-ink">
             <Sparkles className="h-4 w-4 shrink-0 text-master-green" />
             <span className="min-w-0 flex-1">
               「{ctx.justCreated.displayName}」建好了，交给总管就能派第一件活。

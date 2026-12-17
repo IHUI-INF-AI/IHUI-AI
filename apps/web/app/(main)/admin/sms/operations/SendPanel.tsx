@@ -341,7 +341,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
   return (
     <div className="space-y-4">
       {marketingOff && (
-        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-body text-amber-700 dark:text-amber-400">
+        <p className="rounded-md border border-stroke-warning/40 bg-amber-500/10 p-3 text-body text-amber-700 dark:text-amber-400">
           {t('send.marketingOffBanner')}
         </p>
       )}
@@ -429,7 +429,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
             </form>
 
             {sendResult && (
-              <div className="mt-3 rounded-md border p-3 text-body">
+              <div className="mt-3 rounded-md border border-stroke-default p-3 text-body">
                 {dryRunView ? (
                   <p>
                     {t.rich('send.dryRunPassed', {
@@ -593,7 +593,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
             </form>
 
             {bcastResult && (
-              <div className="mt-3 space-y-2 rounded-md border p-3 text-body">
+              <div className="mt-3 space-y-2 rounded-md border border-stroke-default p-3 text-body">
                 {bcastResult.dryRun ? (
                   <>
                     <p>

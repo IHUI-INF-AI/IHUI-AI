@@ -17,6 +17,7 @@ import { fetchApi, listCapabilityApps } from '@ihui/api-client'
 import { Button, Loading, Tappable } from '@ihui/ui-native'
 import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -181,7 +182,7 @@ export function MyAppsScreen() {
                         style={[
                           styles.capCard,
                           {
-                            borderWidth: 1,
+                            borderWidth: STROKE_WIDTH.base,
                             backgroundColor: tk.surface.card,
                             borderColor: tk.stroke.subtle,
                           },
@@ -216,7 +217,11 @@ export function MyAppsScreen() {
             <View
               style={[
                 styles.card,
-                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                {
+                  borderWidth: STROKE_WIDTH.base,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.subtle,
+                },
               ]}
             >
               <View style={styles.cardHead}>

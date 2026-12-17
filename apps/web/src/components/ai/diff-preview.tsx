@@ -46,7 +46,12 @@ export function DiffPreview({
   )
 
   return (
-    <div className={cn('overflow-hidden rounded-md border border-border bg-background', className)}>
+    <div
+      className={cn(
+        'overflow-hidden rounded-md border border-stroke-default bg-background',
+        className,
+      )}
+    >
       {(filename || language) && (
         <div className="flex items-center justify-between gap-2 bg-muted/40 px-3 py-1.5">
           {filename && (

@@ -301,7 +301,7 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
 
           <div className="space-y-2">
             <Label>工具白名单</Label>
-            <div className="grid grid-cols-2 gap-2 rounded-md border p-3 min-[640px]:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 rounded-md border border-stroke-default p-3 min-[640px]:grid-cols-3">
               {TOOL_OPTIONS.map((t) => (
                 <label key={t} className="flex cursor-pointer items-center gap-2 text-label">
                   <Checkbox checked={tools.includes(t)} onCheckedChange={() => toggleTool(t)} />
@@ -348,7 +348,7 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
               onChange={(e) => setSystemPrompt(e.target.value)}
               rows={4}
               placeholder="留空则使用角色默认 prompt"
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+              className="flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             />
           </div>
 

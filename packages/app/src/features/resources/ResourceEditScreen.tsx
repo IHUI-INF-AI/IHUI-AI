@@ -18,7 +18,14 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Tappable, Button } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 
@@ -460,7 +467,7 @@ const createStyles = (tk: AppThemeTokens) =>
       gap: rnSpacing.sm,
       backgroundColor: tk.surface.card,
       borderColor: tk.stroke.default,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
@@ -472,7 +479,7 @@ const createStyles = (tk: AppThemeTokens) =>
     dashBtn: {
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderStyle: 'dashed',
       borderColor: tk.stroke.field,
       borderRadius: rnRadiusFor.control,

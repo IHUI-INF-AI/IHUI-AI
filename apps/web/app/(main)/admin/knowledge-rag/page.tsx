@@ -184,7 +184,7 @@ export default function KnowledgeRagPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
-        <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+        <div className="flex items-center gap-3 rounded-lg border border-stroke-default bg-card p-3">
           {healthOk ? (
             <CheckCircle2 className="h-5 w-5 text-emerald-600" />
           ) : (
@@ -195,14 +195,14 @@ export default function KnowledgeRagPage() {
             <p className="text-label text-muted-foreground">{health?.status ?? '?'}</p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+        <div className="flex items-center gap-3 rounded-lg border border-stroke-default bg-card p-3">
           <Database className="h-5 w-5 text-primary" />
           <div>
             <p className="section-title-sm">{docs.length} 文档</p>
             <p className="text-label text-muted-foreground">我的知识库</p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+        <div className="flex items-center gap-3 rounded-lg border border-stroke-default bg-card p-3">
           <FileText className="h-5 w-5 text-sky-600" />
           <div>
             <p className="section-title-sm">{docs.reduce((s, d) => s + d.chunkCount, 0)} 切片</p>
@@ -211,7 +211,7 @@ export default function KnowledgeRagPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-lg border border-stroke-default bg-card">
         <div className="flex items-center justify-between px-4 py-2.5">
           <p className="text-body font-medium">文档列表</p>
           {selected.size > 0 && (
@@ -279,7 +279,7 @@ export default function KnowledgeRagPage() {
         )}
       </div>
 
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-lg border border-stroke-default bg-card">
         <div className="px-4 py-2.5">
           <p className="flex items-center gap-1.5 text-body font-medium">
             <Search className="h-4 w-4" /> 检索测试
@@ -420,7 +420,7 @@ export default function KnowledgeRagPage() {
                 value={ingest.text}
                 onChange={(e) => setIngest({ ...ingest, text: e.target.value })}
                 placeholder="粘贴需要入库的文本内容(500 字符一切片,50 字符重叠)"
-                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               />
             </div>
             <DialogFooter>
@@ -455,7 +455,7 @@ export default function KnowledgeRagPage() {
             ) : (
               <div className="space-y-2">
                 {chunks.map((c) => (
-                  <div key={c.id} className="rounded border p-2">
+                  <div key={c.id} className="rounded border border-stroke-default p-2">
                     <p className="text-label text-muted-foreground">chunk #{c.chunkIndex}</p>
                     <p className="mt-1 whitespace-pre-wrap text-body">{c.content}</p>
                   </div>

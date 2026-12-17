@@ -404,7 +404,7 @@ export default function ModelConfigDialog({
             maxHeight: '88vh',
             overflow: 'hidden',
             backgroundColor: 'var(--color-card)',
-            border: '1px solid var(--color-border)',
+            border: '1px solid var(--color-stroke-default)',
             borderRadius: 'var(--radius-lg)',
             boxShadow: 'var(--shadow-elevation-lg)',
             boxSizing: 'border-box',
@@ -548,10 +548,10 @@ export default function ModelConfigDialog({
                           MODEL_CONFIG_CHIP_PAD_Y_PX,
                           toUnit,
                         )}
-                        className={`text-label rounded-md border ${
+                        className={`text-label rounded-md border border-stroke-default ${
                           config.aspectRatio === r
-                            ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                            : 'border-border text-muted-foreground'
+                            ? 'border-stroke-selected bg-primary/10 text-primary'
+                            : 'border-stroke-default text-muted-foreground'
                         }`}
                         onClick={() => update({ aspectRatio: r })}
                         hoverClass="opacity-60"
@@ -580,10 +580,10 @@ export default function ModelConfigDialog({
                           MODEL_CONFIG_CHIP_PAD_Y_PX,
                           toUnit,
                         )}
-                        className={`text-label rounded-md border ${
+                        className={`text-label rounded-md border border-stroke-default ${
                           config.resolution === r
-                            ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                            : 'border-border text-muted-foreground'
+                            ? 'border-stroke-selected bg-primary/10 text-primary'
+                            : 'border-stroke-default text-muted-foreground'
                         }`}
                         onClick={() => update({ resolution: r })}
                         hoverClass="opacity-60"
@@ -619,10 +619,10 @@ export default function ModelConfigDialog({
                           MODEL_CONFIG_CHIP_PAD_Y_PX,
                           toUnit,
                         )}
-                        className={`text-label rounded-md border ${
+                        className={`text-label rounded-md border border-stroke-default ${
                           config.frameCount === f
-                            ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                            : 'border-border text-muted-foreground'
+                            ? 'border-stroke-selected bg-primary/10 text-primary'
+                            : 'border-stroke-default text-muted-foreground'
                         }`}
                         onClick={() => update({ frameCount: f })}
                         hoverClass="opacity-60"
@@ -658,10 +658,10 @@ export default function ModelConfigDialog({
                           MODEL_CONFIG_CHIP_PAD_Y_PX,
                           toUnit,
                         )}
-                        className={`text-label rounded-md border ${
+                        className={`text-label rounded-md border border-stroke-default ${
                           config.timbre === tb.id
-                            ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                            : 'border-border text-muted-foreground'
+                            ? 'border-stroke-selected bg-primary/10 text-primary'
+                            : 'border-stroke-default text-muted-foreground'
                         }`}
                         onClick={() => update({ timbre: tb.id })}
                         hoverClass="opacity-60"
@@ -935,7 +935,7 @@ export default function ModelConfigDialog({
                 </View>
                 {/* 克隆音色 - 上传音频文件 */}
                 <View
-                  className="flex items-center rounded-md border border-border"
+                  className="flex items-center rounded-md border border-stroke-default"
                   style={modelConfigMenuRowStyle(MODEL_CONFIG_MENU_ROW_PAD_Y_PX, toUnit)}
                   onClick={() => {
                     setShowAudioMenu(false)

@@ -849,7 +849,7 @@ export default function AdminRelayChannelsPage() {
                 />
               </div>
               {testResult && (
-                <div className="rounded-md border border-border bg-muted/30 p-3 text-label space-y-1.5">
+                <div className="rounded-md border border-stroke-default bg-muted/30 p-3 text-label space-y-1.5">
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">状态</span>
                     <Badge

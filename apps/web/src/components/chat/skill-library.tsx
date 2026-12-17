@@ -962,7 +962,7 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-border bg-card p-2">
+    <div className="space-y-2 rounded-xl border border-stroke-default bg-card p-2">
       <div className="flex items-center justify-between">
         <span className="text-size-caption font-medium text-foreground">
           {skill ? t('editTitle') : t('createTitle')}
@@ -983,14 +983,14 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
         placeholder={t('namePlaceholder')}
         aria-label={t('namePlaceholder')}
         maxLength={128}
-        className="w-full rounded-md border border-border bg-background px-2 py-1 text-label outline-none focus:border-foreground/20"
+        className="w-full rounded-md border border-stroke-default bg-background px-2 py-1 text-label outline-none focus:border-stroke-focus"
       />
       <div className="flex gap-1">
         <NativeSelect
           value={category}
           onChange={(e) => setCategory(e.target.value as ChatSkillCategory)}
           aria-label={t('category')}
-          className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-label outline-none"
+          className="flex-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-label outline-none"
         >
           <option value="custom">{t('tabCustom')}</option>
           <option value="template">{t('tabTemplate')}</option>
@@ -1003,7 +1003,7 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
           value={scenario}
           onChange={(e) => setScenario(e.target.value as ChatSkillScenario)}
           aria-label={t('scenario')}
-          className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-label outline-none"
+          className="flex-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-label outline-none"
         >
           <option value="custom">{t('scenarioCustom')}</option>
           <option value="writing">{t('scenarioWriting')}</option>
@@ -1019,7 +1019,7 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
         aria-label={t('promptPlaceholder')}
         maxLength={10000}
         rows={4}
-        className="thin-scroll w-full resize-none rounded-md border border-border bg-background px-2 py-1 text-label leading-snug outline-none focus:border-foreground/20"
+        className="thin-scroll w-full resize-none rounded-md border border-stroke-default bg-background px-2 py-1 text-label leading-snug outline-none focus:border-stroke-focus"
       />
       <div className="flex items-center justify-end gap-1">
         <TapTarget
@@ -1141,7 +1141,7 @@ export function AiSkillInvokeDialog({
   // 占位 skill:显示引导 + GitHub 链接
   if (!skill.available) {
     return (
-      <div className="space-y-2 rounded-xl border border-border bg-card p-2">
+      <div className="space-y-2 rounded-xl border border-stroke-default bg-card p-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <span className="text-size-caption font-medium text-foreground">{skill.name}</span>
@@ -1210,7 +1210,7 @@ export function AiSkillInvokeDialog({
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-border bg-card p-2">
+    <div className="space-y-2 rounded-xl border border-stroke-default bg-card p-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <span className="text-size-caption font-medium text-foreground">{skill.name}</span>
@@ -1267,8 +1267,8 @@ export function AiSkillInvokeDialog({
                 maxLength={maxLen}
                 rows={key === 'content' || key === 'text' ? 3 : 2}
                 className={cn(
-                  'thin-scroll w-full resize-none rounded-md border bg-background px-2 py-1 text-label leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-foreground/20',
-                  isMissing ? 'border-destructive/60' : 'border-border',
+                  'thin-scroll w-full resize-none rounded-md border bg-background px-2 py-1 text-label leading-snug outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus',
+                  isMissing ? 'border-stroke-danger/60' : 'border-stroke-default',
                 )}
               />
             ) : (
@@ -1292,8 +1292,8 @@ export function AiSkillInvokeDialog({
                 placeholder={td(placeholderKey)}
                 aria-label={td(labelKey)}
                 className={cn(
-                  'w-full rounded-md border bg-background px-2 py-1 text-label outline-none placeholder:text-muted-foreground/60 focus:border-foreground/20',
-                  isMissing ? 'border-destructive/60' : 'border-border',
+                  'w-full rounded-md border bg-background px-2 py-1 text-label outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus',
+                  isMissing ? 'border-stroke-danger/60' : 'border-stroke-default',
                 )}
               />
             )}
@@ -1347,7 +1347,7 @@ export function AiSkillResultDialog({
 }: AiSkillResultDialogProps) {
   const t = useTranslations('chat.skillLibrary')
   return (
-    <div className="space-y-2 rounded-xl border border-border bg-card p-2">
+    <div className="space-y-2 rounded-xl border border-stroke-default bg-card p-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <span className="text-size-caption font-medium text-foreground">
@@ -1369,7 +1369,7 @@ export function AiSkillResultDialog({
           srcDoc={result.content}
           title={result.skillId}
           sandbox=""
-          className="thin-scroll h-[180px] w-full rounded-md border border-border bg-background"
+          className="thin-scroll h-[180px] w-full rounded-md border border-stroke-default bg-background"
         />
       ) : result.contentType === 'json' ? (
         <pre className="thin-scroll max-h-[180px] overflow-auto rounded-md bg-muted/50 p-2 text-size-badge leading-snug">

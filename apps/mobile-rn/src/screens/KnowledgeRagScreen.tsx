@@ -275,7 +275,7 @@ export function KnowledgeRagScreen() {
               return (
                 <Tappable
                   onPress={() => toggleChunk(item.id)}
-                  className={`mb-3 rounded-lg border p-3 ${cardCls}`}
+                  className={`mb-3 rounded-lg border border-stroke-default p-3 ${cardCls}`}
                 >
                   <Text className={`text-xs ${metaCls}`}>#{item.chunkIndex + 1}</Text>
                   <Text
@@ -352,7 +352,9 @@ export function KnowledgeRagScreen() {
                 paddingBottom: rnSpacingFor.pageBottom,
               }}
               renderItem={({ item }) => (
-                <View className={`mb-3 ui-card rounded-lg border p-4 ${cardCls}`}>
+                <View
+                  className={`mb-3 ui-card rounded-lg border border-stroke-default p-4 ${cardCls}`}
+                >
                   <Tappable onPress={() => void openDetail(item.id, 'docs')}>
                     <Text className={`text-base font-medium ${titleCls}`} numberOfLines={1}>
                       {item.title}
@@ -365,7 +367,7 @@ export function KnowledgeRagScreen() {
                   <Tappable
                     onPress={() => onDelete(item)}
                     disabled={deleting}
-                    className="mt-2 self-start rounded-md border border-destructive/40 px-2 py-1"
+                    className="mt-2 self-start rounded-md border border-stroke-danger/40 px-2 py-1"
                   >
                     <Text className="text-xs text-danger-text">
                       {t('knowledgeRag.manage.singleDelete')}
@@ -407,7 +409,7 @@ export function KnowledgeRagScreen() {
             renderItem={({ item }) => (
               <Tappable
                 onPress={() => void openDetail(item.docId, 'search')}
-                className={`mb-3 ui-card rounded-lg border p-4 ${cardCls}`}
+                className={`mb-3 ui-card rounded-lg border border-stroke-default p-4 ${cardCls}`}
               >
                 <Text className={`text-sm leading-6 ${bodyCls}`} numberOfLines={3}>
                   {item.content}

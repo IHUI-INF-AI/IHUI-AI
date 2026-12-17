@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { Check, Pencil, Trash2, X } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -313,7 +314,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     input: {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.field,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.sm,

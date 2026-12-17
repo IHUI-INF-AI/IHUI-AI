@@ -130,10 +130,19 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuSubContent,
 } from '@/components/ui/dropdown-menu'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Input, Button, // D191:重命名对话框 helper 描述行(对齐 Dialog a11y 语义, 关联 title)
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  Input,
+  Button, // D191:重命名对话框 helper 描述行(对齐 Dialog a11y 语义, 关联 title)
   DialogDescription, // V3 #62:侧栏搜索框复用全项目统一搜索井(/chat/history 页同款)
   SearchInput, // V3 #62:批量选择复选框(与 /chat/history 同一控件)
-  Checkbox, TapTarget } from '@ihui/ui-react'
+  Checkbox,
+  TapTarget,
+} from '@ihui/ui-react'
 // V3 #62:侧栏批量选择的选中集唯一持有者 + 动作条(动作条不持有选中集,只读 props)
 import { useConversationSelection } from '@/components/sidebar/use-conversation-selection'
 import { ConversationBatchBar } from '@/components/sidebar/conversation-batch-bar'
@@ -539,7 +548,7 @@ export function SidebarChatHistory({
       <div
         role="region"
         aria-label={t('title')}
-        className="mb-1 w-full rounded-lg border border-border bg-card p-1.5"
+        className="mb-1 w-full rounded-lg border border-stroke-default bg-card p-1.5"
       >
         <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
           <span>{tc('history')}</span>
@@ -557,7 +566,7 @@ export function SidebarChatHistory({
       <div
         role="region"
         aria-label={t('title')}
-        className="mb-1 w-full rounded-lg border border-border bg-card p-1.5"
+        className="mb-1 w-full rounded-lg border border-stroke-default bg-card p-1.5"
       >
         <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
           <span>{tc('history')}</span>
@@ -1320,7 +1329,7 @@ export function SidebarChatHistory({
       <div
         role="region"
         aria-label={t('title')}
-        className="mb-1 w-full rounded-lg border border-border bg-card p-1.5"
+        className="mb-1 w-full rounded-lg border border-stroke-default bg-card p-1.5"
       >
         <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
           <span className="min-w-0 truncate">{tc('history')}</span>

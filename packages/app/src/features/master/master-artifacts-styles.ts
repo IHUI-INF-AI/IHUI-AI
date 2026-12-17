@@ -7,6 +7,7 @@
  */
 import { StyleSheet } from 'react-native'
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnControlHeight,
   rnSpacing,
@@ -28,12 +29,13 @@ export function createArtifactStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
     },
     list: { flex: 1 },
     listContent: {
-      paddingHorizontal: rnSpacing.md,
+      // 水平留白由 PageFrame 骨架 gut=pagePadX 统一给:本屏正文在 <View style={styles.body}>
+      // 里(非骨架直接滚动体),骨架兜底分支已给整块 16dp,这里再写 12dp 会叠成 28dp。
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,
     },

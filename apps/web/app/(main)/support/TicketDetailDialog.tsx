@@ -135,7 +135,7 @@ export function TicketDetailDialog({
             {comments.length === 0 ? (
               <p className="text-body text-muted-foreground">{t('noComments')}</p>
             ) : (
-              <div className="max-h-48 space-y-2 overflow-y-auto rounded-md border p-2">
+              <div className="max-h-48 space-y-2 overflow-y-auto rounded-md border border-stroke-default p-2">
                 {comments.map((c) => (
                   <div
                     key={c.id}
@@ -187,7 +187,7 @@ export function TicketDetailDialog({
           </div>
 
           {existingRating ? (
-            <div className="rounded-md border px-3 py-2">
+            <div className="rounded-md border border-stroke-default px-3 py-2">
               <div className="mb-1 flex items-center gap-1 text-body font-medium">
                 <Star className="h-4 w-4 text-amber-500" />
                 {t('myRating')}
@@ -208,7 +208,7 @@ export function TicketDetailDialog({
               {existingRating.comment && <p className="page-subtitle">{existingRating.comment}</p>}
             </div>
           ) : canRate ? (
-            <div className="space-y-2 rounded-md border px-3 py-2">
+            <div className="space-y-2 rounded-md border border-stroke-default px-3 py-2">
               <div className="flex items-center gap-1 text-body font-medium">
                 <Star className="h-4 w-4 text-amber-500" />
                 {t('serviceRating')}

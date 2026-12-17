@@ -96,7 +96,7 @@ export function ContactContent({
     <PageShell as="main" className="mx-auto w-full max-w-4xl">
       {/* Hero */}
       <section className="space-y-4 text-center">
-        <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
           {t('badge')}
         </div>
@@ -124,7 +124,7 @@ export function ContactContent({
               <a
                 key={label}
                 href={href}
-                className="group flex items-center gap-4 rounded-lg border bg-card p-3 shadow-elevation-sm transition-all hover:border-brand-accent-deep"
+                className="group flex items-center gap-4 rounded-lg border bg-card p-3 shadow-elevation-sm transition-all hover:border-stroke-selected"
               >
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 transition-colors group-hover:bg-primary/20">
                   <Icon className="h-5 w-5 text-primary" />
@@ -139,7 +139,7 @@ export function ContactContent({
       </section>
 
       {/* 公司地址 */}
-      <section className="mt-12 rounded-lg border bg-card p-3">
+      <section className="mt-12 rounded-lg border border-stroke-default bg-card p-3">
         <div className="flex items-start gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10">
             <MapPin className="h-5 w-5 text-primary" />
@@ -160,10 +160,8 @@ export function ContactContent({
       </section>
 
       {/* CTA */}
-      <section className="mt-12 rounded-2xl border bg-primary/5 p-3 text-center">
-        <h2 className="page-heading">
-          {t('ctaTitle')}
-        </h2>
+      <section className="mt-12 rounded-2xl border border-stroke-default bg-primary/5 p-3 text-center">
+        <h2 className="page-heading">{t('ctaTitle')}</h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
           {t('ctaSubtitle')}
         </p>

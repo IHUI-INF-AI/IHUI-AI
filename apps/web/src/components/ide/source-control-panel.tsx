@@ -350,7 +350,7 @@ export function SourceControlPanel() {
           onChange={(e) => setCommitMessage(e.target.value)}
           placeholder={t('sourceControl.commitPlaceholder')}
           rows={2}
-          className="w-full resize-none rounded-md border border-border bg-background px-2 py-1 text-label focus:outline-none"
+          className="w-full resize-none rounded-md border border-stroke-default bg-background px-2 py-1 text-label focus:outline-none"
         />
         <Button
           variant="bare"

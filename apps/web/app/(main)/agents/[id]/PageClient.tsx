@@ -234,7 +234,12 @@ export default function AgentDetailPage() {
             {/* 市场详情页此前没有「交给总管调度」出口：登录用户看完详情可直接接进派单面。
                 未登录游客仍能正常浏览（按钮不发请求、不出现在游客面前）。 */}
             {allow ? (
-              <Button size="sm" variant="outline" onClick={() => void linkToMaster()} disabled={linking}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void linkToMaster()}
+                disabled={linking}
+              >
                 {linking ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
@@ -256,17 +261,15 @@ export default function AgentDetailPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : !agent ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-12 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-12 text-center">
           <Sparkles className="h-10 w-10 text-muted-foreground/40" />
           <p className="text-body text-muted-foreground">{t('notFound')}</p>
         </div>
       ) : (
         <>
-          <div className="overflow-hidden rounded-lg border">
+          <div className="overflow-hidden rounded-lg border border-stroke-default">
             <div className="relative h-32 w-full bg-muted">
               {agent.cover ? (
                 <Image src={agent.cover} alt={agent.name} fill className="object-cover" />
@@ -415,7 +418,7 @@ export default function AgentDetailPage() {
               <PermissionConfirmDialog open={permOpen} onOpenChange={setPermOpen} toolCall={null} />
             </TabsContent>
             <TabsContent value="runtime" className="mt-3 space-y-4">
-              <div className="h-[calc(100dvh-13rem)] overflow-hidden rounded-lg border">
+              <div className="h-[calc(100dvh-13rem)] overflow-hidden rounded-lg border border-stroke-default">
                 <AgentRuntimePanel />
               </div>
             </TabsContent>

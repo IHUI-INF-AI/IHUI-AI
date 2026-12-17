@@ -64,9 +64,7 @@ export default function OauthPlatformPage() {
       {/* Features */}
       <section className="space-y-6">
         <div className="space-y-1 text-center">
-          <h2 className="page-heading">
-            {t('featuresTitle')}
-          </h2>
+          <h2 className="page-heading">{t('featuresTitle')}</h2>
           <p className="text-body text-muted-foreground">{t('featuresSubtitle')}</p>
         </div>
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
@@ -90,16 +88,17 @@ export default function OauthPlatformPage() {
       {/* Steps */}
       <section className="space-y-6">
         <div className="space-y-1 text-center">
-          <h2 className="page-heading">
-            {t('stepsTitle')}
-          </h2>
+          <h2 className="page-heading">{t('stepsTitle')}</h2>
           <p className="text-body text-muted-foreground">{t('stepsSubtitle')}</p>
         </div>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-4">
           {steps.map((s, i) => {
             const Icon = s.icon
             return (
-              <div key={s.title} className="relative space-y-3 rounded-lg border p-3">
+              <div
+                key={s.title}
+                className="relative space-y-3 rounded-lg border border-stroke-default p-3"
+              >
                 <div className="absolute right-4 top-4 text-display min-[768px]:text-3xl font-bold text-muted/30">
                   {i + 1}
                 </div>
@@ -116,9 +115,7 @@ export default function OauthPlatformPage() {
 
       {/* Bottom CTA */}
       <section className="rounded-2xl bg-primary/5 px-6 py-8 text-center">
-        <h2 className="page-heading">
-          {t('ctaTitle')}
-        </h2>
+        <h2 className="page-heading">{t('ctaTitle')}</h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground">{t('ctaSubtitle')}</p>
         <div className="mt-6 flex justify-center">
           <Link href="/oauth/my-authorized">

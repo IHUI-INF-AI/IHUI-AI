@@ -54,7 +54,7 @@ export function StepItem({
   return (
     <div
       className={cn(
-        'group flex items-start gap-2 rounded-md border border-border bg-card p-2.5 transition-colors hover:bg-accent/40',
+        'group flex items-start gap-2 rounded-md border border-stroke-default bg-card p-2.5 transition-colors hover:bg-accent/40',
         isDragging && 'opacity-40',
         isDragOver && 'ring-2 ring-stroke-focus/30',
       )}

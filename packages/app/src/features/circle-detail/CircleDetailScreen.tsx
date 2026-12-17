@@ -8,7 +8,14 @@ import { MessageSquare } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleDetailItem, CircleDetailScreenProps, CirclePostItem } from '../../types'
 
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -183,7 +190,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statBadge: {
       ...badgeBox,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
@@ -239,7 +246,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     postCard: {
       ...cardSurfaceRaised(tk),
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },

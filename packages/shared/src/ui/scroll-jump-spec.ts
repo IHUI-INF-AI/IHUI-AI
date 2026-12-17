@@ -27,7 +27,7 @@
  * 消费方式只能是子路径 `@ihui/shared/ui/scroll-jump-spec`(禁挂根桶:根桶 main 指向
  * src/index.ts,消费端 tsc 会沿桶把整棵 src/chat 拉进被检程序)。
  */
-import { GEOMETRY_PX, TARO_RPX_PER_PX, rnRadius } from '@ihui/design-tokens'
+import { GEOMETRY_PX, ICON_SIZES, STROKE_WIDTH, TARO_RPX_PER_PX, rnRadius } from '@ihui/design-tokens'
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
 export type ScrollJumpUnit<U extends string | number> = (px: number) => U
@@ -39,11 +39,11 @@ function scrollJumpBoxPx(): number {
 
 /** 图标墨迹:复用既有 `glyphSm` 档(web Button 基座 `[&_svg]:size-4` = 16)。 */
 export function scrollJumpGlyphPx(): number {
-  return GEOMETRY_PX.glyphSm
+  return ICON_SIZES.md
 }
 
 /** 描边宽度:outline 档即 1px 边框,三端同值。 */
-const SCROLL_JUMP_BORDER_WIDTH_PX = 1
+const SCROLL_JUMP_BORDER_WIDTH_PX = STROKE_WIDTH.base
 
 /** 圆角档位:`control` 角色(按钮/输入控件)→ sm = 4px,与 web `rounded-md` 同档。
  *  2026-10-27 撤零消费出口 SCROLL_JUMP_RADIUS_STEP / SCROLL_JUMP_RADIUS_CSS_VAR:档名与
@@ -76,7 +76,7 @@ export function scrollJumpIconName(direction: ScrollJumpDirection): 'chevron-up'
 
 /** 浮动列距屏幕右缘 16(web `right-4`;几何表里 16 的既有档即 `glyphSm`,不另造间距档)。 */
 export function scrollJumpInsetPx(): number {
-  return GEOMETRY_PX.glyphSm
+  return ICON_SIZES.md
 }
 
 /**
@@ -119,7 +119,7 @@ export const SCROLL_JUMP_PRESSED_OPACITY = 0.6
  * 所以共享层只能收「角色」,收不了具体值。角色名单源在此,端内按角色取自己那一份。
  *  - surface = web `bg-background`(页面底,不是卡片底)
  *  - ink     = web `text-foreground`
- *  - hairline= web `border-input`(中性描边;按 §4 描边不得取墨档)
+ *  - hairline= web `border-stroke-field`(中性描边;按 §4 描边不得取墨档)
  */
 export type ScrollJumpColorRole = 'surface' | 'ink' | 'hairline'
 

@@ -262,7 +262,7 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
 
   return (
     <div className="flex flex-col gap-2" data-testid="agent-runtime-panel">
-      <div className="flex items-center gap-1.5 px-2 py-1.5 border border-border ui-card rounded-lg bg-card text-xs">
+      <div className="flex items-center gap-1.5 px-2 py-1.5 border border-stroke-default ui-card rounded-lg bg-card text-xs">
         <span className="font-semibold text-xs">{t('nav.tabRuntime')}</span>
         {sessionId && (
           <TooltipProvider>
@@ -289,7 +289,7 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
         <span className="flex-1" />
         <button
           type="button"
-          className="bg-transparent border border-border rounded-md px-2 py-1 text-xs cursor-pointer text-muted-foreground shrink-0"
+          className="bg-transparent border border-stroke-default rounded-md px-2 py-1 text-xs cursor-pointer text-muted-foreground shrink-0"
           onClick={handleClear}
           disabled={status === 'running'}
         >
@@ -301,7 +301,7 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
 
       <div className="flex flex-col gap-2 min-h-[100px]">
         {plan && (
-          <section className="px-2.5 py-2 border border-border rounded-md text-xs bg-muted">
+          <section className="px-2.5 py-2 border border-stroke-default rounded-md text-xs bg-muted">
             <div className="text-xs text-muted-foreground mb-1 font-medium">
               {t('agent.executePlan')}
             </div>
@@ -315,7 +315,7 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
         )}
 
         {permission && (
-          <section className="px-2.5 py-2 border border-warning rounded-md text-xs bg-warning/10">
+          <section className="px-2.5 py-2 border border-stroke-warning rounded-md text-xs bg-warning/10">
             <div className="text-xs text-muted-foreground mb-1 font-medium">
               <span>{t('agent.permissionDecision') + ': '}</span>
               {/* decision 取值经共享 permissionDecisionWord 取词(D55②):
@@ -386,7 +386,7 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
         )}
 
         {error && (
-          <section className="px-2.5 py-2 border border-destructive rounded-md text-xs bg-destructive/10 text-destructive">
+          <section className="px-2.5 py-2 border border-stroke-danger rounded-md text-xs bg-destructive/10 text-destructive">
             <div className="text-xs font-medium">{t('agent.error')}</div>
             <div className="mt-1 text-xs">{error}</div>
           </section>

@@ -79,7 +79,7 @@
 .action-btn::after {
   border: none;
 }
-/* 上传占位(对齐 RN 视觉语言:卡底 + 虚线框 border-medium) */
+/* 上传占位(对齐 RN 视觉语言:卡底 + 虚线框 border-stroke-strong) */
 .upload-placeholder {
   display: flex;
   flex-direction: column;
@@ -88,7 +88,7 @@
   gap: var(--spacing-sm-loose);
   padding: 120rpx 30rpx;
   background: var(--color-card);
-  border: 2rpx dashed var(--color-border-medium);
+  border: 2rpx dashed var(--color-stroke-strong);
   border-radius: var(--radius-2xl);
 }
 .upload-icon {

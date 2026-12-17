@@ -75,10 +75,10 @@ export const PLAN_STATUS_KEYS: Record<PlanStatus, string> = {
 }
 
 export const PLAN_STATUS_VARIANTS: Record<PlanStatus, string> = {
-  draft: 'bg-gray-200 text-gray-700 border-gray-300',
-  active: 'bg-blue-100 text-blue-700 border-blue-300',
-  completed: 'bg-green-100 text-green-700 border-green-300',
-  archived: 'bg-gray-100 text-gray-500 border-gray-200',
+  draft: 'bg-gray-200 text-gray-700 border-stroke-strong',
+  active: 'bg-blue-100 text-blue-700 border-stroke-info',
+  completed: 'bg-green-100 text-green-700 border-stroke-success',
+  archived: 'bg-gray-100 text-gray-500 border-stroke-default',
 }
 
 export const STATUS_ORDER: PlanStatus[] = ['draft', 'active', 'completed', 'archived']

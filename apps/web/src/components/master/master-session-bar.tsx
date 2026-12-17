@@ -20,6 +20,7 @@ import { History, Plus, Search, X } from 'lucide-react'
 
 import type { MasterSessionSummary } from './master-chat-panel-types'
 import { MasterSessionList } from './master-session-list'
+import { MasterReportInbox } from './MasterReportInbox'
 import { describeMasterError } from './master-error-text'
 import { Button } from '@ihui/ui-react'
 import { apiOrThrow } from '@ihui/api-client'
@@ -46,6 +47,8 @@ export function MasterSessionBar({
   busy = false,
 }: MasterSessionBarProps) {
   const [open, setOpen] = useState(false)
+  /** 值班汇报收件箱：与历史对话下拉互斥，避免两层浮层叠在同一行上。 */
+  const [inboxOpen, setInboxOpen] = useState(false)
   // 2026-12-04 立：删除做成两段式 —— 点一次进待删态，3 秒内再点才真删。
   // 不用 window.confirm：本仓禁用原生提示窗；会话删掉只是从列表消失，回滚代价低。
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
@@ -175,6 +178,7 @@ export function MasterSessionBar({
 
   return (
     <div className="flex items-center justify-between gap-2 px-3 pt-2">
+      <div className="flex items-center gap-1">
       <div className="relative">
         {open ? (
           <div className="fixed inset-0 z-40" aria-hidden onClick={() => setOpen(false)} />
@@ -183,6 +187,7 @@ export function MasterSessionBar({
           variant="bare"
           type="button"
           onClick={() => {
+            setInboxOpen(false)
             if (open) {
               setPendingDeleteId(null)
               setRenamingId(null)
@@ -211,7 +216,7 @@ export function MasterSessionBar({
                   variant="bare"
                   type="button"
                   onClick={() => void sessionsQuery.refetch()}
-                  className="mt-1.5 h-auto rounded-md border border-master-line px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+                  className="mt-1.5 h-auto rounded-md border border-stroke-default px-2.5 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
                 >
                   重新读取
                 </Button>
@@ -268,6 +273,19 @@ export function MasterSessionBar({
             )}
           </div>
         ) : null}
+      </div>
+        <MasterReportInbox
+          open={inboxOpen}
+          onToggle={() => {
+            setOpen(false)
+            setPendingDeleteId(null)
+            setRenamingId(null)
+            setRenamingText('')
+            setInboxOpen((value) => !value)
+          }}
+          onClose={() => setInboxOpen(false)}
+          onOpenSession={switchTo}
+        />
       </div>
       <Button
         variant="bare"

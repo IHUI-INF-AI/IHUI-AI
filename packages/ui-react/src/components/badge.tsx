@@ -76,7 +76,7 @@ const VARIANT_CLASS: Record<(typeof BADGE_VARIANT_TIERS)[number], string> = {
 
 const badgeVariants = cva(
   [
-    'inline-flex items-center border font-semibold transition-colors',
+    'inline-flex items-center border border-stroke-default font-semibold transition-colors',
     'focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus',
     RADIUS_CLASS[BADGE_RADIUS_TIER],
   ].join(' '),

@@ -39,7 +39,7 @@ const THUMB_SIZE_CLASS: Record<number, string> = {
 }
 const TRACK_RADIUS_CLASS: Record<typeof SWITCH_TRACK_RADIUS_TIER, string> = { md: 'rounded-md' }
 const THUMB_RADIUS_CLASS: Record<typeof SWITCH_THUMB_RADIUS_TIER, string> = { sm: 'rounded-md' }
-const BORDER_CLASS: Record<number, string> = { 1.5: 'border-[1.5px]' }
+const BORDER_CLASS: Record<number, string> = { 1: 'border' }
 const PADDING_CLASS: Record<number, string> = { 4: 'p-1' } // p-1 在 tailwind.config.cjs 映射到 SPACING_STEPS.xs
 
 export interface SwitchProps {
@@ -88,7 +88,7 @@ export function Switch({
       disabled={disabled}
       onPress={() => onCheckedChange?.(!checked)}
       className={cn(
-        'flex-row items-center border-foreground', // border-ink-exempt: 与 ui-react Switch 同一片新拟态定稿(本端 style.shadowColor=foreground 的 3px 硬投影必须与框同色才成立体感,改档即破逐像素对齐;复核日随 web 同一条豁免同日 until 2027-09-26
+        'flex-row items-center border-stroke-strong',
         TRACK_W_CLASS[w],
         TRACK_H_CLASS[h],
         TRACK_RADIUS_CLASS[SWITCH_TRACK_RADIUS_TIER],

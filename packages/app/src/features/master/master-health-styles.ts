@@ -6,6 +6,7 @@
  */
 import { StyleSheet } from 'react-native'
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnControlHeight,
   rnSpacing,
@@ -40,12 +41,12 @@ export function createHealthStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
     },
     list: { flex: 1 },
     listContent: {
-      paddingHorizontal: rnSpacing.md,
+      // 水平留白由 PageFrame 骨架 gut=pagePadX 统一给(见 master-artifacts-styles 注释)。
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,
     },

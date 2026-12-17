@@ -98,12 +98,16 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
             width={800}
             height={600}
             unoptimized
-            className="h-auto max-h-[70vh] w-full rounded-md border"
+            className="h-auto max-h-[70vh] w-full rounded-md border border-stroke-default"
           />
         )
       case 'video':
         return (
-          <video src={toMediaStreamUrl(url)} controls className="w-full rounded-md border">
+          <video
+            src={toMediaStreamUrl(url)}
+            controls
+            className="w-full rounded-md border border-stroke-default"
+          >
             <track kind="captions" />
           </video>
         )
@@ -199,7 +203,7 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
                   key={record.recordId}
                   type="button"
                   onClick={() => setPreview(record)}
-                  className="space-y-1 rounded-md border border-input p-2 text-left transition-colors hover:bg-accent"
+                  className="space-y-1 rounded-md border border-stroke-field p-2 text-left transition-colors hover:bg-accent"
                 >
                   <div className="relative flex h-24 items-center justify-center overflow-hidden rounded bg-muted">
                     {record.type === 'image' && record.resultUrl ? (
@@ -234,7 +238,7 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
                   type="button"
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage <= 1}
-                  className="h-auto rounded-md border border-input px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
+                  className="h-auto rounded-md border border-stroke-field px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
                 >
                   {t('prev')}
                 </Button>
@@ -243,7 +247,7 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
                   type="button"
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage >= totalPages}
-                  className="h-auto rounded-md border border-input px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
+                  className="h-auto rounded-md border border-stroke-field px-3 py-1 text-body transition-colors hover:bg-accent disabled:opacity-50"
                 >
                   {t('next')}
                 </Button>

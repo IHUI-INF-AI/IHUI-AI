@@ -7,11 +7,7 @@
 import { Button } from '@ihui/ui-react'
 import { Loader2, Upload } from 'lucide-react'
 import { summarizeDiff, type SpecDiffSummary } from '@/gen-ui/spec/diff'
-import type {
-  PageSpecHistoryEntry,
-  PageSpecHistoryState,
-  PageSpecMeta,
-} from '@/gen-ui/spec/store'
+import type { PageSpecHistoryEntry, PageSpecHistoryState, PageSpecMeta } from '@/gen-ui/spec/store'
 import { formatMetaTime, SPEC_SOURCE_LABEL } from '../gen-ui-shared'
 
 interface SpecHistoryPanelProps {
@@ -178,7 +174,7 @@ export function SpecHistoryPanel({
       {pendingRollback && (
         <div
           data-testid="gen-ui-history-confirm-panel"
-          className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/5 p-2"
+          className="space-y-2 rounded-md border border-stroke-warning/40 bg-amber-500/5 p-2"
         >
           <p className="text-size-caption">
             确认回滚到 v{pendingRollback.version}「

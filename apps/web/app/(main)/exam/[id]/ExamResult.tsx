@@ -60,7 +60,7 @@ export function ExamResult({ paper, result }: Props) {
             return (
               <div
                 key={r.questionId}
-                className="flex items-start justify-between rounded-md border px-3 py-2 text-body"
+                className="flex items-start justify-between rounded-md border border-stroke-default px-3 py-2 text-body"
               >
                 <span className="flex items-center gap-2">
                   {r.correct ? (

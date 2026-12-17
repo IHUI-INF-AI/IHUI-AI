@@ -65,7 +65,7 @@ export default function HelpPage() {
 
   const catCls = (on: boolean) =>
     cn(
-      'flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors',
+      'flex w-full items-center gap-2 rounded-lg border border-stroke-default px-3 py-2 text-sm transition-colors',
       on ? 'border-stroke-selected bg-primary/5 text-primary' : 'bg-card hover:bg-accent',
     )
 
@@ -74,9 +74,7 @@ export default function HelpPage() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <HelpCircle className="h-6 w-6 text-primary" />
-          <h1 className="page-heading">
-            {t('title')}
-          </h1>
+          <h1 className="page-heading">{t('title')}</h1>
         </div>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
@@ -130,9 +128,7 @@ export default function HelpPage() {
               {t('loading')}
             </div>
           ) : error ? (
-            <div className="form-error-box">
-              {(error as Error).message}
-            </div>
+            <div className="form-error-box">{(error as Error).message}</div>
           ) : filtered.length > 0 ? (
             <div className="space-y-2">
               {filtered.map((a) => (
@@ -145,16 +141,14 @@ export default function HelpPage() {
                           {fmt(a.updatedAt)}
                         </span>
                       </div>
-                      <p className="page-subtitle">
-                        {a.summary || excerptFromContent(a.content)}
-                      </p>
+                      <p className="page-subtitle">{a.summary || excerptFromContent(a.content)}</p>
                     </CardContent>
                   </Card>
                 </Link>
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
               <HelpCircle className="h-8 w-8 text-muted-foreground" />
               <p className="text-body text-muted-foreground">{t('empty')}</p>
             </div>

@@ -18,6 +18,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -274,7 +275,11 @@ export function TenantAppsScreen() {
         <View
           style={[
             styles.card,
-            { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            {
+              borderWidth: STROKE_WIDTH.base,
+              backgroundColor: tk.surface.card,
+              borderColor: tk.stroke.default,
+            },
           ]}
         >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>当前租户</Text>
@@ -291,7 +296,7 @@ export function TenantAppsScreen() {
             style={[
               styles.input,
               {
-                borderWidth: 1,
+                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.inputBg,
                 borderColor: tk.stroke.default,
                 color: tk.text.primary,
@@ -327,9 +332,9 @@ export function TenantAppsScreen() {
             style={[
               styles.banner,
               {
-                borderWidth: 1,
+                borderWidth: STROKE_WIDTH.base,
                 backgroundColor: tk.surface.card,
-                borderColor: message.type === 'error' ? tk.danger.DEFAULT : tk.stroke.default,
+                borderColor: message.type === 'error' ? tk.stroke.danger : tk.stroke.default,
               },
             ]}
           >
@@ -353,7 +358,7 @@ export function TenantAppsScreen() {
               style={[
                 styles.card,
                 {
-                  borderWidth: 1,
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
                   borderColor: tk.stroke.default,
                 },
@@ -376,7 +381,7 @@ export function TenantAppsScreen() {
                 style={[
                   styles.input,
                   {
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.inputBg,
                     borderColor: tk.stroke.default,
                     color: tk.text.primary,
@@ -396,7 +401,7 @@ export function TenantAppsScreen() {
                 style={[
                   styles.input,
                   {
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.inputBg,
                     borderColor: tk.stroke.default,
                     color: tk.text.primary,
@@ -417,7 +422,7 @@ export function TenantAppsScreen() {
                   style={[
                     styles.input,
                     {
-                      borderWidth: 1,
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.inputBg,
                       borderColor: tk.stroke.default,
                       color: tk.text.primary,

@@ -1315,8 +1315,8 @@ export function ActivityIndicator(props: RNBaseProps) {
           width: px,
           height: px,
           borderRadius: px / 2,
-          borderWidth: Math.max(2, Math.round(px / 10)),
-          borderColor: color,
+          borderWidth: Math.max(2, Math.round(px / 10)), // stroke-exempt: RN 兼容层 ActivityIndicator 几何宽度动态计算
+          borderColor: color, // stroke-exempt: RN 兼容层动态透传调用方颜色
           borderTopColor: 'transparent',
         }}
         className="rn-activity-indicator"

@@ -86,7 +86,7 @@ export function StudyPlanStatsDialog({
                     {t('noPlanData')}
                   </p>
                 ) : (
-                  <div className="space-y-1 rounded-md border">
+                  <div className="space-y-1 rounded-md border border-stroke-default">
                     {query.data.plans.map((plan) => (
                       <div
                         key={plan.planId}

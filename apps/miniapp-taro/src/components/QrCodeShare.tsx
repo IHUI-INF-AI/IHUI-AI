@@ -63,7 +63,7 @@ export default function QrCodeShare({
         {logoUrl && (
           <Image
             src={logoUrl}
-            className="absolute top-sm right-sm w-3xl h-3xl rounded-lg border-2 border-[var(--color-white-98)]"
+            className="absolute top-sm right-sm w-3xl h-3xl rounded-lg border-2 border-stroke-inverse"
             mode="aspectFill"
           />
         )}

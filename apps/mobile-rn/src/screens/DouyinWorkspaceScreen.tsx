@@ -8,7 +8,14 @@ import { useNavigation } from '@react-navigation/native'
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Button, Tappable, openExternal } from '@ihui/ui-native'
 
 import { formatCompactCount } from '@ihui/shared/utils/format'
@@ -264,7 +271,7 @@ export function DouyinWorkspaceScreen() {
               style={[
                 styles.card,
                 {
-                  borderWidth: 1,
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
                   borderColor: tk.stroke.default,
                 },
@@ -321,7 +328,7 @@ const styles = StyleSheet.create({
   qrCard: {
     alignItems: 'center',
     borderRadius: rnRadiusFor.card,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.default,
     gap: rnSpacing.sm,
     padding: rnSpacing.md,

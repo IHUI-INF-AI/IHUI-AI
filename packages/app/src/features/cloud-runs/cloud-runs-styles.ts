@@ -11,6 +11,7 @@
  */
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -51,7 +52,8 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
     },
     scroll: {
-      padding: rnSpacing.md,
+      // 水平留白由 PageFrame 骨架 gut=pagePadX 统一给(2026-12-17),这里只留垂直呼吸。
+      paddingVertical: rnSpacing.md,
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing['sm-loose'],
     },
@@ -158,7 +160,7 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
     errorBox: {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: 'transparent',
       padding: rnSpacing.md,
     },

@@ -42,15 +42,24 @@ interface AcceptanceData {
 }
 
 const STATUS_META: Record<string, { label: string; className: string }> = {
-  verified: { label: '已验证', className: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
-  ready_unverified: { label: '可发·未验', className: 'text-sky-700 bg-sky-50 border-sky-200' },
-  browser_likely: { label: '浏览器可发', className: 'text-sky-700 bg-sky-50 border-sky-200' },
-  login_only: { label: '仅登录·不可发', className: 'text-amber-700 bg-amber-50 border-amber-200' },
-  reauth_required: { label: '需重登', className: 'text-rose-700 bg-rose-50 border-rose-200' },
-  untested: { label: '待验', className: 'text-muted-foreground bg-muted border-border' },
-  disabled: { label: '已停用', className: 'text-muted-foreground bg-muted border-border' },
-  no_account: { label: '无账号', className: 'text-muted-foreground bg-muted border-border' },
-  no_adapter: { label: '无适配器', className: 'text-muted-foreground bg-muted border-border' },
+  verified: { label: '已验证', className: 'text-emerald-700 bg-emerald-50 border-stroke-success' },
+  ready_unverified: { label: '可发·未验', className: 'text-sky-700 bg-sky-50 border-stroke-info' },
+  browser_likely: { label: '浏览器可发', className: 'text-sky-700 bg-sky-50 border-stroke-info' },
+  login_only: {
+    label: '仅登录·不可发',
+    className: 'text-amber-700 bg-amber-50 border-stroke-warning',
+  },
+  reauth_required: { label: '需重登', className: 'text-rose-700 bg-rose-50 border-stroke-danger' },
+  untested: { label: '待验', className: 'text-muted-foreground bg-muted border-stroke-default' },
+  disabled: { label: '已停用', className: 'text-muted-foreground bg-muted border-stroke-default' },
+  no_account: {
+    label: '无账号',
+    className: 'text-muted-foreground bg-muted border-stroke-default',
+  },
+  no_adapter: {
+    label: '无适配器',
+    className: 'text-muted-foreground bg-muted border-stroke-default',
+  },
 }
 
 function Chip({
@@ -66,7 +75,7 @@ function Chip({
 }) {
   return (
     <span
-      className={`font-[weight:inherit] inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-label ${tone}`}
+      className={`font-[weight:inherit] inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-2 py-1 text-label ${tone}`}
     >
       <Icon className="h-3.5 w-3.5" />
       {label} <strong className="tabular-nums">{value}</strong>
@@ -101,7 +110,7 @@ export function AcceptancePanel() {
   )
 
   return (
-    <section className="rounded-xl border bg-card p-3 space-y-3">
+    <section className="rounded-xl border border-stroke-default bg-card p-3 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-body font-medium">发布能力验收</span>
@@ -109,25 +118,25 @@ export function AcceptancePanel() {
             label="已验证"
             value={summary.verified ?? 0}
             icon={ShieldCheck}
-            tone="text-emerald-700 bg-emerald-50 border-emerald-200"
+            tone="text-emerald-700 bg-emerald-50 border-stroke-success"
           />
           <Chip
             label="可发未验"
             value={(summary.readyUnverified ?? 0) + (summary.browserLikely ?? 0)}
             icon={ShieldAlert}
-            tone="text-sky-700 bg-sky-50 border-sky-200"
+            tone="text-sky-700 bg-sky-50 border-stroke-info"
           />
           <Chip
             label="仅登录"
             value={summary.loginOnly ?? 0}
             icon={KeyRound}
-            tone="text-amber-700 bg-amber-50 border-amber-200"
+            tone="text-amber-700 bg-amber-50 border-stroke-warning"
           />
           <Chip
             label="需重登"
             value={summary.reauthRequired ?? 0}
             icon={ScanLine}
-            tone="text-rose-700 bg-rose-50 border-rose-200"
+            tone="text-rose-700 bg-rose-50 border-stroke-danger"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -156,9 +165,11 @@ export function AcceptancePanel() {
             return (
               <div
                 key={x.platform}
-                className="font-[weight:inherit] flex flex-wrap items-center gap-2 rounded-md border px-2.5 py-1.5 text-label"
+                className="font-[weight:inherit] flex flex-wrap items-center gap-2 rounded-md border border-stroke-default px-2.5 py-1.5 text-label"
               >
-                <span className={`rounded border px-1.5 py-0.5 ${meta.className}`}>
+                <span
+                  className={`rounded border border-stroke-default px-1.5 py-0.5 ${meta.className}`}
+                >
                   {meta.label}
                 </span>
                 <strong className="min-w-24">{x.platformName}</strong>

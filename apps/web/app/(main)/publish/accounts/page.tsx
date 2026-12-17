@@ -88,7 +88,7 @@ interface RiskView {
 }
 
 // 账号卡片操作按钮统一样式:淡底色 + 细描边、无投影,悬停时显现浅投影
-const CARD_ACTION_CLS = 'border bg-muted/40 shadow-none hover:bg-muted/60'
+const CARD_ACTION_CLS = 'border border-stroke-default bg-muted/40 shadow-none hover:bg-muted/60'
 
 const STATUS_STYLE: Record<string, string> = {
   active: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
@@ -315,7 +315,7 @@ export default function AccountsPage() {
       <KeepaliveCenterPanel />
 
       {!loading && pendingPlatforms.length > 0 && (
-        <div className="rounded-md border border-dashed border-orange-500/30 bg-orange-500/5 p-3">
+        <div className="rounded-md border border-dashed border-stroke-warning/30 bg-orange-500/5 p-3">
           <div className="mb-1.5 flex items-center gap-2">
             <Button
               variant="warning"
@@ -343,7 +343,7 @@ export default function AccountsPage() {
                   key={s.platformId}
                   type="button"
                   onClick={() => openScanLogin(s.platformId)}
-                  className="h-auto inline-flex items-center gap-1 rounded-md border border-input bg-background px-2 py-1 text-label hover:bg-accent"
+                  className="h-auto inline-flex items-center gap-1 rounded-md border border-stroke-field bg-background px-2 py-1 text-label hover:bg-accent"
                 >
                   <span className="font-medium">{s.platformName}</span>
                   <span
@@ -358,7 +358,7 @@ export default function AccountsPage() {
             })}
           </div>
           {scanBlockedPlatform && (
-            <div className="mt-2 flex flex-wrap items-start gap-x-2 gap-y-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-label text-amber-700 dark:text-amber-300">
+            <div className="mt-2 flex flex-wrap items-start gap-x-2 gap-y-1 rounded-md border border-stroke-warning/30 bg-amber-500/10 px-2 py-1.5 text-label text-amber-700 dark:text-amber-300">
               <span className="font-semibold">
                 {getPlatformSchema(scanBlockedPlatform)?.platformName ?? scanBlockedPlatform}{' '}
                 暂不支持扫码发布
@@ -381,7 +381,7 @@ export default function AccountsPage() {
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
       ) : accounts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
           <AlertCircle className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('accounts.noAccounts')}</p>
           <Button size="sm" variant="outline" onClick={() => openScanLogin()}>
@@ -415,7 +415,10 @@ export default function AccountsPage() {
               }
               const inCooldown = (acc.cooldownRemaining ?? 0) > 0
               return (
-                <Card key={a.id} className={cn(inCooldown && 'border-orange-500/40 opacity-60')}>
+                <Card
+                  key={a.id}
+                  className={cn(inCooldown && 'border-stroke-warning/40 opacity-60')}
+                >
                   <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                     {(() => {
                       // 头部:图标在左,右侧两行(第一行主名+补充信息,第二行徽章);

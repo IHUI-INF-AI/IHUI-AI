@@ -163,9 +163,11 @@ export default function InterestTrackModal({
                     width: `calc(50% - ${rpx(taroSpacing['xs'])})`,
                     padding: rpx(taroSpacing['sm-loose']),
                     borderRadius: rnRadius.lg,
-                    borderWidth: rpx(PAGE_VISUAL_SIZE_RPX.hairlineStrong),
+                    borderWidth: '2rpx',
                     borderStyle: 'solid',
-                    borderColor: isSelected ? 'var(--color-primary)' : 'var(--color-border)',
+                    borderColor: isSelected
+                      ? 'var(--color-stroke-selected)'
+                      : 'var(--color-stroke-default)',
                     background: isSelected ? 'var(--color-primary)' : 'var(--color-muted)',
                     display: 'flex',
                     flexDirection: 'column',

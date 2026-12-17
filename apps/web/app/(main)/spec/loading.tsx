@@ -13,7 +13,7 @@ export default function Loading() {
         <div className="skeleton h-9 w-32 rounded" />
         <div className="skeleton h-9 flex-1 rounded" />
       </div>
-      <div className="rounded-xl border">
+      <div className="rounded-xl border border-stroke-default">
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="flex items-center gap-4 p-3">
             <div className="skeleton h-5 w-5 rounded" />

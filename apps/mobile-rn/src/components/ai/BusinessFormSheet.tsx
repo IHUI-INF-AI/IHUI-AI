@@ -22,7 +22,14 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import BottomPops from '../BottomPops'
 import { CalendarDays, Check, Mail, X } from 'lucide-react-native'
 import { postFormResponse } from '@ihui/api-client'
-import { ICON_SIZES, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  rnControlHeight,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import {
   BUSINESS_FORM_FIELDS,
@@ -379,7 +386,7 @@ function createStyles() {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.default,
       backgroundColor: tokens.surface.muted,
     },
@@ -418,7 +425,7 @@ function createStyles() {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.strong,
       backgroundColor: tokens.surface.inputBg,
       fontSize: rnType.body.size,
@@ -458,7 +465,7 @@ function createStyles() {
       gap: rnSpacing['xs-loose'],
     },
     reject: {},
-    approve: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
+    approve: { backgroundColor: tokens.stroke.selected, borderColor: tokens.stroke.selected },
     actionDisabled: { opacity: 0.5 },
     actionText: {
       fontSize: rnType.bodySm.size,

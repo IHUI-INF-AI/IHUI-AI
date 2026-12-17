@@ -20,7 +20,15 @@ import {
   X,
 } from 'lucide-react'
 
-import { Button, SearchInput, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  SearchInput,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  TapTarget,
+} from '@ihui/ui-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
 import {
   browseDirectory,
@@ -285,7 +293,7 @@ function PathNav({
 
   if (mode === 'input') {
     return (
-      <div className="flex items-center gap-1.5 ui-card rounded-lg border bg-card px-2 py-1.5 ring-1 ring-stroke-focus/40">
+      <div className="flex items-center gap-1.5 ui-card rounded-lg border border-stroke-default bg-card px-2 py-1.5 ring-1 ring-stroke-focus/40">
         <Folder className="h-3.5 w-3.5 shrink-0 text-amber-500" />
         <input
           ref={inputRef}
@@ -309,11 +317,13 @@ function PathNav({
         <TooltipProvider delayDuration={200}>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button size="icon"
+              <Button
+                size="icon"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={cancelInput}
                 aria-label={t('cancel')}
-               variant="icon-muted">
+                variant="icon-muted"
+              >
                 <X />
               </Button>
             </TooltipTrigger>
@@ -325,12 +335,13 @@ function PathNav({
   }
 
   return (
-    <div className="flex items-center gap-1.5 rounded-md border bg-muted/30 px-2 py-1.5">
+    <div className="flex items-center gap-1.5 rounded-md border border-stroke-default bg-muted/30 px-2 py-1.5">
       {/* 此电脑 / 根 入口 */}
       <TooltipProvider delayDuration={200}>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button size="icon"
+            <Button
+              size="icon"
               onClick={() => onNavigate('')}
               className={cn(
                 isAtRoot
@@ -338,7 +349,8 @@ function PathNav({
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
               aria-label={t('computer')}
-             variant="icon-muted">
+              variant="icon-muted"
+            >
               <HardDrive />
             </Button>
           </TooltipTrigger>
@@ -391,7 +403,12 @@ function PathNav({
       <TooltipProvider delayDuration={200}>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button size="icon" onClick={() => setMode('input')} aria-label={t('advancedPath')} variant="icon-muted">
+            <Button
+              size="icon"
+              onClick={() => setMode('input')}
+              aria-label={t('advancedPath')}
+              variant="icon-muted"
+            >
               <Keyboard />
             </Button>
           </TooltipTrigger>
@@ -405,7 +422,13 @@ function PathNav({
           <TooltipTrigger asChild>
             {/* disabled 的 IconButton 收不到 pointer 事件 → 由 span 承接 trigger */}
             <span className="inline-flex">
-              <Button size="icon" onClick={onRefresh} disabled={isRefreshing} aria-label={t('refresh')} variant="icon-muted">
+              <Button
+                size="icon"
+                onClick={onRefresh}
+                disabled={isRefreshing}
+                aria-label={t('refresh')}
+                variant="icon-muted"
+              >
                 <RefreshCw className={cn(isRefreshing && 'animate-spin')} />
               </Button>
             </span>
@@ -990,7 +1013,7 @@ export function LocalFolderPicker({
             </div>
 
             {/* 列表 */}
-            <div className="overflow-hidden rounded-lg border bg-card">
+            <div className="overflow-hidden rounded-lg border border-stroke-default bg-card">
               <ul
                 ref={listRef}
                 tabIndex={0}
@@ -1066,7 +1089,7 @@ export function LocalFolderPicker({
                     if (browseError) void refetchBrowse()
                     else openMutation.reset()
                   }}
-                  className="h-auto inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-destructive/30 bg-background px-1.5 text-size-badge font-medium text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
+                  className="h-auto inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-stroke-danger/30 bg-background px-1.5 text-size-badge font-medium text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground"
                 >
                   <RefreshCw className="h-2.5 w-2.5" />
                   {t('retry')}

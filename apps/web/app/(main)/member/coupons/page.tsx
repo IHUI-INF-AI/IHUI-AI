@@ -33,9 +33,9 @@ interface Coupon {
 const TAB_VALUES: CouponStatus[] = ['unused', 'used', 'expired']
 
 const STATUS_CLS: Record<CouponStatus, string> = {
-  unused: 'border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/10',
-  used: 'border-muted bg-muted/20 opacity-70',
-  expired: 'border-muted bg-muted/20 opacity-70',
+  unused: 'border-stroke-success/40 bg-emerald-50/40 dark:bg-emerald-950/10',
+  used: 'border-stroke-default bg-muted/20 opacity-70',
+  expired: 'border-stroke-default bg-muted/20 opacity-70',
 }
 
 const TAB_KEY: Record<string, string> = {
@@ -82,7 +82,7 @@ export default function MemberCouponsPage() {
         <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
-      <div className="flex flex-nowrap gap-1 rounded-lg border bg-muted/30 p-1">
+      <div className="flex flex-nowrap gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
         {TAB_VALUES.map((v) => (
           <TapTarget
             key={v}
@@ -115,7 +115,7 @@ export default function MemberCouponsPage() {
           <span className="whitespace-nowrap">{t('loading')}</span>
         </div>
       ) : coupons.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
           <Ticket className="h-8 w-8 text-muted-foreground opacity-40" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'coupons.empty' }} />
@@ -125,7 +125,10 @@ export default function MemberCouponsPage() {
           {coupons.map((c) => (
             <div
               key={c.id}
-              className={cn('flex items-center gap-3 rounded-lg border p-3', STATUS_CLS[c.status])}
+              className={cn(
+                'flex items-center gap-3 rounded-lg border border-stroke-default p-3',
+                STATUS_CLS[c.status],
+              )}
             >
               <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-md bg-primary/10 text-primary">
                 <span className="text-lg font-bold">

@@ -187,7 +187,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                 value={sshForm.host}
                 onChange={(e) => setSshField({ host: e.target.value })}
                 placeholder={t('terminalTabBar.hostPlaceholder')}
-                className="h-6 rounded-md border border-border bg-background px-1.5 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                className="h-6 rounded-md border border-stroke-default bg-background px-1.5 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
               />
             </label>
             <label className="flex flex-col gap-0.5">
@@ -200,7 +200,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                 max={65535}
                 value={sshForm.port}
                 onChange={(e) => setSshField({ port: e.target.value })}
-                className="h-6 rounded-md border border-border bg-background px-1.5 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                className="h-6 rounded-md border border-stroke-default bg-background px-1.5 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
               />
             </label>
             <label className="flex flex-col gap-0.5">
@@ -212,7 +212,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                 value={sshForm.username}
                 onChange={(e) => setSshField({ username: e.target.value })}
                 placeholder="root"
-                className="h-6 rounded-md border border-border bg-background px-1.5 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                className="h-6 rounded-md border border-stroke-default bg-background px-1.5 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
               />
             </label>
             {/* 认证方式单选 */}
@@ -257,12 +257,12 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                   onChange={(e) => setSshField({ privateKey: e.target.value })}
                   placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;..."
                   rows={3}
-                  className="rounded-md border border-border bg-background p-1.5 font-mono text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                  className="rounded-md border border-stroke-default bg-background p-1.5 font-mono text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                 />
                 <Button
                   variant="outline"
                   type="button"
-                  className="flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  className="flex items-center gap-1 rounded-md border border-stroke-default bg-background px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   onClick={() => privateKeyFileRef.current?.click()}
                 >
                   <FileText className="h-3 w-3" />

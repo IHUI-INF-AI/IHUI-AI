@@ -21,6 +21,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarDays, Clock } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -451,7 +452,7 @@ function makeStyles() {
       height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.strong,
       color: tokens.text.primary,
       fontSize: rnType.body.size,
@@ -463,7 +464,7 @@ function makeStyles() {
       height: rnControlHeight.compact,
       justifyContent: 'center',
       borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.default,
     },
     quickText: { fontSize: rnType.caption.size, color: tokens.text.secondary },

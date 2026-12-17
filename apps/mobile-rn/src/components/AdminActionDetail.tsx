@@ -16,7 +16,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatMoney } from '@ihui/shared/utils'
 import { Button, Input } from '@ihui/ui-native'
 import { AdminApprovalDetail } from './AdminApprovalDetail'
@@ -209,14 +209,18 @@ function LegacyAdminActionDetail({
     }
   }, [id, onBack, onChanged])
 
-  const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default, borderWidth: 1 }
-  const rowDivider = { borderTopWidth: 1, borderColor: tk.stroke.subtle }
+  const card = {
+    backgroundColor: tk.surface.card,
+    borderColor: tk.stroke.default,
+    borderWidth: STROKE_WIDTH.base,
+  }
+  const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.stroke.subtle }
   const inputStyle = [
     styles.input,
     {
       backgroundColor: tk.surface.inputBg,
       borderColor: tk.stroke.field,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       color: tk.text.primary,
     },
   ]

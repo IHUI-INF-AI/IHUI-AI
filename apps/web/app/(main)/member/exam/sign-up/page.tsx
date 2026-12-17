@@ -174,18 +174,18 @@ export default function MemberExamSignUpPage() {
           {t('loading')}
         </div>
       ) : denied ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
           <Lock className="h-8 w-8 text-muted-foreground opacity-40" />
           <p className="text-body font-medium">{t('adminOnly.title')}</p>
           <p className="text-body text-muted-foreground">{t('adminOnly.description')}</p>
         </div>
       ) : rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
           <ClipboardList className="h-8 w-8 text-muted-foreground opacity-40" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border">
+        <div className="overflow-hidden rounded-lg border border-stroke-default">
           <div className="overflow-x-auto">
             <table className="w-full text-body">
               <thead className="bg-muted/50 text-left text-label text-muted-foreground">

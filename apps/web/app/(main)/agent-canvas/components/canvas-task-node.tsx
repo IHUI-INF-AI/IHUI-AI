@@ -60,14 +60,14 @@ export function CanvasTaskNode({ data, selected }: NodeProps<Node<CanvasNodeData
         meta.border,
         meta.bg,
         selected && 'shadow-elevation-md ring-2 ring-stroke-selected/30',
-        data.status === 'running' && 'border-blue-500/70',
-        data.status === 'failed' && 'border-red-500/70',
+        data.status === 'running' && 'border-stroke-info/70',
+        data.status === 'failed' && 'border-stroke-danger/70',
       )}
     >
       <Handle
         type="target"
         position={Position.Top}
-        className="!h-2.5 !w-2.5 !border-2 !border-border !bg-background"
+        className="!h-2.5 !w-2.5 !border-2 !border-stroke-default !bg-background"
       />
       <div className="flex items-center gap-2">
         <div
@@ -93,7 +93,7 @@ export function CanvasTaskNode({ data, selected }: NodeProps<Node<CanvasNodeData
       <Handle
         type="source"
         position={Position.Bottom}
-        className="!h-2.5 !w-2.5 !border-2 !border-border !bg-background"
+        className="!h-2.5 !w-2.5 !border-2 !border-stroke-default !bg-background"
       />
     </div>
   )

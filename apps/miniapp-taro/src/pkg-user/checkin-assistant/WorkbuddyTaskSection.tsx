@@ -447,7 +447,7 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
 
           {result ? (
             <View
-              className="mt-[16rpx] border border-border p-[16rpx]"
+              className="mt-[16rpx] border border-stroke-default p-[16rpx]"
               style={{ borderRadius: `${rnRadius.md}px` }}
               data-testid="wb-task-result"
             >

@@ -313,10 +313,10 @@ export default function A2APage() {
   ]
 
   const selectClassName =
-    'flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+    'flex h-9 w-full rounded-md border border-stroke-field bg-transparent px-3 py-1 text-sm shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
   const textareaClassName =
-    'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+    'flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-sm shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
   return (
     <PageShell className="space-y-4">
@@ -363,7 +363,7 @@ export default function A2APage() {
           </div>
 
           {agentsLoading ? (
-            <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed py-10 text-muted-foreground">
+            <div className="flex items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-10 text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" />
             </div>
           ) : agentsError ? (
@@ -373,7 +373,7 @@ export default function A2APage() {
               description={agentsError}
             />
           ) : agents.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10 text-center">
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-10 text-center">
               <Bot className="h-8 w-8 text-muted-foreground" />
               <p className="text-body text-muted-foreground">{t('noAgents')}</p>
             </div>

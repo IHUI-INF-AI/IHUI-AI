@@ -99,7 +99,7 @@ export function MyKeysPanel(): React.JSX.Element {
                 <li
                   key={apiKey.id}
                   className={cn(
-                    'rounded-md border border-border bg-card p-3 transition-colors hover:bg-accent/40',
+                    'rounded-md border border-stroke-default bg-card p-3 transition-colors hover:bg-accent/40',
                     expanded && 'bg-accent/30',
                   )}
                 >

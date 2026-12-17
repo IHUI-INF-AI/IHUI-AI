@@ -584,15 +584,15 @@ export function PermissionModePopover({
                           'bg-primary/5',
                           // 高风险:琥珀色 outline(替代普通 border,避免双层边框)
                           opt.risk === 'high'
-                            ? 'outline outline-1 outline-amber-500/60 dark:outline-amber-500/60 bg-amber-500/5'
+                            ? 'outline outline-1 outline-stroke-warning/60 bg-amber-500/5'
                             : 'border border-stroke-selected',
                         )
                       : cn(
-                          'border border-border',
+                          'border border-stroke-default',
                           isFocused && 'outline outline-2 outline-offset-0 outline-stroke-focus',
                           opt.risk === 'high'
-                            ? 'hover:border-red-500/80 hover:bg-red-500/5'
-                            : 'hover:border-foreground/20 hover:bg-muted/30',
+                            ? 'hover:border-stroke-danger/80 hover:bg-red-500/5'
+                            : 'hover:border-stroke-strong hover:bg-muted/30',
                         ),
                   )}
                 >
@@ -648,10 +648,10 @@ export function PermissionModePopover({
             onClick={() => handleSelect('bypass-permissions')}
             disabled={updateMode.isPending}
             className={cn(
-              'mt-1 flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left transition-colors',
+              'mt-1 flex w-full items-center gap-2 rounded-md border border-stroke-default px-2 py-1.5 text-left transition-colors',
               currentMode === 'bypass-permissions'
-                ? 'border-amber-500/40 bg-amber-500/5'
-                : 'border-stroke-subtle hover:border-amber-500/30 hover:bg-amber-500/5',
+                ? 'border-stroke-warning/40 bg-amber-500/5'
+                : 'border-stroke-subtle hover:border-stroke-warning/30 hover:bg-amber-500/5',
               'disabled:cursor-not-allowed disabled:opacity-60',
             )}
           >
@@ -695,21 +695,21 @@ export function PermissionModePopover({
 
           {/* 键盘提示(2026-07-25 深化):底部小字,提醒用户可用 ↑/↓/Enter/1-3 键盘操作 */}
           <div className="flex items-center gap-1.5 px-1 pt-0.5 text-size-badge text-muted-foreground">
-            <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-size-badge">
+            <kbd className="rounded-md border border-stroke-default bg-muted px-1 py-px font-mono text-size-badge">
               ↑
             </kbd>
-            <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-size-badge">
+            <kbd className="rounded-md border border-stroke-default bg-muted px-1 py-px font-mono text-size-badge">
               ↓
             </kbd>
             <span>{t('kbdNavigate')}</span>
             <span className="ml-auto inline-flex items-center gap-0.5">
-              <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-size-badge">
+              <kbd className="rounded-md border border-stroke-default bg-muted px-1 py-px font-mono text-size-badge">
                 1
               </kbd>
-              <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-size-badge">
+              <kbd className="rounded-md border border-stroke-default bg-muted px-1 py-px font-mono text-size-badge">
                 2
               </kbd>
-              <kbd className="rounded-md border border-border bg-muted px-1 py-px font-mono text-size-badge">
+              <kbd className="rounded-md border border-stroke-default bg-muted px-1 py-px font-mono text-size-badge">
                 3
               </kbd>
             </span>

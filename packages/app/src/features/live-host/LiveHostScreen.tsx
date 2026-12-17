@@ -14,6 +14,7 @@ import type {
 } from '../../types'
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -267,7 +268,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.panel,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
     },
     lastSection: { marginBottom: rnSpacing['3xl'] },
@@ -284,7 +285,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     input: {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,

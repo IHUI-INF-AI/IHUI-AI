@@ -121,7 +121,7 @@ export default function PointsPage() {
             <TabsTrigger
               key={item.key}
               value={item.key}
-              className="shrink-0 px-4 data-[state=active]:border-brand-accent-deep data-[state=active]:text-primary"
+              className="shrink-0 px-4 data-[state=active]:border-stroke-selected data-[state=active]:text-primary"
             >
               {t(item.labelKey)}
             </TabsTrigger>

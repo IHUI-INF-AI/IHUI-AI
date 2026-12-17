@@ -95,14 +95,15 @@ export function MobileDashboardClient() {
         </div>
       ) : isError || !data ? (
         <div className="space-y-4">
-          <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
+          <div className="rounded-lg border border-stroke-danger/30 bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
             加载失败：无法获取移动端统计数据
           </div>
           <div>
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               onClick={() => void refetch()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-body hover:bg-muted"
+              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-field px-3 py-1.5 text-body hover:bg-muted"
             >
               <RefreshCw className="h-4 w-4" />
               重试

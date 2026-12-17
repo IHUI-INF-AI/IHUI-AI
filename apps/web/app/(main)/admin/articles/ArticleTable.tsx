@@ -150,7 +150,7 @@ export function ArticleTable(props: ArticleTableProps) {
           size="lg"
           wrapperClassName="w-full max-w-xs"
         />
-        <div className="flex gap-1 rounded-lg border bg-muted/30 p-1">
+        <div className="flex gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
           {(['all', 'draft', 'published'] as const).map((s) => (
             <TapTarget
               key={s}

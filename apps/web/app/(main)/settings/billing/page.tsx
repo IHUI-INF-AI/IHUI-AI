@@ -226,7 +226,6 @@ export default function BillingPage() {
 
   return (
     <PageShell className="space-y-4">
-
       {/* ===== 计费规则区(价格公示透明面) ===== */}
       <Card>
         <CardHeader>
@@ -271,7 +270,7 @@ export default function BillingPage() {
                 <div
                   key={rule.id}
                   data-testid={`pricing-rule-${rule.id}`}
-                  className="space-y-2 rounded-lg border p-3"
+                  className="space-y-2 rounded-lg border border-stroke-default p-3"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-body font-medium">{rule.displayName}</span>
@@ -388,7 +387,7 @@ export default function BillingPage() {
                 {t('billing.usageEmpty')}
               </p>
             ) : (
-              <div className="max-h-72 overflow-y-auto rounded-lg border">
+              <div className="max-h-72 overflow-y-auto rounded-lg border border-stroke-default">
                 <Table>
                   <TableHeader>
                     <TableRow>

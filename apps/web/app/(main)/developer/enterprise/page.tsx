@@ -291,7 +291,7 @@ export default function DeveloperEnterprisePage() {
           </p>
           <div className="grid gap-2 min-[640px]:grid-cols-2">
             <NativeSelect
-              className="rounded-md border bg-background px-3 py-2 text-body"
+              className="rounded-md border border-stroke-default bg-background px-3 py-2 text-body"
               value={invoice.orderId}
               onChange={(e) => setInvoice({ ...invoice, orderId: e.target.value })}
               aria-label="选择已支付订单"
@@ -304,7 +304,7 @@ export default function DeveloperEnterprisePage() {
               ))}
             </NativeSelect>
             <NativeSelect
-              className="rounded-md border bg-background px-3 py-2 text-body"
+              className="rounded-md border border-stroke-default bg-background px-3 py-2 text-body"
               value={invoice.invoiceType}
               onChange={(e) => setInvoice({ ...invoice, invoiceType: e.target.value })}
               aria-label="发票类型"
@@ -342,7 +342,7 @@ export default function DeveloperEnterprisePage() {
             {(listsQ.data?.invoices ?? []).map((v) => (
               <div
                 key={v.id}
-                className="flex flex-wrap items-center gap-2 rounded-md border px-2 py-1.5 text-label"
+                className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-default px-2 py-1.5 text-label"
               >
                 <Badge status={v.status} />
                 <span className="font-medium">{v.title}</span>
@@ -366,7 +366,7 @@ export default function DeveloperEnterprisePage() {
           </p>
           <div className="grid gap-2 min-[640px]:grid-cols-2">
             <NativeSelect
-              className="rounded-md border bg-background px-3 py-2 text-body"
+              className="rounded-md border border-stroke-default bg-background px-3 py-2 text-body"
               value={voucher.orderNo}
               onChange={(e) => setVoucher({ ...voucher, orderNo: e.target.value })}
               aria-label="选择待支付订单"
@@ -401,7 +401,7 @@ export default function DeveloperEnterprisePage() {
             {(listsQ.data?.vouchers ?? []).map((v) => (
               <div
                 key={v.id}
-                className="flex flex-wrap items-center gap-2 rounded-md border px-2 py-1.5 text-label"
+                className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-default px-2 py-1.5 text-label"
               >
                 <Badge status={v.status} />
                 <span className="font-medium">{v.payerCompany}</span>
@@ -435,7 +435,7 @@ export default function DeveloperEnterprisePage() {
             (listsQ.data?.contracts ?? []).map((c) => (
               <div
                 key={c.id}
-                className="flex flex-wrap items-center gap-2 rounded-md border px-2 py-1.5 text-label"
+                className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-default px-2 py-1.5 text-label"
               >
                 <Badge status={c.status} />
                 <span className="font-medium">{c.title}</span>

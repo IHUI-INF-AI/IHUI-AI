@@ -114,7 +114,7 @@ export function KanbanTaskCard({ task, onSelect }: KanbanTaskCardProps) {
     <TapTarget
       type="button"
       onClick={() => onSelect(task)}
-      className="w-full rounded-md border border-border bg-card p-3 text-left shadow-elevation-sm transition-colors hover:bg-accent/50"
+      className="w-full rounded-md border border-stroke-default bg-card p-3 text-left shadow-elevation-sm transition-colors hover:bg-accent/50"
     >
       <div className="flex items-start gap-2">
         <span
@@ -175,7 +175,7 @@ export function KanbanTaskCard({ task, onSelect }: KanbanTaskCardProps) {
 export function KanbanTaskCardEmpty() {
   const t = useTranslations('agents.kanban')
   return (
-    <div className="flex items-center justify-center ui-card rounded-lg border border-dashed py-6 text-label text-muted-foreground">
+    <div className="flex items-center justify-center ui-card rounded-lg border border-stroke-default border-dashed py-6 text-label text-muted-foreground">
       <CenteredText enabled={false}>{t('empty')}</CenteredText>
     </div>
   )

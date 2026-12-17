@@ -49,7 +49,7 @@ interface ResourcesData {
 
 const PAGE_SIZE = 20
 const selectClass =
-  'h-9 rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-9 rounded-md border border-stroke-field bg-transparent px-2 py-1 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 function fetchResources(params: {
   page: number
@@ -135,11 +135,9 @@ export default function ResourcesPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
           <FileText className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>

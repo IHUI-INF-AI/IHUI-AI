@@ -99,7 +99,7 @@ export function MemoryCards() {
         {items.length === 0 ? (
           <p
             data-testid="memory-empty"
-            className="rounded-lg border border-dashed px-3 py-4 text-center text-label text-muted-foreground"
+            className="rounded-lg border border-stroke-default border-dashed px-3 py-4 text-center text-label text-muted-foreground"
           >
             {t('empty')}
           </p>
@@ -108,7 +108,7 @@ export function MemoryCards() {
             <div
               key={e.id}
               data-testid={`memory-item-${i}`}
-              className="flex items-start gap-1.5 rounded-md border px-2 py-1.5 text-label"
+              className="flex items-start gap-1.5 rounded-md border border-stroke-default px-2 py-1.5 text-label"
             >
               <span className="min-w-0 flex-1 break-words whitespace-pre-wrap">{e.content}</span>
               <TapTarget
@@ -138,14 +138,14 @@ export function MemoryCards() {
             }
           }}
           placeholder={t('placeholder')}
-          className="min-w-0 flex-1 rounded-md border bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="min-w-0 flex-1 rounded-md border border-stroke-default bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
         />
         <Button
           variant="outline"
           type="button"
           data-testid="memory-add"
           onClick={handleAdd}
-          className="flex shrink-0 items-center gap-0.5 rounded-md border border-input px-2 py-1 text-label transition-colors hover:bg-accent"
+          className="flex shrink-0 items-center gap-0.5 rounded-md border border-stroke-field px-2 py-1 text-label transition-colors hover:bg-accent"
         >
           <Plus className="h-3 w-3" />
           {t('add')}
@@ -159,7 +159,7 @@ export function MemoryCards() {
         data-testid="memory-copy-yaml"
         onClick={() => void handleCopyYaml()}
         disabled={items.length === 0}
-        className="h-auto flex w-full items-center justify-center gap-1 rounded-md border border-input px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-auto flex w-full items-center justify-center gap-1 rounded-md border border-stroke-field px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Copy className="h-3 w-3" />
         {t('copyYaml')}

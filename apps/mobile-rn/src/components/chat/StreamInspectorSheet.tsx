@@ -16,7 +16,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import BottomPops from '../BottomPops'
-import { ICON_SIZES, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import {
   clearStreamFrames,
   countStreamFrames,
@@ -152,7 +159,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
             accessibilityRole="button"
             accessibilityLabel={t('common.close')}
           >
-            <X size={rnType.title.size} color={tokens.text.medium} />
+            <X size={ICON_SIZES.md} color={tokens.text.medium} />
           </Tappable>
         </View>
 
@@ -374,7 +381,7 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
     backgroundColor: 'transparent',
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.default,
   },
   frameHead: {

@@ -18,6 +18,7 @@
 import { useCallback, useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -335,7 +336,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
     },
-    iconFallback: { borderWidth: 1, borderColor: tk.stroke.default },
+    iconFallback: { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
     emptyIcon: { width: 60, height: 60 },
     rowBody: { flex: 1, gap: rnSpacing['2xs'], paddingHorizontal: rnSpacing.sm },
     rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },

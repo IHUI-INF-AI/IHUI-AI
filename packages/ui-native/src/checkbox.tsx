@@ -2,7 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { cn, rnDarkTokens, rnLightTokens, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  cn,
+  rnDarkTokens,
+  rnLightTokens,
+  rnRadiusFor,
+  rnSpacing,
+} from '@ihui/design-tokens'
 import { useAppColorScheme } from './color-scheme'
 import { Pressable, View, type StyleProp, type ViewStyle } from './rn'
 
@@ -58,7 +65,7 @@ export function Checkbox({
     width: boxSize,
     height: boxSize,
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: checked ? 'transparent' : error ? tk.stroke.danger : tk.stroke.field,
     backgroundColor: checked ? activeColor : tk.surface.bg,
     alignItems: 'center' as const,
@@ -78,9 +85,9 @@ export function Checkbox({
           width: Math.round((markSize * 5) / 12),
           height: Math.round((markSize * 9) / 12),
           marginTop: -rnSpacing['2xs'],
-          borderRightWidth: 2,
-          borderBottomWidth: 2,
-          borderColor: markColor,
+          borderRightWidth: STROKE_WIDTH.emphasis,
+          borderBottomWidth: STROKE_WIDTH.emphasis,
+          borderColor: markColor, // stroke-exempt: 勾号折线图形颜色随 checkColor 动态传入,非容器描边
           transform: [{ rotate: '45deg' }],
         }}
       />

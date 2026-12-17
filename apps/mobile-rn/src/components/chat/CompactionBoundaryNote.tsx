@@ -15,7 +15,7 @@
 import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import type { CompactBoundary } from '@ihui/shared'
 import { boundaryAnchorLines, formatRemovedRange } from '../../utils/compaction-boundary'
 import { tokens } from '../../theme/active-tokens'
@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.default,
   },
   header: {

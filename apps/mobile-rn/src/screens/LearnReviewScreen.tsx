@@ -19,6 +19,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Calendar, CheckCircle2 } from 'lucide-react-native'
 import { getDueReviews, getReviewStats, submitReview } from '@ihui/api-client'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -370,8 +371,8 @@ const styles = StyleSheet.create({
     padding: rnSpacing.md,
     gap: rnSpacing.sm,
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: tokens.danger.DEFAULT,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.danger,
     backgroundColor: tokens.surface.card,
   },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },

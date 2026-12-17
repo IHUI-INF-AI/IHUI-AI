@@ -33,9 +33,9 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
   return (
     <div
       className={cn(
-        'flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 transition-colors',
+        'flex items-center gap-3 rounded-lg border border-stroke-default bg-card px-3 py-2.5 transition-colors',
         !rule.enabled && 'opacity-60',
-        isActive && 'ring-1 ring-foreground/10',
+        isActive && 'ring-1 ring-stroke-default',
       )}
     >
       <span className="font-[weight:inherit] w-6 shrink-0 text-right text-label text-muted-foreground">
@@ -87,10 +87,10 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
         aria-label={rule.enabled ? t('disabled') : t('enabled')}
         className={cn(
           'h-auto',
-          'shrink-0 rounded-md border px-1.5 py-0.5 text-size-badge transition-colors',
+          'shrink-0 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge transition-colors',
           rule.enabled
-            ? 'border-green-500/30 bg-green-500/10 text-green-600 hover:bg-green-500/20'
-            : 'border-border bg-muted text-muted-foreground hover:bg-accent',
+            ? 'border-stroke-success/30 bg-green-500/10 text-green-600 hover:bg-green-500/20'
+            : 'border-stroke-default bg-muted text-muted-foreground hover:bg-accent',
         )}
       >
         {rule.enabled ? t('enabled') : t('disabled')}
@@ -99,34 +99,48 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
         <Button size="icon" onClick={onShowDetail} aria-label={t('detail')} variant="icon-muted">
           <BarChart3 />
         </Button>
-        <Button size="icon" onClick={() => openTestDialog(rule)} aria-label={t('test')} variant="icon-muted">
+        <Button
+          size="icon"
+          onClick={() => openTestDialog(rule)}
+          aria-label={t('test')}
+          variant="icon-muted"
+        >
           <FlaskConical />
         </Button>
         <Button size="icon" onClick={onEdit} aria-label={t('edit')} variant="icon-muted">
           <Pencil />
         </Button>
         {confirmDel ? (
-          <Button size="icon"
+          <Button
+            size="icon"
             onClick={async () => {
               await onDelete()
               setConfirmDel(false)
             }}
             aria-label={t('confirmDelete')}
             className="bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive"
-           variant="icon-muted">
+            variant="icon-muted"
+          >
             <Trash2 />
           </Button>
         ) : (
-          <Button size="icon"
+          <Button
+            size="icon"
             onClick={() => setConfirmDel(true)}
             aria-label={tCommon('delete')}
             className="hover:bg-destructive/10 hover:text-destructive"
-           variant="icon-muted">
+            variant="icon-muted"
+          >
             <Trash2 />
           </Button>
         )}
         {confirmDel && (
-          <Button size="icon" onClick={() => setConfirmDel(false)} aria-label={t('cancelDelete')} variant="icon-muted">
+          <Button
+            size="icon"
+            onClick={() => setConfirmDel(false)}
+            aria-label={t('cancelDelete')}
+            variant="icon-muted"
+          >
             <X />
           </Button>
         )}

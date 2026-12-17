@@ -36,6 +36,7 @@ import { Lightbulb, Play, Flame, Bot, Clapperboard, Plus } from 'lucide-react-na
 import type { AppIcon, StudyTrackCategory, StudyVideoItem } from '@ihui/types'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   ELEVATION_STEPS,
   rnGeometry,
@@ -506,7 +507,7 @@ function createStyles(tk: AppThemeTokens) {
     searchInput: {
       height: rnControlHeight.touch,
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       paddingHorizontal: rnSpacing.md,
       fontSize: rnType.title.size,

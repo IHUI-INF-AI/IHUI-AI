@@ -679,7 +679,7 @@ export function BatchScanLoginDialog({
 
         <div className="space-y-3">
           {popupBlocked && (
-            <div className="rounded-md border border-destructive/30 bg-destructive/5 p-2 text-label text-destructive">
+            <div className="rounded-md border border-stroke-danger/30 bg-destructive/5 p-2 text-label text-destructive">
               {t('accounts.batchScanPopupBlocked')}
             </div>
           )}
@@ -716,10 +716,11 @@ export function BatchScanLoginDialog({
               </div>
               {/* 2026-09-30 会话复用开关:仅内置档消费(外部档走用户真实浏览器,无此概念) */}
               {mode === 'internal' && (
-                <Button variant="outline"
+                <Button
+                  variant="outline"
                   type="button"
                   onClick={toggleReuseSession}
-                  className="flex w-full items-center justify-between rounded-md border border-input px-3 py-2 text-label text-muted-foreground transition-colors hover:bg-accent/40"
+                  className="flex w-full items-center justify-between rounded-md border border-stroke-field px-3 py-2 text-label text-muted-foreground transition-colors hover:bg-accent/40"
                 >
                   <span>{t('accounts.scanLoginReuseLabel')}</span>
                   <span className={reuseSession ? 'font-medium text-foreground' : ''}>
@@ -733,7 +734,7 @@ export function BatchScanLoginDialog({
           )}
 
           {running && activeItem && (
-            <div className="flex flex-col items-center gap-2 rounded-lg border bg-muted/30 p-3">
+            <div className="flex flex-col items-center gap-2 rounded-lg border border-stroke-default bg-muted/30 p-3">
               {mode === 'internal' && qrUrl ? (
                 <>
                   {/* 二维码由后端截取登录页后逐帧更新(qr_updated_at 变一次取一帧),
@@ -772,7 +773,7 @@ export function BatchScanLoginDialog({
           )}
 
           {done && (
-            <div className="rounded-lg border bg-muted/30 p-3 text-center">
+            <div className="rounded-lg border border-stroke-default bg-muted/30 p-3 text-center">
               <p className="text-body font-medium">{t('accounts.batchScanDone')}</p>
               <p className="mt-1 text-label text-muted-foreground">
                 {t('accounts.batchScanSummary', {

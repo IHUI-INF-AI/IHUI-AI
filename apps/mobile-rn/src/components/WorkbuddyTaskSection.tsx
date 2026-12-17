@@ -29,6 +29,7 @@ import type { TextStyle, ViewStyle } from 'react-native'
 import { ChevronDown, ListChecks } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -468,15 +469,15 @@ const styles = StyleSheet.create({
   },
   sweep: {
     borderRadius: rnRadiusFor.popover,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.default,
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['xs-loose'],
     gap: rnSpacing['2xs'],
   },
-  sweepOn: { backgroundColor: tokens.success.light, borderColor: tokens.success.DEFAULT },
-  sweepWarn: { backgroundColor: tokens.warning.light, borderColor: tokens.warning.DEFAULT },
-  sweepIdle: { backgroundColor: tokens.surface.muted, borderColor: tokens.stroke.default },
+  sweepOn: { backgroundColor: tokens.stroke.success, borderColor: tokens.stroke.success },
+  sweepWarn: { backgroundColor: tokens.warning.light, borderColor: tokens.stroke.warning },
+  sweepIdle: { backgroundColor: tokens.stroke.subtle, borderColor: tokens.stroke.default },
   sweepLine: { fontSize: rnType.caption.size, lineHeight: rnType.label.lineHeight },
   sweepLabel: { fontWeight: FONT_WEIGHTS.semibold },
   sweepOnText: { color: tokens.success.deepText },
@@ -500,7 +501,7 @@ const styles = StyleSheet.create({
   },
   list: {
     borderRadius: rnRadiusFor.popover,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.default,
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['2xs'],
@@ -530,7 +531,7 @@ const styles = StyleSheet.create({
   },
   result: {
     borderRadius: rnRadiusFor.popover,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.default,
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['xs-loose'],

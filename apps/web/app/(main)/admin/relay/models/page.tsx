@@ -35,7 +35,7 @@ import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 
 const PAGE_SIZE = 20
 const selectClass =
-  'h-8 rounded-md border border-input bg-transparent px-2 py-1 text-xs shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-8 rounded-md border border-stroke-field bg-transparent px-2 py-1 text-xs shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 interface RelayModel {
   id: number
@@ -120,11 +120,7 @@ export default function AdminRelayModelsPage() {
             <span className="truncate text-label text-muted-foreground">{m.modelId}</span>
             <Tooltip content="复制模型名">
               <span className="inline-flex">
-                <Button
-                  size="icon-2xs"
-                  variant="ghost"
-                  onClick={() => void copyModelId(m.modelId)}
-                >
+                <Button size="icon-2xs" variant="ghost" onClick={() => void copyModelId(m.modelId)}>
                   <Copy className="h-4 w-4" />
                   <span className="sr-only">复制模型名</span>
                 </Button>
@@ -190,7 +186,9 @@ export default function AdminRelayModelsPage() {
       key: 'updatedAt',
       title: '更新时间',
       render: (m) => (
-        <span className="text-label text-muted-foreground">{fmt.format(new Date(m.updatedAt))}</span>
+        <span className="text-label text-muted-foreground">
+          {fmt.format(new Date(m.updatedAt))}
+        </span>
       ),
     },
     {
@@ -401,12 +399,7 @@ export default function AdminRelayModelsPage() {
               />
             </div>
             <DialogFooter className="pt-1">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setEditTarget(null)}
-              >
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditTarget(null)}>
                 取消
               </Button>
               <Button type="submit" size="sm" disabled={updateMutation.isPending}>

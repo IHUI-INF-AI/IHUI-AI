@@ -453,7 +453,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
                       <label
                         key={option.id}
                         className={cn(
-                          'flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 transition-colors',
+                          'flex cursor-pointer items-start gap-2 rounded-lg border border-stroke-default px-2.5 py-2 transition-colors',
                           checked
                             ? 'border-stroke-selected bg-primary/5'
                             : 'border-stroke-subtle hover:border-stroke-strong hover:bg-accent/40',

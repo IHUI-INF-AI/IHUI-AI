@@ -32,7 +32,7 @@ export function InstanceTasks({ tasks, isLoading }: Props) {
           {t('loading')}
         </div>
       ) : tasks.length === 0 ? (
-        <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
+        <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-body text-muted-foreground">
           {t('instanceDetail.noTasks')}
         </div>
       ) : (
@@ -50,7 +50,7 @@ function TaskRow({ task }: { task: Task }) {
   const t = useTranslations('workflows')
   const [open, setOpen] = React.useState(false)
   return (
-    <div className="rounded-lg border bg-card">
+    <div className="rounded-lg border border-stroke-default bg-card">
       <TapTarget
         type="button"
         onClick={() => setOpen((o) => !o)}

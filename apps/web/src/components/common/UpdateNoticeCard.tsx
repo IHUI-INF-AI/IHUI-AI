@@ -49,7 +49,7 @@ export function UpdateNoticeCard({
     // 且暗色卡面上几乎不可见 —— check-shadow-single-source 会按违规拦。
     <div
       className={cn(
-        'flex items-center gap-3 rounded-lg border bg-card p-3 shadow-elevation-md',
+        'flex items-center gap-3 rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-md',
         className,
       )}
     >

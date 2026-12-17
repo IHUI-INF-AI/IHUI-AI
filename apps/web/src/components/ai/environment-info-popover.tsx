@@ -154,12 +154,14 @@ function PopoverHeader({ onViewFull, t }: { onViewFull: () => void; t: EnvT }) {
         {t('title')}
       </span>
       <Tooltip content={t('viewFull')}>
-        <Button size="icon"
+        <Button
+          size="icon"
           onClick={onViewFull}
           aria-label={t('viewFull')}
           data-testid="env-info-view-full"
           className="rounded-md"
-         variant="icon-muted">
+          variant="icon-muted"
+        >
           <Plus aria-hidden />
         </Button>
       </Tooltip>
@@ -185,10 +187,11 @@ function ErrorHint({ message, onRetry, t }: { message: string; onRetry: () => vo
     <div className="px-3 py-3" data-testid="env-info-error">
       <div className="text-size-label font-medium text-destructive">{t('errorTitle')}</div>
       <div className="mt-1 break-all text-size-label text-muted-foreground">{message}</div>
-      <Button variant="outline"
+      <Button
+        variant="outline"
         type="button"
         onClick={onRetry}
-        className="mt-2 inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-size-label text-foreground transition-colors hover:bg-accent"
+        className="mt-2 inline-flex h-6 items-center gap-1 rounded-md border border-stroke-default px-2 text-size-label text-foreground transition-colors hover:bg-accent"
         data-testid="env-info-error-retry"
       >
         <RefreshCw className="h-3.5 w-3.5" aria-hidden />

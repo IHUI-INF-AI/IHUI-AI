@@ -151,7 +151,7 @@ export function ExamineChatDialog({ open, target, onClose }: ExamineChatDialogPr
           </DialogTitle>
         </DialogHeader>
         <div className="grid grid-cols-1 gap-4 h-[450px] min-[768px]:grid-cols-2 overflow-y-auto">
-          <div className="flex flex-col border rounded-lg">
+          <div className="flex flex-col border border-stroke-default rounded-lg">
             <div className="flex-1 overflow-y-auto p-3 space-y-3">
               {chatMsgs.length === 0 ? (
                 <p className="text-center text-body text-muted-foreground mt-10">
@@ -186,7 +186,7 @@ export function ExamineChatDialog({ open, target, onClose }: ExamineChatDialogPr
               </Button>
             </div>
           </div>
-          <div className="flex flex-col border rounded-lg p-3 space-y-3 overflow-y-auto">
+          <div className="flex flex-col border border-stroke-default rounded-lg p-3 space-y-3 overflow-y-auto">
             <div className="space-y-1 text-body">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t('fieldAgentId')}</span>

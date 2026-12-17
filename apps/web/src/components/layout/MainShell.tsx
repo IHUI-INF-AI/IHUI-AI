@@ -104,7 +104,7 @@ function MobileMainTabBar() {
     <nav
       aria-label={t('mainNav')}
       data-testid="mobile-tab-bar"
-      className="border-border bg-shell-panel mt-2 grid shrink-0 grid-cols-6 gap-0.5 rounded-xl border p-0.5 min-[640px]:hidden"
+      className="border-stroke-default bg-shell-panel mt-2 grid shrink-0 grid-cols-6 gap-0.5 rounded-xl border p-0.5 min-[640px]:hidden"
     >
       {items.map((item, index) => (
         <React.Fragment key={item.href}>

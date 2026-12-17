@@ -33,7 +33,7 @@ const SIZES = ['1920x1080', '1080x1920', '1024x1024'] as const
 const MODELS = ['cogvideox-3', 'cogvideox-2', 'cogvideox'] as const
 
 const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 interface ZhipuVideoSubmitResult {
   id?: string
@@ -199,7 +199,7 @@ export function VideoGenZhipu() {
                 key={url}
                 src={toMediaStreamUrl(url)}
                 controls
-                className="w-full rounded-md border"
+                className="w-full rounded-md border border-stroke-default"
               >
                 <track kind="captions" />
               </video>

@@ -75,7 +75,12 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
     [connectors, platform],
   )
 
-  const { data: catalog, isLoading, error, refetch } = useQuery({
+  const {
+    data: catalog,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ['connectors', 'coverage', platform],
     queryFn: async () => {
       const r = await getConnectorCoverage(platform)
@@ -269,7 +274,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
           正在加载目录…
         </div>
       ) : error ? (
-        <div className="space-y-2 rounded-md border border-destructive/50 bg-destructive/10 p-3">
+        <div className="space-y-2 rounded-md border border-stroke-danger/50 bg-destructive/10 p-3">
           <p className="text-label text-destructive">目录加载失败,请稍后重试</p>
           <Button variant="outline" size="sm" onClick={() => void refetch()}>
             <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
@@ -282,11 +287,15 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
           <p className="text-body font-medium text-foreground">目录台账未就绪(未判定)</p>
           <p className="max-w-md text-size-caption text-muted-foreground">
             该平台的接口目录台账尚未完成抓取与判定,暂时无法展示 API 清单。
-            {catalog.source.enumeration_method ? ` 枚举方式:${catalog.source.enumeration_method}` : ''}
+            {catalog.source.enumeration_method
+              ? ` 枚举方式:${catalog.source.enumeration_method}`
+              : ''}
             {catalog.source.fetched_at ? ` 更新于:${catalog.source.fetched_at}` : ''}
           </p>
           {catalog.unjudged_reason ? (
-            <p className="max-w-md text-size-caption text-muted-foreground">原因:{catalog.unjudged_reason}</p>
+            <p className="max-w-md text-size-caption text-muted-foreground">
+              原因:{catalog.unjudged_reason}
+            </p>
           ) : null}
         </div>
       ) : catalog ? (
@@ -299,7 +308,10 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
               </p>
               <ul className="space-y-1">
                 {catalog.unenumerated_domains.map((domain) => (
-                  <li key={domain.key || domain.label} className="text-size-caption text-muted-foreground">
+                  <li
+                    key={domain.key || domain.label}
+                    className="text-size-caption text-muted-foreground"
+                  >
                     {domain.label || domain.key}
                     {domain.reason ? ` · ${domain.reason}` : ''}
                   </li>
@@ -329,7 +341,10 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
         </>
       ) : null}
 
-      <Dialog open={planState.open} onOpenChange={(v) => !v && !planState.saving && setPlanState(IDLE_PLAN)}>
+      <Dialog
+        open={planState.open}
+        onOpenChange={(v) => !v && !planState.saving && setPlanState(IDLE_PLAN)}
+      >
         <DialogContent className="max-h-[88vh] max-w-lg overflow-y-auto">
           <DialogHeader>
             <DialogTitle>按域接入预览</DialogTitle>
@@ -341,7 +356,8 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2">
                 <span className="rounded-md bg-muted px-2.5 py-1.5 text-label">
-                  创建 <strong className="tabular-nums">{planState.plan.connectors.length}</strong> 个分域连接器
+                  创建 <strong className="tabular-nums">{planState.plan.connectors.length}</strong>{' '}
+                  个分域连接器
                 </span>
                 <span className="rounded-md bg-muted px-2.5 py-1.5 text-label">
                   共 <strong className="tabular-nums">{planState.plan.selected}</strong> 个操作
@@ -357,7 +373,9 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
                     className="flex items-center justify-between gap-2 rounded-md border border-stroke-subtle px-2.5 py-1.5"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-label font-medium text-foreground">{piece.label}</p>
+                      <p className="truncate text-label font-medium text-foreground">
+                        {piece.label}
+                      </p>
                       <p className="text-size-badge text-muted-foreground">
                         {piece.domain} · {piece.api_ids.length} 个 API
                       </p>
@@ -371,7 +389,12 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
             </div>
           ) : null}
           <DialogFooter>
-            <Button variant="ghost" size="sm" disabled={planState.saving} onClick={() => setPlanState(IDLE_PLAN)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={planState.saving}
+              onClick={() => setPlanState(IDLE_PLAN)}
+            >
               取消
             </Button>
             <Button size="sm" disabled={planState.saving} onClick={() => void confirmPlan()}>

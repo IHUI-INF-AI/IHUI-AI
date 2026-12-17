@@ -14,6 +14,7 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, ListChecks, ScrollText } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -403,7 +404,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     // emptyText 已收编到共享 EmptyState bare 档(2026-12-14:body/secondary,卡片内零内边距)。
     taskBox: {
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.inputBg,

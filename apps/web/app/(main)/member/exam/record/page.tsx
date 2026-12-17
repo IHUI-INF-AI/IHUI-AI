@@ -97,12 +97,12 @@ export default function MemberExamRecordPage() {
           {t('loading')}
         </div>
       ) : rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
           <Award className="h-8 w-8 text-muted-foreground opacity-40" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border">
+        <div className="overflow-hidden rounded-lg border border-stroke-default">
           <table className="w-full text-body">
             <thead className="bg-muted/50 text-left text-label text-muted-foreground">
               <tr>
@@ -204,22 +204,18 @@ export default function MemberExamRecordPage() {
                 </div>
                 <div className="rounded-md bg-muted/40 px-3 py-2">
                   <div className="text-label text-muted-foreground">{t('detail.correct')}</div>
-                  <div className="mt-0.5 section-title text-emerald-600">
-                    {detail.correctCount}
-                  </div>
+                  <div className="mt-0.5 section-title text-emerald-600">{detail.correctCount}</div>
                 </div>
                 <div className="rounded-md bg-muted/40 px-3 py-2">
                   <div className="text-label text-muted-foreground">{t('detail.wrong')}</div>
-                  <div className="mt-0.5 section-title text-red-600">
-                    {detail.wrongCount}
-                  </div>
+                  <div className="mt-0.5 section-title text-red-600">{detail.wrongCount}</div>
                 </div>
                 <div className="rounded-md bg-muted/40 px-3 py-2">
                   <div className="text-label text-muted-foreground">{t('detail.unanswered')}</div>
                   <div className="mt-0.5 section-title">{detail.unansweredCount}</div>
                 </div>
               </div>
-              <div className="max-h-[40vh] overflow-y-auto rounded-lg border">
+              <div className="max-h-[40vh] overflow-y-auto rounded-lg border border-stroke-default">
                 <table className="w-full text-body">
                   <thead className="sticky top-0 z-10 bg-muted/50 text-left text-label text-muted-foreground">
                     <tr>

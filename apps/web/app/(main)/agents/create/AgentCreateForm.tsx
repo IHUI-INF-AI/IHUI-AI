@@ -48,7 +48,7 @@ export function AgentCreateForm({
   const tc = useTranslations('common')
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 rounded-lg border p-3">
+    <form onSubmit={onSubmit} className="space-y-4 rounded-lg border border-stroke-default p-3">
       <div className="space-y-2">
         <Label htmlFor="ag-name">
           {t('fieldName')} <span className="text-destructive">*</span>
@@ -70,7 +70,7 @@ export function AgentCreateForm({
           onChange={(e) => update('description', e.target.value)}
           placeholder={t('fieldDescriptionPlaceholder')}
           rows={4}
-          className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         />
       </div>
 
@@ -151,7 +151,7 @@ export function AgentCreateForm({
           />
         </div>
         <div className="flex items-end space-y-2">
-          <div className="flex items-center gap-2 rounded-md border px-3 py-2">
+          <div className="flex items-center gap-2 rounded-md border border-stroke-default px-3 py-2">
             <Switch
               id="ag-free"
               checked={form.isFree}
@@ -171,7 +171,7 @@ export function AgentCreateForm({
           value={form.remark}
           onChange={(e) => update('remark', e.target.value)}
           rows={2}
-          className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         />
       </div>
 

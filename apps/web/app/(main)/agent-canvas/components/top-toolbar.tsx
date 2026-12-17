@@ -32,7 +32,7 @@ export function TopToolbar({
 }: TopToolbarProps) {
   const t = useTranslations('agentCanvas')
   return (
-    <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2">
+    <div className="flex items-center gap-2 rounded-lg border border-stroke-default bg-card px-3 py-2">
       <span className="mr-auto flex items-center gap-2 text-body font-medium">
         {t('title')}
         {isStreaming && (

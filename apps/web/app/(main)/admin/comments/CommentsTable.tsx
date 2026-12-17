@@ -202,7 +202,7 @@ export function CommentDrawer({ open, commentId, onClose }: DrawerProps) {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="rounded-md border bg-muted/30 p-3">
+            <div className="rounded-md border border-stroke-default bg-muted/30 p-3">
               <div className="mb-2 flex items-center justify-between text-label text-muted-foreground">
                 <span>
                   <code className="rounded bg-muted px-1.5 py-0.5">{comment.resourceType}</code>
@@ -234,13 +234,16 @@ export function CommentDrawer({ open, commentId, onClose }: DrawerProps) {
                 </span>
               </div>
               {replies.length === 0 ? (
-                <div className="rounded-md border border-dashed py-6 text-center text-label text-muted-foreground">
+                <div className="rounded-md border border-stroke-default border-dashed py-6 text-center text-label text-muted-foreground">
                   {t('noReplies')}
                 </div>
               ) : (
                 <div className="max-h-64 space-y-2 overflow-auto">
                   {replies.map((r) => (
-                    <div key={r.id} className="rounded-lg border bg-card p-2 text-body">
+                    <div
+                      key={r.id}
+                      className="rounded-lg border border-stroke-default bg-card p-2 text-body"
+                    >
                       <div className="mb-1 flex items-center justify-between text-label text-muted-foreground">
                         <span>{r.userNickname ?? '-'}</span>
                         <span>{formatTime(r.createdAt)}</span>

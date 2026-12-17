@@ -34,15 +34,11 @@ export function OfflineRecordList({ list, isLoading, error, delPending, onEdit, 
     )
   }
   if (error) {
-    return (
-      <div className="form-error-box">
-        {error.message}
-      </div>
-    )
+    return <div className="form-error-box">{error.message}</div>
   }
   if (list.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
         <CalendarClock className="h-8 w-8 text-muted-foreground" />
         <p className="text-body text-muted-foreground">{t('empty')}</p>
       </div>

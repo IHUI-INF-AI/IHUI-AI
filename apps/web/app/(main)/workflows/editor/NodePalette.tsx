@@ -32,15 +32,16 @@ const PALETTE_ITEMS: { type: StepType; icon: LucideIcon; desc: string }[] = [
 ]
 
 const ITEM_COLORS: Record<StepType, string> = {
-  echo: 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300',
-  skill: 'border-violet-300 dark:border-violet-600 text-violet-600 dark:text-violet-300',
-  llm: 'border-emerald-300 dark:border-emerald-600 text-emerald-600 dark:text-emerald-300',
-  condition: 'border-amber-300 dark:border-amber-600 text-amber-600 dark:text-amber-300',
-  delay: 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300',
-  loop: 'border-blue-300 dark:border-blue-600 text-blue-600 dark:text-blue-300',
-  parallel: 'border-violet-300 dark:border-violet-600 text-violet-600 dark:text-violet-300',
-  tool: 'border-amber-300 dark:border-amber-600 text-amber-600 dark:text-amber-300',
-  trigger: 'border-blue-300 dark:border-blue-600 text-blue-600 dark:text-blue-300',
+  echo: 'border-stroke-strong dark:border-stroke-strong text-slate-600 dark:text-slate-300',
+  skill: 'border-stroke-brand-ai dark:border-stroke-brand-ai text-violet-600 dark:text-violet-300',
+  llm: 'border-stroke-success dark:border-stroke-success text-emerald-600 dark:text-emerald-300',
+  condition: 'border-stroke-warning dark:border-stroke-warning text-amber-600 dark:text-amber-300',
+  delay: 'border-stroke-strong dark:border-stroke-strong text-slate-600 dark:text-slate-300',
+  loop: 'border-stroke-info dark:border-stroke-info text-blue-600 dark:text-blue-300',
+  parallel:
+    'border-stroke-brand-ai dark:border-stroke-brand-ai text-violet-600 dark:text-violet-300',
+  tool: 'border-stroke-warning dark:border-stroke-warning text-amber-600 dark:text-amber-300',
+  trigger: 'border-stroke-info dark:border-stroke-info text-blue-600 dark:text-blue-300',
 }
 
 interface Props {
@@ -73,7 +74,7 @@ export function NodePalette({ onDragStart }: Props) {
               draggable
               onDragStart={(e) => handleDragStart(e, item.type)}
               className={cn(
-                'flex cursor-grab items-center gap-2 rounded-md border px-2.5 py-2 text-label transition-colors hover:bg-accent active:cursor-grabbing',
+                'flex cursor-grab items-center gap-2 rounded-md border border-stroke-default px-2.5 py-2 text-label transition-colors hover:bg-accent active:cursor-grabbing',
                 ITEM_COLORS[item.type],
               )}
             >

@@ -168,7 +168,7 @@ export function EnterpriseContent() {
                   {positioningTags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-md border bg-muted/50 px-3 py-1 text-label font-medium"
+                      className="rounded-md border border-stroke-default bg-muted/50 px-3 py-1 text-label font-medium"
                     >
                       {tag}
                     </span>
@@ -245,9 +245,7 @@ export function EnterpriseContent() {
                 </div>
                 <div className="text-right">
                   <div className="text-label text-muted-foreground line-through">¥18000</div>
-                  <div className="page-heading text-primary">
-                    ¥6000
-                  </div>
+                  <div className="page-heading text-primary">¥6000</div>
                   <div className="text-label text-muted-foreground">{t('join.perYear')}</div>
                 </div>
               </div>

@@ -82,7 +82,7 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
       <ScrollView className="flex-1 px-3 py-3" style={{ minHeight: 120 }}>
         {plan ? (
           <View
-            className="mb-3 rounded-md border p-3"
+            className="mb-3 rounded-md border border-stroke-default p-3"
             style={{ borderColor: tokens.stroke.default }}
           >
             <Text className="mb-1.5 text-xs font-medium" style={{ color: tokens.text.medium }}>
@@ -96,7 +96,7 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
 
         {permission ? (
           <View
-            className="mb-3 rounded-md border border-warning p-3"
+            className="mb-3 rounded-md border border-stroke-warning p-3"
             style={{ backgroundColor: tokens.warning.amberLight }}
           >
             <Text
@@ -127,8 +127,8 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
 
         {error ? (
           <View
-            className="mb-3 rounded-md border p-3"
-            style={{ borderColor: tokens.danger.light, backgroundColor: tokens.error.bg }}
+            className="mb-3 rounded-md border border-stroke-default p-3"
+            style={{ borderColor: tokens.stroke.danger, backgroundColor: tokens.error.bg }}
           >
             <Text className="mb-1 text-xs font-medium" style={{ color: tokens.error.onBg }}>
               {t('agent.runtimeError')}
@@ -156,7 +156,7 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
             placeholder={t('agent.runtimeInputPlaceholder')}
             editable={status !== 'running'}
             multiline
-            className="h-auto min-h-[120px] min-h-[60px] flex-1 rounded-md border p-2 text-sm"
+            className="h-auto min-h-[120px] min-h-[60px] flex-1 rounded-md border border-stroke-default p-2 text-sm"
             style={{
               borderColor: tokens.stroke.default,
               backgroundColor: tokens.surface.card,

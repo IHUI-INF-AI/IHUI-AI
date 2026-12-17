@@ -349,7 +349,7 @@ export default function UserInfoCard({
                 {/* 退订按钮(仅 isVip 显示,对齐原项目 unsubscribe) */}
                 {isVip && onUnsubscribe ? (
                   <View
-                    className="rounded-md border border-border"
+                    className="rounded-md border border-stroke-default"
                     style={ACTION_PAD_STYLE}
                     onClick={(e) => {
                       e.stopPropagation()

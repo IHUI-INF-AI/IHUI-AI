@@ -34,14 +34,14 @@ interface WechatQrPanelProps {
  * 尺寸关系与推导见 `public/qr-styles/wecom-qr.css` 头部注释。
  */
 export const QR_PANEL_BOX =
-  'relative mx-auto flex aspect-square w-full max-w-[300px] items-center justify-center overflow-hidden rounded-xl border bg-card shadow-elevation-sm'
+  'relative mx-auto flex aspect-square w-full max-w-[300px] items-center justify-center overflow-hidden rounded-xl border border-stroke-default bg-card shadow-elevation-sm'
 
 /**
  * 状态态外框(未配置 / 加载 / 成功 / 失败):与 QR_PANEL_BOX 同尺寸 1:1,内容纵向排列。
  * 不含 gap —— 调用方按需自带 gap-2 / gap-3,避免同一元素上两个 gap-* 互相打架。
  */
 export const QR_PANEL_STATE_BOX =
-  'mx-auto flex aspect-square w-full max-w-[300px] flex-col items-center justify-center rounded-xl border bg-card px-4 text-center shadow-elevation-sm'
+  'mx-auto flex aspect-square w-full max-w-[300px] flex-col items-center justify-center rounded-xl border border-stroke-default bg-card px-4 text-center shadow-elevation-sm'
 
 export function WechatQrPanel({ refreshKey }: WechatQrPanelProps) {
   const t = useTranslations('auth')
@@ -147,7 +147,7 @@ export function UnconfiguredState({ platform }: { platform: string }) {
 export function ErrorState({ message }: { message: string }) {
   const t = useTranslations('auth')
   return (
-    <div className={`${QR_PANEL_STATE_BOX} gap-2 border-destructive/30 bg-destructive/5`}>
+    <div className={`${QR_PANEL_STATE_BOX} gap-2 border-stroke-danger/30 bg-destructive/5`}>
       <p className="text-body text-destructive">{t('qrSdkLoadFailed')}</p>
       <p className="text-label text-muted-foreground">{message}</p>
     </div>

@@ -86,7 +86,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionPrimary: {
       backgroundColor: tk.brand.cta,
-      borderColor: tk.brand.cta,
+      borderColor: tk.stroke.selected,
     },
     label: {
       fontSize: rnType.body.size,

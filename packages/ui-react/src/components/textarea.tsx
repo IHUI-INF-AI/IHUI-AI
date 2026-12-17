@@ -28,7 +28,7 @@ import {
 const RADIUS_CLASS: Record<typeof INPUT_RADIUS_TIER, string> = { md: 'rounded-md' }
 const PADDING_X_CLASS: Record<number, string> = { 12: 'px-3' }
 const TEXT_CLASS: Record<typeof INPUT_TEXT_TIER, string> = { sm: 'text-sm' }
-const BORDER_WIDTH_CLASS: Record<number, string> = { 1: 'border' }
+const BORDER_WIDTH_CLASS: Record<number, string> = { 1: 'border border-stroke-default' }
 
 const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentProps<'textarea'>>(
   ({ className, ...props }, ref) => {

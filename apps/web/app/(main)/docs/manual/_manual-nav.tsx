@@ -27,7 +27,7 @@ export async function ManualNav({ prev, next }: ManualNavProps) {
       {prev ? (
         <Link
           href={prev.href}
-          className="group rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+          className="group rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
         >
           <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
             ← {t('common.chapterBadge', { num: prev.num })}
@@ -35,7 +35,7 @@ export async function ManualNav({ prev, next }: ManualNavProps) {
           <div className="mt-1 text-body font-medium">{t(titleKey(prev))}</div>
         </Link>
       ) : (
-        <div className="rounded-lg border bg-muted/20 p-3 opacity-50">
+        <div className="rounded-lg border border-stroke-default bg-muted/20 p-3 opacity-50">
           <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
             ← {t('common.firstChapter')}
           </div>
@@ -45,7 +45,7 @@ export async function ManualNav({ prev, next }: ManualNavProps) {
       {next ? (
         <Link
           href={next.href}
-          className="group rounded-lg border bg-card p-3 text-right transition-colors hover:bg-accent"
+          className="group rounded-lg border border-stroke-default bg-card p-3 text-right transition-colors hover:bg-accent"
         >
           <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
             {t('common.chapterBadge', { num: next.num })} →
@@ -53,8 +53,10 @@ export async function ManualNav({ prev, next }: ManualNavProps) {
           <div className="mt-1 text-body font-medium">{t(titleKey(next))}</div>
         </Link>
       ) : (
-        <div className="rounded-lg border bg-muted/20 p-3 text-right opacity-50">
-          <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">{t('common.lastChapter')} →</div>
+        <div className="rounded-lg border border-stroke-default bg-muted/20 p-3 text-right opacity-50">
+          <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
+            {t('common.lastChapter')} →
+          </div>
           <div className="mt-1 text-body">无</div>
         </div>
       )}

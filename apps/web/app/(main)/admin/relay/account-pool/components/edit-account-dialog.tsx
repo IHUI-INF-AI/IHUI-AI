@@ -166,7 +166,7 @@ export function EditAccountDialog({
               临时摘除(暂不参与调度)
             </Label>
           </div>
-          <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-3">
+          <div className="space-y-3 rounded-lg border border-stroke-default bg-muted/30 p-3">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -180,8 +180,8 @@ export function EditAccountDialog({
               <span
                 className={
                   account?.hasProxy
-                    ? 'shrink-0 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-size-caption text-emerald-600 dark:text-emerald-400'
-                    : 'shrink-0 rounded-md border border-border px-2 py-0.5 text-size-caption text-muted-foreground'
+                    ? 'shrink-0 rounded-md border border-stroke-success/30 bg-emerald-500/10 px-2 py-0.5 text-size-caption text-emerald-600 dark:text-emerald-400'
+                    : 'shrink-0 rounded-md border border-stroke-default px-2 py-0.5 text-size-caption text-muted-foreground'
                 }
               >
                 {account?.hasProxy ? '已配置' : '直连'}
@@ -190,7 +190,7 @@ export function EditAccountDialog({
 
             {account?.hasProxy && proxyMode === 'keep' ? (
               <div className="flex items-center gap-2">
-                <code className="min-w-0 flex-1 truncate rounded-md border border-border bg-background px-2 py-1.5 font-mono text-label">
+                <code className="min-w-0 flex-1 truncate rounded-md border border-stroke-default bg-background px-2 py-1.5 font-mono text-label">
                   {account.proxyUrlMasked ?? '已配置（脱敏）'}
                 </code>
                 <Button

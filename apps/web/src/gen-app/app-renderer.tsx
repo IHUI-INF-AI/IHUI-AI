@@ -97,7 +97,7 @@ export function AppRenderer({
   if (!parsed.spec) {
     return (
       <div className="mx-auto max-w-3xl p-6">
-        <div className="font-[weight:inherit] rounded-2xl border border-rose-200 bg-rose-50 p-5 text-body text-rose-700">
+        <div className="font-[weight:inherit] rounded-2xl border border-stroke-danger bg-rose-50 p-5 text-body text-rose-700">
           <div className="flex items-center gap-2 font-semibold">
             <CircleAlert className="h-4 w-4" />
             AppSpec 校验失败
@@ -129,7 +129,7 @@ export function AppRenderer({
             <a
               key={item.id}
               href={item.path ? `${base}/${normalizePath(item.path)}` : base}
-              className="font-[weight:inherit] rounded-md border border-[var(--gen-border)] bg-white px-3 py-1.5 text-body text-slate-600 hover:bg-[var(--gen-primary-soft)]"
+              className="font-[weight:inherit] rounded-md border border-stroke-default bg-white px-3 py-1.5 text-body text-slate-600 hover:bg-[var(--gen-primary-soft)]"
             >
               {item.title}
             </a>
@@ -157,9 +157,7 @@ export function AppRenderer({
                 <LayoutGrid className="h-3.5 w-3.5" />
                 {spec.name}
               </div>
-              <h1 className="mt-2 page-title text-slate-900 sm:text-3xl">
-                {page.title}
-              </h1>
+              <h1 className="mt-2 page-title text-slate-900 sm:text-3xl">{page.title}</h1>
               {spec.description && (
                 <p className="font-[weight:inherit] mt-2 max-w-3xl text-body leading-6 text-slate-500">
                   {spec.description}

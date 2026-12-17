@@ -5,7 +5,15 @@
 /**
  * 「我的任务」共享屏的样式表（2026-12-10 O76 第三十一刀），从屏内原样抽出。
  */
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { badgeBox, cardSurfaceRaised, badgeTextStyle } from '@ihui/ui-native'
@@ -17,7 +25,8 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.md,
-      paddingHorizontal: rnSpacing['sm-loose'],
+      // 本屏未走 PageShell(自带页头),水平边线同样吃 pagePadX 角色,与全站 16dp 竖线对齐。
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.md,
     },
     headerTitle: {
@@ -34,7 +43,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       color: tk.text.secondary,
     },
     searchGrow: {
-      marginHorizontal: rnSpacing['sm-loose'],
+      marginHorizontal: rnSpacingFor.pagePadX,
       marginBottom: rnSpacing.sm,
     },
     statsRow: {
@@ -42,7 +51,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       flexWrap: 'wrap',
       alignItems: 'center',
       gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingBottom: rnSpacing.sm,
     },
     statItem: {
@@ -58,7 +67,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
     },
     list: { flex: 1 },
     listContent: {
-      paddingHorizontal: rnSpacing.md,
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingBottom: rnSpacing.xl,
       gap: rnSpacing.sm,
     },
@@ -108,7 +117,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
     },
     hierarchyClearText: {
@@ -183,7 +192,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
     steps: {
       marginTop: rnSpacing.xs,
       paddingTop: rnSpacing.xs,
-      borderTopWidth: 1,
+      borderTopWidth: STROKE_WIDTH.base,
       borderTopColor: tk.stroke.default,
       gap: rnSpacing['2xs'],
     },
@@ -231,7 +240,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
     talkInput: {
       flex: 1,
       minHeight: rnControlHeight.mini,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.inputBg,

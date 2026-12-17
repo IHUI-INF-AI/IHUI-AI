@@ -79,16 +79,16 @@ export default function EduReportsSignupPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center rounded-lg border border-dashed py-10 text-muted-foreground">
+        <div className="flex items-center justify-center rounded-lg border border-stroke-default border-dashed py-10 text-muted-foreground">
           加载中...
         </div>
       ) : noEndpoint ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10 text-muted-foreground">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-10 text-muted-foreground">
           <BarChart3 className="h-8 w-8 opacity-40" />
           报表接口未配置
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-destructive">
+        <div className="rounded-lg border border-stroke-danger/30 bg-destructive/5 p-4 text-destructive">
           {(error as Error).message}
         </div>
       ) : (

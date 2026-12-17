@@ -49,7 +49,10 @@ interface DataTableProps<T> {
   /** 整行点击（如进入详情）；操作列按钮需自行 stopPropagation */
   onRowClick?: (row: T) => void
   /** 行附加样式，如 cursor-pointer */
-  rowClassName?: string | ((row: T, index: number) => string | undefined) | ((row: T, index: number) => string | undefined)
+  rowClassName?:
+    | string
+    | ((row: T, index: number) => string | undefined)
+    | ((row: T, index: number) => string | undefined)
   /** 行级 DOM 属性（data-*、title、aria-* 等），按行计算 */
   // 2026-12-15:显式声明 data-* 索引签名。React.HTMLAttributes 是弱类型（全可选），
   // 只返回 { 'data-testid': ... } 这类 data 属性时 TS 的弱类型检测会判「没有共同属性」
@@ -58,7 +61,9 @@ interface DataTableProps<T> {
   rowProps?: (
     row: T,
     index: number,
-  ) => React.HTMLAttributes<HTMLTableRowElement> & { [dataAttr: `data-${string}`]: string | undefined }
+  ) => React.HTMLAttributes<HTMLTableRowElement> & {
+    [dataAttr: `data-${string}`]: string | undefined
+  }
   className?: string
   /**
    * 受控排序（服务端排序）。传入即视为受控：组件不再本地排序，
@@ -189,8 +194,15 @@ function DataTableImpl<T>({
   return (
     <div className={cn('w-full', className)}>
       <div
-        className={cn('overflow-x-auto rounded-md border', maxHeight && 'overflow-y-auto')}
-        style={maxHeight ? { maxHeight: typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight } : undefined}
+        className={cn(
+          'overflow-x-auto rounded-md border border-stroke-default',
+          maxHeight && 'overflow-y-auto',
+        )}
+        style={
+          maxHeight
+            ? { maxHeight: typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight }
+            : undefined
+        }
       >
         <AdminTable aria-busy={loading || undefined}>
           <thead className={cn('bg-muted/50', maxHeight && 'sticky top-0 z-10')}>
@@ -277,7 +289,11 @@ function DataTableImpl<T>({
                     : null
                 const isExpanded =
                   expandable &&
-                  (expandedSet ? expandedSet.has(key) : expandedArr ? expandedArr.includes(key) : false)
+                  (expandedSet
+                    ? expandedSet.has(key)
+                    : expandedArr
+                      ? expandedArr.includes(key)
+                      : false)
                 // rowClassName 既支持固定字符串，也支持按行计算（状态色带按行不同）
                 const rowClass =
                   typeof rowClassName === 'function' ? rowClassName(row, index) : rowClassName
@@ -297,7 +313,10 @@ function DataTableImpl<T>({
                         </td>
                       )}
                       {columns.map((col) => (
-                        <td key={col.key} className={cn('px-3 py-2.5', alignMap[col.align ?? 'left'])}>
+                        <td
+                          key={col.key}
+                          className={cn('px-3 py-2.5', alignMap[col.align ?? 'left'])}
+                        >
                           {col.render
                             ? col.render(row, index)
                             : String((row as Record<string, unknown>)[col.key] ?? '')}

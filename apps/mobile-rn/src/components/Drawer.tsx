@@ -39,6 +39,7 @@
  */
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   ELEVATION_STEPS,
   rnGeometry,
@@ -408,7 +409,7 @@ function SwipeableConversationItem({
             accessibilityLabel={`${item.favorited ? t('drawer.collected') : t('drawer.collect')} ${item.title}`}
           >
             <Star
-              size={rnGeometry.glyphMd}
+              size={ICON_SIZES.xl}
               color={tokens.surface.light}
               fill={item.favorited ? tokens.surface.light : 'transparent'}
             />
@@ -430,7 +431,7 @@ function SwipeableConversationItem({
             onPress={() => onDelete(item.id)}
             accessibilityLabel={`${t(drawerActionKey('delete'))} ${item.title}`}
           >
-            <Trash2 size={rnGeometry.glyphMd} color={tokens.surface.light} />
+            <Trash2 size={ICON_SIZES.xl} color={tokens.surface.light} />
             <Text className="mt-1" style={styles.swipeBtnText}>
               {t('drawer.delete')}
             </Text>
@@ -457,7 +458,7 @@ function SwipeableConversationItem({
         >
           {selected ? (
             <View className="mr-2 h-4 w-4 items-center justify-center rounded-md bg-success">
-              <Check size={rnGeometry.glyphSm} color={tokens.surface.light} />
+              <Check size={ICON_SIZES.md} color={tokens.surface.light} />
             </View>
           ) : null}
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -476,7 +477,7 @@ function SwipeableConversationItem({
                 {item.title}
               </Text>
               {folderName ? (
-                <FolderOpen size={rnGeometry.glyphSm} color={tokens.text.medium} />
+                <FolderOpen size={ICON_SIZES.md} color={tokens.text.medium} />
               ) : null}
             </View>
             <Text
@@ -567,7 +568,7 @@ function NavRow({ item }: { item: NavRowModel }) {
       android_ripple={{ color: tokens.surface.muted }}
     >
       <Icon
-        size={rnGeometry.glyphMd}
+        size={ICON_SIZES.xl}
         color={active ? tokens.brand.ctaForeground : tokens.text.secondary}
       />
       {item.iconOnly ? null : (
@@ -604,7 +605,7 @@ function NavExpandableRow({ item }: { item: NavRowModel }) {
           android_ripple={{ color: tokens.surface.muted }}
         >
           <Icon
-            size={rnGeometry.glyphMd}
+            size={ICON_SIZES.xl}
             color={active ? tokens.brand.ctaForeground : tokens.text.secondary}
           />
           <Text
@@ -624,7 +625,7 @@ function NavExpandableRow({ item }: { item: NavRowModel }) {
           android_ripple={{ color: tokens.surface.muted }}
         >
           <View style={{ transform: [{ rotate: expanded ? '0deg' : '-90deg' }] }}>
-            <ChevronDown size={rnGeometry.glyphSm} color={tokens.text.secondary} />
+            <ChevronDown size={ICON_SIZES.md} color={tokens.text.secondary} />
           </View>
         </Tappable>
       </View>
@@ -655,7 +656,7 @@ function NavDomainRow({ label, Icon, onPress }: NavDomainRowProps) {
       style={drawerRowStyle}
       android_ripple={{ color: tokens.surface.muted }}
     >
-      <Icon size={rnGeometry.glyphMd} color={tokens.text.secondary} />
+      <Icon size={ICON_SIZES.xl} color={tokens.text.secondary} />
       <Text numberOfLines={1} className="flex-1 font-medium" style={styles.navRowText}>
         {label}
       </Text>
@@ -702,7 +703,7 @@ function NavGroupSection({ title, variant, defaultOpen, items }: NavGroupSection
         </Text>
         <View style={{ transform: [{ rotate: expanded ? '0deg' : '-90deg' }] }}>
           <ChevronDown
-            size={rnGeometry.glyphSm}
+            size={ICON_SIZES.md}
             color={variant === 'hot' ? tokens.danger.DEFAULT : tokens.text.secondary}
           />
         </View>
@@ -1221,7 +1222,7 @@ export function Drawer(props: DrawerProps) {
               >
                 {/* 收拢键图标(2026-10-15 用户定):与 web 端侧边栏拉出态同款的
                     PanelLeftRounded(箭头朝左 = 收拢方向);墨迹 text.medium 对齐 web text-foreground/80 */}
-                <PanelLeftRounded size={rnGeometry.glyphMd} color={tokens.text.medium} />
+                <PanelLeftRounded size={ICON_SIZES.xl} color={tokens.text.medium} />
               </Tappable>
             </View>
 
@@ -1271,7 +1272,7 @@ export function Drawer(props: DrawerProps) {
                       style={drawerRowStyle}
                       android_ripple={{ color: tokens.surface.muted }}
                     >
-                      <Plus size={rnGeometry.glyphMd} color={tokens.text.primary} />
+                      <Plus size={ICON_SIZES.xl} color={tokens.text.primary} />
                       <Text
                         numberOfLines={1}
                         className="flex-1 font-medium"
@@ -1320,7 +1321,7 @@ export function Drawer(props: DrawerProps) {
                   </View>
 
                   {/* 3. 历史对话卡片(web SidebarChatHistory 同构:
-                      rounded-lg + border + bg-card + p-1.5;标题行 = 任务列表 + 总数 + 搜索/多选/排序,
+                      rounded-lg + border border-stroke-default + bg-card + p-1.5;标题行 = 任务列表 + 总数 + 搜索/多选/排序,
                       列表 max-h-44 内部滚动,底部「查看全部 N」。2026-12-08 按 Web 生产
                       实测收回「模型分组」,改为与 web 同一套日期单层分组。 */}
                   <View style={styles.historyCard}>
@@ -1509,7 +1510,7 @@ export function Drawer(props: DrawerProps) {
                           }}
                         >
                           {isLoggedIn ? null : (
-                            <LogIn size={rnGeometry.glyphSm} color={tokens.text.secondary} />
+                            <LogIn size={ICON_SIZES.md} color={tokens.text.secondary} />
                           )}
                           <Text
                             numberOfLines={1}
@@ -1861,7 +1862,7 @@ export function Drawer(props: DrawerProps) {
                   onPress={handleLoginPress}
                   accessibilityLabel={t('common.login')}
                 >
-                  <LogIn size={rnGeometry.glyphMd} color={tokens.brand.ctaForeground} />
+                  <LogIn size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
                   <Text
                     className="flex-1"
                     style={{
@@ -1892,7 +1893,7 @@ export function Drawer(props: DrawerProps) {
                       className="h-9 flex-row items-center gap-2.5 rounded-md px-2.5 active:opacity-60"
                       android_ripple={{ color: tokens.surface.muted }}
                     >
-                      <Icon size={rnGeometry.glyphSm} color={tokens.text.secondary} />
+                      <Icon size={ICON_SIZES.md} color={tokens.text.secondary} />
                       <Text
                         numberOfLines={1}
                         className="flex-1"
@@ -1942,7 +1943,7 @@ const styles = StyleSheet.create({
   navRowActive: {
     backgroundColor: tokens.brand.cta,
   },
-  // web SidebarChatHistory: rounded-lg border border-border bg-card p-1.5,
+  // web SidebarChatHistory: rounded-lg border border-stroke-default bg-card p-1.5,
   // 列表 max-h-44(176px)内部滚动 —— 长历史不再把下方主导航顶出屏幕。
   historyCard: {
     ...cardSurfaceRaised(tokens),
@@ -1974,7 +1975,7 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.xs,
     paddingHorizontal: rnSpacing.sm,
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     color: tokens.text.primary,
     fontSize: rnType.caption.size,
@@ -2051,7 +2052,7 @@ const styles = StyleSheet.create({
     height: rnControlHeight.medium,
     paddingHorizontal: rnSpacing.md,
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     color: tokens.text.primary,
     fontSize: rnType.body.size,
@@ -2071,8 +2072,8 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   modelIcon: {
-    width: rnGeometry.glyphSm,
-    height: rnGeometry.glyphSm,
+    width: ICON_SIZES.md,
+    height: ICON_SIZES.md,
     borderRadius: rnRadiusFor.control,
   },
   modelIconFallback: {

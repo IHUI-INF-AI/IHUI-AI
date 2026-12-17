@@ -84,7 +84,7 @@ export default function ContextCompactionPanel({ sessionId }: { sessionId: strin
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 4,
-                border: '1px solid #e5e5e5',
+                border: '1px solid var(--color-stroke-default)',
                 borderRadius: rnRadius.md,
                 padding: 8,
               }}

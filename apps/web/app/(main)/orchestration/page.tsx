@@ -201,11 +201,10 @@ export default function OrchestrationPage() {
   const status = dashboard?.status
 
   const statItemClass =
-    'flex flex-col items-center justify-center gap-1 rounded-lg border bg-muted/40 p-3'
+    'flex flex-col items-center justify-center gap-1 rounded-lg border border-stroke-default bg-muted/40 p-3'
 
   return (
     <PageShell className="space-y-4">
-      
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 page-title">
           <Network className="h-7 w-7 text-primary" />
@@ -326,7 +325,7 @@ export default function OrchestrationPage() {
             <>
               <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
                 {/* 事件统计 */}
-                <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
+                <div className="space-y-2 rounded-lg border border-stroke-default bg-muted/40 p-3">
                   <h3 className="flex items-center gap-1.5 text-body font-medium">
                     <Radio className="h-4 w-4 text-primary" />
                     {t('events')}
@@ -360,7 +359,7 @@ export default function OrchestrationPage() {
                 </div>
 
                 {/* 决策统计 */}
-                <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
+                <div className="space-y-2 rounded-lg border border-stroke-default bg-muted/40 p-3">
                   <h3 className="flex items-center gap-1.5 text-body font-medium">
                     <Cpu className="h-4 w-4 text-primary" />
                     {t('status')}
@@ -400,7 +399,10 @@ export default function OrchestrationPage() {
                 </h3>
                 <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-4">
                   {Object.entries(dashboard.pillar_health ?? {}).map(([pillar, health]) => (
-                    <div key={pillar} className="space-y-1.5 rounded-lg border bg-muted/40 p-3">
+                    <div
+                      key={pillar}
+                      className="space-y-1.5 rounded-lg border border-stroke-default bg-muted/40 p-3"
+                    >
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-body font-medium">{PILLAR_LABELS[pillar] ?? pillar}</p>
                         <span
@@ -468,7 +470,7 @@ export default function OrchestrationPage() {
               description={eventsError}
             />
           ) : events.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
               <Radio className="h-8 w-8 text-muted-foreground" />
               <p className="text-body text-muted-foreground">{t('noEvents')}</p>
             </div>
@@ -477,7 +479,7 @@ export default function OrchestrationPage() {
               {events.map((event, i) => (
                 <li
                   key={event.id ?? `${event.event_type}-${i}`}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-muted/30 px-3 py-2 text-body"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-stroke-default bg-muted/30 px-3 py-2 text-body"
                 >
                   <span
                     className={cn(

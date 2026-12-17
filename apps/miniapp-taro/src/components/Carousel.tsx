@@ -272,9 +272,9 @@ export default function Carousel({
                       width: '88px',
                       height: '88px',
                       borderRadius: rnRadiusFor.hero,
-                      borderWidth: '1px',
+                      borderWidth: '2rpx',
                       borderStyle: 'solid',
-                      borderColor: 'rgba(255,255,255,0.16)',
+                      borderColor: 'var(--color-stroke-inverse)',
                       boxSizing: 'border-box',
                     }}
                   />
@@ -288,9 +288,9 @@ export default function Carousel({
                       width: '46px',
                       height: '46px',
                       borderRadius: rnRadiusFor.panel,
-                      borderWidth: '1px',
+                      borderWidth: '2rpx',
                       borderStyle: 'solid',
-                      borderColor: 'rgba(255,255,255,0.12)',
+                      borderColor: 'var(--color-stroke-inverse)',
                       boxSizing: 'border-box',
                     }}
                   />

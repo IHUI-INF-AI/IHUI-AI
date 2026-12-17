@@ -27,6 +27,7 @@ import {
   UsersRound,
 } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -505,7 +506,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.strong,
       color: tk.text.primary,
       fontSize: rnType.body.size,
@@ -608,7 +609,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.strong,
       color: tk.text.primary,
       fontSize: rnType.body.size,

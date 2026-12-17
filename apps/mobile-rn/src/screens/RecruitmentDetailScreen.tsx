@@ -17,6 +17,7 @@ import { fetchApi } from '@ihui/api-client'
 import { Loading } from '@ihui/ui-native'
 import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -120,7 +121,7 @@ export function RecruitmentDetailScreen() {
                   style={[
                     styles.stat,
                     {
-                      borderWidth: 1,
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: index === highlight ? tk.brand.cta : tk.surface.card,
                       borderColor: tk.stroke.subtle,
                     },
@@ -159,7 +160,7 @@ export function RecruitmentDetailScreen() {
                   style={[
                     styles.card,
                     {
-                      borderWidth: 1,
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
                       borderColor: tk.stroke.subtle,
                     },
@@ -181,7 +182,7 @@ export function RecruitmentDetailScreen() {
                   style={[
                     styles.card,
                     {
-                      borderWidth: 1,
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
                       borderColor: tk.stroke.subtle,
                     },

@@ -101,9 +101,7 @@ export default function CourseDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           <span>{t('detail.back')}</span>
         </button>
-        <div className="form-error-box">
-          {(error as Error)?.message ?? t('notFound')}
-        </div>
+        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
       </div>
     )
   }
@@ -166,9 +164,7 @@ export default function CourseDetailPage() {
             {activeSection?.videoUrl && playError && (
               <p className="text-label text-destructive">{tc('loadFailed')}</p>
             )}
-            <h1 className="page-heading">
-              {lesson.title}
-            </h1>
+            <h1 className="page-heading">{lesson.title}</h1>
             <p className="body-muted">{lesson.description}</p>
             <div className="flex flex-wrap items-center gap-4 body-muted">
               {lesson.instructor && (
@@ -197,12 +193,13 @@ export default function CourseDetailPage() {
             ) : (
               <div className="space-y-2">
                 {chapters.map((chapter) => (
-                  <details key={chapter.id} className="group rounded-lg border">
+                  <details
+                    key={chapter.id}
+                    className="group rounded-lg border border-stroke-default"
+                  >
                     <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-body font-medium transition-colors hover:bg-accent">
                       <span>{chapter.title}</span>
-                      <span className="meta-text">
-                        {chapter.sections.length}
-                      </span>
+                      <span className="meta-text">{chapter.sections.length}</span>
                     </summary>
                     <div className="space-y-1 px-4 pb-4">
                       {chapter.sections.map((sec) => (

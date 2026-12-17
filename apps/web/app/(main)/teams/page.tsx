@@ -113,9 +113,7 @@ export default function TeamsPage() {
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="page-heading">
-            {t('teamsPage.title')}
-          </h1>
+          <h1 className="page-heading">{t('teamsPage.title')}</h1>
           <p className="page-subtitle">{t('teamsPage.subtitle')}</p>
         </div>
         <TeamDialog
@@ -141,7 +139,7 @@ export default function TeamsPage() {
           <Link
             key={tool.href}
             href={tool.href}
-            className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-label font-medium transition-colors hover:bg-accent"
+            className="flex items-center gap-2 rounded-lg border border-stroke-default bg-card px-3 py-2 text-label font-medium transition-colors hover:bg-accent"
           >
             <tool.icon className="h-4 w-4 shrink-0 text-primary" />
             <span>{tool.title}</span>
@@ -150,24 +148,24 @@ export default function TeamsPage() {
       </div>
 
       <TeamsScreen
-      t={t}
-      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-      onBack={() => router.back()}
-      loading={isLoading}
-      error={error ? (error as Error).message : null}
-      teams={teams}
-      onRefresh={() => {
-        void refetch()
-      }}
-      onEnterTeam={(teamId) => router.push(`/teams/${teamId}`)}
-      createOpen={createOpen}
-      onCreateOpenChange={handleOpenChange}
-      form={form}
-      onFormChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
-      formError={formError}
-      creating={createMutation.isPending}
-      onCreate={handleCreate}
-      numColumns={3}
+        t={t}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+        onBack={() => router.back()}
+        loading={isLoading}
+        error={error ? (error as Error).message : null}
+        teams={teams}
+        onRefresh={() => {
+          void refetch()
+        }}
+        onEnterTeam={(teamId) => router.push(`/teams/${teamId}`)}
+        createOpen={createOpen}
+        onCreateOpenChange={handleOpenChange}
+        form={form}
+        onFormChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
+        formError={formError}
+        creating={createMutation.isPending}
+        onCreate={handleCreate}
+        numColumns={3}
         hideHeader
         hideBackground
         hideActionRow

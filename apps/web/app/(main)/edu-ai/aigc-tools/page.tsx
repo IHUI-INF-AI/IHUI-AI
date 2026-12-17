@@ -188,7 +188,6 @@ export default function EduAiAigcToolsPage() {
 
   return (
     <PageShell className="space-y-4">
-      
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 page-title">
           <Wrench className="h-7 w-7 text-primary" />
@@ -238,7 +237,7 @@ export default function EduAiAigcToolsPage() {
           description={(error as Error).message}
         />
       ) : tools.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
           <Sparkles className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{tc('empty')}</p>
         </div>

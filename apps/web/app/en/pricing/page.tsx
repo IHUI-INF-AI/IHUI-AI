@@ -199,7 +199,7 @@ export default function PricingLandingPage() {
       <div className="mx-auto max-w-5xl px-6 py-12 md:py-16">
         {/* Hero */}
         <section className="mb-12 flex flex-col items-center text-center md:mb-16">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-lg border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Shield className="h-3.5 w-3.5 text-primary" />
             Pricing
           </div>
@@ -220,7 +220,7 @@ export default function PricingLandingPage() {
               <Shield className="h-4 w-4 text-primary" /> Self-hosted ready
             </span>
           </div>
-          <div className="mt-6 inline-flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-body">
+          <div className="mt-6 inline-flex items-center gap-2 rounded-lg border border-stroke-default bg-card px-4 py-2 text-body">
             <span className="font-medium">Monthly</span>
             <span className="text-muted-foreground">|</span>
             <span className="font-medium">Annual</span>
@@ -237,7 +237,7 @@ export default function PricingLandingPage() {
               <Card
                 key={plan.name}
                 className={
-                  plan.highlight ? 'border-brand-accent-deep ring-1 ring-brand-accent-deep' : ''
+                  plan.highlight ? 'border-stroke-selected ring-1 ring-stroke-selected' : ''
                 }
               >
                 <CardHeader>
@@ -284,9 +284,7 @@ export default function PricingLandingPage() {
         {/* Feature Comparison Table */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="page-title text-foreground md:text-3xl">
-              Compare All Features
-            </h2>
+            <h2 className="page-title text-foreground md:text-3xl">Compare All Features</h2>
           </div>
           <div className="overflow-x-auto">
             <div className="grid min-w-[640px] grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-2">
@@ -321,13 +319,11 @@ export default function PricingLandingPage() {
         {/* FAQ */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="page-title text-foreground md:text-3xl">
-              Frequently Asked Questions
-            </h2>
+            <h2 className="page-title text-foreground md:text-3xl">Frequently Asked Questions</h2>
           </div>
           <div className="mx-auto max-w-3xl space-y-3">
             {faqs.map((faq) => (
-              <details key={faq.q} className="rounded-lg border border-border bg-card p-3">
+              <details key={faq.q} className="rounded-lg border border-stroke-default bg-card p-3">
                 <summary className="cursor-pointer font-medium">{faq.q}</summary>
                 <p className="mt-3 text-body leading-relaxed text-muted-foreground">{faq.a}</p>
               </details>

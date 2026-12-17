@@ -439,7 +439,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           placeholderTextColor={tokens.text.secondary}
           onFocus={() => setFocusedField('workspace')}
           onBlur={() => setFocusedField(null)}
-          style={focusedField === 'workspace' ? { borderColor: tokens.text.primary } : undefined}
+          style={focusedField === 'workspace' ? { borderColor: tokens.stroke.focus } : undefined}
           className="mt-1 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
         />
         {preparing ? (
@@ -480,7 +480,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
             placeholderTextColor={tokens.text.secondary}
             onFocus={() => setFocusedField('scopePath')}
             onBlur={() => setFocusedField(null)}
-            style={focusedField === 'scopePath' ? { borderColor: tokens.text.primary } : undefined}
+            style={focusedField === 'scopePath' ? { borderColor: tokens.stroke.focus } : undefined}
             className="rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
           />
         ) : null}
@@ -544,8 +544,8 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   key={item.key}
                   onPress={() => onToggleTool(item.key)}
                   disabled={preparing || busy}
-                  className={`mb-2 mr-2 rounded-md border px-3 py-1.5 ${
-                    active ? 'border-cta bg-cta' : 'border-stroke-default bg-card'
+                  className={`mb-2 mr-2 rounded-md border border-stroke-default px-3 py-1.5 ${
+                    active ? 'border-stroke-selected bg-cta' : 'border-stroke-default bg-card'
                   }`}
                 >
                   <Text className={`text-xs ${active ? 'text-cta-foreground' : 'text-foreground'}`}>

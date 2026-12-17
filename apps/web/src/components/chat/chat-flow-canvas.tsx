@@ -421,7 +421,7 @@ const FlowNodeCard = React.memo(function FlowNodeCard({
       data-flow-node-kind={node.kind}
       data-flow-highlighted={highlighted ? '1' : undefined}
       className={cn(
-        'relative mx-auto w-[92%] animate-in cursor-auto rounded-xl border px-4 py-3 text-foreground shadow-elevation-sm transition-colors fade-in-0 slide-in-from-bottom-1 duration-200',
+        'relative mx-auto w-[92%] animate-in cursor-auto rounded-xl border border-stroke-default px-4 py-3 text-foreground shadow-elevation-sm transition-colors fade-in-0 slide-in-from-bottom-1 duration-200',
         node.kind === 'user' && 'border-stroke-strong bg-muted',
         node.kind === 'reasoning' && 'border-stroke-default bg-muted',
         node.kind === 'tool' && 'border-stroke-default bg-card',

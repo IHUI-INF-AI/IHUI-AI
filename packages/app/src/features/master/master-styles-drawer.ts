@@ -5,7 +5,7 @@
 /**
  * 「AI 总管」共享屏样式表 · 会话抽屉（2026-12-10 O76 第二十九刀），从 master-styles 原样抽出。
  */
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -29,7 +29,7 @@ export function createMasterDrawerStyles(tk: AppThemeTokens) {
       width: '82%',
       maxWidth: 360,
       backgroundColor: tk.surface.card,
-      borderLeftWidth: 1,
+      borderLeftWidth: STROKE_WIDTH.base,
       borderLeftColor: tk.stroke.default,
     },
     sheetHeader: {
@@ -73,8 +73,16 @@ export function createMasterDrawerStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    sessionPreview: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
-    sessionTime: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    sessionPreview: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
+    sessionTime: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     sessionDelete: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,

@@ -10,6 +10,7 @@ import { SquarePen, User } from 'lucide-react-native'
 import type { AvatarEditorProps, Gender, ProfileEditScreenProps } from '../../types'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -62,7 +63,7 @@ export function AvatarEditor({
           <AppImage source={{ uri: currentUrl }} style={styles.avatar} />
         ) : (
           <View style={[styles.avatar, styles.avatarFallback]}>
-            <User size={36} color={tk.text.medium} />
+            <User size={ICON_SIZES['4xl']} color={tk.text.medium} />
           </View>
         )}
         <View style={styles.avatarEditBadge}>
@@ -188,7 +189,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
     },
     avatarUrlEntry: { width: '100%', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
     avatarUrlInput: {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
@@ -397,7 +398,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     fieldInput: {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
@@ -420,7 +421,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       alignItems: 'center',
     },

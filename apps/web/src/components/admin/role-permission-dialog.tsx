@@ -105,7 +105,7 @@ export function RolePermissionDialog({ roleId, onClose }: Props) {
             {list.map((p) => (
               <label
                 key={p.id}
-                className="flex cursor-pointer items-start gap-3 rounded-md border p-3 hover:bg-muted/30"
+                className="flex cursor-pointer items-start gap-3 rounded-md border border-stroke-default p-3 hover:bg-muted/30"
               >
                 <Checkbox
                   className="mt-0.5"
@@ -115,7 +115,9 @@ export function RolePermissionDialog({ roleId, onClose }: Props) {
                 <div className="min-w-0">
                   <div className="text-body font-medium">
                     {p.displayName}
-                    <span className="ml-2 font-mono text-label text-muted-foreground">{p.name}</span>
+                    <span className="ml-2 font-mono text-label text-muted-foreground">
+                      {p.name}
+                    </span>
                   </div>
                   {p.description && (
                     <div className="mt-0.5 text-label text-muted-foreground">{p.description}</div>

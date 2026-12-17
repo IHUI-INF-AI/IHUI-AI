@@ -292,7 +292,8 @@ export function SlashCommandPalette({
        *  - 参数补全模式:返回按钮 + 标题 + 搜索框 + clear(键盘导航仍可用) */}
       <div className="relative flex items-center gap-2 bg-muted/30 px-3 py-2">
         {argMode && (
-          <Button size="icon"
+          <Button
+            size="icon"
             onClick={() => {
               setArgMode(null)
               setQuery('')
@@ -300,7 +301,8 @@ export function SlashCommandPalette({
             }}
             aria-label={t('backAriaLabel')}
             className="rounded-md"
-           variant="icon-muted">
+            variant="icon-muted"
+          >
             <ArrowLeft />
           </Button>
         )}
@@ -475,21 +477,21 @@ export function SlashCommandPalette({
        * 参数补全模式下提示 ESC 返回;普通模式提示 ESC 关闭 */}
       <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-size-badge leading-none">
+          <kbd className="rounded-md border border-stroke-default bg-background px-1 py-px font-mono text-size-badge leading-none">
             ↑↓
           </kbd>
           {t('hintSelect')}
         </span>
         <span className="text-muted-foreground/40">·</span>
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-size-badge leading-none">
+          <kbd className="rounded-md border border-stroke-default bg-background px-1 py-px font-mono text-size-badge leading-none">
             Enter
           </kbd>
           {t('hintConfirm')}
         </span>
         <span className="text-muted-foreground/40">·</span>
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-size-badge leading-none">
+          <kbd className="rounded-md border border-stroke-default bg-background px-1 py-px font-mono text-size-badge leading-none">
             ESC
           </kbd>
           {argMode ? t('hintBack') : t('hintClose')}
@@ -498,7 +500,7 @@ export function SlashCommandPalette({
           <>
             <span className="text-muted-foreground/40">·</span>
             <span className="flex items-center gap-1">
-              <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-size-badge leading-none">
+              <kbd className="rounded-md border border-stroke-default bg-background px-1 py-px font-mono text-size-badge leading-none">
                 ⌫
               </kbd>
               {t('hintBack')}

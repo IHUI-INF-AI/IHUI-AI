@@ -7,7 +7,14 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, getTokens, PageShell, SearchInput } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { Button, Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -125,7 +132,11 @@ export function FundDataScreen() {
           <View
             style={[
               styles.card,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.default,
+              },
             ]}
           >
             <View style={styles.cardHead}>
@@ -179,7 +190,7 @@ export function FundDataScreen() {
               style={[
                 styles.card,
                 {
-                  borderWidth: 1,
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
                   borderColor: tk.stroke.default,
                 },

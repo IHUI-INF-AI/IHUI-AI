@@ -122,9 +122,7 @@ export function CryptoDonation(): React.JSX.Element {
   return (
     <section className="mt-16">
       <div className="text-center">
-        <h2 className="page-heading">
-          {t('title')}
-        </h2>
+        <h2 className="page-heading">{t('title')}</h2>
         <p className="mx-auto mt-2 max-w-2xl text-body text-muted-foreground min-[768px]:text-base">
           {t('subtitle')}
         </p>
@@ -137,7 +135,7 @@ export function CryptoDonation(): React.JSX.Element {
           return (
             <Card
               key={w.id}
-              className={`flex flex-col p-3 ${w.recommended ? 'border-brand-accent-deep' : ''}`}
+              className={`flex flex-col p-3 ${w.recommended ? 'border-stroke-selected' : ''}`}
             >
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-base font-semibold text-primary">
@@ -162,7 +160,7 @@ export function CryptoDonation(): React.JSX.Element {
                     href={`${w.explorer}${w.address}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg border bg-muted/40 text-muted-foreground transition-colors hover:bg-muted"
+                    className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg border border-stroke-default bg-muted/40 text-muted-foreground transition-colors hover:bg-muted"
                     aria-label={t('qrCode')}
                   >
                     <QrCode className="h-6 w-6" />

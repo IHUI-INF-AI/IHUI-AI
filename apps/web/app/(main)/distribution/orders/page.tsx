@@ -149,7 +149,7 @@ export default function CommissionOrdersPage() {
             </CardContent>
           </Card>
 
-          <div className="overflow-hidden rounded-lg border">
+          <div className="overflow-hidden rounded-lg border border-stroke-default">
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/50">

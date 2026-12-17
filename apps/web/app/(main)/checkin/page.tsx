@@ -734,7 +734,7 @@ export default function CheckinPage() {
       {actionError && (
         <div
           role="alert"
-          className="mb-4 rounded-md border border-destructive bg-destructive/10 p-3 text-body text-destructive"
+          className="mb-4 rounded-md border border-stroke-danger bg-destructive/10 p-3 text-body text-destructive"
         >
           {actionError}
         </div>
@@ -743,7 +743,7 @@ export default function CheckinPage() {
       {jwtNotice && (
         <div
           role="status"
-          className="mb-4 rounded-md border border-green-600 bg-green-500/10 p-3 text-body text-green-600"
+          className="mb-4 rounded-md border border-stroke-success bg-green-500/10 p-3 text-body text-green-600"
         >
           {jwtNotice}
         </div>
@@ -752,7 +752,7 @@ export default function CheckinPage() {
       {batchNotice && (
         <div
           role="status"
-          className="mb-4 rounded-md border border-blue-500/40 bg-blue-500/10 p-3 text-body text-blue-600"
+          className="mb-4 rounded-md border border-stroke-info/40 bg-blue-500/10 p-3 text-body text-blue-600"
         >
           {batchNotice}
         </div>
@@ -790,7 +790,7 @@ export default function CheckinPage() {
           </div>
           {/* 账号列表 */}
           {accounts.length === 0 ? (
-            <div className="rounded-xl border p-10 text-center text-body text-muted-foreground">
+            <div className="rounded-xl border border-stroke-default p-10 text-center text-body text-muted-foreground">
               {t('emptyAccounts')}
             </div>
           ) : (
@@ -858,8 +858,6 @@ export default function CheckinPage() {
         onCreated={loadAll}
         onImported={(count) => setBatchNotice(t('captureImported', { count }))}
       />
-
-
 
       <AccountDialogs
         jwt={{

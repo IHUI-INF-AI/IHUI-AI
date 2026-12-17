@@ -253,11 +253,13 @@ export function GithubConfigDialog() {
       title={t('connectGithub')}
       size="md"
       footer={
-        <Button size="sm" variant="outline"
+        <Button
+          size="sm"
+          variant="outline"
           type="button"
           onClick={() => closeGithubConfig()}
           disabled={busy !== null}
-          className="inline-flex items-center justify-center rounded-md border border-border px-3 text-label text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+          className="inline-flex items-center justify-center rounded-md border border-stroke-default px-3 text-label text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
           data-testid="github-token-cancel"
         >
           {tcommon('cancel')}
@@ -293,11 +295,13 @@ export function GithubConfigDialog() {
             )}
           </div>
           {hasToken && (
-            <Button size="sm" variant="outline"
+            <Button
+              size="sm"
+              variant="outline"
               type="button"
               onClick={() => void handleClear()}
               disabled={busy !== null}
-              className="inline-flex shrink-0 items-center justify-center gap-1 rounded-md border border-border px-3 text-label font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+              className="inline-flex shrink-0 items-center justify-center gap-1 rounded-md border border-stroke-default px-3 text-label font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
               data-testid="github-token-clear"
             >
               {busy === 'clear' && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
@@ -309,12 +313,13 @@ export function GithubConfigDialog() {
         {!hasToken && phase === 'idle' && (
           <>
             {/* 状态一:未开始 → 主按钮发起 Device Flow */}
-            <Button size="sm"
-  type="button"
-  onClick={() => void handleStartAuth()}
-  disabled={busy !== null || !workspacePath}
-  data-testid="github-auth-start"
->
+            <Button
+              size="sm"
+              type="button"
+              onClick={() => void handleStartAuth()}
+              disabled={busy !== null || !workspacePath}
+              data-testid="github-auth-start"
+            >
               {busy === 'auth' && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
               {busy === 'auth' ? t('authorizing') : t('authorize')}
             </Button>
@@ -334,7 +339,7 @@ export function GithubConfigDialog() {
                     value={token}
                     onChange={(e) => setToken(e.target.value)}
                     placeholder={t('tokenPlaceholder')}
-                    className="h-8 w-full rounded-md border border-border bg-background px-3 pr-10 text-label text-foreground outline-none focus:border-brand-accent-deep"
+                    className="h-8 w-full rounded-md border border-stroke-default bg-background px-3 pr-10 text-label text-foreground outline-none focus:border-stroke-selected"
                     data-testid="github-token-input"
                     autoComplete="off"
                     spellCheck={false}
@@ -345,12 +350,14 @@ export function GithubConfigDialog() {
                   >
                     {t('githubTokenHint')}
                   </p>
-                  <Button size="sm"
-  type="button"
-  onClick={() => void handleSave()}
-  disabled={!token.trim() || busy !== null || !workspacePath}
-  data-testid="github-token-save" className="self-start"
->
+                  <Button
+                    size="sm"
+                    type="button"
+                    onClick={() => void handleSave()}
+                    disabled={!token.trim() || busy !== null || !workspacePath}
+                    data-testid="github-token-save"
+                    className="self-start"
+                  >
                     {busy === 'save' && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
                     {tcommon('save')}
                   </Button>
@@ -363,13 +370,15 @@ export function GithubConfigDialog() {
         {!hasToken && phase === 'auth' && (
           <>
             {/* 状态二:等待授权 */}
-            <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+            <div className="flex flex-col gap-2 rounded-md border border-stroke-default p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-label text-muted-foreground">{t('userCode')}</span>
-                <Button size="xs" variant="outline"
+                <Button
+                  size="xs"
+                  variant="outline"
                   type="button"
                   onClick={() => void handleCopyCode()}
-                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent"
+                  className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent"
                   data-testid="github-copy-code"
                 >
                   <Copy className="h-3 w-3" aria-hidden />
@@ -396,11 +405,12 @@ export function GithubConfigDialog() {
               </a>
             )}
 
-            <Button size="sm"
-  type="button"
-  onClick={handleOpenAuthPage}
-  data-testid="github-open-auth-page"
->
+            <Button
+              size="sm"
+              type="button"
+              onClick={handleOpenAuthPage}
+              data-testid="github-open-auth-page"
+            >
               {t('openAuthPage')}
             </Button>
 

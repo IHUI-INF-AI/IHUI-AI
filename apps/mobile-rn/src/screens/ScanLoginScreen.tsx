@@ -11,7 +11,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { parseQrLoginTicket } from '@ihui/shared'
 import { confirmQrLogin } from '@ihui/api-client'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+} from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 import { useI18n } from '../i18n'
@@ -284,8 +291,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 26,
     height: 26,
-    borderColor: CAMERA_TEXT,
-    borderWidth: 3,
+    borderColor: CAMERA_TEXT, // stroke-exempt: 相机取景框装饰线(固定白线,非主题语义描边)
+    borderWidth: STROKE_WIDTH.emphasis,
   },
   cornerTL: { top: 0, left: 0, borderRightWidth: 0, borderBottomWidth: 0 },
   cornerTR: { top: 0, right: 0, borderLeftWidth: 0, borderBottomWidth: 0 },

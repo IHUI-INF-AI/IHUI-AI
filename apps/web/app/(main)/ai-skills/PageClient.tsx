@@ -227,7 +227,7 @@ export default function AiSkillsPageClient() {
 
       {/* 搜索框 + Tab 栏 */}
       <div className="flex flex-col gap-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
-        <div className="flex items-center gap-1 rounded-lg border bg-card p-1">
+        <div className="flex items-center gap-1 rounded-lg border border-stroke-default bg-card p-1">
           {(
             [
               { key: 'all', label: t('tabAll') },
@@ -258,7 +258,7 @@ export default function AiSkillsPageClient() {
           aria-label={t('searchPlaceholder')}
         />
         {/* P3 #37:排序切换(名称 / 热度),热度=stats 调用数降序 */}
-        <div className="flex items-center gap-1 rounded-lg border bg-card p-1">
+        <div className="flex items-center gap-1 rounded-lg border border-stroke-default bg-card p-1">
           {(
             [
               { key: 'name', label: t('sortName') },
@@ -297,13 +297,13 @@ export default function AiSkillsPageClient() {
           )}
 
           {error && (
-            <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+            <div className="rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
               {t('loadFailed')}
             </div>
           )}
 
           {!isLoading && !error && filtered.length === 0 && (
-            <div className="rounded-lg border bg-card py-8 text-center text-body text-muted-foreground">
+            <div className="rounded-lg border border-stroke-default bg-card py-8 text-center text-body text-muted-foreground">
               {t('empty')}
             </div>
           )}
@@ -336,7 +336,7 @@ export default function AiSkillsPageClient() {
               onChange={(e) => setImportJson(e.target.value)}
               placeholder={t('importPlaceholder')}
               rows={10}
-              className="thin-scroll w-full resize-none rounded-md border border-border bg-background px-3 py-2 text-label font-mono outline-none placeholder:text-muted-foreground/60 focus:border-foreground/30"
+              className="thin-scroll w-full resize-none rounded-md border border-stroke-default bg-background px-3 py-2 text-label font-mono outline-none placeholder:text-muted-foreground/60 focus:border-stroke-focus"
             />
           </div>
           <DialogFooter>
@@ -383,7 +383,7 @@ function SkillCard({ skill, stats }: SkillCardProps) {
   return (
     <Link
       href={`/ai-skills/${skill.id}`}
-      className="group flex flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:border-foreground/20 hover:bg-accent/30"
+      className="group flex flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:border-stroke-strong hover:bg-accent/30"
     >
       <div className="flex items-start gap-2.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-cta/10 text-primary">
@@ -530,7 +530,7 @@ function RecommendSection() {
             <Link
               key={skill.skill_id}
               href={`/ai-skills/${skill.skill_id}`}
-              className="group flex min-w-[200px] max-w-[240px] shrink-0 snap-start flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:border-foreground/20 hover:bg-accent/30"
+              className="group flex min-w-[200px] max-w-[240px] shrink-0 snap-start flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:border-stroke-strong hover:bg-accent/30"
             >
               <div className="flex items-start gap-2.5">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-cta/10 text-primary">

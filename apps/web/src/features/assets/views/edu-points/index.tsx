@@ -140,11 +140,9 @@ export default function EduPointsPage() {
             {t('loading')}
           </div>
         ) : error ? (
-          <div className="form-error-box">
-            {(error as Error).message}
-          </div>
+          <div className="form-error-box">{(error as Error).message}</div>
         ) : list.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
             <Award className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('empty')}</p>
           </div>
@@ -176,26 +174,20 @@ export default function EduPointsPage() {
         {allow ? (
           <>
             {redeemMsg && (
-              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-body text-emerald-600">
+              <div className="rounded-lg border border-stroke-success/30 bg-emerald-500/10 p-3 text-body text-emerald-600">
                 {redeemMsg}
               </div>
             )}
-            {redeemErr && (
-              <div className="form-error-box">
-                {redeemErr}
-              </div>
-            )}
+            {redeemErr && <div className="form-error-box">{redeemErr}</div>}
             {redeemLoading ? (
               <div className="empty-state-center">
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                 {t('loading')}
               </div>
             ) : redeemListError ? (
-              <div className="form-error-box">
-                {(redeemListError as Error).message}
-              </div>
+              <div className="form-error-box">{(redeemListError as Error).message}</div>
             ) : goods.length === 0 ? (
-              <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+              <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
                 <Gift className="h-8 w-8 text-muted-foreground" />
                 <p className="text-body text-muted-foreground">{t('empty')}</p>
               </div>

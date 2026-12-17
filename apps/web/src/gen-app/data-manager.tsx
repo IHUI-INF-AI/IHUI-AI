@@ -207,7 +207,7 @@ export function AppDataManager({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-stroke-default bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50">
             {importing ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
@@ -230,7 +230,7 @@ export function AppDataManager({
             variant="bare"
             type="button"
             onClick={() => void load()}
-            className="h-auto inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
+            className="h-auto inline-flex items-center gap-2 rounded-xl border border-stroke-default bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
             刷新
@@ -241,10 +241,10 @@ export function AppDataManager({
       {(notice || error) && (
         <div
           className={cn(
-            'font-[weight:inherit] flex items-center gap-2 rounded-xl border px-4 py-3 text-body',
+            'font-[weight:inherit] flex items-center gap-2 rounded-xl border border-stroke-default px-4 py-3 text-body',
             error
-              ? 'border-rose-200 bg-rose-50 text-rose-700'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-700',
+              ? 'border-stroke-danger bg-rose-50 text-rose-700'
+              : 'border-stroke-success bg-emerald-50 text-emerald-700',
           )}
         >
           {error ? <CircleAlert className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
@@ -252,20 +252,20 @@ export function AppDataManager({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-stroke-default bg-white p-3">
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="搜索记录内容"
-            className="font-[weight:inherit] w-full rounded-md border border-slate-200 py-2 pl-9 pr-3 text-body outline-none focus:border-[var(--gen-primary,#0f766e)]"
+            className="font-[weight:inherit] w-full rounded-md border border-stroke-default py-2 pl-9 pr-3 text-body outline-none focus:border-stroke-focus"
           />
         </div>
         <NativeSelect
           value={status}
           onChange={(event) => setStatus(event.target.value)}
-          className="font-[weight:inherit] rounded-md border border-slate-200 px-3 py-2 text-body"
+          className="font-[weight:inherit] rounded-md border border-stroke-default px-3 py-2 text-body"
         >
           <option value="">全部状态</option>
           <option value="pending">待审核</option>
@@ -279,7 +279,7 @@ export function AppDataManager({
         </span>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-elevation-sm">
+      <div className="overflow-x-auto rounded-2xl border border-stroke-default bg-white shadow-elevation-sm">
         {loading ? (
           <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-16 text-body text-slate-500">
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -309,7 +309,7 @@ export function AppDataManager({
                   <td className="px-4 py-3">
                     <span
                       className={cn(
-                        'inline-flex rounded-md border px-2 py-0.5 text-caption font-medium',
+                        'inline-flex rounded-md border border-stroke-default px-2 py-0.5 text-caption font-medium',
                         statusTone(record.status),
                       )}
                     >

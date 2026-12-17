@@ -264,12 +264,13 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
                 setRenaming(false)
               }
             }}
-            className="w-full rounded-md border border-border bg-background px-1 text-label focus:outline-none"
+            className="w-full rounded-md border border-stroke-default bg-background px-1 text-label focus:outline-none"
           />
         ) : deleting ? (
           <div className="flex flex-1 items-center gap-1">
             <span className="truncate text-red-500">{t('fileTreeNode.confirmDelete')}</span>
-            <Button variant="destructive"
+            <Button
+              variant="destructive"
               onClick={(e) => {
                 e.stopPropagation()
                 void handleDelete()

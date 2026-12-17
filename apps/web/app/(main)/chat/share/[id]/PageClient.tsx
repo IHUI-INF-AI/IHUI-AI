@@ -111,9 +111,7 @@ export default function ChatSharePage() {
             <Share2 className="h-6 w-6 text-primary" />
             {plainTitleText(conversation?.title ?? '') ?? t('shareConversation')}
           </h1>
-          {conversation && (
-            <p className="page-subtitle">{fmt(conversation.createdAt)}</p>
-          )}
+          {conversation && <p className="page-subtitle">{fmt(conversation.createdAt)}</p>}
         </div>
         <Button size="sm" onClick={copyLink}>
           <Copy className="mr-1.5 h-4 w-4" />
@@ -127,11 +125,9 @@ export default function ChatSharePage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : messages.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
           <Share2 className="h-8 w-8 opacity-40" />
           <p className="text-body">{t('noContent')}</p>
         </div>

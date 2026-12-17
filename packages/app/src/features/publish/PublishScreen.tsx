@@ -16,7 +16,14 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { badgeTextStyle, badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
@@ -398,7 +405,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       marginBottom: rnSpacing.md, // mb-3
       borderRadius: rnRadiusFor.card, // rounded-lg
-      borderColor: 'transparent', // border-gray-200
+      borderColor: 'transparent', // border-stroke-default
       padding: rnSpacing.lg, // p-4
       backgroundColor: tk.surface.card, // bg-white dark:bg-neutral-800
     },
@@ -446,8 +453,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs, // py-1
     },
     actionBtnGhost: {
-      borderWidth: 1,
-      borderColor: tk.stroke.default, // border-gray-200
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default, // border-stroke-default
     },
     actionBtnGhostText: {
       fontSize: rnType.label.size, // text-xs

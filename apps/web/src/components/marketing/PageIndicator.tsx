@@ -78,7 +78,7 @@ interface PageIndicatorProps {
  *
  * 2026-07-20 v6 毛玻璃容器:用户反馈"圆点裸浮在内容上缺少承载感"。
  *   - 容器加 rounded-md + bg-background/65 + backdrop-blur-md
- *   - 极轻 border-foreground/8 + shadow-sm
+ *   - 极轻 border-stroke-strong + shadow-sm
  *   - group/indicator 命名空间避免与按钮内 group 冲突
  *
  * 2026-09-17 统一设计 token:用户要求"纯色不透明背景 + 全局设计 token 统一引用/统一修改管理"。
@@ -92,7 +92,7 @@ interface PageIndicatorProps {
  *     (floatIndicatorRailCls / FloatIndicatorDot / INDICATOR_DOT_SIZE / INDICATOR_PILL_SIZE)
  *   - QueryThumbRail 与本组件共同引用同一单一来源,今后改样式只动 float-indicator.tsx 一处
  * 2026-09-17 去透明化:用户指出"怎么还有透明色" —— 共享组件层面废除节点 opacity-50/hover 0.8
- *   与容器 border-foreground/8 半透明边框,全部改纯色实色(节点实色、border-border 实色) */
+ *   与容器 border-stroke-strong 半透明边框,全部改纯色实色(节点实色、border-stroke-default 实色) */
 export function PageIndicator({ current, total, onClick }: PageIndicatorProps) {
   const t = useTranslations('marketing.indicator')
   if (total <= 1) return null

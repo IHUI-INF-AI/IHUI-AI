@@ -32,7 +32,7 @@ export function EventTable({ list, isLoading, onEdit, onDelete }: Props) {
     hour12: false,
   })
   return (
-    <div className="rounded-lg border">
+    <div className="rounded-lg border border-stroke-default">
       {isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />

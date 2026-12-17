@@ -122,18 +122,18 @@ export default function ImageGenPage() {
           type="button"
           onClick={() => void generate()}
           disabled={generating || !prompt.trim()}
-          className="px-3 py-2 text-xs rounded-md border border-border bg-cta text-cta-foreground cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-3 py-2 text-xs rounded-md border border-stroke-default bg-cta text-cta-foreground cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {generating ? t('common.loading') : t('common.submit')}
         </button>
       </div>
       {error ? (
-        <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-destructive text-xs">
+        <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-stroke-danger text-xs">
           {error}
         </div>
       ) : null}
       {current && currentUrls.length > 0 ? (
-        <Card className="rounded-lg border-border shadow-none">
+        <Card className="rounded-lg border-stroke-default shadow-none">
           <CardContent className="p-3 flex flex-col gap-2 min-[640px]:p-3">
             <div className="text-size-caption text-muted-foreground">
               {current.status} · {current.taskId.slice(0, 8)}
@@ -145,7 +145,7 @@ export default function ImageGenPage() {
                   src={url}
                   alt="generated"
                   loading="lazy"
-                  className="w-full rounded-md border border-border object-cover"
+                  className="w-full rounded-md border border-stroke-default object-cover"
                 />
               ))}
             </div>
@@ -163,7 +163,7 @@ export default function ImageGenPage() {
             return (
               <div
                 key={h.taskId}
-                className="flex items-center gap-2 p-1.5 rounded-lg border border-border bg-card"
+                className="flex items-center gap-2 p-1.5 rounded-lg border border-stroke-default bg-card"
               >
                 {cover ? (
                   <img

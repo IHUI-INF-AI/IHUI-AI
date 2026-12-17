@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { FlatList, Pressable, ScrollView, StyleSheet, Dimensions, Text, View } from 'react-native'
 import { Sparkles, X } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
@@ -300,8 +301,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.lg,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.danger.DEFAULT,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.danger,
       backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
@@ -345,7 +346,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.inputBg,
     },

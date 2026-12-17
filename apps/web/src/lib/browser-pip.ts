@@ -336,7 +336,7 @@ export async function openBrowserPipMonitor(
   const readOnlyBadge = makeEl(
     doc,
     'span',
-    'flex:none;padding:1px 5px;border:1px solid rgba(255,255,255,0.16);border-radius:var(--radius-md,6px);font-size:9px;color:#9aa3af',
+    'flex:none;padding:1px 5px;border:1px solid var(--color-stroke-inverse);border-radius:var(--radius-md,6px);font-size:9px;color:#9aa3af',
   )
   readOnlyBadge.textContent = labels.readOnly
   const continueBtn = makeEl(

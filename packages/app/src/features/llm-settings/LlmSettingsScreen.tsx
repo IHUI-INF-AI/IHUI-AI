@@ -40,6 +40,7 @@ import {
 import { semanticIconComponent } from '../../lib/generated/semantic-icons'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
@@ -902,7 +903,7 @@ function createStyles(tk: AppThemeTokens) {
     emptyExtra: { gap: rnSpacing.sm },
 
     headerActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+    chipOn: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -918,7 +919,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
     },
 
@@ -1009,7 +1010,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.sm,
@@ -1042,7 +1043,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.xs,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderStyle: 'dashed',
       borderColor: tk.stroke.default,
       paddingVertical: rnSpacing.md,
@@ -1086,7 +1087,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.xs,
       paddingTop: rnSpacing.sm,
-      borderTopWidth: 1,
+      borderTopWidth: STROKE_WIDTH.base,
       borderTopColor: tk.stroke.default,
     },
     cardActionsLeft: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs, flex: 1 },
@@ -1136,7 +1137,7 @@ function createStyles(tk: AppThemeTokens) {
     formCard: { gap: rnSpacing.md },
     label: { ...rnType.body, color: tk.text.secondary },
     input: {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,

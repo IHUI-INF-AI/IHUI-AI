@@ -24,6 +24,7 @@ import { formatPriceCny } from '@ihui/shared/utils/format'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { BrandHero, PageShell } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -184,7 +185,11 @@ export function AssetsScreen() {
               onPress={() => navigation.navigate(card.target as never)}
               style={[
                 styles.card,
-                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                {
+                  borderWidth: STROKE_WIDTH.base,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.subtle,
+                },
               ]}
             >
               <Text style={[styles.cardTitle, { color: tk.text.secondary }]}>{card.title}</Text>

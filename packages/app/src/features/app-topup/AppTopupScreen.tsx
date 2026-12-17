@@ -9,6 +9,7 @@ import { Check } from 'lucide-react-native'
 import type { AppTopupScreenProps } from '../../types'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -333,7 +334,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     amountCardActive: {
-      borderColor: tk.brandAccent.deep,
+      borderColor: tk.stroke.selected,
       backgroundColor: tk.surface.card,
     },
     amountText: {
@@ -348,7 +349,7 @@ function createStyles(tk: AppThemeTokens) {
     customInput: {
       backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       paddingHorizontal: rnSpacing['md-loose'],
       minHeight: rnControlHeight.touch,
@@ -365,12 +366,12 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.xl,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     payItemActive: {
-      borderColor: tk.brandAccent.deep,
+      borderColor: tk.stroke.selected,
     },
     payLabel: {
       fontSize: rnType.title.size,

@@ -90,13 +90,13 @@ export function statusLabel(status: string): string {
 export function statusTone(status: string): string {
   switch (status) {
     case 'approved':
-      return 'border-emerald-200 bg-emerald-50 text-emerald-700'
+      return 'border-stroke-success bg-emerald-50 text-emerald-700'
     case 'rejected':
-      return 'border-rose-200 bg-rose-50 text-rose-700'
+      return 'border-stroke-danger bg-rose-50 text-rose-700'
     case 'cancelled':
-      return 'border-slate-200 bg-slate-50 text-slate-600'
+      return 'border-stroke-default bg-slate-50 text-slate-600'
     default:
-      return 'border-amber-200 bg-amber-50 text-amber-700'
+      return 'border-stroke-warning bg-amber-50 text-amber-700'
   }
 }
 
@@ -168,6 +168,12 @@ export function themeStyle(spec: GenAppSpec): CSSProperties {
     '--gen-surface': palette.surface,
     '--gen-border': palette.border,
     '--gen-radius': radius,
+    // 生成应用皮肤域→宿主描边角色的唯一桥:视觉仍随生成应用的 palette 走,
+    // 但所有边框类只认 stroke 角色,不再允许 border-[var(--gen-*)] 散落。
+    '--color-stroke-default': palette.border,
+    '--color-stroke-field': palette.border,
+    '--color-stroke-focus': palette.primary,
+    '--color-stroke-selected': palette.primary,
   } as CSSProperties
 }
 

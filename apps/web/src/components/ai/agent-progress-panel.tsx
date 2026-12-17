@@ -28,21 +28,21 @@ const STEP_META: Record<
   { icon: React.ComponentType<{ className?: string }>; cls: string; ring: string }
 > = {
   // pending 此处用空心 Circle 是进度步专属视觉;running/done/error 是 1:1 通用语义走真相源。
-  pending: { icon: Circle, cls: 'text-muted-foreground', ring: 'border-muted' },
+  pending: { icon: Circle, cls: 'text-muted-foreground', ring: 'border-stroke-default' },
   running: {
     icon: semanticIconComponent('loading'),
     cls: 'text-primary',
-    ring: 'border-brand-accent-deep',
+    ring: 'border-stroke-selected',
   },
   done: {
     icon: semanticIconComponent('success'),
     cls: 'text-emerald-500',
-    ring: 'border-emerald-500',
+    ring: 'border-stroke-success',
   },
   error: {
     icon: semanticIconComponent('error'),
     cls: 'text-destructive',
-    ring: 'border-destructive',
+    ring: 'border-stroke-danger',
   },
 }
 
@@ -62,7 +62,7 @@ export function AgentProgressPanel({ steps }: AgentProgressPanelProps) {
 
   if (steps.length === 0) {
     return (
-      <div className="rounded-xl border bg-card p-3">
+      <div className="rounded-xl border border-stroke-default bg-card p-3">
         <p className="py-6 text-center text-body text-muted-foreground">
           暂无执行进度,运行 Agent 后在此查看
         </p>
@@ -71,7 +71,7 @@ export function AgentProgressPanel({ steps }: AgentProgressPanelProps) {
   }
 
   return (
-    <div className="rounded-xl border bg-card p-3">
+    <div className="rounded-xl border border-stroke-default bg-card p-3">
       <ol className="relative space-y-1">
         {steps.map((step, idx) => {
           const meta = STEP_META[step.status]

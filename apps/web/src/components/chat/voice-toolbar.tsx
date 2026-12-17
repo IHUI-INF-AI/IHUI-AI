@@ -76,7 +76,7 @@ function ShortcutHint({ keys }: { keys: string }) {
   return (
     <kbd
       aria-hidden="true"
-      className="inline-flex shrink-0 items-center rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-size-badge leading-none text-muted-foreground"
+      className="inline-flex shrink-0 items-center rounded border border-stroke-default bg-muted px-1.5 py-0.5 font-mono text-size-badge leading-none text-muted-foreground"
     >
       {keys}
     </kbd>
@@ -239,7 +239,7 @@ export function VoiceToolbar(props: VoiceToolbarProps) {
             // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
             collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
             className={cn(
-              'w-56 rounded-lg border bg-card p-1 text-card-foreground shadow-elevation-md',
+              'w-56 rounded-lg border border-stroke-default bg-card p-1 text-card-foreground shadow-elevation-md',
               NESTED_FLOATING_Z_CLASS,
             )}
           >

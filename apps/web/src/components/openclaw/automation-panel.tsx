@@ -150,7 +150,7 @@ function CronSection({ items }: { items: CronJobItem[] }) {
             {items.map((c) => (
               <li
                 key={c.id}
-                className="flex items-center gap-3 rounded-md border border-border bg-background px-3 py-2"
+                className="flex items-center gap-3 rounded-md border border-stroke-default bg-background px-3 py-2"
               >
                 <Clock className="h-4 w-4 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">
@@ -299,7 +299,7 @@ function WebhookSection({ items }: { items: WebhookItem[] }) {
             {items.map((w) => (
               <li
                 key={w.id}
-                className="flex items-center gap-3 rounded-md border border-border bg-background px-3 py-2"
+                className="flex items-center gap-3 rounded-md border border-stroke-default bg-background px-3 py-2"
               >
                 <Webhook className="h-4 w-4 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">
@@ -435,7 +435,7 @@ function HookSection({ items }: { items: HookItem[] }) {
             {items.map((h) => (
               <li
                 key={h.id}
-                className="flex items-center gap-3 rounded-md border border-border bg-background px-3 py-2"
+                className="flex items-center gap-3 rounded-md border border-stroke-default bg-background px-3 py-2"
               >
                 <Plug className="h-4 w-4 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">

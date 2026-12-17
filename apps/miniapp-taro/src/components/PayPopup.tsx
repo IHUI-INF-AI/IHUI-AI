@@ -203,8 +203,8 @@ export default function PayPopup({
               <View
                 className={`flex-1 flex items-center justify-center py-md rounded-lg border-2 ${
                   paymentMethod === 'wechat'
-                    ? 'border-[var(--color-wechat-green)] bg-primary/10'
-                    : 'border-border'
+                    ? 'border-stroke-selected bg-primary/10'
+                    : 'border-stroke-default'
                 }`}
                 onClick={() => onMethodChange?.('wechat')}
                 hoverClass="opacity-60"
@@ -214,8 +214,8 @@ export default function PayPopup({
               <View
                 className={`flex-1 flex items-center justify-center py-md rounded-lg border-2 ${
                   paymentMethod === 'alipay'
-                    ? 'border-brand-accent-deep bg-primary/10'
-                    : 'border-border'
+                    ? 'border-stroke-selected bg-primary/10'
+                    : 'border-stroke-default'
                 }`}
                 onClick={() => onMethodChange?.('alipay')}
                 hoverClass="opacity-60"
@@ -237,7 +237,7 @@ export default function PayPopup({
         <View className="flex space-x-md">
           {!isFree && !isLimitFree && !isPaid && (
             <View
-              className="flex-1 py-md rounded-md border border-[var(--color-brand-accent-deep)] bg-[var(--color-muted)] text-center"
+              className="flex-1 py-md rounded-md border border-stroke-selected bg-[var(--color-muted)] text-center"
               onClick={onPay}
               hoverClass="opacity-60"
             >

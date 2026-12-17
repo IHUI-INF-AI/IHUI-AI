@@ -78,7 +78,7 @@ export function MasterConversationArtifactsPanel({
             </MasterButton>
             <Link
               href="/artifacts"
-              className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-canvas px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink"
+              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-master-canvas px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink"
             >
               <PackageOpen className="h-3.5 w-3.5" />
               产物中心
@@ -112,7 +112,7 @@ export function MasterConversationArtifactsPanel({
 
       {(error || previewError) && (
         <div className="shrink-0 px-7 pt-4">
-          <div className="rounded-md border border-master-red-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
+          <div className="rounded-md border border-stroke-danger/25 bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
             {error || previewError}
             {error && (
               <button

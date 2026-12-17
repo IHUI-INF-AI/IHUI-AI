@@ -127,9 +127,7 @@ export default function DistributionTeamDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
         </Link>
-        <div className="form-error-box">
-          {(error as Error)?.message ?? t('notExist')}
-        </div>
+        <div className="form-error-box">{(error as Error)?.message ?? t('notExist')}</div>
       </div>
     )
   }
@@ -201,12 +199,12 @@ export default function DistributionTeamDetailPage() {
         </div>
 
         {subordinates.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
             <Users className="h-8 w-8 text-muted-foreground/40" />
             <p className="text-body text-muted-foreground">{t('noSubordinates')}</p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-lg border">
+          <div className="overflow-hidden rounded-lg border border-stroke-default">
             {subordinates.map((sub) => (
               <Link
                 key={sub.id}

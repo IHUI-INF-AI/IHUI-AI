@@ -12,6 +12,7 @@ import { Eye, Flame, Newspaper } from 'lucide-react-native'
 import { listHotArticles, resolveFileUrl } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -208,8 +209,8 @@ const styles = StyleSheet.create({
     padding: rnSpacing.md,
     gap: rnSpacing.sm,
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: tokens.danger.DEFAULT,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.danger,
     backgroundColor: tokens.surface.card,
   },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },

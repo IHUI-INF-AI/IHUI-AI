@@ -440,10 +440,10 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="筛选面板…"
-                className="h-7 w-32 rounded-md border border-border bg-muted/50 pl-7 pr-2 text-size-caption text-foreground placeholder:text-muted-foreground focus:border-info/40 focus:outline-none"
+                className="h-7 w-32 rounded-md border border-stroke-default bg-muted/50 pl-7 pr-2 text-size-caption text-foreground placeholder:text-muted-foreground focus:border-stroke-info/40 focus:outline-none"
               />
             </div>
-            <div className="flex h-7 items-center overflow-hidden rounded-md border border-border bg-muted/40">
+            <div className="flex h-7 items-center overflow-hidden rounded-md border border-stroke-default bg-muted/40">
               {RANGES.map((r) => (
                 <button
                   key={r.seconds}
@@ -467,10 +467,10 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               onClick={() => setAutoRefresh((v) => !v)}
               className={cn(
                 '',
-                'flex items-center gap-1 rounded-md border px-2 text-size-caption tabular-nums transition-colors',
+                'flex items-center gap-1 rounded-md border border-stroke-default px-2 text-size-caption tabular-nums transition-colors',
                 autoRefresh
-                  ? 'border-info/40 text-info-text'
-                  : 'border-border text-muted-foreground hover:text-foreground',
+                  ? 'border-stroke-info/40 text-info-text'
+                  : 'border-stroke-default text-muted-foreground hover:text-foreground',
               )}
             >
               <RefreshCw
@@ -485,7 +485,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               type="button"
               onClick={() => dashboard && void load(dashboard, rangeSec)}
               disabled={loading || !dashboard}
-              className="rounded-md border border-border px-2 text-size-caption text-foreground transition-colors hover:border-info/40 hover:text-info-text disabled:opacity-50"
+              className="rounded-md border border-stroke-default px-2 text-size-caption text-foreground transition-colors hover:border-stroke-info/40 hover:text-info-text disabled:opacity-50"
             >
               刷新
             </Button>
@@ -498,7 +498,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
         </div>
 
         {pageError && (
-          <div className="border border-warning/25 bg-warning/5 px-4 py-1.5 text-size-caption text-warning-text">
+          <div className="border border-stroke-warning/25 bg-warning/5 px-4 py-1.5 text-size-caption text-warning-text">
             {pageError}
           </div>
         )}

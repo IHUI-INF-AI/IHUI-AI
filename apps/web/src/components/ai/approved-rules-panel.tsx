@@ -132,7 +132,7 @@ export function ApprovedRulesPanel() {
           onClick={() => void refresh()}
           disabled={loading}
           data-testid="approved-rules-refresh"
-          className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 text-label font-medium text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-2 text-label font-medium text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
         >
           {loading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -146,7 +146,7 @@ export function ApprovedRulesPanel() {
 
       {loadError && (
         <div
-          className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-label text-destructive"
+          className="rounded-md border border-stroke-danger/30 bg-destructive/5 px-3 py-2 text-label text-destructive"
           data-testid="approved-rules-error"
         >
           {t('loadFailed')}
@@ -155,7 +155,7 @@ export function ApprovedRulesPanel() {
 
       {grants !== null && grants.length === 0 && !loadError && (
         <div
-          className="rounded-md border border-border bg-muted/30 px-3 py-6 text-center text-label text-muted-foreground"
+          className="rounded-md border border-stroke-default bg-muted/30 px-3 py-6 text-center text-label text-muted-foreground"
           data-testid="approved-rules-empty"
         >
           {t('empty')}
@@ -175,7 +175,7 @@ export function ApprovedRulesPanel() {
                   {section.rows.map((grant) => (
                     <li
                       key={grant.cacheKey}
-                      className="flex items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2"
+                      className="flex items-center justify-between gap-2 rounded-md border border-stroke-default bg-background px-3 py-2"
                     >
                       <div className="min-w-0 flex-1">
                         <code className="block truncate font-mono text-label font-medium">
@@ -198,7 +198,7 @@ export function ApprovedRulesPanel() {
                         onClick={() => void handleRevoke(grant)}
                         disabled={revokingKey !== null}
                         data-testid={`approved-rules-revoke-${grant.cacheKey}`}
-                        className=" inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-background px-2 text-label font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                        className=" inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-default bg-background px-2 text-label font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
                       >
                         {revokingKey === grant.cacheKey ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />

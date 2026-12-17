@@ -278,7 +278,7 @@ export default function BottomActionBar(props: BottomActionBarProps) {
                     // 避免 4rpx 边框导致 4 个按钮总宽 > 100% 出现左裁切
                     boxSizing: 'border-box',
                     width: 'calc(25% - 12rpx)',
-                    border: '4rpx solid var(--color-card)',
+                    boxShadow: '0 0 0 4rpx var(--color-card)',
                     borderRadius: rnRadius.md,
                     fontSize: toUnit(BOTTOM_ACTION_BAR_CHIP_FONT_PX),
                     padding: `${rpx(taroSpacing['xs-loose'])} 0`,
@@ -313,7 +313,7 @@ export default function BottomActionBar(props: BottomActionBarProps) {
               className="flex items-center justify-center"
               style={{
                 boxSizing: 'border-box',
-                border: '4rpx solid var(--color-card)',
+                boxShadow: '0 0 0 4rpx var(--color-card)',
                 borderRadius: rnRadius.md,
                 fontSize: toUnit(BOTTOM_ACTION_BAR_CHIP_FONT_PX),
                 padding: `${rpx(taroSpacing['xs-loose'])} ${rpx(taroSpacing['sm-loose'])}`,
@@ -353,7 +353,7 @@ export default function BottomActionBar(props: BottomActionBarProps) {
             cardStyle={{
               background: 'var(--color-muted)',
               borderRadius: rnRadius.lg,
-              border: '6rpx solid var(--color-card)',
+              boxShadow: '0 0 0 6rpx var(--color-card)',
             }}
             activeCardStyle={{ background: 'var(--color-brand)' }}
             glyphColor="var(--color-muted-foreground)"

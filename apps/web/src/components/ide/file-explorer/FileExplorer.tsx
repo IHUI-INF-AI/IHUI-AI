@@ -253,7 +253,7 @@ export function FileExplorer() {
               ? t('fileExplorer.fileNamePlaceholder')
               : t('fileExplorer.folderNamePlaceholder')
           }
-          className="w-full rounded-md border border-border bg-background px-2 py-0.5 text-label focus:outline-none"
+          className="w-full rounded-md border border-stroke-default bg-background px-2 py-0.5 text-label focus:outline-none"
         />
       </div>
     )
@@ -380,14 +380,15 @@ export function FileExplorer() {
                             setRenamingNode(null)
                           }
                         }}
-                        className="w-full rounded-md border border-border bg-background px-1 text-label focus:outline-none"
+                        className="w-full rounded-md border border-stroke-default bg-background px-1 text-label focus:outline-none"
                       />
                     ) : isDeleting ? (
                       <div className="flex flex-1 items-center gap-1">
                         <span className="truncate text-red-500">
                           {t('fileExplorer.confirmDelete')}
                         </span>
-                        <Button variant="destructive"
+                        <Button
+                          variant="destructive"
                           onClick={(e) => {
                             e.stopPropagation()
                             void handleDelete()

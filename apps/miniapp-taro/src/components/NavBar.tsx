@@ -492,7 +492,7 @@ export default function NavBar({
                   // 原端内自写 height: rpx(48)=24px 是本文件里第二枚按钮盒档,收口到 spec 的 32。
                   ...ACTION_BOX_STYLE,
                   padding: '0 16rpx',
-                  border: '3rpx solid var(--color-brand-accent-deep)',
+                  border: '2rpx solid var(--color-stroke-selected)',
                   borderRadius: rnRadiusFor.control,
                   background: 'var(--color-card)',
                 }}

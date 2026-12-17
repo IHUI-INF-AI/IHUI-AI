@@ -14,6 +14,7 @@ import {
   updateArticle,
 } from '@ihui/api-client'
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
@@ -252,7 +253,7 @@ function makeStyles() {
       height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.strong,
       color: tokens.text.primary,
       fontSize: rnType.strong.size,
@@ -280,12 +281,12 @@ function makeStyles() {
       width: 20,
       height: 20,
       borderRadius: rnRadiusFor.control,
-      borderWidth: 2,
+      borderWidth: STROKE_WIDTH.emphasis,
       borderColor: tokens.stroke.strong,
     },
     radioOn: {
       backgroundColor: tokens.brand.cta,
-      borderColor: tokens.brand.cta,
+      borderColor: tokens.stroke.selected,
       color: tokens.brand.ctaForeground,
     },
     submitDisabled: { opacity: 0.5 },

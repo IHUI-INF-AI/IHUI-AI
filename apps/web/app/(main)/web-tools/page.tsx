@@ -135,7 +135,7 @@ export default function WebToolsPage() {
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
-      <section className="space-y-3 rounded-lg border border-border bg-card p-3">
+      <section className="space-y-3 rounded-lg border border-stroke-default bg-card p-3">
         <div className="flex flex-wrap gap-1.5">
           {tools.map((k) => {
             const Icon = TOOL_ICONS[k]
@@ -171,7 +171,7 @@ export default function WebToolsPage() {
               if (e.key === 'Enter' && !running) void run()
             }}
             placeholder={t('urlPlaceholder')}
-            className="h-9 flex-1 rounded-md border border-input bg-background px-3 text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="h-9 flex-1 rounded-md border border-stroke-field bg-background px-3 text-body outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           />
           <Button size="default" disabled={running} onClick={() => void run()}>
             {running ? (
@@ -191,7 +191,7 @@ export default function WebToolsPage() {
                 value={maxChars}
                 onChange={(e) => setMaxChars(e.target.value)}
                 inputMode="numeric"
-                className="h-7 w-20 rounded-md border border-input bg-background px-2 text-label"
+                className="h-7 w-20 rounded-md border border-stroke-field bg-background px-2 text-label"
               />
             </label>
           )}
@@ -214,7 +214,7 @@ export default function WebToolsPage() {
                   value={maxLinks}
                   onChange={(e) => setMaxLinks(e.target.value)}
                   inputMode="numeric"
-                  className="h-7 w-20 rounded-md border border-input bg-background px-2 text-label"
+                  className="h-7 w-20 rounded-md border border-stroke-field bg-background px-2 text-label"
                 />
               </label>
               <label className="flex items-center gap-1.5">
@@ -238,7 +238,7 @@ export default function WebToolsPage() {
               onChange={(e) => setFieldsText(e.target.value)}
               rows={4}
               placeholder={t('fieldsPlaceholder')}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-label outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+              className="w-full rounded-md border border-stroke-field bg-background px-3 py-2 font-mono text-label outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             />
             <p className="text-size-badge text-muted-foreground">{t('fieldsHint')}</p>
           </div>
@@ -252,7 +252,7 @@ export default function WebToolsPage() {
       )}
 
       {result?.ok && (
-        <section className="space-y-3 rounded-lg border border-border bg-card p-3">
+        <section className="space-y-3 rounded-lg border border-stroke-default bg-card p-3">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               {result.title && <h2 className="truncate section-title-sm">{result.title}</h2>}
@@ -311,7 +311,7 @@ export default function WebToolsPage() {
           )}
 
           {result.fields && Object.keys(result.fields).length > 0 && (
-            <div className="overflow-hidden rounded-md border border-border">
+            <div className="overflow-hidden rounded-md border border-stroke-default">
               <table className="w-full text-label">
                 <thead className="bg-muted/50 text-left text-muted-foreground">
                   <tr>

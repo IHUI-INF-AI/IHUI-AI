@@ -31,7 +31,10 @@ import type { Category, LForm, Lesson } from './types'
 // 动态导入 tiptap 富文本编辑器(~500KB,9 个扩展),仅 admin 页按需加载
 const TiptapRichText = dynamic(
   () => import('@/components/form/TiptapRichText').then((m) => m.TiptapRichText),
-  { ssr: false, loading: () => <div className="min-h-[200px] rounded-lg border" /> },
+  {
+    ssr: false,
+    loading: () => <div className="min-h-[200px] rounded-lg border border-stroke-default" />,
+  },
 )
 
 function splitIds(v: string): string[] {
@@ -72,11 +75,7 @@ export function LearnDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="l-title">{t('labelTitle')}</Label>
             <Input

@@ -122,7 +122,7 @@ export default function TenantDetailPage() {
     return (
       <div className="space-y-4">
         <BackBar />
-        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
+        <div className="rounded-lg border border-stroke-danger/30 bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
           {error.message}
         </div>
       </div>

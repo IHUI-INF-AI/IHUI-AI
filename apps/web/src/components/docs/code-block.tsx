@@ -138,7 +138,7 @@ export function CodeBlock({ code, language }: CodeBlockProps): React.ReactElemen
   const isHighlighted = Prism !== null && !PLAIN_TEXT_LANGS.has(lang)
 
   return (
-    <div className="my-4 overflow-hidden rounded-lg border border-border">
+    <div className="my-4 overflow-hidden rounded-lg border border-stroke-default">
       <div className="flex items-center justify-between gap-2 bg-muted/50 px-3 py-1.5">
         <span
           data-testid="code-block-language"

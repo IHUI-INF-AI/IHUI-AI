@@ -16,6 +16,7 @@ import { StyleSheet, View } from 'react-native'
 import { Button, Sheet } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
   rnRadiusFor,
@@ -98,7 +99,7 @@ function makePanelStyles(tk: AppTokens) {
       gap: rnSpacing.xs,
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
@@ -108,7 +109,7 @@ function makePanelStyles(tk: AppTokens) {
     },
     field: {
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       backgroundColor: tk.surface.inputBg,
       borderColor: tk.stroke.field,
       color: tk.text.primary,
@@ -130,8 +131,8 @@ function makePanelStyles(tk: AppTokens) {
       gap: rnSpacing.xs,
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.popover,
-      borderWidth: 1,
-      borderColor: tk.danger.DEFAULT,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.danger,
       backgroundColor: tk.surface.card,
     },
     bannerText: {

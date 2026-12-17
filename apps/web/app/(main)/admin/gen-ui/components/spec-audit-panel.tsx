@@ -88,7 +88,7 @@ export function SpecAuditPanel({
             value={filter}
             onChange={(event) => onFilterChange(event.target.value)}
             placeholder="筛选操作者/动作/指令"
-            className="w-40 rounded-md border border-stroke-field bg-background px-2 py-1 text-size-caption outline-none focus:border-primary"
+            className="w-40 rounded-md border border-stroke-field bg-background px-2 py-1 text-size-caption outline-none focus:border-stroke-focus"
           />
           <Button
             variant="outline"
@@ -157,12 +157,12 @@ export function SpecAuditPanel({
         <div
           data-testid="gen-ui-audit-integrity"
           className={cn(
-            'rounded-md border px-2 py-1.5 text-size-caption',
+            'rounded-md border border-stroke-default px-2 py-1.5 text-size-caption',
             integrity.status === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+              ? 'border-stroke-success bg-emerald-50 text-emerald-700'
               : BAD_INTEGRITY.includes(integrity.status)
-                ? 'border-red-200 bg-red-50 text-red-700'
-                : 'border-amber-200 bg-amber-50 text-amber-700',
+                ? 'border-stroke-danger bg-red-50 text-red-700'
+                : 'border-stroke-warning bg-amber-50 text-amber-700',
           )}
         >
           <span className="font-medium">
@@ -184,7 +184,7 @@ export function SpecAuditPanel({
           variant="bare"
           type="button"
           data-testid="gen-ui-audit-reconcile"
-          className="h-auto rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-size-caption text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+          className="h-auto rounded-md border border-stroke-warning bg-amber-50 px-2 py-1 text-size-caption text-amber-800 hover:bg-amber-100 disabled:opacity-50"
           disabled={reconciling}
           onClick={onReconcile}
         >

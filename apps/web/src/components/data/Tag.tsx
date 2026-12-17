@@ -35,15 +35,13 @@ export function Tag({
   className,
 }: TagProps) {
   const t = useTranslations('a11y')
-  const style = color
-    ? { backgroundColor: `${color}1a`, color, borderColor: `${color}40` }
-    : undefined
+  const style = color ? { backgroundColor: `${color}1a`, color } : undefined
   return (
     <span
       style={style}
       className={cn(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-md border',
-        !color && 'border-input bg-muted text-muted-foreground',
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-stroke-default',
+        !color && 'border-stroke-field bg-muted text-muted-foreground',
         sizeMap[size],
         className,
       )}

@@ -12,7 +12,14 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { Activity, AlertTriangle, Clock, RefreshCw, ShieldCheck } from 'lucide-react-native'
 import type { MasterPulseCounts } from '@ihui/shared'
-import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  ICON_SIZES,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -156,7 +163,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.card,
     },

@@ -98,7 +98,10 @@ export default function ChannelStatusClient() {
         <>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-3">
             {(['operational', 'degraded', 'down', 'maintenance'] as const).map((s) => (
-              <div key={s} className="rounded-lg border bg-card p-3 text-center">
+              <div
+                key={s}
+                className="rounded-lg border border-stroke-default bg-card p-3 text-center"
+              >
                 <p className="text-display font-medium tabular-nums">{count(s)}</p>
                 <p className={cn('mt-1 rounded-md px-2 py-0.5 text-label', STATUS_STYLE[s])}>
                   {t(s)}

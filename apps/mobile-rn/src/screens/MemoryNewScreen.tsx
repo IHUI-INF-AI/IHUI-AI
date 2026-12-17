@@ -10,6 +10,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Brain } from 'lucide-react-native'
 import { createMemoryEntry } from '@ihui/api-client'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -259,7 +260,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadius.md,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
     color: tokens.text.primary,
     fontSize: rnType.body.size,

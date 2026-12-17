@@ -87,7 +87,7 @@ export function AccountStatusCard({
           <Button
             variant="outline"
             type="button"
-            className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-label hover:bg-accent/50"
+            className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-2.5 py-1 text-label hover:bg-accent/50"
             onClick={onRefresh}
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -106,7 +106,7 @@ export function AccountStatusCard({
             <Button
               variant="outline"
               type="button"
-              className="inline-flex items-center gap-1 rounded-md border border-destructive/40 px-2.5 py-1 text-label text-destructive hover:bg-destructive/10 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-stroke-danger/40 px-2.5 py-1 text-label text-destructive hover:bg-destructive/10 disabled:opacity-50"
               onClick={onLogout}
               disabled={loggingOut}
             >

@@ -24,7 +24,14 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { badgeBox, badgeTextStyle, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
@@ -377,7 +384,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      borderBottomWidth: 1,
+      borderBottomWidth: STROKE_WIDTH.base,
       borderBottomColor: tk.stroke.default,
     } as ViewStyle,
     navTitle: {
@@ -420,11 +427,14 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     badge: {
       ...badgeBox,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.strong,
     } as ViewStyle,
-    badgeReady: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta } as ViewStyle,
-    badgeMuted: { backgroundColor: tk.surface.muted, borderColor: tk.stroke.strong } as ViewStyle,
+    badgeReady: {
+      backgroundColor: tk.stroke.selected,
+      borderColor: tk.stroke.selected,
+    } as ViewStyle,
+    badgeMuted: { backgroundColor: tk.stroke.subtle, borderColor: tk.stroke.strong } as ViewStyle,
     badgeText: { ...badgeTextStyle } as TextStyle,
     badgeReadyText: { color: tk.brand.ctaForeground } as TextStyle,
     badgeMutedText: { color: tk.text.secondary } as TextStyle,
@@ -437,7 +447,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.strong,
     } as ViewStyle,
     probeText: {
@@ -458,12 +468,12 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.strong,
       alignItems: 'center',
     } as ViewStyle,
     modeBtnActive: {
-      borderColor: tk.brandAccent.deep,
+      borderColor: tk.stroke.selected,
       backgroundColor: tk.surface.muted,
     } as ViewStyle,
     modeBtnPressed: { opacity: 0.6 } as ViewStyle,
@@ -474,7 +484,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     modeTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold } as TextStyle,
     input: {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.strong,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
@@ -557,7 +567,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     } as TextStyle,
     citation: {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       padding: rnSpacing.sm,
@@ -577,7 +587,7 @@ function createStyles(tk: AppThemeTokens) {
     traceHop: {
       gap: rnSpacing.xs,
       paddingLeft: rnSpacing.sm,
-      borderLeftWidth: 2,
+      borderLeftWidth: STROKE_WIDTH.emphasis,
       borderLeftColor: tk.stroke.default,
     } as ViewStyle,
     traceHopTitle: {

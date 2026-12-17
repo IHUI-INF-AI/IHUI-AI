@@ -49,6 +49,7 @@ import {
 } from '@ihui/shared/ui/user-info-card-spec'
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
   rnRadius,
@@ -510,7 +511,7 @@ const newStyles = StyleSheet.create({
     // 次按钮档(2026-11-25 机主拍板):「充值」降为描边次按钮,与「开通会员」的品牌实底拉开层级;
     // 小程序端同形(`border border-stroke-subtle` + 透明底),两端不再各写一份填充色。
     backgroundColor: 'transparent',
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.subtle,
     // 角色档 control(按钮)→ sm(4):与小程序端「充值」钮同形,那一端本就是 `rounded-md`
     borderRadius: rnRadius.md,
@@ -529,8 +530,8 @@ const newStyles = StyleSheet.create({
     paddingHorizontal: USER_INFO_CARD_ACTION_PADDING_X_PX,
     paddingVertical: USER_INFO_CARD_ACTION_PADDING_Y_PX,
     borderRadius: rnRadius.md,
-    borderWidth: 1,
-    borderColor: tokens.text.secondary,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.strong,
   },
   unsubscribeText: {
     fontSize: USER_INFO_CARD_SMALL_FONT_PX,

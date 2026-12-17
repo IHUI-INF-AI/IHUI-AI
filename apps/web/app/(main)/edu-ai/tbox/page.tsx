@@ -228,7 +228,7 @@ export default function TboxPage() {
             description={(error as Error).message}
           />
         ) : devices.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-10">
             <Cpu className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('noDevices')}</p>
           </div>
@@ -381,7 +381,7 @@ export default function TboxPage() {
                     {commands.map((c) => (
                       <div
                         key={c.id}
-                        className="flex items-center justify-between gap-2 rounded-md border px-3 py-1.5"
+                        className="flex items-center justify-between gap-2 rounded-md border border-stroke-default px-3 py-1.5"
                       >
                         <div className="flex items-center gap-2">
                           <span className="text-label font-medium">{t(c.command)}</span>

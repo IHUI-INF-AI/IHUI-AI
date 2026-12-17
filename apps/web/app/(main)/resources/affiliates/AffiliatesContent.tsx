@@ -19,7 +19,7 @@ export function AffiliatesContent(): React.JSX.Element {
     <PageShell as="main" className="mx-auto w-full max-w-6xl">
       {/* Hero */}
       <section className="space-y-4 text-center">
-        <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Wrench className="h-3.5 w-3.5 text-primary" />
           {t('heroBadge')}
         </div>
@@ -61,7 +61,7 @@ export function AffiliatesContent(): React.JSX.Element {
       </section>
 
       {/* Disclosure */}
-      <section className="mt-12 rounded-lg border bg-card p-3 text-center">
+      <section className="mt-12 rounded-lg border border-stroke-default bg-card p-3 text-center">
         <p className="mx-auto max-w-3xl text-label leading-relaxed text-muted-foreground min-[768px]:text-body">
           {t('disclosure')}
         </p>

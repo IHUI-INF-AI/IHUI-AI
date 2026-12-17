@@ -17,6 +17,7 @@ import { Check, Crown, Wallet } from 'lucide-react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { fetchApi } from '@ihui/api-client'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -490,7 +491,7 @@ function makeStyles() {
       height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.strong,
       color: tokens.text.primary,
       fontSize: rnType.body.size,
@@ -501,13 +502,13 @@ function makeStyles() {
       height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.strong,
       alignItems: 'center',
       justifyContent: 'center',
     },
     quickChipActive: {
-      borderColor: tokens.brandAccent.deep,
+      borderColor: tokens.stroke.selected,
       backgroundColor: tokens.surface.muted,
     },
     quickText: { fontSize: rnType.label.size, color: tokens.text.secondary },
@@ -517,13 +518,13 @@ function makeStyles() {
       flex: 1,
       height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.strong,
       alignItems: 'center',
       justifyContent: 'center',
     },
     methodChipActive: {
-      borderColor: tokens.brandAccent.deep,
+      borderColor: tokens.stroke.selected,
       backgroundColor: tokens.surface.muted,
     },
     methodText: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },

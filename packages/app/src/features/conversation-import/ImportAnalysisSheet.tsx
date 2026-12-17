@@ -12,6 +12,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -25,13 +26,7 @@ import type {
   ImportAnalysisScenario,
 } from '@ihui/shared/import-analysis/scenarios'
 
-import {
-  cardSurfaceRaised,
-  Button,
-  DIALOG_HEIGHT_RATIOS,
-  Sheet,
-  Tappable,
-} from '@ihui/ui-native'
+import { cardSurfaceRaised, Button, DIALOG_HEIGHT_RATIOS, Sheet, Tappable } from '@ihui/ui-native'
 /**
  * 导入会话「用场景分析」弹层(RN 端,2026-10-03)
  *
@@ -389,7 +384,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],
     },
-    scenarioRowActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
+    scenarioRowActive: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
     scenarioTitle: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -405,7 +400,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
     },
     categoryRow: {
@@ -428,7 +423,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       color: tk.text.primary,
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
     },

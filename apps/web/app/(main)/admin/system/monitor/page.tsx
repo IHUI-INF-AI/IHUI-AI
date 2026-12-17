@@ -201,7 +201,7 @@ export default function AdminSystemMonitorPage() {
                   return (
                     <div
                       key={s.name}
-                      className="flex items-center justify-between rounded-md border px-3 py-2 text-body"
+                      className="flex items-center justify-between rounded-md border border-stroke-default px-3 py-2 text-body"
                     >
                       <div className="flex items-center gap-2">
                         <span className={cn('h-2 w-2 rounded-full', st.dot)} />

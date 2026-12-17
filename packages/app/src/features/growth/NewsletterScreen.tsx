@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnType,
   FONT_WEIGHTS,
@@ -132,7 +133,7 @@ export function NewsletterScreen({
 
         {status === 'success' ? (
           <View style={styles.successCard}>
-            <CheckCircle2 size={36} color={tk.success.deepText} />
+            <CheckCircle2 size={ICON_SIZES['4xl']} color={tk.success.deepText} />
             <Text style={styles.successTitle}>{t('newsletter.success.title')}</Text>
             <Text style={styles.cardDesc}>{t('newsletter.success.desc')}</Text>
 
@@ -322,7 +323,7 @@ function createStyles(tk: AppThemeTokens) {
     input: {
       minHeight: rnControlHeight.touch,
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.field,
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.sm,
@@ -336,7 +337,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       paddingHorizontal: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.subtle,
     },
     tagChipOn: {
@@ -400,7 +401,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 44,
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.subtle,
     },
     articleTitle: {

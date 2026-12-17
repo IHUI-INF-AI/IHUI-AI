@@ -176,10 +176,10 @@ export function MemberCard() {
                 variant="bare"
                 onClick={() => checkInMut.mutate()}
                 disabled={checkedIn}
-                className={`h-auto mt-3 inline-flex items-center gap-1.5 rounded-md border px-4 py-1.5 text-label transition-colors ${
+                className={`h-auto mt-3 inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-4 py-1.5 text-label transition-colors ${
                   checkedIn
-                    ? 'border-border text-muted-foreground'
-                    : 'border-brand-accent-deep text-primary hover:bg-cta hover:text-cta-foreground'
+                    ? 'border-stroke-default text-muted-foreground'
+                    : 'border-stroke-selected text-primary hover:bg-cta hover:text-cta-foreground'
                 }`}
               >
                 <CalendarCheck className="h-3.5 w-3.5" />
@@ -190,13 +190,13 @@ export function MemberCard() {
               // G-652 (b) 整体红:后端报错(HTTP200 信封失败)或必须面失败,不渲染任何数字面
               <div
                 role="alert"
-                className="mt-5 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-4 text-center text-label text-destructive"
+                className="mt-5 rounded-lg border border-stroke-danger/40 bg-destructive/5 px-3 py-4 text-center text-label text-destructive"
               >
                 {t('usageLoadFailed', { message: usageAggregate.message })}
               </div>
             ) : (
               usageCells && (
-                <div className="mt-5 grid grid-cols-2 gap-2 overflow-hidden rounded-lg border">
+                <div className="mt-5 grid grid-cols-2 gap-2 overflow-hidden rounded-lg border border-stroke-default">
                   {usageCells.map((s) => (
                     <Link
                       key={s.key}

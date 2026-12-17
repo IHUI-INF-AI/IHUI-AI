@@ -25,6 +25,8 @@ import type { PlazaItem, PlazaScreenProps, StatusChip } from '@ihui/types'
 export type { PlazaScreenProps } from '@ihui/types'
 
 import {
+  DISPLAY_GLYPH_SIZES,
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -336,7 +338,7 @@ export function PlazaScreen({
               />
             ) : (
               <View style={styles.marketClaimWrap}>
-                <Globe size={48} color={tk.text.medium} />
+                <Globe size={DISPLAY_GLYPH_SIZES.md} color={tk.text.medium} />
                 <Text style={styles.marketClaimText}>当前赛道</Text>
                 <Text style={styles.marketClaimStrong}>千万级空白市场</Text>
                 <Text style={styles.marketClaimText}>不会开发?发布需求</Text>
@@ -416,7 +418,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
     } as ViewStyle,
     searchInput: {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.inputBg,

@@ -146,7 +146,7 @@ export function GrafanaFrame({
 
   const grid = (
     <div
-      className="overflow-y-auto rounded-lg border border-border bg-[#070d1a] p-3"
+      className="overflow-y-auto rounded-lg border border-stroke-default bg-[#070d1a] p-3"
       style={{ height }}
     >
       <DashboardGrid dash={dash} panels={dash.panels} results={results} loading={loading} />

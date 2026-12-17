@@ -8,7 +8,7 @@
  * levelsSection 描边卡片 + vip.gold 金色徽章/价格/购买按钮)。
  * 尺寸换算: RN raw dp ×2 = rpx;RN rpx(N) = N rpx。
  * 颜色映射: tk.surface.bg→--color-background / tk.text.primary→--color-foreground /
- *   tk.text.secondary→--color-muted-foreground / tk.border.light→--color-border /
+ *   tk.text.secondary→--color-muted-foreground / tk.border.light→--color-stroke-default /
  *   tk.vip.gold(#FFD700)→--color-vip-gold-start / tk.gray.800(#262626)→--color-vip-card。
  * 本页特有区块(等级梯度/使用统计/特权列表/快捷入口/联系客服)沿用同一视觉语言,全部走 token。 */
 .member-page {
@@ -109,7 +109,7 @@
 .member-level-current {
   /* 豁免类别:金色 tint 徽章外发光(offset 0 0 居中光晕),非层级投影 */
   /* 已接入 token:var(--color-vip-gold-start)(#ffd700);浅金底收敛至 var(--color-gold-muted) */
-  border-color: var(--color-vip-gold-start);
+  border-color: var(--color-stroke-warning);
   background: var(--color-gold-muted);
   box-shadow: 0 0 12rpx var(--color-gold-tint);
 }
@@ -296,12 +296,12 @@
 .member-cta-outlined {
   background: transparent;
   color: var(--color-vip-gold-start);
-  border: 2rpx solid var(--color-vip-gold-start);
+  border: 2rpx solid var(--color-stroke-warning);
 }
 .member-vip-permanent {
   /* 金色渐变收敛至 token(金);深字对齐 RN currentBadgeText(gray.800) */
   background: linear-gradient(135deg, var(--color-warning), var(--color-gold));
-  border-color: var(--color-vip-gold-start);
+  border-color: var(--color-stroke-warning);
 }
 .member-permanent-badge {
   display: flex;

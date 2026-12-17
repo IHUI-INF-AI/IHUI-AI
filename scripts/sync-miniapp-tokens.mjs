@@ -73,9 +73,9 @@ const COLORS_MAPPING = {
   bgPrimary: '--color-background',
   bgSecondary: '--color-card',
   bgTertiary: '--color-muted',
-  border: '--color-border',
-  divider: '--color-border',
-  borderMedium: '--color-border-medium',
+  border: '--color-stroke-default',
+  divider: '--color-stroke-default',
+  borderMedium: '--color-stroke-strong',
   // 2026-10-20:选中态强调色(与 RN 端 brandAccent.deep 同值)。必须进 JS 派生态:
   // 实测(微信开发者工具渲染级截图)自定义 tabBar 内联 style 里的 var(--color-*) 全部不解析
   // ⇒ 选中图标回落成默认黑、指示条透明、光晕 filter 因含 var() 而整体失效。
@@ -481,7 +481,8 @@ export function topLevelRanges(css, selector) {
 function markerRange(css, marker, label) {
   const start = css.indexOf(marker)
   if (start < 0) throw new Undetermined(`app.css 中找不到受管区标记「${label}」`)
-  if (css.indexOf(marker, start + 1) >= 0) throw new Undetermined(`app.css 中受管区标记「${label}」重复`)
+  if (css.indexOf(marker, start + 1) >= 0)
+    throw new Undetermined(`app.css 中受管区标记「${label}」重复`)
   const close = css.indexOf('*/', start)
   if (close < 0) throw new Undetermined(`受管区标记「${label}」的注释没有闭合`)
   return { start, end: close + 2 }
@@ -504,7 +505,10 @@ export function mergeDeclsInPlace(text, decls, label = '') {
   for (const m of masked.matchAll(/--[\w-]+\s*:\s*[^;]+;/g)) {
     const raw = text.slice(m.index, m.index + m[0].length)
     const parts = /^(--[\w-]+)\s*:\s*([\s\S]*);$/m.exec(raw)
-    if (!parts) throw new Undetermined(`受管区「${label}」里有条声明解析不出来:${JSON.stringify(raw.slice(0, 60))}`)
+    if (!parts)
+      throw new Undetermined(
+        `受管区「${label}」里有条声明解析不出来:${JSON.stringify(raw.slice(0, 60))}`,
+      )
     const name = parts[1]
     const value = parts[2].replace(/\s+/g, ' ').trim()
     out += text.slice(last, m.index)
@@ -539,7 +543,9 @@ export function mergeDeclsInPlace(text, decls, label = '') {
 export function planAppCssRegions(css, maps) {
   const roots = topLevelRanges(css, ':root')
   const darks = topLevelRanges(css, '.dark')
-  const themes = THEME_SELECTORS.flatMap((s) => topLevelRanges(css, s)).sort((a, b) => a.open - b.open)
+  const themes = THEME_SELECTORS.flatMap((s) => topLevelRanges(css, s)).sort(
+    (a, b) => a.open - b.open,
+  )
   if (roots.length === 0) throw new Undetermined('app.css 中没有 :root 块')
   if (darks.length === 0) throw new Undetermined('app.css 中没有 .dark 块')
   const hostOf = (idx) => roots.find((b) => idx > b.open && idx < b.bodyEnd)
@@ -547,7 +553,8 @@ export function planAppCssRegions(css, maps) {
   const plan = []
   const push = (label, start, end, map) => {
     if (map.size === 0) return // 源头这一组为空 ⇒ 本区无事可做(也不得去猜位置)
-    if (!(end > start)) throw new Undetermined(`受管区「${label}」的区间是空的(start=${start} end=${end})`)
+    if (!(end > start))
+      throw new Undetermined(`受管区「${label}」的区间是空的(start=${start} end=${end})`)
     plan.push({ label, start, end, map })
   }
 
@@ -572,7 +579,9 @@ export function planAppCssRegions(css, maps) {
     const t = markerRange(css, THEME_REGION_MARK, 'v4 色档注册')
     const block = themes.find((b) => b.open > t.end)
     if (!block)
-      throw new Undetermined('受管区「v4 色档注册」的标记注释在位,但它后面没有 @theme 块(区被摘走了)')
+      throw new Undetermined(
+        '受管区「v4 色档注册」的标记注释在位,但它后面没有 @theme 块(区被摘走了)',
+      )
     push('v4 色档注册', block.bodyStart, block.bodyEnd, maps.theme)
   }
   for (const [label, marker, key] of [
@@ -667,7 +676,8 @@ export function mergeAppCssBase(css, baseCss) {
     const contentStart = css.indexOf('*/', open) + 2
     const close = css.indexOf(BASE_CLOSE, contentStart)
     if (close < 0) throw new Undetermined('base.css 受管段缺少结束标记')
-    if (css.indexOf(BASE_CLOSE, close + 1) >= 0) throw new Undetermined('base.css 受管段结束标记重复')
+    if (css.indexOf(BASE_CLOSE, close + 1) >= 0)
+      throw new Undetermined('base.css 受管段结束标记重复')
     // 等价即原样返回(幂等):排版差异不是漂移,重写它等于抹掉 prettier 的成果。
     if (normalizeCssWs(css.slice(contentStart, close)) === normalizeCssWs(body)) return css
     return css.slice(0, contentStart) + body + css.slice(close)
@@ -676,7 +686,7 @@ export function mergeAppCssBase(css, baseCss) {
     return css.replace(
       BASE_IMPORT_RE,
       '/* ===== 共享基础样式(自动同步自 packages/design-tokens/src/styles/base.css,勿手动编辑;' +
-        `变更后运行 sync-design-tokens.mjs)===== */${body}/* ===== 共享基础样式结束(自动生成,勿手动编辑)===== */\n`
+        `变更后运行 sync-design-tokens.mjs)===== */${body}/* ===== 共享基础样式结束(自动生成,勿手动编辑)===== */\n`,
     )
   }
   throw new Undetermined('app.css 中既无 base.css 受管段、也无它的 @import —— 无法判定该往哪儿写')
@@ -727,7 +737,7 @@ export function insertThemeRegion(css, decls) {
     return `${css.slice(0, lineEnd)}\n${renderThemeRegion(decls)}\n${css.slice(lineEnd)}`
   }
   throw new Undetermined(
-    'app.css 里没有 Tailwind 指令簇(@source / @import utilities / @tailwind base|components)⇒ 无法判定 @theme 区该插在哪'
+    'app.css 里没有 Tailwind 指令簇(@source / @import utilities / @tailwind base|components)⇒ 无法判定 @theme 区该插在哪',
   )
 }
 
@@ -779,7 +789,9 @@ export function mergeAppCss(css, maps, baseCss) {
   let out = ''
   let last = 0
   for (const r of plan) {
-    out += withTheme.slice(last, r.start) + mergeDeclsInPlace(withTheme.slice(r.start, r.end), r.map, r.label)
+    out +=
+      withTheme.slice(last, r.start) +
+      mergeDeclsInPlace(withTheme.slice(r.start, r.end), r.map, r.label)
     last = r.end
   }
   return out + withTheme.slice(last)
@@ -849,7 +861,9 @@ export function buildColorRows(themeMap, darkMap) {
   for (const [field, varName] of Object.entries(COLORS_MAPPING)) {
     const light = themeMap.get(varName)
     if (!light) {
-      console.error(`[sync-design-tokens] COLORS_MAPPING 中 ${field} 引用的变量 ${varName} 在 @theme 块中未找到`)
+      console.error(
+        `[sync-design-tokens] COLORS_MAPPING 中 ${field} 引用的变量 ${varName} 在 @theme 块中未找到`,
+      )
       process.exit(1)
     }
     const dark = darkMap.get(varName) || light
@@ -928,16 +942,19 @@ function main() {
   // `git diff --quiet -- <file>` 也据此跳过多余的 git add)。
   const counts = `${maps.semantic.size} 语义 + ${maps.alpha.size} alpha 三元组 + ${maps.opacity.size} 透明度 + ${maps.brand.size} 品牌 + ${maps.dark.size} 暗档 + ${maps.theme.size} v4 色档注册`
   if (newAppCss === appCssContent && newStyleTs === styleTsContent) {
-    console.info(`[sync-design-tokens] ✅ app.css + style.ts 与 tokens.css 一致(${counts},原位写回零改动)`)
+    console.info(
+      `[sync-design-tokens] ✅ app.css + style.ts 与 tokens.css 一致(${counts},原位写回零改动)`,
+    )
     return
   }
   // 首次落地是"整块插入",之后才是"原位写回" —— 两者必须在日志里分得开,否则人会把
   // 第一次的大段新增读成"整块替换又回来了"(AGENTS §4 明令禁止的那一种)。
-  const themeLanded = !appCssContent.includes(THEME_REGION_MARK) && newAppCss.includes(THEME_REGION_MARK)
+  const themeLanded =
+    !appCssContent.includes(THEME_REGION_MARK) && newAppCss.includes(THEME_REGION_MARK)
   if (newAppCss !== appCssContent) writeFileSync(APP_CSS_TARGET, newAppCss, 'utf8')
   if (newStyleTs !== styleTsContent) writeFileSync(STYLE_TS_TARGET, newStyleTs, 'utf8')
   console.info(
-    `[sync-design-tokens] ✅ 已原位写回${newAppCss !== appCssContent ? ' app.css' : ''}${newStyleTs !== styleTsContent ? `${newAppCss !== appCssContent ? ' + ' : ''}style.ts` : ''}(同名就地换值、缺档补到本区尾、端内自有档与注释逐字留在原位)${themeLanded ? ` — 其中 v4 色档注册区为**首次整块插入**,共 ${maps.theme.size} 档` : ''}`
+    `[sync-design-tokens] ✅ 已原位写回${newAppCss !== appCssContent ? ' app.css' : ''}${newStyleTs !== styleTsContent ? `${newAppCss !== appCssContent ? ' + ' : ''}style.ts` : ''}(同名就地换值、缺档补到本区尾、端内自有档与注释逐字留在原位)${themeLanded ? ` — 其中 v4 色档注册区为**首次整块插入**,共 ${maps.theme.size} 档` : ''}`,
   )
 }
 
@@ -985,17 +1002,17 @@ function selfTest() {
   ok(
     'G2 跳过表内的档一个都不写(反向:否则守门按缺档判红就是判据错)',
     leaked.length === 0,
-    leaked.join(',')
+    leaked.join(','),
   )
   ok(
     'G3 表里每一条都真的判为「不写」(防有人把条目写成匹配不上的前缀)',
-    MINIAPP_SKIP_PREFIXES.every((p) => !isManagedForMiniapp(`${p}probe`))
+    MINIAPP_SKIP_PREFIXES.every((p) => !isManagedForMiniapp(`${p}probe`)),
   )
   ok(
     'G4 非受管、非跳过的通用档(如 --chart-1)生成器照搬保留 ⇒ 一张表两职责,不得把表当受管集(样本曾用 --radius-lg,该档 2026-11-03 起入跳过表:只写 @theme、不写 :root,不再是"非跳过"样本)',
     !isManagedForMiniapp('--chart-1') &&
       !isSkippedForMiniapp('--chart-1') &&
-      kept.includes('--chart-1')
+      kept.includes('--chart-1'),
   )
 
   const standalone = `:root {
@@ -1015,17 +1032,17 @@ function selfTest() {
   const businessNames = business.map((l) => l.split(':')[0].trim())
   ok(
     'G5 单行业务品牌色必须搬(2026-09-06 微信按钮底色那次的回归锁)',
-    businessNames.includes('--color-miniapp-green')
+    businessNames.includes('--color-miniapp-green'),
   )
   ok(
     'G6 跨行渐变既不搬、也不能被截断成半截声明(产出非法 CSS)',
     !businessNames.includes('--color-gradient-card-left') &&
-      !business.some((l) => l.includes('linear-gradient(') && !l.trim().endsWith(';'))
+      !business.some((l) => l.includes('linear-gradient(') && !l.trim().endsWith(';')),
   )
   ok('G7 已在 .dark/@theme 出现的档不重复收', !businessNames.includes('--color-brand-accent'))
   ok(
     'G8 透明度色板与 alpha 三元组由各自通道收,standalone 不重复',
-    !businessNames.includes('--color-white-2') && !businessNames.includes('--color-primary-rgb')
+    !businessNames.includes('--color-white-2') && !businessNames.includes('--color-primary-rgb'),
   )
   ok('G9 非色档不进独立 :root 业务色块', !businessNames.includes('--app-bg'))
 
@@ -1047,18 +1064,18 @@ function selfTest() {
   const darkNames = deriveMiniappManaged(faces, 'dark').map((d) => d.name)
   ok(
     'G10 判定面收后续 :root 块(alpha 三元组;RN 生成器旧版就漏过这一族)',
-    lightNames.includes('--color-late-rgb')
+    lightNames.includes('--color-late-rgb'),
   )
   ok(
     'G11 判定面把注释当数据的情况为零(阳性对照:--color-fake 不得进受管集)',
-    !lightNames.includes('--color-fake')
+    !lightNames.includes('--color-fake'),
   )
   ok(
     'G12 判定面与写回面同表:sidebar/shell/非色档两侧都不进(门不得判它们缺)',
     !lightNames.includes('--color-sidebar') &&
       !lightNames.includes('--font-sans') &&
       !darkNames.includes('--color-shell-panel') &&
-      darkNames.length === 1
+      darkNames.length === 1,
   )
 
   const src = readFileSync(__filename, 'utf8')
@@ -1081,7 +1098,7 @@ function selfTest() {
     !/startsWith\('--color-'\)/.test(consumers) &&
       !/--color-(sidebar|shell-panel|gradient)/.test(consumers) &&
       consumers.includes('isManagedForMiniapp') &&
-      consumers.includes('isSkippedForMiniapp')
+      consumers.includes('isSkippedForMiniapp'),
   )
 
   // ── 原位写回(W 组):整块替换的两种必炸形态 —— 抹端内自有档、抹注释 ──
@@ -1142,39 +1159,59 @@ OLD BASE BODY
   --miniapp-local-dark-track: #333333;
 }`
   const w1 = mergeAppCss(wCss, wMaps, wBase)
-  ok('W1 同名行就地换值(正例:该写的会写)', w1.includes('--color-bg: white;') && !w1.includes('WRONG;'))
+  ok(
+    'W1 同名行就地换值(正例:该写的会写)',
+    w1.includes('--color-bg: white;') && !w1.includes('WRONG;'),
+  )
   ok(
     'W2 端内自有档逐字留在原位(反例:整块替换必然抹掉它 —— RN 的 13 个 --rn-* 即先例)',
     w1.includes('--miniapp-local-track: #eeeeee;') &&
       w1.includes('--rn-like-endpoint: #123456;') &&
-      w1.includes('--miniapp-local-dark-track: #333333;')
+      w1.includes('--miniapp-local-dark-track: #333333;'),
   )
   ok(
     'W3 解释性注释留在原位,且端内自有档只出现一次(不被"补入"复制第二份)',
     w1.includes('端内自有:进度环轨道色,不来自 tokens.css') &&
       (w1.match(/--miniapp-local-track:/g) || []).length === 1 &&
-      (w1.match(/--rn-like-endpoint:/g) || []).length === 1
+      (w1.match(/--rn-like-endpoint:/g) || []).length === 1,
   )
   ok(
     'W4 跨行声明不得被判成"本区尚缺"再补一遍(实测:渐变档导致幂等破功、块越写越长)',
-    !/自动补入/.test(w1) && w1.includes('    #06ad56') && (w1.match(/--color-miniapp-badge:/g) || []).length === 1
+    !/自动补入/.test(w1) &&
+      w1.includes('    #06ad56') &&
+      (w1.match(/--color-miniapp-badge:/g) || []).length === 1,
   )
-  ok('W5 base.css 段原位写回,块外一字符不动', w1.includes('html, body, page {') && w1.includes('/* ===== 共享基础样式结束') && !w1.includes('OLD BASE BODY'))
-  ok('W6 六处受管块仍各是各的:透明度区与品牌区没被合并', (w1.match(/:root \{/g) || []).length === 3 && w1.includes('--color-white-2: rgba(255, 255, 255, 0.02);'))
+  ok(
+    'W5 base.css 段原位写回,块外一字符不动',
+    w1.includes('html, body, page {') &&
+      w1.includes('/* ===== 共享基础样式结束') &&
+      !w1.includes('OLD BASE BODY'),
+  )
+  ok(
+    'W6 六处受管块仍各是各的:透明度区与品牌区没被合并',
+    (w1.match(/:root \{/g) || []).length === 3 &&
+      w1.includes('--color-white-2: rgba(255, 255, 255, 0.02);'),
+  )
   ok(
     'W7 等值不误伤:未漂移的区不得改一个字符',
     mergeDeclsInPlace(
       '\n  --color-white-2: rgba(255, 255, 255, 0.02);\n',
       new Map([['--color-white-2', 'rgba(255, 255, 255, 0.02)']]),
-      'x'
-    ) === '\n  --color-white-2: rgba(255, 255, 255, 0.02);\n'
+      'x',
+    ) === '\n  --color-white-2: rgba(255, 255, 255, 0.02);\n',
   )
   ok('W8 幂等:第二次写回必须与第一次逐字节相同', mergeAppCss(w1, wMaps, wBase) === w1)
   // 源头新增一档 ⇒ 补到它所属区的尾部,且第二次运行零改动
   const wMaps2 = { ...wMaps, brand: new Map([...wMaps.brand, ['--color-late-brand', '#123456']]) }
   const w2 = mergeAppCss(wCss, wMaps2, wBase)
-  ok('W9 源头新增档必须补进所属区并点名来源(缺档有出口,门不会恒红)', w2.includes('--color-late-brand: #123456;') && /自动补入/.test(w2))
-  ok('W10 补档只进品牌区,不污染语义区', (w2.match(/自动补入/g) || []).length === 1 && mergeAppCss(w2, wMaps2, wBase) === w2)
+  ok(
+    'W9 源头新增档必须补进所属区并点名来源(缺档有出口,门不会恒红)',
+    w2.includes('--color-late-brand: #123456;') && /自动补入/.test(w2),
+  )
+  ok(
+    'W10 补档只进品牌区,不污染语义区',
+    (w2.match(/自动补入/g) || []).length === 1 && mergeAppCss(w2, wMaps2, wBase) === w2,
+  )
 
   // style.ts 原位写回
   const wRows = [
@@ -1190,7 +1227,10 @@ export const COLORS = {
 export const SPACING = { xs: 4 } as const
 `
   const t1 = mergeStyleColors(wTs, wRows)
-  ok('T1 只写受管字段:横幅与块外常量逐字保留', t1.includes('// © 2026 IHUI AI · 溯源横幅') && t1.includes('export const SPACING'))
+  ok(
+    'T1 只写受管字段:横幅与块外常量逐字保留',
+    t1.includes('// © 2026 IHUI AI · 溯源横幅') && t1.includes('export const SPACING'),
+  )
   ok('T2 端内自有字段不删不改', t1.includes('localOnly: { light:') && !/,,/.test(t1))
   ok('T3 缺字段补到块尾', t1.includes("bgPrimary: { light: 'white', dark: '#101010' }"))
   ok('T4 幂等 + 不得产出双逗号', mergeStyleColors(t1, wRows) === t1 && !/,,/.test(t1))
@@ -1200,22 +1240,29 @@ export const SPACING = { xs: 4 } as const
   // ── TH 组:v4 色档注册区(第 6 处 token 受管区)。同样成对 ——
   // 只证"会插"不证"绝不重复插",第二次运行就会把整份档名清单再写一遍;
   // 反过来只证"不重复插",注册区就会缺档而守门看不见(§4「只比副本已有键的门等于没有」)。
-  const themeRangesOf = (css) => THEME_SELECTORS.flatMap((s) => topLevelRanges(css, s)).sort((x, y) => x.open - y.open)
+  const themeRangesOf = (css) =>
+    THEME_SELECTORS.flatMap((s) => topLevelRanges(css, s)).sort((x, y) => x.open - y.open)
   const thBody = (css) => {
     const b = themeRangesOf(css)[0]
     return b ? css.slice(b.bodyStart, b.bodyEnd) : ''
   }
   const th1 = mergeAppCss(wCss, wMaps, wBase)
-  ok('TH1 首次落地:无注册区 ⇒ 整块插入,带标记注释与 @theme 块', !wCss.includes(THEME_REGION_MARK) && th1.includes(THEME_REGION_MARK) && th1.includes('@theme static {'))
+  ok(
+    'TH1 首次落地:无注册区 ⇒ 整块插入,带标记注释与 @theme 块',
+    !wCss.includes(THEME_REGION_MARK) &&
+      th1.includes(THEME_REGION_MARK) &&
+      th1.includes('@theme static {'),
+  )
   ok(
     'TH1b 幂等(要求的 (a)):插入后立刻再跑一次必须逐字节相同,且块恰好一个、没有"自动补入"注释',
     mergeAppCss(th1, wMaps, wBase) === th1 &&
       themeRangesOf(th1).length === 1 &&
-      !/自动补入/.test(th1)
+      !/自动补入/.test(th1),
   )
   ok(
     'TH2 插入位置有依据(指令簇末尾、第一处消费 var(--color-*) 之前):不得插到 :root 之后',
-    th1.indexOf('@theme static {') > th1.indexOf('@source "') && th1.indexOf('@theme static {') < th1.indexOf(':root {')
+    th1.indexOf('@theme static {') > th1.indexOf('@source "') &&
+      th1.indexOf('@theme static {') < th1.indexOf(':root {'),
   )
 
   // (b) 注释里写着 @theme 而下面才有真块:必须写进真块,注释逐字原位保留。
@@ -1223,9 +1270,10 @@ export const SPACING = { xs: 4 } as const
   // 若判据把注释当块,坏值就永远改不回来(且还会多长出一块)。
   const th3Src = th1.replace('  --color-bg: white;', '  --color-bg: WRONG;')
   const th3 = mergeAppCss(
-    `/* 散文注释:历史上这里写着 @theme {\n   --color-decoy: 这不是声明;\n   } 但它也不是块。 */\n` + th3Src,
+    `/* 散文注释:历史上这里写着 @theme {\n   --color-decoy: 这不是声明;\n   } 但它也不是块。 */\n` +
+      th3Src,
     wMaps,
-    wBase
+    wBase,
   )
   const th3BlockOpen = themeRangesOf(th3)[0]
   ok(
@@ -1235,7 +1283,7 @@ export const SPACING = { xs: 4 } as const
       // "散文在真块之前"要拿真块的 open 当下标 —— 按文本 indexOf('@theme {') 会先命中
       // 注释里那个假的,把这条断言变成永远为假的死尺子(写这条夹具时实测踩过)。
       th3.indexOf('--color-decoy') < th3BlockOpen.open &&
-      themeRangesOf(th3).length === 1
+      themeRangesOf(th3).length === 1,
   )
 
   // (c) -rgb 三元组绝不进注册区(进了就长出 .bg-muted-rgb 这类脏档),但仍必须在 alpha 区。
@@ -1244,27 +1292,27 @@ export const SPACING = { xs: 4 } as const
     !/-rgb\s*:/.test(thBody(th1)) &&
       th1.includes('--color-primary-rgb: 0, 0, 0;') &&
       deriveMiniappManaged(wTokens, 'light').some((d) => d.name === '--color-primary-rgb') &&
-      wMaps.theme.size === deriveMiniappManaged(wTokens, 'light').length - 1
+      wMaps.theme.size === deriveMiniappManaged(wTokens, 'light').length - 1,
   )
 
   // (d) 源头新增一档 ⇒ 注册区被补入,而各区的原有行不受影响(区与区互不串写)。
   const wTokensLate = wTokens.replace(
     '  --color-primary: black;\n',
-    '  --color-primary: black;\n  --color-late-theme: #654321;\n'
+    '  --color-primary: black;\n  --color-late-theme: #654321;\n',
   )
   const th5 = mergeAppCss(th1, buildAppCssMaps(wTokensLate), wBase)
   const rootBefore = collectVars(th1, [':root'])
   const rootAfter = collectVars(th5, [':root'])
   ok(
     'TH5 源头新增档必须补进注册区并点名来源(要求的 (d) 前半:缺档有出口,门不会恒红)',
-    thBody(th5).includes('--color-late-theme: #654321;') && /自动补入/.test(thBody(th5))
+    thBody(th5).includes('--color-late-theme: #654321;') && /自动补入/.test(thBody(th5)),
   )
   ok(
     'TH5b 补档不得串写别的区(要求的 (d) 后半)::root 原有档逐条等值、只多该档自己那一条,第二次运行仍幂等',
     [...rootBefore.entries()].every(([n, d]) => rootAfter.get(n)?.value === d.value) &&
       rootAfter.size === rootBefore.size + 1 &&
       (th5.match(/--color-late-theme:/g) || []).length === 2 &&
-      mergeAppCss(th5, buildAppCssMaps(wTokensLate), wBase) === th5
+      mergeAppCss(th5, buildAppCssMaps(wTokensLate), wBase) === th5,
   )
 
   // 两种"判不出落点"必须大声失败,不得静默当成"无需同步"。
@@ -1284,14 +1332,18 @@ export const SPACING = { xs: 4 } as const
   ok('TH6b 标记注释在位而 @theme 块被摘走 ⇒ 抛「无法判定」(不得把档写进别处)', thNoBlock)
   let thDup = false
   try {
-    mergeAppCss(`${THEME_REGION_MARK} 又一份)===== */\n@theme {\n  --color-bg: white;\n}\n` + th1, wMaps, wBase)
+    mergeAppCss(
+      `${THEME_REGION_MARK} 又一份)===== */\n@theme {\n  --color-bg: white;\n}\n` + th1,
+      wMaps,
+      wBase,
+    )
   } catch (e) {
     thDup = e instanceof Undetermined
   }
   ok('TH6c 注册区标记重复 ⇒ 抛「无法判定」(与另外 5 区共用同一个 markerRange 出口)', thDup)
   ok(
     'TH7 源头注册集为空 ⇒ 一个字节都不动(没有档就没有落点);已在位时 ensure 阶段不重写',
-    ensureThemeRegion(wCss, new Map()) === wCss && ensureThemeRegion(th1, wMaps.theme) === th1
+    ensureThemeRegion(wCss, new Map()) === wCss && ensureThemeRegion(th1, wMaps.theme) === th1,
   )
 
   let undetermined = 0
@@ -1306,7 +1358,11 @@ export const SPACING = { xs: 4 } as const
       if (e instanceof Undetermined) undetermined++
     }
   }
-  ok('T6 目标结构缺失/标记被改名必须抛「无法判定」(不得静默当成无需同步)', undetermined === 3, `实得 ${undetermined}/3`)
+  ok(
+    'T6 目标结构缺失/标记被改名必须抛「无法判定」(不得静默当成无需同步)',
+    undetermined === 3,
+    `实得 ${undetermined}/3`,
+  )
 
   for (const r of results) console.log(r)
   const failed = results.filter((r) => r.startsWith('❌')).length

@@ -199,7 +199,7 @@ export function MemoryGraphPanel() {
             if (e.key === 'Enter') void handleSearch()
           }}
           placeholder={t('searchPlaceholder')}
-          className="h-7 min-w-0 flex-1 rounded-md border border-border bg-card px-2 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="h-7 min-w-0 flex-1 rounded-md border border-stroke-default bg-card px-2 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           data-testid="memory-graph-input"
         />
         <Button
@@ -208,7 +208,7 @@ export function MemoryGraphPanel() {
           type="button"
           onClick={() => void handleSearch()}
           disabled={loading || !query.trim()}
-          className=" inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-card px-2 text-label text-foreground transition-colors hover:bg-accent/40 disabled:opacity-50"
+          className=" inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-default bg-card px-2 text-label text-foreground transition-colors hover:bg-accent/40 disabled:opacity-50"
           data-testid="memory-graph-search"
         >
           {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Search className="h-3 w-3" />}
@@ -310,7 +310,7 @@ export function MemoryGraphPanel() {
       {/* 选中节点详情 */}
       {selected && (
         <div
-          className="rounded-lg border border-border bg-card p-2 text-label leading-relaxed text-foreground"
+          className="rounded-lg border border-stroke-default bg-card p-2 text-label leading-relaxed text-foreground"
           data-testid="memory-node-detail"
         >
           {selected.content}

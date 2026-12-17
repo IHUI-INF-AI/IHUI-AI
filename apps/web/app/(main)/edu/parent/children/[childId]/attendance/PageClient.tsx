@@ -105,7 +105,7 @@ export default function ChildAttendancePage() {
           description={tc('loadFailed')}
         />
       ) : records.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
           <CalendarCheck className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('child.empty')}</p>
         </div>
@@ -155,7 +155,7 @@ export default function ChildAttendancePage() {
                 {records.map((r) => (
                   <div
                     key={r.id}
-                    className="flex items-center justify-between rounded-lg border bg-card px-4 py-3"
+                    className="flex items-center justify-between rounded-lg border border-stroke-default bg-card px-4 py-3"
                   >
                     <div className="flex items-center gap-3">
                       <div className="text-body font-medium">{r.date}</div>

@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { Clock, ListChecks, Plus, Workflow, Zap } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
@@ -418,7 +419,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       marginTop: rnSpacing.xs,
     },
     input: {
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.strong,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.inputBg,
@@ -440,11 +441,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.muted,
     },
-    chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+    chipActive: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -471,7 +472,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       color: tk.text.medium,
     },
     emptyBox: {
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderStyle: 'dashed',
       borderColor: tk.stroke.strong,
       borderRadius: rnRadiusFor.card,

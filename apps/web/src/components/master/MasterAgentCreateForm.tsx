@@ -76,7 +76,7 @@ export function MasterAgentCreateForm({
   } = useAgentCreateModel({ knownTools, knownSkills, onSubmit })
 
   return (
-    <div className="mb-3 rounded-lg border border-master-soft-4 bg-master-canvas p-3.5">
+    <div className="mb-3 rounded-lg border border-stroke-subtle bg-master-canvas p-3.5">
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-size-label font-medium text-master-ink">新建智能体</p>
         <p className="text-size-badge text-master-ink-faint">建完立刻能被总管派活</p>
@@ -119,7 +119,7 @@ export function MasterAgentCreateForm({
       <div className="mt-3">
         <span className="mb-1 block text-size-caption font-medium text-master-ink-muted">范围</span>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-md border border-master-line-2 p-0.5">
+          <div className="inline-flex rounded-md border border-stroke-default p-0.5">
             {(['personal', 'team'] as const).map((value) => (
               <TapTarget
                 key={value}

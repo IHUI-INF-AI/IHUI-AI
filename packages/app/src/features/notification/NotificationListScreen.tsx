@@ -5,6 +5,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   ICON_SIZES,
   rnRadius,
@@ -315,7 +316,7 @@ function createStyles(tk: AppThemeTokens) {
     // 时间轴竖轨:结构性线条(不是分隔线),取中性描边档。
     tlRail: {
       width: 20,
-      borderLeftWidth: 1,
+      borderLeftWidth: STROKE_WIDTH.base,
       borderLeftColor: tk.stroke.default,
       alignItems: 'flex-start',
       paddingTop: rnSpacing.md,

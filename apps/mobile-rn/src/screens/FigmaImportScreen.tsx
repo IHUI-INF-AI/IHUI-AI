@@ -15,7 +15,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Button, Input, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -77,13 +84,17 @@ export function FigmaImportScreen() {
     }
   }, [fileKey, nodeId, target])
 
-  const card = { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default }
+  const card = {
+    borderWidth: STROKE_WIDTH.base,
+    backgroundColor: tk.surface.card,
+    borderColor: tk.stroke.default,
+  }
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
   const inputStyle = [
     styles.input,
     {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       backgroundColor: tk.surface.inputBg,
       borderColor: tk.stroke.field,
       color: tk.text.primary,
@@ -143,9 +154,9 @@ export function FigmaImportScreen() {
                 style={[
                   styles.chip,
                   {
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: on ? tk.brand.cta : tk.surface.card,
-                    borderColor: on ? tk.brand.cta : tk.stroke.default,
+                    borderColor: on ? tk.stroke.selected : tk.stroke.default,
                   },
                 ]}
               >
@@ -174,7 +185,7 @@ export function FigmaImportScreen() {
         </Button>
 
         {error ? (
-          <View style={[styles.card, card, { borderColor: tk.danger.DEFAULT }]}>
+          <View style={[styles.card, card, { borderColor: tk.stroke.danger }]}>
             <Text style={{ ...body, color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}

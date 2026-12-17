@@ -148,7 +148,7 @@ export function startPlatformLabel(platform?: string): string {
 
 function StatTile({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="rounded-md border border-border bg-muted/20 px-3 py-2">
+    <div className="rounded-md border border-stroke-default bg-muted/20 px-3 py-2">
       <p className="text-caption text-muted-foreground">{label}</p>
       <p className="mt-0.5 section-title tracking-tight">{value}</p>
     </div>
@@ -168,7 +168,7 @@ function DraftCard({
 
   if (!data.ok) {
     return (
-      <div className="rounded-lg border border-border bg-card p-4">
+      <div className="rounded-lg border border-stroke-default bg-card p-4">
         <div className="flex items-start gap-2">
           <AlertTriangle className="mt-0.5 h-4 w-4 text-warning-text" aria-hidden />
           <div className="min-w-0">
@@ -206,7 +206,7 @@ function DraftCard({
   }
 
   return (
-    <div className="rounded-lg border border-border bg-card p-4">
+    <div className="rounded-lg border border-stroke-default bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 text-success-text" aria-hidden />
@@ -274,7 +274,7 @@ function DraftCard({
           {data.targets.map((target, index) => (
             <span
               key={`${target.platform}-${index}`}
-              className="rounded-md border border-border px-2 py-0.5 text-caption"
+              className="rounded-md border border-stroke-default px-2 py-0.5 text-caption"
             >
               {startPlatformLabel(target.platform)}
               {target.account_name ? ` · ${target.account_name}` : ''}
@@ -430,7 +430,7 @@ function AutomationCard({
   }, [data.id, runPending])
 
   return (
-    <div className="rounded-lg border border-border bg-card p-4">
+    <div className="rounded-lg border border-stroke-default bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <CalendarClock className="h-4 w-4 text-primary" aria-hidden />
@@ -659,7 +659,7 @@ function AutomationListCard({
             : '我的自动化任务'
 
   return (
-    <div className="rounded-lg border border-border bg-card p-4">
+    <div className="rounded-lg border border-stroke-default bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-body font-medium">{actionTitle}</p>
         <span className="text-caption text-muted-foreground">
@@ -716,7 +716,10 @@ function AutomationListCard({
                         : '已启用'
                       : null
             return (
-              <div key={item.id ?? item.name} className="rounded-md border border-border p-3">
+              <div
+                key={item.id ?? item.name}
+                className="rounded-md border border-stroke-default p-3"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="min-w-0 flex-1 truncate text-caption font-medium">{itemLabel}</p>
                   <span className="rounded-md bg-muted px-2 py-0.5 text-caption text-muted-foreground">
@@ -865,7 +868,7 @@ export function StartExecutionResult({
     const attempted = (tasks.success ?? 0) + (tasks.failed ?? 0) + (tasks.partial ?? 0)
     const rate = attempted > 0 ? Math.round(((tasks.success ?? 0) / attempted) * 100) : null
     return (
-      <div className="rounded-md border border-border bg-card p-4">
+      <div className="rounded-md border border-stroke-default bg-card p-4">
         <div className="flex items-center gap-2">
           <BarChart3 className="h-4 w-4 text-primary" aria-hidden />
           <p className="text-body font-medium">最近 {data.days ?? 30} 天的发布数据</p>
@@ -914,7 +917,7 @@ export function StartExecutionResult({
     const data = payload as StartQueueResult
     const items = data.items ?? []
     return (
-      <div className="rounded-md border border-border bg-card p-4">
+      <div className="rounded-md border border-stroke-default bg-card p-4">
         <div className="flex items-center gap-2">
           <FileText className="h-4 w-4 text-primary" aria-hidden />
           <p className="text-body font-medium">任务队列 · {data.count ?? items.length} 条</p>
@@ -966,7 +969,7 @@ export function StartExecutionResult({
     byPlatform.set(item.platform, (byPlatform.get(item.platform) ?? 0) + 1)
   }
   return (
-    <div className="rounded-md border border-border bg-card p-4">
+    <div className="rounded-md border border-stroke-default bg-card p-4">
       <p className="text-body font-medium">已接入 {data.count ?? items.length} 个发布账号</p>
       {byPlatform.size === 0 ? (
         <p className="mt-1 text-caption text-muted-foreground">还没有账号，发布链路从这里开始。</p>
@@ -975,7 +978,7 @@ export function StartExecutionResult({
           {Array.from(byPlatform.entries()).map(([platform, count]) => (
             <span
               key={platform}
-              className="rounded-md border border-border px-2 py-0.5 text-caption"
+              className="rounded-md border border-stroke-default px-2 py-0.5 text-caption"
             >
               {startPlatformLabel(platform)} × {count}
             </span>
@@ -997,7 +1000,7 @@ export function StartExecutionResult({
 
 export function StartExecutionRunning({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-2 rounded-md border border-border bg-muted/20 px-3 py-2 text-caption text-muted-foreground">
+    <div className="flex items-center gap-2 rounded-md border border-stroke-default bg-muted/20 px-3 py-2 text-caption text-muted-foreground">
       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
       {label}
     </div>

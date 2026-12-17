@@ -142,7 +142,7 @@ export function MemberImportDialog({
           </DialogHeader>
           <p className="text-body text-muted-foreground">{t('desc')}</p>
 
-          <div className="rounded-md border bg-muted/30 p-3 text-label text-muted-foreground">
+          <div className="rounded-md border border-stroke-default bg-muted/30 p-3 text-label text-muted-foreground">
             <div className="mb-1 font-medium text-foreground">{t('formatTitle')}</div>
             <code className="block whitespace-pre-wrap">{t('formatExample')}</code>
           </div>
@@ -181,7 +181,7 @@ export function MemberImportDialog({
           {err && <div className="form-error">{err}</div>}
 
           {result && (
-            <div className="space-y-3 rounded-md border p-3">
+            <div className="space-y-3 rounded-md border border-stroke-default p-3">
               <div className="flex flex-wrap items-center gap-4 text-body">
                 <span>
                   {t('total')}: <strong>{total}</strong>
@@ -196,7 +196,7 @@ export function MemberImportDialog({
                 </span>
               </div>
               {result.resultItemList.length > 0 ? (
-                <div className="overflow-x-auto rounded-md border">
+                <div className="overflow-x-auto rounded-md border border-stroke-default">
                   <DataTable<any>
                     columns={columns}
                     data={result.resultItemList}

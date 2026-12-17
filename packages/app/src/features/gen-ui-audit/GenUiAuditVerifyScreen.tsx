@@ -16,7 +16,15 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType, TYPE_TRACKING } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  TYPE_TRACKING,
+} from '@ihui/design-tokens'
 import { cardSurfaceRaised, Tappable, Button } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 
@@ -324,7 +332,7 @@ const createStyles = (tk: AppThemeTokens) =>
       marginTop: rnSpacing.xs,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderStyle: 'dashed',
       borderColor: tk.stroke.field,
       borderRadius: rnRadiusFor.control,

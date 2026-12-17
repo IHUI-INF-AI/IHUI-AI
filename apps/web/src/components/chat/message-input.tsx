@@ -6,7 +6,10 @@
 
 import { memo } from 'react'
 import { ArrowUp, Square, Zap, ListFilter, ListTodo } from 'lucide-react'
-import { ICON_BUTTON_ACTION_BASE_CLASS, ICON_BUTTON_ACTION_DISABLED_CLASS } from '@ihui/design-tokens'
+import {
+  ICON_BUTTON_ACTION_BASE_CLASS,
+  ICON_BUTTON_ACTION_DISABLED_CLASS,
+} from '@ihui/design-tokens'
 
 import { cn } from '@/lib/utils'
 
@@ -36,7 +39,10 @@ import { WebInputCore } from './web-input-core'
 import { PermissionModePopover } from '@/components/ai/permission-mode-popover'
 import { PermissionShortcutsModal } from '@/components/ai/permission-shortcuts-modal'
 import { PermissionModeInfoModal } from '@/components/ai/permission-mode-info-modal'
-import { AgentProgressTrigger, AgentProgressShortcutHost } from '@/components/ai/agent-progress-trigger'
+import {
+  AgentProgressTrigger,
+  AgentProgressShortcutHost,
+} from '@/components/ai/agent-progress-trigger'
 import { SamplingParamsButton, SamplingParamsPanel } from '@/components/chat/sampling-params-panel'
 import { TaskCenterToggle, ToolsPanelToggle } from '@/components/chat/tools-panel-toggle'
 // D130(2026-09-30 立):推理强度第三轴 —— 输入区的档位控件。摘掉下面 JSX 里那一行挂载,
@@ -101,7 +107,12 @@ import { ChatRevisionDialog } from '@/components/chat/chat-revision-dialog'
 
 import { InputStatusSlot } from './input-status-slot'
 import { AiSkillInvokeDialog, AiSkillResultDialog } from '@/components/chat/skill-library'
-import { CONNECTORS_TOOL_ID, PromptPolishEntry, useMessageInputController, type MessageInputProps } from './use-message-input-controller'
+import {
+  CONNECTORS_TOOL_ID,
+  PromptPolishEntry,
+  useMessageInputController,
+  type MessageInputProps,
+} from './use-message-input-controller'
 export { PromptPolishEntry }
 function MessageInputImpl(props: MessageInputProps) {
   const {
@@ -224,7 +235,7 @@ function MessageInputImpl(props: MessageInputProps) {
     voiceCompanionId,
   } = useMessageInputController(props)
 
-return (
+  return (
     <div>
       <div
         className={cn('mx-auto px-4 pb-px', compactTop ? 'pt-0' : 'pt-3')}
@@ -414,7 +425,7 @@ return (
             className={cn(
               // 聚焦反馈由 .ai-input-shell--idle:focus-within 给一圈墨档边框;
               // 这里不再挂 ring/shadow 工具类,避免和内层 textarea 叠成第二层。
-              'ai-input-shell flex flex-col rounded-xl border bg-card transition-[border-color,box-shadow] duration-200',
+              'ai-input-shell flex flex-col rounded-xl border border-stroke-default bg-card transition-[border-color,box-shadow] duration-200',
               // 互斥的边框逻辑:拖拽(文件或会话) > 高风险 > 默认。
               // 拖拽分支的 ring-2 有专属视觉,聚焦不覆盖它;高风险分支只留脉冲,
               // 不叠琥珀 glow(2026-10-20 用户定档:全项目禁止橙色描边,
@@ -727,45 +738,45 @@ return (
                     D130 守门判据要求 <ReasoningEffortInputAxis model={model} 挂载行留在本文件,
                     header 节点即该挂载点 —— 摘掉它档位就永远进不了请求(测试①③) */}
                   {props.modelSlot ?? (
-                  <ModelSelector
-                    value={model}
-                    onChange={onModelChange}
-                    label={modelLabel}
-                    autoResolvedModel={autoResolvedModel}
-                    menuOpen={modelMenuOpen}
-                    onMenuOpenChange={setModelMenuOpen}
-                    header={({ refreshModels, refreshingModels }) => (
-                      <ReasoningEffortInputAxis
-                        model={model}
-                        disabled={isStreaming}
-                        // auto 是路由档:传宿主解析出的实际模型 ID 供卡面换可读名;
-                        // 还没有信号(或信号就是 'auto')时卡面写「自动」
-                        resolvedModel={model === 'auto' ? autoResolvedModel : undefined}
-                        modelName={
-                          model === 'auto' && (!autoResolvedModel || autoResolvedModel === 'auto')
-                            ? t('modelAuto')
-                            : undefined
-                        }
-                        // 2026-11-21:卡片头行那枚圆钮 = 刷新模型列表(原独立菜单行已移植到此)
-                        onRefreshModels={refreshModels}
-                        refreshingModels={refreshingModels}
-                      />
-                    )}
-                    footer={
-                      <>
-                        {/* 高级参数入口(P1-7,2026-09-13):temperature/top_p/top_k/max_tokens +
+                    <ModelSelector
+                      value={model}
+                      onChange={onModelChange}
+                      label={modelLabel}
+                      autoResolvedModel={autoResolvedModel}
+                      menuOpen={modelMenuOpen}
+                      onMenuOpenChange={setModelMenuOpen}
+                      header={({ refreshModels, refreshingModels }) => (
+                        <ReasoningEffortInputAxis
+                          model={model}
+                          disabled={isStreaming}
+                          // auto 是路由档:传宿主解析出的实际模型 ID 供卡面换可读名;
+                          // 还没有信号(或信号就是 'auto')时卡面写「自动」
+                          resolvedModel={model === 'auto' ? autoResolvedModel : undefined}
+                          modelName={
+                            model === 'auto' && (!autoResolvedModel || autoResolvedModel === 'auto')
+                              ? t('modelAuto')
+                              : undefined
+                          }
+                          // 2026-11-21:卡片头行那枚圆钮 = 刷新模型列表(原独立菜单行已移植到此)
+                          onRefreshModels={refreshModels}
+                          refreshingModels={refreshingModels}
+                        />
+                      )}
+                      footer={
+                        <>
+                          {/* 高级参数入口(P1-7,2026-09-13):temperature/top_p/top_k/max_tokens +
                           自定义 system prompt,会话级持久化,随请求下发 LLM 网关。
                           2026-11-15:先关模型弹层再开面板(面板挂在本组件,不挂在菜单里)。 */}
-                        <SamplingParamsButton
-                          disabled={isStreaming}
-                          onOpen={() => {
-                            setModelMenuOpen(false)
-                            setSamplingOpen(true)
-                          }}
-                        />
-                      </>
-                    }
-                  />
+                          <SamplingParamsButton
+                            disabled={isStreaming}
+                            onOpen={() => {
+                              setModelMenuOpen(false)
+                              setSamplingOpen(true)
+                            }}
+                          />
+                        </>
+                      }
+                    />
                   )}
                   <SamplingParamsPanel open={samplingOpen} onOpenChange={setSamplingOpen} />
                   {/* 语音转文字 / 语音笔记 / 任务进度 / 权限 / 模式 / Agent / 上下文环
@@ -951,5 +962,3 @@ export const MessageInput = memo(MessageInputImpl)
 MessageInput.displayName = 'MessageInput'
 
 export default MessageInput
-
-

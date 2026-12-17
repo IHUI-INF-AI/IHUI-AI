@@ -24,7 +24,16 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Brain, FlaskConical, Loader2, MessageSquare, RefreshCw, Search, Trash2, X } from 'lucide-react'
+import {
+  Brain,
+  FlaskConical,
+  Loader2,
+  MessageSquare,
+  RefreshCw,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react'
 import {
   deleteMemoryEntry,
   deleteMemoryLayerItem,
@@ -104,13 +113,7 @@ export interface MasterMemoryPanelProps {
  * 跳转用 /chat?conversationId=（该页有深链支持），新标签打开，不砸掉驾驶舱现场。
  * 拿不到对话 id 就只显示文字，不臆造链接（点了没反应比没有更糟）。
  */
-function MemorySourceLink({
-  conversationId,
-  title,
-}: {
-  conversationId?: string
-  title?: string
-}) {
+function MemorySourceLink({ conversationId, title }: { conversationId?: string; title?: string }) {
   const label = title ? `来自《${title}》` : '来自那次对话'
   const base = 'ml-1 inline-flex items-center gap-0.5 text-master-ink-subtle'
   if (!conversationId) {
@@ -317,9 +320,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
         : group.items
       return {
         ...group,
-        items: [...filtered].sort(
-          (a, b) => Number(Boolean(a.noise)) - Number(Boolean(b.noise)),
-        ),
+        items: [...filtered].sort((a, b) => Number(Boolean(a.noise)) - Number(Boolean(b.noise))),
       }
     })
   }, [groups, query])
@@ -393,7 +394,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
       ) : null}
 
       {internalCount > 0 ? (
-        <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-master-line-2 bg-master-soft/60 px-2 py-1.5">
+        <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-stroke-default bg-master-soft/60 px-2 py-1.5">
           <span className="min-w-0 text-size-caption leading-snug text-master-ink-muted">
             有 {internalCount} 条是跑分/自检脚本写进来的，不是你说过的话，会干扰对你的判断
           </span>
@@ -411,7 +412,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
       ) : null}
 
       {noiseCount > 0 ? (
-        <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-master-line-2 bg-master-soft/60 px-2 py-1.5">
+        <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-stroke-default bg-master-soft/60 px-2 py-1.5">
           <span className="min-w-0 text-size-caption leading-snug text-master-ink-muted">
             已载入 {loaded} 条，其中 {noiseCount} 条是「模型没提炼出内容也算记住」的空话
           </span>
@@ -460,52 +461,52 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
                 {group.items
                   .slice(0, expanded[group.key] ? group.items.length : perGroupLimit)
                   .map((item) => (
-                  <li
-                    key={item.id}
-                    className="group flex items-start gap-1.5 text-size-caption leading-relaxed text-master-ink-muted"
-                  >
-                    <span className="min-w-0 flex-1 break-words">
-                      {item.text}
-                      {item.toolName ? (
-                        <span className="text-master-ink-subtle"> · {item.toolName}</span>
-                      ) : null}
-                      {typeof item.successCount === 'number' ||
-                      typeof item.failureCount === 'number' ? (
-                        <span className="ml-1 tabular-nums text-master-ink-subtle">
-                          成功 {item.successCount ?? 0} / 失败 {item.failureCount ?? 0}
-                        </span>
-                      ) : null}
-                      {item.noise ? (
-                        <span className="ml-1 rounded-md border border-master-line-2 px-1 text-[10px] leading-4 text-master-ink-subtle">
-                          空话
-                        </span>
-                      ) : null}
-                      {item.source?.kind === 'internal' ? (
-                        <span className="ml-1 inline-flex items-center gap-0.5 rounded-md border border-master-line-2 px-1 text-[10px] leading-4 text-master-ink-subtle">
-                          <FlaskConical className="h-2.5 w-2.5" aria-hidden />
-                          评测自检
-                        </span>
-                      ) : null}
-                      {item.source?.kind === 'conversation' ? (
-                        <MemorySourceLink
-                          conversationId={item.source.conversationId}
-                          title={item.source.title}
-                        />
-                      ) : null}
-                    </span>
-                    <TapTarget
-                      type="button"
-                      className="shrink-0 rounded-md p-1 text-master-ink-subtle opacity-40 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
-                      aria-label={`忘记这条记忆：${item.text.slice(0, 24)}`}
-                      onClick={() => {
-                        setForgetTarget({ group, item })
-                        setForgetError(null)
-                      }}
+                    <li
+                      key={item.id}
+                      className="group flex items-start gap-1.5 text-size-caption leading-relaxed text-master-ink-muted"
                     >
-                      <Trash2 className="h-3 w-3" aria-hidden />
-                    </TapTarget>
-                  </li>
-                ))}
+                      <span className="min-w-0 flex-1 break-words">
+                        {item.text}
+                        {item.toolName ? (
+                          <span className="text-master-ink-subtle"> · {item.toolName}</span>
+                        ) : null}
+                        {typeof item.successCount === 'number' ||
+                        typeof item.failureCount === 'number' ? (
+                          <span className="ml-1 tabular-nums text-master-ink-subtle">
+                            成功 {item.successCount ?? 0} / 失败 {item.failureCount ?? 0}
+                          </span>
+                        ) : null}
+                        {item.noise ? (
+                          <span className="ml-1 rounded-md border border-stroke-default px-1 text-[10px] leading-4 text-master-ink-subtle">
+                            空话
+                          </span>
+                        ) : null}
+                        {item.source?.kind === 'internal' ? (
+                          <span className="ml-1 inline-flex items-center gap-0.5 rounded-md border border-stroke-default px-1 text-[10px] leading-4 text-master-ink-subtle">
+                            <FlaskConical className="h-2.5 w-2.5" aria-hidden />
+                            评测自检
+                          </span>
+                        ) : null}
+                        {item.source?.kind === 'conversation' ? (
+                          <MemorySourceLink
+                            conversationId={item.source.conversationId}
+                            title={item.source.title}
+                          />
+                        ) : null}
+                      </span>
+                      <TapTarget
+                        type="button"
+                        className="shrink-0 rounded-md p-1 text-master-ink-subtle opacity-40 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
+                        aria-label={`忘记这条记忆：${item.text.slice(0, 24)}`}
+                        onClick={() => {
+                          setForgetTarget({ group, item })
+                          setForgetError(null)
+                        }}
+                      >
+                        <Trash2 className="h-3 w-3" aria-hidden />
+                      </TapTarget>
+                    </li>
+                  ))}
               </ul>
             )}
             {group.items.length > perGroupLimit && !expanded[group.key] ? (
@@ -529,7 +530,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
           aria-modal="true"
           aria-labelledby="master-memory-forget-title"
         >
-          <div className="w-full max-w-xs rounded-xl border border-master-line-3 bg-master-card p-4 text-master-ink shadow-elevation-xl">
+          <div className="w-full max-w-xs rounded-xl border border-stroke-subtle bg-master-card p-4 text-master-ink shadow-elevation-xl">
             <p
               id="master-memory-forget-title"
               className="text-compact font-semibold text-master-ink"
@@ -546,7 +547,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
             <div className="mt-3 flex justify-end gap-2">
               <TapTarget
                 type="button"
-                className="rounded-md border border-master-line-2 px-2.5 py-1 text-caption text-master-ink-muted"
+                className="rounded-md border border-stroke-default px-2.5 py-1 text-caption text-master-ink-muted"
                 disabled={forgetBusy}
                 onClick={() => setForgetTarget(null)}
               >
@@ -573,7 +574,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
           aria-modal="true"
           aria-labelledby="master-memory-purge-title"
         >
-          <div className="w-full max-w-sm rounded-xl border border-master-line-3 bg-master-card p-4 text-master-ink shadow-elevation-xl">
+          <div className="w-full max-w-sm rounded-xl border border-stroke-subtle bg-master-card p-4 text-master-ink shadow-elevation-xl">
             <p
               id="master-memory-purge-title"
               className="text-compact font-semibold text-master-ink"
@@ -588,7 +589,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
             <div className="mt-3 flex justify-end gap-2">
               <TapTarget
                 type="button"
-                className="rounded-md border border-master-line-2 px-2.5 py-1 text-caption text-master-ink-muted"
+                className="rounded-md border border-stroke-default px-2.5 py-1 text-caption text-master-ink-muted"
                 disabled={purgeBusy}
                 onClick={() => setPurgeOpen(false)}
               >
@@ -615,7 +616,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
           aria-modal="true"
           aria-labelledby="master-memory-sweep-title"
         >
-          <div className="w-full max-w-sm rounded-xl border border-master-line-3 bg-master-card p-4 text-master-ink shadow-elevation-xl">
+          <div className="w-full max-w-sm rounded-xl border border-stroke-subtle bg-master-card p-4 text-master-ink shadow-elevation-xl">
             <p
               id="master-memory-sweep-title"
               className="text-compact font-semibold text-master-ink"
@@ -629,7 +630,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
             <div className="mt-3 flex justify-end gap-2">
               <TapTarget
                 type="button"
-                className="rounded-md border border-master-line-2 px-2.5 py-1 text-caption text-master-ink-muted"
+                className="rounded-md border border-stroke-default px-2.5 py-1 text-caption text-master-ink-muted"
                 disabled={sweepBusy}
                 onClick={() => setSweepOpen(false)}
               >

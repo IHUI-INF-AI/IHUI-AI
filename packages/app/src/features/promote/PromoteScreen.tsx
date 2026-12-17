@@ -12,7 +12,7 @@ import type {
   PromoteScreenProps,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -240,7 +240,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
     },
     linkLabel: {
@@ -290,7 +290,7 @@ function createStyles(tk: AppThemeTokens) {
     rulesCard: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
     },
     ruleText: {
@@ -306,7 +306,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
       marginBottom: rnSpacing.sm,
     },

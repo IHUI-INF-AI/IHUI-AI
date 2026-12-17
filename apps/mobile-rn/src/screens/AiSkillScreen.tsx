@@ -10,6 +10,7 @@ import { useRefreshOnFocus } from '../hooks'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   RN_FONT_FAMILIES,
   FONT_WEIGHTS,
@@ -245,7 +246,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
     backgroundColor: tokens.surface.inputBg,
     color: tokens.text.primary,

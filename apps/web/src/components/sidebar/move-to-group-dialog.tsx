@@ -17,7 +17,16 @@ import { normalizeOrgName, ORG_FOLDER_MAX_LENGTH } from '@ihui/shared'
 
 import { cn } from '@/lib/utils'
 import { PinToggleIcon } from '@/components/common/pin-toggle-icon'
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  TapTarget,
+} from '@ihui/ui-react'
 
 export interface MoveToGroupDialogProps {
   open: boolean
@@ -74,9 +83,9 @@ export function MoveToGroupDialog({
             onClick={() => setSelected(null)}
             data-testid="move-target-none"
             className={cn(
-              'font-[weight:inherit] flex w-full items-center gap-1.5 rounded-md border px-2 py-1.5 text-left text-label transition-colors',
+              'font-[weight:inherit] flex w-full items-center gap-1.5 rounded-md border border-stroke-default px-2 py-1.5 text-left text-label transition-colors',
               selected === null && !newInput.trim()
-                ? 'border-brand-accent-deep bg-primary/5'
+                ? 'border-stroke-selected bg-primary/5'
                 : 'hover:bg-muted',
             )}
           >
@@ -89,9 +98,9 @@ export function MoveToGroupDialog({
               <div
                 key={folder}
                 className={cn(
-                  'flex items-center gap-1 rounded-md border pr-1 transition-colors',
+                  'flex items-center gap-1 rounded-md border border-stroke-default pr-1 transition-colors',
                   selected === folder && !newInput.trim()
-                    ? 'border-brand-accent-deep bg-primary/5'
+                    ? 'border-stroke-selected bg-primary/5'
                     : 'hover:bg-muted',
                 )}
               >

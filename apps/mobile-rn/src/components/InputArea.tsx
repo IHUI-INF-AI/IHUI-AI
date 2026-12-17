@@ -76,6 +76,7 @@ import { inferVendor } from '../lib/vendor-infer'
 import { modelChipLabel } from '@ihui/shared/model-vendor'
 
 import {
+  STROKE_WIDTH,
   rnMotion,
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -496,7 +497,7 @@ export function InputArea({
         accessibilityRole="button"
         accessibilityLabel={stopLabel ?? t('iaa.stop')}
       >
-        <Square size={rnGeometry.glyphSm} color={tokens.brand.ctaForeground} />
+        <Square size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
       </Button>
     ) : (
       <Button
@@ -511,7 +512,7 @@ export function InputArea({
         {loading ? (
           <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
         ) : (
-          <ArrowUp size={rnGeometry.glyphSm} color={tokens.brand.ctaForeground} />
+          <ArrowUp size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
         )}
       </Button>
     )
@@ -536,9 +537,9 @@ export function InputArea({
         accessibilityState={{ selected: hasExplicitModel }}
       >
         {modelVendor ? (
-          <BrandIcon vendor={modelVendor} size={rnGeometry.glyphSm} color={tokens.text.primary} />
+          <BrandIcon vendor={modelVendor} size={ICON_SIZES.md} color={tokens.text.primary} />
         ) : (
-          <Sparkles size={rnGeometry.glyphSm} color={tokens.text.secondary} />
+          <Sparkles size={ICON_SIZES.md} color={tokens.text.secondary} />
         )}
         <Text style={styles.catChipText} numberOfLines={1} ellipsizeMode="tail">
           {modelDisplayName ?? t('chat.modelAuto')}
@@ -806,7 +807,7 @@ export function InputArea({
             accessibilityRole="button"
             accessibilityLabel={stopLabel ?? 'stop'}
           >
-            <Square size={rnGeometry.glyphSm} color={tokens.brand.ctaForeground} />
+            <Square size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
           </Button>
         ) : (
           <Button
@@ -821,7 +822,7 @@ export function InputArea({
             {loading ? (
               <Loading size={ICON_SIZES.xl} color={tokens.brand.ctaForeground} />
             ) : (
-              <ArrowUp size={rnGeometry.glyphSm} color={tokens.brand.ctaForeground} />
+              <ArrowUp size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
             )}
           </Button>
         )
@@ -960,14 +961,14 @@ const styles = StyleSheet.create({
   },
   thumbDoc: {
     backgroundColor: tokens.surface.muted,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     alignItems: 'center',
     justifyContent: 'center',
   },
   thumbMedia: {
     backgroundColor: tokens.surface.muted,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
   },
   thumbImage: {
@@ -1016,7 +1017,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
   },
   thumbCloseIcon: {
@@ -1144,7 +1145,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.stroke.strong,
   },
   // 大输入框聚焦:描边只在 fieldShell 上画一次,聚焦态描边仍取 field 灰(与 web
-  // --color-input 同值),只叠双层紫辉光;inputFocusTransparent 让位 ——
+  // --color-stroke-field 同值),只叠双层紫辉光;inputFocusTransparent 让位 ——
   // 内层 TextField 不再套第二层矩形。
   fieldShellFocused: {
     borderColor: tokens.stroke.field,
@@ -1225,7 +1226,7 @@ const styles = StyleSheet.create({
     // 角色档 control(输入框)→ sm(4)。此前写 xl(12),而小程序端同位输入框写 rounded-2xl(16)
     // ⇒ 两端都越出了 control 档且互不相同;卡片本体在别处,这一格不是 card/panel/hero。
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     // 静息不画描边(2026-11-23 用户定档:AI 输入框的文字容器只要填充底,不要常驻灰框);
     // 1px 宽度保留给 TextField 聚焦墨档换色,零布局跳动。
     borderColor: 'transparent',

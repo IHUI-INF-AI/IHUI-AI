@@ -33,7 +33,7 @@ export interface MasterChatWelcomeProps {
 
 export function MasterChatWelcome({ masterName, onPrompt }: MasterChatWelcomeProps) {
   return (
-    <div className="rounded-xl border border-master-line/70 bg-master-surface px-4 py-3 text-left text-body leading-6 text-master-ink-muted">
+    <div className="rounded-xl border border-stroke-default bg-master-surface px-4 py-3 text-left text-body leading-6 text-master-ink-muted">
       <p>你专心做你的，有进展或需要你拿主意的事，我会回来找你。</p>
       <p className="mt-1.5">我现在叫{masterName}，你也可以给我换个名字，以后随时能改。</p>
       <div className="mt-3">
@@ -45,7 +45,7 @@ export function MasterChatWelcome({ masterName, onPrompt }: MasterChatWelcomePro
               key={item.prompt}
               type="button"
               onClick={() => onPrompt(item.prompt)}
-              className="border-master-line/70 py-1 hover:text-master-ink"
+              className="border-stroke-default py-1 hover:text-master-ink"
             >
               {item.label}
             </MasterButton>

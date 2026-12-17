@@ -168,7 +168,7 @@ export function TaskStatusBar({
   return (
     <div className="px-2.5 pt-2" data-testid="task-status-bar" data-kind={view.kind}>
       <div
-        className={`rounded-lg border bg-muted/40 transition-colors ${
+        className={`rounded-lg border border-stroke-default bg-muted/40 transition-colors ${
           view.active ? 'border-stroke-selected' : 'border-stroke-subtle'
         }`}
       >

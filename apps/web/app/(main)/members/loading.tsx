@@ -14,7 +14,7 @@ export default function Loading() {
         <div className="skeleton h-10 w-32 rounded" />
         <div className="skeleton h-10 w-32 rounded" />
       </div>
-      <div className="rounded-xl border">
+      <div className="rounded-xl border border-stroke-default">
         <div className="p-3">
           <div className="flex gap-4">
             <div className="skeleton h-4 w-24 rounded-xs" />

@@ -212,16 +212,16 @@ export function AddAccountDialog({
 
   const renderPlatformBadge = (platform: string | undefined) => (
     <span
-      className={`inline-flex items-center rounded-xl border px-2 py-0.5 text-size-badge font-medium ${
+      className={`inline-flex items-center rounded-xl border border-stroke-default px-2 py-0.5 text-size-badge font-medium ${
         platform === 'qoder'
-          ? 'border-purple-500/40 bg-purple-500/10 text-purple-600'
+          ? 'border-stroke-brand-ai/40 bg-purple-500/10 text-purple-600'
           : platform === 'workbuddy'
-            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600'
+            ? 'border-stroke-success/40 bg-emerald-500/10 text-emerald-600'
             : platform === 'minimax'
-              ? 'border-teal-500/40 bg-teal-500/10 text-teal-600'
+              ? 'border-stroke-success/40 bg-teal-500/10 text-teal-600'
               : platform === 'doubao'
-                ? 'border-sky-500/40 bg-sky-500/10 text-sky-600'
-                : 'border-orange-500/40 bg-orange-500/10 text-orange-600'
+                ? 'border-stroke-info/40 bg-sky-500/10 text-sky-600'
+                : 'border-stroke-warning/40 bg-orange-500/10 text-orange-600'
       }`}
     >
       {platform === 'qoder'
@@ -250,7 +250,7 @@ export function AddAccountDialog({
             {desktop ? (
               <div
                 data-testid="smart-scan-block"
-                className="space-y-2 rounded-md border bg-muted/40 p-3"
+                className="space-y-2 rounded-md border border-stroke-default bg-muted/40 p-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-body font-medium">{t('addSmartTitle')}</p>
@@ -394,7 +394,7 @@ export function AddAccountDialog({
                     onChange={(e) =>
                       setAddPlatform(e.target.value as 'trae' | 'workbuddy' | 'qoder' | 'minimax')
                     }
-                    className="h-9 w-full rounded-md border bg-background px-2 text-body"
+                    className="h-9 w-full rounded-md border border-stroke-default bg-background px-2 text-body"
                   >
                     <option value="trae">{t('platformTrae')}</option>
                     <option value="workbuddy">{t('platformWorkbuddy')}</option>
@@ -420,7 +420,7 @@ export function AddAccountDialog({
                     onChange={(e) => setJwt(e.target.value)}
                     rows={4}
                     placeholder={t('jwtPlaceholder')}
-                    className="w-full resize-y rounded-md border bg-background p-2 text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="w-full resize-y rounded-md border border-stroke-default bg-background p-2 text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -431,7 +431,7 @@ export function AddAccountDialog({
                     onChange={(e) => setDeviceMapText(e.target.value)}
                     rows={3}
                     placeholder={t('deviceMapPlaceholder')}
-                    className="w-full resize-y rounded-md border bg-background p-2 text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                    className="w-full resize-y rounded-md border border-stroke-default bg-background p-2 text-label outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                   />
                 </div>
                 <div className="space-y-1.5">

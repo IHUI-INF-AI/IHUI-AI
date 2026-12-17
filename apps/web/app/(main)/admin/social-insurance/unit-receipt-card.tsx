@@ -194,19 +194,19 @@ export function UnitReceiptCard({ period }: { period: string }) {
       </div>
 
       {error && (
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 p-2 text-label text-destructive">
+        <div className="rounded-md border border-stroke-danger/30 bg-destructive/10 p-2 text-label text-destructive">
           读取失败：{error}
         </div>
       )}
 
       {data?.progress && (
         <div
-          className={`rounded-md border p-2.5 text-label ${
+          className={`rounded-md border border-stroke-default p-2.5 text-label ${
             data.progress.stage === 'closed'
-              ? 'border-success/30 bg-success/10 text-success'
+              ? 'border-stroke-success/30 bg-success/10 text-success'
               : data.progress.stage === 'pending_declaration'
-                ? 'border-warning/30 bg-warning/10 text-warning'
-                : 'border-brand/30 bg-brand/5 text-foreground'
+                ? 'border-stroke-warning/30 bg-warning/10 text-warning'
+                : 'border-stroke-selected/30 bg-brand/5 text-foreground'
           }`}
         >
           <span className="font-medium">{data.progress.label}</span>
@@ -225,7 +225,7 @@ export function UnitReceiptCard({ period }: { period: string }) {
             </div>
           )
         })}
-        <div className="rounded-md border border-brand/30 bg-brand/5 p-2.5">
+        <div className="rounded-md border border-stroke-selected/30 bg-brand/5 p-2.5">
           <p className="text-label text-muted-foreground">账期合计</p>
           <p className="mt-1 text-title font-semibold">
             {displayAmount(summary?.totalAmount ?? '0')}

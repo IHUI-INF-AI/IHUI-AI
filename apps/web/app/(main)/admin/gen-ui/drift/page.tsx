@@ -73,22 +73,22 @@ const STATUS_META: Record<DriftStatus, { label: string; className: string; dotCl
   {
     ok: {
       label: '一致',
-      className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+      className: 'border-stroke-success bg-emerald-50 text-emerald-700',
       dotClassName: 'bg-emerald-500',
     },
     warning: {
       label: '有警告',
-      className: 'border-amber-200 bg-amber-50 text-amber-700',
+      className: 'border-stroke-warning bg-amber-50 text-amber-700',
       dotClassName: 'bg-amber-500',
     },
     error: {
       label: '阻断',
-      className: 'border-red-200 bg-red-50 text-red-700',
+      className: 'border-stroke-danger bg-red-50 text-red-700',
       dotClassName: 'bg-red-500',
     },
     unavailable: {
       label: '读取失败',
-      className: 'border-orange-200 bg-orange-50 text-orange-700',
+      className: 'border-stroke-warning bg-orange-50 text-orange-700',
       dotClassName: 'bg-orange-500',
     },
   }
@@ -167,7 +167,7 @@ export default function GenUiDriftPage() {
           <span
             data-testid="gen-ui-drift-patrol-status"
             className={cn(
-              'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-caption',
+              'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 text-caption',
               meta.className,
             )}
           >
@@ -247,11 +247,11 @@ export default function GenUiDriftPage() {
       <section
         data-testid="gen-ui-drift-patrol"
         className={cn(
-          'rounded-lg border bg-shell-panel p-4',
+          'rounded-lg border border-stroke-default bg-shell-panel p-4',
           last?.blockingCount || last?.unavailableCount || last?.error
-            ? 'border-red-200'
+            ? 'border-stroke-danger'
             : last?.warningCount
-              ? 'border-amber-200'
+              ? 'border-stroke-warning'
               : 'border-stroke-field',
         )}
       >
@@ -311,7 +311,7 @@ export default function GenUiDriftPage() {
         )}
 
         {last?.error && (
-          <p className="font-[weight:inherit] mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-label text-red-700">
+          <p className="font-[weight:inherit] mt-3 rounded-md border border-stroke-danger bg-red-50 px-3 py-2 text-label text-red-700">
             巡检执行失败：{last.error}
           </p>
         )}
@@ -319,7 +319,7 @@ export default function GenUiDriftPage() {
         {last && !last.error && last.blockingCount > 0 && (
           <div
             data-testid="gen-ui-drift-patrol-alert"
-            className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-label text-red-700"
+            className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md border border-stroke-danger bg-red-50 px-3 py-2 text-label text-red-700"
           >
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
@@ -337,7 +337,7 @@ export default function GenUiDriftPage() {
         {last && !last.error && last.blockingCount === 0 && last.unavailableCount > 0 && (
           <div
             data-testid="gen-ui-drift-patrol-alert"
-            className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md border border-orange-200 bg-orange-50 px-3 py-2 text-label text-orange-700"
+            className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md border border-stroke-warning bg-orange-50 px-3 py-2 text-label text-orange-700"
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
@@ -358,7 +358,7 @@ export default function GenUiDriftPage() {
           last.warningCount > 0 && (
             <div
               data-testid="gen-ui-drift-patrol-warning"
-              className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-label text-amber-700"
+              className="font-[weight:inherit] mt-3 flex items-start gap-2 rounded-md border border-stroke-warning bg-amber-50 px-3 py-2 text-label text-amber-700"
             >
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <p>
@@ -369,14 +369,14 @@ export default function GenUiDriftPage() {
           )}
 
         {runPatrol.isError && (
-          <p className="font-[weight:inherit] mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-label text-red-700">
+          <p className="font-[weight:inherit] mt-3 rounded-md border border-stroke-danger bg-red-50 px-3 py-2 text-label text-red-700">
             手动巡检失败：{runPatrol.error instanceof Error ? runPatrol.error.message : '未知错误'}
           </p>
         )}
       </section>
 
       {patrolQuery.isError && (
-        <div className="font-[weight:inherit] rounded-lg border border-red-200 bg-red-50 px-4 py-6 text-body text-red-700">
+        <div className="font-[weight:inherit] rounded-lg border border-stroke-danger bg-red-50 px-4 py-6 text-body text-red-700">
           读取失败：{patrolQuery.error instanceof Error ? patrolQuery.error.message : '未知错误'}
         </div>
       )}
@@ -398,7 +398,7 @@ export default function GenUiDriftPage() {
               </div>
               <p className="mt-2 text-display font-semibold">{last.applicable}</p>
             </div>
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+            <div className="rounded-lg border border-stroke-success bg-emerald-50 p-4">
               <div className="font-[weight:inherit] flex items-center gap-2 text-label text-emerald-700">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 通过
@@ -407,11 +407,11 @@ export default function GenUiDriftPage() {
             </div>
             <div
               className={cn(
-                'rounded-lg border p-4',
+                'rounded-lg border border-stroke-default p-4',
                 last.blockingCount || last.unavailableCount
-                  ? 'border-red-200 bg-red-50'
+                  ? 'border-stroke-danger bg-red-50'
                   : last.warningCount
-                    ? 'border-amber-200 bg-amber-50'
+                    ? 'border-stroke-warning bg-amber-50'
                     : 'border-stroke-field bg-shell-panel',
               )}
             >

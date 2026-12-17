@@ -25,7 +25,10 @@ export default function ProfileLoading() {
         <div className="skeleton h-20 w-20 rounded-2xl" />
         <div className="flex flex-1 gap-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="flex flex-1 flex-col gap-2 rounded-lg border border-border p-3">
+            <div
+              key={i}
+              className="flex flex-1 flex-col gap-2 rounded-lg border border-stroke-default p-3"
+            >
               <div className="skeleton h-3 w-16 rounded-xs" />
               <div className="skeleton h-7 w-20 rounded" />
             </div>
@@ -34,7 +37,7 @@ export default function ProfileLoading() {
       </div>
 
       {/* 表单骨架 */}
-      <div className="rounded-lg border border-border p-3">
+      <div className="rounded-lg border border-stroke-default p-3">
         <div className="space-y-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="space-y-2">

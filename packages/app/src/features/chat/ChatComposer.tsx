@@ -17,6 +17,7 @@ import {
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnGeometry,
@@ -560,7 +561,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -571,7 +572,7 @@ function createStyles(tk: AppThemeTokens) {
       width: FILE_BOX,
       height: FILE_BOX,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       alignItems: 'center',
       justifyContent: 'center',
@@ -632,7 +633,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
@@ -669,7 +670,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'flex-end',
       borderRadius: rnRadius['2xl'],
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       // 静息无描边(2026-11-23):AI 输入框文字容器只留填充底,聚焦才现墨档环。
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -677,7 +678,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       gap: rnSpacing['sm-loose'],
     },
-    inputRowFocused: { borderColor: tk.text.secondary },
+    inputRowFocused: { borderColor: tk.stroke.strong },
     iconBtn: {
       width: CONTROL_BOX,
       height: CONTROL_BOX,

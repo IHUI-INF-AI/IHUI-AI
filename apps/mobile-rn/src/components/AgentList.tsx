@@ -32,6 +32,7 @@ import { tokens } from '../theme/active-tokens'
 import { Check } from 'lucide-react-native'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnMotion,
   FONT_WEIGHTS,
@@ -276,13 +277,13 @@ const styles = StyleSheet.create({
     minHeight: 40,
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,
-    borderWidth: 2,
+    borderWidth: STROKE_WIDTH.emphasis,
     borderColor: tokens.stroke.strong,
     marginVertical: rnSpacing['2xs'],
     paddingHorizontal: rnSpacing.xs,
   },
   rowActive: {
-    borderColor: tokens.brandAccent.deep,
+    borderColor: tokens.stroke.selected,
   },
   rowLeft: {
     flexDirection: 'row',

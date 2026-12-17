@@ -148,35 +148,50 @@ const FACE_TXT = {
 const MAPPINGS = [
   {
     label: 'glow.goldSoft ↔ --color-glow-gold-soft',
-    rn: { light: ['rnLightTokens', 'glow', 'goldSoft'], dark: ['rnDarkTokens', 'glow', 'goldSoft'] },
+    rn: {
+      light: ['rnLightTokens', 'glow', 'goldSoft'],
+      dark: ['rnDarkTokens', 'glow', 'goldSoft'],
+    },
     css: { light: '--color-glow-gold-soft', dark: '--color-glow-gold-soft' },
     basis:
       '2026-12-13 由 plan-rn-token-pairing 量得(R1):RN 亮档 rgba(212, 175, 106, 0.1) / 暗档 (同亮) 与源 --color-glow-gold-soft 在 :root/@theme 与 .dark 两个面各自同值;源侧与该值同色的档唯一(--color-glow-gold-soft)。此前 RN 侧是手抄字面量 ⇒ web 改这一档 RN 不动(§4 派生态纪律)。',
   },
   {
     label: 'glow.goldStrong ↔ --color-glow-gold-strong',
-    rn: { light: ['rnLightTokens', 'glow', 'goldStrong'], dark: ['rnDarkTokens', 'glow', 'goldStrong'] },
+    rn: {
+      light: ['rnLightTokens', 'glow', 'goldStrong'],
+      dark: ['rnDarkTokens', 'glow', 'goldStrong'],
+    },
     css: { light: '--color-glow-gold-strong', dark: '--color-glow-gold-strong' },
     basis:
       '2026-12-13 由 plan-rn-token-pairing 量得(R1):RN 亮档 rgba(212, 175, 106, 0.26) / 暗档 (同亮) 与源 --color-glow-gold-strong 在 :root/@theme 与 .dark 两个面各自同值;源侧与该值同色的档唯一(--color-glow-gold-strong)。此前 RN 侧是手抄字面量 ⇒ web 改这一档 RN 不动(§4 派生态纪律)。',
   },
   {
     label: 'aiInputGlow.DEFAULT ↔ --color-ai-input-glow',
-    rn: { light: ['rnLightTokens', 'aiInputGlow', 'DEFAULT'], dark: ['rnDarkTokens', 'aiInputGlow', 'DEFAULT'] },
+    rn: {
+      light: ['rnLightTokens', 'aiInputGlow', 'DEFAULT'],
+      dark: ['rnDarkTokens', 'aiInputGlow', 'DEFAULT'],
+    },
     css: { light: '--color-ai-input-glow', dark: '--color-ai-input-glow' },
     basis:
       '2026-11-26 由 plan-rn-token-pairing 量得(R2):RN 亮档 #8b5cf6 / 暗档 (同亮) 与源 --color-ai-input-glow 在 :root/@theme 与 .dark 两个面各自同值;同值候选 3 个(--color-ai-input-glow, --chart-5, --color-rank-avatar-end),其中与 RN 档名同名的只有 --color-ai-input-glow(命名口径取守门自己的 deriveCssVarNames)。此前 RN 侧是手抄字面量 ⇒ web 改这一档 RN 不动(§4 派生态纪律)。',
   },
   {
     label: 'aiInputGlow.soft ↔ --color-ai-input-glow-soft',
-    rn: { light: ['rnLightTokens', 'aiInputGlow', 'soft'], dark: ['rnDarkTokens', 'aiInputGlow', 'soft'] },
+    rn: {
+      light: ['rnLightTokens', 'aiInputGlow', 'soft'],
+      dark: ['rnDarkTokens', 'aiInputGlow', 'soft'],
+    },
     css: { light: '--color-ai-input-glow-soft', dark: '--color-ai-input-glow-soft' },
     basis:
       '2026-11-26 由 plan-rn-token-pairing 量得(R1):RN 亮档 rgba(139, 92, 246, 0.1) / 暗档 (同亮) 与源 --color-ai-input-glow-soft 在 :root/@theme 与 .dark 两个面各自同值;源侧与该值同色的档唯一(--color-ai-input-glow-soft)。此前 RN 侧是手抄字面量 ⇒ web 改这一档 RN 不动(§4 派生态纪律)。',
   },
   {
     label: 'aiInputGlow.strong ↔ --color-ai-input-glow-strong',
-    rn: { light: ['rnLightTokens', 'aiInputGlow', 'strong'], dark: ['rnDarkTokens', 'aiInputGlow', 'strong'] },
+    rn: {
+      light: ['rnLightTokens', 'aiInputGlow', 'strong'],
+      dark: ['rnDarkTokens', 'aiInputGlow', 'strong'],
+    },
     css: { light: '--color-ai-input-glow-strong', dark: '--color-ai-input-glow-strong' },
     basis:
       '2026-11-26 由 plan-rn-token-pairing 量得(R1):RN 亮档 rgba(139, 92, 246, 0.18) / 暗档 (同亮) 与源 --color-ai-input-glow-strong 在 :root/@theme 与 .dark 两个面各自同值;源侧与该值同色的档唯一(--color-ai-input-glow-strong)。此前 RN 侧是手抄字面量 ⇒ web 改这一档 RN 不动(§4 派生态纪律)。',
@@ -344,23 +359,6 @@ const MAPPINGS = [
     css: { light: '--color-text-medium', dark: '--color-text-medium' },
     basis:
       '2026-10-27 由 plan-rn-token-pairing 量得(R1):RN 亮档 #404040 / 暗档 (同亮) 与源 --color-text-medium 在 :root/@theme 与 .dark 两个面各自同值;源侧与该值同色的档唯一(--color-text-medium)。此前 RN 侧是手抄字面量 ⇒ web 改这一档 RN 不动(§4 派生态纪律)。',
-  },
-  {
-    label: 'border.light ↔ --color-border',
-    rn: { light: ['rnLightTokens', 'border', 'light'], dark: ['rnDarkTokens', 'border', 'light'] },
-    css: { light: '--color-border', dark: '--color-border' },
-    basis:
-      '2026-10-27 由 plan-rn-token-pairing 量得(R1):RN 亮档 #E5E5E5 / 暗档 (同亮) 与源 --color-border 在 :root/@theme 与 .dark 两个面各自同值;源侧与该值同色的档唯一(--color-border)。此前 RN 侧是手抄字面量 ⇒ web 改这一档 RN 不动(§4 派生态纪律)。',
-  },
-  {
-    label: 'border.medium ↔ --color-border-medium',
-    rn: {
-      light: ['rnLightTokens', 'border', 'medium'],
-      dark: ['rnDarkTokens', 'border', 'medium'],
-    },
-    css: { light: '--color-border-medium', dark: '--color-border-medium' },
-    basis:
-      '2026-10-27 由 plan-rn-token-pairing 量得(R1):RN 亮档 #D4D4D4 / 暗档 (同亮) 与源 --color-border-medium 在 :root/@theme 与 .dark 两个面各自同值;源侧与该值同色的档唯一(--color-border-medium)。此前 RN 侧是手抄字面量 ⇒ web 改这一档 RN 不动(§4 派生态纪律)。',
   },
   {
     label: 'error.text ↔ --color-destructive',
@@ -611,7 +609,7 @@ const MAPPINGS = [
       dark: ['rnDarkTokens', 'stroke', 'default'],
     },
     css: { light: '--color-stroke-default', dark: '--color-stroke-default' },
-    basis: '2026-11-15 立:卡片/面板/表格默认描边,别名 --color-border(亮 10% 黑 / 暗 12% 白)',
+    basis: '2026-11-15 立:卡片/面板/表格默认描边(亮 10% 黑 / 暗 12% 白,2026-12-17 与旧别名解耦)',
   },
   {
     label: 'stroke.strong ↔ --color-stroke-strong',
@@ -620,7 +618,7 @@ const MAPPINGS = [
       dark: ['rnDarkTokens', 'stroke', 'strong'],
     },
     css: { light: '--color-stroke-strong', dark: '--color-stroke-strong' },
-    basis: '2026-11-15 立:弹层/菜单/选中候选档,别名 --color-border-medium(亮 16% 黑 / 暗 20% 白)',
+    basis: '2026-11-15 立:弹层/菜单/选中候选档(亮 18% 黑 / 暗 22% 白,2026-12-17 与旧别名解耦)',
   },
   {
     label: 'stroke.inverse ↔ --color-stroke-inverse',
@@ -635,7 +633,7 @@ const MAPPINGS = [
     label: 'stroke.field ↔ --color-stroke-field',
     rn: { light: ['rnLightTokens', 'stroke', 'field'], dark: ['rnDarkTokens', 'stroke', 'field'] },
     css: { light: '--color-stroke-field', dark: '--color-stroke-field' },
-    basis: '2026-11-15 立:输入控件描边,别名 --color-input(亮 8% 黑 / 暗 16% 白)',
+    basis: '2026-12-17 立:输入控件描边(亮 14% 黑 / 暗 16% 白,旧别名已全量清零)',
   },
   {
     label: 'stroke.focus ↔ --color-stroke-focus',
@@ -651,7 +649,7 @@ const MAPPINGS = [
       dark: ['rnDarkTokens', 'stroke', 'selected'],
     },
     css: { light: '--color-stroke-selected', dark: '--color-stroke-selected' },
-    basis: '2026-11-15 立:选中/强调容器,别名 --color-brand-accent-deep(亮 #4a7a96 / 暗 #a3c4d6)',
+    basis: '2026-12-17 立:选中/强调容器(亮 #456f88 / 暗 #a3c4d6,随 accent 主题覆盖)',
   },
   {
     label: 'stroke.danger ↔ --color-stroke-danger',
@@ -660,7 +658,43 @@ const MAPPINGS = [
       dark: ['rnDarkTokens', 'stroke', 'danger'],
     },
     css: { light: '--color-stroke-danger', dark: '--color-stroke-danger' },
-    basis: '2026-11-15 立:错误态容器描边,别名 --color-danger(亮 #dc2626 / 暗 #ef4444)',
+    basis: '2026-11-15 立:错误态容器描边(亮 #dc2626 / 暗 #ef4444)',
+  },
+  {
+    label: 'stroke.warning ↔ --color-stroke-warning',
+    rn: {
+      light: ['rnLightTokens', 'stroke', 'warning'],
+      dark: ['rnDarkTokens', 'stroke', 'warning'],
+    },
+    css: { light: '--color-stroke-warning', dark: '--color-stroke-warning' },
+    basis: '2026-12-17 立:警示/临期/高亮态容器描边(亮 #f59f0a / 暗 #eea62b)',
+  },
+  {
+    label: 'stroke.success ↔ --color-stroke-success',
+    rn: {
+      light: ['rnLightTokens', 'stroke', 'success'],
+      dark: ['rnDarkTokens', 'stroke', 'success'],
+    },
+    css: { light: '--color-stroke-success', dark: '--color-stroke-success' },
+    basis: '2026-12-17 立:成功/完成态容器描边(亮 #21c45d / 暗 #2dd269)',
+  },
+  {
+    label: 'stroke.info ↔ --color-stroke-info',
+    rn: {
+      light: ['rnLightTokens', 'stroke', 'info'],
+      dark: ['rnDarkTokens', 'stroke', 'info'],
+    },
+    css: { light: '--color-stroke-info', dark: '--color-stroke-info' },
+    basis: '2026-12-17 立:信息/提示态容器描边(亮 #0da2e7 / 暗 #30aee8)',
+  },
+  {
+    label: 'stroke.brandAi ↔ --color-stroke-brand-ai',
+    rn: {
+      light: ['rnLightTokens', 'stroke', 'brandAi'],
+      dark: ['rnDarkTokens', 'stroke', 'brandAi'],
+    },
+    css: { light: '--color-stroke-brand-ai', dark: '--color-stroke-brand-ai' },
+    basis: '2026-12-17 立:AI 能力/智能生成选中描边(亮 #7c3aed / 暗 #a78bfa)',
   },
   {
     label: 'vip.gold ↔ --color-vip-gold-start',

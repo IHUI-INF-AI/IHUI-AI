@@ -64,7 +64,7 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
         </SelectContent>
       </Select>
       <CategoryBar items={statusItems} value={status} onChange={setStatus} />
-      <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-1 rounded-lg border p-1">
+      <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-1 rounded-lg border border-stroke-default p-1">
         <Button
           variant="bare"
           onClick={() => setView('table')}

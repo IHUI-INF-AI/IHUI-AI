@@ -112,7 +112,7 @@ export function TerminalTab({
             }
           }}
           onBlur={() => onConfirmRename()}
-          className="w-24 rounded-md border border-border bg-background px-1 py-0 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="w-24 rounded-md border border-stroke-default bg-background px-1 py-0 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           maxLength={32}
           aria-label={t('terminalTabBar.renameAria')}
         />

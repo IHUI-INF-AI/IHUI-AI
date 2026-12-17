@@ -8,6 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WithdrawScreenProps } from '../../types'
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnControlHeight,
   rnRadius,
@@ -310,12 +311,12 @@ function createStyles(tk: AppThemeTokens) {
       height: rnControlHeight.regular,
       justifyContent: 'center',
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.muted,
     },
     bankCardItemActive: {
-      borderColor: tk.brandAccent.deep,
+      borderColor: tk.stroke.selected,
       backgroundColor: tk.surface.card,
     },
     bankCardText: { ...rnType.caption, color: tk.text.secondary },
@@ -326,11 +327,11 @@ function createStyles(tk: AppThemeTokens) {
       height: rnControlHeight.regular,
       justifyContent: 'center',
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.muted,
     },
-    methodItemActive: { borderColor: tk.brandAccent.deep },
+    methodItemActive: { borderColor: tk.stroke.selected },
     methodText: { ...rnType.body, color: tk.text.secondary },
     methodTextActive: { color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.semibold },
     input: {
@@ -339,7 +340,7 @@ function createStyles(tk: AppThemeTokens) {
       // 控件高度唯一源:touch=44(无障碍最小边);不再写 50 的第二份真相。
       minHeight: rnControlHeight.touch,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,

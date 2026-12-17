@@ -182,23 +182,24 @@ export default function AssetsPage() {
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
       {tab === 'overview' ? (
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-display font-semibold tracking-tight">资产</h1>
-          <p className="font-[weight:inherit] text-muted-foreground mt-1 text-body">
-            账号、任务、素材、知识、记忆、收益 —— 你在这个平台攒下的东西,都在这。
-            {loading ? ' 正在刷新…' : null}
-          </p>
-        </div>
-        <Button variant="outline"
-          type="button"
-          onClick={exportSummary}
-          className="font-[weight:inherit] border-border text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-body"
-        >
-          <Download className="h-4 w-4" />
-          导出清单
-        </Button>
-      </header>
+        <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-display font-semibold tracking-tight">资产</h1>
+            <p className="font-[weight:inherit] text-muted-foreground mt-1 text-body">
+              账号、任务、素材、知识、记忆、收益 —— 你在这个平台攒下的东西,都在这。
+              {loading ? ' 正在刷新…' : null}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            type="button"
+            onClick={exportSummary}
+            className="font-[weight:inherit] border-stroke-default text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-body"
+          >
+            <Download className="h-4 w-4" />
+            导出清单
+          </Button>
+        </header>
       ) : null}
 
       <div
@@ -229,7 +230,7 @@ export default function AssetsPage() {
               const Icon = ICONS[card.id]
               return (
                 <Link key={card.id} href={card.href} className="group">
-                  <Card className="hover:border-border h-full transition-colors">
+                  <Card className="hover:border-stroke-default h-full transition-colors">
                     <CardContent className="p-5 min-[640px]:p-5">
                       <div className="text-muted-foreground flex items-center justify-between">
                         <span className="font-[weight:inherit] inline-flex items-center gap-2 text-body">

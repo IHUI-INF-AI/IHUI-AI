@@ -117,8 +117,8 @@ export function LinkPreviewCard({
       : preview.status === 'loading'
         ? 'border-stroke-default bg-muted/50 text-muted-foreground'
         : preview.status === 'undetermined'
-          ? 'border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-          : 'border-destructive/25 bg-destructive/10 text-destructive'
+          ? 'border-stroke-warning/25 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+          : 'border-stroke-danger/25 bg-destructive/10 text-destructive'
 
   let body: React.ReactNode
   if (preview.status === 'loading') {
@@ -175,7 +175,10 @@ export function LinkPreviewCard({
     >
       <span
         aria-hidden
-        className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-lg border', tileTone)}
+        className={cn(
+          'grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-stroke-default',
+          tileTone,
+        )}
       >
         {preview.status === 'ok' && iconSrc && failedIcon !== preview.icon ? (
           // eslint-disable-next-line @next/next/no-img-element -- 20px 固定尺寸的 data URL 图标,无需 next/image 管线
@@ -199,7 +202,7 @@ export function LinkPreviewCard({
         type="button"
         onClick={onDismiss}
         aria-label={t('dismiss')}
-        className="-mr-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted-foreground/50 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="-mr-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted-foreground/50 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
       >
         <X className="h-3.5 w-3.5" aria-hidden />
       </TapTarget>

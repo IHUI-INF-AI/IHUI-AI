@@ -313,7 +313,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
     return (
       <div
         className={cn(
-          'font-[weight:inherit] rounded-xl border bg-muted/30 p-4 text-body text-muted-foreground',
+          'font-[weight:inherit] rounded-xl border border-stroke-default bg-muted/30 p-4 text-body text-muted-foreground',
           className,
         )}
       >
@@ -331,12 +331,12 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
   return (
     <section
       className={cn(
-        'flex min-h-0 flex-col overflow-hidden rounded-xl border border-violet-200/70 bg-gradient-to-b from-violet-50/80 via-background to-background dark:border-violet-900/60 dark:from-violet-950/30',
+        'flex min-h-0 flex-col overflow-hidden rounded-xl border border-stroke-brand-ai/70 bg-gradient-to-b from-violet-50/80 via-background to-background dark:border-stroke-brand-ai/60 dark:from-violet-950/30',
         className,
       )}
       aria-label={t('aiTitle')}
     >
-      <header className="flex items-start justify-between gap-2 border-b border-violet-200/60 px-3 py-2.5 dark:border-violet-900/50">
+      <header className="flex items-start justify-between gap-2 border-b border-stroke-brand-ai/60 px-3 py-2.5 dark:border-stroke-brand-ai/50">
         <div className="flex min-w-0 items-start gap-2">
           <span className="mt-0.5 rounded-lg bg-violet-600 p-1.5 text-white shadow-elevation-sm">
             <Sparkles className="h-3.5 w-3.5" />
@@ -371,10 +371,10 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             }}
             className={cn(
               'h-auto',
-              'rounded-md border px-2.5 py-1 text-size-caption font-medium transition-colors',
+              'rounded-md border border-stroke-default px-2.5 py-1 text-size-caption font-medium transition-colors',
               mode === tab.id
-                ? 'border-violet-500 bg-violet-600 text-white'
-                : 'border-border bg-background text-muted-foreground hover:border-violet-300 hover:text-foreground',
+                ? 'border-stroke-brand-ai bg-violet-600 text-white'
+                : 'border-stroke-default bg-background text-muted-foreground hover:border-stroke-brand-ai hover:text-foreground',
             )}
           >
             {tab.label}
@@ -384,19 +384,19 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {loading ? (
-          <div className="font-[weight:inherit] flex items-center gap-2 rounded-lg border border-dashed p-3 text-label text-muted-foreground">
+          <div className="font-[weight:inherit] flex items-center gap-2 rounded-lg border border-stroke-default border-dashed p-3 text-label text-muted-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             {t('aiReading')}
           </div>
         ) : null}
 
         {error ? (
-          <div className="font-[weight:inherit] rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-lg border border-stroke-danger/30 bg-destructive/5 p-3 text-label text-destructive">
             <p>{error}</p>
             <Button
               variant="outline"
               type="button"
-              className="mt-2 rounded-md border border-destructive/30 px-2 py-1 text-size-caption hover:bg-destructive/10"
+              className="mt-2 rounded-md border border-stroke-danger/30 px-2 py-1 text-size-caption hover:bg-destructive/10"
               onClick={() => void run(mode, question)}
             >
               {t('retry')}
@@ -406,7 +406,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
 
         {answer?.answer ? (
           <>
-            <div className="rounded-xl border bg-background p-3 shadow-elevation-sm">
+            <div className="rounded-xl border border-stroke-default bg-background p-3 shadow-elevation-sm">
               <MarkdownBody
                 content={answer.answer}
                 className="font-[weight:inherit] prose-sm max-w-none text-label leading-relaxed [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
@@ -430,7 +430,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
         ) : null}
 
         {!loading && !answer && !error ? (
-          <div className="font-[weight:inherit] space-y-2 rounded-lg border border-dashed p-3 text-label text-muted-foreground">
+          <div className="font-[weight:inherit] space-y-2 rounded-lg border border-stroke-default border-dashed p-3 text-label text-muted-foreground">
             <p>{t('aiHint')}</p>
             <Button
               variant="brand-ai"
@@ -453,7 +453,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
           void run('qa', question)
         }}
       >
-        <div className="flex items-center gap-1.5 rounded-lg border bg-background p-1.5 focus-within:border-violet-400">
+        <div className="flex items-center gap-1.5 rounded-lg border bg-background p-1.5 focus-within:border-stroke-brand-ai">
           <input
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
@@ -461,12 +461,14 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             className="font-[weight:inherit] min-w-0 flex-1 bg-transparent px-1 text-label outline-none placeholder:text-muted-foreground"
             maxLength={800}
           />
-          <Button size="icon-3xs"
+          <Button
+            size="icon-3xs"
             type="submit"
             disabled={!question.trim() || loading}
             className="inline-flex items-center justify-center rounded-md transition-opacity disabled:opacity-40"
             aria-label={t('aiSend')}
-           variant="icon-muted">
+            variant="icon-muted"
+          >
             {loading ? <Loader2 className="animate-spin" /> : <Send />}
           </Button>
         </div>

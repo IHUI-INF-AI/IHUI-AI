@@ -77,7 +77,7 @@ export default function SettingsPage() {
             <Link
               href="/settings/appearance"
               data-testid="settings-appearance-entry"
-              className="group flex items-center gap-3 rounded-xs border p-4 transition-colors hover:bg-accent min-[640px]:col-span-2"
+              className="group flex items-center gap-3 rounded-xs border border-stroke-default p-4 transition-colors hover:bg-accent min-[640px]:col-span-2"
             >
               <Palette className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0 flex-1">
@@ -98,7 +98,7 @@ export default function SettingsPage() {
               <Link
                 href="/settings/tenant-apps"
                 data-testid="tenant-apps-entry"
-                className="group flex items-center gap-3 rounded-xs border p-4 transition-colors hover:bg-accent min-[640px]:col-span-2"
+                className="group flex items-center gap-3 rounded-xs border border-stroke-default p-4 transition-colors hover:bg-accent min-[640px]:col-span-2"
               >
                 <Building2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
@@ -138,14 +138,12 @@ export default function SettingsPage() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="group flex items-center gap-3 rounded-xs border p-4 transition-colors hover:bg-accent"
+                  className="group flex items-center gap-3 rounded-xs border border-stroke-default p-4 transition-colors hover:bg-accent"
                 >
                   <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <div className="text-body font-medium">{t(item.titleKey)}</div>
-                    <p className="mt-0.5 line-clamp-2 meta-text">
-                      {t(item.descKey)}
-                    </p>
+                    <p className="mt-0.5 line-clamp-2 meta-text">{t(item.descKey)}</p>
                   </div>
                   <ChevronRight
                     className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"

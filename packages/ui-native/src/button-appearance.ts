@@ -25,7 +25,7 @@
  * 圆角 = rnRadiusFor.control(控件档),禁止端内再写 px 数。
  */
 import type { ViewStyle } from 'react-native'
-import { rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'outline' | 'danger'
 export type ButtonSize = 'mini' | 'compact' | 'regular' | 'medium' | 'touch' | 'md'
@@ -56,8 +56,6 @@ export interface ButtonAppearanceTokens {
   text: { primary: string }
 }
 
-const BORDER_WIDTH = 1
-
 /**
  * 按钮容器外观。返回值直接展开进 StyleSheet:
  *   submitBtn: { ...buttonAppearance(tk, 'primary', 'touch'), marginTop: rnSpacing.md },
@@ -82,7 +80,7 @@ export function buttonAppearance(
       return {
         ...base,
         backgroundColor: tk.surface.card,
-        borderWidth: BORDER_WIDTH,
+        borderWidth: STROKE_WIDTH.base,
         borderColor: tk.stroke.default,
       }
     case 'tertiary':
@@ -93,7 +91,7 @@ export function buttonAppearance(
       return {
         ...base,
         backgroundColor: 'transparent',
-        borderWidth: BORDER_WIDTH,
+        borderWidth: STROKE_WIDTH.base,
         borderColor: tk.stroke.default,
       }
     case 'danger':

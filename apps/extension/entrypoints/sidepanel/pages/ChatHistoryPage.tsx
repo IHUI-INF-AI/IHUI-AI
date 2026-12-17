@@ -71,13 +71,13 @@ export default function ChatHistoryPage() {
   if (error) {
     return (
       <div className="m-2 flex flex-col items-center gap-2">
-        <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-destructive text-xs text-center">
+        <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-stroke-danger text-xs text-center">
           {error}
         </div>
         <button
           type="button"
           onClick={() => void load()}
-          className="px-3 py-1.5 text-xs rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="px-3 py-1.5 text-xs rounded-md border border-stroke-default bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
         >
           {t('common.retry')}
         </button>
@@ -94,7 +94,7 @@ export default function ChatHistoryPage() {
           <button
             type="button"
             onClick={() => navigate('/chat/import')}
-            className="px-2 py-1 text-size-caption rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+            className="px-2 py-1 text-size-caption rounded-md border border-stroke-default bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
           >
             {t('conversationImport.entry')}
           </button>
@@ -110,7 +110,7 @@ export default function ChatHistoryPage() {
           <Card
             key={c.id}
             data-testid={`history-item-${c.id}`}
-            className="rounded-lg border-border shadow-none cursor-pointer hover:bg-muted/50 transition-colors"
+            className="rounded-lg border-stroke-default shadow-none cursor-pointer hover:bg-muted/50 transition-colors"
             onClick={() => navigate(`/chat?cid=${encodeURIComponent(c.id)}`)}
           >
             <CardContent className="p-3 min-[640px]:p-3">
@@ -123,7 +123,7 @@ export default function ChatHistoryPage() {
                       e.stopPropagation()
                       openItemInWeb(`/chat/${encodeURIComponent(c.id)}`)
                     }}
-                    className="shrink-0 px-2 py-1 text-size-caption rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                    className="shrink-0 px-2 py-1 text-size-caption rounded-md border border-stroke-default bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
                   >
                     {t('apps.openInWeb')}
                   </button>
@@ -133,7 +133,7 @@ export default function ChatHistoryPage() {
                       e.stopPropagation()
                       void onDelete(c.id)
                     }}
-                    className="shrink-0 px-2 py-1 text-size-caption rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                    className="shrink-0 px-2 py-1 text-size-caption rounded-md border border-stroke-default bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
                   >
                     {t('common.delete')}
                   </button>

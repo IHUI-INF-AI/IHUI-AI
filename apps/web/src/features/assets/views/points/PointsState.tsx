@@ -18,12 +18,7 @@ export function PointsState({
   text: string
   icon?: IconType
 }) {
-  if (kind === 'error')
-    return (
-      <div className="form-error-box">
-        {text}
-      </div>
-    )
+  if (kind === 'error') return <div className="form-error-box">{text}</div>
   if (kind === 'loading') {
     return (
       <div className="flex items-center justify-center py-10 text-muted-foreground">
@@ -34,7 +29,7 @@ export function PointsState({
   }
   const I = Icon ?? Star
   return (
-    <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 ui-panel rounded-xl border border-dashed py-8 text-center">
+    <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 ui-panel rounded-xl border border-stroke-default border-dashed py-8 text-center">
       <I className="h-8 w-8 shrink-0 text-muted-foreground" />
       <p className="text-body text-muted-foreground">{text}</p>
     </div>

@@ -68,7 +68,9 @@ function CardItem({ card, footer }: { card: BusinessCard; footer?: React.ReactNo
           {card.company && (
             <p className="truncate text-body text-muted-foreground">{card.company}</p>
           )}
-          {card.intro && <p className="line-clamp-1 text-label text-muted-foreground">{card.intro}</p>}
+          {card.intro && (
+            <p className="line-clamp-1 text-label text-muted-foreground">{card.intro}</p>
+          )}
           {footer}
         </div>
       </CardContent>
@@ -126,9 +128,7 @@ export default function BusinessCardPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <CreditCard className="h-6 w-6 text-primary" />
-            <h1 className="page-heading">
-              {t('title')}
-            </h1>
+            <h1 className="page-heading">{t('title')}</h1>
           </div>
           <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
@@ -155,11 +155,9 @@ export default function BusinessCardPage() {
             {t('loading')}
           </div>
         ) : mineErr ? (
-          <div className="form-error-box">
-            {(mineErr as Error).message}
-          </div>
+          <div className="form-error-box">{(mineErr as Error).message}</div>
         ) : (mine ?? []).length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
             <CreditCard className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('emptyMine')}</p>
           </div>
@@ -231,11 +229,9 @@ export default function BusinessCardPage() {
             {t('loading')}
           </div>
         ) : favErr ? (
-          <div className="form-error-box">
-            {(favErr as Error).message}
-          </div>
+          <div className="form-error-box">{(favErr as Error).message}</div>
         ) : (favs ?? []).length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
             <Star className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('emptyFavorites')}</p>
           </div>

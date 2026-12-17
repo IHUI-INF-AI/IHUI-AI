@@ -126,7 +126,7 @@ export function FullAccessConfirmDialog({
             variant="bare"
             type="button"
             onClick={onCancel}
-            className="h-auto rounded-md border border-border bg-foreground/5 px-4 py-2 text-body font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
+            className="h-auto rounded-md border border-stroke-default bg-foreground/5 px-4 py-2 text-body font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
           >
             {t('firstTimeConfirmCancel')}
           </Button>
@@ -164,7 +164,7 @@ export function FullAccessConfirmDialog({
         </ul>
 
         {/* 复选框区:必须勾选"我了解"才能继续 */}
-        <div className="space-y-1.5 rounded-md border border-amber-500/30 bg-amber-500/5 p-2.5">
+        <div className="space-y-1.5 rounded-md border border-stroke-warning/30 bg-amber-500/5 p-2.5">
           <label className="flex cursor-pointer items-start gap-2 text-body">
             <input
               type="checkbox"

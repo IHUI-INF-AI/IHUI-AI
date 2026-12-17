@@ -9,6 +9,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
@@ -219,7 +220,7 @@ function makeStyles() {
       height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.strong,
       color: tokens.text.primary,
       fontSize: rnType.strong.size,

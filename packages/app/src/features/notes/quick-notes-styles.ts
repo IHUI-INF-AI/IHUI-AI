@@ -8,7 +8,14 @@
  */
 
 import { StyleSheet, type TextStyle } from 'react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnControlHeight } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { badgeBox, cardSurface, badgeTextStyle } from '@ihui/ui-native'
 
@@ -45,14 +52,14 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     heroWrap: {
-      paddingHorizontal: rnSpacing.md,
+      // 水平留白由 PageFrame 骨架 gut=pagePadX 统一给(固定顶部区每个子节点已包 16dp),
+      // 这里再写 12dp 会叠成 28dp。
       paddingTop: rnSpacing.sm,
     },
     searchRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing['xs-loose'],
     },
     searchGrow: { flex: 1 },
@@ -61,24 +68,25 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],
       alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
     archivedDot: {
       width: 14,
       height: 14,
       borderRadius: rnRadiusFor.tiny,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.card,
     },
-    archivedDotOn: { backgroundColor: tk.brandAccent.deep, borderColor: tk.brandAccent.deep },
+    archivedDotOn: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
     archivedToggleText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
-    list: { flex: 1, paddingHorizontal: rnSpacing.md },
+    // 水平留白由 PageFrame 的 contentContainerStyle paddingHorizontal: gut 单源给,
+    // FlatList 自身 style 不再写 padding(否则 12dp + 16dp 叠成 28dp)。
+    list: { flex: 1 },
     card: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],

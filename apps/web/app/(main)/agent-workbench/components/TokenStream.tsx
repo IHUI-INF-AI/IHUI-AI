@@ -40,7 +40,7 @@ export function TokenStream({ tokens, connected, running }: Props) {
   }, [visible.length])
 
   return (
-    <div className="flex h-full flex-col rounded-lg border bg-card">
+    <div className="flex h-full flex-col rounded-lg border border-stroke-default bg-card">
       <div className="flex items-center gap-2 px-3 py-2 text-body">
         {connected ? (
           <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-500">

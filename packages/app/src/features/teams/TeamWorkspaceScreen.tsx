@@ -9,6 +9,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -584,7 +585,7 @@ function createStyles(tk: AppThemeTokens) {
     input: {
       minHeight: rnControlHeight.touch,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.md,
@@ -597,7 +598,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.md,
@@ -616,8 +617,8 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.danger.light,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.danger,
       backgroundColor: tk.surface.card,
     },
     dangerTitle: {

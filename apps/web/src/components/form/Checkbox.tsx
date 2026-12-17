@@ -61,8 +61,8 @@ export const Checkbox = React.forwardRef<HTMLSpanElement, CheckboxProps>(functio
         onClick={handleToggle}
         onKeyDown={handleKeyDown}
         className={cn(
-          'flex h-4 w-4 items-center justify-center rounded border border-input transition-colors',
-          (checked || indeterminate) && 'border-brand-accent-deep bg-cta text-cta-foreground',
+          'flex h-4 w-4 items-center justify-center rounded border border-stroke-field transition-colors',
+          (checked || indeterminate) && 'border-stroke-selected bg-cta text-cta-foreground',
           ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
         )}
       >

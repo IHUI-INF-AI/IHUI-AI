@@ -131,7 +131,7 @@ export default function BackendHealthPage() {
             {tc('search')}
           </div>
         ) : servicesList.length === 0 ? (
-          <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
             {t('backendHealth.noData')}
           </div>
         ) : (
@@ -194,7 +194,7 @@ export default function BackendHealthPage() {
           <CardContent>
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
               {servicesList.map((s) => (
-                <div key={s.name} className="rounded-md border p-3">
+                <div key={s.name} className="rounded-md border border-stroke-default p-3">
                   <div className="text-label text-muted-foreground">{s.name}</div>
                   {/* 未测得延迟显示占位符，不把 null 渲染成 0ms。 */}
                   <div className="mt-1 text-heading font-bold">
@@ -228,7 +228,7 @@ export default function BackendHealthPage() {
       <section className="space-y-3">
         <h2 className="section-title">{t('backendHealth.recentEvents')}</h2>
         {eventsList.length === 0 ? (
-          <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
             {t('backendHealth.noData')}
           </div>
         ) : (

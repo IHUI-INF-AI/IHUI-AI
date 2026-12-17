@@ -21,6 +21,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { Button, Tappable } from '@ihui/ui-native'
 import { Download, FileJson, Upload, X } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnControlHeight,
@@ -250,7 +251,7 @@ export function LlmBulkDialog({
         justifyContent: 'space-between',
         paddingHorizontal: rnSpacing.md,
         paddingVertical: rnSpacing.sm,
-        borderBottomWidth: 1,
+        borderBottomWidth: STROKE_WIDTH.base,
         borderBottomColor: tone.stroke.default,
       }}
     >
@@ -369,7 +370,7 @@ export function LlmBulkDialog({
                     flex: 1,
                     height: rnControlHeight.compact,
                     borderRadius: rnRadiusFor.chip,
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base,
                     borderColor: format === f ? tone.brand.cta : tone.stroke.default,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -432,7 +433,7 @@ export function LlmBulkDialog({
                 style={{
                   height: rnControlHeight.compact,
                   borderRadius: rnRadiusFor.control,
-                  borderWidth: 1,
+                  borderWidth: STROKE_WIDTH.base,
                   borderColor: tone.stroke.default,
                   alignItems: 'center',
                   justifyContent: 'center',

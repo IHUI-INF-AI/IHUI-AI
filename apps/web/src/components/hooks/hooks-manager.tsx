@@ -42,30 +42,30 @@ import type { Hook, HookActionType, HookLog, HookTriggerEvent, TestHookResult } 
 
 const EVENT_BADGE_CLASS: Record<HookTriggerEvent, string> = {
   'tool.before':
-    'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-900',
+    'bg-blue-50 text-blue-700 border-stroke-info dark:bg-blue-950 dark:text-blue-300 dark:border-stroke-info',
   'tool.after':
-    'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-900',
+    'bg-blue-50 text-blue-700 border-stroke-info dark:bg-blue-950 dark:text-blue-300 dark:border-stroke-info',
   'message.send':
-    'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-900',
+    'bg-emerald-50 text-emerald-700 border-stroke-success dark:bg-emerald-950 dark:text-emerald-300 dark:border-stroke-success',
   'message.receive':
-    'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-900',
+    'bg-emerald-50 text-emerald-700 border-stroke-success dark:bg-emerald-950 dark:text-emerald-300 dark:border-stroke-success',
   'session.start':
-    'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-900',
+    'bg-amber-50 text-amber-700 border-stroke-warning dark:bg-amber-950 dark:text-amber-300 dark:border-stroke-warning',
   'session.end':
-    'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-900',
+    'bg-amber-50 text-amber-700 border-stroke-warning dark:bg-amber-950 dark:text-amber-300 dark:border-stroke-warning',
   error:
-    'bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-900',
+    'bg-red-50 text-red-700 border-stroke-danger dark:bg-red-950 dark:text-red-300 dark:border-stroke-danger',
 }
 
 const ACTION_BADGE_CLASS: Record<HookActionType, string> = {
   webhook:
-    'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-900',
+    'bg-purple-50 text-purple-700 border-stroke-brand-ai dark:bg-purple-950 dark:text-purple-300 dark:border-stroke-brand-ai',
   script:
-    'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-900',
+    'bg-orange-50 text-orange-700 border-stroke-warning dark:bg-orange-950 dark:text-orange-300 dark:border-stroke-warning',
   // 2026-08-17 P3:dark 模式徽章统一 zinc-950(深一档,与代码块 token 对齐)
-  log: 'bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-950 dark:text-zinc-300 dark:border-zinc-800',
+  log: 'bg-zinc-100 text-zinc-700 border-stroke-default dark:bg-zinc-950 dark:text-zinc-300 dark:border-stroke-strong',
   notify:
-    'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-900',
+    'bg-blue-50 text-blue-700 border-stroke-info dark:bg-blue-950 dark:text-blue-300 dark:border-stroke-info',
 }
 
 /** 动作徽章文案 → 存 `hooks` 命名空间下的 i18n 键名,渲染处 `t(key)` 取词 */
@@ -347,7 +347,7 @@ function Badge({ className, children }: { className?: string; children: React.Re
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md border px-2 py-0.5 text-size-badge font-medium whitespace-nowrap',
+        'inline-flex items-center rounded-md border border-stroke-default px-2 py-0.5 text-size-badge font-medium whitespace-nowrap',
         className,
       )}
     >
@@ -450,7 +450,7 @@ function HookEditor({
             {/* 条件表达式 */}
             <Field label={t('fieldCondition')} hint={t.raw('conditionHint') as string}>
               <Textarea
-                className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="flex min-h-[80px] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                 value={draft.condition}
                 onChange={(e) => onChange({ condition: e.target.value })}
                 placeholder='{"and":[{"==":["tool","write_file"]},{"contains":["args.path",".env"]}]}'
@@ -474,14 +474,14 @@ function HookEditor({
 
           {/* 测试结果 */}
           {testResult && (
-            <div className="mt-4 rounded-md border border-border bg-muted/30 p-3">
+            <div className="mt-4 rounded-md border border-stroke-default bg-muted/30 p-3">
               <div className="mb-2 flex items-center gap-2">
                 <span className="text-label font-semibold">{t('testResultTitle')}</span>
                 <Badge
                   className={
                     testResult.triggered
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-900'
-                      : 'bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-950 dark:text-zinc-300 dark:border-zinc-800'
+                      ? 'bg-emerald-50 text-emerald-700 border-stroke-success dark:bg-emerald-950 dark:text-emerald-300 dark:border-stroke-success'
+                      : 'bg-zinc-100 text-zinc-700 border-stroke-default dark:bg-zinc-950 dark:text-zinc-300 dark:border-stroke-strong'
                   }
                 >
                   {testResult.triggered ? t('testTriggered') : t('testNotMatched')}
@@ -550,7 +550,7 @@ function HookActionConfigForm({
   )
   if (draft.actionType === 'webhook') {
     return (
-      <div className="flex flex-col gap-3 rounded-md border border-border p-3">
+      <div className="flex flex-col gap-3 rounded-md border border-stroke-default p-3">
         <Field label="URL" required>
           <Input
             value={draft.webhookUrl}
@@ -569,7 +569,7 @@ function HookActionConfigForm({
         </Field>
         <Field label={t('fieldHeaders')}>
           <Textarea
-            className="flex min-h-[60px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="flex min-h-[60px] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={draft.webhookHeaders}
             onChange={(e) => onChange({ webhookHeaders: e.target.value })}
             spellCheck={false}
@@ -577,7 +577,7 @@ function HookActionConfigForm({
         </Field>
         <Field label={t('fieldBodyTemplate')} hint={t.raw('bodyTemplateHint') as string}>
           <Textarea
-            className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="flex min-h-[80px] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={draft.webhookBody}
             onChange={(e) => onChange({ webhookBody: e.target.value })}
             spellCheck={false}
@@ -588,10 +588,10 @@ function HookActionConfigForm({
   }
   if (draft.actionType === 'script') {
     return (
-      <div className="flex flex-col gap-3 rounded-md border border-border p-3">
+      <div className="flex flex-col gap-3 rounded-md border border-stroke-default p-3">
         <Field label={t('fieldShellCommand')} required hint={t('shellCommandHint')}>
           <Textarea
-            className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="flex min-h-[80px] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={draft.scriptCommand}
             onChange={(e) => onChange({ scriptCommand: e.target.value })}
             placeholder={`echo "event=$HOOK_EVENT" >> hooks.log`}
@@ -604,7 +604,7 @@ function HookActionConfigForm({
   }
   if (draft.actionType === 'notify') {
     return (
-      <div className="flex flex-col gap-3 rounded-md border border-border p-3">
+      <div className="flex flex-col gap-3 rounded-md border border-stroke-default p-3">
         <Field label={t('fieldNotifyChannel')}>
           <TypedSelect
             value={draft.notifyChannel}
@@ -644,7 +644,7 @@ function HookActionConfigForm({
             </Field>
             <Field label={t('fieldHeaders')}>
               <Textarea
-                className="flex min-h-[60px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="flex min-h-[60px] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                 value={draft.webhookHeaders}
                 onChange={(e) => onChange({ webhookHeaders: e.target.value })}
                 spellCheck={false}
@@ -657,7 +657,7 @@ function HookActionConfigForm({
   }
   // log
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-border p-3">
+    <div className="flex flex-col gap-3 rounded-md border border-stroke-default p-3">
       <Field label={t('fieldLogMessage')} hint={t.raw('logMessageHint') as string}>
         <Input
           value={draft.logMessage}
@@ -724,20 +724,20 @@ function LogRow({ log, showHookId = true }: { log: HookLog; showHookId?: boolean
   return (
     <div
       className={cn(
-        'rounded-md border bg-card px-3 py-2 text-label',
+        'rounded-md border border-stroke-default bg-card px-3 py-2 text-label',
         log.success
-          ? 'border-border'
-          : 'border-red-200 bg-red-50/40 dark:border-red-900 dark:bg-red-950/30',
+          ? 'border-stroke-default'
+          : 'border-stroke-danger bg-red-50/40 dark:border-stroke-danger dark:bg-red-950/30',
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge className={EVENT_BADGE_CLASS[log.event]}>{log.event}</Badge>
         <span
           className={cn(
-            'inline-flex items-center rounded-md border px-2 py-0.5 text-size-badge font-medium',
+            'inline-flex items-center rounded-md border border-stroke-default px-2 py-0.5 text-size-badge font-medium',
             log.success
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300'
-              : 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300',
+              ? 'border-stroke-success bg-emerald-50 text-emerald-700 dark:border-stroke-success dark:bg-emerald-950 dark:text-emerald-300'
+              : 'border-stroke-danger bg-red-50 text-red-700 dark:border-stroke-danger dark:bg-red-950 dark:text-red-300',
           )}
         >
           {log.success ? t('logSuccess') : t('logFailure')}

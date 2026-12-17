@@ -186,7 +186,7 @@ function baseTimeOption(
     tooltip: {
       trigger: 'axis',
       backgroundColor: colors.tooltipBg,
-      borderColor: colors.tooltipBorder,
+      borderColor: colors.tooltipBorder, // stroke-exempt: 图表提示框配置(数据可视化,非 UI 容器描边)
       textStyle: { color: colors.tooltipText, fontSize: TYPE_STEPS.caption.size },
       valueFormatter: (v) => fmtValue(typeof v === 'number' ? v : Number(v), unit),
     },
@@ -236,7 +236,7 @@ function PanelCard({
   return (
     <div
       className={cn(
-        'ui-lift flex flex-col rounded-lg border border-border bg-card p-3',
+        'ui-lift flex flex-col rounded-lg border border-stroke-default bg-card p-3',
         panel.span === 'full' && 'pn-span-full',
       )}
     >
@@ -522,7 +522,7 @@ function PieBody({
           tooltip: {
             trigger: 'item',
             backgroundColor: colors.tooltipBg,
-            borderColor: colors.tooltipBorder,
+            borderColor: colors.tooltipBorder, // stroke-exempt: 图表提示框配置(数据可视化,非 UI 容器描边)
             textStyle: { color: colors.tooltipText, fontSize: TYPE_STEPS.caption.size },
             valueFormatter: (v) => fmtValue(typeof v === 'number' ? v : Number(v), panel.unit),
           },

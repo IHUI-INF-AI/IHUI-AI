@@ -39,7 +39,7 @@ export function CapabilityAppRail() {
   return (
     <div className="pointer-events-none fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
       {open ? (
-        <div className="pointer-events-auto flex max-h-[70vh] w-[min(92vw,380px)] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-elevation-xl">
+        <div className="pointer-events-auto flex max-h-[70vh] w-[min(92vw,380px)] flex-col overflow-hidden rounded-xl border border-stroke-default bg-background shadow-elevation-xl">
           <div className="flex items-center gap-2 px-3 py-2">
             <LayoutGrid className="h-4 w-4 text-muted-foreground" aria-hidden />
             <span className="text-body font-medium">{t('railTitle')}</span>
@@ -49,11 +49,13 @@ export function CapabilityAppRail() {
             >
               {t('railManage')}
             </Link>
-            <Button size="icon-3xs"
+            <Button
+              size="icon-3xs"
               aria-label={t('railClose')}
               onClick={() => setOpen(false)}
               className="hover:bg-muted"
-             variant="icon-muted">
+              variant="icon-muted"
+            >
               <X className="h-4 w-4" aria-hidden />
             </Button>
           </div>
@@ -87,7 +89,7 @@ export function CapabilityAppRail() {
         variant="bare"
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="h-auto pointer-events-auto gap-1.5 rounded-md border border-border bg-background px-3 py-2 text-body shadow-elevation-lg hover:bg-muted"
+        className="h-auto pointer-events-auto gap-1.5 rounded-md border border-stroke-default bg-background px-3 py-2 text-body shadow-elevation-lg hover:bg-muted"
         aria-expanded={open}
       >
         <LayoutGrid className="h-4 w-4" aria-hidden />

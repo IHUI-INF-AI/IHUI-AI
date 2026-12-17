@@ -263,7 +263,7 @@ function DataTable<TData>({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-lg border bg-card">
+      <div className="overflow-hidden rounded-lg border border-stroke-default bg-card">
         <div className="overflow-x-auto">
           <Table
             style={
@@ -469,9 +469,9 @@ function DataTable<TData>({
                   aria-current={p === currentPageIndex ? 'page' : undefined}
                   aria-label={fillTemplate(labels.pageAriaLabel, { page: p + 1 })}
                   className={cn(
-                    'inline-flex min-w-8 items-center justify-center rounded-md border px-2 text-xs transition-colors',
+                    'inline-flex min-w-8 items-center justify-center rounded-md border border-stroke-default px-2 text-xs transition-colors',
                     p === currentPageIndex
-                      ? 'border-brand-accent-deep bg-cta text-cta-foreground'
+                      ? 'border-stroke-selected bg-cta text-cta-foreground'
                       : 'border-stroke-default text-muted-foreground hover:bg-accent hover:text-foreground',
                   )}
                 >

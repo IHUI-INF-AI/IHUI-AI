@@ -8,7 +8,15 @@ import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ChevronRight, GitCompare, RotateCcw, Check } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, Card, CardContent, CardHeader, Tooltip, TooltipContent, TooltipTrigger } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@ihui/ui-react'
 import { rollbackSkill } from './helpers'
 import { VersionDiffDialog } from './VersionDiffDialog'
 import { confirmDialog } from '@/components/feedback'
@@ -132,7 +140,7 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                       return (
                         <div
                           key={v.version}
-                          className={`flex items-center justify-between rounded-md border px-3 py-2 text-label transition-colors ${
+                          className={`flex items-center justify-between rounded-md border border-stroke-default px-3 py-2 text-label transition-colors ${
                             isCompareTarget
                               ? 'border-stroke-selected bg-primary/5'
                               : 'border-transparent bg-muted/20'
@@ -143,10 +151,10 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                             {canCompare && (
                               <Button
                                 type="button"
-                                className={`flex h-4 w-4 items-center justify-center rounded-md border transition-colors ${
+                                className={`flex h-4 w-4 items-center justify-center rounded-md border border-stroke-default transition-colors ${
                                   isCompareTarget
-                                    ? 'border-brand-accent-deep bg-cta text-cta-foreground'
-                                    : 'border-muted-foreground/30 hover:border-muted-foreground/50'
+                                    ? 'border-stroke-selected bg-cta text-cta-foreground'
+                                    : 'border-stroke-default hover:border-stroke-strong'
                                 }`}
                                 onClick={(e) => {
                                   e.stopPropagation()
@@ -182,13 +190,15 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                             {canCompare && isCompareTarget && selectedA && selectedB && (
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <Button size="icon-3xs"
+                                  <Button
+                                    size="icon-3xs"
 
                                     onClick={(e) => {
                                       e.stopPropagation()
                                       openDiff(selectedA, selectedB)
                                     }}
-                                   variant="icon-muted">
+                                    variant="icon-muted"
+                                  >
                                     <GitCompare />
                                   </Button>
                                 </TooltipTrigger>
@@ -200,7 +210,8 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <span className="inline-flex">
-                                    <Button size="icon-3xs"
+                                    <Button
+                                      size="icon-3xs"
 
                                       disabled={rollbackMut.isPending}
                                       onClick={(e) => {
@@ -215,7 +226,8 @@ export function VersionTable({ skills, loading, error }: VersionTableProps) {
                                             })
                                         })
                                       }}
-                                     variant="icon-muted">
+                                      variant="icon-muted"
+                                    >
                                       <RotateCcw />
                                     </Button>
                                   </span>

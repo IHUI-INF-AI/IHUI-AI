@@ -39,16 +39,12 @@ export function FeedbackList({ list, isLoading, error }: Props) {
   }
 
   if (error) {
-    return (
-      <div className="form-error-box">
-        {error.message}
-      </div>
-    )
+    return <div className="form-error-box">{error.message}</div>
   }
 
   if (list.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
         <MessageSquare className="h-8 w-8 text-muted-foreground/40" />
         <p className="text-body text-muted-foreground">{t('empty')}</p>
       </div>
@@ -63,7 +59,7 @@ export function FeedbackList({ list, isLoading, error }: Props) {
           <Link
             key={fb.id}
             href={`/feedback/${fb.id}`}
-            className="flex items-center gap-3 rounded-lg border bg-card p-3 transition-colors hover:bg-accent/50"
+            className="flex items-center gap-3 rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent/50"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted">
               <TypeIcon className="h-4 w-4" />

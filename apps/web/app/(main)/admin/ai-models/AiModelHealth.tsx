@@ -13,15 +13,15 @@ import type { AiModelGovernance, GovernanceIssue } from './types'
 const SEVERITY_STYLE: Record<GovernanceIssue['severity'], { chip: string; icon: React.ReactNode }> =
   {
     critical: {
-      chip: 'border-destructive/30 bg-destructive/10 text-destructive',
+      chip: 'border-stroke-danger/30 bg-destructive/10 text-destructive',
       icon: <TriangleAlert className="h-3.5 w-3.5" />,
     },
     warning: {
-      chip: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+      chip: 'border-stroke-warning/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
       icon: <TriangleAlert className="h-3.5 w-3.5" />,
     },
     info: {
-      chip: 'border-border bg-muted/60 text-muted-foreground',
+      chip: 'border-stroke-default bg-muted/60 text-muted-foreground',
       icon: <Info className="h-3.5 w-3.5" />,
     },
   }
@@ -43,10 +43,10 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
           </CardTitle>
           <span
             className={cn(
-              'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-size-caption',
+              'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 text-size-caption',
               actionable.length > 0
-                ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+                ? 'border-stroke-warning/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                : 'border-stroke-success/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
             )}
           >
             {actionable.length > 0 ? (
@@ -69,7 +69,7 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
             <span
               key={issue.code}
               className={cn(
-                'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-size-caption',
+                'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-size-caption',
                 SEVERITY_STYLE[issue.severity].chip,
               )}
               title={

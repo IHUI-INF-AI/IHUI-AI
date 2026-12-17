@@ -269,7 +269,7 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
     'allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock allow-downloads'
 
   return (
-    <section className="overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white shadow-elevation-sm">
+    <section className="overflow-hidden rounded-[var(--gen-radius)] border border-stroke-default bg-white shadow-elevation-sm">
       <div className="font-[weight:inherit] flex items-center justify-between gap-3 bg-slate-50 px-4 py-2 text-label text-slate-500">
         <span className="inline-flex items-center gap-1.5">
           <Shield className="h-3.5 w-3.5" />

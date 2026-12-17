@@ -66,7 +66,7 @@ export function NewsletterContent(): React.JSX.Element {
     <PageShell as="main" className="mx-auto w-full max-w-3xl">
       {/* Hero */}
       <section className="text-center">
-        <div className="inline-flex items-center gap-2 ui-card rounded-lg border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 ui-card rounded-lg border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Mail className="h-3.5 w-3.5 text-primary" />
           {t('hero.badge')}
         </div>
@@ -86,7 +86,7 @@ export function NewsletterContent(): React.JSX.Element {
       </section>
 
       {status === 'success' ? (
-        <Card className="mt-10 border-emerald-500/30">
+        <Card className="mt-10 border-stroke-success/30">
           <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-4 p-3 text-center">
             <CheckCircle2 className="h-10 w-10 text-emerald-500" />
             <h2 className="text-heading font-bold text-foreground">{t('success.title')}</h2>
@@ -98,7 +98,7 @@ export function NewsletterContent(): React.JSX.Element {
                   <li key={a.slug}>
                     <Link
                       href={`/blog/${a.slug}`}
-                      className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-body text-foreground transition-colors hover:bg-muted/50"
+                      className="flex items-center justify-between rounded-md border border-stroke-default px-3 py-2 text-body text-foreground transition-colors hover:bg-muted/50"
                     >
                       <span>{t(`${a.key}.title`)}</span>
                       <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
@@ -112,7 +112,7 @@ export function NewsletterContent(): React.JSX.Element {
       ) : (
         <div className="mt-10 grid grid-cols-1 gap-6 min-[768px]:grid-cols-5">
           {/* Benefits */}
-          <Card className="border-border min-[768px]:col-span-2">
+          <Card className="border-stroke-default min-[768px]:col-span-2">
             <CardContent className="min-[640px]:p-3 p-3">
               <h2 className="mb-3 section-title-sm text-foreground">{t('benefits.title')}</h2>
               <ul className="space-y-2.5">
@@ -127,7 +127,7 @@ export function NewsletterContent(): React.JSX.Element {
           </Card>
 
           {/* Form */}
-          <Card className="border-border min-[768px]:col-span-3">
+          <Card className="border-stroke-default min-[768px]:col-span-3">
             <CardContent className="min-[640px]:p-3 p-3">
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
@@ -161,10 +161,10 @@ export function NewsletterContent(): React.JSX.Element {
                       <label
                         key={tag}
                         className={cn(
-                          'flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-label transition-colors',
+                          'flex cursor-pointer items-center gap-2 rounded-md border border-stroke-default px-3 py-2 text-label transition-colors',
                           interests.has(tag)
-                            ? 'border-brand-accent-deep bg-primary/5 text-foreground'
-                            : 'border-border text-muted-foreground hover:bg-muted/50',
+                            ? 'border-stroke-selected bg-primary/5 text-foreground'
+                            : 'border-stroke-default text-muted-foreground hover:bg-muted/50',
                         )}
                       >
                         <Checkbox

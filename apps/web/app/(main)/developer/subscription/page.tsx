@@ -192,7 +192,7 @@ export default function SubscriptionPage() {
                 {plans.map((p) => (
                   <Card
                     key={p.id}
-                    className={cn(p.isCurrent && 'border-brand-accent-deep bg-primary/5')}
+                    className={cn(p.isCurrent && 'border-stroke-selected bg-primary/5')}
                   >
                     <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                       <div className="flex items-center justify-between">

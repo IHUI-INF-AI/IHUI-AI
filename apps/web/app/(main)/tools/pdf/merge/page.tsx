@@ -74,7 +74,7 @@ export default function PdfMergePage() {
               onDragStart={() => setDragIndex(index)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => onDrop(index)}
-              className="flex items-center gap-3 rounded-lg border bg-card p-3 text-body"
+              className="flex items-center gap-3 rounded-lg border border-stroke-default bg-card p-3 text-body"
             >
               <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-muted-foreground" />
               <span className="flex-1 truncate">{it.file.name}</span>
@@ -101,7 +101,7 @@ export default function PdfMergePage() {
       {(loading || progress > 0) && <ProgressBar value={progress} />}
       {error && <ProcessingFailedAlert />}
       {result && (
-        <div className="rounded-lg border bg-card p-3">
+        <div className="rounded-lg border border-stroke-default bg-card p-3">
           <DownloadLink url={result.url} filename={result.filename} />
         </div>
       )}

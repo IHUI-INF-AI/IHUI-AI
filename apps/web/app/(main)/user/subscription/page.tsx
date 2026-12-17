@@ -150,7 +150,7 @@ export default function SubscriptionPage() {
         <>
           {/* 状态卡片 */}
           {isVip ? (
-            <Card className="border-emerald-500/40 bg-emerald-50/40 dark:bg-emerald-950/20">
+            <Card className="border-stroke-success/40 bg-emerald-50/40 dark:bg-emerald-950/20">
               <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10">
                   <Crown className="h-6 w-6 text-emerald-600 dark:text-emerald-500" />
@@ -184,7 +184,7 @@ export default function SubscriptionPage() {
               </CardContent>
             </Card>
           ) : (
-            <Card className="border-muted">
+            <Card className="border-stroke-default">
               <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted">
                   <Crown className="h-6 w-6 text-muted-foreground" />

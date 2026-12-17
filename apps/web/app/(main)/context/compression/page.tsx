@@ -62,7 +62,7 @@ export default function ContextCompressionPage() {
           {t('loading')}
         </div>
       ) : statsQ.error ? (
-        <div className="flex items-start gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body text-destructive">
+        <div className="flex items-start gap-3 rounded-md border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             {t('loadFailed')}: {(statsQ.error as Error).message}
@@ -127,7 +127,7 @@ function StatCard({
         ? 'text-amber-600 dark:text-amber-400'
         : 'text-foreground'
   return (
-    <div className="rounded-lg border bg-card p-3">
+    <div className="rounded-lg border border-stroke-default bg-card p-3">
       <p className="text-label text-muted-foreground">{label}</p>
       <p className={`mt-1 section-title tabular-nums ${toneCls}`}>{value}</p>
     </div>

@@ -56,7 +56,7 @@ export interface TodoSummary {
 }
 
 const inputCls =
-  'rounded-md border border-input bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
+  'rounded-md border border-stroke-field bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
 
 /** 严重度图标与配色 */
 function SeverityIcon({ severity }: { severity: string }) {
@@ -152,7 +152,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
     <section className="space-y-4">
       {/* 角标:一眼看到有多少事等着 */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2 rounded-lg border px-3 py-2">
+        <div className="flex items-center gap-2 rounded-lg border border-stroke-default px-3 py-2">
           <ClipboardCheck className="h-4 w-4 text-primary" />
           <span className="text-body">{t('todoOpenCount', { count: sum?.open ?? 0 })}</span>
         </div>
@@ -189,7 +189,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
       ) : (
         <ul className="space-y-2">
           {todos.map((todo) => (
-            <li key={todo.id} className="rounded-lg border p-3">
+            <li key={todo.id} className="rounded-lg border border-stroke-default p-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2">

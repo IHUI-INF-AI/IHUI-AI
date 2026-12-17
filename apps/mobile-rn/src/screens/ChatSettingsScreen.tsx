@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -115,7 +116,7 @@ export function ChatSettingsScreen() {
   const fieldStyle = [
     styles.input,
     {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       color: tk.text.primary,
       borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.inputBg,

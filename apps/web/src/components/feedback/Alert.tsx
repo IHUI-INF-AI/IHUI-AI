@@ -29,13 +29,16 @@ const variantMap: Record<
   info: { icon: Info, class: 'border-stroke-selected bg-primary/5 text-primary' },
   success: {
     icon: CheckCircle,
-    class: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-600 dark:text-emerald-500',
+    class: 'border-stroke-success/30 bg-emerald-500/5 text-emerald-600 dark:text-emerald-500',
   },
   warning: {
     icon: AlertTriangle,
-    class: 'border-amber-500/30 bg-amber-500/5 text-amber-600 dark:text-amber-500',
+    class: 'border-stroke-warning/30 bg-amber-500/5 text-amber-600 dark:text-amber-500',
   },
-  danger: { icon: XCircle, class: 'border-red-500/30 bg-red-500/5 text-red-600 dark:text-red-500' },
+  danger: {
+    icon: XCircle,
+    class: 'border-stroke-danger/30 bg-red-500/5 text-red-600 dark:text-red-500',
+  },
 }
 
 export function Alert({
@@ -59,7 +62,13 @@ export function Alert({
   }
 
   return (
-    <div className={cn('flex items-start gap-3 rounded-lg border p-3', variantClass, className)}>
+    <div
+      className={cn(
+        'flex items-start gap-3 rounded-lg border border-stroke-default p-3',
+        variantClass,
+        className,
+      )}
+    >
       <Icon className="mt-0.5 h-5 w-5 shrink-0" />
       <div className="flex-1 min-w-0">
         {title && <p className="font-medium">{title}</p>}

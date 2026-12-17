@@ -8,7 +8,15 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Download, Upload, Loader2, CheckCircle, XCircle } from 'lucide-react'
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@ihui/ui-react'
 import type { UserSkill, ImportResult } from './types'
 import { exportSkillsAsJson, importSkillsFromJson } from './helpers'
 
@@ -127,7 +135,7 @@ export function ExportImportDialog({
               </div>
             )}
             {importResult && (
-              <div className="space-y-2 rounded-md border p-3 text-body">
+              <div className="space-y-2 rounded-md border border-stroke-default p-3 text-body">
                 <div className="flex items-center gap-2 text-emerald-600">
                   <CheckCircle className="h-4 w-4" />
                   {t('importSuccess', { count: importResult.success })}

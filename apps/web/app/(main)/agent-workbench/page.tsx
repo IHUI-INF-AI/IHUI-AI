@@ -173,7 +173,7 @@ export default function AgentWorkbenchPage() {
             <p className="page-subtitle">可视化创建、管理和监控 AI Agent</p>
           </div>
           <div className="flex items-center gap-2">
-            <div className="flex rounded-md border p-0.5">
+            <div className="flex rounded-md border border-stroke-default p-0.5">
               <Button
                 variant="bare"
                 type="button"
@@ -354,7 +354,7 @@ export default function AgentWorkbenchPage() {
                 {selected ? (
                   <AgentRuntimeLog agentId={selected.id} running={selected.status === 'running'} />
                 ) : (
-                  <div className="flex h-full items-center justify-center rounded-lg border bg-card p-3 text-center text-body text-muted-foreground">
+                  <div className="flex h-full items-center justify-center rounded-lg border border-stroke-default bg-card p-3 text-center text-body text-muted-foreground">
                     选择一个 Agent 查看运行日志
                   </div>
                 )}

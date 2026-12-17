@@ -170,9 +170,7 @@ export default function RefundDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
         </Link>
-        <div className="form-error-box">
-          {(error as Error)?.message ?? t('notFound')}
-        </div>
+        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
       </div>
     )
   }
@@ -208,7 +206,7 @@ export default function RefundDetailPage() {
       )}
 
       {data?.degraded && (
-        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-body text-amber-700 dark:text-amber-500">
+        <div className="rounded-lg border border-stroke-warning/40 bg-amber-500/10 p-3 text-body text-amber-700 dark:text-amber-500">
           数据降级：退款详情接口暂不可用，以下信息来自退款列表，审核记录暂不可见。
         </div>
       )}
@@ -260,7 +258,10 @@ export default function RefundDetailPage() {
                     : (STATUS_CONFIG.pending ?? null)
               const RecIcon = cfg?.icon
               return (
-                <div key={record.id} className="flex items-start gap-3 rounded-lg border p-3">
+                <div
+                  key={record.id}
+                  className="flex items-start gap-3 rounded-lg border border-stroke-default p-3"
+                >
                   <div
                     className={cn(
                       'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',

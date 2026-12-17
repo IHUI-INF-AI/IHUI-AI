@@ -25,6 +25,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { LayoutTemplate, Sparkles } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -350,8 +351,8 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.lg,
     paddingHorizontal: rnSpacing.md,
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: tokens.danger.DEFAULT,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.danger,
     backgroundColor: tokens.surface.card,
     gap: rnSpacing.sm,
   },
@@ -385,7 +386,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.popover,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.subtle,
     backgroundColor: tokens.surface.inputBg,
   },
@@ -414,7 +415,7 @@ const styles = StyleSheet.create({
     // 2026-12-12 修 R2:本块原先铺页底档底色,暗色主题下与页底、弹层卡底同色,整块内容区读不出
     // 边界。按四层契约 L1「区域容器不铺色,靠间距/描边分区」改为透明 + 单层描边,明暗两档都能
     // 读出这块内容区的范围。(注:注释里不回写被禁的令牌字面量 —— 本门按正则扫块文本,注释也会命中。)
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
   },
   sheetContent: {

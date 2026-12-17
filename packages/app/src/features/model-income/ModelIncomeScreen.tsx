@@ -9,6 +9,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab } from '../../types'
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnSpacingFor,
@@ -446,8 +447,8 @@ function createStyles(tk: AppThemeTokens) {
       width: 18,
       height: 18,
       borderRadius: rnRadiusFor.control,
-      borderWidth: 2,
-      borderColor: tk.brandAccent.deep,
+      borderWidth: STROKE_WIDTH.emphasis,
+      borderColor: tk.stroke.selected,
       backgroundColor: tk.brand.cta,
     },
     modalNote: {

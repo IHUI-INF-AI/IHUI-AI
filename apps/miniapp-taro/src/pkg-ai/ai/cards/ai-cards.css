@@ -9,7 +9,7 @@
   margin: var(--spacing-xs-loose) var(--spacing-sm);
   padding: var(--spacing-sm) var(--spacing-sm-loose);
   background: var(--color-streamed-container-bg);
-  border: 1rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-lg);
   box-sizing: border-box;
 }
@@ -449,24 +449,24 @@
   align-items: flex-start;
   padding: var(--spacing-sm);
   margin-top: var(--spacing-xs-loose);
-  border-left: 6rpx solid var(--color-muted-foreground);
+  border-left: 4rpx solid var(--color-stroke-strong);
   border-radius: var(--radius-md);
   background: var(--color-muted);
 }
 .ai-card-subagent-item.is-neutral {
-  border-left-color: var(--color-muted-foreground);
+  border-left-color: var(--color-stroke-strong);
 }
 .ai-card-subagent-item.is-info {
-  border-left-color: var(--color-info);
+  border-left-color: var(--color-stroke-info);
 }
 .ai-card-subagent-item.is-success {
-  border-left-color: var(--color-success);
+  border-left-color: var(--color-stroke-success);
 }
 .ai-card-subagent-item.is-warning {
-  border-left-color: var(--color-warning-amber);
+  border-left-color: var(--color-stroke-warning);
 }
 .ai-card-subagent-item.is-danger {
-  border-left-color: var(--color-danger);
+  border-left-color: var(--color-stroke-danger);
 }
 .ai-card-subagent-icon {
   margin-right: var(--spacing-xs-loose);

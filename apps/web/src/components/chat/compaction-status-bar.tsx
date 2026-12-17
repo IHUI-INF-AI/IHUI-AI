@@ -296,7 +296,7 @@ function ArchiveViewerDialog({
           ) : (
             <div className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
               {(detailMessages ?? []).map((m, i) => (
-                <div key={i} className="rounded-md border border-border p-2">
+                <div key={i} className="rounded-md border border-stroke-default p-2">
                   <span
                     className={cn(
                       'mb-1 inline-block rounded px-1.5 py-0.5 text-size-badge font-medium',
@@ -324,7 +324,7 @@ function ArchiveViewerDialog({
               <TapTarget
                 type="button"
                 onClick={() => openDetail(a.id)}
-                className="w-full rounded-md border border-border px-3 py-2 text-left text-label transition-colors hover:bg-muted/50"
+                className="w-full rounded-md border border-stroke-default px-3 py-2 text-left text-label transition-colors hover:bg-muted/50"
               >
                 <span className="font-medium">{t('viewArchived', { count: a.messageCount })}</span>
                 <span className="ml-2 text-muted-foreground">

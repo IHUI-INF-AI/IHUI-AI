@@ -97,7 +97,7 @@ export default function DashboardPage() {
         userName={user?.nickname ?? ''}
         announcement={announcement}
         hero={
-          <section className="overflow-hidden rounded-lg border bg-card shadow-elevation-sm">
+          <section className="overflow-hidden rounded-lg border border-stroke-default bg-card shadow-elevation-sm">
             <div className="flex flex-col min-[768px]:flex-row">
               <HomeBanner />
               <MemberCard />

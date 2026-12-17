@@ -43,7 +43,12 @@ const teamJsonLd = {
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
         { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
-        { '@type': 'ListItem', position: 3, name: '团队协作', item: 'https://www.aizhs.top/docs/team' },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: '团队协作',
+          item: 'https://www.aizhs.top/docs/team',
+        },
       ],
     },
   ],
@@ -81,7 +86,7 @@ export default function TeamDocsPage() {
 
       {/* Hero */}
       <header className="space-y-4 text-center">
-        <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Users className="h-3.5 w-3.5" />
           团队协作
         </div>
@@ -98,7 +103,7 @@ export default function TeamDocsPage() {
       <section id="team-vs-personal" className="mt-16 space-y-6">
         <h2 className="page-title">为什么需要团队版?</h2>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
-          <div className="rounded-lg border bg-card p-3">
+          <div className="rounded-lg border border-stroke-default bg-card p-3">
             <p className="flex items-center section-title-sm">
               <User className="mr-1.5 inline h-4 w-4" />
               个人版
@@ -111,7 +116,7 @@ export default function TeamDocsPage() {
               <li>适合个人开发者</li>
             </ul>
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="rounded-lg border border-stroke-default bg-card p-3">
             <p className="flex items-center section-title-sm">
               <Users className="mr-1.5 inline h-4 w-4" />
               团队版
@@ -130,7 +135,7 @@ export default function TeamDocsPage() {
       {/* RBAC 权限 */}
       <section id="rbac" className="mt-16 space-y-6">
         <h2 className="page-title">RBAC 权限管理(7 级角色)</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-3">
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             基于角色的权限控制(Role-Based Access Control),7 级角色覆盖企业全部场景:
           </p>
@@ -192,13 +197,13 @@ export default function TeamDocsPage() {
       {/* SSO */}
       <section id="sso" className="mt-16 space-y-6">
         <h2 className="page-title">SSO 单点登录</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-4">
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-4">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             企业员工用现有身份系统(AD / LDAP / 飞书 / 钉钉 / 钉钉 /
             企业微信)直接登录,无需注册新账号:
           </p>
           <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
-            <div className="rounded-lg border bg-background p-3">
+            <div className="rounded-lg border border-stroke-default bg-background p-3">
               <p className="flex items-center section-title-sm">
                 <Lock className="mr-1.5 inline h-4 w-4" />
                 SAML 2.0
@@ -207,7 +212,7 @@ export default function TeamDocsPage() {
                 企业级标准,支持 Azure AD / Okta / OneLogin / ADFS / 飞书 / 钉钉
               </p>
             </div>
-            <div className="rounded-lg border bg-background p-3">
+            <div className="rounded-lg border border-stroke-default bg-background p-3">
               <p className="flex items-center section-title-sm">
                 <KeyRound className="mr-1.5 inline h-4 w-4" />
                 OIDC
@@ -216,7 +221,7 @@ export default function TeamDocsPage() {
                 OpenID Connect,支持 Google / GitHub / Keycloak / Auth0 / Authing
               </p>
             </div>
-            <div className="rounded-lg border bg-background p-3">
+            <div className="rounded-lg border border-stroke-default bg-background p-3">
               <p className="flex items-center section-title-sm">
                 <ClipboardList className="mr-1.5 inline h-4 w-4" />
                 LDAP
@@ -225,7 +230,7 @@ export default function TeamDocsPage() {
                 直接对接 Active Directory / OpenLDAP,自动同步组织架构
               </p>
             </div>
-            <div className="rounded-lg border bg-background p-3">
+            <div className="rounded-lg border border-stroke-default bg-background p-3">
               <p className="flex items-center section-title-sm">
                 <MessageCircle className="mr-1.5 inline h-4 w-4" />
                 扫码登录
@@ -250,7 +255,7 @@ export default function TeamDocsPage() {
       {/* 审计日志 */}
       <section id="audit" className="mt-16 space-y-6">
         <h2 className="page-title">操作审计</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-3">
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             所有关键操作自动记录,满足等保 2.0 / GDPR / SOX 合规要求:
           </p>
@@ -286,7 +291,7 @@ export default function TeamDocsPage() {
       {/* 积分共享 */}
       <section id="shared-credits" className="mt-16 space-y-6">
         <h2 className="page-title">积分共享池</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-3">
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             Admin 统一充值,团队成员共享消耗,告别"每个员工单独报销 OpenAI 账单":
           </p>
@@ -328,7 +333,7 @@ export default function TeamDocsPage() {
       {/* API Key 管理 */}
       <section id="api-keys" className="mt-16 space-y-6">
         <h2 className="page-title">API Key 管理</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-3">
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-3">
           <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
             <li>
               <strong>团队 Key</strong>:Admin 创建团队级 Key,成员可用(权限可控)
@@ -359,7 +364,7 @@ export default function TeamDocsPage() {
       <section id="plans" className="mt-16 space-y-6">
         <h2 className="page-title">团队版套餐</h2>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-3">
-          <div className="rounded-lg border bg-card p-3">
+          <div className="rounded-lg border border-stroke-default bg-card p-3">
             <p className="section-title-sm"> Starter</p>
             <p className="mt-2 text-display font-bold">¥299/月</p>
             <p className="font-[weight:inherit] text-label text-muted-foreground">/ 5 人</p>
@@ -371,7 +376,7 @@ export default function TeamDocsPage() {
               <li>邮件支持</li>
             </ul>
           </div>
-          <div className="rounded-lg border bg-primary/5 p-3 ring-1 ring-stroke-selected/30">
+          <div className="rounded-lg border border-stroke-default bg-primary/5 p-3 ring-1 ring-stroke-selected/30">
             <p className="section-title-sm"> Business</p>
             <p className="mt-2 text-display font-bold">¥1299/月</p>
             <p className="font-[weight:inherit] text-label text-muted-foreground">/ 20 人</p>
@@ -385,7 +390,7 @@ export default function TeamDocsPage() {
               <li>飞书群支持</li>
             </ul>
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="rounded-lg border border-stroke-default bg-card p-3">
             <p className="flex items-center section-title-sm">
               <Building2 className="mr-1.5 inline h-4 w-4" />
               Enterprise
@@ -407,12 +412,12 @@ export default function TeamDocsPage() {
       </section>
 
       {/* 下一步 */}
-      <section className="mt-16 rounded-lg border bg-gradient-to-br from-primary/5 to-primary/10 p-3">
+      <section className="mt-16 rounded-lg border border-stroke-default bg-gradient-to-br from-primary/5 to-primary/10 p-3">
         <h2 className="section-title">下一步</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
           <Link
             href="/docs/agent"
-            className="font-[weight:inherit] rounded-lg border bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
           >
             <Bot className="mr-1 inline h-4 w-4" aria-hidden />
             <span>Agent 开发 →</span>
@@ -423,7 +428,7 @@ export default function TeamDocsPage() {
           </Link>
           <Link
             href="/docs/api"
-            className="font-[weight:inherit] rounded-lg border bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
           >
             <Wrench className="mr-1 inline h-4 w-4" aria-hidden />
             <span>API 参考 →</span>
@@ -434,7 +439,7 @@ export default function TeamDocsPage() {
           </Link>
           <Link
             href="/docs/self-host"
-            className="font-[weight:inherit] rounded-lg border bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
           >
             <Server className="mr-1 inline h-4 w-4" aria-hidden />
             <span>自托管部署 →</span>

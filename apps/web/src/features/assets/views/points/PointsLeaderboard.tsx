@@ -26,7 +26,7 @@ export function PointsLeaderboard({ isLoading, error, data }: Props) {
   if (!data || data.length === 0) return <PointsState kind="empty" icon={Award} text={t('empty')} />
 
   return (
-    <div className="overflow-hidden rounded-lg border">
+    <div className="overflow-hidden rounded-lg border border-stroke-default">
       <div className="overflow-x-auto">
         <table className="w-full text-body">
           <thead className="bg-muted/40 text-label text-muted-foreground">

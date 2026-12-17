@@ -17,7 +17,7 @@ interface Props {
 
 export function TaskDeveloperFilter({ search, setSearch, onApply, onReset }: Props) {
   return (
-    <div className="flex flex-wrap gap-2 rounded-lg border bg-muted/30 p-3">
+    <div className="flex flex-wrap gap-2 rounded-lg border border-stroke-default bg-muted/30 p-3">
       {SEARCH_FIELDS.map((f) => (
         <Input
           key={f.key}

@@ -67,7 +67,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
 
   return (
     <div className={cn('px-4 pb-1.5', className)}>
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-master-soft-4 bg-master-canvas px-2.5 py-1.5">
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-stroke-subtle bg-master-canvas px-2.5 py-1.5">
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
@@ -88,7 +88,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
       </div>
 
       {expanded && (
-        <div className="mt-1 max-h-[220px] space-y-0.5 overflow-y-auto rounded-lg border border-master-soft-4 bg-master-canvas p-1">
+        <div className="mt-1 max-h-[220px] space-y-0.5 overflow-y-auto rounded-lg border border-stroke-subtle bg-master-canvas p-1">
           {runs.slice(0, 8).map((run) => {
             const controllable = run.status === 'running' || run.status === 'queued'
             const resumable = run.status === 'paused'
@@ -118,7 +118,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void control(run.id, 'pause')}
-                      className="inline-flex items-center gap-0.5 rounded border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2 disabled:opacity-40"
+                      className="inline-flex items-center gap-0.5 rounded border border-stroke-default px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2 disabled:opacity-40"
                     >
                       <Pause className="h-2.5 w-2.5" aria-hidden />
                       暂停
@@ -130,7 +130,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void control(run.id, 'resume')}
-                      className="inline-flex items-center gap-0.5 rounded border border-master-green-soft bg-master-green-soft px-1.5 py-0.5 text-size-badge leading-none text-master-green transition-colors disabled:opacity-40"
+                      className="inline-flex items-center gap-0.5 rounded border border-stroke-success/30 bg-master-green-soft px-1.5 py-0.5 text-size-badge leading-none text-master-green transition-colors disabled:opacity-40"
                     >
                       <Play className="h-2.5 w-2.5" aria-hidden />
                       继续
@@ -141,7 +141,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                     type="button"
                     onClick={() => void toggleLogs(run.id)}
                     aria-expanded={openLogsFor === run.id}
-                    className="inline-flex items-center gap-0.5 rounded-md border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                    className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                   >
                     <FileText className="h-2.5 w-2.5" aria-hidden />
                     日志
@@ -157,7 +157,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                         variant="outline"
                         type="button"
                         onClick={() => followup('retry', run)}
-                        className="inline-flex items-center gap-0.5 rounded-md border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                        className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                       >
                         原样重试
                       </Button>
@@ -165,7 +165,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                         variant="outline"
                         type="button"
                         onClick={() => followup('reassign', run)}
-                        className="inline-flex items-center gap-0.5 rounded-md border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                        className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                       >
                         换人重跑
                       </Button>
@@ -173,7 +173,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                         variant="outline"
                         type="button"
                         onClick={() => followup('takeover', run)}
-                        className="inline-flex items-center gap-0.5 rounded-md border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                        className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                       >
                         我接手
                       </Button>

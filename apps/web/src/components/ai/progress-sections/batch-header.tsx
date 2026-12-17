@@ -52,19 +52,19 @@ const STATUS_CLS: Record<BatchStatus, { icon: string; bar: string; bg: string; b
     icon: 'text-emerald-500',
     bar: 'bg-emerald-500/60',
     bg: 'bg-emerald-500/[0.04]',
-    border: 'border-emerald-500/20',
+    border: 'border-stroke-success/20',
   },
   failed: {
     icon: 'text-destructive',
     bar: 'bg-destructive/60',
     bg: 'bg-destructive/[0.04]',
-    border: 'border-destructive/20',
+    border: 'border-stroke-danger/20',
   },
   partial: {
     icon: 'text-amber-500',
     bar: 'bg-amber-500/60',
     bg: 'bg-amber-500/[0.04]',
-    border: 'border-amber-500/20',
+    border: 'border-stroke-warning/20',
   },
 }
 
@@ -108,7 +108,7 @@ export const BatchHeader = React.memo(function BatchHeader({
         className={cn('absolute left-0 top-0 h-full w-0.5 rounded-l-md', toneCls.bar)}
         aria-hidden
       />
-      <div className={cn('rounded-md border', toneCls.bg, toneCls.border)}>
+      <div className={cn('rounded-md border border-stroke-default', toneCls.bg, toneCls.border)}>
         <TapTarget
           type="button"
           onClick={toggle}

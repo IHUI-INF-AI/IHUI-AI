@@ -24,7 +24,14 @@ import {
   eduHistoryStudents,
 } from '@ihui/api-client'
 import { BrandHero, PageShell, getTokens, SegmentedTabs } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Button, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -201,7 +208,11 @@ function Section({ title, tk, children }: { title: string; tk: Tokens; children:
     <View
       style={[
         styles.card,
-        { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+        {
+          borderWidth: STROKE_WIDTH.base,
+          backgroundColor: tk.surface.card,
+          borderColor: tk.stroke.default,
+        },
       ]}
     >
       <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{title}</Text>
@@ -279,7 +290,11 @@ function OverviewTab({
             key={item.label}
             style={[
               styles.metric,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.default,
+              },
             ]}
           >
             <Text style={[styles.meta, { color: tk.text.secondary }]}>{item.label}</Text>
@@ -327,7 +342,10 @@ function OverviewTab({
           sources.map((row) => (
             <View
               key={row.id}
-              style={[styles.itemRow, { borderBottomWidth: 1, borderColor: tk.stroke.default }]}
+              style={[
+                styles.itemRow,
+                { borderBottomWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
+              ]}
             >
               <Text style={[styles.bodyText, { color: tk.text.primary }]}>
                 {row.workbook_title} / {row.sheet_name}
@@ -672,7 +690,10 @@ function MealsTab({
           {week.days.map((day) => (
             <View
               key={day.dayOfWeek}
-              style={[styles.itemRow, { borderBottomWidth: 1, borderColor: tk.stroke.default }]}
+              style={[
+                styles.itemRow,
+                { borderBottomWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
+              ]}
             >
               <Text style={[styles.bodyText, { color: tk.text.primary }]}>
                 {DAY_NAMES[day.dayOfWeek] ?? `第 ${day.dayOfWeek} 天`}

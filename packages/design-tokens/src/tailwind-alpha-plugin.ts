@@ -75,10 +75,7 @@ export const ALPHA_CHANNEL_SUFFIX = '-rgb'
  * 前缀 → 声明构造。这里放的是**能力**(这类工具类长什么样),不是用量。
  * 新增一档不会自动扩面:必须先在这里有对应前缀。
  */
-export const ALPHA_UTILITY_KINDS: Record<
-  string,
-  (decl: string) => Record<string, string>
-> = {
+export const ALPHA_UTILITY_KINDS: Record<string, (decl: string) => Record<string, string>> = {
   bg: (decl) => ({ 'background-color': decl }),
   text: (decl) => ({ color: decl }),
   border: (decl) => ({ 'border-color': decl }),
@@ -121,7 +118,8 @@ type AlphaUsage = Record<string, Record<string, string[]>>
  * 根本不经过本插件。这一型现在由生成器的剥注释判据从源头堵住(`--self-test` 的 A1/A1b 成对锁住)。
  */
 export const ALPHA_USAGE = {
-  destructive: { bg: ['5', '10'], border: ['40'] },
+  destructive: { bg: ['5', '10'] },
+  'stroke-danger': { border: ['40'] },
   danger: { bg: ['10'] },
   info: { bg: ['10'] },
   success: { bg: ['10'] },

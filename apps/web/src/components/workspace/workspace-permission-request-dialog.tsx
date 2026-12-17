@@ -136,7 +136,7 @@ export function WorkspacePermissionRequestDialog({
                 </div>
               )}
               {argsSummary.length > 0 && (
-                <div className="rounded-md border bg-muted/30 p-3">
+                <div className="rounded-md border border-stroke-default bg-muted/30 p-3">
                   <div className="font-[weight:inherit] mb-1 text-label text-muted-foreground">
                     {t('details')}
                   </div>

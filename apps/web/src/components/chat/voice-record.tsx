@@ -154,7 +154,7 @@ export function VoiceRecord({ maxDuration = 60, onRecordComplete }: VoiceRecordP
   return (
     <div className="flex flex-col items-center gap-3">
       {error && (
-        <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-label text-destructive">
+        <div className="rounded-md border border-stroke-danger/30 bg-destructive/5 px-3 py-1.5 text-label text-destructive">
           {error}
         </div>
       )}
@@ -198,7 +198,7 @@ export function VoiceRecord({ maxDuration = 60, onRecordComplete }: VoiceRecordP
       </div>
 
       {audioUrl && !isRecording && (
-        <div className="flex w-full items-center gap-2 rounded-lg border bg-muted/30 p-2">
+        <div className="flex w-full items-center gap-2 rounded-lg border border-stroke-default bg-muted/30 p-2">
           <Button aria-label="暂停" variant="ghost" size="icon-sm" onClick={togglePlay}>
             {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
           </Button>

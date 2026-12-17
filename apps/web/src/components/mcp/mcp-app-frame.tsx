@@ -171,7 +171,7 @@ export function McpAppFrame({ server, uri, html, title, height = 420 }: McpAppFr
 
   if (error) {
     return (
-      <div className="rounded-lg border border-dashed p-3 text-body text-muted-foreground">
+      <div className="rounded-lg border border-stroke-default border-dashed p-3 text-body text-muted-foreground">
         {error}
       </div>
     )
@@ -180,7 +180,7 @@ export function McpAppFrame({ server, uri, html, title, height = 420 }: McpAppFr
   if (!doc) {
     return (
       <div
-        className="animate-pulse rounded-lg border bg-muted/30"
+        className="animate-pulse rounded-lg border border-stroke-default bg-muted/30"
         style={{ height }}
         aria-label={title ?? uri}
       />
@@ -194,7 +194,7 @@ export function McpAppFrame({ server, uri, html, title, height = 420 }: McpAppFr
       srcDoc={applyAppCsp(doc)}
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
-      className="w-full rounded-lg border bg-background"
+      className="w-full rounded-lg border border-stroke-default bg-background"
       style={{ height }}
     />
   )

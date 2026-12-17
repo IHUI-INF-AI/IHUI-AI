@@ -282,7 +282,7 @@ export function BrowserTaskTemplateEditor({
                   {templates.map((template) => (
                     <div
                       key={template.id}
-                      className="font-[weight:inherit] rounded-md border bg-background p-3 text-body shadow-elevation-sm"
+                      className="font-[weight:inherit] rounded-md border border-stroke-default bg-background p-3 text-body shadow-elevation-sm"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -364,7 +364,7 @@ export function BrowserTaskTemplateEditor({
                       </Label>
                       <NativeSelect
                         id="pip-template-timeout"
-                        className="font-[weight:inherit] h-9 w-full rounded-md border bg-background px-3 text-body"
+                        className="font-[weight:inherit] h-9 w-full rounded-md border border-stroke-default bg-background px-3 text-body"
                         value={draft.checkpoint_timeout_seconds}
                         onChange={(e) =>
                           updateDraft({ checkpoint_timeout_seconds: Number(e.target.value) })
@@ -383,7 +383,7 @@ export function BrowserTaskTemplateEditor({
                     <Label htmlFor="pip-template-goal">{t('pictureInPicture.templateGoal')}</Label>
                     <Textarea
                       id="pip-template-goal"
-                      className="font-[weight:inherit] min-h-[72px] w-full resize-y rounded-md border bg-background px-3 py-2 text-body"
+                      className="font-[weight:inherit] min-h-[72px] w-full resize-y rounded-md border border-stroke-default bg-background px-3 py-2 text-body"
                       value={draft.goal}
                       maxLength={160}
                       placeholder={t('pictureInPicture.templateGoalPlaceholder')}

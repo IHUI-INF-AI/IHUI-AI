@@ -196,7 +196,7 @@ function DetailPanel({
       </div>
 
       {symbol && (
-        <div className="rounded-md border p-2.5 text-label">
+        <div className="rounded-md border border-stroke-default p-2.5 text-label">
           <p className="font-medium">{symbol.name}</p>
           <p className="mt-0.5 text-muted-foreground">
             {symbol.filePath}:{symbol.line}
@@ -216,7 +216,7 @@ function DetailPanel({
             <p className="text-label font-medium text-muted-foreground">
               {t('schemaCols', { count: schema.columns.length })}
             </p>
-            <div className="mt-1 max-h-[280px] overflow-y-auto rounded-md border">
+            <div className="mt-1 max-h-[280px] overflow-y-auto rounded-md border border-stroke-default">
               <div className="overflow-x-auto">
                 <table className="w-full text-label">
                   <thead className="bg-muted/50">

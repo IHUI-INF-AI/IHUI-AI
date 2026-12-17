@@ -162,11 +162,9 @@ export default function LearnTopicPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : topics.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
           <Layers className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
@@ -194,16 +192,16 @@ export default function LearnTopicPage() {
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <span
-                          className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-size-badge font-medium shadow-elevation-sm"
+                          className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 text-size-badge font-medium shadow-elevation-sm"
                           aria-label={t(TYPE_LABEL_KEY[topic.type])}
                         >
                           {topic.type === 'premium' ? (
-                            <span className="inline-flex items-center gap-1 rounded-md border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                            <span className="inline-flex items-center gap-1 rounded-md border-stroke-warning/40 bg-amber-500/15 text-amber-700 dark:text-amber-300">
                               <Sparkles className="h-3 w-3" />
                               {t('type.premium.label')}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 rounded-md border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300">
+                            <span className="inline-flex items-center gap-1 rounded-md border-stroke-info/40 bg-sky-500/15 text-sky-700 dark:text-sky-300">
                               <Info className="h-3 w-3" />
                               {t('type.lesson.label')}
                             </span>

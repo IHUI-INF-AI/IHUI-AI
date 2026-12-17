@@ -129,9 +129,7 @@ export default function FeedbackPage() {
   return (
     <PageShell className="mx-auto w-full max-w-4xl space-y-4">
       <div>
-        <h1 className="page-heading">
-          {t('title')}
-        </h1>
+        <h1 className="page-heading">{t('title')}</h1>
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
@@ -150,7 +148,7 @@ export default function FeedbackPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-muted/30 p-1">
+      <div className="flex flex-wrap items-center gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
         {(['list', 'new'] as const).map((v) => (
           <TapTarget
             key={v}

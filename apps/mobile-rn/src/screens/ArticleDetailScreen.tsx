@@ -34,7 +34,14 @@ import { useUiTextField } from '../lib/use-ui-text-field'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Heart, MessageCircle, Share2 } from 'lucide-react-native'
 
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { Button, Loading, Tappable, shareContent } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'ArticleDetail'>
@@ -394,7 +401,7 @@ const styles = StyleSheet.create({
     minHeight: 38,
     maxHeight: 80,
     borderRadius: rnRadiusFor.control, // 输入框是控件 ⇒ control 档 sm(项目不允许胶囊)
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.inputBg,
     paddingHorizontal: rnSpacing['md-loose'],

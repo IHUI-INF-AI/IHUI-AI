@@ -17,7 +17,7 @@ import { Button } from '@ihui/ui-react'
 import { Plus, X } from 'lucide-react'
 
 export const inputClass =
-  'w-full rounded-md border border-master-line-2 bg-master-canvas px-2.5 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint disabled:cursor-not-allowed disabled:bg-master-soft-2 disabled:text-master-ink-muted'
+  'w-full rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-stroke-focus disabled:cursor-not-allowed disabled:bg-master-soft-2 disabled:text-master-ink-muted'
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -115,11 +115,12 @@ export function TokenListField({
               <option key={name} value={name} />
             ))}
           </datalist>
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             onClick={add}
             aria-label={`添加${label}`}
-            className="inline-flex shrink-0 items-center rounded-md border border-master-line px-2.5 text-master-ink-muted transition hover:bg-master-soft-2"
+            className="inline-flex shrink-0 items-center rounded-md border border-stroke-default px-2.5 text-master-ink-muted transition hover:bg-master-soft-2"
           >
             <Plus className="h-3.5 w-3.5" />
           </Button>

@@ -22,12 +22,10 @@ export function MemoryCard({ entry, onDelete, onEdit, deleting }: MemoryCardProp
   const scopeOpt = getMemoryScopeOption(entry.scope)
 
   return (
-    <div className="group flex flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:border-foreground/20 hover:bg-accent/30">
+    <div className="group flex flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:border-stroke-strong hover:bg-accent/30">
       <div className="flex items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="section-title-sm leading-tight text-foreground">
-            {entry.category}
-          </span>
+          <span className="section-title-sm leading-tight text-foreground">{entry.category}</span>
           <span
             className={cn(
               'rounded-md px-1.5 py-0.5 text-size-badge font-medium',
@@ -39,7 +37,8 @@ export function MemoryCard({ entry, onDelete, onEdit, deleting }: MemoryCardProp
         </div>
         <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           {onEdit && (
-            <Button aria-label="编辑"
+            <Button
+              aria-label="编辑"
               variant="ghost"
               size="icon-xs"
               onClick={() => onEdit(entry)}
@@ -49,7 +48,8 @@ export function MemoryCard({ entry, onDelete, onEdit, deleting }: MemoryCardProp
             </Button>
           )}
           {onDelete && (
-            <Button aria-label="删除"
+            <Button
+              aria-label="删除"
               variant="ghost"
               size="icon-xs"
               className="text-muted-foreground hover:text-destructive"

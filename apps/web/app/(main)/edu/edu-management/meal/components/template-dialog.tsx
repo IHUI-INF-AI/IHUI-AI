@@ -7,21 +7,24 @@
 import * as React from 'react'
 
 import { useTranslations } from 'next-intl'
+import { Plus, Trash2, Loader2, ClipboardList, Check } from 'lucide-react'
+
 import {
-  Plus,
-  Trash2,
-  Loader2,
-  ClipboardList,
-  Check,
-} from 'lucide-react'
-
-
-
-
-
-import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Label, Badge } from '@ihui/ui-react'
-
-
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  Label,
+  Badge,
+} from '@ihui/ui-react'
 
 /* ─── Types ─── */
 import {
@@ -209,7 +212,7 @@ export function TemplateDialog({
                   return (
                     <div
                       key={name}
-                      className="flex items-center justify-between rounded-md border px-3 py-2"
+                      className="flex items-center justify-between rounded-md border border-stroke-default px-3 py-2"
                     >
                       <div className="flex items-center gap-2">
                         <ClipboardList className="h-4 w-4 text-muted-foreground" />

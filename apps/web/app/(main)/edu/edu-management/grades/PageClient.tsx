@@ -309,7 +309,7 @@ function BatchScoreEntry({
 
   return (
     <div className="space-y-3">
-      <div className="overflow-x-auto rounded-md border">
+      <div className="overflow-x-auto rounded-md border border-stroke-default">
         <table className="w-full text-body">
           <thead>
             <tr className="bg-muted/50">
@@ -640,7 +640,7 @@ export default function GradesPage() {
       </Card>
 
       {/* Tab Navigation */}
-      <div className="flex gap-1 rounded-md border p-0.5">
+      <div className="flex gap-1 rounded-md border border-stroke-default p-0.5">
         {tabs.map((tab) => {
           const Icon = tab.icon
           return (
@@ -805,7 +805,9 @@ export default function GradesPage() {
                               {pct}%
                             </span>
                           </td>
-                          <td className="px-3 py-2 text-muted-foreground">{rankBadgeText(i + 1)}</td>
+                          <td className="px-3 py-2 text-muted-foreground">
+                            {rankBadgeText(i + 1)}
+                          </td>
                           <td className="px-3 py-2 text-muted-foreground">{s.examDate}</td>
                           <td className="px-3 py-2">
                             <Button

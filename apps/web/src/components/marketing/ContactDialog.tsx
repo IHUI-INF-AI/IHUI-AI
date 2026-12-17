@@ -62,13 +62,13 @@ export function ContactDialog({
             <div className="text-label text-muted-foreground">{t('companyEmail')}</div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-md border bg-muted/30 p-3">
+          <div className="flex items-center gap-3 rounded-md border border-stroke-default bg-muted/30 p-3">
             <Image
               src="/footer/erweima/wechat-vx-480.webp?v=20261021"
               alt={t('contactWechat')}
               width={64}
               height={64}
-              className="h-16 w-16 rounded-md border bg-background object-contain"
+              className="h-16 w-16 rounded-md border border-stroke-default bg-background object-contain"
               loading="lazy"
               decoding="async"
             />

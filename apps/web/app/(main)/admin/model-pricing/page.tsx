@@ -106,19 +106,19 @@ export default function ModelPricingPage() {
         <p className="text-body text-muted-foreground">{data?.meta.note ?? t('subtitle')}</p>
 
         {isLoading && (
-          <div className="flex items-center justify-center gap-2 rounded-xl border py-16 text-body text-muted-foreground">
+          <div className="flex items-center justify-center gap-2 rounded-xl border border-stroke-default py-16 text-body text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" /> {t('loading')}
           </div>
         )}
 
         {isError && (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border py-16 text-body text-muted-foreground">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-stroke-default py-16 text-body text-muted-foreground">
             <p>{tc('loadFailed')}，价目暂不可用，请稍后重试</p>
             <Button
               variant="bare"
               type="button"
               onClick={() => refetch()}
-              className="h-auto inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-body transition hover:bg-muted"
+              className="h-auto inline-flex items-center gap-1.5 rounded-md border border-stroke-field px-3 py-1.5 text-body transition hover:bg-muted"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               {tc('retry')}

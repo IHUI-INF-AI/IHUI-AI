@@ -148,7 +148,7 @@ export default function WithdrawPage() {
       {!allow ? (
         <AuthGatePrompt message="请先登录后申请提现" />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-border">
+        <div className="overflow-hidden rounded-lg border border-stroke-default">
           <SharedWithdrawScreen
             t={t as unknown as TFunction}
             amount={amount}

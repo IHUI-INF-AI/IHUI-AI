@@ -13,6 +13,7 @@ import type {
 } from '../../types'
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -305,11 +306,11 @@ function createStyles(tk: AppThemeTokens) {
     option: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.panel,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       marginBottom: rnSpacing.sm,
     },
-    optionSelected: { borderColor: tk.success.DEFAULT, backgroundColor: tk.success.light },
+    optionSelected: { borderColor: tk.stroke.success, backgroundColor: tk.stroke.success },
     optionText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
@@ -321,7 +322,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
@@ -335,7 +336,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.panel,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       alignItems: 'center',
     },

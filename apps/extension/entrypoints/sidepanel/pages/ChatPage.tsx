@@ -1342,7 +1342,7 @@ export default function ChatPage() {
           bareModel={models.find((m) => m.id === model)?.bare_model}
         />
         <select
-          className="min-w-0 flex-1 text-xs text-foreground px-2 py-1 border border-border rounded-md bg-card cursor-pointer transition-colors hover:border-muted-foreground focus:outline-none focus:border-muted-foreground"
+          className="min-w-0 flex-1 text-xs text-foreground px-2 py-1 border border-stroke-default rounded-md bg-card cursor-pointer transition-colors hover:border-stroke-default focus:outline-none focus:border-stroke-default"
           value={model}
           onChange={(e) => {
             const next = e.target.value
@@ -1474,19 +1474,19 @@ export default function ChatPage() {
         />
       ) : null}
       {notice ? (
-        <div className="bg-cta/10 text-primary px-2.5 py-2 rounded-md border border-brand-accent-deep my-2 text-xs">
+        <div className="bg-cta/10 text-primary px-2.5 py-2 rounded-md border border-stroke-selected my-2 text-xs">
           {notice}
         </div>
       ) : null}
       {error ? (
-        <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-destructive my-2 text-xs">
+        <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-stroke-danger my-2 text-xs">
           {error}
           {/* G-152(WorkBuddy 一手对齐):错误必须带**动作**,只说"请稍后重试"等于让用户自己重打 */}
           {retryText ? (
             <button
               type="button"
               data-testid="retry-last-turn"
-              className="ml-2 rounded-md border border-destructive/60 px-1.5 py-px text-size-caption text-destructive hover:bg-destructive/10"
+              className="ml-2 rounded-md border border-stroke-danger/60 px-1.5 py-px text-size-caption text-destructive hover:bg-destructive/10"
               onClick={() => {
                 setError('')
                 void onSend(retryText)

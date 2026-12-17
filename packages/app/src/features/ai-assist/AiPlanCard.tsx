@@ -12,6 +12,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { Sparkles } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -184,7 +185,7 @@ export function AiPlanCard({
           {running ? (
             <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
           ) : (
-            <Sparkles size={rnType.bodySm.size} color={tk.text.primary} />
+            <Sparkles size={ICON_SIZES.sm} color={tk.text.primary} />
           )}
           <Text style={styles.runText}>{running ? labels.running : labels.run}</Text>
         </Button>
@@ -197,7 +198,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.card,
       padding: rnSpacingFor.cardPad,

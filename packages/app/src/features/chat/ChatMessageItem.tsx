@@ -298,7 +298,7 @@ export function ChatMessageItemView({
         <V className="agent-content-item">
           {/* 失败轮 → 错误卡片(警示头 + 正文 + 重试出口),整块替换正文:失败不产出内容。 */}
           {isFailed ? (
-            <V className="w-full overflow-hidden rounded-lg border border-destructive/40 bg-destructive/5">
+            <V className="w-full overflow-hidden rounded-lg border border-stroke-danger/40 bg-destructive/5">
               <V className="flex items-center bg-destructive/10 px-md py-sm">
                 {renderIcon({
                   name: 'triangle-alert',
@@ -428,7 +428,7 @@ export function ChatMessageItemView({
                         borderTopRightRadius: 0,
                         borderBottomRightRadius: rnRadius.md,
                         borderBottomLeftRadius: rnRadius.md,
-                        borderTop: '1rpx solid var(--color-border)',
+                        borderTop: '1rpx solid var(--color-stroke-default)',
                         whiteSpace: 'pre-wrap',
                         wordBreak: 'break-all',
                       }}

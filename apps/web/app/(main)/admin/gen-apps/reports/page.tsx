@@ -227,17 +227,17 @@ export default function GenAppReportsPage() {
       </div>
 
       {error ? (
-        <div className="font-[weight:inherit] rounded-xl border border-red-200 bg-red-50 p-4 text-body text-red-700">
+        <div className="font-[weight:inherit] rounded-xl border border-stroke-danger bg-red-50 p-4 text-body text-red-700">
           举报列表加载失败：{(error as Error).message}
         </div>
       ) : null}
 
       {isLoading ? (
-        <div className="font-[weight:inherit] rounded-xl border border-slate-200 bg-white p-8 text-body text-slate-500">
+        <div className="font-[weight:inherit] rounded-xl border border-stroke-default bg-white p-8 text-body text-slate-500">
           加载中…
         </div>
       ) : (data?.items.length ?? 0) === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
+        <div className="rounded-xl border border-dashed border-stroke-strong bg-white p-10 text-center">
           <AlertTriangle className="mx-auto h-8 w-8 text-slate-300" />
           <p className="font-[weight:inherit] mt-3 text-body text-slate-500">
             当前没有{status === 'pending' ? '待处置' : ''}举报。

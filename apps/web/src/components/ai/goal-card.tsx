@@ -111,7 +111,7 @@ export function GoalCard() {
     return (
       <div
         data-testid="goal-card-empty"
-        className="rounded-lg border border-dashed px-3 py-6 text-center text-body text-muted-foreground"
+        className="rounded-lg border border-stroke-default border-dashed px-3 py-6 text-center text-body text-muted-foreground"
       >
         <p>{t('empty')}</p>
         <p className="mt-1 text-label">{t('emptyHint')}</p>
@@ -235,7 +235,10 @@ export function GoalCard() {
   const achievedMs = goal.elapsedMs ?? goal.updatedAt - goal.createdAt
 
   return (
-    <div data-testid="goal-card" className="space-y-3 rounded-lg border p-3 text-body">
+    <div
+      data-testid="goal-card"
+      className="space-y-3 rounded-lg border border-stroke-default p-3 text-body"
+    >
       {/* 目标文本 + 状态徽章 + 编辑/折叠(D64 ⑥) */}
       <div className="flex items-start gap-2">
         <Target className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -254,7 +257,7 @@ export function GoalCard() {
               }
             }}
             aria-label={t('editAriaLabel')}
-            className="min-w-0 flex-1 rounded-md border bg-transparent px-2 py-1 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="min-w-0 flex-1 rounded-md border border-stroke-default bg-transparent px-2 py-1 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           />
         ) : (
           <p className="min-w-0 flex-1 break-words font-medium">{goal.text}</p>
@@ -285,7 +288,7 @@ export function GoalCard() {
               data-testid="goal-edit-cancel"
               aria-label={t('editCancel')}
               onClick={() => setEditing(false)}
-              className="shrink-0 rounded-md border border-input px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent"
+              className="shrink-0 rounded-md border border-stroke-field px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent"
             >
               {t('editCancel')}
             </Button>
@@ -356,7 +359,7 @@ export function GoalCard() {
                 type="button"
                 data-testid="goal-progress-dec"
                 onClick={() => advance(-10)}
-                className="rounded-md border border-input px-2 py-1 text-label transition-colors hover:bg-accent"
+                className="rounded-md border border-stroke-field px-2 py-1 text-label transition-colors hover:bg-accent"
               >
                 -10
               </Button>
@@ -365,7 +368,7 @@ export function GoalCard() {
                 type="button"
                 data-testid="goal-progress-inc"
                 onClick={() => advance(10)}
-                className="rounded-md border border-input px-2 py-1 text-label transition-colors hover:bg-accent"
+                className="rounded-md border border-stroke-field px-2 py-1 text-label transition-colors hover:bg-accent"
               >
                 +10
               </Button>
@@ -374,7 +377,7 @@ export function GoalCard() {
                 type="button"
                 data-testid="goal-progress-set"
                 onClick={() => setProgress(goal.progress >= 100 ? 0 : 100)}
-                className="rounded-md border border-input px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent"
+                className="rounded-md border border-stroke-field px-2 py-1 text-label text-muted-foreground transition-colors hover:bg-accent"
               >
                 {goal.progress >= 100 ? t('resetProgress') : t('fullProgress')}
               </Button>
@@ -417,14 +420,14 @@ export function GoalCard() {
                   }
                 }}
                 placeholder={t('blockerPlaceholder')}
-                className="min-w-0 flex-1 rounded-md border bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                className="min-w-0 flex-1 rounded-md border border-stroke-default bg-transparent px-2 py-1 text-label outline-none placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
               />
               <Button
                 variant="outline"
                 type="button"
                 data-testid="goal-blocker-add"
                 onClick={handleAddBlocker}
-                className="flex shrink-0 items-center gap-0.5 rounded-md border border-input px-2 py-1 text-label transition-colors hover:bg-accent"
+                className="flex shrink-0 items-center gap-0.5 rounded-md border border-stroke-field px-2 py-1 text-label transition-colors hover:bg-accent"
               >
                 <Plus className="h-3 w-3" />
                 {t('blockerAdd')}
@@ -451,7 +454,7 @@ export function GoalCard() {
                 onClick={() => {
                   void handleResume()
                 }}
-                className="flex items-center gap-1 rounded-md border border-input px-2.5 py-1.5 text-label transition-colors hover:bg-accent"
+                className="flex items-center gap-1 rounded-md border border-stroke-field px-2.5 py-1.5 text-label transition-colors hover:bg-accent"
               >
                 <Play className="h-3 w-3" />
                 {t('resume')}
@@ -464,7 +467,7 @@ export function GoalCard() {
                 onClick={() => {
                   void handlePause()
                 }}
-                className="flex items-center gap-1 rounded-md border border-input px-2.5 py-1.5 text-label transition-colors hover:bg-accent"
+                className="flex items-center gap-1 rounded-md border border-stroke-field px-2.5 py-1.5 text-label transition-colors hover:bg-accent"
               >
                 <Pause className="h-3 w-3" />
                 {t('pause')}
@@ -475,7 +478,7 @@ export function GoalCard() {
               type="button"
               data-testid="goal-done"
               onClick={() => setStatus('done')}
-              className="flex items-center gap-1 rounded-md border border-input px-2.5 py-1.5 text-label transition-colors hover:bg-accent"
+              className="flex items-center gap-1 rounded-md border border-stroke-field px-2.5 py-1.5 text-label transition-colors hover:bg-accent"
             >
               <CheckCircle2 className="h-3 w-3" />
               {t('done')}
@@ -488,7 +491,7 @@ export function GoalCard() {
                 clear()
                 toast.success(t('cleared'))
               }}
-              className="h-auto ml-auto flex items-center gap-1 rounded-md border border-input px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="h-auto ml-auto flex items-center gap-1 rounded-md border border-stroke-field px-2.5 py-1.5 text-label text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
             >
               <Trash2 className="h-3 w-3" />
               {t('clear')}

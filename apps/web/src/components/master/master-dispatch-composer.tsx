@@ -87,11 +87,9 @@ function DispatchComposerPopover({
       onClose={onClose}
       role="dialog"
       testId="master-dispatch-composer"
-      className="w-[320px] rounded-xl border border-master-line-3 bg-master-surface p-3 shadow-elevation-xl"
+      className="w-[320px] rounded-xl border border-stroke-subtle bg-master-surface p-3 shadow-elevation-xl"
     >
-      <p className="text-size-label font-semibold text-master-ink">
-        派活给「{agentName}」
-      </p>
+      <p className="text-size-label font-semibold text-master-ink">派活给「{agentName}」</p>
       <Textarea
         ref={inputRef}
         rows={3}
@@ -107,7 +105,7 @@ function DispatchComposerPopover({
         placeholder="要它做什么？写完回车直接交给总管派发"
         aria-label={`要派给「${agentName}」的任务`}
         data-testid="master-dispatch-input"
-        className="mt-2 w-full resize-none rounded-md border border-master-line bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-line-2"
+        className="mt-2 w-full resize-none rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink outline-none placeholder:text-master-ink-faint focus:border-stroke-default"
       />
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="text-size-badge text-master-ink-faint">回车直接发 · Shift+回车换行</span>

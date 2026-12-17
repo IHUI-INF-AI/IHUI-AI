@@ -143,7 +143,7 @@ export function IpWhitelist() {
             {ips.map((ip) => (
               <div
                 key={ip}
-                className="font-[weight:inherit] flex items-center justify-between rounded-lg border px-3 py-2 text-body"
+                className="font-[weight:inherit] flex items-center justify-between rounded-lg border border-stroke-default px-3 py-2 text-body"
               >
                 <code className="font-mono">{ip}</code>
                 <Button

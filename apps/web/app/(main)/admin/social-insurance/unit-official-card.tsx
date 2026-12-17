@@ -432,16 +432,16 @@ export function UnitOfficialCard({ period }: { period: string }) {
       </div>
 
       {error && (
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 p-2 text-label text-destructive">
+        <div className="rounded-md border border-stroke-danger/30 bg-destructive/10 p-2 text-label text-destructive">
           读取失败：{error}
         </div>
       )}
 
       <div
-        className={`flex flex-wrap items-center gap-2 rounded-md border p-2.5 text-label ${
+        className={`flex flex-wrap items-center gap-2 rounded-md border border-stroke-default p-2.5 text-label ${
           session?.available
-            ? 'border-success/30 bg-success/10 text-success'
-            : 'border-warning/30 bg-warning/10 text-warning'
+            ? 'border-stroke-success/30 bg-success/10 text-success'
+            : 'border-stroke-warning/30 bg-warning/10 text-warning'
         }`}
       >
         {session?.available ? (
@@ -478,7 +478,7 @@ export function UnitOfficialCard({ period }: { period: string }) {
               </div>
 
               {row?.message && (
-                <p className="mt-2 rounded border border-warning/30 bg-warning/10 p-1.5 text-label text-warning">
+                <p className="mt-2 rounded border border-stroke-warning/30 bg-warning/10 p-1.5 text-label text-warning">
                   {row.message}
                 </p>
               )}

@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { fmtYuan } from '../utils/format-yuan'
 import { Button, Input } from '@ihui/ui-native'
 import {
@@ -407,13 +407,17 @@ export function AdminApprovalDetail({
     void load(initialRow)
   }, [initialRow, load])
 
-  const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default, borderWidth: 1 }
+  const card = {
+    backgroundColor: tk.surface.card,
+    borderColor: tk.stroke.default,
+    borderWidth: STROKE_WIDTH.base,
+  }
   const inputStyle = [
     styles.input,
     {
       backgroundColor: tk.surface.inputBg,
       borderColor: tk.stroke.field,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       color: tk.text.primary,
     },
   ]

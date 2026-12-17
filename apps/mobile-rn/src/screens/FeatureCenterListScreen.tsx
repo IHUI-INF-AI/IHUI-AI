@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -137,7 +138,7 @@ export function FeatureCenterListScreen() {
                 style={[
                   styles.card,
                   {
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
                     borderColor: tk.stroke.subtle,
                   },

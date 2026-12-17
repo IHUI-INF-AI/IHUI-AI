@@ -16,7 +16,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Button, Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -175,9 +182,13 @@ export function ForgeScreen() {
     }
   }, [load, openRun, selectedId, submitting])
 
-  const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default, borderWidth: 1 }
+  const card = {
+    backgroundColor: tk.surface.card,
+    borderColor: tk.stroke.default,
+    borderWidth: STROKE_WIDTH.base,
+  }
   // 分割线(最近运行/阶段行)宽度与颜色同源,不再落 RN 默认黑
-  const rowDivider = { borderTopWidth: 1, borderColor: tk.stroke.subtle }
+  const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.stroke.subtle }
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
 
@@ -199,7 +210,7 @@ export function ForgeScreen() {
           style={{ marginBottom: rnSpacing.sm }}
         />
         {error ? (
-          <View style={[styles.card, card, { borderColor: tk.danger.DEFAULT }]}>
+          <View style={[styles.card, card, { borderColor: tk.stroke.danger }]}>
             <Text style={{ ...body, color: tk.danger.deepText }}>{error}</Text>
             <Text style={caption}>锻造台依赖 ai-service（8803）在线；离线时本页取不到数据。</Text>
           </View>
@@ -231,7 +242,7 @@ export function ForgeScreen() {
               style={[
                 styles.row,
                 {
-                  borderTopWidth: 1,
+                  borderTopWidth: STROKE_WIDTH.base,
                   borderColor: selectedId === run.run_id ? tk.stroke.selected : tk.stroke.subtle,
                 },
               ]}
@@ -263,7 +274,7 @@ export function ForgeScreen() {
               {
                 backgroundColor: tk.surface.inputBg,
                 borderColor: tk.stroke.field,
-                borderWidth: 1,
+                borderWidth: STROKE_WIDTH.base,
                 color: tk.text.primary,
               },
             ]}
@@ -279,7 +290,7 @@ export function ForgeScreen() {
               {
                 backgroundColor: tk.surface.inputBg,
                 borderColor: tk.stroke.field,
-                borderWidth: 1,
+                borderWidth: STROKE_WIDTH.base,
                 color: tk.text.primary,
               },
             ]}
@@ -300,8 +311,8 @@ export function ForgeScreen() {
                     styles.chip,
                     {
                       backgroundColor: on ? tk.brand.cta : tk.surface.card,
-                      borderColor: on ? tk.brand.cta : tk.stroke.default,
-                      borderWidth: 1,
+                      borderColor: on ? tk.stroke.selected : tk.stroke.default,
+                      borderWidth: STROKE_WIDTH.base,
                     },
                   ]}
                 >
@@ -326,8 +337,8 @@ export function ForgeScreen() {
                     styles.chip,
                     {
                       backgroundColor: on ? tk.brand.cta : tk.surface.card,
-                      borderColor: on ? tk.brand.cta : tk.stroke.default,
-                      borderWidth: 1,
+                      borderColor: on ? tk.stroke.selected : tk.stroke.default,
+                      borderWidth: STROKE_WIDTH.base,
                     },
                   ]}
                 >

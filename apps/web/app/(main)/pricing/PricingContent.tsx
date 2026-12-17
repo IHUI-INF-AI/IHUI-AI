@@ -179,7 +179,7 @@ export function PricingContent(): React.JSX.Element {
   return (
     <PageShell as="main" className="@container mx-auto w-full max-w-7xl">
       <section className="space-y-3 text-center">
-        <div className="inline-flex items-center gap-2 ui-card rounded-lg border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 ui-card rounded-lg border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
           {t('badge')}
         </div>
@@ -222,7 +222,7 @@ export function PricingContent(): React.JSX.Element {
             )}
           </div>
         ) : error ? (
-          <div className="col-span-full rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+          <div className="col-span-full rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
             <p>{error.message === 'PRICING_LOAD_FAILED' ? t('loadError') : error.message}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => void loadLevels()}>
@@ -234,7 +234,7 @@ export function PricingContent(): React.JSX.Element {
             </div>
           </div>
         ) : levels.length === 0 ? (
-          <div className="col-span-full flex flex-col items-center gap-3 rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
+          <div className="col-span-full flex flex-col items-center gap-3 rounded-md border border-stroke-default border-dashed py-8 text-center text-body text-muted-foreground">
             <span>{t('empty')}</span>
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'pricing.empty' }} />
           </div>
@@ -266,8 +266,7 @@ export function PricingContent(): React.JSX.Element {
             if (pointsTotal) {
               catalogRows.push({
                 key: 'points',
-                label:
-                  level.durationDays >= 365 ? t('benefitPointsYear') : t('benefitPointsMonth'),
+                label: level.durationDays >= 365 ? t('benefitPointsYear') : t('benefitPointsMonth'),
                 value: t('benefitPointsValue', { count: pointsTotal.toLocaleString() }),
               })
             }
@@ -315,7 +314,8 @@ export function PricingContent(): React.JSX.Element {
                   // 2026-12-14 实测修：原 min-[1024px]:scale-[1.02] 让「推荐」卡比同排邻卡
                   // 宽 +7px、高 +7px、位置左偏 3px（1360 视口两列卡片实测 336×341 vs 329×334），
                   // 视觉上就是「两列参差」。改成不改几何的 ring 强调，卡片严格等高对齐。
-                  isPopular && 'border-brand-accent-deep shadow-elevation-md ring-1 ring-brand-accent-deep/30',
+                  isPopular &&
+                    'border-stroke-selected shadow-elevation-md ring-1 ring-stroke-selected/30',
                 )}
               >
                 {isPopular && (
@@ -356,7 +356,9 @@ export function PricingContent(): React.JSX.Element {
                   {/* 2026-12-14：结果承诺置顶（与 /vip 详情页同一口径）。用户先要知道
                       这一档「能交付什么」，再看点数/并发这些过程指标。 */}
                   {catalogProduct?.promise && (
-                    <p className="mt-3 text-body font-medium text-foreground">{catalogProduct.promise}</p>
+                    <p className="mt-3 text-body font-medium text-foreground">
+                      {catalogProduct.promise}
+                    </p>
                   )}
 
                   <ul className="mt-4 flex-1 min-w-0 space-y-2 text-body">
@@ -415,7 +417,7 @@ export function PricingContent(): React.JSX.Element {
         )}
       </section>
 
-      <section className="mt-10 rounded-md border bg-muted/30 p-3 text-center text-body text-muted-foreground">
+      <section className="mt-10 rounded-md border border-stroke-default bg-muted/30 p-3 text-center text-body text-muted-foreground">
         {t('apiNote')}
       </section>
 

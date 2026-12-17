@@ -112,7 +112,7 @@ export default function MySkillPurchasesPage() {
       </header>
 
       {banner && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-body text-emerald-800">
+        <div className="rounded-lg border border-stroke-success bg-emerald-50 px-4 py-3 text-body text-emerald-800">
           {banner}
         </div>
       )}
@@ -120,16 +120,16 @@ export default function MySkillPurchasesPage() {
       {!allow ? (
         <AuthGatePrompt message="登录后查看你的购买记录" />
       ) : query.isLoading ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg border py-12 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-lg border border-stroke-default py-12 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           加载中…
         </div>
       ) : query.error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-body text-destructive">
+        <div className="rounded-lg border border-stroke-danger/50 bg-destructive/10 p-4 text-body text-destructive">
           {(query.error as Error).message || '加载失败，请稍后重试'}
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-10 text-center">
+        <div className="rounded-lg border border-stroke-default border-dashed p-10 text-center">
           <ShoppingBag className="mx-auto mb-2 h-10 w-10 opacity-30" />
           <p className="text-body font-medium">还没有购买记录</p>
           <p className="mt-1 text-label text-muted-foreground">
@@ -261,7 +261,7 @@ export default function MySkillPurchasesPage() {
         >
           {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 仅阻止冒泡,避免点击面板内部触发遮罩关闭 */}
           <div
-            className="w-full max-w-md rounded-lg border bg-background p-5 shadow-elevation-xl"
+            className="w-full max-w-md rounded-lg border border-stroke-default bg-background p-5 shadow-elevation-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-title font-semibold">申请退款</h2>
@@ -270,7 +270,7 @@ export default function MySkillPurchasesPage() {
               。提交后进入运营审核，审核通过才退款，不是立即到账。
             </p>
             <Textarea
-              className="mt-3 min-h-24 w-full rounded-md border bg-background px-3 py-2 text-body"
+              className="mt-3 min-h-24 w-full rounded-md border border-stroke-default bg-background px-3 py-2 text-body"
               placeholder="请说明退款原因（至少 5 个字，最多 500 字）"
               maxLength={500}
               value={reason}

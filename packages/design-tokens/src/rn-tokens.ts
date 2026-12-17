@@ -89,6 +89,10 @@ export type RnStrokeTokens = {
   focus: string
   selected: string
   danger: string
+  warning: string
+  success: string
+  info: string
+  brandAi: string
 }
 
 /**
@@ -154,10 +158,6 @@ export const rnTokens = {
     tertiary: '#686868',
     medium: '#404040',
     inverse: '#FAFAFA',
-  },
-  border: {
-    light: 'rgba(0,0,0,0.1)',
-    medium: 'rgba(0,0,0,0.16)',
   },
   error: {
     bg: '#FFE5E5',
@@ -233,8 +233,12 @@ export const rnTokens = {
     inverse: 'rgba(255, 255, 255, 0.2)',
     field: 'rgba(0, 0, 0, 0.14)',
     focus: '#000000',
-    selected: '#4a7a96',
+    selected: '#456f88',
     danger: '#dc2626',
+    warning: '#f59f0a',
+    success: '#21c45d',
+    info: '#0da2e7',
+    brandAi: '#7c3aed',
   },
   /* AI 输入卡聚焦紫辉光:唯一效果源 --color-ai-input-glow-*;明暗同值 */
   aiInputGlow: {
@@ -303,7 +307,6 @@ export type RnThemeTokens = {
     onBrand: string
   }
   text: { primary: string; secondary: string; tertiary: string; medium: string; inverse: string }
-  border: { light: string; medium: string }
   error: { bg: string; text: string; onBg: string }
   overlay: { modal: string; loading: string }
   /* brandAccent:高级灰蓝(2026-09-14 定稿;2026-12-09 浅蓝档退役)。light/DEFAULT 值已中性化
@@ -385,7 +388,6 @@ export const rnLightTokens: RnThemeTokens = {
     medium: '#404040',
     inverse: '#FAFAFA',
   },
-  border: { light: 'rgba(0,0,0,0.1)', medium: 'rgba(0,0,0,0.16)' },
   error: { bg: '#FFE5E5', text: '#ff3333', onBg: '#C0392B' },
   overlay: { modal: 'rgba(0,0,0,0.4)', loading: 'rgba(255,255,255,0.8)' },
   brandAccent: {
@@ -437,8 +439,12 @@ export const rnLightTokens: RnThemeTokens = {
     inverse: 'rgba(255, 255, 255, 0.2)',
     field: 'rgba(0, 0, 0, 0.14)',
     focus: '#000000',
-    selected: '#4a7a96',
+    selected: '#456f88',
     danger: '#dc2626',
+    warning: '#f59f0a',
+    success: '#21c45d',
+    info: '#0da2e7',
+    brandAi: '#7c3aed',
   },
   /* AI 输入卡聚焦紫辉光(明暗同值,派生自 tokens.css) */
   aiInputGlow: {
@@ -505,7 +511,6 @@ export const rnDarkTokens: RnThemeTokens = {
     medium: '#D4D4D4',
     inverse: '#0A0A0A',
   },
-  border: { light: 'rgba(255,255,255,0.12)', medium: 'rgba(255,255,255,0.2)' },
   error: { bg: '#7F1D1D', text: '#ff3333', onBg: '#FCA5A5' },
   overlay: { modal: 'rgba(0,0,0,0.6)', loading: 'rgba(0,0,0,0.6)' },
   brandAccent: {
@@ -559,6 +564,10 @@ export const rnDarkTokens: RnThemeTokens = {
     focus: '#FFFFFF',
     selected: '#a3c4d6',
     danger: '#ef4444',
+    warning: '#eea62b',
+    success: '#2dd269',
+    info: '#30aee8',
+    brandAi: '#a78bfa',
   },
   /* AI 输入卡聚焦紫辉光(明暗同值,派生自 tokens.css) */
   aiInputGlow: {
@@ -613,8 +622,6 @@ export const rnCssLight = {
   accentForeground: '#171717',
   destructive: '#ff3333',
   destructiveForeground: '#fafafa',
-  input: 'rgba(0, 0, 0, 0.14)',
-  ring: 'rgba(0, 0, 0, 0.24)',
   masterCanvas: '#fbfaf7',
   masterSurface: '#ffffff',
   masterSoft: '#f2eee7',
@@ -661,8 +668,12 @@ export const rnCssLight = {
   strokeInverse: 'rgba(255, 255, 255, 0.2)',
   strokeField: 'rgba(0, 0, 0, 0.14)',
   strokeFocus: '#000000',
-  strokeSelected: '#4a7a96',
+  strokeSelected: '#456f88',
   strokeDanger: '#dc2626',
+  strokeWarning: '#f59f0a',
+  strokeSuccess: '#21c45d',
+  strokeInfo: '#0da2e7',
+  strokeBrandAi: '#7c3aed',
   successForeground: '#fafafa',
   warningForeground: '#fafafa',
   info: '#0da2e7',
@@ -736,7 +747,6 @@ export const rnCssLight = {
   warmBg: '#fff4e6',
   textTertiary: '#686868',
   textMedium: '#404040',
-  borderMedium: 'rgba(0, 0, 0, 0.16)',
   brandAccentLight: '#ebebeb',
   surfaceDark: '#262626',
   vipCard: '#262626',
@@ -858,8 +868,6 @@ export const rnCssDark = {
   accentForeground: '#fafafa',
   destructive: '#ff3333',
   destructiveForeground: '#fafafa',
-  input: 'rgba(255, 255, 255, 0.16)',
-  ring: 'rgba(255, 255, 255, 0.28)',
   masterCanvas: '#1a1815',
   masterSurface: '#22201c',
   masterSoft: '#2a2723',
@@ -908,6 +916,10 @@ export const rnCssDark = {
   strokeFocus: '#ffffff',
   strokeSelected: '#a3c4d6',
   strokeDanger: '#ef4444',
+  strokeWarning: '#eea62b',
+  strokeSuccess: '#2dd269',
+  strokeInfo: '#30aee8',
+  strokeBrandAi: '#a78bfa',
   successForeground: '#fafafa',
   warningForeground: '#fafafa',
   info: '#30aee8',
@@ -981,7 +993,6 @@ export const rnCssDark = {
   warmBg: 'rgba(250, 204, 21, 0.14)',
   textTertiary: '#8e8e8e',
   textMedium: '#d4d4d4',
-  borderMedium: 'rgba(255, 255, 255, 0.2)',
   brandAccentLight: '#262626',
   surfaceDark: '#171717',
   vipCard: '#262626',

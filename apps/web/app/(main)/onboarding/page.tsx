@@ -97,7 +97,7 @@ export default function OnboardingPage() {
             <li key={key}>
               <div
                 className={cn(
-                  'flex items-start gap-3 rounded-xl border p-3 transition',
+                  'flex items-start gap-3 rounded-xl border border-stroke-default p-3 transition',
                   isDone ? 'bg-muted/40' : 'hover:bg-muted/20',
                 )}
               >
@@ -128,7 +128,7 @@ export default function OnboardingPage() {
                 </div>
                 <Link
                   href={href}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-3 py-1.5 text-body transition hover:bg-muted"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-stroke-default px-3 py-1.5 text-body transition hover:bg-muted"
                 >
                   {t('go')} <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
@@ -138,20 +138,20 @@ export default function OnboardingPage() {
         })}
       </ul>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl border p-3">
+      <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-stroke-default p-3">
         <Network className="h-4 w-4 text-primary" />
         <span className="section-title-sm">{t('mcpTitle')}</span>
         <span className="text-body text-muted-foreground">{t('mcpDesc')}</span>
         <span className="ml-auto inline-flex items-center gap-2 text-body">
           <Link
             href="/mcp-store"
-            className="rounded-lg border px-3 py-1.5 transition hover:bg-muted"
+            className="rounded-lg border border-stroke-default px-3 py-1.5 transition hover:bg-muted"
           >
             {t('mcpStore')}
           </Link>
           <Link
             href="/capability-market"
-            className="rounded-lg border px-3 py-1.5 transition hover:bg-muted"
+            className="rounded-lg border border-stroke-default px-3 py-1.5 transition hover:bg-muted"
           >
             {t('capabilityMarket')}
           </Link>

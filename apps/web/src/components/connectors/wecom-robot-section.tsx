@@ -79,7 +79,7 @@ export function WecomRobotSection() {
   }
 
   return (
-    <section className="space-y-2.5 rounded-lg border bg-card p-4">
+    <section className="space-y-2.5 rounded-lg border border-stroke-default bg-card p-4">
       <div className="flex items-start gap-2">
         <PlatformIcon type="wecom" size={18} className="mt-0.5" />
         <div className="flex-1 space-y-0.5">

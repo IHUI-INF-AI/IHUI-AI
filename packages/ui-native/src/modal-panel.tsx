@@ -15,7 +15,7 @@
  */
 import { type ComponentProps, type ReactNode } from 'react'
 import { View, type StyleProp, type ViewStyle } from './rn'
-import { rnDarkTokens, rnLightTokens, rnRadiusFor } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnDarkTokens, rnLightTokens, rnRadiusFor } from '@ihui/design-tokens'
 import { useAppColorScheme } from './color-scheme'
 
 /**
@@ -53,7 +53,7 @@ export function ModalPanel({
       className={className}
       style={[
         {
-          borderWidth: 1,
+          borderWidth: STROKE_WIDTH.base,
           overflow: 'hidden',
           borderRadius: cornerRadius,
           borderColor: tk.stroke.default,

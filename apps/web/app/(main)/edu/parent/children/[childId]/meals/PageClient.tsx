@@ -91,7 +91,7 @@ export default function ChildMealsPage() {
           description={tc('loadFailed')}
         />
       ) : meals.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
           <UtensilsCrossed className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('child.empty')}</p>
         </div>
@@ -109,7 +109,10 @@ export default function ChildMealsPage() {
                 </CardHeader>
                 <CardContent className="space-y-2">
                   {items.map((m) => (
-                    <div key={m.id} className="rounded-lg border bg-card px-3 py-2">
+                    <div
+                      key={m.id}
+                      className="rounded-lg border border-stroke-default bg-card px-3 py-2"
+                    >
                       <p className="text-body font-medium">{m.dishName}</p>
                       {m.ingredients && (
                         <p className="mt-1 text-label text-muted-foreground">{m.ingredients}</p>

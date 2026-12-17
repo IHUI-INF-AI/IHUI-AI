@@ -140,7 +140,7 @@ export function SkillMarketDialog({ open, onClose }: Props) {
             list.map((skill) => (
               <div
                 key={skill.id}
-                className="flex items-start justify-between rounded-md border p-3 transition-colors hover:bg-muted/30"
+                className="flex items-start justify-between rounded-md border border-stroke-default p-3 transition-colors hover:bg-muted/30"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">

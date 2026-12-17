@@ -23,7 +23,7 @@ export function Hero() {
   return (
     <section
       aria-label={t('hero.label')}
-      className="overflow-hidden ui-card rounded-lg border bg-card shadow-elevation-sm"
+      className="overflow-hidden ui-card rounded-lg border border-stroke-default bg-card shadow-elevation-sm"
     >
       <div className="grid grid-cols-1 gap-6 p-3 min-[768px]:grid-cols-[1fr_auto]">
         <div className="space-y-3">
@@ -39,11 +39,11 @@ export function Hero() {
             {t('hero.subtitle')}
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-label text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-background px-2 py-1 text-label text-muted-foreground">
               <Calendar className="h-3.5 w-3.5" />
               {today}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-label text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-background px-2 py-1 text-label text-muted-foreground">
               {t('hero.updateFreq')}
             </span>
           </div>

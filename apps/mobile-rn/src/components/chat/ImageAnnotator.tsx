@@ -24,6 +24,7 @@ import { Check, PenLine, Trash2, Type, Undo2, X } from 'lucide-react-native'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnCssLight,
@@ -206,11 +207,11 @@ const styles = StyleSheet.create({
     width: rpx(64),
     height: rpx(64),
     borderRadius: rnRadius['2xl'],
-    borderWidth: 2,
+    borderWidth: STROKE_WIDTH.emphasis,
     borderColor: 'transparent',
   },
   colorSwatchActive: {
-    borderColor: tokens.brandAccent.deep,
+    borderColor: tokens.stroke.selected,
   },
   // ── 文字标记输入行 ──
   textInputRow: {

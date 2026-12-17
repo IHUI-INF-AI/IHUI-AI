@@ -78,7 +78,7 @@
   gap: var(--spacing-xs-loose);
   padding: 14rpx 20rpx;
   border-radius: var(--radius-md);
-  border: 1rpx solid var(--color-danger);
+  border: 2rpx solid var(--color-stroke-danger);
   background-color: var(--color-muted);
   margin-bottom: var(--spacing-md);
 }
@@ -106,7 +106,7 @@
   padding: var(--spacing-xs);
   border-radius: var(--radius-lg);
   background-color: var(--color-muted);
-  border: 1rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
 }
 
 .login-tab {
@@ -156,7 +156,7 @@
   flex-direction: row;
   align-items: center;
   height: var(--spacing-4xl);
-  border: 1rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-md);
   overflow: hidden;
   background-color: transparent;
@@ -166,7 +166,7 @@
   /* 聚焦态描边取墨档:亮纯黑 / 暗纯白(AGENTS §4 的唯一例外位,2026-09-30 定档)。
      旧写法取 brand-accent-deep 是把它当"静态描边"处理了 —— 静态仍禁墨档,聚焦态反过来要墨档。
      原 border-ink-exempt 行内标记已销:门 83 的 R8 现按 `.xxx-focused` 运行时状态类认本形态(G-978046 收口)。 */
-  border-color: var(--color-primary);
+  border-color: var(--color-stroke-focus);
 }
 
 .login-phone-input {
@@ -196,7 +196,7 @@
 .login-sendcode {
   height: var(--spacing-4xl);
   padding: 0 24rpx;
-  border: 1rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-md);
   background-color: transparent;
   display: flex;
@@ -270,7 +270,7 @@
 }
 
 .custom-checkbox-error {
-  border-color: var(--color-danger);
+  border-color: var(--color-stroke-danger);
 }
 
 /* .custom-checkmark 已删:该规则只剩排版属性(color/font-size/font-weight/line-height),
@@ -388,7 +388,7 @@
   height: 68rpx;
   margin-top: 36rpx;
   border-radius: var(--radius-md);
-  border: 1rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
   background-color: transparent;
   display: flex;
   align-items: center;
@@ -428,7 +428,7 @@
   z-index: 20;
   margin-top: var(--spacing-xs);
   border-radius: var(--radius-md);
-  border: 1rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
   background-color: var(--color-card);
   box-shadow: var(--shadow-elevation-lg);
 }

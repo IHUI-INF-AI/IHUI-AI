@@ -183,7 +183,7 @@ export default function PlanDetailPage() {
     return (
       <div className="mx-auto w-full max-w-4xl space-y-4">
         <div className="h-8 w-48 animate-pulse rounded bg-muted" />
-        <div className="h-64 animate-pulse rounded-lg border bg-muted/30" />
+        <div className="h-64 animate-pulse rounded-lg border border-stroke-default bg-muted/30" />
       </div>
     )
   }
@@ -213,7 +213,7 @@ export default function PlanDetailPage() {
           </Button>
           <h1 className="page-title">编辑 Plan</h1>
         </div>
-        <div className="rounded-lg border bg-card p-3">
+        <div className="rounded-lg border border-stroke-default bg-card p-3">
           <PlanForm
             initial={{
               title: plan.title,
@@ -266,7 +266,7 @@ export default function PlanDetailPage() {
         </div>
       </div>
 
-      <div className="space-y-4 rounded-lg border bg-card p-3">
+      <div className="space-y-4 rounded-lg border border-stroke-default bg-card p-3">
         <div className="flex flex-wrap items-center gap-3">
           <NativeSelect
             value={plan.status}

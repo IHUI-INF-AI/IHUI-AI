@@ -172,19 +172,19 @@ export function AccessibilityCard() {
         <ul className="space-y-1 text-label text-muted-foreground">
           <li className="flex items-center justify-between gap-3">
             <span>{t('shortcutUiZoom')}</span>
-            <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-size-caption">
+            <kbd className="shrink-0 rounded-xs border border-stroke-default bg-muted px-1.5 py-0.5 font-mono text-size-caption">
               Ctrl + = / - / 0
             </kbd>
           </li>
           <li className="flex items-center justify-between gap-3">
             <span>{t('shortcutChatZoom')}</span>
-            <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-size-caption">
+            <kbd className="shrink-0 rounded-xs border border-stroke-default bg-muted px-1.5 py-0.5 font-mono text-size-caption">
               Ctrl + Shift + = / -
             </kbd>
           </li>
           <li className="flex items-center justify-between gap-3">
             <span>{t('shortcutResetAll')}</span>
-            <kbd className="shrink-0 rounded-xs border bg-muted px-1.5 py-0.5 font-mono text-size-caption">
+            <kbd className="shrink-0 rounded-xs border border-stroke-default bg-muted px-1.5 py-0.5 font-mono text-size-caption">
               Ctrl + Shift + 0
             </kbd>
           </li>

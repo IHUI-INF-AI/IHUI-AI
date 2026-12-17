@@ -60,7 +60,7 @@ export default function MyExpensePage() {
   return (
     <FeaturePageShell title={t('myExpenseTitle')}>
       {rosterQ.isError ? (
-        <p className="font-[weight:inherit] mb-3 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-label text-destructive">
+        <p className="font-[weight:inherit] mb-3 rounded-md border border-stroke-danger/40 bg-destructive/5 p-2 text-label text-destructive">
           {(rosterQ.error as Error).message}
         </p>
       ) : null}

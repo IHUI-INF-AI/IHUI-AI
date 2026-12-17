@@ -88,7 +88,7 @@ export default function AssetsPage() {
               <div key={type} className="space-y-2">
                 <p className="text-label font-medium text-muted-foreground">{label}</p>
                 <div className="flex items-center gap-3">
-                  <div className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-md border bg-muted">
+                  <div className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-md border border-stroke-default bg-muted">
                     {cur ? (
                       <Image
                         src={cur.url}
@@ -165,7 +165,7 @@ export default function AssetsPage() {
               {images.map((a) => (
                 <div
                   key={a.id}
-                  className="group relative aspect-square overflow-hidden rounded-md border bg-muted"
+                  className="group relative aspect-square overflow-hidden rounded-md border border-stroke-default bg-muted"
                 >
                   <Image
                     src={a.url}

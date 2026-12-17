@@ -62,28 +62,32 @@ type KeeperStatus = {
 const POOL_STATUS: Record<string, { label: string; className: string; icon: LucideIcon }> = {
   healthy: {
     label: '健康',
-    className: 'text-emerald-600 bg-emerald-50 border-emerald-200',
+    className: 'text-emerald-600 bg-emerald-50 border-stroke-success',
     icon: ShieldCheck,
   },
   degraded: {
     label: '需补号',
-    className: 'text-amber-600 bg-amber-50 border-amber-200',
+    className: 'text-amber-600 bg-amber-50 border-stroke-warning',
     icon: ShieldAlert,
   },
   empty: {
     label: '空池',
-    className: 'text-muted-foreground bg-muted border-border',
+    className: 'text-muted-foreground bg-muted border-stroke-default',
     icon: ShieldX,
   },
-  pending: { label: '待体检', className: 'text-sky-600 bg-sky-50 border-sky-200', icon: Clock3 },
+  pending: {
+    label: '待体检',
+    className: 'text-sky-600 bg-sky-50 border-stroke-info',
+    icon: Clock3,
+  },
   paused: {
     label: '已暂停',
-    className: 'text-muted-foreground bg-muted border-border',
+    className: 'text-muted-foreground bg-muted border-stroke-default',
     icon: ShieldX,
   },
   active: {
     label: '运行中',
-    className: 'text-emerald-600 bg-emerald-50 border-emerald-200',
+    className: 'text-emerald-600 bg-emerald-50 border-stroke-success',
     icon: ShieldCheck,
   },
 }
@@ -251,10 +255,10 @@ export default function AccountPoolPage() {
         <div className="flex flex-wrap items-center gap-2">
           <div
             className={cn(
-              'font-[weight:inherit] flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-label',
+              'font-[weight:inherit] flex items-center gap-1.5 rounded-md border border-stroke-default px-3 py-1.5 text-label',
               keeper?.active
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                : 'border-amber-200 bg-amber-50 text-amber-700',
+                ? 'border-stroke-success bg-emerald-50 text-emerald-700'
+                : 'border-stroke-warning bg-amber-50 text-amber-700',
             )}
           >
             <Activity className="h-3.5 w-3.5" />
@@ -318,7 +322,7 @@ export default function AccountPoolPage() {
                           </span>
                           <span
                             className={cn(
-                              'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-size-caption',
+                              'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 text-size-caption',
                               meta.className,
                             )}
                           >
@@ -371,7 +375,7 @@ export default function AccountPoolPage() {
                   </div>
 
                   {detail?.members?.length ? (
-                    <div className="rounded-lg border space-y-2">
+                    <div className="rounded-lg border border-stroke-default space-y-2">
                       {(detail.members ?? []).map((member) => {
                         const s = SESSION_STATUS[member.session.status] ?? SESSION_STATUS.unknown!
                         return (
@@ -451,7 +455,7 @@ export default function AccountPoolPage() {
                       })}
                     </div>
                   ) : detail ? (
-                    <div className="font-[weight:inherit] rounded-lg border border-dashed py-6 text-center text-body text-muted-foreground">
+                    <div className="font-[weight:inherit] rounded-lg border border-stroke-default border-dashed py-6 text-center text-body text-muted-foreground">
                       这个池还没有成员。
                     </div>
                   ) : null}

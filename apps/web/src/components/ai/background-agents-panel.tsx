@@ -186,7 +186,7 @@ export function BackgroundAgentsPanel({
   }, [agents])
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-lg border bg-card">
+    <div className="flex flex-col overflow-hidden rounded-lg border border-stroke-default bg-card">
       <div className="flex items-center justify-between bg-muted/30 px-3 py-2">
         <div className="flex items-center gap-2">
           <Cpu className="h-4 w-4 text-muted-foreground" />
@@ -207,7 +207,13 @@ export function BackgroundAgentsPanel({
               </Button>
             </Tooltip>
           )}
-          <Button aria-label="刷新" variant="ghost" size="icon" onClick={onRefresh} disabled={loading}>
+          <Button
+            aria-label="刷新"
+            variant="ghost"
+            size="icon"
+            onClick={onRefresh}
+            disabled={loading}
+          >
             <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
           </Button>
           {closable && (

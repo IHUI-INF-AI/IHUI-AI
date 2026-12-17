@@ -39,7 +39,10 @@ function LogList({ logs, dropped }: { logs: CanvasLogEntry[]; dropped: number })
   }, [logs.length])
 
   return (
-    <div ref={scrollRef} className="h-full overflow-y-auto rounded-md border bg-background p-2">
+    <div
+      ref={scrollRef}
+      className="h-full overflow-y-auto rounded-md border border-stroke-default bg-background p-2"
+    >
       {logs.length === 0 ? (
         <p className="py-6 text-center text-label text-muted-foreground">{t('noLogs')}</p>
       ) : (
@@ -122,7 +125,7 @@ export function InspectorPanel({ node, nodeId, onUpdateParams, onRename }: Inspe
                 value={params.input ?? ''}
                 placeholder="传给该 Agent 的文本输入"
                 onChange={(e) => onUpdateParams(nodeId, { input: e.target.value })}
-                className="h-20 w-full resize-none rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="h-20 w-full resize-none rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               />
             </div>
           </>
@@ -146,7 +149,7 @@ export function InspectorPanel({ node, nodeId, onUpdateParams, onRename }: Inspe
                 value={params.input ?? ''}
                 placeholder={t('toolInputPlaceholder')}
                 onChange={(e) => onUpdateParams(nodeId, { input: e.target.value })}
-                className="h-20 w-full resize-none rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="h-20 w-full resize-none rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               />
             </div>
           </>
@@ -160,7 +163,7 @@ export function InspectorPanel({ node, nodeId, onUpdateParams, onRename }: Inspe
               value={params.prompt ?? ''}
               placeholder={t('promptPlaceholder')}
               onChange={(e) => onUpdateParams(nodeId, { prompt: e.target.value })}
-              className="h-20 w-full resize-none rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+              className="h-20 w-full resize-none rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             />
           </div>
         )}

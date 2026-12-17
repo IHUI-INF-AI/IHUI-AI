@@ -24,6 +24,7 @@ import {
   type GdprPortabilityData as PortabilityData,
 } from '@ihui/api-client'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -561,8 +562,8 @@ function makeStyles() {
       gap: rnSpacing.sm,
       padding: rnSpacing.md,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tokens.danger.DEFAULT,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tokens.stroke.danger,
       backgroundColor: 'transparent',
     },
     buttonRow: { flexDirection: 'row', gap: rnSpacing.sm },
@@ -571,7 +572,7 @@ function makeStyles() {
       height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.strong,
       color: tokens.text.primary,
       fontSize: rnType.strong.size,

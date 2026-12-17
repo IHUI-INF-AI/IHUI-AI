@@ -9,6 +9,7 @@ import type { ChangePhoneScreenProps } from '../../types'
 import { ChevronDown } from 'lucide-react-native'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -241,7 +242,7 @@ function createStyles(tk: AppThemeTokens) {
     oldPhoneBox: {
       height: 50,
       justifyContent: 'center',
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,
@@ -255,7 +256,7 @@ function createStyles(tk: AppThemeTokens) {
     inputBox: {
       flexDirection: 'row',
       alignItems: 'center',
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,
@@ -299,7 +300,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     nationBox: {
       marginTop: rnSpacing.sm,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,

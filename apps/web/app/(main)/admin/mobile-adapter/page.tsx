@@ -121,7 +121,7 @@ export default function MobileAdapterPage() {
               {tc('search')}
             </div>
           ) : devicesList.length === 0 ? (
-            <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+            <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
               {t('mobile.noData')}
             </div>
           ) : (
@@ -144,9 +144,9 @@ export default function MobileAdapterPage() {
                   }}
                   className={cn(
                     'h-auto',
-                    'flex w-full items-center justify-between rounded-md border px-3 py-2 text-body transition-colors',
+                    'flex w-full items-center justify-between rounded-md border border-stroke-default px-3 py-2 text-body transition-colors',
                     previewMode === m.id
-                      ? 'border-brand-accent-deep bg-primary/5 text-primary'
+                      ? 'border-stroke-selected bg-primary/5 text-primary'
                       : 'hover:bg-muted/30',
                   )}
                 >
@@ -166,7 +166,7 @@ export default function MobileAdapterPage() {
               <CardTitle className="text-body">{t('mobile.preview')}</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="flex justify-center rounded-md border bg-muted/30 p-3">
+              <div className="flex justify-center rounded-md border border-stroke-default bg-muted/30 p-3">
                 <div
                   className="rounded-md border-2 border-stroke-selected bg-background shadow-elevation-sm transition-all"
                   style={{

@@ -454,7 +454,7 @@ export function Leaderboard({ entries }: Props) {
   return (
     <section
       aria-label={t('leaderboard.label')}
-      className="overflow-hidden rounded-lg border bg-card shadow-elevation-sm"
+      className="overflow-hidden rounded-lg border border-stroke-default bg-card shadow-elevation-sm"
     >
       {/* 头部 */}
       <div className="flex items-center gap-2 bg-cta/5 px-5 py-3">
@@ -613,10 +613,10 @@ export function Leaderboard({ entries }: Props) {
                         className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-size-caption transition-colors hover:bg-accent"
                       >
                         <span
-                          className={`inline-flex h-3 w-3 items-center justify-center rounded-md border ${
+                          className={`inline-flex h-3 w-3 items-center justify-center rounded-md border border-stroke-default ${
                             visible
-                              ? 'border-brand-accent-deep bg-cta text-cta-foreground'
-                              : 'border-muted-foreground/40'
+                              ? 'border-stroke-selected bg-cta text-cta-foreground'
+                              : 'border-stroke-strong'
                           }`}
                         >
                           {visible ? <Check className="h-2.5 w-2.5" /> : null}

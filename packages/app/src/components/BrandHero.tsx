@@ -7,6 +7,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg'
 import { ChevronRight } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   ICON_SIZES,
   TYPE_TRACKING,
@@ -53,8 +54,8 @@ function createStyles(p: BrandHeroPalette) {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.lg,
       borderRadius: rnRadiusFor.hero,
-      borderWidth: 1,
-      borderColor: p.masterGoldLine,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: p.stroke.warning,
       backgroundColor: p.masterSurface,
     },
     pressed: { opacity: 0.9, transform: [{ scale: 0.985 }] },
@@ -72,8 +73,8 @@ function createStyles(p: BrandHeroPalette) {
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: p.masterGoldLine,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: p.stroke.warning,
       backgroundColor: p.masterGoldSoft,
     },
     /** 2026-12-17 美化细化:图标砖后方的金色微光晕(径向渐变,只做光晕不做实底) */

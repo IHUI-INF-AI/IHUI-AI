@@ -444,7 +444,7 @@ export const SUBAGENT_ROLE_KEY: Readonly<Record<string, string>> = {
 /** 推理过程块 */
 function ReasoningBlockView({ block, t }: { block: ReasoningRenderBlock; t: Translate }) {
   return (
-    <div className="px-2 py-1.5 rounded-md border border-dashed border-border bg-muted/40 text-xs">
+    <div className="px-2 py-1.5 rounded-md border border-dashed border-stroke-default bg-muted/40 text-xs">
       <div className="text-size-badge text-muted-foreground mb-1">{t('chat.reasoning')}</div>
       <div className="whitespace-pre-wrap break-words text-muted-foreground leading-relaxed">
         {block.text}
@@ -498,7 +498,7 @@ function ToolBlockView({
 
   return (
     <div
-      className="px-2 py-1.5 rounded-md border border-border bg-card text-xs"
+      className="px-2 py-1.5 rounded-md border border-stroke-default bg-card text-xs"
       role="group"
       aria-label={ariaLabel}
       data-tool-status={block.status}
@@ -604,7 +604,7 @@ function TerminalBlockView({
 }) {
   return (
     <div
-      className="px-2 py-1.5 rounded-md border border-border bg-card text-xs"
+      className="px-2 py-1.5 rounded-md border border-stroke-default bg-card text-xs"
       role="group"
       aria-label={`${t('chat.terminal.title')} · ${block.command}`}
     >
@@ -669,7 +669,7 @@ function SubagentBlockView({
   const Icon = statusIconByString(block.status)
   return (
     <div
-      className="px-2 py-1.5 rounded-md border border-border bg-card text-xs"
+      className="px-2 py-1.5 rounded-md border border-stroke-default bg-card text-xs"
       role="group"
       aria-label={`${block.name} · ${subagentStatusLabel(block.status, tTool)}`}
     >
@@ -801,7 +801,7 @@ function TerminalInputRow({
   const { promptTail, maxInputChars, submitting, failed } = interaction
   return (
     <form
-      className="mt-1 flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1"
+      className="mt-1 flex items-center gap-1.5 rounded-md border border-stroke-default bg-card px-2 py-1"
       data-testid={`terminal-interaction-${terminalId}`}
       onSubmit={(event) => {
         event.preventDefault()
@@ -972,7 +972,7 @@ export function MessageContent({
       {message.role === 'assistant' && message.retryNotice ? (
         <div
           data-testid="retry-notice"
-          className="mt-1 rounded-md border border-border bg-muted/40 px-2 py-1 text-size-caption text-muted-foreground"
+          className="mt-1 rounded-md border border-stroke-default bg-muted/40 px-2 py-1 text-size-caption text-muted-foreground"
         >
           {message.retryNotice.retryInMs > 0
             ? t('chat.retryScheduled', {
@@ -991,7 +991,7 @@ export function MessageContent({
       {message.role === 'assistant' && message.steerNotices?.length ? (
         <div
           data-testid="steer-notice"
-          className="mt-1 rounded-md border border-border bg-muted/40 px-2 py-1 text-size-caption text-muted-foreground"
+          className="mt-1 rounded-md border border-stroke-default bg-muted/40 px-2 py-1 text-size-caption text-muted-foreground"
         >
           <div className="font-medium">
             {t('chat.steerNoticeTitle', { count: message.steerNotices.length })}

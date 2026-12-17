@@ -106,7 +106,7 @@ export default function ExpertPackDetailPageClient() {
           return (
             <li
               key={marketKey}
-              className="rounded-lg border border-border bg-card p-3"
+              className="rounded-lg border border-stroke-default bg-card p-3"
               data-market={marketKey}
             >
               <div className="flex items-start gap-3">

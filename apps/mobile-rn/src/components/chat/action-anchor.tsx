@@ -9,7 +9,14 @@ import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import { MousePointerClick } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+} from '@ihui/design-tokens'
 import { useI18n } from '../../i18n'
 
 /**
@@ -143,14 +150,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['2xs'],
     borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.muted,
   },
   // 用户气泡(brand.cta 实底)上的芯片:cta/ctaForeground 是**成对**的明暗翻面档,
   // 与 msgBubbleUser / msgTextUser 同一口径,不另取一档色。
   anchorChipUser: {
-    borderColor: tokens.brandAccent.deep,
+    borderColor: tokens.stroke.selected,
     backgroundColor: tokens.brand.ctaForeground,
   },
   anchorChipLabel: {

@@ -83,7 +83,7 @@ export function GenResultViewer({ result }: GenResultViewerProps) {
             <span>下载</span>
           </Button>
         </div>
-        <div className="overflow-hidden rounded-md border bg-muted/50">
+        <div className="overflow-hidden rounded-md border border-stroke-default bg-muted/50">
           <div className="bg-muted/80 px-3 py-1 text-label text-muted-foreground">
             {active.path}
           </div>

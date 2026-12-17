@@ -18,6 +18,7 @@ import { formatPrice } from '@ihui/shared/utils/format'
 import { Loading, Input } from '@ihui/ui-native'
 import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnControlHeight,
@@ -137,7 +138,7 @@ export function ModelsPricingScreen() {
           style={[
             styles.search,
             {
-              borderWidth: 1,
+              borderWidth: STROKE_WIDTH.base,
               backgroundColor: tk.surface.inputBg,
               borderColor: tk.stroke.field,
               color: tk.text.primary,
@@ -174,7 +175,11 @@ export function ModelsPricingScreen() {
             <View
               style={[
                 styles.card,
-                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                {
+                  borderWidth: STROKE_WIDTH.base,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.subtle,
+                },
               ]}
             >
               <View style={styles.cardHead}>

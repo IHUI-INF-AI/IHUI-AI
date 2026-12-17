@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -151,7 +152,11 @@ export function LearnTopicsScreen() {
             <View
               style={[
                 styles.card,
-                { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                {
+                  borderWidth: STROKE_WIDTH.base,
+                  backgroundColor: tk.surface.card,
+                  borderColor: tk.stroke.subtle,
+                },
               ]}
             >
               <View style={styles.row}>

@@ -29,6 +29,7 @@ import {
 } from 'lucide-react-native'
 import { controlGoalState, resumeSessionGoal } from '@ihui/api-client'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnControlHeight,
@@ -478,7 +479,7 @@ const s = StyleSheet.create({
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
   },
@@ -532,7 +533,7 @@ const s = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
     backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.body.size,
@@ -574,7 +575,7 @@ const s = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
   },
   pillText: {
@@ -604,7 +605,7 @@ const s = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
     backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.bodySm.size,
@@ -650,7 +651,7 @@ const s = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
     backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.body.size,

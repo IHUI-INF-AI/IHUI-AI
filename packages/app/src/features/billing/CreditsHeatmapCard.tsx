@@ -4,7 +4,14 @@
 
 import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import {
   dayDetailView,
   heatmapBucket,
@@ -206,7 +213,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    tileActive: { borderWidth: 2, borderColor: tk.stroke.default },
+    tileActive: { borderWidth: STROKE_WIDTH.emphasis, borderColor: tk.stroke.default },
     tileText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

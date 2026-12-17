@@ -10,6 +10,7 @@
 
 import { StyleSheet } from 'react-native'
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
   rnRadius,
@@ -121,10 +122,10 @@ export function createStyles(tokens: AppThemeTokens) {
     },
     badge: {
       ...badgeBox,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.default,
     },
-    badgeOn: { borderColor: tokens.success.deep },
+    badgeOn: { borderColor: tokens.stroke.success },
     badgeOff: { borderColor: tokens.stroke.strong },
     badgeText: {
       ...badgeTextStyle,
@@ -158,7 +159,7 @@ export function createStyles(tokens: AppThemeTokens) {
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tokens.surface.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
       gap: rnSpacing.xs,
     },
@@ -171,14 +172,14 @@ export function createStyles(tokens: AppThemeTokens) {
     input: {
       height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.strong,
       paddingHorizontal: rnSpacing.sm,
       fontSize: rnType.bodySm.size,
       color: tokens.text.primary,
     },
     // 聚焦换色不换宽(门 212):墨档是"描边不得取墨"的唯一例外位,只在此条件形态出现
-    inputFocused: { borderColor: tokens.text.primary },
+    inputFocused: { borderColor: tokens.stroke.focus },
     convRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -203,7 +204,7 @@ export function createStyles(tokens: AppThemeTokens) {
       marginTop: rnSpacing['2xs'],
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.panel,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.default,
       gap: rnSpacing.xs,
     },
@@ -224,7 +225,7 @@ export function createStyles(tokens: AppThemeTokens) {
       width: 18,
       height: 18,
       borderRadius: rnRadiusFor.tiny,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tokens.stroke.strong,
       alignItems: 'center',
       justifyContent: 'center',
@@ -232,7 +233,7 @@ export function createStyles(tokens: AppThemeTokens) {
     },
     checkBoxOn: {
       backgroundColor: tokens.brand.cta,
-      borderColor: tokens.brand.cta,
+      borderColor: tokens.stroke.selected,
       color: tokens.brand.ctaForeground,
     },
     diffFile: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing['2xs'] },

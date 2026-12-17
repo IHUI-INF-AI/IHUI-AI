@@ -166,7 +166,7 @@ export function SellerAccountsPanel({
       {s && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {cards.map((card) => (
-            <div key={card.label} className="rounded-lg border bg-card p-4">
+            <div key={card.label} className="rounded-lg border border-stroke-default bg-card p-4">
               <div className="text-label uppercase text-muted-foreground">{card.label}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">{card.value}</div>
               <div className="mt-1 text-label text-muted-foreground">{card.detail}</div>
@@ -176,7 +176,7 @@ export function SellerAccountsPanel({
       )}
 
       {s && s.mismatchCount > 0 && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-body text-amber-800">
+        <div className="rounded-lg border border-stroke-warning bg-amber-50 px-4 py-3 text-body text-amber-800">
           有 {s.mismatchCount}{' '}
           个卖家的有效技能佣金与作者分成存在差额，可能是佣金流水缺失或退款未冲正，请先人工核查再打款。
         </div>
@@ -188,9 +188,7 @@ export function SellerAccountsPanel({
         rowKey={(item) => item.sellerUserId}
         loading={isLoading}
         errorState={error ? error.message : undefined}
-        emptyState={
-          <Empty variant="bare" icon={Users} title="暂无可对账的卖家" />
-        }
+        emptyState={<Empty variant="bare" icon={Users} title="暂无可对账的卖家" />}
       />
     </div>
   )

@@ -64,7 +64,7 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
               key={item.id}
               href={`/company/departments/${item.id}`}
               aria-current={active ? 'page' : undefined}
-              className={`shrink-0 rounded-md border px-3 py-1.5 text-label transition-colors ${
+              className={`shrink-0 rounded-md border border-stroke-default px-3 py-1.5 text-label transition-colors ${
                 active
                   ? 'border-transparent bg-cta text-cta-foreground'
                   : 'border-stroke-default bg-card text-muted-foreground hover:text-foreground'
@@ -144,7 +144,11 @@ export function DepartmentDetail({ deptId }: DepartmentDetailProps) {
             </div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {section.capabilities.map((cap) => (
-                <CapabilityCard key={`${cap.name}-${cap.href}`} capability={cap} fallbackIcon={dept.icon} />
+                <CapabilityCard
+                  key={`${cap.name}-${cap.href}`}
+                  capability={cap}
+                  fallbackIcon={dept.icon}
+                />
               ))}
             </div>
           </section>

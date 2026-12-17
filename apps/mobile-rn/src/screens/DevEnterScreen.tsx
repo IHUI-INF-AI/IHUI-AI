@@ -47,7 +47,15 @@ import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor, TYPE_TRACKING } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+  TYPE_TRACKING,
+} from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { AppImage, Button, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -399,8 +407,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   } as ViewStyle,
   card: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.gray[300],
+    borderWidth: STROKE_WIDTH.hairline,
+    borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.card,
     marginTop: rnSpacing['sm-loose'],
     backgroundColor: tokens.surface.card,

@@ -153,15 +153,13 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
           加载中...
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : templates.length === 0 ? (
         <Empty
           icon={LayoutTemplate}
           title="暂无模板"
           action={<AiAssistButton ctx={{ channel: 'list', errorCode: emptyErrorCode }} />}
-          className="rounded-lg border border-dashed"
+          className="rounded-lg border border-stroke-default border-dashed"
         />
       ) : (
         <div className={`grid gap-3 ${gridClassName}`}>

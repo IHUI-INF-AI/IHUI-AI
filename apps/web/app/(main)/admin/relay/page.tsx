@@ -404,7 +404,7 @@ export default function AdminRelayOverviewPage() {
           <Link
             key={entry.href}
             href={entry.href}
-            className="group flex items-center justify-between rounded-lg border border-border bg-card p-3 transition-colors hover:bg-muted/50"
+            className="group flex items-center justify-between rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-muted/50"
           >
             <div className="flex items-center gap-2">
               <entry.icon className="h-5 w-5 text-primary" />

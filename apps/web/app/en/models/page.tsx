@@ -102,7 +102,7 @@ export default function ModelsLandingPage() {
       <div className="mx-auto max-w-5xl px-6 py-12 md:py-16">
         {/* Hero */}
         <section className="mb-16 flex flex-col items-center text-center md:mb-24">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-lg border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Cpu className="h-3.5 w-3.5 text-primary" />
             AI Model Hub
           </div>
@@ -129,9 +129,7 @@ export default function ModelsLandingPage() {
         {/* 9 Providers Grid */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="page-title text-foreground md:text-3xl">
-              9 Providers, 176+ Models
-            </h2>
+            <h2 className="page-title text-foreground md:text-3xl">9 Providers, 176+ Models</h2>
             <p className="mt-3 text-muted-foreground">
               All major AI providers unified under one API. Switch models without changing your
               code.
@@ -170,9 +168,7 @@ export default function ModelsLandingPage() {
         {/* Features */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="page-title text-foreground md:text-3xl">
-              Why Choose Our Model Hub?
-            </h2>
+            <h2 className="page-title text-foreground md:text-3xl">Why Choose Our Model Hub?</h2>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             {features.map((f) => (
@@ -192,9 +188,7 @@ export default function ModelsLandingPage() {
         {/* Code Example */}
         <section className="mb-16 md:mb-24">
           <div className="mb-8 text-center md:mb-12">
-            <h2 className="page-title text-foreground md:text-3xl">
-              Get Started in 3 Lines
-            </h2>
+            <h2 className="page-title text-foreground md:text-3xl">Get Started in 3 Lines</h2>
             <p className="mt-3 text-muted-foreground">
               OpenAI-compatible API. Drop in your existing code — just change the base URL.
             </p>

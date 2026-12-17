@@ -17,7 +17,7 @@ import {
   VERIFY_CODE_LENGTH,
   VERIFY_CODE_PHONE_FONT_PX,
 } from '@ihui/shared/ui/verify-code-modal-spec'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 
 /**
  * 验证码模态框(mobile-rn 端,受控纯 UI —— 与小程序端共用 @ihui/shared/ui/verify-code-modal-spec 单一源)
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
     // 角色档 control(验证码输入格 = 输入框)→ sm(4),与小程序端同位格子的 rounded-md 同档;
     // 此前写 lg(8) 是"卡片档套在控件上"
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: 'transparent',
     backgroundColor: tokens.surface.card,
     alignItems: 'center',
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     // 的 focusedStyle 通道同一出处 @ihui/design-tokens brand.DEFAULT);
     // 此前取 brandAccent.deep 是灰蓝强调档,不是聚焦墨档。
     // 只换色不改宽:描边变粗会压缩固定尺寸格子的内容区(同型位移 2026-10-20 在登录框真机实测)
-    borderColor: tokens.brand.DEFAULT,
+    borderColor: tokens.stroke.selected,
   },
   boxFilled: {
     borderColor: tokens.stroke.strong,

@@ -28,7 +28,7 @@ import type { AppThemeTokens } from '../theme/tokens'
 
 /** 聚焦描边的唯一取色:墨档。WRAP 站点不得绕开它自己挑 brand 色值。 */
 export function wrapFocusInk(tk: AppThemeTokens): string {
-  return tk.brand.DEFAULT
+  return tk.stroke.focus
 }
 
 /** 聚焦态容器描边;未聚焦 ⇒ undefined(不介入常态样式)。 */

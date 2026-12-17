@@ -13,7 +13,14 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -246,7 +253,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.panel,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
     },

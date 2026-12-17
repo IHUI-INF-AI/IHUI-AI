@@ -63,16 +63,14 @@ export function ConnectorCard({
   ) as [ConnectorCapability, boolean][]
 
   return (
-    <div className="flex flex-col gap-2.5 ui-card rounded-lg border bg-card p-3 transition-colors hover:border-foreground/20">
+    <div className="flex flex-col gap-2.5 ui-card rounded-lg border bg-card p-3 transition-colors hover:border-stroke-strong">
       <div className="flex items-start gap-2.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
           <PlatformIcon type={entry.type} size={22} />
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="section-title-sm leading-tight text-foreground">
-              {entry.name}
-            </span>
+            <span className="section-title-sm leading-tight text-foreground">{entry.name}</span>
             <Badge variant="primary">{entry.type}</Badge>
             <Badge variant="default">
               {entry.mode === 'custom' ? t('modeCustom') : t('modePreset')}

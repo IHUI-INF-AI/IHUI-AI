@@ -11,7 +11,7 @@
  */
 
 import { StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { AppImage, Button, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 
@@ -52,7 +52,7 @@ export function GenAppBlocks({
                 style={[
                   styles.card,
                   {
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
                     borderColor: tk.stroke.subtle,
                   },
@@ -101,7 +101,7 @@ export function GenAppBlocks({
                 style={[
                   styles.card,
                   {
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
                     borderColor: tk.stroke.subtle,
                   },
@@ -139,7 +139,7 @@ export function GenAppBlocks({
                     style={[
                       styles.card,
                       {
-                        borderWidth: 1,
+                        borderWidth: STROKE_WIDTH.base,
                         backgroundColor: tk.surface.card,
                         borderColor: tk.stroke.subtle,
                       },
@@ -164,7 +164,7 @@ export function GenAppBlocks({
                 style={[
                   styles.card,
                   {
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
                     borderColor: tk.stroke.subtle,
                   },
@@ -208,7 +208,7 @@ export function GenAppBlocks({
                     style={[
                       styles.chip,
                       {
-                        borderWidth: 1,
+                        borderWidth: STROKE_WIDTH.base,
                         backgroundColor: tk.surface.muted,
                         borderColor: tk.stroke.subtle,
                       },
@@ -240,7 +240,7 @@ export function GenAppBlocks({
                 style={[
                   styles.card,
                   {
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
                     borderColor: tk.stroke.subtle,
                   },
@@ -260,7 +260,7 @@ export function GenAppBlocks({
                 style={[
                   styles.card,
                   {
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
                     borderColor: tk.stroke.subtle,
                   },

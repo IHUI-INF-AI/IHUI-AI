@@ -128,9 +128,7 @@ export default function RelayOverviewPage() {
           <Zap className="h-6 w-6 text-primary" />
           中转站概览
         </h1>
-        <p className="page-subtitle">
-          模型 API 中转站 · 我的 Key 与近 30 天用量
-        </p>
+        <p className="page-subtitle">模型 API 中转站 · 我的 Key 与近 30 天用量</p>
       </div>
 
       {keysError && (
@@ -206,7 +204,7 @@ export default function RelayOverviewPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-border bg-card">
+      <div className="rounded-lg border border-stroke-default bg-card">
         {keysLoading ? (
           <div className="empty-state-center">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

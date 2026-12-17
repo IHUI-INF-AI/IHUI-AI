@@ -169,7 +169,9 @@ export function StartCommandBar() {
         setPhase({ kind: 'done', plan, payload })
         return
       }
-      const payload = await apiOrThrow<StartAccountsResult>('/api/publish/accounts/me', { method: 'GET' })
+      const payload = await apiOrThrow<StartAccountsResult>('/api/publish/accounts/me', {
+        method: 'GET',
+      })
       setPhase({ kind: 'done', plan, payload })
     } catch (error) {
       const err = error as Error & { status?: number }
@@ -182,7 +184,9 @@ export function StartCommandBar() {
   const openPlatformPicker = React.useCallback(async (plan: StartExecutionPlan) => {
     setPhase({ kind: 'running', plan, label: '正在读你已接入的平台' })
     try {
-      const accounts = await apiOrThrow<StartAccountsResult>('/api/publish/accounts/me', { method: 'GET' })
+      const accounts = await apiOrThrow<StartAccountsResult>('/api/publish/accounts/me', {
+        method: 'GET',
+      })
       const usable = (accounts.items ?? []).filter(
         (item) => item.platform && item.status !== 'disabled' && item.status !== 'expired',
       )
@@ -315,7 +319,8 @@ export function StartCommandBar() {
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="text-caption text-muted-foreground">试试：</span>
         {EXAMPLES.map((example) => (
-          <Button variant="outline"
+          <Button
+            variant="outline"
             key={example}
             type="button"
             className="rounded-md border border-stroke-default px-3 py-1 text-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -358,7 +363,7 @@ export function StartCommandBar() {
       )}
 
       {phase.kind === 'error' && (
-        <div className="mt-2 rounded-md border border-border bg-card p-3">
+        <div className="mt-2 rounded-md border border-stroke-default bg-card p-3">
           <p className="text-caption text-muted-foreground">{phase.message}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {phase.plan && (
@@ -384,9 +389,9 @@ export function StartCommandBar() {
       )}
 
       {phase.kind === 'confirm' && phase.plan.automation && (
-        <div className="mt-2 rounded-md border border-primary/30 bg-primary/5 p-3">
+        <div className="mt-2 rounded-md border border-stroke-selected/30 bg-primary/5 p-3">
           <p className="text-caption font-medium text-foreground">确认创建这条自动化</p>
-          <div className="mt-2 rounded-md border border-border bg-card p-3">
+          <div className="mt-2 rounded-md border border-stroke-default bg-card p-3">
             <p className="section-title-sm">{phase.plan.automation.name}</p>
             <p className="mt-1 text-caption text-muted-foreground">
               {phase.plan.automation.scheduleLabel} · 时区 {phase.plan.automation.timezone}
@@ -431,7 +436,7 @@ export function StartCommandBar() {
       )}
 
       {phase.kind === 'blocked' && (
-        <div className="mt-2 rounded-md border border-border bg-card p-3">
+        <div className="mt-2 rounded-md border border-stroke-default bg-card p-3">
           <p className="text-caption text-muted-foreground">{phase.plan.blockedReason}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {phase.href && (
@@ -447,7 +452,7 @@ export function StartCommandBar() {
       )}
 
       {phase.kind === 'platforms' && (
-        <div className="mt-2 rounded-md border border-border bg-card p-3">
+        <div className="mt-2 rounded-md border border-stroke-default bg-card p-3">
           <p className="text-caption text-muted-foreground">
             这句话没说发到哪。选一个你已接入的平台，我只落草稿，不会自己发。
           </p>
@@ -498,7 +503,7 @@ export function StartCommandBar() {
       )}
 
       {resolution?.kind === 'ambiguous' && (
-        <div className="mt-4 rounded-lg border border-border bg-muted/30 p-3">
+        <div className="mt-4 rounded-lg border border-stroke-default bg-muted/30 p-3">
           <p className="text-caption text-muted-foreground">这句话可能对应多个能力，选一个：</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {resolution.matches.map((match) => (

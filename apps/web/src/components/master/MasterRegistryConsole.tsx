@@ -86,7 +86,7 @@ export function MasterRegistryConsole({
             className={`flex h-full min-h-0 flex-col overflow-hidden bg-master-surface ${
               embedded
                 ? 'rounded-none'
-                : 'rounded-xl border border-master-soft-4 shadow-elevation-sm'
+                : 'rounded-xl border border-stroke-subtle shadow-elevation-sm'
             }`}
           >
             {embedded && (
@@ -111,8 +111,11 @@ export function MasterRegistryConsole({
                   总管对话只有一个入口：全局 AI
                   面板。工作区这里不再单独开第二个对话框，免得两边各聊一半。
                 </p>
-                <MasterButton tone="inkSolid" size="label"
-                  onClick={() => useAiPanelStore.getState().openMaster()} className="h-8"
+                <MasterButton
+                  tone="inkSolid"
+                  size="label"
+                  onClick={() => useAiPanelStore.getState().openMaster()}
+                  className="h-8"
                 >
                   打开总管对话
                 </MasterButton>
@@ -152,12 +155,12 @@ export function MasterRegistryConsole({
       {(ctx.error || ctx.notice) && (
         <div className="pointer-events-none absolute bottom-5 left-1/2 z-30 w-full max-w-xl -translate-x-1/2 px-4">
           {ctx.error && (
-            <p className="rounded-md border border-master-red-soft bg-master-red-soft px-3.5 py-2.5 text-center text-size-label text-master-red shadow-elevation-lg">
+            <p className="rounded-md border border-stroke-danger/25 bg-master-red-soft px-3.5 py-2.5 text-center text-size-label text-master-red shadow-elevation-lg">
               {ctx.error}
             </p>
           )}
           {ctx.notice && (
-            <p className="mt-1 rounded-md border border-master-green-soft bg-master-green-soft px-3.5 py-2.5 text-center text-size-label text-master-green shadow-elevation-lg">
+            <p className="mt-1 rounded-md border border-stroke-success/30 bg-master-green-soft px-3.5 py-2.5 text-center text-size-label text-master-green shadow-elevation-lg">
               {ctx.notice}
             </p>
           )}

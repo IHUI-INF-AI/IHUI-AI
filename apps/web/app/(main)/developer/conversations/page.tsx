@@ -182,7 +182,7 @@ export default function ConversationsPage() {
                 const isExpanded = expandedId === c.conversationId
                 const isEditing = editingId === c.conversationId
                 return (
-                  <div key={c.id} className="rounded-lg border border-border bg-card p-3">
+                  <div key={c.id} className="rounded-lg border border-stroke-default bg-card p-3">
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => toggleExpand(c.conversationId)}
@@ -201,7 +201,7 @@ export default function ConversationsPage() {
                             <input
                               value={editTitle}
                               onChange={(e) => setEditTitle(e.target.value)}
-                              className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-body"
+                              className="flex-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-body"
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') saveEdit()
                                 if (e.key === 'Escape') {

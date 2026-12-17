@@ -116,12 +116,12 @@ export default function EduFinanceStatisticsPage() {
           {tc('loading')}
         </div>
       ) : noEndpoint ? (
-        <div className="rounded-lg border empty-state">
+        <div className="rounded-lg border border-stroke-default empty-state">
           <BarChart3 className="empty-state-icon" />
           {tc('endpointNotConfigured')}
         </div>
       ) : !stats ? (
-        <div className="rounded-lg border px-4 py-10 text-center text-destructive">
+        <div className="rounded-lg border border-stroke-default px-4 py-10 text-center text-destructive">
           {(error as Error)?.message ?? tc('loadFailed')}
         </div>
       ) : (

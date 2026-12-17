@@ -234,7 +234,7 @@ export function SearchPanel() {
               value={replaceValue}
               onChange={(e) => setReplaceValue(e.target.value)}
               placeholder={t('searchPanel.replacePlaceholder')}
-              className="w-full rounded-md border border-border bg-background py-1 pl-7 pr-2 text-label focus:outline-none"
+              className="w-full rounded-md border border-stroke-default bg-background py-1 pl-7 pr-2 text-label focus:outline-none"
             />
           </div>
           <TapTarget

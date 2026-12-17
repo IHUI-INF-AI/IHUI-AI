@@ -21,6 +21,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { Switch, Button, Tappable } from '@ihui/ui-native'
 import { ChevronDown, Code2, Copy, Settings2, Sparkles, X } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnControlHeight,
@@ -263,7 +264,7 @@ export function LlmModelFormSheet({
     marginBottom: rnSpacing.xs,
   }
   const boxStyle = {
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tone.stroke.default,
     borderRadius: rnRadiusFor.control,
     backgroundColor: tone.surface.card,
@@ -278,7 +279,7 @@ export function LlmModelFormSheet({
           justifyContent: 'space-between',
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
-          borderBottomWidth: 1,
+          borderBottomWidth: STROKE_WIDTH.base,
           borderBottomColor: tone.stroke.default,
         }}
       >
@@ -491,7 +492,7 @@ export function LlmModelFormSheet({
                   paddingHorizontal: rnSpacing.xs,
                   paddingVertical: rnSpacing.xs,
                   borderRadius: rnRadiusFor.tiny,
-                  borderWidth: 1,
+                  borderWidth: STROKE_WIDTH.base,
                   borderColor: tone.stroke.default,
                 }}
               >
@@ -600,7 +601,7 @@ export function LlmModelFormSheet({
         style={{
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
-          borderTopWidth: 1,
+          borderTopWidth: STROKE_WIDTH.base,
           borderTopColor: tone.stroke.default,
         }}
       >

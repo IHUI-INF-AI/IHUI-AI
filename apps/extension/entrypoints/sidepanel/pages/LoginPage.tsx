@@ -127,11 +127,11 @@ export default function LoginPage({ onSuccess }: Props) {
           type="button"
           onClick={handleSsoLogin}
           disabled={ssoLoading}
-          className="login-form-scope w-full flex items-center justify-center gap-2 rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground px-4 py-2.5 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed mb-3"
+          className="login-form-scope w-full flex items-center justify-center gap-2 rounded-md border border-stroke-field bg-background hover:bg-accent hover:text-accent-foreground px-4 py-2.5 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed mb-3"
         >
           {ssoLoading ? (
             <>
-              <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-muted border-t-brand-accent-deep" />
+              <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-stroke-default border-t-stroke-selected" />
               <span>{t('auth.ssoLoading')}</span>
             </>
           ) : (

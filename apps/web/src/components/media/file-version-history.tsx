@@ -118,7 +118,10 @@ export function FileVersionHistory({ fileId, name }: { fileId: string; name?: st
   }
 
   return (
-    <ul className="rounded-lg border space-y-2" data-testid="file-version-list">
+    <ul
+      className="rounded-lg border border-stroke-default space-y-2"
+      data-testid="file-version-list"
+    >
       {rows.map((row) => (
         <li
           key={row.id}

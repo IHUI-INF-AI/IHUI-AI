@@ -58,9 +58,9 @@ export function CoursesSection() {
               onClick={() => setActivePhase(id)}
               className={cn(
                 'h-auto',
-                'flex items-center gap-2 rounded-md border border-input px-3 py-2 text-body transition-colors',
+                'flex items-center gap-2 rounded-md border border-stroke-field px-3 py-2 text-body transition-colors',
                 active
-                  ? 'outline outline-1 outline-border bg-primary/5 text-primary'
+                  ? 'outline outline-1 outline-stroke-selected bg-primary/5 text-primary'
                   : 'hover:bg-accent',
               )}
             >
@@ -93,7 +93,7 @@ export function CoursesSection() {
                 {phase.courses.map((course) => (
                   <div
                     key={course.name}
-                    className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2"
+                    className="flex items-center gap-2 rounded-md border border-stroke-default bg-muted/30 px-3 py-2"
                   >
                     <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
                       {course.duration}

@@ -44,7 +44,7 @@ export function ModelsPanel() {
               {models.map((m) => (
                 <li
                   key={m.id}
-                  className="flex items-center gap-3 rounded-md border border-border bg-background px-3 py-2"
+                  className="flex items-center gap-3 rounded-md border border-stroke-default bg-background px-3 py-2"
                 >
                   <Cpu className="h-4 w-4 shrink-0 text-primary" />
                   <div className="min-w-0 flex-1">

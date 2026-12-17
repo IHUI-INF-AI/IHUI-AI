@@ -86,7 +86,7 @@ const CHIP_COLORS = [
 ]
 
 const TEXTAREA_CLASS =
-  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 function specialtyChips(specialties: string[] | undefined, className?: string) {
   const items = specialties?.filter(Boolean) ?? []
@@ -293,7 +293,7 @@ export default function TradersPage() {
             description={(error as Error).message}
           />
         ) : traders.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-10">
             <UserRound className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('noTraders')}</p>
           </div>

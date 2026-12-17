@@ -14,20 +14,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CommonActions, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import {
-  AppState,
-  PanResponder,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { AppState, PanResponder, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { GestureResponderEvent, LayoutChangeEvent } from 'react-native'
 import Svg, { Line, Path } from 'react-native-svg'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { Button, Input } from '@ihui/ui-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   CanvasSyncController,
   aiPanelTabOfNodeType,
@@ -124,7 +117,9 @@ function parseDag(text: string): CanvasDagShape {
 }
 
 function isDefaultViewport(viewport: CanvasViewport): boolean {
-  return Math.abs(viewport.x) < 0.5 && Math.abs(viewport.y) < 0.5 && Math.abs(viewport.zoom - 1) < 0.001
+  return (
+    Math.abs(viewport.x) < 0.5 && Math.abs(viewport.y) < 0.5 && Math.abs(viewport.zoom - 1) < 0.001
+  )
 }
 
 /**
@@ -155,7 +150,9 @@ function initialMobileViewport(
   }
 }
 
-function touchListOf(event: GestureResponderEvent): ReadonlyArray<{ pageX: number; pageY: number }> {
+function touchListOf(
+  event: GestureResponderEvent,
+): ReadonlyArray<{ pageX: number; pageY: number }> {
   const touches = event.nativeEvent.touches
   if (touches && touches.length > 0) {
     return touches.map((touch) => ({ pageX: touch.pageX, pageY: touch.pageY }))
@@ -234,7 +231,7 @@ export function AgentCanvasScreen() {
 
   const selectedNodeSet = useMemo(() => new Set(selectedNodeIds), [selectedNodeIds])
   const nodeById = useMemo(() => new Map(doc.nodes.map((node) => [node.id, node])), [doc.nodes])
-  const connectSource = connectFromId ? nodeById.get(connectFromId) ?? null : null
+  const connectSource = connectFromId ? (nodeById.get(connectFromId) ?? null) : null
 
   const edgePaths = useMemo(() => {
     const viewport = doc.viewport
@@ -418,7 +415,10 @@ export function AgentCanvasScreen() {
         if (!saved) return null
       }
       try {
-        const record = await controller.createProject(title ?? documentToCreate.title, documentToCreate)
+        const record = await controller.createProject(
+          title ?? documentToCreate.title,
+          documentToCreate,
+        )
         setSheet('none')
         setConnectFrom(null)
         const { width, height } = canvasSizeRef.current
@@ -556,12 +556,7 @@ export function AgentCanvasScreen() {
           const factor = metrics.distance > 0 ? metrics.distance / gesture.startDistance : 1
           gesture.moved = true
           store.setViewport(
-            viewportForPinch(
-              gesture.startVp,
-              gesture.startCenter,
-              toLocal(metrics.center),
-              factor,
-            ),
+            viewportForPinch(gesture.startVp, gesture.startCenter, toLocal(metrics.center), factor),
           )
           return
         }
@@ -1018,7 +1013,7 @@ function makeStyles(tk: AppTokens) {
       gap: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.popover,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
@@ -1028,16 +1023,16 @@ function makeStyles(tk: AppTokens) {
       gap: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.popover,
-      borderWidth: 1,
-      borderColor: tk.brandAccent.deep,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.selected,
       backgroundColor: tk.surface.card,
     },
     bannerColumn: {
       gap: rnSpacing.xs,
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.popover,
-      borderWidth: 1,
-      borderColor: tk.danger.DEFAULT,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.danger,
       backgroundColor: tk.surface.card,
     },
     bannerRow: {
@@ -1065,7 +1060,7 @@ function makeStyles(tk: AppTokens) {
       position: 'relative',
       overflow: 'hidden',
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
@@ -1089,7 +1084,7 @@ function makeStyles(tk: AppTokens) {
       gap: rnSpacing.xs,
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
@@ -1114,7 +1109,7 @@ function makeStyles(tk: AppTokens) {
     },
     dagField: {
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.field,
       backgroundColor: tk.surface.inputBg,
       color: tk.text.primary,
@@ -1140,7 +1135,7 @@ function makeStyles(tk: AppTokens) {
       gap: rnSpacing.xs,
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },

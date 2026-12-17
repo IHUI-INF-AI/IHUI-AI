@@ -174,7 +174,10 @@ function AuthorizeContent() {
             <h3 className="text-body font-medium">{t('scopes')}</h3>
             <ul className="space-y-2">
               {(info?.scopes ?? []).map((s) => (
-                <li key={s.scope} className="flex items-start gap-2 rounded-md border px-3 py-2">
+                <li
+                  key={s.scope}
+                  className="flex items-start gap-2 rounded-md border border-stroke-default px-3 py-2"
+                >
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <div className="min-w-0">
                     <div className="text-body font-medium">{s.name}</div>
@@ -187,11 +190,7 @@ function AuthorizeContent() {
             </ul>
           </div>
 
-          {error && (
-            <div className="form-error">
-              {error}
-            </div>
-          )}
+          {error && <div className="form-error">{error}</div>}
 
           <div className="flex gap-3 pt-2">
             <Button

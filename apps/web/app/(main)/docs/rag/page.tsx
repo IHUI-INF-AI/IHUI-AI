@@ -88,7 +88,7 @@ export default function RagDocsPage() {
 
       {/* Hero */}
       <header className="space-y-4 text-center">
-        <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <BookOpen className="h-3.5 w-3.5" />
           知识库 RAG
         </div>
@@ -104,7 +104,7 @@ export default function RagDocsPage() {
       {/* 什么是 RAG */}
       <section id="what-is-rag" className="mt-16 space-y-6">
         <h2 className="page-title">什么是 RAG?</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-3">
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             <strong>RAG(Retrieval-Augmented Generation,检索增强生成)</strong>
             是大模型与外部知识结合的核心技术: 用户提问 → 先从知识库检索相关片段 → 把片段塞入 Prompt
@@ -128,7 +128,7 @@ export default function RagDocsPage() {
       {/* 完整流程 */}
       <section id="pipeline" className="mt-16 space-y-6">
         <h2 className="page-title">智汇 AI RAG 全流程</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-4">
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-4">
           <CodeBlock
             language="text"
             code={`┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────┐
@@ -145,8 +145,7 @@ export default function RagDocsPage() {
           <ol className="font-[weight:inherit] ml-4 list-decimal space-y-2 text-body text-muted-foreground">
             <li>
               <strong>文档上传</strong>:解析面支持 PDF / Word / Markdown / TXT / HTML / PPT / Excel
-              / EPUB(网页端上传入口实际可选的扩展名见下文「支持的文档类型」口径说明),单文件最大
-              20MB
+              / EPUB(网页端上传入口实际可选的扩展名见下文「支持的文档类型」口径说明),单文件最大 20MB
             </li>
             <li>
               <strong>文档解析</strong>:Unstructured 引擎,自动 OCR
@@ -185,7 +184,7 @@ export default function RagDocsPage() {
       {/* 创建知识库 */}
       <section id="create-kb" className="mt-16 space-y-6">
         <h2 className="page-title">创建第一个知识库</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-4">
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-4">
           <ol className="font-[weight:inherit] ml-4 list-decimal space-y-2 text-body text-muted-foreground">
             <li>
               访问{' '}
@@ -227,32 +226,32 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
       {/* 混合检索 */}
       <section id="hybrid-search" className="mt-16 space-y-6">
         <h2 className="page-title">三路混合检索(核心优势)</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-4">
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-4">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             纯向量检索对"专有名词 / 代码 / 型号"等关键词不敏感,纯 BM25
             对"语义相似但措辞不同"的问题失效。 智汇 AI 采用三路并发 + RRF 融合,兼顾语义与关键词:
           </p>
           <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-3">
-            <div className="rounded-lg border bg-background p-3">
+            <div className="rounded-lg border border-stroke-default bg-background p-3">
               <p className="section-title-sm">① 向量检索</p>
               <p className="font-[weight:inherit] page-subtitle">
                 bge-m3 编码 query → pgvector HNSW 查询 → 返回 Top-20 语义相似片段
               </p>
             </div>
-            <div className="rounded-lg border bg-background p-3">
+            <div className="rounded-lg border border-stroke-default bg-background p-3">
               <p className="section-title-sm">② BM25 关键词</p>
               <p className="font-[weight:inherit] page-subtitle">
                 jieba 中文分词 + ts_vector → PostgreSQL 全文检索 → 返回 Top-20 关键词匹配片段
               </p>
             </div>
-            <div className="rounded-lg border bg-background p-3">
+            <div className="rounded-lg border border-stroke-default bg-background p-3">
               <p className="section-title-sm">③ 知识图谱</p>
               <p className="font-[weight:inherit] page-subtitle">
                 LLM 抽取实体 + 关系 → Neo4j 图查询 → 返回关联实体片段(解决多跳推理)
               </p>
             </div>
           </div>
-          <div className="rounded-lg border bg-background p-3">
+          <div className="rounded-lg border border-stroke-default bg-background p-3">
             <p className="section-title-sm">RRF 融合公式</p>
             <CodeBlock
               language="text"
@@ -300,21 +299,25 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
               ].map(([fmt, ext, desc, size], i) => (
                 <tr key={fmt} className={i % 2 === 0 ? 'bg-card' : 'bg-muted/40'}>
                   <td className="p-3 font-medium whitespace-nowrap">{fmt}</td>
-                  <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">{ext}</td>
+                  <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">
+                    {ext}
+                  </td>
                   <td className="p-3 text-muted-foreground">{desc}</td>
-                  <td className="font-[weight:inherit] p-3 text-label text-muted-foreground whitespace-nowrap">{size}</td>
+                  <td className="font-[weight:inherit] p-3 text-label text-muted-foreground whitespace-nowrap">
+                    {size}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div className="font-[weight:inherit] rounded-lg border bg-card p-3 text-label text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-label text-muted-foreground">
           <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
           <strong>口径说明(上表是解析能力,网页端入口已按后端可解析文档类型放开)</strong>:
-          网页端知识库上传入口可直接选择 PDF / Word / Excel / PPT / Markdown / 纯文本 / HTML /
-          EPUB 等文档,表格、旧版 Office、EPUB 不再要求改用 API 或其他上传面。
-          预览侧能力另算一档:.docx / .xlsx / .pptx 由本地渲染器直接预览;.doc /
-          .xls / .ppt 这三种旧二进制格式本仓没有本地渲染器,一律只给下载出口 —— 2026-11-03
+          网页端知识库上传入口可直接选择 PDF / Word / Excel / PPT / Markdown / 纯文本 / HTML / EPUB
+          等文档,表格、旧版 Office、EPUB 不再要求改用 API 或其他上传面。 预览侧能力另算一档:.docx /
+          .xlsx / .pptx 由本地渲染器直接预览;.doc / .xls / .ppt
+          这三种旧二进制格式本仓没有本地渲染器,一律只给下载出口 —— 2026-11-03
           整改起不再把文件地址交给
           第三方在线查看器渲染(那条路要求地址公网匿名可达,等于把内容外发);.odt / .rtf / .epub / .zip
           仅在类型白名单中登记、暂无渲染器。
@@ -356,17 +359,21 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
                 ['m3e-base', '开源', '768', '中文', '本地部署可选'],
               ].map(([model, vendor, dim, lang, note], i) => (
                 <tr key={model} className={i % 2 === 0 ? 'bg-card' : 'bg-muted/40'}>
-                  <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">{model}</td>
+                  <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">
+                    {model}
+                  </td>
                   <td className="p-3 text-muted-foreground">{vendor}</td>
                   <td className="font-[weight:inherit] p-3 font-mono text-label">{dim}</td>
                   <td className="p-3 text-muted-foreground whitespace-nowrap">{lang}</td>
-                  <td className="font-[weight:inherit] p-3 text-label text-muted-foreground">{note}</td>
+                  <td className="font-[weight:inherit] p-3 text-label text-muted-foreground">
+                    {note}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div className="font-[weight:inherit] rounded-lg border bg-card p-3 text-body text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body text-muted-foreground">
           <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
           <strong>选型建议</strong>:中文为主选 bge-m3(默认);中英混合选
           text-embedding-3-large;成本敏感选 bge-large-zh-v1.5; 本地部署选 m3e-base + Ollama。
@@ -376,7 +383,7 @@ curl -X POST https://api.aizhs.top/v1/knowledge-bases/$KB_ID/documents \\
       {/* 引用溯源 */}
       <section id="citation" className="mt-16 space-y-6">
         <h2 className="page-title">引用溯源(防幻觉关键)</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-3">
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             智汇 AI 的每个 RAG 回答都附引用编号 [1] [2] [3],点击跳转到原文位置并高亮:
           </p>
@@ -404,7 +411,7 @@ LLM 答:产品 X 的标准保修期为 24 个月 [1],若购买延保服务可延
       <section id="best-practices" className="mt-16 space-y-6">
         <h2 className="page-title">最佳实践</h2>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
-          <div className="rounded-lg border bg-card p-3">
+          <div className="rounded-lg border border-stroke-default bg-card p-3">
             <p className="flex items-center section-title-sm">
               <Ruler className="mr-1.5 inline h-4 w-4" />
               切块策略
@@ -416,7 +423,7 @@ LLM 答:产品 X 的标准保修期为 24 个月 [1],若购买延保服务可延
               <li>表格:整表一个 chunk(保留结构)</li>
             </ul>
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="rounded-lg border border-stroke-default bg-card p-3">
             <p className="flex items-center section-title-sm">
               <Target className="mr-1.5 inline h-4 w-4" />
               文档质量
@@ -428,7 +435,7 @@ LLM 答:产品 X 的标准保修期为 24 个月 [1],若购买延保服务可延
               <li>每篇文档聚焦一个主题</li>
             </ul>
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="rounded-lg border border-stroke-default bg-card p-3">
             <p className="flex items-center section-title-sm">
               <RefreshCw className="mr-1.5 inline h-4 w-4" />
               定期更新
@@ -439,7 +446,7 @@ LLM 答:产品 X 的标准保修期为 24 个月 [1],若购买延保服务可延
               <li>版本化:旧版文档保留 90 天后归档</li>
             </ul>
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="rounded-lg border border-stroke-default bg-card p-3">
             <p className="flex items-center section-title-sm">
               <Coins className="mr-1.5 inline h-4 w-4" />
               成本控制
@@ -454,32 +461,41 @@ LLM 答:产品 X 的标准保修期为 24 个月 [1],若购买延保服务可延
       </section>
 
       {/* 下一步 */}
-      <section className="mt-16 rounded-lg border bg-gradient-to-br from-primary/5 to-primary/10 p-3">
+      <section className="mt-16 rounded-lg border border-stroke-default bg-gradient-to-br from-primary/5 to-primary/10 p-3">
         <h2 className="section-title">下一步</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
           <Link
             href="/docs/agent"
-            className="font-[weight:inherit] rounded-lg border bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
           >
             <Bot className="mr-1 inline h-4 w-4" aria-hidden />
             <span>Agent 开发 →</span>
             <br />
-            <span className="font-[weight:inherit] text-label text-muted-foreground">把知识库挂载到 Agent</span>
+            <span className="font-[weight:inherit] text-label text-muted-foreground">
+              把知识库挂载到 Agent
+            </span>
           </Link>
           <Link
             href="/docs/models"
-            className="font-[weight:inherit] rounded-lg border bg-card p-3 text-body hover:bg-accent"
+            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
           >
             <Brain className="mr-1 inline h-4 w-4" aria-hidden />
             <span>多模型调度 →</span>
             <br />
-            <span className="font-[weight:inherit] text-label text-muted-foreground">选合适的 LLM 配 RAG</span>
+            <span className="font-[weight:inherit] text-label text-muted-foreground">
+              选合适的 LLM 配 RAG
+            </span>
           </Link>
-          <Link href="/docs/api" className="font-[weight:inherit] rounded-lg border bg-card p-3 text-body hover:bg-accent">
+          <Link
+            href="/docs/api"
+            className="font-[weight:inherit] rounded-lg border border-stroke-default bg-card p-3 text-body hover:bg-accent"
+          >
             <Wrench className="mr-1 inline h-4 w-4" aria-hidden />
             <span>API 参考 →</span>
             <br />
-            <span className="font-[weight:inherit] text-label text-muted-foreground">通过 API 操作知识库</span>
+            <span className="font-[weight:inherit] text-label text-muted-foreground">
+              通过 API 操作知识库
+            </span>
           </Link>
         </div>
       </section>

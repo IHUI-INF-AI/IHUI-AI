@@ -43,6 +43,7 @@ import {
 } from '@ihui/rn-app'
 import type { LoginTab, ThirdPartyLoginOption, ThirdPartyPlatform } from '@ihui/types'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   ELEVATION_STEPS,
   OAUTH_BRAND_COLORS,
@@ -1498,7 +1499,7 @@ const styles = StyleSheet.create({
   },
   tokenLoginInput: {
     minHeight: 72,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.field,
     borderRadius: rnRadiusFor.control,
     paddingHorizontal: rnSpacing.md,
@@ -1622,7 +1623,7 @@ const styles = StyleSheet.create({
   // ===== 2FA 登录面板输入框(复用协议弹窗的卡/按钮样式,仅补输入框与错误行) =====
   twoFactorInput: {
     height: rpx(88),
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     borderRadius: rnRadiusFor.control,
     paddingHorizontal: rnSpacing['sm-loose'],

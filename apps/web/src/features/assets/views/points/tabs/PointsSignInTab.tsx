@@ -164,7 +164,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
 
       {signMut.isError && <div className="form-error-box">{(signMut.error as Error).message}</div>}
       {signMut.isSuccess && (
-        <div className="rounded-lg border border-emerald-500/50 bg-emerald-500/10 p-3 text-body text-emerald-600 dark:text-emerald-400">
+        <div className="rounded-lg border border-stroke-success/50 bg-emerald-500/10 p-3 text-body text-emerald-600 dark:text-emerald-400">
           {t('signInSuccess', { points: signMut.data.points })}
         </div>
       )}
@@ -182,7 +182,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
               <div
                 key={d}
                 className={cn(
-                  'flex flex-col items-center gap-1 rounded-lg border p-2 text-center transition-colors',
+                  'flex flex-col items-center gap-1 rounded-lg border border-stroke-default p-2 text-center transition-colors',
                   isSigned ? 'border-stroke-selected bg-primary/5' : 'hover:bg-accent/50',
                 )}
               >
@@ -225,7 +225,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
         ) : historyQ.error ? (
           <div className="form-error-box">{(historyQ.error as Error).message}</div>
         ) : historyQ.data && historyQ.data.length > 0 ? (
-          <div className="overflow-hidden rounded-lg border">
+          <div className="overflow-hidden rounded-lg border border-stroke-default">
             <div className="overflow-x-auto">
               <table className="w-full text-body">
                 <thead className="bg-muted/40 text-label text-muted-foreground">
@@ -256,7 +256,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
             </div>
           </div>
         ) : (
-          <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+          <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
             <Calendar className="h-8 w-8 shrink-0 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('empty')}</p>
           </div>

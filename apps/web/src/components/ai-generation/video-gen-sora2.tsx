@@ -70,7 +70,7 @@ const SORA2_FIELDS: ReadonlyArray<ParamFieldSpec> = [
 ]
 
 const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 export function VideoGenSora2() {
   const t = useTranslations('aiGeneration')
@@ -229,7 +229,7 @@ export function VideoGenSora2() {
                 key={url}
                 src={toMediaStreamUrl(url)}
                 controls
-                className="w-full rounded-md border"
+                className="w-full rounded-md border border-stroke-default"
               >
                 <track kind="captions" />
               </video>

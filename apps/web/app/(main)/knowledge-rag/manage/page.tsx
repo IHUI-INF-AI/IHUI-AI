@@ -139,19 +139,17 @@ export default function KnowledgeRagManagePage() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <Settings className="h-6 w-6 text-primary" />
-          <h1 className="page-heading">
-            {t('title')}
-          </h1>
+          <h1 className="page-heading">{t('title')}</h1>
         </div>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
       {feedback && (
         <div
           className={cn(
-            'flex items-center gap-2 rounded-md border px-3 py-2 text-body',
+            'flex items-center gap-2 rounded-md border border-stroke-default px-3 py-2 text-body',
             feedback.type === 'success'
               ? 'border-stroke-selected bg-primary/10 text-primary'
-              : 'border-destructive/50 bg-destructive/10 text-destructive',
+              : 'border-stroke-danger/50 bg-destructive/10 text-destructive',
           )}
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
@@ -162,7 +160,7 @@ export default function KnowledgeRagManagePage() {
         <AuthGatePrompt message="请先登录后查看我的知识文档" />
       ) : (
         <>
-          <div className="flex items-center justify-between rounded-md border bg-muted/30 px-3 py-2">
+          <div className="flex items-center justify-between rounded-md border border-stroke-default bg-muted/30 px-3 py-2">
             <label className="inline-flex cursor-pointer items-center gap-2 text-body">
               <Checkbox
                 checked={allSelected}
@@ -194,11 +192,9 @@ export default function KnowledgeRagManagePage() {
               {t('loading')}
             </div>
           ) : error ? (
-            <div className="form-error-box">
-              {(error as Error).message}
-            </div>
+            <div className="form-error-box">{(error as Error).message}</div>
           ) : docs.length === 0 ? (
-            <div className="rounded-lg border border-dashed p-12 text-center text-body text-muted-foreground">
+            <div className="rounded-lg border border-stroke-default border-dashed p-12 text-center text-body text-muted-foreground">
               {t('empty')}
             </div>
           ) : (

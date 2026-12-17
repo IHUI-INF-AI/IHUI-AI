@@ -90,6 +90,14 @@ const DIFF_SUMMARY_KEYS: Record<PlanStepChangeKind, string> = {
   unchanged: 'planPage.diffUnchanged',
 }
 
+/** diff 行左侧语义色条走统一描边角色。 */
+const DIFF_STROKE = {
+  added: 'success',
+  removed: 'danger',
+  modified: 'warning',
+  unchanged: 'default',
+} as const
+
 /** noticeBox 内「回到最新」文字色(与 PLAN_PALETTE.amber.fg 同档,复用不另取色)。 */
 const AMBER_TEXT = PLAN_PALETTE.archived.fg
 
@@ -552,7 +560,7 @@ export function PlanDetailScreen({
                     key={`${change.kind}-${change.stepId}`}
                     style={[
                       styles.diffChangeRow,
-                      { borderLeftColor: PLAN_PALETTE[change.kind].dot },
+                      { borderLeftColor: tk.stroke[DIFF_STROKE[change.kind]] },
                     ]}
                   >
                     <View style={styles.cardHead}>

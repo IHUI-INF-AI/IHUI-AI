@@ -34,9 +34,9 @@ export default function ProgressCircle({
       <View
         className="absolute inset-none rounded-md"
         style={{
-          borderWidth: `${strokeWidth}px`,
+          borderWidth: `${strokeWidth}px`, // stroke-exempt: 圆形进度环几何宽度由尺寸动态计算
           borderStyle: 'solid',
-          borderColor: bgColor,
+          borderColor: bgColor, // stroke-exempt: 圆形进度环底环颜色动态传入
         }}
       />
       <View
@@ -44,9 +44,9 @@ export default function ProgressCircle({
         style={{
           width: `${size}px`,
           height: `${size}px`,
-          borderWidth: `${strokeWidth}px`,
+          borderWidth: `${strokeWidth}px`, // stroke-exempt: 圆形进度环几何宽度由尺寸动态计算
           borderStyle: 'solid',
-          borderColor: `${color} transparent transparent transparent`,
+          borderColor: `${color} transparent transparent transparent`, // stroke-exempt: 圆形进度环弧段颜色动态传入
           transform: `rotate(${(clamped / 100) * 360 - 90}deg)`,
         }}
       />

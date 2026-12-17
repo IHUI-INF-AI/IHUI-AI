@@ -84,7 +84,9 @@ export function MasterRoleEditDialog({
         setDisplayName(detail.displayName ?? '')
         setSystemPrompt(detail.systemPrompt ?? '')
         setSkillsText(Array.isArray(detail.skills) ? detail.skills.join('，') : '')
-        setTasksText(Array.isArray(detail.recommendedTasks) ? detail.recommendedTasks.join('\n') : '')
+        setTasksText(
+          Array.isArray(detail.recommendedTasks) ? detail.recommendedTasks.join('\n') : '',
+        )
         setLoaded(true)
       } catch (err) {
         if (!cancelled) setError(describeMasterError(err, '读取角色失败，稍后再试'))
@@ -155,7 +157,7 @@ export function MasterRoleEditDialog({
         aria-modal="true"
         aria-labelledby="edit-role-title"
         onSubmit={(event) => void submit(event)}
-        className="relative flex max-h-[88vh] w-full max-w-[560px] flex-col rounded-xl border border-master-line-3 bg-master-surface p-5 shadow-elevation-xl"
+        className="relative flex max-h-[88vh] w-full max-w-[560px] flex-col rounded-xl border border-stroke-subtle bg-master-surface p-5 shadow-elevation-xl"
       >
         <div className="flex items-start gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-master-soft-3">
@@ -186,18 +188,20 @@ export function MasterRoleEditDialog({
                 onChange={(event) => setDisplayName(event.target.value)}
                 maxLength={128}
                 aria-label="角色显示名称"
-                className="mt-1 h-9 w-full rounded-md border border-master-line bg-master-canvas px-2.5 text-size-label text-master-ink outline-none focus:border-master-line-2"
+                className="mt-1 h-9 w-full rounded-md border border-stroke-default bg-master-canvas px-2.5 text-size-label text-master-ink outline-none focus:border-stroke-default"
               />
             </label>
             <label className="block">
-              <span className="text-size-caption font-medium text-master-ink-muted">系统提示词</span>
+              <span className="text-size-caption font-medium text-master-ink-muted">
+                系统提示词
+              </span>
               <Textarea
                 value={systemPrompt}
                 onChange={(event) => setSystemPrompt(event.target.value)}
                 rows={6}
                 maxLength={8000}
                 aria-label="角色系统提示词"
-                className="mt-1 w-full resize-y rounded-md border border-master-line bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink outline-none focus:border-master-line-2"
+                className="mt-1 w-full resize-y rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink outline-none focus:border-stroke-default"
               />
             </label>
             <label className="block">
@@ -209,7 +213,7 @@ export function MasterRoleEditDialog({
                 onChange={(event) => setSkillsText(event.target.value)}
                 placeholder="例如：写代码，查资料"
                 aria-label="角色能力标签"
-                className="mt-1 h-9 w-full rounded-md border border-master-line bg-master-canvas px-2.5 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-line-2"
+                className="mt-1 h-9 w-full rounded-md border border-stroke-default bg-master-canvas px-2.5 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-stroke-default"
               />
             </label>
             <label className="block">
@@ -222,7 +226,7 @@ export function MasterRoleEditDialog({
                 rows={3}
                 placeholder="每行写一件它擅长的活"
                 aria-label="角色擅长任务"
-                className="mt-1 w-full resize-y rounded-md border border-master-line bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-line-2"
+                className="mt-1 w-full resize-y rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink outline-none placeholder:text-master-ink-faint focus:border-stroke-default"
               />
             </label>
           </div>

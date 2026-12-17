@@ -16,7 +16,7 @@ export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) 
   const selected = ctx.selected
   return (
     // 豁免类别:方向性边缘影(右侧抽屉向左投影,档位表无方向位)
-    <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-[430px] overflow-y-auto border-l border-master-soft-4 bg-master-surface p-6 text-master-ink-muted shadow-[-12px_0_40px_var(--color-master-drawer-shadow)]">
+    <aside className="fixed inset-y-0 right-0 z-40 w-full max-w-[430px] overflow-y-auto border-l border-stroke-subtle bg-master-surface p-6 text-master-ink-muted shadow-[-12px_0_40px_var(--color-master-drawer-shadow)]">
       <section>
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -27,7 +27,7 @@ export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) 
           <Button
             variant="bare"
             type="button"
-            className="h-auto rounded-md border border-master-line-2 px-2.5 py-1 text-size-caption text-master-ink-muted"
+            className="h-auto rounded-md border border-stroke-default px-2.5 py-1 text-size-caption text-master-ink-muted"
             onClick={() => ctx.setSelected(null)}
           >
             关闭
@@ -64,7 +64,7 @@ export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) 
         <h3 className="mt-7 text-size-caption uppercase tracking-[0.14em] text-master-ink-faint">
           历史版本
         </h3>
-        <ul className="mt-2 space-y-1 overflow-hidden rounded-lg border border-master-soft-4 p-1">
+        <ul className="mt-2 space-y-1 overflow-hidden rounded-lg border border-stroke-subtle p-1">
           {ctx.versions.length === 0 && (
             <li className="px-3.5 py-3 text-size-label text-master-ink-faint">暂无版本</li>
           )}

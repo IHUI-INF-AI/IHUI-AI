@@ -22,6 +22,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   TYPE_TRACKING,
   rnRadius,
@@ -125,7 +126,7 @@ export function HeaderSurface({
         {
           borderRadius: shellRadius,
           backgroundColor: tk.surface.card,
-          borderWidth: 1,
+          borderWidth: STROKE_WIDTH.base,
           borderColor: tk.stroke.default,
         },
         inset > 0 && { marginHorizontal: inset },

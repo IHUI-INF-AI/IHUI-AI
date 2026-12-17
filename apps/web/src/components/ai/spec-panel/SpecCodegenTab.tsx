@@ -40,7 +40,7 @@ export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
             disabled={p.confirmLoading}
             className={cn(
               '',
-              'flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background px-3 text-label text-foreground hover:bg-muted/60',
+              'flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-stroke-default bg-background px-3 text-label text-foreground hover:bg-muted/60',
               p.confirmLoading && 'cursor-not-allowed opacity-60',
             )}
           >
@@ -57,7 +57,7 @@ export function SpecCodegenTab({ p }: { p: SpecPanelApi }) {
         )}
       </div>
       {p.applyResult?.patch && (
-        <div className="max-h-[50vh] overflow-auto rounded-md border border-border bg-background p-2">
+        <div className="max-h-[50vh] overflow-auto rounded-md border border-stroke-default bg-background p-2">
           <DiffView diff={p.applyResult.patch} className="text-label leading-5" />
         </div>
       )}

@@ -125,9 +125,7 @@ export default function CardSharePage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <div className="form-error-box">
-          {(error as Error)?.message ?? t('notFound')}
-        </div>
+        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
       </div>
     )
 
@@ -143,7 +141,9 @@ export default function CardSharePage() {
         {t('backToList')}
       </Link>
 
-      <div className={cn('rounded-xl p-3 shadow-elevation-sm', TPL_STYLES[tpl] ?? TPL_STYLES.minimal)}>
+      <div
+        className={cn('rounded-xl p-3 shadow-elevation-sm', TPL_STYLES[tpl] ?? TPL_STYLES.minimal)}
+      >
         <div className="flex items-start gap-4">
           {card.avatar ? (
             <Image
@@ -151,7 +151,7 @@ export default function CardSharePage() {
               alt={card.name}
               width={64}
               height={64}
-              className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-2 ring-white/30"
+              className="h-16 w-16 shrink-0 rounded-2xl object-cover"
             />
           ) : (
             <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-lg font-bold">
@@ -202,7 +202,7 @@ export default function CardSharePage() {
       <Card>
         <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-4 p-3 min-[640px]:flex-row min-[640px]:justify-between">
           <div className="flex flex-col items-center gap-2">
-            <div className="rounded-lg border p-2">
+            <div className="rounded-lg border border-stroke-default p-2">
               <Image
                 src={qrUrl}
                 alt={t('qrAlt')}

@@ -67,7 +67,7 @@ export default function DocsDetailPageClient({ initialDetail }: PageClientProps)
       </header>
 
       {isLoading ? (
-        <p className="font-[weight:inherit] rounded-lg border border-border px-3 py-6 text-center text-body text-muted-foreground">
+        <p className="font-[weight:inherit] rounded-lg border border-stroke-default px-3 py-6 text-center text-body text-muted-foreground">
           <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
           {tc('loading')}
         </p>
@@ -76,7 +76,7 @@ export default function DocsDetailPageClient({ initialDetail }: PageClientProps)
           <MarkdownBody content={doc.content} />
         </article>
       ) : (
-        <p className="font-[weight:inherit] rounded-lg border border-border px-3 py-6 text-center text-body text-muted-foreground">
+        <p className="font-[weight:inherit] rounded-lg border border-stroke-default px-3 py-6 text-center text-body text-muted-foreground">
           {tc('noData')}
         </p>
       )}

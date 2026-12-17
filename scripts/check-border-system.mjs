@@ -1,30 +1,34 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‌‍​‌​‌‌​‌‍‍​‌​​​​‌‍‍‌​​‌​​​​‌‍⁠
 
 /**
- * check-border-system.mjs — 容器描边角色系统守门(2026-11-15 立)
+ * check-border-system.mjs — 描边体系白名单守门(2026-11-15 立,2026-12-17 升级为 12 角色 + 宽度三档白名单)
  *
  * 集成位置: scripts/guardian-runner.mjs 第 **323** 项(blocking)
  *
- * 立因:描边在收口前有 10 种写法(border-border 1122 处、border-input 530、border-primary 族 140、
- * ring-primary 36、border-ring 11,另有 5 个零消费 token 与小程序局部别名)。同一条 1px 边界
- * 在不同文件深浅不一,且 `border-border/60` 这类"token 已是 alpha 再叠 /N"的双层 alpha
- * 让实际值变成 6%,既不可读也无法统一调。角色层(--color-stroke-*)与 Phase 2 收口完成后,
- * 本门负责不让它们长回来。判据取向与全仓主流一致:缺省判工作树,--staged 判索引 blob
- * (内容读取统一经 scripts/lib/face-reader.mjs,2026-11-15 接入);
- * 任一面取不到按"无法判定"exit 2,不静默回落工作树。
+ * 单一真相源:
+ *   - 颜色角色 12 个: packages/design-tokens/src/styles/tokens.css 的 --color-stroke-*
+ *     (subtle/default/strong/inverse/field/focus/selected/danger/warning/success/info/brand-ai)
+ *   - 宽度三档: packages/design-tokens/src/stroke.ts 的 STROKE_WIDTH(hairline 0.5 / base 1 / emphasis 2)
  *
- * R1 token 源头不得回退 —— alpha 角色(subtle/default/strong/inverse/field)只允许 rgba() 阶梯,
- *    不许裸 hex/hsl(否则失去"随表面自动调和");不透明角色(focus/selected/danger)允许 hex。
- * R2 禁 `border-border/<N>` —— 双层 alpha;要更浅取 stroke-subtle,要更深取 stroke-default。
- * R3 `border-primary` / `ring-primary` 仅允许 focus 变体 —— 容器描边不得取墨档(AGENTS §4;
- *    聚焦是唯一例外,RN 侧由 check-brand-foreground R8 按 focused 三元放行)。
- * R4 宽度只允许 1px / 2px —— ui-react 原语里 `border-3`..`border-9` 一律判红。
- * R5 三端角色齐全 —— tokens.css / tailwind-preset.js / rn-tokens.ts 三张表都必须有 8 个角色名。
- * R6 alpha 角色禁再叠 /N —— subtle/default/strong/inverse/field 本身已是 alpha;
- *    focus/selected/danger 是不透明色,允许 /N(单层 alpha)。
+ * 判据(白名单制,不在名单内一律判红):
+ *   R1  token 源头:12 角色在 :root 与 .dark 都齐;中性 alpha 角色(subtle/default/strong/inverse/field)
+ *       只允许 rgba(),不透明角色允许 hex/rgb/rgba;禁止 var() 指向别的色板。
+ *   R2  历史别名/旧类已全量清零:border-border / border-input / border-ring / border-light /
+ *       border-master-*、--color-border/input/ring/border-medium/border-light/master-* 全仓产品代码禁入,
+ *       tokens.css 也不保留兼容别名;@theme / Tailwind preset / globals / 小程序/RN 生成区不得出现。
+ *   R3  描边颜色只认角色:border/ring/outline 的颜色类只能是 *-stroke-<role>;禁止原始调色板、主色/前景/背景类、
+ *       任意值颜色 border-[#...]/ring-[var(...)];CSS 描边值的 var() 只能是 --color-stroke-*;禁止裸色值。
+ *   R4  宽度只认三档:Web/Tailwind 只允许默认 border / border-0 / border-2 与小程序 hero 显式 2rpx/4rpx;
+ *       CSS 只允许 0 / 0.5px / 1px / 2px / 1rpx / 2rpx / 4rpx;RN/borderWidth 只允许 STROKE_WIDTH.* 或 0
+ *       (小程序内联 1rpx/2rpx/4rpx/rpx(2)/rpx(4));ring 宽度只允许 0/1/2。
+ *   R5  四张角色表齐全:tokens.css / tailwind-preset.ts / rn-tokens.ts / token-registry.ts 都含 12 个角色;
+ *       stroke.ts 必须导出三档宽度与小程序 rpx 换算。
+ *   R6  中性 alpha 角色禁再叠 /N(自身已是 alpha);不透明角色(focus/selected/danger/warning/success/info/brand-ai)允许单层 /N。
+ *   R7  豁免必须带理由且可审计:行内 stroke-exempt: <理由> / border-width-exempt: <理由>,
+ *       文件级 stroke-exempt-file: <理由>;无理由豁免一律判红。
  *
  * 用法: node scripts/check-border-system.mjs [--staged] [--worktree]
  * 退出: 0 通过 / 1 违规 / 2 无法判定
@@ -57,8 +61,25 @@ if (picked.error) {
 const face = picked.face
 const isStaged = face === 'staged'
 
-const ROLES = ['subtle', 'default', 'strong', 'inverse', 'field', 'focus', 'selected', 'danger']
+const ROLES = [
+  'subtle',
+  'default',
+  'strong',
+  'inverse',
+  'field',
+  'focus',
+  'selected',
+  'danger',
+  'warning',
+  'success',
+  'info',
+  'brand-ai',
+]
+const ROLE_SET = new Set(ROLES)
 const ALPHA_ROLES = new Set(['subtle', 'default', 'strong', 'inverse', 'field'])
+const LEGACY_VAR = /--color-(border|input|ring|border-medium|border-light)\b/
+const LEGACY_CLASS =
+  /^(?:border-(?:border|input|ring|border-medium|border-light|master-[a-z-]+)|ring-(?:ring|border|border-medium|master-[a-z-]+)|outline-(?:border|input|ring|master-[a-z-]+))(?:\/[\d.]+)?$/
 const SCAN_ROOTS = [
   'apps/web/src',
   'apps/web/app',
@@ -66,20 +87,63 @@ const SCAN_ROOTS = [
   'apps/miniapp-taro/src',
   'apps/mobile-rn/src',
   'packages/ui-react/src',
+  'packages/ui-native/src',
   'packages/app/src',
   'packages/shared/src',
 ]
 const EXT = /\.(tsx|ts|jsx|js|css|scss)$/
 const SKIP = /(?:^|[\\/])(?:node_modules|dist|build|\.next[^\\/]*|\.output|tests?|__tests__)\b/
-const COMMENT = /^\s*(?:\/\/|\/\*|\*)/
+const CSS_DECL =
+  /(?:^|[\s;'".`{])(border(?:-(?:top|right|bottom|left|color|width|inline|block))?)\s*:\s*([^;}"'`\n]+)/g
+const COLOR_PROP = /\b(border(?:Top|Right|Bottom|Left|Start|End)?Color)\s*:\s*([^,}\n]+)/g
+const WIDTH_PROP = /\b(border(?:Top|Right|Bottom|Left|Start|End)?Width)\s*:\s*([^,}\n]+)/g
+const ALLOWED_CSS_WIDTHS = new Set(['0', '0.5px', '1px', '2px', '1rpx', '2rpx', '4rpx'])
+const RAW_COLOR_NAMES =
+  /\b(?:white|black|red|blue|green|yellow|orange|purple|violet|amber|emerald|rose|slate|gray|grey|zinc|neutral|stone|teal|cyan|indigo|pink|fuchsia|lime|sky|primary|brand|destructive|foreground|muted|accent|border|input|ring|card|background|popover|secondary|info|success|warning|danger)\b/i
+const STRUCTURAL_BORDER = new Set([
+  'border',
+  'border-0',
+  'border-2',
+  'border-solid',
+  'border-dashed',
+  'border-dotted',
+  'border-double',
+  'border-hidden',
+  'border-none',
+  'border-transparent',
+  'border-visible',
+  'border-collapse',
+  'border-separate',
+  'border-box',
+])
+const STRUCTURAL_OUTLINE = new Set([
+  'outline',
+  'outline-none',
+  'outline-hidden',
+  'outline-solid',
+  'outline-dashed',
+  'outline-dotted',
+  'outline-double',
+  'outline-0',
+  'outline-1',
+  'outline-2',
+  'outline-transparent',
+])
+const INLINE_VALUE_ALLOW =
+  /STROKE_WIDTH|stroke|Stroke|wrapFocusInk|FOCUS_INK_BORDER|inputBorder|primaryColor|transparent|currentColor|none|inherit|string\b|number\b|ColorValue|^\s*$/
 
 /**
  * 本门读仓库内容的**唯一**出口:按判定面走取材层(与守门 70/77/83 同口径)。
  * 取不到(该面没有这份 blob)⇒ null,调用方判 exit 2;派生失败 ⇒ 当场 exit 2,不回落另一面。
  */
+let stagedBlobCache = null
+
 function readBlob(rel) {
   try {
     if (face === 'worktree') return readWorktreeFile(ROOT, rel)
+    if (face === 'staged' && stagedBlobCache && stagedBlobCache.has(rel)) {
+      return stagedBlobCache.get(rel)
+    }
     const spec = face === 'head' ? `HEAD:${rel}` : `:${rel}`
     return catBatch(ROOT, [spec]).get(spec) ?? null
   } catch (e) {
@@ -112,34 +176,361 @@ function listFiles() {
 
 const violations = []
 const add = (rule, file, line, detail) => violations.push({ rule, file, line, detail })
+const hasReason = (s, marker) => {
+  const m = new RegExp(`${marker}\\s*:\\s*(.+)$`).exec(s)
+  if (!m) return false
+  const reason = m[1].replace(/\*\/.*$/, '').trim()
+  return reason.length >= 6
+}
+function stripComments(src, css) {
+  const out = []
+  let i = 0
+  let state = null
+  while (i < src.length) {
+    const c = src[i]
+    const n = src[i + 1]
+    if (state === 'block') {
+      if (c === '*' && n === '/') {
+        state = null
+        out.push(' ', ' ')
+        i += 2
+      } else {
+        out.push(c === '\n' ? '\n' : ' ')
+        i++
+      }
+      continue
+    }
+    if (state === 'line') {
+      if (c === '\n') {
+        state = null
+        out.push('\n')
+      } else out.push(' ')
+      i++
+      continue
+    }
+    if (state === 'single' || state === 'double' || state === 'template') {
+      out.push(c)
+      if (c === '\\') {
+        out.push(n ?? '')
+        i += 2
+        continue
+      }
+      if (
+        (state === 'single' && c === "'") ||
+        (state === 'double' && c === '"') ||
+        (state === 'template' && c === '`')
+      )
+        state = null
+      i++
+      continue
+    }
+    if (!css && c === '/' && n === '/') {
+      state = 'line'
+      out.push('  ')
+      i += 2
+      continue
+    }
+    if (c === '/' && n === '*') {
+      state = 'block'
+      out.push('  ')
+      i += 2
+      continue
+    }
+    if (!css && (c === "'" || c === '"' || c === '`')) {
+      state = c === "'" ? 'single' : c === '"' ? 'double' : 'template'
+      out.push(c)
+      i++
+      continue
+    }
+    if (css && (c === "'" || c === '"')) {
+      state = c === "'" ? 'single' : 'double'
+      out.push(c)
+      i++
+      continue
+    }
+    out.push(c)
+    i++
+  }
+  return out.join('')
+}
 
-// R1 · 角色源头只允许 rgba()/var()
+function checkCssValue(ruleHint, file, no, prop, value, exemptWidth) {
+  const v = value.trim()
+  if (!v) return
+  // var() 只允许 stroke 角色
+  for (const m of v.matchAll(/var\(\s*(--[\w-]+)/g)) {
+    const name = m[1]
+    if (LEGACY_VAR.test(name)) add('R2', file, no, `${prop} 使用历史别名 ${name}`)
+    else {
+      const sm = /^--color-stroke-(.+)$/.exec(name)
+      if (!sm || !ROLE_SET.has(sm[1])) add('R3', file, no, `${prop} 使用非 stroke 角色变量 ${name}`)
+    }
+  }
+  const stripped = v.replace(/var\([^)]*\)/g, ' ')
+  if (/#[0-9a-f]{3,8}\b|(?:rgba?|hsla?|oklch|oklab|lch|lab|color-mix)\s*\(/i.test(stripped)) {
+    add('R3', file, no, `${prop} 出现裸色值: ${v.slice(0, 80)}`)
+  } else {
+    const words = stripped
+      .replace(/!important/gi, ' ')
+      .split(/[\s,/()]+/)
+      .filter(Boolean)
+    for (const w of words) {
+      if (
+        RAW_COLOR_NAMES.test(w) &&
+        !/px|rpx|solid|inset|outset|inherit|initial|unset|revert/i.test(w)
+      ) {
+        if (w.toLowerCase() !== 'transparent' && w.toLowerCase() !== 'currentcolor') {
+          add('R3', file, no, `${prop} 出现非角色色名: ${w}`)
+          break
+        }
+      }
+    }
+  }
+  if (exemptWidth) return
+  const widthTokens = []
+  if (prop === 'border-width' || prop.endsWith('-width')) widthTokens.push(...v.split(/\s+/))
+  else if (prop === 'border' || /^border-(?:top|right|bottom|left|inline|block)$/.test(prop)) {
+    const first = v
+      .replace(/!important/gi, '')
+      .trim()
+      .split(/\s+/)[0]
+    if (
+      first &&
+      !/^(?:none|hidden|dashed|dotted|double|solid|groove|ridge|inset|outset|currentcolor|inherit|transparent|var\()/i.test(
+        first,
+      )
+    ) {
+      widthTokens.push(first)
+    }
+  }
+  for (const t of widthTokens) {
+    const w = t.replace(/!important/gi, '').trim()
+    if (!w || /^var\(/.test(w)) continue
+    if (/^thin$|^medium$|^thick$/i.test(w)) {
+      add('R4', file, no, `${prop} 用了命名宽度 ${w},只允许三档宽度`)
+      continue
+    }
+    if (/^-?\d/.test(w)) {
+      if (!ALLOWED_CSS_WIDTHS.has(w))
+        add('R4', file, no, `${prop} 宽度 ${w} 不在三档(0/0.5/1/2px 或 1/2/4rpx)`)
+    }
+  }
+}
+
+function roleSuffixCheck(utilKind, role, opacity, file, no, token) {
+  if (!ROLE_SET.has(role)) {
+    add('R3', file, no, `${token} 角色 ${role} 不在 12 角色名单`)
+    return
+  }
+  if (opacity !== undefined && ALPHA_ROLES.has(role)) {
+    add('R6', file, no, `${token} 在 alpha 角色上再叠 /${opacity}(双层 alpha)`)
+  } else if (opacity !== undefined && !/^\d+$/.test(opacity)) {
+    add('R3', file, no, `${token} 透明度后缀非法`)
+  }
+}
+
+function checkToken(rawToken, file, no, line) {
+  let token = rawToken.replace(/^!/, '')
+  // 去掉变体前缀(支持 data-[...]: / [&...]: 等,取最后一个冒号后的 utility)
+  const idx = token.lastIndexOf(':')
+  if (idx !== -1) token = token.slice(idx + 1).replace(/^!/, '')
+  if (!token) return
+  if (token.startsWith('border')) {
+    if (STRUCTURAL_BORDER.has(token)) return
+    if (
+      /^border-(?:color|width|style|radius|image|collapse|spacing|block|inline)(?:-|$)/.test(token)
+    )
+      return
+    if (/^border-[xytrblse]-transparent$/.test(token)) return
+    if (/^border-(?:t|b|l|r|x|y|s|e)(?:-(?:0|2))?$/.test(token)) return
+    if (/^border-spacing(?:-\d+)?$/.test(token)) return
+    if (token === 'border-current') {
+      if (!/animate-spin|spinner|加载/i.test(line))
+        add('R3', file, no, `${token} 仅加载弧(currentColor)例外允许`)
+      return
+    }
+    if (/^border-\[length:(?:0\.5px|1px|2px|1rpx|2rpx|4rpx)\]$/.test(token)) return
+    if (/^border-(?:[xytrblse]-)?transparent$/.test(token)) return
+    const sm = /^border(?:-[xytrblse])?-stroke-(.+?)(?:\/(\d+))?$/.exec(token)
+    if (sm) {
+      roleSuffixCheck('border', sm[1], sm[2], file, no, token)
+      return
+    }
+    if (LEGACY_CLASS.test(token) || /^border-(?:border|input|ring|light|master-)/.test(token)) {
+      add('R2', file, no, `${token} 是历史描边别名,须改 stroke 角色`)
+      return
+    }
+    if (
+      /^border(?:-[xytrblse])?-(?:[3-9]|\d{2,})$/.test(token) ||
+      /^border(?:-[xytrblse])?-\[(?!length:)/.test(token)
+    ) {
+      add('R4', file, no, `${token} 宽度超出三档或使用任意值`)
+      return
+    }
+    add('R3', file, no, `${token} 不在描边白名单(颜色只认 stroke 角色)`)
+    return
+  }
+  if (token.startsWith('ring')) {
+    if (token === 'ring-inset' || /^ring-offset-/.test(token)) return
+    if (token === 'ring-transparent' || token === 'ring-background' || token === 'ring-card') return
+    if (/^ring-(?:0|1|2)$/.test(token)) return
+    if (/^ring-(?:[3-9]|\d{2,})$/.test(token)) {
+      add('R4', file, no, `${token} 超出 ring 宽度三档(0/1/2)`)
+      return
+    }
+    const sm = /^ring-stroke-(.+?)(?:\/(\d+))?$/.exec(token)
+    if (sm) {
+      roleSuffixCheck('ring', sm[1], sm[2], file, no, token)
+      return
+    }
+    if (LEGACY_CLASS.test(token) || /^ring-(?:border|ring|master-)/.test(token)) {
+      add('R2', file, no, `${token} 是历史 ring 别名,须改 stroke 角色`)
+      return
+    }
+    add('R3', file, no, `${token} 不在 ring 白名单(只认 stroke 角色/透明/背景遮罩)`)
+    return
+  }
+  if (token.startsWith('outline')) {
+    if (STRUCTURAL_OUTLINE.has(token) || /^outline-offset-/.test(token)) return
+    if (/^outline-(?:[3-9]|\d{2,})$/.test(token)) {
+      add('R4', file, no, `${token} 超出 outline 宽度三档(0/1/2)`)
+      return
+    }
+    const sm = /^outline-stroke-(.+?)(?:\/(\d+))?$/.exec(token)
+    if (sm) {
+      roleSuffixCheck('outline', sm[1], sm[2], file, no, token)
+      return
+    }
+    if (LEGACY_CLASS.test(token) || /^outline-(?:border|ring|primary)/.test(token)) {
+      add('R2', file, no, `${token} 是历史 outline 别名,须改 stroke 角色`)
+      return
+    }
+    add('R3', file, no, `${token} 不在 outline 白名单(只认 stroke 角色)`)
+    return
+  }
+}
+
+// R1 · 角色源头:12 角色 × 亮/暗两套,中性 alpha 只允许 rgba(),不允许转指其他色板
 {
   const css = readBlob('packages/design-tokens/src/styles/tokens.css')
   if (css === null) {
     console.error('[check-border-system] 无法读取 tokens.css,按未判定 exit 2')
     process.exit(2)
   }
+  const seen = new Map()
   css.split(/\r?\n/).forEach((raw, i) => {
-    if (COMMENT.test(raw)) return
-    const m = /^\s*--color-stroke-([a-z-]+)\s*:\s*([^;]+);/.exec(raw)
+    const line = raw.replace(/\/\*.*?\*\//g, '')
+    const m = /^\s*--color-stroke-([a-z-]+)\s*:\s*([^;]+);/.exec(line)
     if (!m) return
+    const role = m[1]
     const value = m[2].trim()
-    if (ALPHA_ROLES.has(m[1]) && !/^rgba?\(/.test(value)) {
-      add('R1', 'tokens.css', i + 1, `alpha 角色 stroke-${m[1]} 必须用 rgba(): ${value}`)
+    if (role.endsWith('-rgb')) {
+      if (!ROLE_SET.has(role.slice(0, -4)) || !/^\d+\s*,\s*\d+\s*,\s*\d+$/.test(value))
+        add(
+          'R1',
+          'packages/design-tokens/src/styles/tokens.css',
+          i + 1,
+          `不透明角色通道三元组非法: stroke-${role}`,
+        )
+      return
     }
+    if (!ROLE_SET.has(role)) {
+      add(
+        'R1',
+        'packages/design-tokens/src/styles/tokens.css',
+        i + 1,
+        `未知描边角色 stroke-${role}`,
+      )
+      return
+    }
+    if (/^var\(/.test(value)) {
+      add(
+        'R1',
+        'packages/design-tokens/src/styles/tokens.css',
+        i + 1,
+        `stroke-${role} 不得 var() 转指: ${value}`,
+      )
+    } else if (ALPHA_ROLES.has(role) && !/^rgba\(/.test(value)) {
+      add(
+        'R1',
+        'packages/design-tokens/src/styles/tokens.css',
+        i + 1,
+        `alpha 角色 stroke-${role} 必须用 rgba(): ${value}`,
+      )
+    } else if (!ALPHA_ROLES.has(role) && !/^(?:#[0-9a-f]{3,8}|rgba?\()/i.test(value)) {
+      add(
+        'R1',
+        'packages/design-tokens/src/styles/tokens.css',
+        i + 1,
+        `不透明角色 stroke-${role} 值非法: ${value}`,
+      )
+    }
+    seen.set(role, (seen.get(role) ?? 0) + 1)
   })
+  for (const role of ROLES) {
+    const n = seen.get(role) ?? 0
+    if (n < 2) {
+      add(
+        'R1',
+        'packages/design-tokens/src/styles/tokens.css',
+        0,
+        `stroke-${role} 需同时定义亮/暗两套(当前 ${n} 处)`,
+      )
+    }
+  }
 }
 
-// R2/R3/R6/R4 · 源码类名面
-// 工作树面全量读;索引面只判本次新增行(一次 git diff 取齐)。不在 pre-commit 里逐文件 git show:
-// Windows 上单次 git 调用实测 ~0.7s,184 个文件就是两分钟,门会被超时机制静默放过。
-const R2 = /border-border\/\d+/
-const R3 = /((?:[\w\-[\]]+:)*)(?:border|ring)-primary(?![-/\w])/g
-const R6 = /border-stroke-([a-z-]+)\/\d+/g
-const R4 = /\bborder(?:-[xytrbl])?-([3-9])\b/
+// R5 · 四张角色表齐全 + 宽度单一源
+{
+  const SOURCES = [
+    ['packages/design-tokens/src/styles/tokens.css', (role) => `--color-stroke-${role}:`],
+    ['packages/design-tokens/src/tailwind-preset.ts', (role) => role],
+    ['packages/design-tokens/src/rn-tokens.ts', (role) => role],
+    ['packages/design-tokens/src/token-registry.ts', (role) => `--color-stroke-${role}`],
+  ]
+  for (const [rel, needle] of SOURCES) {
+    const src = readBlob(rel)
+    if (src === null) {
+      console.error(`[check-border-system] 无法读取 ${rel},按未判定 exit 2`)
+      process.exit(2)
+    }
+    if (rel.endsWith('tailwind-preset.ts') && !/stroke\s*:\s*\{/.test(src)) {
+      add('R5', rel, 0, '缺少 stroke 角色表')
+    }
+    for (const role of ROLES) {
+      const n = needle(role)
+      const key = role === 'brand-ai' ? 'brandAi' : role
+      const presetStroke = rel.includes('tailwind-preset')
+        ? src.slice(src.indexOf('stroke: {'), src.indexOf('stroke: {') + 900)
+        : ''
+      const present = rel.includes('tailwind-preset')
+        ? new RegExp(`['"]?(?:${role}|${key})['"]?\\s*:`).test(presetStroke)
+        : rel.endsWith('rn-tokens.ts')
+          ? new RegExp(`\\b${key}\\s*:`).test(src)
+          : src.includes(n)
+      if (!present) add('R5', rel, 0, `缺角色 ${role}`)
+    }
+  }
+  const strokeSrc = readBlob('packages/design-tokens/src/stroke.ts')
+  if (strokeSrc === null) {
+    console.error('[check-border-system] 无法读取 stroke.ts,按未判定 exit 2')
+    process.exit(2)
+  }
+  for (const [name, re] of [
+    ['hairline', /hairline\s*:\s*0\.5/],
+    ['base', /base\s*:\s*1\b/],
+    ['emphasis', /emphasis\s*:\s*2\b/],
+  ]) {
+    if (!re.test(strokeSrc))
+      add('R5', 'packages/design-tokens/src/stroke.ts', 0, `STROKE_WIDTH.${name} 缺失或偏离三档`)
+  }
+  if (!/STROKE_WIDTH_RPX/.test(strokeSrc))
+    add('R5', 'packages/design-tokens/src/stroke.ts', 0, '缺少小程序 STROKE_WIDTH_RPX 换算')
+}
 
+// 组装待审判行:工作树全量;索引面仅本次新增行
 const lines = []
+const stageFiles = new Set()
 if (isStaged) {
   let diff
   try {
@@ -156,6 +547,7 @@ if (isStaged) {
     if (raw.startsWith('+++ ')) {
       file = raw.slice(4).replace(/^b\//, '')
       no = 0
+      if (file !== '/dev/null') stageFiles.add(file)
       continue
     }
     const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(raw)
@@ -176,58 +568,218 @@ if (isStaged) {
   }
 }
 
-for (const { file, no, text } of lines) {
-  if (COMMENT.test(text)) continue
-  const idx = text.indexOf('//')
-  const line = idx === -1 ? text : text.slice(0, idx)
-  if (R2.test(line)) add('R2', file, no, 'border-border/<N> 双层 alpha')
-  for (const m of line.matchAll(R3)) {
-    if (!/focus/i.test(m[1] || '')) add('R3', file, no, `${m[0]} 非 focus 变体`)
+// 文件级豁免:读整份源码看头部/任意位置是否声明 stroke-exempt-file 且带 ≥6 字理由
+const fileExemptCache = new Map()
+function isFileExempt(rel) {
+  if (fileExemptCache.has(rel)) return fileExemptCache.get(rel)
+  const src = readBlob(rel)
+  let exempt = false
+  if (src) {
+    for (const raw of src.split(/\r?\n/)) {
+      if (hasReason(raw, 'stroke-exempt-file')) {
+        exempt = true
+        break
+      }
+    }
   }
-  for (const m of line.matchAll(R6)) {
-    if (ALPHA_ROLES.has(m[1])) add('R6', file, no, `${m[0]} 在 alpha 角色上再叠 /N`)
-  }
-  if (file.startsWith('packages/ui-react/src/')) {
-    const m = R4.exec(line)
-    if (m) add('R4', file, no, `${m[0]} 超出 1/2px 档`)
-  }
+  fileExemptCache.set(rel, exempt)
+  return exempt
 }
 
-// R5 · 三端角色齐全
-const SOURCES = [
-  ['packages/design-tokens/src/styles/tokens.css', (s) => s.includes(`--color-stroke-`)],
-  ['packages/design-tokens/src/tailwind-preset.ts', (s) => s.includes(`stroke: {`)],
-  ['packages/design-tokens/src/rn-tokens.ts', (s) => s.includes('RnStrokeTokens')],
-]
-for (const [rel, hint] of SOURCES) {
-  const src = readBlob(rel)
-  if (src === null) {
-    console.error(`[check-border-system] 无法读取 ${rel},按未判定 exit 2`)
+// 按文件聚合源码(索引面需要读完整 blob 才能做多行注释剥离)
+const filesToScan = [...new Set(lines.map((l) => l.file))]
+if (isStaged && filesToScan.length > 0) {
+  // 索引面一次性批量取 blob:逐文件 catBatch 会按文件数派生成百上千次 git,Windows 上不可用
+  try {
+    const batch = catBatch(
+      ROOT,
+      filesToScan.map((f) => `:${f}`),
+    )
+    stagedBlobCache = new Map()
+    for (const f of filesToScan) stagedBlobCache.set(f, batch.get(`:${f}`) ?? null)
+  } catch (e) {
+    console.error(
+      `[check-border-system] ⏭ 未判定:索引面批量取 blob 失败(${e instanceof Error ? e.message : String(e)})`,
+    )
     process.exit(2)
   }
-  if (!hint(src)) add('R5', rel, 0, '缺少 stroke 角色表')
-  for (const role of ROLES) {
-    const present = rel.endsWith('.css')
-      ? src.includes(`--color-stroke-${role}:`)
-      : rel.endsWith('.ts')
-        ? new RegExp(`\\b${role}\\s*:`).test(src)
-        : new RegExp(`\\b${role}\\s*:`).test(src)
-    if (!present) add('R5', rel, 0, `缺角色 ${role}`)
+}
+const lineMap = new Map()
+for (const l of lines) {
+  if (!lineMap.has(l.file)) lineMap.set(l.file, [])
+  lineMap.get(l.file).push(l)
+}
+
+for (const file of filesToScan) {
+  if (isFileExempt(file)) continue
+  const isCss = /\.(css|scss)$/.test(file)
+  const isTs = !isCss
+  const fullSrc = isStaged ? readBlob(file) : null
+  // 索引面只判新增行;但注释剥离要整份上下文,否则多行注释中的新增行会误报
+  const entries = lineMap.get(file)
+  // 索引面只判新增行;但注释剥离要整份上下文,否则多行注释中的新增行会误报
+  const rawSrc =
+    isStaged && fullSrc !== null
+      ? fullSrc
+      : (readBlob(file) ?? entries.map((e) => e.text).join('\n'))
+  const cleanLines = stripComments(rawSrc, isCss).split(/\r?\n/)
+  const rawLines = rawSrc.split(/\r?\n/)
+  for (const { no, text: raw } of entries) {
+    if (hasReason(raw, 'stroke-exempt-file')) {
+      add('R7', file, no, '文件级豁免 stroke-exempt-file 只能放文件头声明,不得散落正文')
+      continue
+    }
+    if (hasReason(raw, 'stroke-exempt') || hasReason(raw, 'border-width-exempt')) {
+      // 豁免标记必须落在非注释代码行或同行注释;裸标记无理由已不满足 hasReason
+      if (hasReason(raw, 'stroke-exempt')) continue
+    }
+    if (/stroke-exempt\s*:/.test(raw) && !hasReason(raw, 'stroke-exempt')) {
+      add('R7', file, no, 'stroke-exempt 缺少 ≥6 字理由')
+      continue
+    }
+    const exemptWidth = hasReason(raw, 'border-width-exempt')
+    if (/border-width-exempt\s*:/.test(raw) && !exemptWidth) {
+      add('R7', file, no, 'border-width-exempt 缺少 ≥6 字理由')
+    }
+    const line = (cleanLines[no - 1] ?? '').trim()
+    if (!line) continue
+    // 内联属性值可跨行(格式化后三元表达式会断行):收集到行尾终止符,仅用于内联颜色/宽度判定
+    let inlineLine = line
+    let inlineEndNo = no
+    if (
+      /\b(?:border(?:Top|Right|Bottom|Left|Start|End)?(?:Color|Width))\s*:\s*[^,}\n]*$/.test(
+        line,
+      ) &&
+      !/[;,}]\s*$/.test(line)
+    ) {
+      for (let j = no, max = Math.min(cleanLines.length, no + 8); j < max; j++) {
+        const next = (cleanLines[j] ?? '').trim()
+        if (!next) break
+        inlineLine += ' ' + next
+        inlineEndNo = j + 1
+        if (/[,;}]$/.test(next)) break
+      }
+    }
+    const inlineRaw = rawLines.slice(no - 1, inlineEndNo).join('\n')
+    const inlineExemptColor =
+      hasReason(raw, 'stroke-exempt') || hasReason(inlineRaw, 'stroke-exempt')
+    const inlineExemptWidth = exemptWidth || hasReason(inlineRaw, 'border-width-exempt')
+
+    // R2 · 历史变量名已全量清零(仅 token-registry 历史元数据注释不参与扫描;tokens.css 也不再保留兼容别名)
+    if (file !== 'packages/design-tokens/src/token-registry.ts' && LEGACY_VAR.test(line)) {
+      add('R2', file, no, `历史描边变量已禁用: ${LEGACY_VAR.exec(line)?.[0]}`)
+    }
+
+    // CSS 声明式检查(含 TS/TSX 内联 CSS 字符串)
+    for (const m of line.matchAll(CSS_DECL)) {
+      const prop = m[1]
+      const value = m[2]
+      checkCssValue(file, file, no, prop, value, exemptWidth)
+    }
+
+    if (isTs) {
+      // 内联 camelCase 颜色
+      if (!inlineExemptColor)
+        for (const m of inlineLine.matchAll(COLOR_PROP)) {
+          const prop = m[1]
+          const value = m[2].trim()
+          if (!value) continue
+          if (/^(?:string|number|ColorValue)\b/.test(value)) continue
+          if (
+            /#[0-9a-f]{3,8}\b|(?:rgba?|hsla?|oklch)\s*\(|var\(\s*--color-(?!stroke-)/i.test(value)
+          ) {
+            if (!INLINE_VALUE_ALLOW.test(value) && !/var\(\s*--color-stroke-/.test(value)) {
+              add('R3', file, no, `${prop} 内联原始色值/非角色变量: ${value.slice(0, 70)}`)
+            }
+          } else {
+            const strLit = /^['"]([^'"]+)['"]$/.exec(value)
+            if (
+              strLit &&
+              !/^(?:transparent|currentColor|none|inherit)$/.test(strLit[1]) &&
+              !/^var\(--color-stroke-/.test(strLit[1])
+            ) {
+              add('R3', file, no, `${prop} 静态色值不在角色白名单: ${strLit[1]}`)
+            } else if (!INLINE_VALUE_ALLOW.test(value) && !/stroke/i.test(value)) {
+              add('R3', file, no, `${prop} 值未体现 stroke 角色: ${value.slice(0, 70)}`)
+            }
+          }
+        }
+      // 内联宽度
+      for (const m of inlineLine.matchAll(WIDTH_PROP)) {
+        const prop = m[1]
+        const value = m[2].trim()
+        if (!value || inlineExemptWidth) continue
+        if (/^(?:string|number|number\s*\|\s*string|D\b|S\b)/.test(value)) continue
+        if (/STROKE_WIDTH|SCROLL_JUMP_BORDER_WIDTH_PX|INPUT_AREA_SHELL_BORDER_PX/.test(value))
+          continue
+        if (/^0(?:\b|$)|^['"](?:1rpx|2rpx|4rpx)['"]$|^rpx\((?:1|2|4)\)$/.test(value)) continue
+        if (/^['"]?1(?:px)?['"]?$/.test(value) && file.startsWith('apps/web/')) {
+          add('R4', file, no, `${prop} 写死 1,须改用 STROKE_WIDTH.base`)
+          continue
+        }
+        if (/^-?\d/.test(value) || /^['"]/.test(value)) {
+          add('R4', file, no, `${prop} 宽度不在三档 token: ${value.slice(0, 60)}`)
+        } else {
+          add('R4', file, no, `${prop} 动态宽度未声明豁免/未走 STROKE_WIDTH: ${value.slice(0, 60)}`)
+        }
+      }
+    }
+
+    // 类名 token 检查:TS/JS 整行;CSS 只看 @apply
+    let classText = null
+    if (isCss) {
+      if (/@apply\b/.test(line)) classText = line
+    } else {
+      classText = line
+    }
+    if (classText && /(?:\/\^|new RegExp).*?(?:border|ring|outline)/.test(classText)) continue
+    if (classText && /(?:border|ring|outline)/.test(classText)) {
+      const TOKEN_RE =
+        /(?<![A-Za-z0-9_/.$-])(!?(?:[A-Za-z0-9_\-\[\]&=>~*+.%#]+:)*!?(?:border|ring|outline)(?:-[A-Za-z0-9#\[\]()./%_-]+)?)(?![A-Za-z0-9_-])/g
+      for (const m of classText.matchAll(TOKEN_RE)) {
+        const tok = m[1]
+        // 跳过 JS 对象键/属性尾部冒号(如 border: / borderColor:)
+        const after = classText.slice(m.index + tok.length)
+        if (after.startsWith(':')) continue
+        if (!/^[A-Za-z0-9_\[\]&=>~*+.%#/-]/.test(after.charAt(0) || ' ')) {
+          /* token 结束 */
+        }
+        if (/^[A-Za-z0-9_-]$/.test(after.charAt(0) || '')) continue
+        // 跳过明显的函数/标识符片段与注释残留
+        if (/^border(?:Width|Color|Style|Radius|Collapse|Spacing)/.test(tok)) continue
+        if (
+          /^border-(?:color|width|style|radius|image|collapse|spacing|block|inline)(?:-|$)/.test(
+            tok,
+          )
+        )
+          continue
+        if (/^(?:border|ring|outline)$/.test(tok)) {
+          if (tok === 'border' || tok === 'outline') continue
+          if (!/(?:className|\bclass\b|\bcn\(|clsx\(|@apply)/.test(line)) continue
+          if (/variant\s*[:=]\s*['"]ring['"]/.test(line)) continue
+          add('R3', file, no, `裸 ring 未指定角色(默认色不在白名单)`)
+          continue
+        }
+        checkToken(tok, file, no, line)
+      }
+    }
   }
 }
 
 if (violations.length === 0) {
   console.log(
-    `[check-border-system] ✅ 描边角色系统 ${ROLES.length} 档齐全,无违规(${isStaged ? '索引面' : '工作树'})`,
+    `[check-border-system] ✅ 描边体系 ${ROLES.length} 角色 + 三档宽度白名单通过(${isStaged ? '索引面' : '工作树'})`,
   )
   process.exit(0)
 }
 console.error(`[check-border-system] ❌ 发现 ${violations.length} 条描边违规:`)
-for (const v of violations.slice(0, 60)) {
+const shown = violations.slice(0, 100)
+for (const v of shown) {
   console.error(`  ${v.rule} ${v.file}${v.line ? `:${v.line}` : ''} — ${v.detail}`)
 }
+if (violations.length > shown.length)
+  console.error(`  … 另有 ${violations.length - shown.length} 条`)
 console.error(
-  '修复:取角色名(stroke-subtle/default/strong/inverse/field/focus/selected/danger),不得再写 /N 双层 alpha。',
+  '修复:颜色只认 12 个 stroke 角色(border-stroke-*/ring-stroke-*/outline-stroke-* / --color-stroke-*),宽度只认三档(STROKE_WIDTH / border / border-2 / 2rpx / 4rpx)。',
 )
 process.exit(1)
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -47,7 +47,7 @@ function HealItem({ evt, isLast }: { evt: SelfHealEvent; isLast: boolean }) {
           !finished && 'animate-pulse',
         )}
       />
-      <div className="rounded-md border bg-background p-2">
+      <div className="rounded-md border border-stroke-default bg-background p-2">
         <div className="flex items-center gap-2">
           <Icon className={cn('h-3.5 w-3.5 shrink-0', cfg.color, !finished && 'animate-spin')} />
           <span className={cn('text-size-badge font-medium', cfg.color)}>
@@ -94,7 +94,7 @@ function HealItem({ evt, isLast }: { evt: SelfHealEvent; isLast: boolean }) {
 export function SelfHealTimeline({ events }: Props) {
   const t = useTranslations('agentWorkbench.selfHealTimeline')
   return (
-    <div className="flex h-full flex-col rounded-lg border bg-card">
+    <div className="flex h-full flex-col rounded-lg border border-stroke-default bg-card">
       <div className="flex items-center gap-2 px-3 py-2 text-body">
         <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
         <span className="font-medium">{t('title')}</span>

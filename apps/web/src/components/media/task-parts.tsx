@@ -150,7 +150,7 @@ export function MediaResultPreview({ task }: { task: MediaTask }) {
         controls
         src={toMediaStreamUrl(urls.video_url)}
         preload="metadata"
-        className="w-full max-w-md rounded-md border border-border"
+        className="w-full max-w-md rounded-md border border-stroke-default"
       >
         <track kind="captions" />
       </video>
@@ -174,7 +174,7 @@ export function MediaResultPreview({ task }: { task: MediaTask }) {
       <img
         src={toMediaImageUrl(urls.image_url)}
         alt={task.message || 'media'}
-        className="w-full max-w-md rounded-md border border-border"
+        className="w-full max-w-md rounded-md border border-stroke-default"
       />
     )
   }

@@ -30,7 +30,7 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-body text-destructive">
+      <div className="rounded-lg border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
         {t('noData')}
       </div>
     )
@@ -45,7 +45,7 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
   }
   if (grouped.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
+      <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-body text-muted-foreground">
         <Lock className="empty-state-icon" />
         {t('noData')}
       </div>
@@ -54,7 +54,7 @@ export function PermissionsList({ grouped, isLoading, isError, copiedId, onCopy 
   return (
     <div className="space-y-4">
       {grouped.map(([resource, list]) => (
-        <section key={resource} className="overflow-hidden rounded-lg border">
+        <section key={resource} className="overflow-hidden rounded-lg border border-stroke-default">
           <header className="flex items-center gap-2 bg-muted/40 px-4 py-2">
             <Lock className="h-4 w-4 text-muted-foreground" />
             <span className="section-title-sm">{resource}</span>

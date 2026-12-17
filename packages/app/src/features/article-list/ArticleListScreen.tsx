@@ -353,7 +353,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     pinnedCard: {
       ...cardSurfaceRaised(tk, 'subtle'),
-      borderColor: tk.brandAccent.deep,
+      borderColor: tk.stroke.selected,
       padding: rnSpacing['md-loose'],
       marginBottom: rnSpacing.md,
     },

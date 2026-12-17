@@ -95,7 +95,7 @@ export default function FavoritesPage() {
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
-      <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
+      <div className="flex flex-wrap gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
         {TABS.map((tabItem) => (
           <TapTarget
             key={tabItem.value}
@@ -127,7 +127,7 @@ export default function FavoritesPage() {
           <p className="text-body">{t('empty')}</p>
         </div>
       ) : (
-        <ul className="space-y-2 rounded-lg border p-3">
+        <ul className="space-y-2 rounded-lg border border-stroke-default p-3">
           {items.map((item) => {
             const Icon = TYPE_ICON[item.resourceType] ?? FileText
             return (

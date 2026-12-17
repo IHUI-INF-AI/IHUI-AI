@@ -74,7 +74,7 @@ export function DeployProgressCard() {
   const readFailed = !!error || (!!d?.readError && !d?.window)
 
   return (
-    <section className="ui-lift wb-panel relative flex min-h-0 flex-col rounded-lg border border-border bg-card">
+    <section className="ui-lift wb-panel relative flex min-h-0 flex-col rounded-lg border border-stroke-default bg-card">
       <header className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-1">
         {/* 豁免类别:彩色效果光 */}
         <span className="h-3 w-[3px] rounded-xs bg-info shadow-[0_0_8px_color-mix(in_srgb,var(--color-info)_80%,transparent)]" />
@@ -140,7 +140,9 @@ export function DeployProgressCard() {
                     {fmtHead(d.head)} · 收尾 {fmtTime(d.closedAt)} · 任务号 {d.runId ?? '—'}
                   </p>
                   {d.reason ? (
-                    <p className="font-[weight:inherit] mt-1 line-clamp-2 text-label text-muted-foreground">{d.reason}</p>
+                    <p className="font-[weight:inherit] mt-1 line-clamp-2 text-label text-muted-foreground">
+                      {d.reason}
+                    </p>
                   ) : null}
                 </div>
               </div>
@@ -157,7 +159,7 @@ export function DeployProgressCard() {
             )}
 
             {data?.buildFail ? (
-              <div className="font-[weight:inherit] rounded-md border border-destructive/30 bg-destructive/5 px-2 py-1.5 text-label">
+              <div className="font-[weight:inherit] rounded-md border border-stroke-danger/30 bg-destructive/5 px-2 py-1.5 text-label">
                 <p className="font-medium text-destructive">最近一次构建失败</p>
                 <p className="mt-1 text-muted-foreground">
                   {fmtHead(data.buildFail.head)} · {fmtTime(data.buildFail.ts)}
@@ -170,7 +172,10 @@ export function DeployProgressCard() {
                 <p className="mb-1 text-label font-medium text-muted-foreground">最近部署事件</p>
                 <ul className="space-y-1">
                   {data.recentDeployEvents.slice(-8).map((ev, i) => (
-                    <li key={`${ev.at}-${i}`} className="font-[weight:inherit] flex gap-2 text-label">
+                    <li
+                      key={`${ev.at}-${i}`}
+                      className="font-[weight:inherit] flex gap-2 text-label"
+                    >
                       <span
                         className={cn(
                           'mt-1.5 size-1.5 shrink-0 rounded-xs',

@@ -27,7 +27,7 @@ export function dockSurface(resolved: BarTheme): CSSProperties {
   const tk = getRnTokens(resolved)
   return {
     backgroundColor: tk.surface.card,
-    border: `1rpx solid ${tk.stroke.default}`,
+    border: `2rpx solid ${tk.stroke.default}`,
     borderRadius: `${rnRadiusFor.panel * TARO_RPX_PER_PX}rpx`,
     boxSizing: 'border-box',
     overflow: 'hidden',

@@ -16,7 +16,7 @@
  * 没有模糊、没有透光、没有受光层、没有折射、没有 scrim。
  */
 import { type ViewStyle } from 'react-native'
-import { ELEVATION_STEPS, rnRadiusFor } from '@ihui/design-tokens'
+import { STROKE_WIDTH, ELEVATION_STEPS, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens as tk } from './active-tokens'
 
 /**
@@ -30,7 +30,7 @@ import { tokens as tk } from './active-tokens'
 export const BAR_SURFACE: ViewStyle = {
   backgroundColor: tk.surface.card,
   borderRadius: rnRadiusFor.panel,
-  borderWidth: 1,
+  borderWidth: STROKE_WIDTH.base,
   borderColor: tk.stroke.default,
 }
 

@@ -20,6 +20,7 @@ import type { AppIcon } from '@ihui/types'
 import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../types'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -265,7 +266,7 @@ export function VipScreen({
             </View>
             {overlay.kind === 'success' ? (
               <View style={styles.successIcon}>
-                <Check size={40} color={tk.success.deepText} />
+                <Check size={ICON_SIZES['4xl']} color={tk.success.deepText} />
               </View>
             ) : null}
             {overlay.lines?.map((line) => (
@@ -544,10 +545,10 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       // 描边参与选中态切换(active 换金色),默认态走中性角色档,不用 transparent 占位。
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.subtle,
     },
-    methodCardActive: { borderColor: baseTokens.vip.gold, backgroundColor: tk.surface.muted },
+    methodCardActive: { borderColor: tk.stroke.warning, backgroundColor: tk.stroke.subtle },
     methodBadge: {
       minWidth: 26,
       minHeight: 26,

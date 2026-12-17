@@ -154,7 +154,7 @@ export default function WorkspacePage() {
                     placeholder={t('descriptionPlaceholder')}
                     maxLength={2000}
                     rows={3}
-                    className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
                   />
                 </div>
 
@@ -189,7 +189,7 @@ export default function WorkspacePage() {
         <div className="my-auto space-y-2">
           <div
             role="alert"
-            className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3"
+            className="flex items-start gap-3 rounded-lg border border-stroke-danger/30 bg-destructive/5 p-3"
           >
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
             <div className="min-w-0 flex-1 space-y-0.5">
@@ -244,7 +244,7 @@ export default function WorkspacePage() {
       ) : error ? (
         // 错误条被手动关掉(dismissed)不等于"加载成功且没有项目":这一分支必须仍说"加载失败",
         // 否则用户关掉横幅后看到的是"还没有项目" —— 把取不到谎报成没有数据。
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
           <p className="text-body text-destructive">{t('loadErrorTitle')}</p>
           <Button variant="ghost" size="xs" className="gap-1" onClick={() => void refetch()}>
             <RefreshCw className="h-3.5 w-3.5" />
@@ -252,7 +252,7 @@ export default function WorkspacePage() {
           </Button>
         </div>
       ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
           <p className="text-body text-muted-foreground">{t('noProjects')}</p>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'workspace.no_projects' }} />
         </div>

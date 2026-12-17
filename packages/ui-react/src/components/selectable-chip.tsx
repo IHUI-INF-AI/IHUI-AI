@@ -49,7 +49,7 @@ const chipVariants = cva(
   [
     // 刻意不带字重:字重属排版层,不属「可选中」语义。带上它会让原本 400 的调用点被
     // 静默加粗(实测迁移 30 处里有 17 处原按钮是默认字重)。需要强调的调用方自己写。
-    'inline-flex items-center justify-center gap-1.5 whitespace-nowrap border transition-colors',
+    'inline-flex items-center justify-center gap-1.5 whitespace-nowrap border border-stroke-default transition-colors',
     'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
     'disabled:pointer-events-none disabled:opacity-50',
   ].join(' '),

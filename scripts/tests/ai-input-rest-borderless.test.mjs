@@ -22,20 +22,23 @@ const cssBlock = (text, selector) => {
   return open >= 0 && close > open ? text.slice(open + 1, close) : ''
 }
 
-test('RN 大输入框:外壳静息透明,外层独担焦点墨环,内层文字框不再画第二层', () => {
+test('RN 大输入框:外层 fieldShell 独担 1px stroke.field 描边,内层文字框不再画第二层', () => {
   const src = read('apps/mobile-rn/src/components/InputArea.tsx')
-  assert.match(src, /fieldShell:\s*\{[\s\S]*?borderColor: 'transparent'/)
+  assert.match(src, /fieldShell:\s*\{[\s\S]*?borderColor: tokens\.stroke\.field/)
+  assert.match(src, /fieldShellFocused:\s*\{[\s\S]*?borderColor: tokens\.stroke\.field/)
   assert.match(src, /focusedStyle={styles\.inputFocusTransparent}/)
-  assert.match(src, /fieldShellFocused/)
-  assert.match(src, /inputFocusTransparent/)
+  assert.match(src, /inputFocusTransparent:\s*\{[\s\S]*?borderColor: 'transparent'/)
 })
 
-test('RN 聊天输入框静息描边为透明(聚焦才换墨色)', () => {
-  const src = read('apps/mobile-rn/src/components/BottomActionBar.tsx')
-  assert.match(src, /borderRadius: INPUT_BORDER_RADIUS,[\s\S]*?borderColor: 'transparent'/)
+test('RN 聊天输入栏单一入口:BottomActionBar 委托 ChatInputBar,不另起第二套描边', () => {
+  const bar = read('apps/mobile-rn/src/components/BottomActionBar.tsx')
+  assert.match(bar, /import \{ ChatInputBar \} from '\.\/chat\/ChatInputBar'/)
+  assert.doesNotMatch(bar, /borderColor:/)
+  const inputBar = read('apps/mobile-rn/src/components/chat/ChatInputBar.tsx')
+  assert.match(inputBar, /<InputArea[\s\S]*?transparentBackground/)
 })
 
-test('RN 共享聊天输入壳静息描边为透明', () => {
+test('RN 共享聊天输入壳:内层文字容器静息透明,外层壳统一取 stroke 角色', () => {
   for (const rel of [
     'packages/app/src/features/chat/MessageInput.tsx',
     'packages/app/src/features/chat/ChatComposer.tsx',
@@ -45,26 +48,26 @@ test('RN 共享聊天输入壳静息描边为透明', () => {
   }
 })
 
-test('小程序 AI 输入壳静息不画描边(聚焦由 useFieldFocus 墨色覆盖)', () => {
+test('小程序 AI 输入壳:field 灰描边走 stroke-field 单源(2rpx = 1px)', () => {
   const css = read('apps/miniapp-taro/src/pkg-ai/ai/chat.css')
   const block = cssBlock(css, '.search-box-bor')
-  assert.match(block, /border:\s*1px solid transparent/)
+  assert.match(block, /border:\s*2rpx solid var\(--color-stroke-field\)/)
 })
 
-test('web AI 输入卡:静息透明,聚焦取墨档单源 --color-stroke-focus(不随强调色变紫)', () => {
+test('web AI 输入卡:常态 field 灰描边,聚焦只加紫辉光不改描边', () => {
   const css = read('apps/web/app/globals.css')
   const shell = cssBlock(css, '.ai-input-shell {')
-  assert.match(shell, /border-color:\s*transparent/)
+  assert.match(shell, /border-color:\s*var\(--color-stroke-field\)/)
 
   const idleFocus = cssBlock(css, '.ai-input-shell--idle:focus-within')
-  assert.match(idleFocus, /border-color:\s*var\(--color-stroke-focus\)/)
-  assert.match(idleFocus, /box-shadow:\s*none/)
-  // --color-primary 会被 data-accent 覆盖成紫/绿/蓝;聚焦环必须跨主题恒定黑白。
-  assert.doesNotMatch(idleFocus, /--color-primary/)
-  assert.doesNotMatch(idleFocus, /chart-5|8b5cf6|violet/)
+  assert.match(idleFocus, /border-color:\s*var\(--color-stroke-field\)/)
+  assert.match(idleFocus, /0 0 8px 0 var\(--color-ai-input-glow-soft\)/)
+  assert.match(idleFocus, /0 0 22px -2px var\(--color-ai-input-glow-strong\)/)
+  assert.doesNotMatch(idleFocus, /--chart-5|8b5cf6|violet/)
 
   const highRiskFocus = cssBlock(css, '.ai-input-shell--high-risk:focus-within')
   assert.match(highRiskFocus, /border-color:\s*var\(--color-stroke-focus\)/)
   assert.doesNotMatch(highRiskFocus, /--color-primary/)
 })
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

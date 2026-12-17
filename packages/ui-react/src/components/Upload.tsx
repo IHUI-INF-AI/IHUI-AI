@@ -419,7 +419,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(function Upl
             return (
               <div
                 key={`${url}-${idx}`}
-                className="group relative h-20 w-20 overflow-hidden rounded-md border bg-muted"
+                className="group relative h-20 w-20 overflow-hidden rounded-md border border-stroke-default bg-muted"
               >
                 {isImg ? (
                   <img
@@ -467,7 +467,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(function Upl
           className={cn(
             'flex w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed px-4 py-8 text-center transition-colors',
             dragging
-              ? 'border-brand-accent-deep bg-primary/5'
+              ? 'border-stroke-selected bg-primary/5'
               : 'border-stroke-default hover:border-stroke-strong hover:bg-accent/30',
             hasUploading && 'pointer-events-none opacity-60',
           )}

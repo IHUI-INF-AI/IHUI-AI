@@ -440,7 +440,7 @@ export default function SocialInsurancePage() {
               </Card>
 
               {summary?.unitRate && !summary.unitRate.ready && (
-                <div className="font-[weight:inherit] rounded-lg border border-warning/30 bg-warning/10 p-3 text-body">
+                <div className="font-[weight:inherit] rounded-lg border border-stroke-warning/30 bg-warning/10 p-3 text-body">
                   <p className="font-medium text-warning">单位费率缺口</p>
                   <ul className="mt-1 list-disc pl-5 text-label text-muted-foreground">
                     {summary.unitRate.issues.map((it) => (

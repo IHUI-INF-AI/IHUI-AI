@@ -138,11 +138,23 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
       <CardContent className="min-[640px]:p-3 p-3">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Button aria-label="上一页" type="button" variant="ghost" size="icon" onClick={prevMonth}>
+            <Button
+              aria-label="上一页"
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={prevMonth}
+            >
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <span className="section-title-sm">{monthLabel}</span>
-            <Button aria-label="下一页" type="button" variant="ghost" size="icon" onClick={nextMonth}>
+            <Button
+              aria-label="下一页"
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={nextMonth}
+            >
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
@@ -188,11 +200,11 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                   }
                 }}
                 className={cn(
-                  'min-h-[64px] cursor-pointer rounded-md border p-1 transition-colors',
+                  'min-h-[64px] cursor-pointer rounded-md border border-stroke-default p-1 transition-colors',
                   isCurrentMonth ? 'bg-card' : 'bg-muted/20 text-muted-foreground',
-                  isToday && 'border-brand-accent-deep',
+                  isToday && 'border-stroke-selected',
                   isSelected && 'ring-1 ring-stroke-focus',
-                  !isSelected && !isToday && 'border-stroke-subtle hover:border-border',
+                  !isSelected && !isToday && 'border-stroke-subtle hover:border-stroke-default',
                 )}
               >
                 <div className="text-right text-size-badge">{date.getDate()}</div>

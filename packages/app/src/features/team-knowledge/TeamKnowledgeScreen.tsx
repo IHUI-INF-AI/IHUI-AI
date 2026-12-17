@@ -19,6 +19,7 @@ import { useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Archive, Plus, Search, Send } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -675,7 +676,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.strong,
       color: tk.text.primary,
       fontSize: rnType.strong.size,
@@ -734,7 +735,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 2026-12-17 美化细化:原 cardActive 只写了 borderColor 而 cardSurface 无 borderWidth ⇒ 选中态根本看不见;
     // 现补 1px stroke.selected(容器描边系统里"选中"角色的唯一色槽),静息卡仍零描边。
-    cardActive: { borderWidth: 1, borderColor: tk.stroke.selected },
+    cardActive: { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.selected },
     rowHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     itemTitle: {
       flexShrink: 1,
@@ -785,13 +786,13 @@ function createStyles(tk: AppThemeTokens) {
       height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.strong,
       alignItems: 'center',
       justifyContent: 'center',
     },
     toggleActive: {
-      borderColor: tk.brandAccent.deep,
+      borderColor: tk.stroke.selected,
       backgroundColor: tk.surface.muted,
     },
     toggleText: {

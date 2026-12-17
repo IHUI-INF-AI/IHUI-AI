@@ -16,7 +16,14 @@
 import { Appearance, DevSettings } from 'react-native'
 import RNRestart from 'react-native-restart'
 import { File, Paths } from '@/platform/fs'
-import { INK_MOTIF, SKIN_PRESETS, rnDarkTokens, rnLightTokens, type RnThemeTokens, type SkinPresetId } from '@ihui/design-tokens'
+import {
+  INK_MOTIF,
+  SKIN_PRESETS,
+  rnDarkTokens,
+  rnLightTokens,
+  type RnThemeTokens,
+  type SkinPresetId,
+} from '@ihui/design-tokens'
 
 export type RnThemeMode = 'light' | 'dark'
 /** 与 @ihui/shared/stores theme-store 的 ThemeMode 对齐(system = 跟随系统) */
@@ -99,7 +106,7 @@ function applySkinOverrides(mode: RnThemeMode): void {
   const brand = mutableTokens.brand
   const surface = mutableTokens.surface
   const text = mutableTokens.text
-  const border = mutableTokens.border
+  const stroke = mutableTokens.stroke
   const accent = mutableTokens.brandAccent
   if (brand) {
     brand.DEFAULT = palette.primary
@@ -121,9 +128,9 @@ function applySkinOverrides(mode: RnThemeMode): void {
     text.tertiary = isLight ? '#8A8578' : '#8F8A80'
     text.medium = isLight ? '#414A47' : '#CFCABE'
   }
-  if (border) {
-    border.light = palette.border
-    border.medium = isLight ? '#A9A192' : '#4A5459'
+  if (stroke) {
+    stroke.default = palette.border
+    stroke.strong = isLight ? '#A9A192' : '#4A5459'
   }
   if (accent) {
     // 强调色取山水青绿(石青),与朱砂主色形成"印章 + 山色"的中国画对位

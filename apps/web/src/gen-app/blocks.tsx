@@ -73,7 +73,7 @@ function GhostButton({
     <button
       type="button"
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white px-4 py-2 text-body font-medium text-slate-700 transition hover:bg-[var(--gen-primary-soft)] disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-[var(--gen-radius)] border border-stroke-default bg-white px-4 py-2 text-body font-medium text-slate-700 transition hover:bg-[var(--gen-primary-soft)] disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       {...props}
@@ -95,7 +95,7 @@ function SectionShell({
   children: React.ReactNode
 }) {
   return (
-    <section className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-5 shadow-elevation-sm sm:p-6">
+    <section className="rounded-[var(--gen-radius)] border border-stroke-default bg-white p-5 shadow-elevation-sm sm:p-6">
       {(title || description || action) && (
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -143,7 +143,7 @@ export function HeroBlock({ block }: { block: GenAppBlock }) {
 
   return (
     <section
-      className="relative overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] px-6 py-10 text-white shadow-elevation-sm sm:px-10 sm:py-14"
+      className="relative overflow-hidden rounded-[var(--gen-radius)] border border-stroke-default px-6 py-10 text-white shadow-elevation-sm sm:px-10 sm:py-14"
       style={{
         background: image
           ? `linear-gradient(90deg, rgba(15,23,42,.78), rgba(15,23,42,.45)), url(${image}) center/cover`
@@ -172,7 +172,7 @@ export function HeroBlock({ block }: { block: GenAppBlock }) {
                   className={cn(
                     'inline-flex items-center gap-2 rounded-[var(--gen-radius)] px-4 py-2.5 text-body font-medium transition',
                     action.style === 'ghost'
-                      ? 'border border-white/40 text-white hover:bg-white/10'
+                      ? 'border border-stroke-inverse dark:border-stroke-strong text-white hover:bg-white/10'
                       : 'bg-white text-slate-900 hover:bg-white/90',
                   )}
                 >
@@ -199,7 +199,7 @@ export function TextBlock({ block }: { block: GenAppBlock }) {
   const title = asString(blockProp(block, 'title'))
   const content = asString(blockProp(block, 'content') ?? blockProp(block, 'text'))
   return (
-    <section className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-6 shadow-elevation-sm">
+    <section className="rounded-[var(--gen-radius)] border border-stroke-default bg-white p-6 shadow-elevation-sm">
       {title && <h2 className="text-heading font-semibold text-slate-900">{title}</h2>}
       <div
         className={cn(
@@ -217,7 +217,7 @@ export function RichTextBlock({ block }: { block: GenAppBlock }) {
   const title = asString(blockProp(block, 'title'))
   const content = asString(blockProp(block, 'content') ?? blockProp(block, 'text'))
   return (
-    <section className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-6 shadow-elevation-sm">
+    <section className="rounded-[var(--gen-radius)] border border-stroke-default bg-white p-6 shadow-elevation-sm">
       {title && <h2 className="mb-4 text-heading font-semibold text-slate-900">{title}</h2>}
       <div className="font-[weight:inherit] prose prose-slate max-w-none text-body leading-7">
         {content.split(/\n{2,}/).map((paragraph, index) => (
@@ -236,14 +236,14 @@ export function ImageBlock({ block }: { block: GenAppBlock }) {
   const caption = asString(blockProp(block, 'caption'))
   if (!src) {
     return (
-      <div className="font-[weight:inherit] flex items-center gap-3 rounded-[var(--gen-radius)] border border-dashed border-[var(--gen-border)] bg-slate-50 p-8 text-body text-slate-500">
+      <div className="font-[weight:inherit] flex items-center gap-3 rounded-[var(--gen-radius)] border border-stroke-default border-dashed bg-slate-50 p-8 text-body text-slate-500">
         <ImageIcon className="h-5 w-5" />
         图片区块还没有配置图片地址
       </div>
     )
   }
   return (
-    <figure className="overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white shadow-elevation-sm">
+    <figure className="overflow-hidden rounded-[var(--gen-radius)] border border-stroke-default bg-white shadow-elevation-sm">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt} className="max-h-[560px] w-full object-cover" loading="lazy" />
       {caption && (
@@ -259,7 +259,7 @@ export function VideoBlock({ block }: { block: GenAppBlock }) {
   const src = asString(blockProp(block, 'src') ?? blockProp(block, 'url'))
   if (!src) return null
   return (
-    <div className="overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-black shadow-elevation-sm">
+    <div className="overflow-hidden rounded-[var(--gen-radius)] border border-stroke-default bg-black shadow-elevation-sm">
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <video src={src} controls className="w-full" preload="metadata" />
     </div>
@@ -328,14 +328,14 @@ export function CardGridBlock({ block }: { block: GenAppBlock }) {
               <a
                 key={index}
                 href={href}
-                className="group ui-lift overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white shadow-elevation-sm"
+                className="group ui-lift overflow-hidden rounded-[var(--gen-radius)] border border-stroke-default bg-white shadow-elevation-sm"
               >
                 {inner}
               </a>
             ) : (
               <div
                 key={index}
-                className="overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white shadow-elevation-sm"
+                className="overflow-hidden rounded-[var(--gen-radius)] border border-stroke-default bg-white shadow-elevation-sm"
               >
                 {inner}
               </div>
@@ -353,7 +353,7 @@ export function NavBlock({ block }: { block: GenAppBlock }) {
     : []
   const { app, mode } = useGenAppRender()
   return (
-    <nav className="flex flex-wrap gap-2 rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-2 shadow-elevation-sm">
+    <nav className="flex flex-wrap gap-2 rounded-[var(--gen-radius)] border border-stroke-default bg-white p-2 shadow-elevation-sm">
       {links.map((link, index) => (
         <a
           key={index}
@@ -577,7 +577,7 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
           {error}
         </div>
       ) : items.length === 0 ? (
-        <div className="font-[weight:inherit] rounded-[var(--gen-radius)] border border-dashed border-[var(--gen-border)] bg-slate-50 px-6 py-12 text-center text-body text-slate-500">
+        <div className="font-[weight:inherit] rounded-[var(--gen-radius)] border border-stroke-default border-dashed bg-slate-50 px-6 py-12 text-center text-body text-slate-500">
           {asString(blockProp(block, 'emptyText'), '还没有记录，提交第一条吧')}
         </div>
       ) : layout === 'table' ? (
@@ -593,7 +593,7 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
           {items.map((record) => (
             <article
               key={record.id}
-              className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-4 shadow-elevation-sm"
+              className="rounded-[var(--gen-radius)] border border-stroke-default bg-white p-4 shadow-elevation-sm"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="font-[weight:inherit] flex flex-wrap gap-x-4 gap-y-2 text-body">
@@ -611,7 +611,7 @@ export function RecordListBlock({ block }: { block: GenAppBlock }) {
                 {showStatus && (
                   <span
                     className={cn(
-                      'shrink-0 rounded-md border px-2 py-0.5 text-caption font-medium',
+                      'shrink-0 rounded-md border border-stroke-default px-2 py-0.5 text-caption font-medium',
                       statusTone(record.status),
                     )}
                   >
@@ -663,7 +663,7 @@ function RecordTable({
   onReview: (record: GenAppApiRecord, status: 'approved' | 'rejected') => void
 }) {
   return (
-    <div className="overflow-x-auto rounded-[var(--gen-radius)] border border-[var(--gen-border)]">
+    <div className="overflow-x-auto rounded-[var(--gen-radius)] border border-stroke-default">
       <table className="font-[weight:inherit] w-full border-collapse text-body">
         <thead className="font-[weight:inherit] bg-slate-50 text-left text-label uppercase tracking-wide text-slate-500">
           <tr>
@@ -688,7 +688,7 @@ function RecordTable({
                 <td className="px-3 py-2">
                   <span
                     className={cn(
-                      'rounded-md border px-2 py-0.5 text-caption',
+                      'rounded-md border border-stroke-default px-2 py-0.5 text-caption',
                       statusTone(record.status),
                     )}
                   >
@@ -804,9 +804,9 @@ function FileField({
   }
 
   return (
-    <div className="space-y-2 rounded-[var(--gen-radius)] border border-dashed border-[var(--gen-border)] bg-slate-50/60 p-3">
+    <div className="space-y-2 rounded-[var(--gen-radius)] border border-stroke-default border-dashed bg-slate-50/60 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-label font-medium text-slate-700 shadow-elevation-sm ring-1 ring-[var(--gen-border)] hover:bg-slate-100">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white px-3 py-2 text-label font-medium text-slate-700 shadow-elevation-sm ring-1 ring-stroke-default hover:bg-slate-100">
           {uploading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
@@ -835,7 +835,7 @@ function FileField({
         </div>
       ) : null}
       <input
-        className="font-[weight:inherit] w-full rounded-md border border-[var(--gen-border)] bg-white px-3 py-2 text-label text-slate-600 outline-none focus:border-[var(--gen-primary)]"
+        className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-white px-3 py-2 text-label text-slate-600 outline-none focus:border-stroke-selected"
         value={text.startsWith('asset://') ? '' : text}
         placeholder="也可以直接粘贴文件 / 图片 URL"
         disabled={!uploadAllowed}
@@ -856,7 +856,7 @@ function FieldInput({
   onChange: (value: unknown) => void
 }) {
   const base =
-    'w-full rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[var(--gen-primary)] focus:ring-2 focus:ring-[var(--gen-primary)]/15'
+    'w-full rounded-[var(--gen-radius)] border border-stroke-default bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-stroke-selected focus:ring-2 focus:ring-stroke-selected/15'
   if (field.type === 'long_text' || field.type === 'json') {
     return (
       <Textarea
@@ -904,10 +904,10 @@ function FieldInput({
                 )
               }
               className={cn(
-                'rounded-md border px-3 py-1.5 text-label font-medium transition',
+                'rounded-md border border-stroke-default px-3 py-1.5 text-label font-medium transition',
                 active
-                  ? 'border-[var(--gen-primary)] bg-[var(--gen-primary-soft)] text-[var(--gen-primary-text)]'
-                  : 'border-[var(--gen-border)] bg-white text-slate-600',
+                  ? 'border-stroke-selected bg-[var(--gen-primary-soft)] text-[var(--gen-primary-text)]'
+                  : 'border-stroke-default bg-white text-slate-600',
               )}
             >
               {option.label}
@@ -924,7 +924,7 @@ function FieldInput({
           type="checkbox"
           checked={Boolean(value)}
           onChange={(event) => onChange(event.target.checked)}
-          className="h-4 w-4 rounded border-slate-300 text-[var(--gen-primary)]"
+          className="h-4 w-4 rounded border-stroke-strong text-[var(--gen-primary)]"
         />
         是
       </label>
@@ -992,7 +992,7 @@ export function FormBlock({ block }: { block: GenAppBlock }) {
 
   if (!collection) {
     return (
-      <div className="font-[weight:inherit] flex items-center gap-2 rounded-[var(--gen-radius)] border border-dashed border-amber-200 bg-amber-50 p-5 text-body text-amber-700">
+      <div className="font-[weight:inherit] flex items-center gap-2 rounded-[var(--gen-radius)] border border-dashed border-stroke-warning bg-amber-50 p-5 text-body text-amber-700">
         <CircleAlert className="h-4 w-4" />
         表单区块缺少有效的集合配置（{collectionKey || '未填写'}）
       </div>
@@ -1164,7 +1164,7 @@ export function RecordDetailBlock({ block }: { block: GenAppBlock }) {
           <div className="flex items-center justify-between">
             <span
               className={cn(
-                'rounded-md border px-2.5 py-1 text-label font-medium',
+                'rounded-md border border-stroke-default px-2.5 py-1 text-label font-medium',
                 statusTone(record.status),
               )}
             >
@@ -1178,7 +1178,7 @@ export function RecordDetailBlock({ block }: { block: GenAppBlock }) {
             {collection.fields.map((field) => (
               <div
                 key={field.key}
-                className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-slate-50/70 p-4"
+                className="rounded-[var(--gen-radius)] border border-stroke-default bg-slate-50/70 p-4"
               >
                 <dt className="text-label font-medium text-slate-400">{fieldLabel(field)}</dt>
                 <dd className="font-[weight:inherit] mt-1 text-body text-slate-700">
@@ -1266,7 +1266,7 @@ export function StatBlock({ block }: { block: GenAppBlock }) {
   const title = asString(blockProp(block, 'title'), '记录总数')
   const value = loading ? '…' : String(items.length)
   return (
-    <div className="rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white p-5 shadow-elevation-sm">
+    <div className="rounded-[var(--gen-radius)] border border-stroke-default bg-white p-5 shadow-elevation-sm">
       <p className="text-label font-medium uppercase tracking-wide text-slate-400">{title}</p>
       <p className="mt-2 text-3xl font-bold text-[var(--gen-primary-text)]">{value}</p>
       {asString(blockProp(block, 'description')) && (
@@ -1371,7 +1371,7 @@ export function iconForField(field: GenAppField): React.ReactNode {
 
 export function EmptyAppState({ message = '这个页面还没有内容' }: { message?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-[var(--gen-radius)] border border-dashed border-[var(--gen-border)] bg-white px-6 py-16 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-[var(--gen-radius)] border border-stroke-default border-dashed bg-white px-6 py-16 text-center">
       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--gen-primary-soft)] text-[var(--gen-primary)]">
         <FileText className="h-5 w-5" />
       </div>
@@ -1382,7 +1382,7 @@ export function EmptyAppState({ message = '这个页面还没有内容' }: { mes
 
 export function BlockFallback({ type }: { type: string }) {
   return (
-    <div className="font-[weight:inherit] flex items-center gap-2 rounded-[var(--gen-radius)] border border-dashed border-amber-200 bg-amber-50 p-4 text-body text-amber-700">
+    <div className="font-[weight:inherit] flex items-center gap-2 rounded-[var(--gen-radius)] border border-dashed border-stroke-warning bg-amber-50 p-4 text-body text-amber-700">
       <CircleAlert className="h-4 w-4" />
       暂不支持的区块类型：{type}
     </div>

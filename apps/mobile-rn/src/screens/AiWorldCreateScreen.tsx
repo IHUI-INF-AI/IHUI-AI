@@ -11,6 +11,7 @@ import { Globe2, Send } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -275,7 +276,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadius.md,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
     color: tokens.text.primary,
     fontSize: rnType.body.size,

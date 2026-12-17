@@ -31,7 +31,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             aria-modal="true"
             aria-labelledby="delete-agent-title"
             onSubmit={ctx.confirmDelete}
-            className="relative w-full max-w-[440px] rounded-xl border border-master-line-3 bg-master-surface p-5 shadow-elevation-xl"
+            className="relative w-full max-w-[440px] rounded-xl border border-stroke-subtle bg-master-surface p-5 shadow-elevation-xl"
           >
             <div className="flex items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-master-red-soft">
@@ -50,7 +50,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
               </div>
             </div>
 
-            <p className="mt-4 rounded-md border border-master-red-soft bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
+            <p className="mt-4 rounded-md border border-stroke-danger/25 bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
               你只需要确认一次。删除前系统会自动检查这个智能体是否还被任务、会话或审批占用。
             </p>
 
@@ -69,10 +69,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
               >
                 取消
               </MasterButton>
-              <MasterButton tone="dangerSolid" size="label"
-  type="submit"
-  disabled={ctx.deleteBusy}
->
+              <MasterButton tone="dangerSolid" size="label" type="submit" disabled={ctx.deleteBusy}>
                 {ctx.deleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {ctx.deleteBusy ? '正在删除…' : '确认删除'}
               </MasterButton>
@@ -94,7 +91,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-role-title"
-            className="relative w-full max-w-[440px] rounded-xl border border-master-line-3 bg-master-surface p-5 shadow-elevation-xl"
+            className="relative w-full max-w-[440px] rounded-xl border border-stroke-subtle bg-master-surface p-5 shadow-elevation-xl"
           >
             <div className="flex items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-master-red-soft">
@@ -113,7 +110,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
               </div>
             </div>
 
-            <p className="mt-4 rounded-md border border-master-red-soft bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
+            <p className="mt-4 rounded-md border border-stroke-danger/25 bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
               只删除这一个角色，不影响其他智能体；已经跑过的任务记录和产物都保留。
             </p>
 
@@ -132,11 +129,13 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
               >
                 取消
               </MasterButton>
-              <MasterButton tone="dangerSolid" size="label"
-  type="button"
-  onClick={() => void ctx.confirmRoleDelete()}
-  disabled={ctx.roleDeleteBusy}
->
+              <MasterButton
+                tone="dangerSolid"
+                size="label"
+                type="button"
+                onClick={() => void ctx.confirmRoleDelete()}
+                disabled={ctx.roleDeleteBusy}
+              >
                 {ctx.roleDeleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {ctx.roleDeleteBusy ? '正在删除…' : '确认删除角色'}
               </MasterButton>
@@ -158,7 +157,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-workspace-title"
-            className="relative w-full max-w-[440px] rounded-xl border border-master-line-3 bg-master-surface p-5 shadow-elevation-xl"
+            className="relative w-full max-w-[440px] rounded-xl border border-stroke-subtle bg-master-surface p-5 shadow-elevation-xl"
           >
             <div className="flex items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-master-red-soft">
@@ -177,7 +176,7 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
               </div>
             </div>
 
-            <p className="mt-4 rounded-md border border-master-red-soft bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
+            <p className="mt-4 rounded-md border border-stroke-danger/25 bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
               只删除这一个智能体，其他智能体和定义不受影响。如果它有结算记录，服务端会直接拒绝，不会部分删除。
             </p>
 
@@ -196,11 +195,13 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
               >
                 取消
               </MasterButton>
-              <MasterButton tone="dangerSolid" size="label"
-  type="button"
-  onClick={() => void ctx.confirmWorkspaceDelete()}
-  disabled={ctx.workspaceDeleteBusy}
->
+              <MasterButton
+                tone="dangerSolid"
+                size="label"
+                type="button"
+                onClick={() => void ctx.confirmWorkspaceDelete()}
+                disabled={ctx.workspaceDeleteBusy}
+              >
                 {ctx.workspaceDeleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {ctx.workspaceDeleteBusy ? '正在删除…' : '确认删除智能体'}
               </MasterButton>

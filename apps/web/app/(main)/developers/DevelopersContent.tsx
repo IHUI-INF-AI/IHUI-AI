@@ -110,7 +110,7 @@ export function DevelopersContent(): React.JSX.Element {
     <PageShell as="main" className="mx-auto w-full max-w-6xl space-y-10">
       {/* Hero */}
       <section className="space-y-4 text-center">
-        <div className="inline-flex items-center gap-2 ui-card rounded-lg border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 ui-card rounded-lg border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Code2 className="h-3.5 w-3.5 text-primary" />
           开发者门户 · v{data.version}
         </div>
@@ -172,9 +172,7 @@ export function DevelopersContent(): React.JSX.Element {
 
       {/* 支持厂商 */}
       <section className="space-y-4">
-        <h2 className="page-heading">
-          支持的厂商
-        </h2>
+        <h2 className="page-heading">支持的厂商</h2>
         <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-3">
           {data.providers.map((p) => (
             <Card key={p} className="transition-colors hover:bg-accent">

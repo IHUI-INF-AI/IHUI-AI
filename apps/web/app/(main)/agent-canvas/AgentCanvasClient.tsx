@@ -102,9 +102,7 @@ function sseDataToText(data: unknown): string {
  * 顶部 TopToolbar(Run/Stop/清空)。
  * DAG 变更防抖写入 localStorage;运行事件通过 useAgentStream(SSE) 分发进节点日志。
  */
-export function AgentCanvasClient(
-  { onSwitchToCanvas }: { onSwitchToCanvas?: () => void } = {},
-) {
+export function AgentCanvasClient({ onSwitchToCanvas }: { onSwitchToCanvas?: () => void } = {}) {
   const t = useTranslations('agentCanvas')
   const initial = React.useMemo(() => fromDag(loadDag()), [])
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>(initial.nodes)
@@ -424,7 +422,7 @@ export function AgentCanvasClient(
         onClear={handleClear}
         onSwitchToCanvas={onSwitchToCanvas}
       />
-      <div className="flex h-[calc(100vh-210px)] min-h-[480px] rounded-lg border bg-card">
+      <div className="flex h-[calc(100vh-210px)] min-h-[480px] rounded-lg border border-stroke-default bg-card">
         <NodePalette onAdd={(type) => addNodeAt(type)} />
         <div className="min-w-0 flex-1" ref={flowRef}>
           <ReactFlow
@@ -444,7 +442,7 @@ export function AgentCanvasClient(
           >
             {/* Controls/MiniMap 默认白底(xyflow 硬编码),深色模式下用 token 覆盖,
                 按钮图标继承全局 text-foreground(白),不覆盖 bg 会白底白图标看不清 */}
-            <Controls className="!ui-card rounded-lg !border !border-border !bg-card !shadow-elevation-sm [&_button]:!bg-card [&_button]:!border-border [&_button]:!text-foreground [&_button:hover]:!bg-muted [&_button]:!border-b" />
+            <Controls className="!ui-card rounded-lg !border !border-stroke-default !bg-card !shadow-elevation-sm [&_button]:!bg-card [&_button]:!border-stroke-default [&_button]:!text-foreground [&_button:hover]:!bg-muted [&_button]:!border-b" />
             <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--border)" />
           </ReactFlow>
         </div>

@@ -172,7 +172,7 @@ export function RoleAssignDialog({
                 <TruncatedText
                   key={r.id}
                   value={r.displayName}
-                  className="inline-flex max-w-[200px] items-center rounded-md bg-background px-2 py-0.5 text-label text-muted-foreground ring-1 ring-border/60"
+                  className="inline-flex max-w-[200px] items-center rounded-md bg-background px-2 py-0.5 text-label text-muted-foreground ring-1 ring-stroke-default"
                 />
               ))}
             </div>

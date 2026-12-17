@@ -24,7 +24,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
             onChange={(e) =>
               p.setRequirementFormat(e.target.value as 'text' | 'markdown' | 'image_description')
             }
-            className="h-7 rounded-md border border-border bg-background px-1 text-label text-foreground focus:outline-none"
+            className="h-7 rounded-md border border-stroke-default bg-background px-1 text-label text-foreground focus:outline-none"
           >
             <option value="text">纯文本</option>
             <option value="markdown">markdown</option>
@@ -59,10 +59,10 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
             : '需求描述(支持 markdown,LLM 生成 5 章节 spec 草稿)'
         }
         rows={6}
-        className="w-full rounded-md border border-border bg-background p-2 text-label text-foreground placeholder:text-muted-foreground focus:border-foreground/20 focus:outline-none"
+        className="w-full rounded-md border border-stroke-default bg-background p-2 text-label text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
       />
       {p.genResult?.spec ? (
-        <div className="max-h-[45vh] overflow-auto rounded-md border border-border bg-background p-3">
+        <div className="max-h-[45vh] overflow-auto rounded-md border border-stroke-default bg-background p-3">
           {p.genResult.sections.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-1">
               {p.genResult.sections.map((s, i) => (

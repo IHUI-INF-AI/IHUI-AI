@@ -45,8 +45,7 @@ export function MasterMemoryNotice({
   const merged = notice.merged ?? 0
   const addedIds = notice.added_ids ?? []
   const canUndo = added > 0 && addedIds.length > 0
-  const text =
-    added > 0 ? `刚记住 ${added} 条长期记忆` : `已更新 ${merged} 条长期记忆`
+  const text = added > 0 ? `刚记住 ${added} 条长期记忆` : `已更新 ${merged} 条长期记忆`
 
   async function undo() {
     if (busy || addedIds.length === 0) return
@@ -64,7 +63,7 @@ export function MasterMemoryNotice({
 
   return (
     <div className={cn('px-4 pb-1.5', className)}>
-      <div className="flex items-center gap-1.5 rounded-lg border border-master-soft-4 bg-master-canvas px-2.5 py-1.5">
+      <div className="flex items-center gap-1.5 rounded-lg border border-stroke-subtle bg-master-canvas px-2.5 py-1.5">
         <Sparkles className="h-3 w-3 shrink-0 text-master-gold" aria-hidden />
         <span className="min-w-0 flex-1 truncate text-size-caption leading-none text-master-ink-muted">
           {text}

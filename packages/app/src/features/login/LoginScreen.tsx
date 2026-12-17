@@ -10,6 +10,8 @@ import { PasswordField } from '../../components/PasswordField'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { TextField } from '../../components/TextField'
 import {
+  DISPLAY_GLYPH_SIZES,
+  STROKE_WIDTH,
   ICON_SIZES,
   ELEVATION_STEPS,
   OAUTH_BRAND_COLORS,
@@ -1131,13 +1133,13 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
           {renderQrPanel && activePlatform ? (
             renderQrPanel(activePlatform, refreshKey)
           ) : isLoading ? (
-            <Loading size={36} color={tk.brand.DEFAULT} />
+            <Loading size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} />
           ) : qrSource ? (
             <Image source={qrSource} style={imageStyles.qrImage} resizeMode="contain" />
           ) : (
             // 占位:二维码图标(用文字模拟,避免新增依赖)
             <View style={styles.qrPlaceholderIcon}>
-              <QrCode size={56} color={tk.text.secondary} />
+              <QrCode size={DISPLAY_GLYPH_SIZES.md} color={tk.text.secondary} />
             </View>
           )}
         </View>
@@ -1182,7 +1184,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
     <View style={styles.qrContainer}>
       <View style={styles.qrBox}>
         {isLoading ? (
-          <Loading size={36} color={tk.brand.DEFAULT} />
+          <Loading size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} />
         ) : qrSource ? (
           <Image source={qrSource} style={imageStyles.qrImage} resizeMode="contain" />
         ) : (
@@ -1617,8 +1619,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: withAlpha(tk.danger.DEFAULT, 0.3),
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: withAlpha(tk.stroke.danger, 0.3),
       backgroundColor: withAlpha(tk.danger.DEFAULT, 0.05),
       marginBottom: rnSpacing.lg,
     },
@@ -1640,7 +1642,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 容器底两档统一取 tk.surface.muted(暗=#262626 / 亮=#EBEBEB)= web 与小程序的 --color-muted 同档。
     // 原暗档自立 `tk.gray[700]`(#404040)是端内另取一档,与另两端差 26 个明度级(真机 Redmi 实拍
     // rgb(64,64,64) 对上),2026-09-30 收口。描边同理并到 tk.stroke.default
-    // (#E5E5E5 / #383838 = --color-border 两档逐位同值),不得再取 surface.light/gray.black 自拼 alpha。
+    // (#E5E5E5 / #383838 = --color-stroke-default 两档逐位同值),不得再取 surface.light/gray.black 自拼 alpha。
     tabSwitch: { marginBottom: rnSpacing.lg },
     tabContent: {
       gap: rnSpacing.none,
@@ -1667,7 +1669,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     input: {
       minHeight: rnControlHeight.medium,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: inputBorder,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
@@ -1676,7 +1678,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       backgroundColor: surface,
     },
     inputFocused: {
-      borderColor: tk.brand.DEFAULT, // 聚焦态墨档(亮纯黑/暗纯白,§4 唯一例外位);旧写法 dark 取 surface.light=#262626,深色页上等于看不见
+      borderColor: tk.stroke.selected, // 聚焦态墨档(亮纯黑/暗纯白,§4 唯一例外位);旧写法 dark 取 surface.light=#262626,深色页上等于看不见
       // 只换颜色、不改宽度:固定高度下 1px→2px 会压缩内容区,框内文字/提示被顶起约 3px(2026-10-20 实测)
     },
     codeRow: {
@@ -1694,14 +1696,14 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       flexDirection: 'row',
       alignItems: 'center',
       height: 40,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: inputBorder,
       borderRadius: rnRadius.md,
       backgroundColor: surface,
       overflow: 'hidden',
     },
     phoneRowFocused: {
-      borderColor: tk.brand.DEFAULT, // 聚焦态墨档(亮纯黑/暗纯白,§4 唯一例外位);旧写法 dark 取 surface.light=#262626,深色页上等于看不见
+      borderColor: tk.stroke.selected, // 聚焦态墨档(亮纯黑/暗纯白,§4 唯一例外位);旧写法 dark 取 surface.light=#262626,深色页上等于看不见
       // 与 inputFocused 同一条:只换色不改宽,避免区号行文字在聚焦时上移
     },
     areaBox: {
@@ -1736,7 +1738,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 展开的区号列表:输入行下方 flow 展开(把后续内容下推,同 ChangePhone 模式)
     nationBox: {
       marginTop: rnSpacing.sm,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
@@ -1847,7 +1849,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       zIndex: 20,
       marginTop: rnSpacing.xs,
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: inputBorder,
       backgroundColor: surface,
       ...ELEVATION_STEPS.lg,
@@ -1991,7 +1993,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       minWidth: 36,
       minHeight: 36,
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -2017,7 +2019,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     // 占位状态专用样式(未注入 renderQrPanel 时应用):dashed border + 浅灰背景
     qrBoxPlaceholder: {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderStyle: 'dashed',
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.muted,
@@ -2050,7 +2052,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       flexDirection: 'row',
       padding: rnSpacing.xs,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.muted,
     },

@@ -221,14 +221,14 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
 
   if (!agentId) {
     return (
-      <div className="flex h-full items-center justify-center rounded-lg border bg-card p-3 text-center text-body text-muted-foreground">
+      <div className="flex h-full items-center justify-center rounded-lg border border-stroke-default bg-card p-3 text-center text-body text-muted-foreground">
         {t('selectAgentPrompt')}
       </div>
     )
   }
 
   return (
-    <div className="flex h-full flex-col rounded-lg border bg-card">
+    <div className="flex h-full flex-col rounded-lg border border-stroke-default bg-card">
       <div className="flex items-center justify-between gap-2 px-3 py-2">
         <div className="flex items-center gap-2 text-body">
           {connected ? (
@@ -299,7 +299,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
                 variant="outline"
                 type="button"
                 onClick={() => setRetryKey((k) => k + 1)}
-                className="mt-3 inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-size-caption hover:bg-accent/40"
+                className="mt-3 inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-size-caption hover:bg-accent/40"
               >
                 <RotateCw className="h-3 w-3" aria-hidden /> {t('retry')}
               </Button>

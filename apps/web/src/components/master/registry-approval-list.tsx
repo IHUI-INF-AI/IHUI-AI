@@ -37,7 +37,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div
-            className="inline-flex items-center gap-0.5 rounded-md border border-master-line bg-master-surface p-0.5"
+            className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default bg-master-surface p-0.5"
             role="tablist"
             aria-label="审批记录"
           >
@@ -79,7 +79,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
             type="button"
             onClick={() => void ctx.reload()}
             disabled={ctx.loading}
-            className="h-auto inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-auto inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${ctx.loading ? 'animate-spin' : ''}`} />
             刷新
@@ -89,7 +89,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
       <div className="min-h-0 flex-1 overflow-y-auto px-7 py-5">
         {((ctx.approvalTab === 'pending' && ctx.expiredApprovalCount > 0) ||
           (ctx.approvals.length > 0 && ctx.approvalApiCount < ctx.approvalTotal)) && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-master-gold-soft bg-master-gold-soft px-3 py-2 text-size-caption text-master-gold">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-warning/30 bg-master-gold-soft px-3 py-2 text-size-caption text-master-gold">
             <span>
               {ctx.approvalTab === 'pending' && ctx.expiredApprovalCount > 0
                 ? `已自动隐藏 ${ctx.expiredApprovalCount} 条过期审批。`
@@ -105,7 +105,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                 variant="bare"
                 type="button"
                 onClick={() => ctx.setApprovalLimit(ctx.approvalLimit + 20)}
-                className="h-auto rounded-md border border-master-gold-line bg-master-surface px-2 py-1 text-size-caption text-master-gold"
+                className="h-auto rounded-md border border-stroke-warning/50 bg-master-surface px-2 py-1 text-size-caption text-master-gold"
               >
                 加载更多
               </Button>
@@ -113,7 +113,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
           </div>
         )}
         {ctx.approvals.length === 0 ? (
-          <p className="rounded-lg border border-master-soft-4 bg-master-canvas py-14 text-center text-size-label text-master-ink-faint">
+          <p className="rounded-lg border border-stroke-subtle bg-master-canvas py-14 text-center text-size-label text-master-ink-faint">
             {ctx.approvalTab === 'pending'
               ? '没有待确认。删除申请会出现在这里，过期后会自动收起。'
               : '还没有处理记录。批准、拒绝或过期的申请会留在这里。'}
@@ -125,7 +125,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
               return (
                 <li
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-master-soft-4 bg-master-canvas px-4 py-3.5"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stroke-subtle bg-master-canvas px-4 py-3.5"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 text-size-body font-medium text-master-ink-muted">
@@ -167,7 +167,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                       onClick={() => {
                         ctx.setApproval(item)
                       }}
-                      className="h-auto rounded-md border border-master-line bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-3"
+                      className="h-auto rounded-md border border-stroke-default bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-3"
                     >
                       去确认
                     </Button>

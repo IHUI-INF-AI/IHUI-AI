@@ -20,7 +20,25 @@ import {
   Trash2,
 } from 'lucide-react'
 import { Tooltip } from '@/components/feedback'
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, hasAnyRememberedPassword, Input, Label, purgeRememberedPasswordVault, Switch, TapTarget } from '@ihui/ui-react'
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  hasAnyRememberedPassword,
+  Input,
+  Label,
+  purgeRememberedPasswordVault,
+  Switch,
+  TapTarget,
+} from '@ihui/ui-react'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { PasswordInput } from '@/components/ui/password-input'
 import {
@@ -590,7 +608,7 @@ export default function LoginSecurityPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <Badge
                   variant="outline"
-                  className="gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
+                  className="gap-1 border-stroke-success/40 text-emerald-600 dark:text-emerald-400"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {s('mfaEnabled')}
@@ -641,12 +659,12 @@ export default function LoginSecurityPage() {
                   <img
                     src={mfaSetup.qrDataUrl}
                     alt={s('scanQr')}
-                    className="h-36 w-36 shrink-0 rounded-md border"
+                    className="h-36 w-36 shrink-0 rounded-md border border-stroke-default"
                   />
                 )}
                 <div className="flex-1 space-y-2">
                   <p className="text-label text-muted-foreground">{s('scanQr')}</p>
-                  <div className="flex items-center gap-2 rounded-md border bg-muted/30 p-2">
+                  <div className="flex items-center gap-2 rounded-md border border-stroke-default bg-muted/30 p-2">
                     <code className="flex-1 break-all font-mono text-label">{mfaSetup.secret}</code>
                     <Button
                       size="sm"
@@ -763,7 +781,7 @@ export default function LoginSecurityPage() {
                 {passkeys.map((pk) => (
                   <li
                     key={pk.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-3 py-2"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-default px-3 py-2"
                   >
                     <div className="min-w-0">
                       <p className="text-label font-medium">{pk.name || s('passkeyUnnamed')}</p>
@@ -917,7 +935,7 @@ export default function LoginSecurityPage() {
                     <TapTarget
                       type="button"
                       onClick={() => copyRecoveryCode(code)}
-                      className="cursor-pointer rounded-md border border-input bg-muted/30 px-3 py-1.5 text-left font-mono text-label hover:bg-muted/60"
+                      className="cursor-pointer rounded-md border border-stroke-field bg-muted/30 px-3 py-1.5 text-left font-mono text-label hover:bg-muted/60"
                     >
                       {code}
                     </TapTarget>

@@ -6,7 +6,15 @@
  * 「待你确认」共享屏的样式表（2026-12-10 O76 第二十六刀），从屏内原样抽出。
  */
 import { StyleSheet } from 'react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { cardSurfaceRaised } from '@ihui/ui-native'
 
@@ -17,7 +25,8 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.md,
-      paddingHorizontal: rnSpacing['sm-loose'],
+      // 本屏未走 PageShell(自带页头),水平边线同样吃 pagePadX 角色,与全站 16dp 竖线对齐。
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.md,
     },
     headerTitle: {
@@ -37,7 +46,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
     },
     list: { flex: 1 },
     listContent: {
-      paddingHorizontal: rnSpacing.md,
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingBottom: rnSpacing.xl,
       gap: rnSpacing.sm,
     },
@@ -67,7 +76,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
     confirmBox: {
       marginTop: rnSpacing.xs,
       paddingTop: rnSpacing.sm,
-      borderTopWidth: 1,
+      borderTopWidth: STROKE_WIDTH.base,
       borderTopColor: tk.stroke.default,
       gap: rnSpacing.xs,
     },
@@ -77,7 +86,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     input: {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing.sm,
@@ -86,7 +95,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },
-    inputFocused: { borderColor: tk.brand.cta },
+    inputFocused: { borderColor: tk.stroke.selected },
     mismatch: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,

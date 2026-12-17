@@ -104,14 +104,14 @@ const WB_SWEEP_MESSAGE_KEYS: Record<WbSweepMessageKey, string> = {
 
 /** 判定档位 → 本端配色(类名留在可扫描文件里:shared 只出数值,不出样式)。 */
 const WB_SWEEP_TONE_CLASS: Record<WbSweepTone, string> = {
-  on: 'border-emerald-600/30 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400',
-  dry: 'border-amber-600/30 bg-amber-600/10 text-amber-700 dark:text-amber-500',
-  'cron-blocked': 'border-amber-600/30 bg-amber-600/10 text-amber-700 dark:text-amber-500',
+  on: 'border-stroke-success/30 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400',
+  dry: 'border-stroke-warning/30 bg-amber-600/10 text-amber-700 dark:text-amber-500',
+  'cron-blocked': 'border-stroke-warning/30 bg-amber-600/10 text-amber-700 dark:text-amber-500',
   // 配置已开却没跑起来:与"被总闸拦"同族(都得动服务端配置并重启),同为琥珀告警档。
-  'not-registered': 'border-amber-600/30 bg-amber-600/10 text-amber-700 dark:text-amber-500',
-  'tasks-off': 'border-border bg-muted/40 text-muted-foreground',
-  loading: 'border-border bg-muted/40 text-muted-foreground',
-  unknown: 'border-border bg-muted/40 text-muted-foreground',
+  'not-registered': 'border-stroke-warning/30 bg-amber-600/10 text-amber-700 dark:text-amber-500',
+  'tasks-off': 'border-stroke-default bg-muted/40 text-muted-foreground',
+  loading: 'border-stroke-default bg-muted/40 text-muted-foreground',
+  unknown: 'border-stroke-default bg-muted/40 text-muted-foreground',
 }
 
 export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] }) {
@@ -254,7 +254,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
 
   if (wbAccounts.length === 0) {
     return (
-      <section className="rounded-lg border border-border bg-card px-4 py-3">
+      <section className="rounded-lg border border-stroke-default bg-card px-4 py-3">
         <h2 className="flex items-center gap-2 section-title-sm">
           <ListChecks className="h-4 w-4 text-primary" />
           {t('taskPanelTitle')}
@@ -265,7 +265,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
   }
 
   return (
-    <section className="rounded-xl border border-border bg-card">
+    <section className="rounded-xl border border-stroke-default bg-card">
       <button
         type="button"
         className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
@@ -290,7 +290,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
               不冒充未启用。配色按档位查表(七档穷举,漏一档即编译期红)。 */}
           {isDoubao ? (
             <div
-              className="mt-2 rounded-md border border-border bg-muted/40 px-2 py-1.5 text-size-caption text-muted-foreground"
+              className="mt-2 rounded-md border border-stroke-default bg-muted/40 px-2 py-1.5 text-size-caption text-muted-foreground"
               data-testid="doubao-task-sweep-status"
               data-tone={
                 sweep === undefined ? 'loading' : sweep?.doubao_tasks?.enabled ? 'on' : 'off'
@@ -336,7 +336,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
             </div>
           ) : (
             <div
-              className={`mt-2 rounded-md border px-2 py-1.5 text-size-caption ${WB_SWEEP_TONE_CLASS[sweepView.tone]}`}
+              className={`mt-2 rounded-md border border-stroke-default px-2 py-1.5 text-size-caption ${WB_SWEEP_TONE_CLASS[sweepView.tone]}`}
               data-testid="wb-task-sweep-status"
               data-tone={sweepView.tone}
             >
@@ -380,7 +380,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
               </Label>
               <NativeSelect
                 id="wb-task-account"
-                className="mt-1 h-8 w-full rounded-md border border-border bg-background px-2 text-label"
+                className="mt-1 h-8 w-full rounded-md border border-stroke-default bg-background px-2 text-label"
                 value={accountId ?? ''}
                 onChange={(e) => {
                   setAccountId(Number(e.target.value))
@@ -442,7 +442,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
               {tasks.length === 0 ? (
                 <p className="text-label text-muted-foreground">{t('taskPanelEmpty')}</p>
               ) : (
-                <ul className="rounded-md border border-border space-y-2">
+                <ul className="rounded-md border border-stroke-default space-y-2">
                   {tasks.map((task) => (
                     <li
                       key={task.task_code}
@@ -478,7 +478,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
           )}
 
           {result && (
-            <div className="mt-3 rounded-md border border-border px-2 py-1.5 text-label">
+            <div className="mt-3 rounded-md border border-stroke-default px-2 py-1.5 text-label">
               <p className="font-semibold">{t('taskPanelResult')}</p>
               <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono text-size-caption text-muted-foreground">
                 <span>ok={String(result.ok)}</span>

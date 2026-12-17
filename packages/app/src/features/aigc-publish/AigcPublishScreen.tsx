@@ -11,6 +11,7 @@ import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -342,7 +343,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       fontSize: rnType.title.size,
       color: tk.text.primary,
@@ -360,7 +361,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -372,12 +373,12 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    // button-exempt: 选择器触发钮是墨色描边(borderColor: primary=tk.brand.DEFAULT)的表单触发器，非通用按钮档
+    // button-exempt: 选择器触发钮是墨色描边(borderColor: primary=tk.stroke.selected)的表单触发器，非通用按钮档
     pickerBtn: {
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: primary,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.selected,
       backgroundColor: tk.surface.card,
       alignItems: 'center',
       justifyContent: 'center',
@@ -421,7 +422,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 76,
       height: 76,
       borderRadius: rnRadiusFor.panel,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderStyle: 'dashed',
       alignItems: 'center',

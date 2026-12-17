@@ -69,7 +69,10 @@ const PROJECT_TEXT_CLASS_TO_TOKEN = {
 
 function readTokenTypeScale() {
   const out: Record<string, [string, { lineHeight: string }]> = {}
-  for (const [className, step] of Object.entries({ ...TEXT_CLASS_TO_TOKEN, ...PROJECT_TEXT_CLASS_TO_TOKEN })) {
+  for (const [className, step] of Object.entries({
+    ...TEXT_CLASS_TO_TOKEN,
+    ...PROJECT_TEXT_CLASS_TO_TOKEN,
+  })) {
     const token = TYPE_STEPS[step as keyof typeof TYPE_STEPS]
     if (!token) {
       throw new Error(`[tailwind-preset] typography.ts 缺档位 ${step}`)
@@ -86,8 +89,6 @@ export default {
   theme: {
     extend: {
       colors: {
-        border: 'var(--color-border)',
-        input: 'var(--color-input)',
         background: 'var(--color-background)',
         foreground: 'var(--color-foreground)',
         primary: {
@@ -187,6 +188,10 @@ export default {
           focus: 'var(--color-stroke-focus)',
           selected: 'var(--color-stroke-selected)',
           danger: 'var(--color-stroke-danger)',
+          warning: 'var(--color-stroke-warning)',
+          success: 'var(--color-stroke-success)',
+          info: 'var(--color-stroke-info)',
+          'brand-ai': 'var(--color-stroke-brand-ai)',
         },
       },
       borderRadius: RADIUS_REM,

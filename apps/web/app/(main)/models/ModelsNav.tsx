@@ -35,12 +35,7 @@ const GROUP_ORDER: readonly ProviderGroup[] = PROVIDER_GROUP_ORDER
  * - 顶层"全部"独立一行(Layers icon),与分组厂商视觉区分
  * - 整体容器:bg-muted/30 浅灰底,subtle 容器边界,符合"不要单边 border 分割线"规则
  */
-export function ModelsNav({
-  active,
-  extraProviders = [],
-  providerCounts = {},
-  totalCount,
-}: Props) {
+export function ModelsNav({ active, extraProviders = [], providerCounts = {}, totalCount }: Props) {
   const t = useTranslations('models')
   const tChat = useTranslations('chat')
 
@@ -127,9 +122,9 @@ function ProviderPill({
       href={href}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'inline-flex h-7 items-center gap-1 rounded-md border px-2 text-label font-medium transition-colors',
+        'inline-flex h-7 items-center gap-1 rounded-md border border-stroke-default px-2 text-label font-medium transition-colors',
         active
-          ? 'border-brand-accent-deep bg-cta text-cta-foreground shadow-elevation-sm'
+          ? 'border-stroke-selected bg-cta text-cta-foreground shadow-elevation-sm'
           : 'border-transparent bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground',
       )}
     >

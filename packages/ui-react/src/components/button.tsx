@@ -88,8 +88,7 @@ const buttonVariants = cva(
         // 档是同一件事的两种描述,且 `px-3 py-1.5` 永远被 size 档的 `px-4 py-2` 覆盖
         // (cva 里 size 排在 variant 之后)⇒ 档位写进去的内边距是死代码,用了也出不来
         // 设计值。需要"描边 + hover 变 accent"的按钮一律走 `variant="outline"`
-        // (其描边已于同笔从 legacy `border-input` 换成角色名 `border-stroke-field`,
-        // 两值逐字节相同,零观感变化)。
+        // (其描边已统一为角色名 `border-stroke-field`,零观感变化)。
       },
       size: {
         // 共享档位(唯一源)先展开;下面只在基座之外追加

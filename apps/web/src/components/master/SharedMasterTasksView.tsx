@@ -119,7 +119,7 @@ export function SharedMasterTasksView({
 
       {notice && (
         <div className="shrink-0 px-5 pt-2">
-          <div className="flex items-center justify-between gap-3 rounded-md border border-master-green-soft bg-master-green-soft px-4 py-2 text-size-label text-master-green">
+          <div className="flex items-center justify-between gap-3 rounded-md border border-stroke-success/30 bg-master-green-soft px-4 py-2 text-size-label text-master-green">
             <span>{notice}</span>
             <button
               type="button"
@@ -170,7 +170,7 @@ export function SharedMasterTasksView({
       {!onlyHierarchy && (
         <details
           ref={controlRef}
-          className="group mx-5 mb-5 shrink-0 rounded-xl border border-master-soft-4 bg-master-canvas"
+          className="group mx-5 mb-5 shrink-0 rounded-xl border border-stroke-subtle bg-master-canvas"
         >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-size-caption text-master-ink-muted [&::-webkit-details-marker]:hidden">
             <span className="inline-flex items-center gap-2">

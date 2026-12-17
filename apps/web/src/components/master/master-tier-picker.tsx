@@ -88,7 +88,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
         onClose={() => setOpen(false)}
         role="listbox"
         testId="master-tier-picker"
-        className="w-[260px] rounded-xl border border-master-line-3 bg-master-surface p-1.5 shadow-elevation-xl"
+        className="w-[260px] rounded-xl border border-stroke-subtle bg-master-surface p-1.5 shadow-elevation-xl"
       >
         <p
           id={panelId}

@@ -38,6 +38,8 @@ import { BenefitItem } from './common/BenefitItem'
 import { tokens } from '../theme/active-tokens'
 
 import {
+  ICON_SIZES,
+  STROKE_WIDTH,
   rnType,
   FONT_WEIGHTS,
   ELEVATION_STEPS,
@@ -244,7 +246,7 @@ export function IntroducePopup({
             onPress={requestClose}
             accessibilityLabel={tStatic('common.close')}
           >
-            <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
+            <X size={ICON_SIZES.xl} color={tokens.text.secondary} />
           </Button>
         </View>
 
@@ -358,7 +360,7 @@ const styles = StyleSheet.create({
     height: BUTTON_HEIGHT,
     borderRadius: BUTTON_RADIUS,
     backgroundColor: tokens.brand.cta,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     alignItems: 'center',
     justifyContent: 'center',

@@ -194,7 +194,7 @@ export function ApiRelaysSection() {
   }
 
   return (
-    <section className="ui-card rounded-lg border bg-card">
+    <section className="ui-card rounded-lg border border-stroke-default bg-card">
       <header className="px-5 py-4">
         <h2 className="text-base font-semibold">{t('title')}</h2>
         <p className="mt-0.5 text-label text-muted-foreground">{t('subtitle')}</p>
@@ -340,14 +340,14 @@ export function ApiRelaysSection() {
 
           <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-2">
             {filtered.length === 0 ? (
-              <div className="col-span-full rounded-lg border border-dashed bg-muted/20 p-3 text-center text-label text-muted-foreground">
+              <div className="col-span-full rounded-lg border border-stroke-default border-dashed bg-muted/20 p-3 text-center text-label text-muted-foreground">
                 {t('emptyResult')}
               </div>
             ) : null}
             {filtered.map((relay) => (
               <div
                 key={relay.name}
-                className="rounded-lg border bg-background p-3 transition-colors hover:bg-accent/30"
+                className="rounded-lg border border-stroke-default bg-background p-3 transition-colors hover:bg-accent/30"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 space-y-1">
@@ -412,7 +412,7 @@ export function ApiRelaysSection() {
             <User className="h-3.5 w-3.5 text-muted-foreground" />
             <h3 className="text-label font-semibold">{t('personalType')}</h3>
           </div>
-          <div className="rounded-lg border border-dashed bg-muted/20 p-3">
+          <div className="rounded-lg border border-stroke-default border-dashed bg-muted/20 p-3">
             <div className="space-y-2">
               <div className="flex items-start gap-1.5">
                 <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-500" />

@@ -132,7 +132,10 @@ export function AgentTasksPanel() {
       ) : (
         <div className="flex flex-col gap-2">
           {tasks.map((task) => (
-            <div key={task.taskId} className="rounded-lg border border-border bg-card p-2.5">
+            <div
+              key={task.taskId}
+              className="rounded-lg border border-stroke-default bg-card p-2.5"
+            >
               <div className="flex flex-wrap items-center gap-2">
                 <Badge className={cn('border-transparent', statusClass(task.status))}>
                   {task.status}

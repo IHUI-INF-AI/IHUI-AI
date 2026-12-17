@@ -106,7 +106,7 @@ export function CompactionTab() {
               onChange={(e) => setText(e.target.value)}
               rows={12}
               placeholder={t('inputPlaceholder')}
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+              className="flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             />
           </div>
           <div className="flex flex-wrap items-end gap-2">
@@ -171,7 +171,7 @@ export function CompactionTab() {
               <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-3">
                 <MetricCard label={t('original')} value={String(result.original_tokens)} />
                 <MetricCard label={t('compressed')} value={String(result.compressed_tokens)} />
-                <div className="rounded-md border p-2">
+                <div className="rounded-md border border-stroke-default p-2">
                   <p className="text-size-caption text-muted-foreground">{t('ratio')}</p>
                   <div className="flex items-center gap-1">
                     <p className="text-lg font-bold text-emerald-600 dark:text-emerald-500">
@@ -208,7 +208,7 @@ export function CompactionTab() {
               </p>
 
               <Collapsible open={showDecompressed} onOpenChange={setShowDecompressed}>
-                <CollapsibleTrigger className="inline-flex h-7 w-auto items-center justify-center rounded-md border px-3 text-label font-medium transition-colors hover:bg-accent">
+                <CollapsibleTrigger className="inline-flex h-7 w-auto items-center justify-center rounded-md border border-stroke-default px-3 text-label font-medium transition-colors hover:bg-accent">
                   <ChevronDown
                     className={`mr-1 h-3.5 w-3.5 transition-transform ${showDecompressed ? 'rotate-180' : ''}`}
                   />
@@ -230,7 +230,7 @@ export function CompactionTab() {
 
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border p-2">
+    <div className="rounded-lg border border-stroke-default p-2">
       <p className="text-size-caption text-muted-foreground">{label}</p>
       <p className="text-lg font-bold tabular-nums">{value}</p>
     </div>

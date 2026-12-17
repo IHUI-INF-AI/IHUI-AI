@@ -28,7 +28,7 @@ export function MiniappQrCard({ t }: Props) {
             alt={t('miniappQr')}
             width={192}
             height={192}
-            className="h-48 w-48 rounded-lg border"
+            className="h-48 w-48 rounded-lg border border-stroke-default"
           />
           <p className="line-clamp-2 text-body text-muted-foreground">{t('miniappQrDesc')}</p>
         </div>

@@ -137,7 +137,7 @@ function formatFiredAt(value: string | null): string {
 }
 
 const selectClass =
-  'h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-9 rounded-md border border-stroke-field bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 export default function ErrorDashboardPage() {
   const t = useTranslations('adminTools')
@@ -362,7 +362,7 @@ export default function ErrorDashboardPage() {
       <section className="space-y-3">
         <h2 className="section-title">{t('errorDash.errorList')}</h2>
         {alerts.length === 0 ? (
-          <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
             {t('errorDash.noData')}
           </div>
         ) : (

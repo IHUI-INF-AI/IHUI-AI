@@ -109,9 +109,7 @@ function BuyConfirmContent() {
           <ArrowLeft className="h-4 w-4" />
           {tc('back')}
         </button>
-        <div className="form-error-box">
-          {t('missingCourseParam')}
-        </div>
+        <div className="form-error-box">{t('missingCourseParam')}</div>
       </div>
     )
 
@@ -136,11 +134,9 @@ function BuyConfirmContent() {
           {tLearn('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error)?.message ?? t('loadFailed')}
-        </div>
+        <div className="form-error-box">{(error as Error)?.message ?? t('loadFailed')}</div>
       ) : !course ? (
-        <div className="rounded-lg border border-dashed py-10 text-center text-body text-muted-foreground">
+        <div className="rounded-lg border border-stroke-default border-dashed py-10 text-center text-body text-muted-foreground">
           {t('courseNotFound')}
         </div>
       ) : (
@@ -195,10 +191,10 @@ function BuyConfirmContent() {
                   onClick={() => setPayMethod(m)}
                   className={cn(
                     'h-auto',
-                    'flex w-full items-center justify-between rounded-md border px-3 py-2 text-body transition-colors',
+                    'flex w-full items-center justify-between rounded-md border border-stroke-default px-3 py-2 text-body transition-colors',
                     payMethod === m
-                      ? 'border-brand-accent-deep bg-primary/5 text-foreground'
-                      : 'border-border text-muted-foreground hover:text-foreground',
+                      ? 'border-stroke-selected bg-primary/5 text-foreground'
+                      : 'border-stroke-default text-muted-foreground hover:text-foreground',
                   )}
                 >
                   <span>{m === 'wechat' ? t('wechatPay') : t('alipay')}</span>

@@ -220,7 +220,7 @@ export function AttachmentsUpload({
         onDragLeave={() => setDragOver(false)}
         onDrop={onDrop}
         className={cn(
-          'flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-border px-4 py-6 text-center transition-colors hover:bg-muted/50',
+          'flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-stroke-default px-4 py-6 text-center transition-colors hover:bg-muted/50',
           dragOver && 'border-stroke-selected bg-primary/5',
         )}
       >
@@ -253,7 +253,7 @@ export function AttachmentsUpload({
           {value.map((item, idx) => (
             <li
               key={`${item.url}-${idx}`}
-              className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-body"
+              className="flex items-center gap-2 rounded-lg border border-stroke-default bg-card px-3 py-2 text-body"
             >
               <FileIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
               <Tooltip content={item.name}>

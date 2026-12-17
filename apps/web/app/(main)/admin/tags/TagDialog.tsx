@@ -107,7 +107,7 @@ export function TagFormDialog({
               />
               {form.watch('color') ? (
                 <span
-                  className="h-9 w-9 shrink-0 rounded-md border"
+                  className="h-9 w-9 shrink-0 rounded-md border border-stroke-default"
                   style={{ backgroundColor: form.watch('color') }}
                 />
               ) : null}

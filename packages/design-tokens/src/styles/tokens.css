@@ -102,19 +102,6 @@
   --color-accent-foreground: #171717;
   --color-destructive: #ff3333;
   --color-destructive-foreground: #fafafa;
-  /* 2026-11-15 自适应描边:中性档改用 alpha,随表面色相自动调和;
-     亮色 10% 黑在纯白卡上 ≈ #E6E6E6,与旧 hsl(0 0% 89.8%) 观感一致。 */
-  --color-border: rgba(0, 0, 0, 0.1);
-  /* 2026-07-31 收紧:输入框描边更柔和(用户偏好"light mode colors to be whiter")。
-     2026-11-15 二轮修正:提到 14% 黑 alpha,与 --color-stroke-field 同值。
-     立因:仓库里仍有约 150 处未迁移的 `border-input`(表单/二级按钮/上传区),
-     若兼容层停在 8%,同一语义的输入控件就会出现"新代码 14% / 旧调用点 8%"两种深浅,
-     2.0 的 field 档等于白加;且 8% 比卡片 default(10%)还虚,正是用户报的"输入框比卡片淡"。
-     新代码仍应写 `border-stroke-field`,本档只作兼容兜底。 */
-  --color-input: rgba(0, 0, 0, 0.14);
-  /* 聚焦环兼容档:旧 `ring-ring` / `outline-ring` 调用点仍按本变量取色。
-     2026-11-28 补:此前只有 input/border,ring 缺定义 ⇒ 聚焦环在部分浏览器透明。 */
-  --color-ring: rgba(0, 0, 0, 0.24);
 
   /* ===== AI 总管暖纸色板(2026-12-04 立) =====
    * 由来:总管区(components/master/*)此前把一整套暖纸色写死在 610 处 className 里,
@@ -180,25 +167,26 @@
   --color-ai-input-glow-soft: rgba(139, 92, 246, 0.1);
   --color-ai-input-glow-strong: rgba(139, 92, 246, 0.18);
 
-  /* ===== 容器描边角色层 2.0(2026-11-15 第二轮) =====
+  /* ===== 容器描边 12 角色层(2026-11-15 立,2026-12-17 收口) =====
    * 固定顺序:subtle < default < field < strong —— 输入控件必须比容器更实,
    * 弹层必须比页内卡片更重,否则"控件比卡片还虚、弹层和卡片一样平"。
    * subtle 嵌套内区 · default 卡片/面板/表格/分隔线 · field 输入控件
    * strong 弹层/菜单/选中候选 · inverse 玻璃/深色浮层
    * focus 聚焦(墨档,唯一例外位,2px outline) · selected 选中/强调容器 · danger 错误态容器 */
-  /* 注:default/focus/danger 仍与 --color-border / --color-foreground /
-     --color-danger 同值;selected 保留旧档 #4a7a96,与 2026-11-30 调深的品牌强调文字档
-     --color-brand-accent-deep(#456f88)分离;strong/field 是 2.0 主动取值
-     (strong 18% 不再等于 legacy --color-border-medium 16%;field 14% 与 legacy --color-input
-     同值,兼容层不得产生第二档)。必须写字面值:门 93 不解析 var() 链。 */
+  /* 角色层 12 档(2026-12-17 收敛):中性五档 + 交互两档(focus/selected)+ 状态四档 + 品牌 AI 一档。
+     selected 与当前主题强调色 --color-brand-accent-deep 同值,由 globals.css 的 accent 规则绑定。 */
   --color-stroke-subtle: rgba(0, 0, 0, 0.06);
   --color-stroke-default: rgba(0, 0, 0, 0.1);
   --color-stroke-strong: rgba(0, 0, 0, 0.18);
   --color-stroke-inverse: rgba(255, 255, 255, 0.2);
   --color-stroke-field: rgba(0, 0, 0, 0.14);
   --color-stroke-focus: #000000;
-  --color-stroke-selected: #4a7a96;
+  --color-stroke-selected: #456f88;
   --color-stroke-danger: #dc2626;
+  --color-stroke-warning: #f59f0a;
+  --color-stroke-success: #21c45d;
+  --color-stroke-info: #0da2e7;
+  --color-stroke-brand-ai: #7c3aed;
   --color-success: #21c45d;
   --color-success-foreground: #fafafa;
   --color-warning: #f59f0a;
@@ -383,8 +371,7 @@
 
   /* RN 端细分语义色补齐(2026-09-08 立,对齐 packages/design-tokens rn-tokens.ts):
    * - --color-text-tertiary:三级文字(RN text.tertiary,划线价/时间戳/占位文字)
-   * - --color-border-medium:中档描边(RN border.medium)
-   * - --color-brand-accent-light:已退役(2026-12-09 用户定案:任何界面不得出现浅蓝底);值中性化为 muted,仅为旧引用兼容
+     * - --color-brand-accent-light:已退役(2026-12-09 用户定案:任何界面不得出现浅蓝底);值中性化为 muted,仅为旧引用兼容
    * - --color-surface-dark:RN surface.dark(hero/深色卡片背景)
    * - --color-vip-card:RN VIP 会员卡背景(gray.800,明暗同值)+ 金底徽章/按钮深字
    * - --color-success-deep-text:RN success.deepText(成功徽章深绿文字)
@@ -394,7 +381,6 @@
   --color-text-medium: #404040;
   /* 2026-11-15:中档描边改为 16% 黑 alpha,作为 stroke.strong 的底层值;
      亮色在纯白卡上 ≈ #D6D6D6,与旧 #d4d4d4 观感一致。 */
-  --color-border-medium: rgba(0, 0, 0, 0.16);
   --color-brand-accent-light: #ebebeb;
   --color-surface-dark: #262626;
   --color-vip-card: #262626;
@@ -638,6 +624,7 @@
   --color-warning-rgb: 245, 159, 10;
   --color-info-rgb: 13, 162, 231;
   --color-danger-rgb: 220, 38, 38;
+  --color-stroke-danger-rgb: 220, 38, 38;
 }
 
 /* ============ 透明度色板(共享 — 2026-07-24 从 web 本地 design-tokens.css 迁移) ============ */
@@ -868,14 +855,6 @@ select:-webkit-autofill:focus {
   --color-accent-foreground: #fafafa;
   --color-destructive: #ff3333;
   --color-destructive-foreground: #fafafa;
-  --color-border: rgba(255, 255, 255, 0.12);
-  /* 2026-07-31 收紧:输入框描边暗色下稍亮,与 bg-card 差距更明显
-     (用户偏好"dark mode colors to be blacker" 适用于容器/背景,不适用于描边;
-     描边是引导用户视线聚焦的辅助线,亮一点反而让输入框"凸出"在卡片之上,
-     避免用户找不到光标位置)。2026-11-15:改为 16% 白 alpha,随暗色表面自适应。 */
-  --color-input: rgba(255, 255, 255, 0.16);
-  /* 聚焦环暗色档:亮色 24% 黑 → 暗色 28% 白,在 #242424 卡面上仍可见。 */
-  --color-ring: rgba(255, 255, 255, 0.28);
   /* AI 总管暖纸色板 —— 暗色档(2026-12-04)。
    * 保留"暖"的底色(棕调黑而非纯黑),否则从亮色的纸感切到暗色会像换了另一个产品;
    * ink 三级反转为米白/浅褐/灰褐,gold-red-green 提亮但降饱和,避免暗底上的荧光感。 */
@@ -918,8 +897,8 @@ select:-webkit-autofill:focus {
   --color-master-blue-foreground: #1c2733;
   --color-master-violet-foreground: #2b2133;
   --color-master-orange-foreground: #33241a;
-  /* 容器描边角色层暗色覆盖:与亮色同一顺序 subtle < default < field < strong,
-     白 alpha 比黑 alpha 更柔和,避免"粉笔描边" */
+  /* 容器描边 12 角色暗色覆盖:中性五档白 alpha 比黑 alpha 更柔和,避免"粉笔描边";
+     状态/品牌角色同步提亮,宽度三档由 stroke.ts 单源提供 */
   --color-stroke-subtle: rgba(255, 255, 255, 0.08);
   --color-stroke-default: rgba(255, 255, 255, 0.12);
   --color-stroke-strong: rgba(255, 255, 255, 0.22);
@@ -928,6 +907,10 @@ select:-webkit-autofill:focus {
   --color-stroke-focus: #ffffff;
   --color-stroke-selected: #a3c4d6;
   --color-stroke-danger: #ef4444;
+  --color-stroke-warning: #eea62b;
+  --color-stroke-success: #2dd269;
+  --color-stroke-info: #30aee8;
+  --color-stroke-brand-ai: #a78bfa;
   --color-success: #2dd269;
   --color-success-foreground: #fafafa;
   --color-warning: #eea62b;
@@ -1008,7 +991,6 @@ select:-webkit-autofill:focus {
    * 表面 surface.dark / vip-card,状态徽章底色与深字 */
   --color-text-tertiary: #8e8e8e;
   --color-text-medium: #d4d4d4;
-  --color-border-medium: rgba(255, 255, 255, 0.2);
   --color-surface-dark: #171717;
   --color-vip-card: #262626;
   --color-brand-accent-light: #262626;
@@ -1063,6 +1045,7 @@ select:-webkit-autofill:focus {
   --color-warning-rgb: 238, 166, 43;
   --color-info-rgb: 48, 174, 232;
   --color-danger-rgb: 239, 68, 68;
+  --color-stroke-danger-rgb: 239, 68, 68;
 }
 
 /* ============ 全局基础变量(2026-07-27 上提自 web 本地 design-tokens.css) ============

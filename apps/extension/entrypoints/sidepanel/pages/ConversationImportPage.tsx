@@ -269,7 +269,7 @@ export default function ConversationImportPage() {
         <button
           type="button"
           onClick={() => navigate('/chat/history')}
-          className="px-2 py-1 text-size-caption rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="px-2 py-1 text-size-caption rounded-md border border-stroke-default bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
         >
           {t('conversationImport.backToHistory')}
         </button>
@@ -277,7 +277,7 @@ export default function ConversationImportPage() {
       <p className="m-0 text-xs text-muted-foreground">{t('conversationImport.desc')}</p>
 
       {/* Step 1: 选择来源 */}
-      <Card className="rounded-lg border-border shadow-none">
+      <Card className="rounded-lg border-stroke-default shadow-none">
         <CardContent className="p-3 min-[640px]:p-3 flex flex-col gap-2">
           <p className="m-0 text-sm font-medium">{t('conversationImport.sourcesTitle')}</p>
           <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-3">
@@ -295,10 +295,10 @@ export default function ConversationImportPage() {
                     setOutcome(null)
                     setPreview(null)
                   }}
-                  className={`flex flex-col items-start gap-1 rounded-md border px-2 py-2 text-left transition-colors ${
+                  className={`flex flex-col items-start gap-1 rounded-md border border-stroke-default px-2 py-2 text-left transition-colors ${
                     active
-                      ? 'border-brand-accent-deep bg-primary/5 text-foreground'
-                      : 'border-border text-muted-foreground hover:bg-muted/50'
+                      ? 'border-stroke-selected bg-primary/5 text-foreground'
+                      : 'border-stroke-default text-muted-foreground hover:bg-muted/50'
                   }`}
                 >
                   <span className="w-full text-xs font-medium truncate">{t(s.labelKey)}</span>
@@ -312,13 +312,13 @@ export default function ConversationImportPage() {
 
       {/* Step 2: 选择会话导出文件 */}
       {source && (
-        <Card className="rounded-lg border-border shadow-none">
+        <Card className="rounded-lg border-stroke-default shadow-none">
           <CardContent className="p-3 min-[640px]:p-3 flex flex-col gap-2">
             <p className="m-0 text-sm font-medium">{t('conversationImport.upload')}</p>
             <p className="m-0 text-xs text-muted-foreground">
               {t('conversationImport.uploadHint')}
             </p>
-            <label className="flex cursor-pointer flex-col items-center gap-1.5 rounded-md border border-dashed border-border p-3 text-center transition-colors hover:bg-muted/50">
+            <label className="flex cursor-pointer flex-col items-center gap-1.5 rounded-md border border-dashed border-stroke-default p-3 text-center transition-colors hover:bg-muted/50">
               <span className="text-xs text-muted-foreground">
                 {t('conversationImport.chooseFile')}
               </span>
@@ -343,7 +343,7 @@ export default function ConversationImportPage() {
               data-testid="import-parse-btn"
               onClick={() => void onParse()}
               disabled={!file || parsing || committing}
-              className="self-start px-3 py-1.5 text-xs rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="self-start px-3 py-1.5 text-xs rounded-md border border-stroke-default bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {parsing ? t('conversationImport.parsing') : t('conversationImport.parse')}
             </button>
@@ -355,7 +355,7 @@ export default function ConversationImportPage() {
       {parseError && (
         <div
           data-testid="import-parse-error"
-          className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-destructive text-xs"
+          className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-stroke-danger text-xs"
         >
           {parseError}
         </div>
@@ -363,7 +363,7 @@ export default function ConversationImportPage() {
 
       {/* Step 3: 解析预览 + 逐会话导入 */}
       {preview && (
-        <Card className="rounded-lg border-border shadow-none">
+        <Card className="rounded-lg border-stroke-default shadow-none">
           <CardContent className="p-3 min-[640px]:p-3 flex flex-col gap-2">
             {!hasConversations ? (
               <p className="m-0 text-xs text-muted-foreground">
@@ -399,7 +399,7 @@ export default function ConversationImportPage() {
                 {preview.truncated && (
                   <div
                     data-testid="import-truncated"
-                    className="flex items-start gap-1 rounded-md border border-amber-500/30 bg-amber-500/5 p-2 text-xs text-amber-700 dark:text-amber-400"
+                    className="flex items-start gap-1 rounded-md border border-stroke-warning/30 bg-amber-500/5 p-2 text-xs text-amber-700 dark:text-amber-400"
                   >
                     <span>{t('conversationImport.truncatedWarning')}</span>
                   </div>
@@ -408,7 +408,7 @@ export default function ConversationImportPage() {
                 {preview.warnings.length > 0 && (
                   <div
                     data-testid="import-warnings"
-                    className="flex flex-col gap-1 rounded-md border border-amber-500/30 bg-amber-500/5 p-2 text-xs text-amber-700 dark:text-amber-400"
+                    className="flex flex-col gap-1 rounded-md border border-stroke-warning/30 bg-amber-500/5 p-2 text-xs text-amber-700 dark:text-amber-400"
                   >
                     {preview.warnings.map((w, i) => (
                       <p key={i} className="m-0">
@@ -424,10 +424,10 @@ export default function ConversationImportPage() {
                     return (
                       <div
                         key={i}
-                        className={`flex items-start gap-2 rounded-md border p-2 text-xs transition-colors ${
+                        className={`flex items-start gap-2 rounded-md border border-stroke-default p-2 text-xs transition-colors ${
                           checked
                             ? 'border-stroke-selected bg-primary/5'
-                            : 'border-border hover:bg-muted/50'
+                            : 'border-stroke-default hover:bg-muted/50'
                         }`}
                       >
                         <input
@@ -460,7 +460,7 @@ export default function ConversationImportPage() {
                   data-testid="import-commit-btn"
                   onClick={() => void onCommit()}
                   disabled={selected.size === 0 || committing}
-                  className="self-start px-3 py-1.5 text-xs rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="self-start px-3 py-1.5 text-xs rounded-md border border-stroke-default bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {committing
                     ? t('conversationImport.committing', {
@@ -478,7 +478,7 @@ export default function ConversationImportPage() {
       {/* 导入结果:成功数 / 失败数 / 失败原因全量上屏 */}
       {outcome && (
         <Card
-          className={`rounded-lg shadow-none ${outcome.failed > 0 ? 'border-destructive' : 'border-border'}`}
+          className={`rounded-lg shadow-none ${outcome.failed > 0 ? 'border-stroke-danger' : 'border-stroke-default'}`}
         >
           <CardContent className="p-3 min-[640px]:p-3 flex flex-col gap-2">
             <p className="m-0 text-sm font-medium">{t('conversationImport.resultTitle')}</p>
@@ -508,7 +508,7 @@ export default function ConversationImportPage() {
                       `/chat/${encodeURIComponent(outcome.firstConversationId as string)}`,
                     )
                   }
-                  className="px-3 py-1.5 text-xs rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                  className="px-3 py-1.5 text-xs rounded-md border border-stroke-default bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
                 >
                   {t('conversationImport.openConversation')}
                 </button>
@@ -516,7 +516,7 @@ export default function ConversationImportPage() {
               <button
                 type="button"
                 onClick={() => navigate('/chat/history')}
-                className="px-3 py-1.5 text-xs rounded-md border border-border bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                className="px-3 py-1.5 text-xs rounded-md border border-stroke-default bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
               >
                 {t('conversationImport.backToHistory')}
               </button>
@@ -526,7 +526,7 @@ export default function ConversationImportPage() {
       )}
 
       {/* 导入历史 */}
-      <Card className="rounded-lg border-border shadow-none">
+      <Card className="rounded-lg border-stroke-default shadow-none">
         <CardContent className="p-3 min-[640px]:p-3 flex flex-col gap-2">
           <p className="m-0 text-sm font-medium">{t('conversationImport.historyTitle')}</p>
           {historyLoading ? (
@@ -542,7 +542,7 @@ export default function ConversationImportPage() {
                 return (
                   <div
                     key={h.id}
-                    className="flex flex-col gap-0.5 rounded-md border border-border p-2 text-xs"
+                    className="flex flex-col gap-0.5 rounded-md border border-stroke-default p-2 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium truncate">{h.fileName || '—'}</span>

@@ -156,7 +156,7 @@ export default function CommissionPlanPage() {
                   readOnly
                   value={inviteUrl}
                   placeholder={t('inviteLinkPlaceholder')}
-                  className="h-9 flex-1 rounded-md border bg-muted/40 px-3 text-body text-muted-foreground"
+                  className="h-9 flex-1 rounded-md border border-stroke-default bg-muted/40 px-3 text-body text-muted-foreground"
                 />
                 <Button onClick={handleCopy} disabled={!inviteUrl}>
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
@@ -209,7 +209,7 @@ export default function CommissionPlanPage() {
             ) : (
               <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
                 {rateRows.map((row) => (
-                  <div key={row.level} className="rounded-lg border p-3">
+                  <div key={row.level} className="rounded-lg border border-stroke-default p-3">
                     <div className="flex items-center justify-between">
                       <span className="section-title-sm">{row.level}</span>
                       <span className="text-lg font-bold text-primary">{row.rate}</span>

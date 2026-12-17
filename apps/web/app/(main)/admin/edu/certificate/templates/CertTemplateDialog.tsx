@@ -77,7 +77,7 @@ export function CertTemplateDialog({
           {showPreview ? (
             <div className="space-y-3">
               {form.backgroundImage.trim() ? (
-                <div className="overflow-hidden rounded-md border">
+                <div className="overflow-hidden rounded-md border border-stroke-default">
                   <img
                     src={form.backgroundImage.trim()}
                     alt={form.name}
@@ -85,11 +85,11 @@ export function CertTemplateDialog({
                   />
                 </div>
               ) : (
-                <div className="flex h-32 items-center justify-center rounded-md border text-body text-muted-foreground">
+                <div className="flex h-32 items-center justify-center rounded-md border border-stroke-default text-body text-muted-foreground">
                   {t('placeholderBackgroundImage')}
                 </div>
               )}
-              <div className="space-y-1 rounded-md border p-3 text-body">
+              <div className="space-y-1 rounded-md border border-stroke-default p-3 text-body">
                 <div className="text-base font-semibold">{form.name || t('labelName')}</div>
                 {form.description && (
                   <div className="text-muted-foreground">{form.description}</div>

@@ -65,7 +65,7 @@ export default function MemberBenefitsPage() {
           icon={Award}
           title="暂无权益数据"
           action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'benefits.empty' }} />}
-          className="rounded-lg border border-dashed"
+          className="rounded-lg border border-stroke-default border-dashed"
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
@@ -76,7 +76,7 @@ export default function MemberBenefitsPage() {
                 key={b.id}
                 className={cn(
                   'transition-colors',
-                  b.current && 'border-amber-500/40 bg-amber-50/40 dark:bg-amber-950/10',
+                  b.current && 'border-stroke-warning/40 bg-amber-50/40 dark:bg-amber-950/10',
                 )}
               >
                 <CardContent className="min-[640px]:p-3 space-y-3 p-3">

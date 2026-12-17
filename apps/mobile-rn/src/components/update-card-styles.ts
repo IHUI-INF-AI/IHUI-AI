@@ -10,7 +10,7 @@
  * 这里统一 12 圆角、10 内边距、8 纵向间距、40 图标、28 关闭钮、4 进度条、36 动作槽。
  */
 import { StyleSheet } from 'react-native'
-import { FONT_WEIGHTS, UPDATE_PROMPT, rnSpacing, rnType } from '@ihui/design-tokens'
+import { STROKE_WIDTH, FONT_WEIGHTS, UPDATE_PROMPT, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { tokens } from '../theme/active-tokens'
 
@@ -21,7 +21,7 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
     padding: UPDATE_PROMPT.mobile.padding,
     borderRadius: UPDATE_PROMPT.card.radius,
     backgroundColor: tokens.surface.card,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: tokens.stroke.field,
   },
   /** 图标在左，右侧是“标题行 + 说明/动作行”。 */

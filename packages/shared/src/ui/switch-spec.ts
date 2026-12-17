@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnSpacing } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnSpacing } from '@ihui/design-tokens'
 
 // 本文件为 Switch 族的「结构与几何单一源」(web 薄壳与 RN 薄壳共用),形状照 card-spec。
 
@@ -11,7 +11,7 @@ import { rnSpacing } from '@ihui/design-tokens'
  *
  * 两端真实实现坐标:
  *  - web 端 = packages/ui-react/src/components/switch.tsx(Radix SwitchPrimitive,Neo-Brutalist 定制:
- *    硬偏移投影 3px、1.5px 前景框、brand-accent ON 底色、按下位移 2px);
+ *    硬偏移投影 3px、1px 前景框、brand-accent ON 底色、按下位移 2px);
  *  - RN 端  = packages/ui-native/src/switch.tsx(本票前为 RN 原生 Switch 薄包、无规格、零对齐;
  *    本票改为自绘 Pressable + Animated 拇指,几何/尺寸/圆角/位移全部取本表,与 web 逐像素对齐)。
  *
@@ -50,8 +50,8 @@ export const SWITCH_TRACK_H_PX: Record<SwitchSizeTier, number> = { sm: 20, md: 2
 /** 轨道内边距(逻辑 px):走 SPACING_STEPS.xs(4,对齐四端 4px 档位)。 */
 export const SWITCH_TRACK_PADDING_PX = rnSpacing.xs
 
-/** 轨道边框宽(逻辑 px):web `border-[1.5px]` = 1.5。 */
-export const SWITCH_TRACK_BORDER_W_PX = 1.5
+/** 轨道边框宽(逻辑 px):统一取描边宽度基档 STROKE_WIDTH.base(1px);web 走 `border`,RN 走 `STROKE_WIDTH.base`,不再端内写 1.5px。 */
+export const SWITCH_TRACK_BORDER_W_PX = STROKE_WIDTH.base
 
 /** 轨道圆角档名:web `rounded-md`(6px),方形圆角(Neo-Brutalist)。 */
 export const SWITCH_TRACK_RADIUS_TIER = 'md'

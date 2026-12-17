@@ -194,9 +194,9 @@ export function MasterAgentBriefDrawer({
         aria-modal="true"
         aria-label={`${label.title}的履历`}
         data-testid="agent-brief-drawer"
-        className="relative flex h-full w-full max-w-[520px] flex-col border-l border-master-line-3 bg-master-surface shadow-elevation-xl"
+        className="relative flex h-full w-full max-w-[520px] flex-col border-l border-stroke-subtle bg-master-surface shadow-elevation-xl"
       >
-        <header className="flex shrink-0 items-center gap-3 border-b border-master-soft-3 px-4 py-3">
+        <header className="flex shrink-0 items-center gap-3 border-b border-stroke-subtle px-4 py-3">
           <AgentAvatar
             name={label.title}
             status={agentAvatarStatus({
@@ -228,19 +228,19 @@ export function MasterAgentBriefDrawer({
           ) : null}
 
           <div className="mt-3 grid grid-cols-3 gap-2">
-            <div className="rounded-md border border-master-line bg-master-canvas px-2.5 py-2">
+            <div className="rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2">
               <p className="text-size-badge text-master-ink-faint">累计跑了</p>
               <p className="mt-0.5 text-size-strong font-semibold tabular-nums text-master-ink">
                 {stats ? `${stats.runsTotal} 次` : '—'}
               </p>
             </div>
-            <div className="rounded-md border border-master-line bg-master-canvas px-2.5 py-2">
+            <div className="rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2">
               <p className="text-size-badge text-master-ink-faint">近 7 天</p>
               <p className="mt-0.5 text-size-strong font-semibold tabular-nums text-master-ink">
                 {stats ? `${stats.runs7d} 次` : '—'}
               </p>
             </div>
-            <div className="rounded-md border border-master-line bg-master-canvas px-2.5 py-2">
+            <div className="rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2">
               <p className="text-size-badge text-master-ink-faint">近 7 天成功率</p>
               <p className="mt-0.5 text-size-strong font-semibold tabular-nums text-master-ink">
                 {stats && stats.runs7d > 0 ? `${Math.round(stats.successRate * 100)}%` : '—'}
@@ -299,7 +299,7 @@ export function MasterAgentBriefDrawer({
                   <li
                     key={run.id}
                     data-testid={`brief-run-${run.id}`}
-                    className="rounded-md border border-master-line bg-master-canvas px-2.5 py-2"
+                    className="rounded-md border border-stroke-default bg-master-canvas px-2.5 py-2"
                   >
                     <div className="flex items-center gap-2 text-size-caption">
                       <span className={`shrink-0 font-medium ${meta.tone}`}>{meta.label}</span>
@@ -337,7 +337,7 @@ export function MasterAgentBriefDrawer({
           )}
         </div>
 
-        <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-master-soft-3 px-4 py-3">
+        <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-stroke-subtle px-4 py-3">
           {canDispatch ? (
             <MasterDispatchButton
               agentName={label.title}

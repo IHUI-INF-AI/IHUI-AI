@@ -139,7 +139,7 @@ export default function AdminMonitorDashboardPage() {
                     <div
                       key={s.name}
                       data-service={s.name}
-                      className="flex items-center justify-between rounded-md border p-2.5"
+                      className="flex items-center justify-between rounded-md border border-stroke-default p-2.5"
                     >
                       <div className="flex items-center gap-2">
                         <Icon
@@ -180,7 +180,7 @@ export default function AdminMonitorDashboardPage() {
           <CardContent>
             <div className="grid grid-cols-2 gap-3">
               {perfCards.map((c) => (
-                <div key={c.label} className="rounded-md border p-3">
+                <div key={c.label} className="rounded-md border border-stroke-default p-3">
                   <div className="text-label text-muted-foreground">{c.label}</div>
                   <div className={cn('mt-1 text-heading font-bold', c.cls)}>
                     {c.value === null ? (

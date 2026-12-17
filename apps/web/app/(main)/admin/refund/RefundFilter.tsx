@@ -30,7 +30,7 @@ export function RefundFilter({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-muted/30 p-1">
+      <div className="flex flex-wrap items-center gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
         {STATUS_TABS.map((tb) => (
           <TapTarget
             key={tb.value}

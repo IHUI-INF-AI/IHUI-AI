@@ -69,7 +69,7 @@ export function TeamSettingsPanel({
               onChange={(e) => setEditDesc(e.target.value)}
               rows={3}
               maxLength={500}
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+              className="flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             />
           </div>
           <Button type="submit" disabled={updatePending}>
@@ -82,7 +82,7 @@ export function TeamSettingsPanel({
           <p className="mt-1 text-label text-muted-foreground">{t('deleteTeamDesc')}</p>
           <Button
             variant="outline"
-            className="mt-3 border-destructive/50 text-destructive hover:bg-destructive/10"
+            className="mt-3 border-stroke-danger/50 text-destructive hover:bg-destructive/10"
             onClick={onDelete}
             disabled={deletePending}
           >

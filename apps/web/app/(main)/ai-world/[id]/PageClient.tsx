@@ -49,7 +49,8 @@ interface CategoryRow {
 }
 
 const asText = (v: unknown): string => (typeof v === 'string' ? v : '')
-const asNum = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const asNum = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) ? v : null
 const asArr = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
 
@@ -161,7 +162,7 @@ export default function AiWorldDetailPage() {
               <Link
                 key={item.id}
                 href={`/ai-world/${item.id}`}
-                className="rounded-lg border p-3 transition-colors hover:bg-accent/40"
+                className="rounded-lg border border-stroke-default p-3 transition-colors hover:bg-accent/40"
               >
                 <div className="mb-2 flex h-12 items-center justify-center rounded-md bg-white p-1">
                   {item.coverImage ? (
@@ -178,7 +179,9 @@ export default function AiWorldDetailPage() {
                 </div>
                 <span className="line-clamp-2 text-body font-medium">{item.title}</span>
                 {item.summary && (
-                  <p className="mt-1 line-clamp-2 text-label text-muted-foreground">{item.summary}</p>
+                  <p className="mt-1 line-clamp-2 text-label text-muted-foreground">
+                    {item.summary}
+                  </p>
                 )}
               </Link>
             ))}

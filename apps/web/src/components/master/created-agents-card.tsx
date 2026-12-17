@@ -78,12 +78,12 @@ export function AgentDefinitionCard({
   })
   return (
     <li
-      className={`rounded-lg border bg-master-canvas px-4 py-3.5 transition hover:bg-master-surface ${
+      className={`rounded-lg border border-stroke-default bg-master-canvas px-4 py-3.5 transition hover:bg-master-surface ${
         selected
-          ? 'border-master-gold-soft'
+          ? 'border-stroke-warning/30'
           : health
             ? health.borderClass
-            : 'border-master-soft-4 hover:border-master-line-2'
+            : 'border-stroke-subtle hover:border-stroke-default'
       }`}
     >
       <div className="flex items-start gap-3">
@@ -168,7 +168,10 @@ export function AgentDefinitionCard({
           </MasterButton>
         ) : (
           <>
-            <MasterDispatchButton agentName={item.displayName?.trim() || item.name} disabled={!active} />
+            <MasterDispatchButton
+              agentName={item.displayName?.trim() || item.name}
+              disabled={!active}
+            />
             <MasterButton onClick={onChat} disabled={!active}>
               <MessageCircle className="h-3.5 w-3.5" />
               对话

@@ -7,11 +7,11 @@
 /*
   对齐 RN 端 packages/app/src/features/ask-create/AskCreateScreen.tsx(共享屏)。
   小程序页为富表单(标题/描述/分类/悬赏/配图/匿名),保留业务区块,视觉语言对齐共享表单屏:
-  - 区块 = RN input 块: bg surface.muted→--color-muted / 描边 border.light→--color-border /
+  - 区块 = RN input 块: bg surface.muted→--color-muted / 描边 border.light→--color-stroke-default /
     圆角 12dp→24rpx;块内输入框白底(--color-card) + border.light
   - 输入字号 16dp→32rpx text.primary→--color-foreground;textarea minH 120dp→240rpx
   - 计数/占位文字 text.tertiary→--color-text-tertiary
-  - 悬赏 chip 同 PostCreateScreen pickBtn 语言: 圆角 16dp→32rpx / border.medium→--color-border-medium
+  - 悬赏 chip 同 PostCreateScreen pickBtn 语言: 圆角 16dp→32rpx / border.medium→--color-stroke-strong
   - 提交钮: bg brand.DEFAULT→--color-brand / 圆角 24rpx / 字 32rpx 600
     surface.light→--color-primary-foreground(修正 RN 暗色白底白字缺陷) /
     disabled bg text.tertiary→--color-text-tertiary
@@ -115,14 +115,14 @@
   padding: var(--spacing-xs-loose) var(--spacing-md-loose);
   text-align: center;
   background: var(--color-card);
-  border: 2rpx solid var(--color-border-medium);
+  border: 2rpx solid var(--color-stroke-strong);
   border-radius: var(--radius-2xl);
   font-size: var(--text-label);
   color: var(--color-muted-foreground);
 }
 
 .ask-create-reward.active {
-  border-color: var(--color-brand);
+  border-color: var(--color-stroke-selected);
   color: var(--color-brand);
   background: var(--color-card);
   font-weight: var(--font-weight-semibold);
@@ -171,7 +171,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2rpx dashed var(--color-border-medium);
+  border: 2rpx dashed var(--color-stroke-strong);
   border-radius: var(--radius-lg);
   background: var(--color-card);
 }

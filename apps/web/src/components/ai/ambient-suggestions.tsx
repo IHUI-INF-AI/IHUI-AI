@@ -169,7 +169,7 @@ export function AmbientSuggestions({
         <span
           key={prompt}
           data-testid={`ambient-suggestion-${index}`}
-          className="inline-flex items-center gap-1 rounded-md border bg-background px-2 py-0.5 text-label"
+          className="inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-2 py-0.5 text-label"
         >
           <button
             type="button"

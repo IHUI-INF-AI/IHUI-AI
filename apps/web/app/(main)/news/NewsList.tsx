@@ -42,11 +42,9 @@ export function NewsList({
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
           <FileText className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
@@ -86,9 +84,7 @@ export function NewsList({
                         {item.title}
                       </h2>
                     </div>
-                    {item.summary && (
-                      <p className="page-subtitle">{item.summary}</p>
-                    )}
+                    {item.summary && <p className="page-subtitle">{item.summary}</p>}
                     <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-label text-muted-foreground">
                       {item.authorName && <span>{item.authorName}</span>}
                       <span>{t('publishedAt', { date: fmtDate(item.publishedAt) })}</span>

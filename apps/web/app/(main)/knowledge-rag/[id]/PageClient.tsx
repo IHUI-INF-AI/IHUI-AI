@@ -101,9 +101,7 @@ export default function KnowledgeRagDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <div className="form-error-box">
-          {error ? (error as Error).message : t('notFound')}
-        </div>
+        <div className="form-error-box">{error ? (error as Error).message : t('notFound')}</div>
       </div>
     )
   }
@@ -119,9 +117,7 @@ export default function KnowledgeRagDetailPage() {
       </Link>
 
       <header className="space-y-3">
-        <h1 className="page-heading">
-          {data.title}
-        </h1>
+        <h1 className="page-heading">{data.title}</h1>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <FileText className="h-4 w-4" />
@@ -157,7 +153,7 @@ export default function KnowledgeRagDetailPage() {
               <Link
                 key={h.id}
                 href={`/knowledge-rag/${h.docId}`}
-                className="block rounded-lg border bg-card p-3 text-body transition-colors hover:bg-accent/50"
+                className="block rounded-lg border border-stroke-default bg-card p-3 text-body transition-colors hover:bg-accent/50"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
@@ -177,7 +173,7 @@ export default function KnowledgeRagDetailPage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-md border border-dashed p-3 text-center text-body text-muted-foreground">
+          <div className="rounded-md border border-stroke-default border-dashed p-3 text-center text-body text-muted-foreground">
             {t('relatedEmpty')}
           </div>
         )}

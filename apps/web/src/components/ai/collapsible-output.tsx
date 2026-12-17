@@ -71,7 +71,7 @@ export function CollapsibleOutput({
     <Collapsible
       open={open}
       onOpenChange={setOpen}
-      className={cn('rounded-lg border bg-card', className)}
+      className={cn('rounded-lg border border-stroke-default bg-card', className)}
     >
       <CollapsibleTrigger className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-accent/50">
         <StatusIcon className={cn('h-4 w-4 shrink-0', statusClassName)} />

@@ -99,7 +99,7 @@ export default function FontsPage() {
         <CardContent className="min-[640px]:p-3 space-y-3 p-3">
           <p className="text-body font-medium">上传字体文件</p>
           <div
-            className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-3 text-body text-muted-foreground"
+            className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed p-3 text-body text-muted-foreground"
             onClick={() => fileRef.current?.click()}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {

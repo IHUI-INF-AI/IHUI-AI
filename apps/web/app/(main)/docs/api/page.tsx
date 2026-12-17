@@ -29,7 +29,12 @@ const apiJsonLd = {
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: '首页', item: 'https://www.aizhs.top' },
         { '@type': 'ListItem', position: 2, name: '文档', item: 'https://www.aizhs.top/docs' },
-        { '@type': 'ListItem', position: 3, name: 'API 参考', item: 'https://www.aizhs.top/docs/api' },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: 'API 参考',
+          item: 'https://www.aizhs.top/docs/api',
+        },
       ],
     },
   ],
@@ -66,7 +71,7 @@ export default function ApiDocsPage() {
       {/* Base URL + 认证 */}
       <section id="auth" className="space-y-6">
         <h2 className="page-title">基础信息</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-4">
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-4">
           <div>
             <p className="section-title-sm">Base URL</p>
             <CodeBlock
@@ -113,9 +118,11 @@ X-RateLimit-Reset: 1699900000`}
       {/* 对话 API */}
       <section id="chat" className="mt-16 space-y-6">
         <h2 className="page-title">AI 对话 API</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-4">
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-4">
           <h3 className="section-title">POST /v1/chat/completions</h3>
-          <p className="font-[weight:inherit] text-body text-muted-foreground">OpenAI 兼容接口,支持流式(SSE)和非流式。</p>
+          <p className="font-[weight:inherit] text-body text-muted-foreground">
+            OpenAI 兼容接口,支持流式(SSE)和非流式。
+          </p>
           <CodeBlock
             language="bash"
             code={`curl -X POST https://api.aizhs.top/v1/chat/completions \\
@@ -182,8 +189,12 @@ data: [DONE]`}
                 ['DELETE', '/v1/agents/:id', '删除'],
               ].map(([method, path, desc], i) => (
                 <tr key={`${method}-${path}`} className={i % 2 === 0 ? 'bg-card' : 'bg-muted/40'}>
-                  <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">{method}</td>
-                  <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">{path}</td>
+                  <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">
+                    {method}
+                  </td>
+                  <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">
+                    {path}
+                  </td>
                   <td className="p-3 text-muted-foreground">{desc}</td>
                 </tr>
               ))}
@@ -195,7 +206,7 @@ data: [DONE]`}
       {/* 错误码 */}
       <section id="errors" className="mt-16 space-y-6">
         <h2 className="page-title">错误码</h2>
-        <div className="rounded-lg border bg-card p-3">
+        <div className="rounded-lg border border-stroke-default bg-card p-3">
           <p className="font-[weight:inherit] text-body text-muted-foreground">统一响应格式:</p>
           <CodeBlock
             language="json"
@@ -231,8 +242,12 @@ data: [DONE]`}
                   ['500', '5000', '服务器错误'],
                 ].map(([http, code, desc], i) => (
                   <tr key={`${http}-${code}`} className={i % 2 === 0 ? 'bg-card' : 'bg-muted/40'}>
-                    <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">{http}</td>
-                    <td className="font-[weight:inherit] p-3 font-mono text-label text-muted-foreground">{code}</td>
+                    <td className="font-[weight:inherit] p-3 font-mono text-label whitespace-nowrap">
+                      {http}
+                    </td>
+                    <td className="font-[weight:inherit] p-3 font-mono text-label text-muted-foreground">
+                      {code}
+                    </td>
                     <td className="p-3 text-muted-foreground">{desc}</td>
                   </tr>
                 ))}
@@ -246,7 +261,7 @@ data: [DONE]`}
       <section id="sdk" className="mt-16 space-y-6">
         <h2 className="page-title">SDK</h2>
         <div className="grid gap-4 min-[768px]:grid-cols-3">
-          <div className="rounded-lg border bg-card p-3">
+          <div className="rounded-lg border border-stroke-default bg-card p-3">
             <h3 className="section-title">JavaScript</h3>
             <CodeBlock language="bash" code={`npm i @ihui/api-client`} />
             <CodeBlock
@@ -255,7 +270,7 @@ data: [DONE]`}
 await chat({ message: '你好' })`}
             />
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="rounded-lg border border-stroke-default bg-card p-3">
             <h3 className="section-title">Python</h3>
             <CodeBlock language="bash" code={`pip install ihui-ai`} />
             <CodeBlock
@@ -265,7 +280,7 @@ client = IHUI(api_key='...')
 client.chat(message='你好')`}
             />
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="rounded-lg border border-stroke-default bg-card p-3">
             <h3 className="section-title">Go</h3>
             <CodeBlock language="bash" code={`go get github.com/ihui/ihui-go`} />
             <CodeBlock
@@ -277,7 +292,7 @@ client.Chat(ctx, "你好")`}
         </div>
       </section>
 
-      <section className="mt-16 rounded-lg border bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
+      <section className="mt-16 rounded-lg border border-stroke-default bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
         <h2 className="page-title">下一步</h2>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
@@ -288,13 +303,13 @@ client.Chat(ctx, "你好")`}
           </Link>
           <Link
             href="/docs/agent"
-            className="rounded-lg border bg-card px-4 py-2 text-body font-medium hover:bg-accent"
+            className="rounded-lg border border-stroke-default bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             Agent 开发
           </Link>
           <Link
             href="/docs/quickstart"
-            className="rounded-lg border bg-card px-4 py-2 text-body font-medium hover:bg-accent"
+            className="rounded-lg border border-stroke-default bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             返回快速开始
           </Link>

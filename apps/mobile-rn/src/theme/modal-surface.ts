@@ -18,7 +18,7 @@
  * 真机实测:暗色主题下弹窗仍是白面,而标题跟着主题翻成白字,直接看不见标题。
  */
 import type { ViewStyle } from 'react-native'
-import { rnDarkTokens, rnLightTokens, rnRadiusFor } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnDarkTokens, rnLightTokens, rnRadiusFor } from '@ihui/design-tokens'
 
 type SurfaceTokens = Pick<typeof rnLightTokens, 'stroke' | 'overlay' | 'surface'>
 
@@ -32,7 +32,7 @@ export function modalSurface(dark: boolean): ViewStyle {
   return {
     backgroundColor: tk.surface.card,
     borderRadius: rnRadiusFor.panel,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tk.stroke.default,
   }
 }
@@ -44,7 +44,7 @@ export function sheetSurface(dark: boolean): ViewStyle {
     backgroundColor: tk.surface.card,
     borderTopLeftRadius: rnRadiusFor.panel,
     borderTopRightRadius: rnRadiusFor.panel,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tk.stroke.default,
   }
 }

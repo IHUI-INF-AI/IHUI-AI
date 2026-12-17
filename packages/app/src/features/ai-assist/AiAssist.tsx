@@ -12,6 +12,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Check, Sparkles, ArrowRight } from 'lucide-react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -55,7 +56,7 @@ export function AiAssistButton({
   if (settled) {
     return (
       <View style={[styles.settledRow, style]} testID={testID}>
-        <Check size={rnType.label.size} color={tk.text.secondary} />
+        <Check size={ICON_SIZES.xs} color={tk.text.secondary} />
         <Text style={styles.settledText}>{state === 'sent' ? sentLabel : draftedLabel}</Text>
       </View>
     )
@@ -73,7 +74,7 @@ export function AiAssistButton({
       {state === 'pending' ? (
         <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
       ) : (
-        <Sparkles size={rnType.bodySm.size} color={tk.text.primary} />
+        <Sparkles size={ICON_SIZES.sm} color={tk.text.primary} />
       )}
       <Text style={styles.buttonText}>{label}</Text>
       <ArrowRight size={ICON_SIZES.sm} color={tk.text.secondary} />
@@ -275,7 +276,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.card,
       padding: rnSpacingFor.cardPad,

@@ -25,7 +25,7 @@ import {
 import type { TitleForm } from './types'
 
 const selectClass =
-  'h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-9 w-full rounded-md border border-stroke-field bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 export interface TitleDialogProps {
   open: boolean
@@ -48,11 +48,7 @@ export function TitleDialog(props: TitleDialogProps) {
           <DialogHeader>
             <DialogTitle>{editing ? '编辑抬头' : '新建抬头'}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="it-name">抬头名称</Label>
@@ -127,7 +123,7 @@ export function TitleDialog(props: TitleDialogProps) {
               type="checkbox"
               checked={form.isDefault}
               onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
-              className="h-4 w-4 rounded-md border-input"
+              className="h-4 w-4 rounded-md border-stroke-field"
             />
             设为默认抬头
           </label>

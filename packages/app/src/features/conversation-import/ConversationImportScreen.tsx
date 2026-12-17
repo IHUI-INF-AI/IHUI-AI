@@ -17,6 +17,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -632,7 +633,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],
     },
-    sourceCardActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
+    sourceCardActive: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
     sourceLabel: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -661,10 +662,10 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
     },
-    rowCardActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
+    rowCardActive: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
     rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     rowTitle: {
       flex: 1,

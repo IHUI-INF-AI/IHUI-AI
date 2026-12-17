@@ -132,7 +132,7 @@ export function RealnameAutoAuditResultDialog({ result, onClose }: ResultProps) 
           </DialogDescription>
         </DialogHeader>
         {result && result.skippedItems.length > 0 ? (
-          <div className="max-h-64 space-y-2 overflow-y-auto rounded-lg border p-3">
+          <div className="max-h-64 space-y-2 overflow-y-auto rounded-lg border border-stroke-default p-3">
             {result.skippedItems.map((item) => (
               <div key={item.userUuid} className="text-label">
                 <span className="font-medium">{item.realName || item.userUuid}</span>

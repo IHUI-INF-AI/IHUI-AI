@@ -31,10 +31,10 @@ const ACTION_LABELS: Record<Action, string> = {
 }
 
 const ACTION_STYLES: Record<Action, string> = {
-  pause: 'border-master-gold-soft bg-master-gold-soft text-master-gold hover:bg-master-gold-soft',
+  pause: 'border-stroke-warning/30 bg-master-gold-soft text-master-gold hover:bg-master-gold-soft',
   resume:
-    'border-master-green-soft bg-master-green-soft text-master-green hover:bg-master-green-soft',
-  stop: 'border-master-red-soft bg-master-red-soft text-master-red hover:bg-master-red-soft',
+    'border-stroke-success/30 bg-master-green-soft text-master-green hover:bg-master-green-soft',
+  stop: 'border-stroke-danger/25 bg-master-red-soft text-master-red hover:bg-master-red-soft',
 }
 
 interface MasterRunControlPanelProps {
@@ -92,7 +92,7 @@ export function MasterRunControlPanel({
     <section
       className={
         compact
-          ? 'rounded-xl border border-master-soft-4 bg-master-surface p-4'
+          ? 'rounded-xl border border-stroke-subtle bg-master-surface p-4'
           : 'flex h-full min-h-0 flex-col bg-master-surface'
       }
     >
@@ -118,7 +118,7 @@ export function MasterRunControlPanel({
               {`卡住的任务，可以让${masterName}暂停、继续，或者补一句话。`}
             </p>
           </div>
-          <span className="rounded-md border border-master-line-2 px-2.5 py-1 text-size-caption text-master-ink-subtle">
+          <span className="rounded-md border border-stroke-default px-2.5 py-1 text-size-caption text-master-ink-subtle">
             只影响当前这条任务
           </span>
         </div>
@@ -139,7 +139,7 @@ export function MasterRunControlPanel({
               placeholder="粘贴任务编号"
               id="master-run-id"
               aria-label="runId"
-              className="min-w-0 flex-1 rounded-md border border-master-line-2 bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
+              className="min-w-0 flex-1 rounded-md border border-stroke-default bg-master-canvas px-3 py-2.5 text-size-label text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-stroke-focus"
             />
             {(Object.keys(ACTION_LABELS) as Action[]).map((action) => (
               <Button
@@ -148,7 +148,7 @@ export function MasterRunControlPanel({
                 type="button"
                 disabled={!runId.trim() || busy !== null}
                 onClick={() => void call(action)}
-                className={`h-auto rounded-md border border-master-line px-3.5 py-2.5 text-size-label font-medium transition disabled:opacity-25 ${ACTION_STYLES[action]}`}
+                className={`h-auto rounded-md border border-stroke-default px-3.5 py-2.5 text-size-label font-medium transition disabled:opacity-25 ${ACTION_STYLES[action]}`}
               >
                 {busy === action ? '处理中' : ACTION_LABELS[action]}
               </Button>
@@ -170,7 +170,7 @@ export function MasterRunControlPanel({
                 id="master-run-talk"
                 aria-label="中途提示"
                 maxLength={8000}
-                className="min-w-0 flex-1 rounded-md border border-master-line-2 bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
+                className="min-w-0 flex-1 rounded-md border border-stroke-default bg-master-canvas px-3 py-2.5 text-size-body-sm text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-stroke-focus"
               />
               <MasterButton
                 size="label"
@@ -184,12 +184,12 @@ export function MasterRunControlPanel({
           </form>
 
           {error && (
-            <p className="mt-5 rounded-md border border-master-orange-line bg-master-orange-soft px-3.5 py-2.5 text-size-label leading-5 text-master-orange">
+            <p className="mt-5 rounded-md border border-stroke-warning/50 bg-master-orange-soft px-3.5 py-2.5 text-size-label leading-5 text-master-orange">
               {error}
             </p>
           )}
           {result && (
-            <div className="mt-5 rounded-xl border border-master-green-soft bg-master-green-soft px-4 py-3 text-size-body-sm text-master-green">
+            <div className="mt-5 rounded-xl border border-stroke-success/30 bg-master-green-soft px-4 py-3 text-size-body-sm text-master-green">
               <p data-testid="run-control-result" className="font-medium">
                 {describeRunControlResult(result)}
               </p>

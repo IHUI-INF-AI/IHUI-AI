@@ -126,7 +126,7 @@ export function AgentCard({ agent, selected, onSelect, onAction }: CardProps) {
       }}
       className={cn(
         'cursor-pointer transition-colors hover:bg-accent/40',
-        selected && 'bg-accent/60 ring-1 ring-accent',
+        selected && 'bg-accent/60 ring-1 ring-stroke-selected',
       )}
     >
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">
@@ -213,11 +213,11 @@ export function AgentDetailCard({ agent }: DetailProps) {
           </div>
         )}
         <div className="grid grid-cols-1 gap-2 text-label min-[768px]:grid-cols-2">
-          <div className="rounded-md border p-2">
+          <div className="rounded-md border border-stroke-default p-2">
             <div className="text-muted-foreground">{t('card.permissionMode')}</div>
             <div className="mt-0.5 font-medium">{agent.permissionMode ?? 'default'}</div>
           </div>
-          <div className="rounded-md border p-2">
+          <div className="rounded-md border border-stroke-default p-2">
             <div className="text-muted-foreground">{t('card.maxIterations')}</div>
             <div className="mt-0.5 font-medium">{agent.maxIterations ?? 25}</div>
           </div>

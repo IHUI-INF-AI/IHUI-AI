@@ -56,7 +56,7 @@ export function SimpleUseCasePage({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <PageShell as="main" className="mx-auto w-full max-w-6xl">
         <section className="space-y-5 text-center">
-          <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+          <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Icon className="h-3.5 w-3.5 text-primary" />
             {scenario}
           </div>
@@ -79,12 +79,13 @@ export function SimpleUseCasePage({
         </section>
 
         <section className="mt-16">
-          <h2 className="text-center page-heading">
-            {capabilities.length} 大核心能力
-          </h2>
+          <h2 className="text-center page-heading">{capabilities.length} 大核心能力</h2>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {capabilities.map((c, i) => (
-              <div key={c.title} className="rounded-lg border bg-card p-3 shadow-elevation-sm">
+              <div
+                key={c.title}
+                className="rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-sm"
+              >
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 section-title-sm text-primary">
                   {i + 1}
                 </div>
@@ -96,12 +97,10 @@ export function SimpleUseCasePage({
         </section>
 
         <section className="mt-16">
-          <h2 className="text-center page-heading">
-            {steps.length} 步落地
-          </h2>
+          <h2 className="text-center page-heading">{steps.length} 步落地</h2>
           <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {steps.map((s) => (
-              <div key={s.step} className="rounded-lg border bg-card p-3">
+              <div key={s.step} className="rounded-lg border border-stroke-default bg-card p-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-md bg-cta text-base font-semibold text-cta-foreground">
                   {s.step}
                 </div>
@@ -112,11 +111,9 @@ export function SimpleUseCasePage({
           </div>
         </section>
 
-        <section className="mt-16 rounded-lg border bg-card p-3 text-center">
+        <section className="mt-16 rounded-lg border border-stroke-default bg-card p-3 text-center">
           <Sparkles className="mx-auto h-10 w-10 text-primary" />
-          <h2 className="mt-4 page-heading">
-            开始构建你的 AI {scenario}助手
-          </h2>
+          <h2 className="mt-4 page-heading">开始构建你的 AI {scenario}助手</h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
             注册即得 1000 积分,从{ctaScenario ?? scenario}场景模板一键 fork,30 分钟体验。
           </p>
@@ -129,7 +126,7 @@ export function SimpleUseCasePage({
             </Link>
             <Link
               href="/use-cases"
-              className="inline-flex h-11 items-center justify-center rounded-md border border-input bg-background px-8 text-body font-medium hover:bg-accent"
+              className="inline-flex h-11 items-center justify-center rounded-md border border-stroke-field bg-background px-8 text-body font-medium hover:bg-accent"
             >
               查看其他用例 <ArrowRight className="ml-2 h-4 w-4" />
             </Link>

@@ -99,13 +99,15 @@ function findLatestPlanMessage(messages: readonly ChatMessage[]): ChatMessage | 
   return null
 }
 
-function selectPlanSteps(state: { messages: ChatMessage[] }): NonNullable<ChatMessage['planSteps']> {
+function selectPlanSteps(state: {
+  messages: ChatMessage[]
+}): NonNullable<ChatMessage['planSteps']> {
   return findLatestPlanMessage(state.messages)?.planSteps ?? EMPTY_PLAN_STEPS
 }
 
-function selectPlanToolCalls(
-  state: { messages: ChatMessage[] },
-): NonNullable<ChatMessage['toolCalls']> {
+function selectPlanToolCalls(state: {
+  messages: ChatMessage[]
+}): NonNullable<ChatMessage['toolCalls']> {
   return findLatestPlanMessage(state.messages)?.toolCalls ?? EMPTY_TOOL_CALLS
 }
 
@@ -221,7 +223,7 @@ export function TaskStatusBar() {
     <div className="mx-4 mb-2" data-testid="task-status-bar" data-kind={view.kind}>
       <div
         className={cn(
-          'rounded-lg border bg-muted/40 transition-colors',
+          'rounded-lg border border-stroke-default bg-muted/40 transition-colors',
           view.active ? 'border-stroke-selected' : 'border-stroke-subtle',
         )}
       >

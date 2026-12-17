@@ -152,7 +152,7 @@ export function ContextChipsRow({
             <div
               key={i}
               data-testid={`input-queue-item-${i}`}
-              className="flex items-center gap-2 rounded-lg border border-dashed border-amber-500/40 bg-amber-500/5 px-3 py-2 text-body"
+              className="flex items-center gap-2 rounded-lg border border-dashed border-stroke-warning/40 bg-amber-500/5 px-3 py-2 text-body"
             >
               <span className="flex-1 truncate text-amber-700 dark:text-amber-300">{pm.text}</span>
               {onQueueReorder && queueItems.length > 1 ? (

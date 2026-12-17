@@ -141,7 +141,7 @@ export default function RelayPluginsPage() {
       {msg && <p className="text-body text-muted-foreground">{msg}</p>}
 
       {/* 安装表单 */}
-      <div className="rounded-lg border bg-card p-3 space-y-2">
+      <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-2">
         <p className="text-body font-medium">安装/覆盖插件</p>
         <div className="grid gap-2 min-[640px]:grid-cols-3">
           <Input
@@ -155,7 +155,7 @@ export default function RelayPluginsPage() {
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
           <NativeSelect
-            className="rounded-md border bg-background px-3 py-2 text-body"
+            className="rounded-md border border-stroke-default bg-background px-3 py-2 text-body"
             value={form.pluginType}
             onChange={(e) => setForm({ ...form, pluginType: e.target.value, config: '' })}
             aria-label="插件类型"
@@ -165,7 +165,7 @@ export default function RelayPluginsPage() {
           </NativeSelect>
         </div>
         <Textarea
-          className="min-h-[72px] w-full rounded-md border bg-background px-3 py-2 font-mono text-label"
+          className="min-h-[72px] w-full rounded-md border border-stroke-default bg-background px-3 py-2 font-mono text-label"
           placeholder={`JSON 配置,如 ${TYPE_PLACEHOLDER[form.pluginType]}`}
           value={form.config}
           onChange={(e) => setForm({ ...form, config: e.target.value })}
@@ -187,7 +187,10 @@ export default function RelayPluginsPage() {
       ) : (
         <div className="space-y-3">
           {(q.data ?? []).map((p) => (
-            <div key={p.id} className="rounded-lg border bg-card p-3 space-y-1.5">
+            <div
+              key={p.id}
+              className="rounded-lg border border-stroke-default bg-card p-3 space-y-1.5"
+            >
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-body font-medium">{p.name}</p>
                 <Badge status={p.status} />

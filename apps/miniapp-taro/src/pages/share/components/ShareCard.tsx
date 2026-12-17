@@ -76,7 +76,7 @@ export default function ShareCard() {
         {t('share.remark')}
       </Text>
       <View
-        className="mt-[12rpx] flex items-center h-[88rpx] px-[24rpx] rounded-xl border border-border bg-[var(--color-muted)]"
+        className="mt-[12rpx] flex items-center h-[88rpx] px-[24rpx] rounded-xl border border-stroke-default bg-[var(--color-muted)]"
         style={ffRemark.focusStyle}
       >
         <Input
@@ -101,7 +101,7 @@ export default function ShareCard() {
         <Text>{loading ? t('common.loading') : t('share.create')}</Text>
       </View>
       {result ? (
-        <View className="mt-[24rpx] border border-border rounded-lg p-[24rpx]">
+        <View className="mt-[24rpx] border border-stroke-default rounded-lg p-[24rpx]">
           <Text className="block text-label text-[var(--color-text-tertiary)]">
             {t('share.url')}
           </Text>

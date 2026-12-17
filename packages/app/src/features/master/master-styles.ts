@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import {
+  STROKE_WIDTH,
   FONT_STYLES,
   FONT_WEIGHTS,
   rnControlHeight,
@@ -26,6 +27,7 @@ import { createMasterBarStyles } from './master-styles-bar'
 import { createMasterDrawerStyles } from './master-styles-drawer'
 import { createMasterEditorStyles } from './master-styles-editor'
 import { createMasterMenuStyles } from './master-styles-menu'
+import { createMasterReportStyles } from './master-styles-reports'
 import { cardSurfaceRaised } from '@ihui/ui-native'
 
 /**
@@ -111,7 +113,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       },
       bubbleAssistant: {
         backgroundColor: tk.surface.card,
-        borderWidth: 1,
+        borderWidth: STROKE_WIDTH.base,
         borderColor: tk.stroke.default,
         borderBottomLeftRadius: rnRadius.md,
       },
@@ -155,7 +157,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
         paddingHorizontal: rnSpacing.sm,
         paddingVertical: rnSpacing.xs,
         borderRadius: rnRadiusFor.control,
-        borderWidth: 1,
+        borderWidth: STROKE_WIDTH.base,
         borderColor: tk.stroke.default,
       },
       starterText: {
@@ -178,7 +180,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
         paddingHorizontal: rnSpacing.md,
         paddingVertical: rnSpacing['sm-loose'],
         borderRadius: rnRadiusFor.control,
-        borderWidth: 1,
+        borderWidth: STROKE_WIDTH.base,
         borderColor: tk.stroke.default,
         backgroundColor: tk.surface.inputBg,
         fontSize: rnType.body.size,
@@ -188,7 +190,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       // 聚焦态:裸 RN TextInput 必须给出可见聚焦反馈(G-978007 普查锁),
       // 与各端输入框统一的品牌色描边口径一致。
       inputFocused: {
-        borderColor: tk.brand.cta,
+        borderColor: tk.stroke.selected,
       },
       sendButton: { width: rnControlHeight.medium },
       sendButtonDisabled: { opacity: 0.4 },
@@ -203,7 +205,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
         padding: rnSpacing.sm,
         borderRadius: rnRadiusFor.popover,
         backgroundColor: tk.surface.card,
-        borderWidth: 1,
+        borderWidth: STROKE_WIDTH.base,
         borderColor: tk.stroke.default,
       },
       errorBarText: {
@@ -214,6 +216,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
     }),
     ...createMasterBarStyles(tk),
     ...createMasterMenuStyles(tk),
+    ...createMasterReportStyles(tk),
     ...createMasterDrawerStyles(tk),
     ...createMasterAgentStyles(tk),
     ...createMasterEditorStyles(tk),

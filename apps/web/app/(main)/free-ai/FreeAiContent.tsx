@@ -67,7 +67,10 @@ export function FreeAiContent() {
       {/* 三条路径 */}
       <div className="grid gap-4 md:grid-cols-3">
         {CARDS.map((card) => (
-          <div key={card.titleKey} className="flex flex-col rounded-lg border bg-card p-4">
+          <div
+            key={card.titleKey}
+            className="flex flex-col rounded-lg border border-stroke-default bg-card p-4"
+          >
             <div className="mb-2 flex items-center gap-2">
               {card.icon === 'cloud' ? (
                 <Cloud className="h-5 w-5 text-primary" />
@@ -112,7 +115,7 @@ export function FreeAiContent() {
       </div>
 
       {/* 免责/安全说明 */}
-      <div className="mt-8 flex items-start gap-2 rounded-lg border bg-muted/30 p-3 text-label leading-relaxed text-muted-foreground">
+      <div className="mt-8 flex items-start gap-2 rounded-lg border border-stroke-default bg-muted/30 p-3 text-label leading-relaxed text-muted-foreground">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
         <p>{t('securityNote')}</p>
       </div>

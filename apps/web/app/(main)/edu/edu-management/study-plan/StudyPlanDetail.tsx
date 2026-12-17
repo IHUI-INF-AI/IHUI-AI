@@ -161,7 +161,7 @@ export function StudyPlanDetail({
           </div>
           <div className="flex flex-col items-end gap-2">
             {/* Mode toggle */}
-            <div className="flex items-center gap-1 rounded-md border p-0.5">
+            <div className="flex items-center gap-1 rounded-md border border-stroke-default p-0.5">
               <Button
                 variant={!isStudentMode ? 'default' : 'ghost'}
                 size="xs"
@@ -315,7 +315,7 @@ export function StudyPlanDetail({
                     <div
                       key={dateStr}
                       className={cn(
-                        'min-h-[120px] rounded-md border p-2',
+                        'min-h-[120px] rounded-md border border-stroke-default p-2',
                         isToday(day) && 'bg-primary/5 border-stroke-selected',
                       )}
                     >
@@ -393,7 +393,7 @@ export function StudyPlanDetail({
                   {/* Parent item */}
                   <div
                     className={cn(
-                      'flex items-start gap-3 rounded-md border p-3 transition-colors hover:border-accent-foreground/20',
+                      'flex items-start gap-3 rounded-md border border-stroke-default p-3 transition-colors hover:border-stroke-strong',
                       item.completed && 'bg-muted/30',
                     )}
                   >
@@ -484,7 +484,7 @@ export function StudyPlanDetail({
                         <div
                           key={child.id}
                           className={cn(
-                            'flex items-start gap-2 rounded-md border p-2',
+                            'flex items-start gap-2 rounded-md border border-stroke-default p-2',
                             child.completed && 'bg-muted/20',
                           )}
                         >
@@ -519,10 +519,13 @@ export function StudyPlanDetail({
                             </Button>
                           )}
                           {!isStudentMode && (
-                            <Button size="icon-3xs" aria-label="删除"
+                            <Button
+                              size="icon-3xs"
+                              aria-label="删除"
                               className="text-destructive"
                               onClick={() => onDeleteChildItem(child.id)}
-                             variant="icon-muted">
+                              variant="icon-muted"
+                            >
                               <Trash2 />
                             </Button>
                           )}

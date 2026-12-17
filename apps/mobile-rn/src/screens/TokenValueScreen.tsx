@@ -22,7 +22,7 @@ import {
   type TokenValueBalance,
   type TokenValueRecord,
 } from '@ihui/rn-app'
-import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Input } from '@ihui/ui-native'
 import { formatShortDateTime } from '../utils/date-utils'
 import { useTheme } from '../context/ThemeContext'
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   dateInput: {
     flex: 1,
     height: rpx(40),
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.inputBg,
@@ -313,7 +313,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
   },
-  dateInputFocused: { borderColor: tokens.brand.cta },
+  dateInputFocused: { borderColor: tokens.stroke.selected },
   rangeTilde: {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,

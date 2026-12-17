@@ -58,7 +58,7 @@ import {
   setVoiceNoteArchived,
   updateVoiceNote,
 } from '@ihui/api-client'
-import { ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { STROKE_WIDTH, ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { VoiceNoteGroupFacet } from '@ihui/types'
 import {
   formatVoiceNoteDuration,
@@ -658,7 +658,7 @@ const styles = StyleSheet.create({
     ...badgeBox,
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
     marginBottom: rnSpacing.sm,
   },
@@ -684,7 +684,7 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.sm,
   },
   transcriptBox: {
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.popover, // control 档 sm(4)
     padding: rnSpacing.sm,
@@ -730,7 +730,7 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.sm,
   },
   chip: {
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.chip, // chip 档 md(6)
     paddingHorizontal: rnSpacing.sm,
@@ -738,7 +738,7 @@ const styles = StyleSheet.create({
   },
   // 选中胶囊走 RN 既有范式(ChatTemplatesScreen/ArticleEditScreen 同尺):brand.cta 底 +
   // ctaForeground 字,两态自适应;不得用 surface.light(两态恒白 ⇒ 白卡上选中态不可见)
-  chipActive: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
+  chipActive: { backgroundColor: tokens.stroke.selected, borderColor: tokens.stroke.selected },
   chipActiveText: { color: tokens.brand.ctaForeground },
   chipText: {
     fontSize: rnType.caption.size,
@@ -777,7 +777,7 @@ const styles = StyleSheet.create({
   },
   groupInput: {
     flex: 1,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.control, // control 档 sm(4)
     paddingHorizontal: rnSpacing['xs-loose'],

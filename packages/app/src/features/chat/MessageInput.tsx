@@ -22,6 +22,7 @@ import {
 } from 'lucide-react-native'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnGeometry,
@@ -379,7 +380,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -390,7 +391,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 80,
       height: 80,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderStyle: 'dashed',
       alignItems: 'center',
@@ -466,7 +467,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'flex-end',
       borderRadius: rnRadius['2xl'],
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       // 静息无描边(2026-11-23):AI 输入框文字容器只留填充底,聚焦才现墨档环。
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

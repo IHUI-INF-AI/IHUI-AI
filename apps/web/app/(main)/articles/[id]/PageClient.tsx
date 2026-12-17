@@ -90,9 +90,7 @@ export default function ArticleDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <div className="form-error-box">
-          {(error as Error)?.message ?? t('notFound')}
-        </div>
+        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
       </div>
     )
 
@@ -128,9 +126,7 @@ export default function ArticleDetailPage() {
       </Link>
 
       <header className="space-y-3">
-        <h1 className="page-heading">
-          {article.title}
-        </h1>
+        <h1 className="page-heading">{article.title}</h1>
         {article.summary && <p className="text-label text-muted-foreground">{article.summary}</p>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
           {article.authorName && <span>{article.authorName}</span>}
@@ -144,7 +140,7 @@ export default function ArticleDetailPage() {
       </header>
 
       {article.coverImage && (
-        <div className="overflow-hidden rounded-lg border">
+        <div className="overflow-hidden rounded-lg border border-stroke-default">
           <Image
             src={article.coverImage}
             alt={article.title}

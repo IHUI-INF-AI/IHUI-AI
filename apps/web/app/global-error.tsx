@@ -67,7 +67,7 @@ export default function GlobalError({
               gap: '8px',
               padding: '8px 16px',
               borderRadius: rnRadius.md,
-              border: '1px solid var(--color-border)',
+              border: '1px solid var(--color-stroke-default)',
               background: '#fff',
               cursor: 'pointer',
               fontSize: 'var(--text-body)',

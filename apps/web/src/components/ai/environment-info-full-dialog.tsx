@@ -80,7 +80,7 @@ export function EnvironmentInfoFullDialog() {
             type="button"
             onClick={() => void fetchStatus(workspacePath)}
             disabled={loading || !workspacePath}
-            className="inline-flex items-center gap-1 rounded-md border border-border px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
             data-testid="env-full-refresh"
           >
             <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />

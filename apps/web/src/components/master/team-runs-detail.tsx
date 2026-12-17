@@ -54,7 +54,7 @@ export function TeamRunDetail({
         </Button>
       </div>
       <div className="flex flex-col gap-3 px-4 pb-5">
-        <div className="rounded-lg border border-master-soft-4 bg-master-canvas p-4">
+        <div className="rounded-lg border border-stroke-subtle bg-master-canvas p-4">
           <div className="flex items-start gap-2">
             <span
               className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
@@ -100,7 +100,7 @@ export function TeamRunDetail({
                 setActionError('')
                 setConfirmCancel(selected)
               }}
-              className=" inline-flex items-center rounded-md border border-master-line-3 bg-master-canvas px-3 text-size-label text-master-red transition hover:bg-master-soft-2 disabled:opacity-50"
+              className=" inline-flex items-center rounded-md border border-stroke-subtle bg-master-canvas px-3 text-size-label text-master-red transition hover:bg-master-soft-2 disabled:opacity-50"
             >
               停止这个任务
             </Button>
@@ -112,7 +112,7 @@ export function TeamRunDetail({
               type="button"
               disabled={busyId === selected.id}
               onClick={() => void continueDispatch(selected)}
-              className=" inline-flex items-center rounded-md border border-master-line-3 bg-master-canvas px-3 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-50"
+              className=" inline-flex items-center rounded-md border border-stroke-subtle bg-master-canvas px-3 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-50"
             >
               {busyId === selected.id ? '正在继续…' : '从检查点继续'}
             </Button>

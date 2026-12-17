@@ -391,7 +391,7 @@ export function BatchOperations() {
       </div>
 
       {batchRunning && (
-        <div className="space-y-2 rounded-md border bg-muted/30 px-3 py-2">
+        <div className="space-y-2 rounded-md border border-stroke-default bg-muted/30 px-3 py-2">
           <div className="flex items-center gap-2 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             {t('progress', { current: progress.current, total: progress.total })}
@@ -414,7 +414,7 @@ export function BatchOperations() {
       )}
 
       {batchResult && !batchRunning && (
-        <div className="flex flex-wrap items-center gap-3 rounded-md border bg-muted/30 px-3 py-2 text-body">
+        <div className="flex flex-wrap items-center gap-3 rounded-md border border-stroke-default bg-muted/30 px-3 py-2 text-body">
           <span className="flex items-center gap-1 text-emerald-600">
             <CheckCircle className="h-4 w-4" />
             {t('batchSuccess', { count: batchResult.success })}
@@ -432,7 +432,7 @@ export function BatchOperations() {
       )}
 
       {batchResult && !batchRunning && batchResult.errors.length > 0 && (
-        <div className="max-h-32 overflow-y-auto rounded-md border bg-destructive/5 p-2 text-label text-destructive">
+        <div className="max-h-32 overflow-y-auto rounded-md border border-stroke-default bg-destructive/5 p-2 text-label text-destructive">
           {batchResult.errors.map((err, i) => (
             <div key={i} className="py-0.5">
               {err}

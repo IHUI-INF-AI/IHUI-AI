@@ -39,16 +39,14 @@ export default function I18nDashboardPage() {
   return (
     <PageShell adminSurface className="mx-auto w-full max-w-6xl space-y-4">
       {error && (
-        <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body text-destructive">
+        <div className="rounded-md border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
           i18n 数据加载失败:{(error as Error).message}
         </div>
       )}
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <Globe className="h-6 w-6 text-primary" />
-          <AdminPageTitle>
-            国际化数据看板
-          </AdminPageTitle>
+          <AdminPageTitle>国际化数据看板</AdminPageTitle>
         </div>
         <p className="text-label text-muted-foreground">
           5 种语言翻译进度概览 · 平均完成度 {avgCompletionText}

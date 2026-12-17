@@ -21,7 +21,7 @@ import type { Page } from '@playwright/test'
  * token 改了测试跟着改,而不是测试把 token 的旧值钉成契约。
  *
  * 三条不可漂的口径(2026-11-23 用户定档:对齐 web 旧档「灰描边 + 紫色辉光」):
- *  1. 静息与聚焦都保留 1px field 灰描边 —— 取 `--color-input`(与 RN `stroke.field` 同值);
+ *  1. 静息与聚焦都保留 1px field 灰描边 —— 取 `--color-stroke-field`(与 RN `stroke.field` 同值);
  *  2. 聚焦只加对称双层紫辉光,取 `--color-ai-input-glow-soft` / `--color-ai-input-glow-strong`
  *     单一 token;近层 8px / 10%,远层 22px -2px / 18%,不得回取 `--chart-5` 或端内写 rgba;
  *  3. 带 transition 的属性必须用 `expect.poll` 读,不许"点完立刻读一次" —— 实测 150ms
@@ -92,13 +92,13 @@ test.describe('AI 输入卡描边四态(未分层 * 规则压制整族 border �
   })
 
   test('静止态保留 1px field 灰描边,不透明也不消失', async ({ authenticatedPage: page }) => {
-    const field = await resolveVar(page, '--color-input')
-    expect(await borderOf(page, SHELL), '静止态描边应取 --color-input').toBe(field)
+    const field = await resolveVar(page, '--color-stroke-field')
+    expect(await borderOf(page, SHELL), '静止态描边应取 --color-stroke-field').toBe(field)
     expect(await shadowOf(page, SHELL), '静止态不应有辉光').toBe('none')
   })
 
   test('聚焦态只加双层紫辉光,描边仍是 field 灰', async ({ authenticatedPage: page }) => {
-    const field = await resolveVar(page, '--color-input')
+    const field = await resolveVar(page, '--color-stroke-field')
     await focusShell(page)
     await expect
       .poll(() => borderOf(page, SHELL), { timeout: 3000, message: '聚焦态描边被换成墨色' })
@@ -116,7 +116,7 @@ test.describe('AI 输入卡描边四态(未分层 * 规则压制整族 border �
     const idle = await probeClass(page, 'ai-input-shell--idle')
     const dragging = await probeClass(page, 'ai-input-shell--dragging')
     const highRisk = await probeClass(page, 'ai-input-shell--high-risk')
-    const field = await resolveVar(page, '--color-input')
+    const field = await resolveVar(page, '--color-stroke-field')
     const accent = await resolveVar(page, '--color-brand-accent-deep')
 
     expect(idle, '静止态应取 field 灰描边').toBe(field)
@@ -136,7 +136,7 @@ test.describe('AI 输入卡描边四态(未分层 * 规则压制整族 border �
     expect(primary, '前提失效: violet 档未覆盖 --color-primary').not.toBe('rgb(0, 0, 0)')
 
     await focusShell(page)
-    const field = await resolveVar(page, '--color-input')
+    const field = await resolveVar(page, '--color-stroke-field')
     await expect
       .poll(() => borderOf(page, SHELL), { timeout: 3000, message: 'violet 档描边被强调色染色' })
       .toBe(field)
@@ -149,7 +149,7 @@ test.describe('AI 输入卡描边四态(未分层 * 规则压制整族 border �
 
   test('暗色档案:描边取暗色 field 灰,紫辉光保持同值', async ({ authenticatedPage: page }) => {
     await page.evaluate(() => document.documentElement.classList.add('dark'))
-    const field = await resolveVar(page, '--color-input')
+    const field = await resolveVar(page, '--color-stroke-field')
     expect(field, '暗色 field 描边应是 16% 白').toBe('rgba(255, 255, 255, 0.16)')
 
     await expect.poll(() => probeClass(page, 'ai-input-shell--idle'), { timeout: 3000 }).toBe(field)

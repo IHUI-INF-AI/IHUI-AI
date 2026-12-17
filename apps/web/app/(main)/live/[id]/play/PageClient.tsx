@@ -109,7 +109,7 @@ export default function LivePlayPage() {
     return (
       <div className="mx-auto w-full max-w-6xl space-y-4">
         {backLink}
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
           <Radio className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('notFound')}</p>
         </div>

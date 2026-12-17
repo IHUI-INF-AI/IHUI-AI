@@ -33,11 +33,9 @@ export function AsksPanel({ isLoading, error, asks }: Props) {
         // 身份必须走到文案这一层:helpers.api() 交出的 Error 带着 status/errorCode,
         // 而这里若直读 `error.message` 就把服务端原文(如 "Invalid or expired token")直接摊给用户。
         // 判序唯一出口 = toUserFriendlyMessage(与 RN 端 PlazaScreen 同一份)。
-        <div className="form-error-box">
-          {toUserFriendlyMessage(error)}
-        </div>
+        <div className="form-error-box">{toUserFriendlyMessage(error)}</div>
       ) : asks.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
           <HelpCircle className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{ta('empty')}</p>
         </div>

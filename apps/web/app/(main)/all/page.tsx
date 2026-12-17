@@ -117,7 +117,8 @@ export default function AllFeaturesPage() {
         </div>
         <h1 className="text-display font-semibold tracking-tight">全部功能</h1>
         <p className="font-[weight:inherit] text-muted-foreground mt-1 text-body">
-          共 {total} 个入口。常用入口在侧栏,其余按分类放这;子页面名也能搜,搜不到就直接回开始页说一句话。
+          共 {total}{' '}
+          个入口。常用入口在侧栏,其余按分类放这;子页面名也能搜,搜不到就直接回开始页说一句话。
         </p>
         <div className="relative mt-4 max-w-md">
           <Search className="text-muted-foreground pointer-events-none absolute top-2.5 left-3 h-4 w-4" />
@@ -125,7 +126,7 @@ export default function AllFeaturesPage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="搜功能名、子页面名或路径,如 素材 / image-gen"
-            className="font-[weight:inherit] border-border bg-background focus:border-foreground w-full rounded-md border py-2 pr-3 pl-9 text-body outline-none"
+            className="font-[weight:inherit] border-stroke-default bg-background focus:border-stroke-focus w-full rounded-md border py-2 pr-3 pl-9 text-body outline-none"
           />
         </div>
       </header>
@@ -154,7 +155,7 @@ export default function AllFeaturesPage() {
                 {group.items.map((item) => {
                   const Icon = item.icon
                   return (
-                    <div key={item.href} className="border-border rounded-lg border p-3">
+                    <div key={item.href} className="border-stroke-default rounded-lg border p-3">
                       <Link href={item.href} className="group flex items-start gap-2.5">
                         <Icon className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
                         <span className="min-w-0">
@@ -189,7 +190,7 @@ export default function AllFeaturesPage() {
       )}
 
       {filtered.length > 0 ? (
-        <div className="border-border mt-8 rounded-lg border p-4">
+        <div className="border-stroke-default mt-8 rounded-lg border p-4">
           <p className="font-[weight:inherit] text-muted-foreground text-label">
             按业务找功能：公司能力库按部门、能力归口，适合不知道功能名时逐层找。
           </p>

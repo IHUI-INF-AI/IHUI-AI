@@ -25,7 +25,7 @@ import {
 import { useEcosystemOverview } from './use-ecosystem-overview'
 
 const CARD_CLASS =
-  'flex items-start gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-accent'
+  'flex items-start gap-3 rounded-xl border border-stroke-default bg-card p-3 transition-colors hover:bg-accent'
 
 export function EcosystemHub() {
   const t = useTranslations('ecosystem')

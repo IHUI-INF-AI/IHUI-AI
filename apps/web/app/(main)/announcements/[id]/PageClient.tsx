@@ -51,7 +51,11 @@ export default function AnnouncementDetailPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['announcements'] }),
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' })
+  const dateFmt = new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
   const fmt = (v?: string) => {
     if (!v) return '-'
     const d = new Date(v)
@@ -93,7 +97,10 @@ export default function AnnouncementDetailPage() {
           a ? (
             <>
               <span
-                className={cn('rounded-md px-2 py-0.5 text-label font-medium', ANN_TYPE_BADGE[a.type])}
+                className={cn(
+                  'rounded-md px-2 py-0.5 text-label font-medium',
+                  ANN_TYPE_BADGE[a.type],
+                )}
               >
                 {tAnn(ANN_TYPE_KEY[a.type] ?? 'types.unknown')}
               </span>
@@ -142,7 +149,7 @@ export default function AnnouncementDetailPage() {
               {prev ? (
                 <Link
                   href={`/announcements/${prev.id}`}
-                  className="group flex flex-1 items-center gap-2 rounded-md border px-3 py-2 transition-colors hover:bg-accent/40"
+                  className="group flex flex-1 items-center gap-2 rounded-md border border-stroke-default px-3 py-2 transition-colors hover:bg-accent/40"
                 >
                   <ArrowLeft className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <span className="min-w-0">
@@ -158,7 +165,7 @@ export default function AnnouncementDetailPage() {
               {next ? (
                 <Link
                   href={`/announcements/${next.id}`}
-                  className="group flex flex-1 items-center justify-end gap-2 rounded-md border px-3 py-2 text-right transition-colors hover:bg-accent/40"
+                  className="group flex flex-1 items-center justify-end gap-2 rounded-md border border-stroke-default px-3 py-2 text-right transition-colors hover:bg-accent/40"
                 >
                   <span className="min-w-0">
                     <span className="block text-label text-muted-foreground">{tAnn('next')}</span>

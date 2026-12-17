@@ -139,7 +139,7 @@
 //     归元素名,全程复用门内既有提取,不需要第二套读数面。）
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
-import { rnType, rnSpacingFor, GEOMETRY_PX, rnSpacing } from '@ihui/design-tokens'
+import { STROKE_WIDTH, ICON_SIZES, rnType, rnSpacingFor, GEOMETRY_PX, rnSpacing } from '@ihui/design-tokens'
 
 export type GeometryUnit<U extends string | number> = (px: number) => U
 
@@ -176,7 +176,7 @@ export const INPUT_AREA_INPUT_PADDING_TOP_PX = rnSpacing['sm-loose']
 export const INPUT_AREA_DOC_NAME_FONT_PX = rnType.badge.size
 
 /** 附件删除角标内 X 墨迹 10:RN 现值;小程序端删除件走端内图片资产,无墨迹数字。 */
-export const INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX = 10
+export const INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX = ICON_SIZES.xs
 
 /* ───────────────────── 票④(2026-09-26):剩余两端各写的可见几何档 ───────────────────── */
 
@@ -269,7 +269,7 @@ export const INPUT_AREA_SECONDARY_FONT_PX = rnType.label.size
  * 没有可对齐的另一端。同一常数也被未被任何渲染点引用的遗留样式 `docIcon` 取用 ——
  * 那一条属遗留清理项(另计一票),本票不删,只把裸数字挪出端内。
  */
-export const INPUT_AREA_GLYPH_LG_PX = 26
+export const INPUT_AREA_GLYPH_LG_PX = ICON_SIZES['2xl']
 
 /**
  * 【B 单端档·RN·裁决】缩略图行图标墨迹 24:RN 文档缩略图里的 `FileText` 收编前是 26,
@@ -277,7 +277,7 @@ export const INPUT_AREA_GLYPH_LG_PX = 26
  * 较小且是端内既存的第 2 大墨迹档),否则两种缩略图并排时墨迹不齐 —— 这跟"两端各写一份"
  * 是同一型缺陷,只是发生在同一端内部。
  */
-export const INPUT_AREA_THUMB_GLYPH_PX = 24
+export const INPUT_AREA_THUMB_GLYPH_PX = ICON_SIZES['2xl']
 
 /**
  * 【A 两端同值】控件字形档 —— 值就是几何表的 `controlGlyph`,本文件不再抄第二份 14。
@@ -291,7 +291,7 @@ export const INPUT_AREA_THUMB_GLYPH_PX = 24
  * 别名与注释却留在原地 —— 同一档挂三个名字,注释还在声称"与 RN 不成对",账面与实态互相打脸。
  * 现并成一名:别名摘除,两端一律引本常数;数值 14 未动,两端观感零变化。
  */
-export const INPUT_AREA_CONTROL_GLYPH_PX = GEOMETRY_PX.controlGlyph
+export const INPUT_AREA_CONTROL_GLYPH_PX = ICON_SIZES.sm
 
 /**
  * 【A 两端同值】输入行最小高 48:输入框 `minHeight`、语音区 `minHeight`、语音钮盒 `height`
@@ -313,7 +313,7 @@ export const INPUT_AREA_INPUT_MIN_HEIGHT_PX = 48
  * 工具行(32)与两行间距(4)另计,见下方 INPUT_AREA_SHELL_HEIGHT_PX 的派生式。
  */
 export const INPUT_AREA_SHELL_PADDING_V_PX = rnSpacing['xs-loose']
-export const INPUT_AREA_SHELL_BORDER_PX = 1
+export const INPUT_AREA_SHELL_BORDER_PX = STROKE_WIDTH.base
 
 /**
  * 【B 单端档·RN】大输入框外壳单行静态高 = 输入行最小高 + 上下内边距×2 + 上下描边×2 = 62。
@@ -455,7 +455,7 @@ export const INPUT_AREA_AI_HOME_EMOJI_CELL_PX = 30
  * **两张 PNG 素材各自的非方形墨迹比**(38×40 / 50×30rpx),矢量图标是正方形盒,
  * 位图退役后那两对比值不再有载体,故整体并成本枚方形档,不保留死表。
  */
-export const INPUT_AREA_GLYPH_MD_PX = 20
+export const INPUT_AREA_GLYPH_MD_PX = ICON_SIZES.xl
 
 /**
  * 【B 单端档·小程序】ai-home 放大/缩小钮墨迹 24(= 收编前位图内联 `rpx(48)`)。
@@ -465,7 +465,7 @@ export const INPUT_AREA_GLYPH_MD_PX = 20
  * (加号/发送/清空三处墨迹**不在本档**:它们与 RN 的控件字形同槽同档,统一引
  * `INPUT_AREA_CONTROL_GLYPH_PX`,见那一枚的"历史"段。)
  */
-export const INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX = 24
+export const INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX = ICON_SIZES['2xl']
 
 /**
  * 【B 单端档·小程序】ai-home 语音钮盒宽 25(=50rpx)。高度刻意不收:那一行的 22 这一档

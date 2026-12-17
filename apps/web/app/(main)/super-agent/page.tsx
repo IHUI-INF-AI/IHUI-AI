@@ -135,9 +135,7 @@ export default function SuperAgentPanelPage() {
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-1">
-          <h1 className="page-heading">
-            {t('title')}
-          </h1>
+          <h1 className="page-heading">{t('title')}</h1>
           <p className="text-body text-muted-foreground">{t('subtitle')}</p>
         </div>
         <Button variant="outline" onClick={() => void panel.refetch()} disabled={panel.isFetching}>
@@ -154,7 +152,7 @@ export default function SuperAgentPanelPage() {
 
       {panel.failure !== null && panel.data !== undefined ? (
         <div
-          className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-body text-amber-900"
+          className="rounded-md border border-stroke-warning bg-amber-50 px-3 py-2 text-body text-amber-900"
           data-testid="panel-stale"
         >
           {t('staleWarning', { message: panel.failure.message })}
@@ -163,7 +161,7 @@ export default function SuperAgentPanelPage() {
 
       {panel.isPending ? (
         <div
-          className="rounded-lg border px-4 py-8 text-center text-body"
+          className="rounded-lg border border-stroke-default px-4 py-8 text-center text-body"
           data-testid="panel-loading"
         >
           {t('loading')}
@@ -171,7 +169,7 @@ export default function SuperAgentPanelPage() {
       ) : panel.failure !== null && panel.data === undefined ? (
         panel.failure.kind === 'auth' ? (
           <div
-            className="space-y-2 rounded-lg border px-4 py-8 text-center"
+            className="space-y-2 rounded-lg border border-stroke-default px-4 py-8 text-center"
             data-testid="panel-auth"
           >
             <p className="text-body font-medium">{t('authTitle')}</p>
@@ -180,7 +178,7 @@ export default function SuperAgentPanelPage() {
           </div>
         ) : (
           <div
-            className="space-y-3 rounded-lg border border-red-300 px-4 py-8 text-center"
+            className="space-y-3 rounded-lg border border-stroke-danger px-4 py-8 text-center"
             data-testid="panel-error"
           >
             <p className="text-body font-medium text-red-700">{t('errorTitle')}</p>
@@ -199,7 +197,10 @@ export default function SuperAgentPanelPage() {
           </div>
 
           {tickets.length === 0 ? (
-            <div className="rounded-lg border px-4 py-8 text-center" data-testid="panel-empty">
+            <div
+              className="rounded-lg border border-stroke-default px-4 py-8 text-center"
+              data-testid="panel-empty"
+            >
               <p className="text-body font-medium">{t('empty')}</p>
               <p className="text-caption text-muted-foreground">{t('emptyHint')}</p>
             </div>
@@ -261,7 +262,10 @@ export default function SuperAgentPanelPage() {
               </div>
 
               {selected !== null ? (
-                <aside className="rounded-lg border p-3" data-testid="ticket-detail">
+                <aside
+                  className="rounded-lg border border-stroke-default p-3"
+                  data-testid="ticket-detail"
+                >
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="break-all font-mono text-caption font-semibold">
                       {t('detailTitle')} · {selected.ticketId}
@@ -407,7 +411,10 @@ export default function SuperAgentPanelPage() {
           )}
 
           {panel.data !== undefined && panel.data.pendingRecords.length > 0 ? (
-            <section className="rounded-lg border p-3" data-testid="pending-records">
+            <section
+              className="rounded-lg border border-stroke-default p-3"
+              data-testid="pending-records"
+            >
               <h2 className="section-title-sm">{t('recordedTitle')}</h2>
               <ul className="mt-2 space-y-2">
                 {panel.data.pendingRecords.map((record) => {
@@ -450,7 +457,7 @@ export default function SuperAgentPanelPage() {
 
           {actionError ? (
             <div
-              className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-body text-red-700"
+              className="rounded-md border border-stroke-danger bg-red-50 px-3 py-2 text-body text-red-700"
               data-testid="action-error"
               role="alert"
             >

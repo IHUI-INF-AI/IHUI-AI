@@ -36,7 +36,7 @@ export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
             variant="outline"
             type="button"
             onClick={p.handleExportTasks}
-            className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background px-3 text-label text-foreground hover:bg-muted/60"
+            className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-stroke-default bg-background px-3 text-label text-foreground hover:bg-muted/60"
             size="xs"
           >
             <Download className="h-3 w-3" />
@@ -48,7 +48,7 @@ export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
         )}
       </div>
       {p.tasksResult?.tasks.length ? (
-        <div className="max-h-[50vh] space-y-1 overflow-auto rounded-md border border-border bg-background p-2">
+        <div className="max-h-[50vh] space-y-1 overflow-auto rounded-md border border-stroke-default bg-background p-2">
           {p.tasksResult.tasks.map((task, idx) => (
             <div key={idx} className="rounded-md bg-muted/40 p-2">
               <div className="flex items-center gap-2">

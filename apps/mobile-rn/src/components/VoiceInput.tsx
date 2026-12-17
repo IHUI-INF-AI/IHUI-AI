@@ -34,6 +34,7 @@ import { getToken } from '../lib/token'
 import type { VoiceInputMinimalProps } from '@ihui/types'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   ELEVATION_STEPS,
   RADIUS_FULL,
@@ -300,7 +301,7 @@ const styles = StyleSheet.create({
     height: 32,
     // 角色档 control(图标按钮)→ sm(4)
     borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
     alignItems: 'center',
@@ -358,7 +359,7 @@ const styles = StyleSheet.create({
     padding: rnSpacing.sm,
     // 角色档 popover(贴锚点的轻量浮层,不是弹窗体也不是卡片)→ md(6)
     borderRadius: rnRadiusFor.popover,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
     zIndex: 10,

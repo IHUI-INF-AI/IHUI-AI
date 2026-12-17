@@ -860,7 +860,8 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
     }
     const better =
       (opt.verified && !prev.verified) ||
-      (opt.verified === prev.verified && (opt.pointsMultiplier ?? 99) < (prev.pointsMultiplier ?? 99))
+      (opt.verified === prev.verified &&
+        (opt.pointsMultiplier ?? 99) < (prev.pointsMultiplier ?? 99))
     if (better) byLabel.set(key, opt)
   }
   return Array.from(byLabel.values())
@@ -1362,7 +1363,11 @@ export function ModelSelector({
             <span className="model-selector-text min-w-0 max-w-40 truncate">
               {formatModelDisplayLabel(
                 resolvedMeta?.label ??
-                  (current ? (current.value === 'auto' ? t('modelAuto') : current.label) : undefined),
+                  (current
+                    ? current.value === 'auto'
+                      ? t('modelAuto')
+                      : current.label
+                    : undefined),
                 value,
               )}
             </span>
@@ -1383,7 +1388,7 @@ export function ModelSelector({
           // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
           collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
           className={cn(
-            'z-popover max-h-[60vh] w-fit max-w-[460px] overflow-y-auto rounded-lg border bg-card p-2 text-card-foreground shadow-elevation-md',
+            'z-popover max-h-[60vh] w-fit max-w-[460px] overflow-y-auto rounded-lg border border-stroke-default bg-card p-2 text-card-foreground shadow-elevation-md',
             ' [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-md [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30',
           )}
         >
@@ -1655,11 +1660,11 @@ export function ModelSelector({
                             toggleCapFilter(key)
                           }}
                           className={cn(
-                            'inline-flex cursor-pointer select-none items-center rounded-md border px-1.5 py-0.5 text-size-caption font-medium outline-none',
+                            'inline-flex cursor-pointer select-none items-center rounded-md border border-stroke-default px-1.5 py-0.5 text-size-caption font-medium outline-none',
                             'focus:bg-accent focus:text-accent-foreground',
                             on
-                              ? 'border-violet-500/40 bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300'
-                              : 'border-border bg-muted/50 text-muted-foreground',
+                              ? 'border-stroke-brand-ai/40 bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300'
+                              : 'border-stroke-default bg-muted/50 text-muted-foreground',
                           )}
                         >
                           {t(labelKey)}

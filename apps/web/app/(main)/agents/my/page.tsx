@@ -101,9 +101,7 @@ export default function MyAgentsPage() {
 
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="page-heading">
-            {t('title')}
-          </h1>
+          <h1 className="page-heading">{t('title')}</h1>
           <p className="mt-0.5 text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
         <Button size="sm" asChild>
@@ -139,11 +137,9 @@ export default function MyAgentsPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : agents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
           <Sparkles className="h-8 w-8 opacity-40" />
           <p className="text-body">{t('empty')}</p>
         </div>

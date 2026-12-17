@@ -111,7 +111,7 @@ export default function TitleSwitchScrollTitle(props: TitleSwitchScrollTitleProp
             <SwiperItem
               key={index}
               className={`flex items-center justify-center h-[92rpx] mr-[60rpx] box-border rounded-md whitespace-nowrap text-display text-foreground ${
-                current === index ? 'font-bold border-[length:14rpx] border-transparent' : ''
+                current === index ? 'font-bold px-[14rpx]' : ''
               }`}
               style={current === index ? { color: 'var(--color-brand)' } : undefined}
               onClick={() => selectMain(index)}
@@ -139,7 +139,7 @@ export default function TitleSwitchScrollTitle(props: TitleSwitchScrollTitleProp
               <SwiperItem
                 key={index}
                 className={`flex items-center justify-center h-[92rpx] mr-[60rpx] box-border rounded-md whitespace-nowrap text-display text-foreground ${
-                  subSelected === index ? 'font-bold border-[length:14rpx] border-transparent' : ''
+                  subSelected === index ? 'font-bold px-[14rpx]' : ''
                 }`}
                 style={subSelected === index ? { color: 'var(--color-brand)' } : undefined}
                 onClick={() => selectSub(index)}

@@ -48,22 +48,23 @@ function StatusBadge({ status }: { status: CertStatus }) {
     healthy: {
       variant: 'default',
       label: t('status.healthy'),
-      className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+      className:
+        'border-stroke-success/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
     },
     warning: {
       variant: 'outline',
       label: t('status.warning'),
-      className: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+      className: 'border-stroke-warning/40 bg-amber-500/10 text-amber-700 dark:text-amber-400',
     },
     critical: {
       variant: 'outline',
       label: t('status.critical'),
-      className: 'border-orange-500/40 bg-orange-500/10 text-orange-700 dark:text-orange-400',
+      className: 'border-stroke-warning/40 bg-orange-500/10 text-orange-700 dark:text-orange-400',
     },
     expired: {
       variant: 'destructive',
       label: t('status.expired'),
-      className: 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-400',
+      className: 'border-stroke-danger/40 bg-rose-500/10 text-rose-700 dark:text-rose-400',
     },
   }
   const { variant, label, className } = map[status]
@@ -109,7 +110,7 @@ export default function CertificatesPage() {
     return (
       <AdminPageContainer>
         <BackBar />
-        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
+        <div className="rounded-lg border border-stroke-danger/30 bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
           {error.message}
         </div>
       </AdminPageContainer>
@@ -193,7 +194,7 @@ export default function CertificatesPage() {
 
       {/* acme 状态提示 */}
       {!acmeExists ? (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-body text-amber-700 dark:text-amber-400">
+        <div className="rounded-lg border border-stroke-warning/30 bg-amber-500/10 px-4 py-3 text-body text-amber-700 dark:text-amber-400">
           <CenteredText>{t('acmeMissing', { path: acmePath })}</CenteredText>
         </div>
       ) : null}
@@ -288,10 +289,10 @@ function StatCard({
   tone?: 'healthy' | 'warning' | 'critical' | 'expired'
 }) {
   const toneClass: Record<string, string> = {
-    healthy: 'border-emerald-500/30',
-    warning: 'border-amber-500/30',
-    critical: 'border-orange-500/30',
-    expired: 'border-rose-500/30',
+    healthy: 'border-stroke-success/30',
+    warning: 'border-stroke-warning/30',
+    critical: 'border-stroke-warning/30',
+    expired: 'border-stroke-danger/30',
   }
   return (
     <Card className={tone ? toneClass[tone] : ''}>

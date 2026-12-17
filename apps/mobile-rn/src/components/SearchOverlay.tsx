@@ -36,6 +36,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Clock, Flame, Search } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   ELEVATION_STEPS,
@@ -73,7 +74,6 @@ const WORD_ROW_FONT = rnType.body.size
 /** 段标题规格(对齐 web `text-xs`) */
 const SECTION_LABEL_FONT = rnType.label.size
 /** 行左图标(对齐 web `h-3 w-3` = 12px) */
-const ROW_ICON_SIZE = 12
 
 export interface SearchOverlayProps {
   visible: boolean
@@ -135,7 +135,7 @@ function WordRow({ icon, label, onPress }: WordRowProps) {
     >
       {({ pressed }) => (
         <View style={[styles.wordRowFace, pressed ? styles.wordRowPressed : null]}>
-          <Icon size={ROW_ICON_SIZE} color={iconColor} />
+          <Icon size={ICON_SIZES.xs} color={iconColor} />
           <Text style={styles.wordRowText} numberOfLines={1}>
             {label}
           </Text>
@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
   panel: {
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.popover,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: 'transparent',
     // 投影:搜索浮层 → 档位 lg(原 8/.12/16 + elevation 8,对应 web ui-popover 阴影档)
     ...ELEVATION_STEPS.lg,

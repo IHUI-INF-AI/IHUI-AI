@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -182,7 +183,7 @@ export function KnowledgeGraphScreen() {
             style={[
               styles.textarea,
               {
-                borderWidth: 1,
+                borderWidth: STROKE_WIDTH.base,
                 color: tk.text.primary,
                 borderColor: tk.stroke.subtle,
                 backgroundColor: tk.surface.inputBg,
@@ -221,7 +222,7 @@ export function KnowledgeGraphScreen() {
                 style={[
                   styles.card,
                   {
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
                     borderColor: tk.stroke.subtle,
                   },
@@ -254,7 +255,7 @@ export function KnowledgeGraphScreen() {
                 style={[
                   styles.card,
                   {
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
                     borderColor: tk.stroke.subtle,
                   },

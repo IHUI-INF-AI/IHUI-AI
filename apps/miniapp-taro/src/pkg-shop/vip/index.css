@@ -93,7 +93,7 @@
   font-size: var(--text-body);
   color: var(--color-white-80);
   padding: var(--spacing-xs) var(--spacing-sm-loose);
-  border: 1px solid var(--color-white-30);
+  border: 2rpx solid var(--color-stroke-inverse);
   border-radius: var(--radius-lg);
 }
 .expire-row {
@@ -129,7 +129,7 @@
   padding: var(--spacing-md);
   background: var(--vip-card-bg);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
 }
 .feature-icon {
   font-size: var(--text-heading);
@@ -176,7 +176,7 @@
   font-size: var(--text-label);
   color: var(--vip-gold);
   background: var(--vip-card-bg);
-  border: 1px solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-md);
 }
 
@@ -185,13 +185,13 @@
   margin: var(--spacing-sm-loose) var(--spacing-lg) var(--spacing-md);
   padding: var(--spacing-md-loose);
   background: var(--vip-card-bg);
-  border: 1px solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-lg);
 }
 
 /* VipPriceSelector 选中态已在组件内用 brand-accent token(border/bg/text),
-   原浅色父级覆盖(border-yellow-400/bg-yellow-50/text-yellow-700)已删除 */
-/* 类名刻意不叫 bg-card / border-border / text-foreground / text-muted-foreground:
+   原浅色父级覆盖(border-stroke-warning/bg-yellow-50/text-yellow-700)已删除 */
+/* 类名刻意不叫 bg-card / border-stroke-default / text-foreground / text-muted-foreground:
    那四个是 Tailwind 档名,同名会让本页在色档 utility 到端后被换色。声明体保持逐字不变。 */
 .vip-page .vip-border {
   border-color: var(--color-stroke-default);
@@ -226,7 +226,7 @@
 }
 .auto-check.checked {
   background: var(--color-cta);
-  border-color: var(--color-cta);
+  border-color: var(--color-stroke-selected);
 }
 /* .auto-mark 已删:只剩排版属性(accent 底配 foreground 字),唯一使用者是勾选位上的勾字符;
    换成 LineIcon 后尺寸/颜色由组件 size / color prop 单点给出(见 index.tsx)。 */
@@ -326,7 +326,7 @@
 .pp-card {
   width: 600rpx;
   background: var(--color-card);
-  border: 1px solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-lg);
   padding: var(--spacing-xl);
 }
@@ -373,7 +373,7 @@
   align-items: center;
   padding: var(--spacing-md);
   background: var(--vip-card-bg);
-  border: 1px solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-lg);
 }
 .pp-plan-name {
@@ -413,7 +413,7 @@
 .pp-checkbox.checked {
   /* 对齐 RN 弹窗主按钮:统一 CTA 档(浅蓝档已退役) */
   background: var(--color-cta);
-  border-color: var(--color-cta);
+  border-color: var(--color-stroke-selected);
 }
 /* .pp-check-mark 已删:只剩排版属性(accent 底配 foreground 字),唯一使用者是协议勾选位上的
    勾字符;换成 LineIcon 后尺寸/颜色由组件 size / color prop 单点给出(见 index.tsx)。 */
@@ -428,12 +428,12 @@
   background: var(--vip-card-bg);
   border-radius: var(--radius-md);
   margin-bottom: var(--spacing-sm);
-  border: 1px solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
 }
 .pp-pay-item.active {
   /* 选中态统一中性底 muted + deep 描边(浅蓝档已退役) */
   background: var(--color-muted);
-  border-color: var(--color-brand-accent-deep);
+  border-color: var(--color-stroke-selected);
 }
 .pp-pay-icon {
   width: var(--spacing-3xl);

@@ -74,7 +74,7 @@ export default function ApiGroupsPage() {
         <p className="page-subtitle">{t('apiGroups.subtitle')}</p>
       </div>
 
-      <div className="rounded-lg border bg-muted/30 px-4 py-2.5 text-body text-muted-foreground">
+      <div className="rounded-lg border border-stroke-default bg-muted/30 px-4 py-2.5 text-body text-muted-foreground">
         API分组由API Key名称自动聚合生成,如需管理请前往API Key管理页面
       </div>
 
@@ -84,7 +84,7 @@ export default function ApiGroupsPage() {
           {tc('search')}
         </div>
       ) : !list?.length ? (
-        <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+        <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
           {t('apiGroups.noData')}
         </div>
       ) : (

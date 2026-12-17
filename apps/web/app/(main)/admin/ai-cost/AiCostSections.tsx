@@ -197,7 +197,10 @@ export function BudgetAlertsSection() {
         ) : (
           <div className="space-y-3">
             {data.map((a) => (
-              <div key={a.userId} className="space-y-1.5 rounded-md border border-border p-3">
+              <div
+                key={a.userId}
+                className="space-y-1.5 rounded-md border border-stroke-default p-3"
+              >
                 <div className="flex items-center justify-between text-body">
                   <span className="min-w-0 flex-1 truncate font-mono text-label">
                     {displayName({ nickname: null, email: null, username: a.scopeKey })}

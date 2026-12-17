@@ -32,7 +32,16 @@ import {
 import type { RelayPeakWindow } from './helpers'
 import { formatContextLength as formatContext } from './helpers/models-format'
 
-import { Button, Card, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  TapTarget,
+} from '@ihui/ui-react'
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -383,7 +392,7 @@ export function ModelsMarketplace({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('market.searchPlaceholder')}
-            className="h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 text-body text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-border focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus dark:bg-input/30"
+            className="h-10 w-full rounded-md border border-stroke-field bg-background pl-9 pr-3 text-body text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-stroke-default focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus dark:bg-input/30"
           />
         </div>
 
@@ -402,7 +411,8 @@ export function ModelsMarketplace({
           </Select>
 
           <div className="flex items-center gap-0.5 rounded-md bg-muted/40 p-0.5">
-            <Button size="icon"
+            <Button
+              size="icon"
               aria-label={t('view.grid')}
               onClick={() => setViewMode('grid')}
               className={cn(
@@ -410,10 +420,12 @@ export function ModelsMarketplace({
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',
               )}
-             variant="icon-muted">
+              variant="icon-muted"
+            >
               <Grid2x2 />
             </Button>
-            <Button size="icon"
+            <Button
+              size="icon"
               aria-label={t('view.list')}
               onClick={() => setViewMode('list')}
               className={cn(
@@ -421,7 +433,8 @@ export function ModelsMarketplace({
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',
               )}
-             variant="icon-muted">
+              variant="icon-muted"
+            >
               <List />
             </Button>
           </div>
@@ -536,7 +549,7 @@ export function ModelsMarketplace({
       {loading && list.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-xl bg-muted/30 py-12 text-center">
           <div
-            className="h-5 w-5 animate-spin rounded-full border-2 border-stroke-default border-t-brand-accent"
+            className="h-5 w-5 animate-spin rounded-full border-2 border-stroke-default border-t-stroke-selected"
             aria-hidden
           />
           <p className="text-body text-muted-foreground">{tCommon('loading')}</p>
@@ -544,10 +557,7 @@ export function ModelsMarketplace({
       ) : list.length === 0 && providerFiltered ? (
         <ProviderEmptyState onViewAll={() => router.push('/models')} />
       ) : visible.length === 0 && hiddenByLatestOnly > 0 ? (
-        <TierHiddenEmptyState
-          count={hiddenByLatestOnly}
-          onShowAll={() => setLatestOnly(false)}
-        />
+        <TierHiddenEmptyState count={hiddenByLatestOnly} onShowAll={() => setLatestOnly(false)} />
       ) : visible.length === 0 ? (
         <EmptyState onReset={handleResetFilters} />
       ) : viewMode === 'grid' ? (
@@ -657,10 +667,10 @@ function FilterChip({
       onClick={onClick}
       className={cn(
         '',
-        'inline-flex items-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+        'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
         active
-          ? 'border-brand-accent-deep bg-cta text-cta-foreground'
-          : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground',
+          ? 'border-stroke-selected bg-cta text-cta-foreground'
+          : 'border-stroke-default bg-background text-muted-foreground hover:bg-accent hover:text-foreground',
       )}
     >
       {icon}
@@ -1108,7 +1118,8 @@ function FavoriteStar({
 }) {
   const t = useTranslations('models')
   return (
-    <Button size="icon"
+    <Button
+      size="icon"
       aria-label={
         isFavorite ? t('market.ariaLabel.removeFavorite') : t('market.ariaLabel.addFavorite')
       }
@@ -1117,7 +1128,8 @@ function FavoriteStar({
         isFavorite ? 'text-rose-500' : 'text-muted-foreground/60 hover:text-rose-500',
         className,
       )}
-     variant="icon-muted">
+      variant="icon-muted"
+    >
       <Heart className={cn('transition-transform hover:scale-110', isFavorite && 'fill-current')} />
     </Button>
   )
@@ -1327,7 +1339,7 @@ function RelayPriceCompare({ model }: { model: Model }) {
   const cheaper = officialIn > 0 && paidIn > 0 && paidIn < officialIn
 
   return (
-    <div className="space-y-1 rounded-md border border-sky-500/25 bg-sky-500/5 px-2 py-1.5 text-label">
+    <div className="space-y-1 rounded-md border border-stroke-info/25 bg-sky-500/5 px-2 py-1.5 text-label">
       {officialIn > 0 && (
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">{t('relay.officialPrice')}</span>
@@ -1426,7 +1438,7 @@ function RelayPeakWindowsBar({ windows }: { windows: RelayPeakWindow[] }) {
   const minuteLabel = (m: number) =>
     `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
   return (
-    <div className="rounded-md border border-sky-500/25 bg-sky-500/5 px-3 py-2">
+    <div className="rounded-md border border-stroke-info/25 bg-sky-500/5 px-3 py-2">
       <p className="flex items-center gap-1.5 text-label font-medium text-sky-700 dark:text-sky-400 [&>span]:translate-y-[var(--text-vcenter-offset)]">
         <Clock className="h-3 w-3" aria-hidden />
         <span>{t('relay.timeRules')}</span>

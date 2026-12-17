@@ -163,9 +163,7 @@ export default function VipCreditsPage() {
     const qrValue = order.payInfo?.payUrl ?? order.payInfo?.codeUrl ?? ''
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
-        <h1 className="page-title">
-          {isAlipay ? t('scanTitleAlipay') : t('scanTitleWechat')}
-        </h1>
+        <h1 className="page-title">{isAlipay ? t('scanTitleAlipay') : t('scanTitleWechat')}</h1>
         <p className="text-body text-muted-foreground">
           {t('amountLabel')}
           <span className="font-bold text-foreground">{formatCNY(order.amount)}</span>
@@ -193,7 +191,7 @@ export default function VipCreditsPage() {
   if (order && order.payInfo?.mock) {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
-        <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-4 text-body text-amber-700">
+        <div className="rounded-lg border border-stroke-warning/50 bg-amber-500/10 p-4 text-body text-amber-700">
           {t('payChannelUnavailable')} {tc('orderNoLabel')}: {order.orderNo}
         </div>
         <Button asChild>
@@ -206,7 +204,7 @@ export default function VipCreditsPage() {
   if (order && order.payInfo?.error) {
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-body text-destructive">
+        <div className="rounded-lg border border-stroke-danger/50 bg-destructive/10 p-4 text-body text-destructive">
           {t('orderFailed')}: {order.payInfo.error}
         </div>
         <Button variant="outline" onClick={() => setOrder(null)}>
@@ -218,8 +216,6 @@ export default function VipCreditsPage() {
 
   return (
     <PageShell className="mx-auto w-full max-w-4xl space-y-4">
-      
-
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 page-heading">
           <Sparkles className="h-6 w-6 text-amber-500" />
@@ -241,11 +237,9 @@ export default function VipCreditsPage() {
           )}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : !product ? (
-        <div className="rounded-lg border border-dashed p-6 text-center text-body text-muted-foreground">
+        <div className="rounded-lg border border-stroke-default border-dashed p-6 text-center text-body text-muted-foreground">
           {t('creditsNotListed')}
         </div>
       ) : (
@@ -302,7 +296,7 @@ export default function VipCreditsPage() {
                     </span>
                     <span className="text-body text-muted-foreground">{t('creditsOneTime')}</span>
                   </div>
-                  <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700">
+                  <div className="rounded-md border border-stroke-warning/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700">
                     {t('creditsPointsIncluded', {
                       points: new Intl.NumberFormat().format(product.pointsIncluded ?? 0),
                     })}
@@ -339,10 +333,8 @@ export default function VipCreditsPage() {
                     <label
                       key={m.id}
                       className={cn(
-                        'flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-body transition-colors',
-                        method === m.id
-                          ? 'border-brand-accent-deep bg-primary/5'
-                          : 'hover:bg-accent',
+                        'flex cursor-pointer items-center gap-3 rounded-lg border border-stroke-default px-3 py-2.5 text-body transition-colors',
+                        method === m.id ? 'border-stroke-selected bg-primary/5' : 'hover:bg-accent',
                       )}
                     >
                       <input

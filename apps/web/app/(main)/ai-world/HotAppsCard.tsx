@@ -31,7 +31,7 @@ export function HotAppsCard({ hotApps, onNavigate }: Props) {
               key={app.id}
               variant="secondary"
               size="sm"
-              className={app.hot ? 'border-orange-500/40' : undefined}
+              className={app.hot ? 'border-stroke-warning/40' : undefined}
               onClick={() => onNavigate(app.href)}
             >
               {app.hot ? (

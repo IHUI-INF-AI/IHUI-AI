@@ -82,15 +82,15 @@ export default function ImageGenFavoritesPage() {
           加载中...
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : items.length === 0 ? (
         <Empty
           icon={Heart}
           title="暂无收藏"
-          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'image_gen.favorites_empty' }} />}
-          className="rounded-lg border border-dashed"
+          action={
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'image_gen.favorites_empty' }} />
+          }
+          className="rounded-lg border border-stroke-default border-dashed"
         />
       ) : (
         <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-4">

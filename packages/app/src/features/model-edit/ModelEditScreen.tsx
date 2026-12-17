@@ -16,6 +16,7 @@ import type {
 } from '../../types'
 
 import {
+  STROKE_WIDTH,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
@@ -421,13 +422,13 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
       height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    chipActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
+    chipActive: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
     chipDisabled: { opacity: 0.55 },
     chipText: {
       fontSize: rnType.body.size,
@@ -443,7 +444,7 @@ function createStyles(tk: AppThemeTokens) {
     priceRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,

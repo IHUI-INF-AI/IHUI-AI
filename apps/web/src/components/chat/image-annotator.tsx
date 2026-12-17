@@ -455,7 +455,7 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
                 onClick={() => setColor(option.value)}
                 data-testid={`image-annotator-color-${option.value.slice(1)}`}
                 className={cn(
-                  'h-5 w-5 rounded-md border border-input transition-shadow',
+                  'h-5 w-5 rounded-md border border-stroke-field transition-shadow',
                   option.className,
                   color === option.value && 'ring-2 ring-stroke-focus ring-offset-1',
                 )}
@@ -502,7 +502,7 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
           data-testid="image-annotator-surface"
           data-status={status}
           data-annotation-count={shapes.length}
-          className="flex min-h-40 items-center justify-center overflow-auto rounded-lg border bg-muted/40 p-2"
+          className="flex min-h-40 items-center justify-center overflow-auto rounded-lg border border-stroke-default bg-muted/40 p-2"
         >
           {status === 'loading' && (
             <span className="flex items-center gap-2 text-body text-muted-foreground">

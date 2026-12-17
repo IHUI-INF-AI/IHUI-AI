@@ -10,7 +10,14 @@
  */
 
 import { useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Button, Tappable, Input } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -119,7 +126,7 @@ export function SubagentDispatchCreateScreen() {
   const fieldStyle = [
     styles.input,
     {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       color: tk.text.primary,
       borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.inputBg,
@@ -128,8 +135,8 @@ export function SubagentDispatchCreateScreen() {
   const chipStyle = (active: boolean) => [
     styles.chip,
     {
-      borderWidth: 1,
-      borderColor: active ? tk.brandAccent.deep : tk.stroke.subtle,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: active ? tk.stroke.selected : tk.stroke.subtle,
       backgroundColor: active ? tk.brand.cta : 'transparent',
     },
   ]
@@ -161,7 +168,7 @@ export function SubagentDispatchCreateScreen() {
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
-          title={"新建 Subagent 派单"}
+          title={'新建 Subagent 派单'}
           style={{ marginBottom: rnSpacing.sm }}
         />
         <Text style={[styles.label, { color: tk.text.secondary }]}>派单目标 *</Text>

@@ -330,7 +330,7 @@ export default function AiCostPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/admin/ai-metrics"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-input bg-transparent px-3 text-body shadow-elevation-sm hover:bg-muted/50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-stroke-field bg-transparent px-3 text-body shadow-elevation-sm hover:bg-muted/50"
           >
             <span>{t('toMetrics')}</span>
           </Link>
@@ -338,7 +338,7 @@ export default function AiCostPage() {
             aria-label={t('rangeLabel')}
             value={days}
             onChange={(e) => setDays(Number(e.target.value))}
-            className="h-9 rounded-md border border-input bg-transparent px-3 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="h-9 rounded-md border border-stroke-field bg-transparent px-3 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           >
             <option value={1}>{t('range1d')}</option>
             <option value={7}>{t('range7d')}</option>

@@ -34,6 +34,7 @@ import {
   type KnowledgeDocSummary,
 } from '@ihui/api-client'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -407,7 +408,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadiusFor.popover,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
   },
@@ -427,8 +428,8 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.lg,
     paddingHorizontal: rnSpacing.md,
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: tokens.danger.DEFAULT,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.danger,
     backgroundColor: tokens.surface.card,
     gap: rnSpacing.sm,
   },
@@ -444,7 +445,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing['sm-loose'],
     padding: rnSpacing.lg,
   },
-  cardChecked: { borderColor: tokens.brandAccent.deep },
+  cardChecked: { borderColor: tokens.stroke.selected },
   checkHit: { paddingVertical: rnSpacing['2xs'] },
   rowMain: { flex: 1, gap: rnSpacing.xs },
   title: {

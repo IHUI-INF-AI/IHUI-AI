@@ -166,7 +166,7 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
             </div>
 
             {isWrite && (
-              <div className="space-y-2 rounded-md border border-destructive/40 bg-destructive/10 p-3">
+              <div className="space-y-2 rounded-md border border-stroke-danger/40 bg-destructive/10 p-3">
                 <p className="flex items-center gap-1.5 text-label text-destructive">
                   <ShieldAlert className="h-4 w-4" />
                   {t('writeWarning')}
@@ -179,7 +179,7 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
             )}
 
             {error && (
-              <p className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-label text-destructive">
+              <p className="rounded-md border border-stroke-danger/40 bg-destructive/10 p-2 text-label text-destructive">
                 {error}
               </p>
             )}
@@ -187,7 +187,7 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
             {result && (
               <div className="space-y-1.5">
                 <Label className="text-label text-muted-foreground">{t('resultTitle')}</Label>
-                <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/30 p-2 text-size-caption leading-relaxed">
+                <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-stroke-default bg-muted/30 p-2 text-size-caption leading-relaxed">
                   {result.content || JSON.stringify(result.data, null, 2)}
                 </pre>
               </div>

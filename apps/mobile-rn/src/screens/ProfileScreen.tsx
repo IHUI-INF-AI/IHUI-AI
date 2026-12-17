@@ -22,6 +22,7 @@ import { BottomPops, appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnRadius,
   rnType,
@@ -2827,7 +2828,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   editProfileInput: {
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     borderRadius: rnRadius.md,
     paddingHorizontal: rnSpacing.md,

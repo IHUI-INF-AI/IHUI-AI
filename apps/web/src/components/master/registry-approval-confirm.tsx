@@ -68,14 +68,11 @@ export function ApprovalConfirmDialog({
       aria-modal="true"
       aria-labelledby="approval-delete-title"
     >
-      <div className="w-full max-w-md rounded-lg border border-master-line bg-master-canvas p-5 shadow-elevation-lg">
+      <div className="w-full max-w-md rounded-lg border border-stroke-default bg-master-canvas p-5 shadow-elevation-lg">
         <div className="flex items-start gap-2 pr-2">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
           <div className="min-w-0 flex-1">
-            <h2
-              id="approval-delete-title"
-              className="section-title leading-none tracking-tight"
-            >
+            <h2 id="approval-delete-title" className="section-title leading-none tracking-tight">
               确认删除
             </h2>
             <p className="mt-3 text-size-body-sm leading-6 text-master-ink-muted">
@@ -95,7 +92,7 @@ export function ApprovalConfirmDialog({
           </div>
         </div>
 
-        <div className="mt-4 rounded-md border border-master-line bg-foreground/[0.03] px-3 py-2.5">
+        <div className="mt-4 rounded-md border border-stroke-default bg-foreground/[0.03] px-3 py-2.5">
           <p className="text-size-label font-medium text-master-ink">
             {impactSummary(approval?.impactSnapshot)}
           </p>
@@ -119,7 +116,7 @@ export function ApprovalConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className=" rounded-md border border-master-line bg-foreground/5 px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
+            className=" rounded-md border border-stroke-default bg-foreground/5 px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
           >
             稍后处理
           </Button>
@@ -129,7 +126,7 @@ export function ApprovalConfirmDialog({
             type="button"
             onClick={onReject}
             disabled={busy}
-            className=" rounded-md border border-master-line bg-master-canvas px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
+            className=" rounded-md border border-stroke-default bg-master-canvas px-3 text-label font-medium text-master-ink-muted transition-colors hover:bg-foreground/10 hover:text-master-ink disabled:opacity-50"
           >
             {deciding === 'reject' ? '正在拒绝…' : '拒绝删除'}
           </Button>

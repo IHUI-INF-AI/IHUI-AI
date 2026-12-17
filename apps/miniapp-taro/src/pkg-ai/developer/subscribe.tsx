@@ -264,7 +264,7 @@ export default function DeveloperSubscribePage() {
                     </Text>
                   </View>
                   <View
-                    className="flex-shrink-0 px-[24rpx] py-[12rpx] text-label font-medium text-[var(--color-brand-accent-deep)] border-[length:2rpx] border-[var(--color-brand-accent-deep)] rounded-xl"
+                    className="flex-shrink-0 px-[24rpx] py-[12rpx] text-label font-medium text-[var(--color-brand-accent-deep)] border-[length:2rpx] border-stroke-selected rounded-xl"
                     onClick={() => handleUseModel(m)}
                     hoverClass="opacity-60"
                   >

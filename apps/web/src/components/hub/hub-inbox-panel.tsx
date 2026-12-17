@@ -106,18 +106,18 @@ export function HubInboxPanel(): React.ReactElement {
     {
       key: 'needsPerson' as const,
       label: t('groupNeedsPerson'),
-      tone: 'border-rose-300 bg-rose-50',
+      tone: 'border-stroke-danger bg-rose-50',
     },
-    { key: 'working' as const, label: t('groupWorking'), tone: 'border-sky-300 bg-sky-50' },
-    { key: 'idle' as const, label: t('groupIdle'), tone: 'border-amber-300 bg-amber-50' },
-    { key: 'ended' as const, label: t('groupEnded'), tone: 'border-slate-300 bg-slate-50' },
+    { key: 'working' as const, label: t('groupWorking'), tone: 'border-stroke-info bg-sky-50' },
+    { key: 'idle' as const, label: t('groupIdle'), tone: 'border-stroke-warning bg-amber-50' },
+    { key: 'ended' as const, label: t('groupEnded'), tone: 'border-stroke-strong bg-slate-50' },
   ]
 
   const view = inbox.data
   const failure = inbox.failure
 
   return (
-    <section className="rounded-xl border p-4" data-testid="hub-panel">
+    <section className="rounded-xl border border-stroke-default p-4" data-testid="hub-panel">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
           <h2 className="section-title-sm">{t('title')}</h2>
@@ -135,7 +135,7 @@ export function HubInboxPanel(): React.ReactElement {
 
       <div className="mt-3 space-y-2">
         <Textarea
-          className="min-h-[72px] w-full rounded-md border bg-background px-3 py-2 text-body outline-none focus-visible:ring-2"
+          className="min-h-[72px] w-full rounded-md border border-stroke-default bg-background px-3 py-2 text-body outline-none focus-visible:ring-2"
           placeholder={t('placeholder')}
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -156,7 +156,7 @@ export function HubInboxPanel(): React.ReactElement {
 
       {feedback !== null ? (
         <p
-          className="mt-3 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-body text-emerald-900"
+          className="mt-3 rounded-md border border-stroke-success bg-emerald-50 px-3 py-2 text-body text-emerald-900"
           data-testid="hub-feedback"
         >
           {feedback}
@@ -165,7 +165,7 @@ export function HubInboxPanel(): React.ReactElement {
 
       {failure !== null && view !== undefined ? (
         <p
-          className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-body text-amber-900"
+          className="mt-3 rounded-md border border-stroke-warning bg-amber-50 px-3 py-2 text-body text-amber-900"
           data-testid="hub-stale"
         >
           {t('staleWarning', { message: failure.message })}
@@ -174,7 +174,7 @@ export function HubInboxPanel(): React.ReactElement {
 
       {failure !== null && view === undefined ? (
         <p
-          className="mt-3 rounded-lg border px-4 py-8 text-center text-body"
+          className="mt-3 rounded-lg border border-stroke-default px-4 py-8 text-center text-body"
           data-testid="hub-read-failed"
         >
           {failure.kind === 'auth'
@@ -185,7 +185,7 @@ export function HubInboxPanel(): React.ReactElement {
 
       {inbox.isPending ? (
         <p
-          className="mt-3 rounded-lg border px-4 py-8 text-center text-body"
+          className="mt-3 rounded-lg border border-stroke-default px-4 py-8 text-center text-body"
           data-testid="hub-loading"
         >
           {t('loading')}
@@ -206,7 +206,7 @@ export function HubInboxPanel(): React.ReactElement {
             return (
               <div
                 key={group.key}
-                className={`rounded-md border px-3 py-2 ${group.tone}`}
+                className={`rounded-md border border-stroke-default px-3 py-2 ${group.tone}`}
                 data-testid={`hub-group-${group.key}`}
               >
                 <p className="text-caption font-semibold">

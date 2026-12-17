@@ -51,12 +51,12 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
           placeholder="搜名称、描述或能力，比如「写周报」"
           value={ctx.query}
           onChange={(event) => ctx.setQuery(event.target.value)}
-          className="min-w-56 flex-1 rounded-md border border-master-line-2 bg-master-canvas px-3 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
+          className="min-w-56 flex-1 rounded-md border border-stroke-default bg-master-canvas px-3 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-stroke-focus"
         />
         <NativeSelect
           value={ctx.status}
           onChange={(event) => ctx.setStatus(event.target.value)}
-          className="rounded-md border border-master-line-2 bg-master-canvas px-3 py-2 text-size-label text-master-ink-muted outline-none"
+          className="rounded-md border border-stroke-default bg-master-canvas px-3 py-2 text-size-label text-master-ink-muted outline-none"
         >
           <option value="active">可用</option>
           <option value="disabled">已停用</option>
@@ -67,7 +67,7 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
           variant="bare"
           type="button"
           onClick={() => void ctx.reload()}
-          className="h-auto rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
+          className="h-auto rounded-md border border-stroke-default bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
         >
           刷新
         </Button>
@@ -77,7 +77,7 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
         {ctx.loading ? (
           <p className="py-14 text-center text-size-label text-master-ink-faint">加载中…</p>
         ) : ctx.visibleItems.length === 0 ? (
-          <p className="rounded-lg border border-master-soft-4 bg-master-canvas py-14 text-center text-size-label text-master-ink-faint">
+          <p className="rounded-lg border border-stroke-subtle bg-master-canvas py-14 text-center text-size-label text-master-ink-faint">
             这里还没有智能体
           </p>
         ) : (
@@ -85,7 +85,7 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
             {ctx.visibleItems.map((item) => (
               <article
                 key={item.id}
-                className="ui-lift group flex min-h-[154px] flex-col rounded-lg border border-master-soft-4 bg-master-canvas p-4 transition hover:border-master-line-2 hover:bg-master-surface"
+                className="ui-lift group flex min-h-[154px] flex-col rounded-lg border border-stroke-subtle bg-master-canvas p-4 transition hover:border-stroke-default hover:bg-master-surface"
               >
                 <div className="flex items-start gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-master-soft-3 text-master-ink-muted">

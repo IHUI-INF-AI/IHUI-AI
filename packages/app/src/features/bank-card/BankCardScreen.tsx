@@ -9,6 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BankCardInput, BankCardItem, BankCardScreenProps } from '../../types'
 
 import {
+  STROKE_WIDTH,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -459,8 +460,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     readOnlyBadge: {
       ...badgeBox,
-      borderWidth: 1,
-      borderColor: rnCssLight.white45,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: rnCssLight.strokeInverse,
     },
     badgeText: {
       ...badgeTextStyle,

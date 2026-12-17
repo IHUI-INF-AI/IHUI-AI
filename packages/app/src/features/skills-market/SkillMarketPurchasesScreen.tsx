@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { ReceiptText, RotateCcw } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -353,12 +354,12 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    noticeSuccess: { backgroundColor: tk.success.lighter, borderColor: tk.success.light },
-    noticeError: { backgroundColor: tk.danger.light, borderColor: tk.danger.bright },
+    noticeSuccess: { backgroundColor: tk.stroke.successer, borderColor: tk.stroke.success },
+    noticeError: { backgroundColor: tk.stroke.danger, borderColor: tk.stroke.danger },
     noticeText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -427,7 +428,7 @@ function createStyles(tk: AppThemeTokens) {
     requestBlock: {
       marginTop: rnSpacing.sm,
       paddingTop: rnSpacing.sm,
-      borderTopWidth: 1,
+      borderTopWidth: STROKE_WIDTH.base,
       borderTopColor: tk.stroke.default,
       gap: rnSpacing.xs,
     },

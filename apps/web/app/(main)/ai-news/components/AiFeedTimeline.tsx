@@ -230,7 +230,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
   return (
     <section
       aria-label={t('feed.label')}
-      className="overflow-hidden rounded-lg border bg-card shadow-elevation-sm"
+      className="overflow-hidden rounded-lg border border-stroke-default bg-card shadow-elevation-sm"
     >
       {/* 头部 */}
       <div className="space-y-3 p-3 pb-3">
@@ -242,7 +242,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
             </h2>
             <p className="text-label text-muted-foreground">{t('feed.subtitle')}</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-label text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-background px-2 py-1 text-label text-muted-foreground">
             {t('feed.totalPrefix')}
             <span className="font-medium text-foreground">{total}</span>
             {t('feed.totalSuffix')}
@@ -278,7 +278,7 @@ export function AiFeedTimeline({ items, sources, total }: Props) {
             })}
           </div>
           {/* 标题语言切换:中/EN/日/韩 */}
-          <div className="flex shrink-0 items-center gap-0.5 rounded-md border bg-background p-0.5">
+          <div className="flex shrink-0 items-center gap-0.5 rounded-md border border-stroke-default bg-background p-0.5">
             {LANG_LIST.map((lng) => {
               const isActive = titleLang === lng.key
               return (

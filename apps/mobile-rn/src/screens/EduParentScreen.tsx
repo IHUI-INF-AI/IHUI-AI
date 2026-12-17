@@ -18,7 +18,7 @@ import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { appAlert } from '../components/BottomPops'
 import { eduParentChildren } from '@ihui/api-client'
 import { BrandHero, getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
-import { ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { STROKE_WIDTH, ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -201,7 +201,7 @@ function EduParentScreen() {
           onPress={() => navigation.navigate('EduMyAttendance')}
           accessibilityRole="button"
           style={{
-            borderWidth: 1,
+            borderWidth: STROKE_WIDTH.base,
             borderColor: tk.stroke.strong,
             borderRadius: rnRadiusFor.control,
             paddingHorizontal: rnSpacing.md,

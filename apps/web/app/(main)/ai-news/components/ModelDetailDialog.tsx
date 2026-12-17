@@ -157,7 +157,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
     >
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 模态内容区阻止冒泡,键盘用户通过关闭按钮(X)提供等价交互 */}
       <div
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto ui-card rounded-lg border bg-card shadow-elevation-lg"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto ui-card rounded-lg border border-stroke-default bg-card shadow-elevation-lg"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 头部 */}
@@ -256,7 +256,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
 
         {/* 官方资源 + 一键导入 */}
         {platform ? (
-          <div className="mx-5 mb-5 rounded-lg border bg-muted/20 px-4 py-3">
+          <div className="mx-5 mb-5 rounded-lg border border-stroke-default bg-muted/20 px-4 py-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 space-y-1.5">
                 <h4 className="text-label font-semibold text-muted-foreground">

@@ -8,7 +8,14 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, getTokens, PageShell } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 
@@ -104,7 +111,7 @@ export function SkillEarningsScreen() {
               style={[
                 styles.card,
                 {
-                  borderWidth: 1,
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
                   borderColor: tk.stroke.default,
                 },
@@ -135,7 +142,7 @@ export function SkillEarningsScreen() {
                   style={[
                     styles.card,
                     {
-                      borderWidth: 1,
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
                       borderColor: tk.stroke.default,
                     },

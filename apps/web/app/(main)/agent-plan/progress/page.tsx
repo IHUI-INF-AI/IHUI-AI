@@ -200,7 +200,7 @@ export default function AgentPlanProgressPage() {
         )}
 
         {/* 计划元信息 */}
-        <div className="rounded-xl border p-3">
+        <div className="rounded-xl border border-stroke-default p-3">
           <div className="mb-2 flex items-center justify-between gap-3">
             <span className="section-title-sm">{detail.goal}</span>
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-muted px-2.5 py-0.5 text-label font-medium">
@@ -251,7 +251,7 @@ export default function AgentPlanProgressPage() {
         </div>
 
         {/* 任务进度 */}
-        <div className="mt-4 rounded-xl border p-3">
+        <div className="mt-4 rounded-xl border border-stroke-default p-3">
           <h2 className="mb-3 flex items-center gap-2 section-title-sm">
             <ListChecks className="h-4 w-4" /> 任务进度
           </h2>
@@ -282,13 +282,13 @@ export default function AgentPlanProgressPage() {
               {tasksData?.tasks.map((t) => (
                 <li
                   key={t.task_id}
-                  className="flex items-center gap-2.5 rounded-lg border px-3 py-2 text-body"
+                  className="flex items-center gap-2.5 rounded-lg border border-stroke-default px-3 py-2 text-body"
                 >
                   <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border border-stroke-default ${
                       t.status === 'done'
-                        ? 'border-emerald-500 bg-emerald-500 text-white'
-                        : 'border-muted-foreground/40 text-transparent'
+                        ? 'border-stroke-success bg-emerald-500 text-white'
+                        : 'border-stroke-strong text-transparent'
                     }`}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
@@ -314,7 +314,7 @@ export default function AgentPlanProgressPage() {
         </div>
 
         {/* 版本历史 */}
-        <div className="mt-4 rounded-xl border p-3">
+        <div className="mt-4 rounded-xl border border-stroke-default p-3">
           <h2 className="mb-3 flex items-center gap-2 section-title-sm">
             <Layers className="h-4 w-4" /> 版本历史(点击切换查看差异)
           </h2>
@@ -327,8 +327,8 @@ export default function AgentPlanProgressPage() {
                   variant="bare"
                   key={v.version}
                   onClick={() => void selectVersion(v.version)}
-                  className={`h-auto inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-body transition hover:bg-muted ${
-                    v.version === selectedVersion ? 'border-brand-accent-deep bg-primary/10' : ''
+                  className={`h-auto inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-3 py-1.5 text-body transition hover:bg-muted ${
+                    v.version === selectedVersion ? 'border-stroke-selected bg-primary/10' : ''
                   }`}
                 >
                   v{v.version}
@@ -393,7 +393,7 @@ export default function AgentPlanProgressPage() {
           onChange={(e) => setPlanId(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void loadPlan(planId)}
           placeholder="输入 plan_id 打开计划"
-          className="flex-1 rounded-md border bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="flex-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
         />
         <Button
           onClick={() => void loadPlan(planId)}
@@ -411,7 +411,7 @@ export default function AgentPlanProgressPage() {
         </p>
       )}
 
-      <div className="rounded-xl border p-3">
+      <div className="rounded-xl border border-stroke-default p-3">
         <h2 className="mb-3 flex items-center gap-2 section-title-sm">
           <ListChecks className="h-4 w-4" /> 最近查看({recent.length})
         </h2>
@@ -425,7 +425,7 @@ export default function AgentPlanProgressPage() {
               <li key={p.plan_id}>
                 <TapTarget
                   onClick={() => openRecent(p)}
-                  className="w-full rounded-md border border-input p-3 text-left transition hover:border-stroke-strong hover:bg-muted/30"
+                  className="w-full rounded-md border border-stroke-field p-3 text-left transition hover:border-stroke-strong hover:bg-muted/30"
                 >
                   <div className="mb-1 flex items-center justify-between gap-3">
                     <code className="truncate rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">

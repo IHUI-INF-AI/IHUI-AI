@@ -24,7 +24,7 @@ export function Nudge({ tone, icon: Icon, title, body, className, onClose }: Nud
   return (
     <div
       className={cn(
-        'mx-4 mb-1.5 flex gap-2 rounded-lg border border-master-soft-4 px-2.5 py-2',
+        'mx-4 mb-1.5 flex gap-2 rounded-lg border border-stroke-subtle px-2.5 py-2',
         tone === 'gold' && 'bg-master-gold-soft',
         tone === 'red' && 'bg-master-red-soft',
         tone === 'green' && 'bg-master-green-soft',

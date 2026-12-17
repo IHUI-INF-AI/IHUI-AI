@@ -82,7 +82,7 @@ const SECTION_TITLE = 'text-size-caption font-semibold uppercase tracking-wider 
 const ICON_BOX =
   'flex h-7 w-7 items-center justify-center rounded border bg-card transition-colors hover:border-stroke-strong'
 const ICON_IMG = 'h-4 w-4 object-contain'
-const QR_BOX = 'h-16 w-16 overflow-hidden rounded border border-zinc-900 bg-zinc-900 p-0.5'
+const QR_BOX = 'h-16 w-16 overflow-hidden rounded border border-stroke-strong bg-zinc-900 p-0.5'
 const QR_IMG = 'h-full w-full object-contain'
 const FOOTER_BTN = 'text-muted-foreground transition-colors hover:text-primary cursor-pointer'
 
@@ -212,7 +212,7 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
         - 默认 scale-95 + opacity-0,group-hover/qr 时 scale-100 + opacity-100,
           transition-all duration-200 滑入
         - pointer-events-none 避免弹窗遮挡 trigger 自身 hover
-        - bg-popover + border + shadow-lg 与项目 Popover 视觉一致;无圆角违规
+        - bg-popover + border border-stroke-default + shadow-lg 与项目 Popover 视觉一致;无圆角违规
       */}
       <div
         role="tooltip"

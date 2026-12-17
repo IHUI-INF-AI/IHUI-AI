@@ -26,14 +26,14 @@ export default function NotificationPanel() {
           <span className="font-semibold text-size-body-sm">{t('notification.title')}</span>
           <div className="flex items-center gap-1.5">
             <button
-              className="bg-transparent border border-border rounded-md px-2 py-0.5 text-size-caption cursor-pointer text-inherit hover:bg-muted"
+              className="bg-transparent border border-stroke-default rounded-md px-2 py-0.5 text-size-caption cursor-pointer text-inherit hover:bg-muted"
               onClick={markAllRead}
               type="button"
             >
               {t('notification.markAllRead')}
             </button>
             <button
-              className="bg-transparent border border-border rounded-md px-2 py-0.5 text-size-caption cursor-pointer text-inherit hover:bg-muted"
+              className="bg-transparent border border-stroke-default rounded-md px-2 py-0.5 text-size-caption cursor-pointer text-inherit hover:bg-muted"
               onClick={clearAll}
               type="button"
             >

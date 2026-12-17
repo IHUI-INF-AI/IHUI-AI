@@ -67,10 +67,10 @@ const STATUS_BADGE: Record<ComposeStepStatus, string> = {
 }
 
 const STATUS_NODE: Record<ComposeStepStatus, string> = {
-  pending: 'border-border bg-muted text-muted-foreground',
-  running: 'border-sky-500/30 bg-sky-500/10 text-sky-600',
-  succeeded: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600',
-  failed: 'border-rose-500/30 bg-rose-500/10 text-rose-600',
+  pending: 'border-stroke-default bg-muted text-muted-foreground',
+  running: 'border-stroke-info/30 bg-sky-500/10 text-sky-600',
+  succeeded: 'border-stroke-success/30 bg-emerald-500/10 text-emerald-600',
+  failed: 'border-stroke-danger/30 bg-rose-500/10 text-rose-600',
 }
 
 // pending 保留 Clock(等待);running/succeeded/failed 是 1:1 通用语义走真相源。
@@ -318,7 +318,7 @@ export default function EduAiVideoComposePage() {
               placeholder={t('promptPlaceholder')}
               maxLength={300}
               rows={4}
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
             />
             <p className="text-right text-label text-muted-foreground">{prompt.length}/300</p>
           </div>
@@ -402,7 +402,7 @@ export default function EduAiVideoComposePage() {
                     )}
                     <div
                       className={cn(
-                        'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border',
+                        'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-stroke-default',
                         STATUS_NODE[step.status],
                       )}
                     >
@@ -470,7 +470,7 @@ export default function EduAiVideoComposePage() {
                       )}
 
                       {isExpanded && step.status === 'succeeded' && (
-                        <div className="mt-2 rounded-md border bg-muted/40 p-3">
+                        <div className="mt-2 rounded-md border border-stroke-default bg-muted/40 p-3">
                           <StepResultView step={step} />
                         </div>
                       )}
@@ -534,7 +534,7 @@ export default function EduAiVideoComposePage() {
                     >
                       <span
                         className={cn(
-                          'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border',
+                          'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-stroke-default',
                           STATUS_NODE[task.status],
                         )}
                       >

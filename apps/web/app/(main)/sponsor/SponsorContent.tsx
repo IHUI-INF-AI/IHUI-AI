@@ -34,7 +34,7 @@ export function SponsorContent(): React.JSX.Element {
     <PageShell as="main" className="mx-auto w-full max-w-6xl">
       {/* Hero */}
       <section className="space-y-4 text-center">
-        <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Heart className="h-3.5 w-3.5 text-primary" />
           {t('heroBadge')}
         </div>
@@ -60,7 +60,10 @@ export function SponsorContent(): React.JSX.Element {
           {REASONS.map(({ iconName, key }) => {
             const Icon = marketingIcon(iconName)
             return (
-              <div key={key} className="rounded-lg border bg-card p-3 text-center">
+              <div
+                key={key}
+                className="rounded-lg border border-stroke-default bg-card p-3 text-center"
+              >
                 <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
                   <Icon className="h-5 w-5 text-primary" />
                 </div>
@@ -83,7 +86,7 @@ export function SponsorContent(): React.JSX.Element {
             return (
               <Card
                 key={id}
-                className={`flex flex-col p-3 ${accent ? 'border-brand-accent-deep shadow-elevation-md' : ''}`}
+                className={`flex flex-col p-3 ${accent ? 'border-stroke-selected shadow-elevation-md' : ''}`}
               >
                 <div className="text-display font-normal min-[768px]:text-3xl">
                   <Icon className="h-8 w-8" />
@@ -114,7 +117,7 @@ export function SponsorContent(): React.JSX.Element {
       </section>
 
       {/* Existing sponsors */}
-      <section className="mt-16 ui-hero rounded-2xl border bg-card p-3 text-center">
+      <section className="mt-16 ui-hero rounded-2xl border border-stroke-default bg-card p-3 text-center">
         <h2 className="page-heading">{t('sponsorsTitle')}</h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
           {t('sponsorsDesc')}
@@ -133,7 +136,7 @@ export function SponsorContent(): React.JSX.Element {
       </section>
 
       {/* Online donations: PayPal + Ko-fi */}
-      <section className="mt-16 ui-hero rounded-2xl border bg-card p-3 text-center">
+      <section className="mt-16 ui-hero rounded-2xl border border-stroke-default bg-card p-3 text-center">
         <h2 className="page-heading">{t('onlineTitle')}</h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
           {t('onlineDesc')}

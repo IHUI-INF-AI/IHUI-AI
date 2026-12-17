@@ -7,7 +7,12 @@ import { useState, useEffect, useCallback } from 'react'
 import { useTt, t } from '@/i18n'
 import type { CSSProperties } from 'react'
 import { View, Text, ScrollView } from '@tarojs/components'
-import { FONT_WEIGHTS, getRnTokens, type RnThemeTokens, type RnThemeMode } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  getRnTokens,
+  type RnThemeTokens,
+  type RnThemeMode,
+} from '@ihui/design-tokens'
 import { useAppTheme } from '@/lib/theme'
 
 /**
@@ -104,14 +109,14 @@ const viewStyles = {
     borderRadius: 'var(--radius-md)',
     marginRight: toRpx(10),
     flexShrink: 0,
-    border: `1px solid ${active ? tk.brandAccent.deep : tk.stroke.strong}`,
+    border: `1px solid ${active ? tk.stroke.selected : tk.stroke.strong}`,
     backgroundColor: tk.gray[100],
     opacity: disabled ? 0.5 : 1,
     ...extra,
   }),
   ratioIcon: (tk: RnThemeTokens, active: boolean, w: number, h: number): CSSProperties => ({
     marginRight: toRpx(8),
-    border: `1px solid ${active ? tk.brandAccent.deep : tk.stroke.strong}`,
+    border: `1px solid ${active ? tk.stroke.selected : tk.stroke.strong}`,
     width: toRpx(w),
     height: toRpx(h),
     // 13–20px 装饰小盒 = control→sm(4),与 RN 侧 rnRadius.md 同档
@@ -127,7 +132,7 @@ const viewStyles = {
     borderRadius: 'var(--radius-md)',
     marginRight: toRpx(10),
     flexShrink: 0,
-    border: '1px solid',
+    border: '2rpx solid',
   }),
   sizeLabel: (): CSSProperties => ({
     display: 'inline-flex',
@@ -380,7 +385,7 @@ export function Selecter({
             <View style={viewStyles.inner()}>
               {/* back-label-exempt: 面板内"回到上一步"按钮,文字即标签,非页头返回键 until 2026-12-31 */}
               <View
-                style={{ ...viewStyles.backBtn(), borderColor: tk.gray[500] }}
+                style={{ ...viewStyles.backBtn(), borderColor: tk.stroke.strong }}
                 onTap={resetRatioSelection}
                 hoverClass="opacity-60"
               >

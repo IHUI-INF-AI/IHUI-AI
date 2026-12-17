@@ -169,7 +169,7 @@ export default function CourseRatePage() {
                 onChange={(e) => setContent(e.target.value)}
                 placeholder={t('contentPlaceholder')}
                 rows={4}
-                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               />
             </div>
             {submitMut.isError && (
@@ -187,7 +187,7 @@ export default function CourseRatePage() {
       <div className="space-y-3">
         <h2 className="section-title">{t('allRates', { n: list.length })}</h2>
         {list.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
             <MessageSquare className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{t('noRates')}</p>
           </div>

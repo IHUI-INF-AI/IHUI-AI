@@ -27,13 +27,11 @@ export function Guarantee(): React.JSX.Element {
   return (
     <section className="mx-auto mt-14 max-w-5xl">
       <div className="text-center">
-        <h2 className="page-heading">
-          {t('guarantee.title')}
-        </h2>
+        <h2 className="page-heading">{t('guarantee.title')}</h2>
       </div>
       <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-3">
         {ITEMS.map(({ icon: Icon, titleKey, descKey }) => (
-          <Card key={titleKey} className="border-border">
+          <Card key={titleKey} className="border-stroke-default">
             <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-3 p-3 text-center">
               <Icon className="h-7 w-7 text-primary" />
               <h3 className="section-title-sm text-foreground">{t(titleKey)}</h3>

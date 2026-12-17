@@ -58,7 +58,7 @@ export function PWAInstallPrompt({ className, promptEvent }: PWAInstallPromptPro
   return (
     <div
       className={cn(
-        'flex items-center gap-2 rounded-lg border bg-card px-2.5 py-2 shadow-elevation-md',
+        'flex items-center gap-2 rounded-lg border border-stroke-default bg-card px-2.5 py-2 shadow-elevation-md',
         className,
       )}
     >
@@ -71,7 +71,7 @@ export function PWAInstallPrompt({ className, promptEvent }: PWAInstallPromptPro
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <Button
-        size="2xs"
+          size="2xs"
           variant="default"
           onClick={handleInstall}
           className="rounded-md bg-cta font-medium text-cta-foreground hover:bg-cta/90"

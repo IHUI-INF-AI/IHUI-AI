@@ -76,8 +76,10 @@ export default function AgentDocsPage() {
       {/* Agent 结构 */}
       <section id="structure" className="space-y-6">
         <h2 className="page-title">Agent 的核心结构</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-3">
-          <p className="font-[weight:inherit] text-body text-muted-foreground">一个完整的 Agent 由 6 部分组成:</p>
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-3">
+          <p className="font-[weight:inherit] text-body text-muted-foreground">
+            一个完整的 Agent 由 6 部分组成:
+          </p>
           <ol className="font-[weight:inherit] ml-4 list-decimal space-y-2 text-body text-muted-foreground">
             <li>
               <strong>System Prompt(系统提示词)</strong>:定义 Agent 的人格、能力边界、输出格式
@@ -104,7 +106,7 @@ export default function AgentDocsPage() {
       {/* 可视化编排 */}
       <section id="visual" className="mt-16 space-y-6">
         <h2 className="page-title">可视化编排(零代码)</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-4">
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-4">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             适合非开发者:产品经理、运营、客服、教师都能搭建 Agent。
           </p>
@@ -130,7 +132,7 @@ export default function AgentDocsPage() {
       {/* 提示词工程 */}
       <section id="prompt" className="mt-16 space-y-6">
         <h2 className="page-title">提示词工程最佳实践</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-4">
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-4">
           <h3 className="section-title">CRISPE 框架</h3>
           <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
             <li>
@@ -187,7 +189,7 @@ export default function AgentDocsPage() {
       {/* 模板开发 */}
       <section id="templates" className="mt-16 space-y-6">
         <h2 className="page-title">模板开发(高级)</h2>
-        <div className="rounded-lg border bg-card p-3 space-y-4">
+        <div className="rounded-lg border border-stroke-default bg-card p-3 space-y-4">
           <p className="font-[weight:inherit] text-body text-muted-foreground">
             模板 = 可复用的 Agent 配置(Prompt + 工具 + 知识库 + 工作流),用户一键 fork 后自定义。
           </p>
@@ -238,7 +240,7 @@ export default defineAgentTemplate({
       <section id="publish" className="mt-16 space-y-6">
         <h2 className="page-title">发布与变现</h2>
         <div className="grid gap-4 min-[768px]:grid-cols-2">
-          <div className="rounded-lg border bg-card p-3">
+          <div className="rounded-lg border border-stroke-default bg-card p-3">
             <h3 className="flex items-center section-title">
               <Smartphone className="mr-1.5 inline h-5 w-5" />
               六端发布
@@ -252,7 +254,7 @@ export default defineAgentTemplate({
               <li>CLI(脚本/CI-CD)</li>
             </ul>
           </div>
-          <div className="rounded-lg border bg-card p-3">
+          <div className="rounded-lg border border-stroke-default bg-card p-3">
             <h3 className="flex items-center section-title">
               <Coins className="mr-1.5 inline h-5 w-5" />
               变现模式
@@ -278,7 +280,7 @@ export default defineAgentTemplate({
         </div>
       </section>
 
-      <section className="mt-16 rounded-lg border bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
+      <section className="mt-16 rounded-lg border border-stroke-default bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
         <h2 className="page-title">下一步</h2>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
@@ -289,13 +291,13 @@ export default defineAgentTemplate({
           </Link>
           <Link
             href="/docs/workflow"
-            className="rounded-lg border bg-card px-4 py-2 text-body font-medium hover:bg-accent"
+            className="rounded-lg border border-stroke-default bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             工作流编排
           </Link>
           <Link
             href="/docs/mcp"
-            className="rounded-lg border bg-card px-4 py-2 text-body font-medium hover:bg-accent"
+            className="rounded-lg border border-stroke-default bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             MCP 工具
           </Link>

@@ -46,99 +46,99 @@ export default function GeneratedSpecPage() {
 
   return (
     <AdminPageContainer padded={false}>
-    <div className="mx-auto w-full max-w-7xl space-y-3 px-4 py-6">
-      <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
-        <a className="underline" href="/admin/gen-ui">
-          生成式 UI 管理台
-        </a>
-        {state.spec !== null && <span>来源：{SOURCE_LABEL[state.source] ?? state.source}</span>}
-        {state.errors.length > 0 && (
-          <span className="text-destructive">读取/校验错误 {state.errors.length} 条</span>
+      <div className="mx-auto w-full max-w-7xl space-y-3 px-4 py-6">
+        <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
+          <a className="underline" href="/admin/gen-ui">
+            生成式 UI 管理台
+          </a>
+          {state.spec !== null && <span>来源：{SOURCE_LABEL[state.source] ?? state.source}</span>}
+          {state.errors.length > 0 && (
+            <span className="text-destructive">读取/校验错误 {state.errors.length} 条</span>
+          )}
+        </div>
+
+        {state.loading ? (
+          <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center text-body text-muted-foreground">
+            正在读取页面配置…
+          </div>
+        ) : state.spec === null ? (
+          <div className="space-y-2 rounded-lg border border-dashed border-stroke-field px-4 py-10 text-center">
+            <p className="font-[weight:inherit] text-body text-muted-foreground">
+              这个页面还没有发布版本。
+            </p>
+            <p className="font-[weight:inherit] text-label text-muted-foreground">
+              在管理台里生成并存草稿 → 预览确认 → 发布后，这个地址即可访问。
+            </p>
+            {state.errors.length > 0 && (
+              <p className="font-[weight:inherit] text-label text-destructive">
+                {state.errors.slice(0, 3).join('；')}
+              </p>
+            )}
+            <a
+              className="font-[weight:inherit] inline-block text-label underline"
+              href="/admin/gen-ui"
+            >
+              去管理台
+            </a>
+          </div>
+        ) : (
+          <>
+            {drift.report && drift.report.status !== 'ok' ? (
+              <div
+                data-testid="gen-page-drift-guard"
+                data-blocking={driftBlocking ? 'true' : 'false'}
+                className={cn(
+                  'font-[weight:inherit] flex items-start gap-3 rounded-lg border border-stroke-default px-4 py-3 text-body',
+                  driftBlocking
+                    ? 'border-stroke-danger bg-red-50 text-red-700'
+                    : 'border-stroke-warning bg-amber-50 text-amber-700',
+                )}
+              >
+                {driftBlocking ? (
+                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                ) : (
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                )}
+                <div className="min-w-0 space-y-1">
+                  <p className="font-medium">
+                    {driftBlocking ? '表结构阻断：已暂时禁用写操作' : '表结构有非阻断警告'}
+                    <span className="ml-2 font-normal opacity-80">共 {driftIssueCount} 项</span>
+                  </p>
+                  {driftMessage && (
+                    <p className="font-[weight:inherit] text-label leading-5 opacity-90">
+                      {driftMessage}
+                    </p>
+                  )}
+                  <p className="font-[weight:inherit] text-label leading-5 opacity-80">
+                    {driftBlocking
+                      ? '列表仍可查看；修复前不会显示新建/编辑/删除入口，避免写入必然失败的字段。'
+                      : '页面仍可正常使用；建议同步页面配置后再发布。'}{' '}
+                    <a className="underline" href="/admin/gen-ui/drift">
+                      查看表结构巡检 →
+                    </a>
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
+            <GenericCrudPage spec={spec} specId={specId} writeDisabled={driftBlocking} />
+          </>
+        )}
+
+        {specId && (
+          <details className="text-size-caption text-muted-foreground">
+            <summary className="cursor-pointer select-none">技术信息（给开发看）</summary>
+            <div className="mt-1 space-y-1">
+              <p>
+                页面配置编号：<code className="font-mono">{specId}</code>
+              </p>
+              <p>
+                页面地址：<code className="font-mono">{specPagePath(specId)}</code>
+              </p>
+            </div>
+          </details>
         )}
       </div>
-
-      {state.loading ? (
-        <div className="font-[weight:inherit] rounded-lg border border-dashed border-stroke-field px-4 py-12 text-center text-body text-muted-foreground">
-          正在读取页面配置…
-        </div>
-      ) : state.spec === null ? (
-        <div className="space-y-2 rounded-lg border border-dashed border-stroke-field px-4 py-10 text-center">
-          <p className="font-[weight:inherit] text-body text-muted-foreground">
-            这个页面还没有发布版本。
-          </p>
-          <p className="font-[weight:inherit] text-label text-muted-foreground">
-            在管理台里生成并存草稿 → 预览确认 → 发布后，这个地址即可访问。
-          </p>
-          {state.errors.length > 0 && (
-            <p className="font-[weight:inherit] text-label text-destructive">
-              {state.errors.slice(0, 3).join('；')}
-            </p>
-          )}
-          <a
-            className="font-[weight:inherit] inline-block text-label underline"
-            href="/admin/gen-ui"
-          >
-            去管理台
-          </a>
-        </div>
-      ) : (
-        <>
-          {drift.report && drift.report.status !== 'ok' ? (
-            <div
-              data-testid="gen-page-drift-guard"
-              data-blocking={driftBlocking ? 'true' : 'false'}
-              className={cn(
-                'font-[weight:inherit] flex items-start gap-3 rounded-lg border px-4 py-3 text-body',
-                driftBlocking
-                  ? 'border-red-200 bg-red-50 text-red-700'
-                  : 'border-amber-200 bg-amber-50 text-amber-700',
-              )}
-            >
-              {driftBlocking ? (
-                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-              ) : (
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              )}
-              <div className="min-w-0 space-y-1">
-                <p className="font-medium">
-                  {driftBlocking ? '表结构阻断：已暂时禁用写操作' : '表结构有非阻断警告'}
-                  <span className="ml-2 font-normal opacity-80">共 {driftIssueCount} 项</span>
-                </p>
-                {driftMessage && (
-                  <p className="font-[weight:inherit] text-label leading-5 opacity-90">
-                    {driftMessage}
-                  </p>
-                )}
-                <p className="font-[weight:inherit] text-label leading-5 opacity-80">
-                  {driftBlocking
-                    ? '列表仍可查看；修复前不会显示新建/编辑/删除入口，避免写入必然失败的字段。'
-                    : '页面仍可正常使用；建议同步页面配置后再发布。'}{' '}
-                  <a className="underline" href="/admin/gen-ui/drift">
-                    查看表结构巡检 →
-                  </a>
-                </p>
-              </div>
-            </div>
-          ) : null}
-
-          <GenericCrudPage spec={spec} specId={specId} writeDisabled={driftBlocking} />
-        </>
-      )}
-
-      {specId && (
-        <details className="text-size-caption text-muted-foreground">
-          <summary className="cursor-pointer select-none">技术信息（给开发看）</summary>
-          <div className="mt-1 space-y-1">
-            <p>
-              页面配置编号：<code className="font-mono">{specId}</code>
-            </p>
-            <p>
-              页面地址：<code className="font-mono">{specPagePath(specId)}</code>
-            </p>
-          </div>
-        </details>
-      )}
-    </div>
     </AdminPageContainer>
   )
 }

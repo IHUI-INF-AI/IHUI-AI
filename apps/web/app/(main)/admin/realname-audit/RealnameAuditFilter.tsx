@@ -28,7 +28,7 @@ export function RealnameAuditFilter({
 }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex flex-wrap gap-1 rounded-lg border p-1">
+      <div className="flex flex-wrap gap-1 rounded-lg border border-stroke-default p-1">
         {STATUS_TABS.map((tab) => (
           <TapTarget
             key={tab.value}

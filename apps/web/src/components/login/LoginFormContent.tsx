@@ -86,7 +86,7 @@ function TwoFactorPanel({
         placeholder={tAuth('twoFactorPlaceholder')}
         // eslint-disable-next-line jsx-a11y/no-autofocus -- 两步验证码输入框需要自动聚焦，提升用户体验
         autoFocus
-        className="h-10 w-full rounded-md border border-border bg-background px-3 text-body outline-none focus:border-brand-accent-deep"
+        className="h-10 w-full rounded-md border border-stroke-default bg-background px-3 text-body outline-none focus:border-stroke-selected"
         onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
       />
       {err && <p className="text-label text-destructive">{err}</p>}
@@ -103,7 +103,7 @@ function TwoFactorPanel({
           variant="outline"
           type="button"
           onClick={onCancel}
-          className="rounded-md border border-border px-4 text-body text-muted-foreground hover:bg-muted/50"
+          className="rounded-md border border-stroke-default px-4 text-body text-muted-foreground hover:bg-muted/50"
         >
           {tAuth('twoFactorCancel')}
         </Button>
@@ -479,7 +479,7 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
         // 2FA 验证面板覆盖层:登录响应 twoFactorRequired 时弹出
         <div className="absolute inset-0 z-10 flex items-start justify-center rounded-lg bg-background pt-10">
           {/* 2026-09-05 移动端:改 max-w 上限式,390px 手机视口内不再溢出(父级是 p-3 卡片,预留 2*20px+边距) */}
-          <div className="w-full max-w-[320px] rounded-lg border border-border p-3 shadow-elevation-lg">
+          <div className="w-full max-w-[320px] rounded-lg border border-stroke-default p-3 shadow-elevation-lg">
             <TwoFactorPanel onSubmit={submit2fa} onCancel={cancel2fa} />
           </div>
         </div>

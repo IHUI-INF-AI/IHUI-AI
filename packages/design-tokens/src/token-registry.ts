@@ -90,13 +90,6 @@ const SEMANTIC_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   { name: '--color-accent-foreground', type: 'color', defaultValue: 'hsl(0 0% 9%)' },
   { name: '--color-destructive', type: 'color', defaultValue: 'hsl(0 100% 60%)' },
   { name: '--color-destructive-foreground', type: 'color', defaultValue: 'hsl(0 0% 98%)' },
-  { name: '--color-border', type: 'color', defaultValue: 'rgba(0, 0, 0, 0.1)' },
-  {
-    name: '--color-input',
-    type: 'color',
-    defaultValue: 'rgba(0, 0, 0, 0.14)',
-    description: 'legacy 输入框描边别名(与 stroke-field 同值,仅兼容未迁移调用点)',
-  },
   { name: '--color-success', type: 'color', defaultValue: 'hsl(142 71% 45%)' },
   { name: '--color-success-foreground', type: 'color', defaultValue: 'hsl(0 0% 98%)' },
   { name: '--color-warning', type: 'color', defaultValue: 'hsl(38 92% 50%)' },
@@ -105,10 +98,9 @@ const SEMANTIC_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   { name: '--color-info-foreground', type: 'color', defaultValue: 'hsl(0 0% 98%)' },
 ]
 
-/** 容器描边角色层(2026-11-15 立,跨端共用语义名)。
- *  旧名 --color-border / --color-input / --color-border-medium 保留为兼容别名:
- *  --color-input 与 stroke-field 同值(14%),--color-border 与 stroke-default 同值(10%),
- *  --color-border-medium 维持独立 16% 中档;新代码优先取角色名。 */
+/** 容器描边角色层(2026-12-17 收口,12 角色跨端共用语义名)。
+ *  历史别名 --color-border / --color-input / --color-border-medium / --color-ring 已全量清零,
+ *  产品代码只允许引用 --color-stroke-*;守门 check-border-system 白名单强校验。 */
 const STROKE_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   {
     name: '--color-stroke-subtle',
@@ -119,14 +111,14 @@ const STROKE_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   {
     name: '--color-stroke-default',
     type: 'color',
-    defaultValue: 'var(--color-border)',
+    defaultValue: 'rgba(0, 0, 0, 0.1)',
     description: '默认描边:卡片/面板/表格',
   },
   {
     name: '--color-stroke-strong',
     type: 'color',
     defaultValue: 'rgba(0, 0, 0, 0.18)',
-    description: '强描边:弹层/菜单/选中候选(独立于 legacy border-medium 的 16%)',
+    description: '强描边:弹层/菜单/选中候选/hover',
   },
   {
     name: '--color-stroke-inverse',
@@ -143,20 +135,44 @@ const STROKE_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   {
     name: '--color-stroke-focus',
     type: 'color',
-    defaultValue: 'var(--color-foreground)',
-    description: '聚焦描边(墨档,唯一例外位)',
+    defaultValue: '#000000',
+    description: '聚焦描边(亮纯黑/暗纯白;唯一允许取墨档的描边角色)',
   },
   {
     name: '--color-stroke-selected',
     type: 'color',
-    defaultValue: 'var(--color-brand-accent-deep)',
-    description: '选中/强调容器描边',
+    defaultValue: '#456f88',
+    description: '选中/强调容器描边(亮#456f88/暗#a3c4d6,随 accent 主题覆盖)',
   },
   {
     name: '--color-stroke-danger',
     type: 'color',
-    defaultValue: 'var(--color-danger)',
-    description: '错误态容器描边',
+    defaultValue: '#dc2626',
+    description: '错误态容器描边(亮#dc2626/暗#ef4444)',
+  },
+  {
+    name: '--color-stroke-warning',
+    type: 'color',
+    defaultValue: '#f59f0a',
+    description: '警告态容器描边(亮#f59f0a/暗#eea62b)',
+  },
+  {
+    name: '--color-stroke-success',
+    type: 'color',
+    defaultValue: '#21c45d',
+    description: '成功态容器描边(亮#21c45d/暗#2dd269)',
+  },
+  {
+    name: '--color-stroke-info',
+    type: 'color',
+    defaultValue: '#0da2e7',
+    description: '信息态容器描边(亮#0da2e7/暗#30aee8)',
+  },
+  {
+    name: '--color-stroke-brand-ai',
+    type: 'color',
+    defaultValue: '#7c3aed',
+    description: 'AI 创作品牌强调描边(亮#7c3aed/暗#a78bfa)',
   },
 ]
 
@@ -269,12 +285,6 @@ const RN_FINE_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
     type: 'color',
     defaultValue: '#404040',
     description: '中档文字(RN text.medium)',
-  },
-  {
-    name: '--color-border-medium',
-    type: 'color',
-    defaultValue: 'rgba(0, 0, 0, 0.16)',
-    description: '中档描边(RN border.medium,徽章描边)',
   },
   {
     name: '--color-brand-accent-light',

@@ -58,37 +58,37 @@ const STATE_TONE: Record<
     soft: 'bg-muted',
     core: 'bg-foreground',
     dot: 'bg-muted-foreground',
-    line: 'border-foreground/15',
+    line: 'border-stroke-strong',
   },
   connecting: {
     soft: 'bg-amber-400',
     core: 'bg-amber-400',
     dot: 'bg-amber-400',
-    line: 'border-amber-400/30',
+    line: 'border-stroke-warning/30',
   },
   listening: {
     soft: 'bg-emerald-400',
     core: 'bg-emerald-500',
     dot: 'bg-emerald-500',
-    line: 'border-emerald-400/30',
+    line: 'border-stroke-success/30',
   },
   thinking: {
     soft: 'bg-sky-400',
     core: 'bg-sky-500',
     dot: 'bg-sky-500',
-    line: 'border-sky-400/30',
+    line: 'border-stroke-info/30',
   },
   speaking: {
     soft: 'bg-violet-500',
     core: 'bg-violet-500',
     dot: 'bg-violet-500',
-    line: 'border-violet-400/30',
+    line: 'border-stroke-brand-ai/30',
   },
   error: {
     soft: 'bg-destructive',
     core: 'bg-destructive',
     dot: 'bg-destructive',
-    line: 'border-destructive/30',
+    line: 'border-stroke-danger/30',
   },
 }
 
@@ -226,7 +226,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
             <span
               aria-hidden
               className={cn(
-                'pointer-events-none absolute h-40 w-40 animate-ping rounded-2xl border',
+                'pointer-events-none absolute h-40 w-40 animate-ping rounded-2xl border border-stroke-default',
                 tone.line,
               )}
               style={{ animationDuration: '2.6s' }}
@@ -234,7 +234,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
             <span
               aria-hidden
               className={cn(
-                'pointer-events-none absolute h-40 w-40 animate-ping rounded-2xl border',
+                'pointer-events-none absolute h-40 w-40 animate-ping rounded-2xl border border-stroke-default',
                 tone.line,
               )}
               style={{ animationDuration: '2.6s', animationDelay: '1.3s' }}

@@ -125,7 +125,7 @@ export function TaskKanban({
   }
   if (error) {
     return (
-      <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+      <div className="rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
         {error.message}
       </div>
     )

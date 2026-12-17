@@ -103,13 +103,11 @@ export default function RefundDetailPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-10 text-center text-destructive">
+        <div className="rounded-lg border border-stroke-danger/30 bg-destructive/5 px-4 py-10 text-center text-destructive">
           {(error as Error).message}
         </div>
       ) : !refund ? (
-        <div className="rounded-lg border empty-state">
-          {t('noData')}
-        </div>
+        <div className="rounded-lg border border-stroke-default empty-state">{t('noData')}</div>
       ) : (
         <RefundDetailInfo
           refund={refund}

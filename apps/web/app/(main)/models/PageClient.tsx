@@ -24,7 +24,12 @@ export default function ModelsPageClient() {
   const searchParams = useSearchParams()
   const providerParam = searchParams.get('provider')
 
-  const { data: MODELS = [], error, refetch, isPending } = useQuery({
+  const {
+    data: MODELS = [],
+    error,
+    refetch,
+    isPending,
+  } = useQuery({
     queryKey: ['models'],
     queryFn: fetchModels,
     staleTime: 5 * 60 * 1000,
@@ -93,7 +98,7 @@ export default function ModelsPageClient() {
   return (
     <PageShell className="space-y-4">
       {error && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body text-destructive">
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
           <span>模型列表加载失败,请稍后重试</span>
           {errText.length > 0 && (
             <span className="text-caption text-destructive/80">{errText.slice(0, 120)}</span>

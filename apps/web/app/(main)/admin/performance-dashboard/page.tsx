@@ -170,7 +170,7 @@ export default function PerformanceDashboardPage() {
             {tc('search')}
           </div>
         ) : !stats ? (
-          <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
             {t('performance.noData')}
           </div>
         ) : (
@@ -202,7 +202,7 @@ export default function PerformanceDashboardPage() {
       <section className="space-y-3">
         <h2 className="section-title">{t('performance.endpointPerf')}</h2>
         {endpointsList.length === 0 ? (
-          <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
             {t('performance.noData')}
           </div>
         ) : (

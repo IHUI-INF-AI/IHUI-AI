@@ -38,16 +38,12 @@ export function ManualFigure({
 }: ManualFigureProps) {
   return (
     <figure className="space-y-2">
-      <div className="overflow-hidden rounded-xl border bg-muted/40">
-        <Image
-          src={src}
-          alt={alt}
-          width={width}
-          height={height}
-          className="block h-auto w-full"
-        />
+      <div className="overflow-hidden rounded-xl border border-stroke-default bg-muted/40">
+        <Image src={src} alt={alt} width={width} height={height} className="block h-auto w-full" />
       </div>
-      <figcaption className="font-[weight:inherit] text-label text-muted-foreground">{caption}</figcaption>
+      <figcaption className="font-[weight:inherit] text-label text-muted-foreground">
+        {caption}
+      </figcaption>
     </figure>
   )
 }

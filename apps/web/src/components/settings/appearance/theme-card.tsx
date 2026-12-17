@@ -25,7 +25,7 @@ import { OptionGrid, SectionCard } from './controls'
 
 /** 选中/未选中按钮的同一套外观(与设置页其他单选组一致) */
 const BTN = {
-  active: 'border-brand-accent-deep bg-primary/5 text-primary',
+  active: 'border-stroke-selected bg-primary/5 text-primary',
   idle: 'hover:bg-accent hover:text-accent-foreground',
 } as const
 
@@ -61,7 +61,7 @@ export function ThemeCard() {
       onClick: () => apply('pearl'),
       swatch: (
         <span
-          className="block h-4 w-4 shrink-0 rounded-lg bg-white ring-1 ring-black/20"
+          className="block h-4 w-4 shrink-0 rounded-lg bg-white ring-1 ring-stroke-default"
           aria-hidden="true"
         />
       ),
@@ -73,7 +73,7 @@ export function ThemeCard() {
       onClick: () => apply('obsidian'),
       swatch: (
         <span
-          className="block h-4 w-4 shrink-0 rounded-lg ring-1 ring-black/40"
+          className="block h-4 w-4 shrink-0 rounded-lg ring-1 ring-stroke-strong"
           style={{ background: '#141416' }}
           aria-hidden="true"
         />
@@ -86,7 +86,7 @@ export function ThemeCard() {
       onClick: () => apply('pink'),
       swatch: (
         <span
-          className="block h-4 w-4 shrink-0 rounded-lg ring-1 ring-black/10"
+          className="block h-4 w-4 shrink-0 rounded-lg ring-1 ring-stroke-subtle"
           style={{ background: 'linear-gradient(135deg, #f9a8c8, #c23a72)' }}
           aria-hidden="true"
         />
@@ -99,7 +99,7 @@ export function ThemeCard() {
       onClick: () => apply('ink'),
       swatch: (
         <span
-          className="block h-4 w-4 shrink-0 rounded-lg ring-1 ring-black/10"
+          className="block h-4 w-4 shrink-0 rounded-lg ring-1 ring-stroke-subtle"
           style={{
             background:
               'linear-gradient(135deg, #F6F2E7 0%, #707A7D 52%, #2A322F 78%, #9E3B2E 100%)',
@@ -157,7 +157,7 @@ export function ThemeCard() {
             { value: 'rounded', label: t('radiusRounded') },
           ]}
         />
-        <div className="flex justify-center rounded-xs border bg-muted/30 p-2">
+        <div className="flex justify-center rounded-xs border border-stroke-default bg-muted/30 p-2">
           <div
             className="h-10 w-24 bg-primary/15 ring-1 ring-stroke-selected/30"
             style={{ borderRadius: 'var(--radius-lg)' }}

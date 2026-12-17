@@ -10,6 +10,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { TFunction } from '@ihui/types'
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -390,7 +391,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       borderRadius: rnRadiusFor.card, // rounded-lg
-      borderColor: 'transparent', // border-gray-200
+      borderColor: 'transparent', // border-stroke-default
       padding: rnSpacing.md, // p-3
     },
     /* 技能卡 */
@@ -421,8 +422,8 @@ function createStyles(tk: AppThemeTokens) {
     promptInput: {
       minHeight: 64, // min-h-[64px]
       borderRadius: rnRadius.md, // rounded-md
-      borderWidth: 1,
-      borderColor: tk.stroke.default, // border-gray-200
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default, // border-stroke-default
       padding: rnSpacing['sm-loose'], // p-2.5
       fontSize: rnType.label.size, // text-xs
       color: tk.text.primary, // dark:text-neutral-100

@@ -87,7 +87,7 @@
 }
 .favorites-tab-active {
   color: var(--color-primary);
-  border-color: var(--color-brand-accent-deep);
+  border-color: var(--color-stroke-selected);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -120,14 +120,14 @@
   font-size: var(--text-label);
   color: transparent;
   background: var(--color-background);
-  border: 2rpx solid var(--color-text-tertiary);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-md);
   flex-shrink: 0;
 }
 .favorites-check-box-checked {
   color: var(--color-cta-foreground);
   background: var(--color-cta);
-  border-color: var(--color-cta);
+  border-color: var(--color-stroke-selected);
 }
 .favorites-batch-btn {
   padding: var(--spacing-xs) var(--spacing-sm-loose);
@@ -206,7 +206,7 @@
   font-size: var(--text-label);
   color: var(--color-destructive);
   background: var(--color-danger-tint);
-  border: 2rpx solid var(--color-danger-tint-strong);
+  border: 2rpx solid var(--color-stroke-danger);
   border-radius: var(--radius-md);
 }
 

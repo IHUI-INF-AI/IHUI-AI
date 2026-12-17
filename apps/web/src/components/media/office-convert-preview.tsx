@@ -90,7 +90,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
     return (
       <div
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md border bg-muted/30 p-6 text-center',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md border border-stroke-default bg-muted/30 p-6 text-center',
           className,
         )}
       >
@@ -106,7 +106,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
       <div
         role="alert"
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md border border-dashed bg-muted/30 p-6 text-center',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md border border-stroke-default border-dashed bg-muted/30 p-6 text-center',
           className,
         )}
       >
@@ -133,7 +133,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
         <span>→ PDF · LibreOffice</span>
         <span className="ml-auto">{t('officePreviewLabel')}</span>
       </div>
-      <div className="h-[520px] overflow-hidden rounded-md border bg-background">
+      <div className="h-[520px] overflow-hidden rounded-md border border-stroke-default bg-background">
         <PDFViewer url={pdfUrl} className="h-full" />
       </div>
     </div>

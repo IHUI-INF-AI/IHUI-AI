@@ -190,7 +190,7 @@ export function AtomicRollbackPanel() {
       ) : (
         <div className="flex flex-col gap-2">
           {snapshots.map((s) => (
-            <div key={s.id} className="rounded-lg border border-border bg-card p-2.5">
+            <div key={s.id} className="rounded-lg border border-stroke-default bg-card p-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="outline" className="font-mono text-size-badge">
                   {s.id}
@@ -223,7 +223,7 @@ export function AtomicRollbackPanel() {
       )}
 
       {plan && (
-        <div className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/5 p-3">
+        <div className="space-y-2 rounded-md border border-stroke-warning/40 bg-amber-500/5 p-3">
           <div className="text-body font-medium">{t('planTitle')}</div>
           <div className="flex flex-wrap gap-2 text-label">
             <Badge className="border-transparent bg-primary/10 text-primary hover:bg-primary/10">
@@ -276,7 +276,7 @@ export function AtomicRollbackPanel() {
       )}
 
       {result && (
-        <div className="space-y-1.5 rounded-lg border border-border bg-card p-3">
+        <div className="space-y-1.5 rounded-lg border border-stroke-default bg-card p-3">
           <div className="flex items-center gap-2 text-body font-medium">
             <Badge
               className={

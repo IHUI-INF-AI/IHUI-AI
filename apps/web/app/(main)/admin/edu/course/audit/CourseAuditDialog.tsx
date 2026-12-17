@@ -134,7 +134,7 @@ export function CourseAuditDialog({
             variant="outline"
             onClick={onRectify}
             disabled={pending || loadingCompare}
-            className="border-amber-500/40 text-amber-600 hover:bg-amber-500/10 shrink-0"
+            className="border-stroke-warning/40 text-amber-600 hover:bg-amber-500/10 shrink-0"
           >
             <span className="whitespace-nowrap">{t('dialog.rectify')}</span>
           </Button>

@@ -115,7 +115,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
   if (loading) {
     return (
       <div
-        className={`font-[weight:inherit] rounded-xl border border-border p-4 text-body text-muted-foreground ${className ?? ''}`}
+        className={`font-[weight:inherit] rounded-xl border border-stroke-default p-4 text-body text-muted-foreground ${className ?? ''}`}
         data-testid="keepalive-center-loading"
       >
         {t('loading')}
@@ -129,7 +129,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
   if (!data.config.enabled) {
     return (
       <div
-        className={`rounded-lg border border-amber-500/40 bg-amber-500/5 p-4 ${className ?? ''}`}
+        className={`rounded-lg border border-stroke-warning/40 bg-amber-500/5 p-4 ${className ?? ''}`}
         data-testid="keepalive-center-disabled"
       >
         <div className="flex items-center gap-2 text-body font-medium text-amber-700 dark:text-amber-400">
@@ -151,7 +151,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
 
   return (
     <section
-      className={`rounded-lg border border-border p-4 ${className ?? ''}`}
+      className={`rounded-lg border border-stroke-default p-4 ${className ?? ''}`}
       data-testid="keepalive-center"
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -162,11 +162,12 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
             {t('interval', { hours: data.config.interval_hours })}
           </span>
         </div>
-        <Button variant="outline"
+        <Button
+          variant="outline"
           type="button"
           onClick={() => void trigger()}
           disabled={busy}
-          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-label hover:bg-muted disabled:opacity-50"
+          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-label hover:bg-muted disabled:opacity-50"
         >
           <RefreshCw className={`h-3 w-3 ${busy ? 'animate-spin' : ''}`} aria-hidden />
           {busy ? t('triggering') : t('triggerNow')}
@@ -179,9 +180,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
             <dt className="font-[weight:inherit] text-label text-muted-foreground">
               {t(HEALTH_LABEL[health])}
             </dt>
-            <dd className={`section-title ${HEALTH_TONE[health]}`}>
-              {data.counts[health] ?? 0}
-            </dd>
+            <dd className={`section-title ${HEALTH_TONE[health]}`}>{data.counts[health] ?? 0}</dd>
           </div>
         ))}
       </dl>
@@ -203,7 +202,7 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
             {needsAttention.slice(0, 8).map((item) => (
               <li
                 key={item.ref}
-                className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-2 py-1 text-label"
+                className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-default px-2 py-1 text-label"
               >
                 <span className="min-w-0 truncate">
                   <span className={HEALTH_TONE[item.health]}>{t(HEALTH_LABEL[item.health])}</span>
@@ -219,11 +218,12 @@ export function KeepaliveCenterPanel({ className }: { className?: string }) {
                   {item.consecutive_failures > 0 ? (
                     <span>{t('failures', { count: item.consecutive_failures })}</span>
                   ) : null}
-                  <Button variant="outline"
+                  <Button
+                    variant="outline"
                     type="button"
                     onClick={() => void trigger(item.ref)}
                     disabled={busy}
-                    className="rounded-md border border-border px-1.5 py-0.5 hover:bg-muted disabled:opacity-50"
+                    className="rounded-md border border-stroke-default px-1.5 py-0.5 hover:bg-muted disabled:opacity-50"
                   >
                     {t('retry')}
                   </Button>

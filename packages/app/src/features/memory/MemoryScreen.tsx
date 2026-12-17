@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnSpacingFor,
@@ -657,7 +658,7 @@ function createStyles(tk: AppThemeTokens) {
     textInput: {
       minHeight: 96,
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       padding: rnSpacing.md,
       fontSize: rnType.body.size,
@@ -669,7 +670,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       minHeight: rnControlHeight.regular,
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       paddingHorizontal: rnSpacing.md,
       fontSize: rnType.body.size,

@@ -52,7 +52,15 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { rnType, getRnTokens, rnRadiusFor, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  STROKE_WIDTH,
+  rnType,
+  getRnTokens,
+  rnRadiusFor,
+  rnSpacing,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { useWrapFocus } from '../hooks/use-wrap-focus'
 import { Search, Mic, Keyboard, X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native/tappable'
@@ -102,14 +110,10 @@ export interface SearchInputProps {
 
 const CONTAINER_HEIGHT = 40
 const CONTAINER_PADDING_HORIZONTAL = rnSpacing.md
-const CONTAINER_BORDER_WIDTH = 1
 const CONTAINER_GAP = rnSpacing.sm
-const ICON_FONT_SIZE = rnType.title.size
 const INPUT_FONT_SIZE = rnType.body.size
 const CLEAR_BUTTON_SIZE = 16
 const CLEAR_BUTTON_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
-const CLEAR_ICON_FONT_SIZE = rnType.label.size
-const VOICE_ICON_FONT_SIZE = rnType.heading.size
 const VOICE_TOGGLE_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const SEARCH_ICON_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 8 } as const
 const VOICE_LONG_PRESS_DELAY = 500
@@ -125,7 +129,7 @@ const WEB_CONTAINER_GEOMETRY: ViewStyle = {
   height: CONTAINER_HEIGHT,
   paddingHorizontal: CONTAINER_PADDING_HORIZONTAL,
   borderRadius: rnRadiusFor.control,
-  borderWidth: CONTAINER_BORDER_WIDTH,
+  borderWidth: STROKE_WIDTH.base,
   // web 端几何兜底对象排在主题色之前合并;基础色显式写 transparent,实际描边由调用点主题色覆盖。
   borderColor: 'transparent',
   gap: CONTAINER_GAP,
@@ -250,10 +254,10 @@ export function SearchInput({
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel ?? placeholder ?? '搜索'}
         >
-          <Search size={ICON_FONT_SIZE} color={tokens.text.secondary} />
+          <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
         </Tappable>
       ) : (
-        <Search size={ICON_FONT_SIZE} color={tokens.text.secondary} />
+        <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
       )}
 
       {isVoiceMode ? (
@@ -263,8 +267,8 @@ export function SearchInput({
             isRecording
               ? {
                   backgroundColor: tokens.success.lightest,
-                  borderWidth: 1,
-                  borderColor: tokens.success.DEFAULT,
+                  borderWidth: STROKE_WIDTH.base,
+                  borderColor: tokens.stroke.success,
                 }
               : null,
           ]}
@@ -321,7 +325,7 @@ export function SearchInput({
           hitSlop={CLEAR_BUTTON_HIT_SLOP}
           accessibilityLabel="清除"
         >
-          <X size={CLEAR_ICON_FONT_SIZE} color={tokens.surface.light} />
+          <X size={ICON_SIZES.xs} color={tokens.surface.light} />
         </Tappable>
       ) : null}
 
@@ -337,9 +341,9 @@ export function SearchInput({
           accessibilityLabel={isVoiceMode ? '切换键盘输入' : '切换语音输入'}
         >
           {isVoiceMode ? (
-            <Keyboard size={VOICE_ICON_FONT_SIZE} color={tokens.brand.DEFAULT} />
+            <Keyboard size={ICON_SIZES.xl} color={tokens.brand.DEFAULT} />
           ) : (
-            <Mic size={VOICE_ICON_FONT_SIZE} color={tokens.text.secondary} />
+            <Mic size={ICON_SIZES.xl} color={tokens.text.secondary} />
           )}
         </Tappable>
       ) : null}
@@ -356,7 +360,7 @@ const styles = StyleSheet.create({
     height: CONTAINER_HEIGHT,
     paddingHorizontal: CONTAINER_PADDING_HORIZONTAL,
     borderRadius: rnRadiusFor.control,
-    borderWidth: CONTAINER_BORDER_WIDTH,
+    borderWidth: STROKE_WIDTH.base,
     // 基础色显式写 transparent:本对象在模块级(StyleSheet.create),拿不到组件内的 tokens;
     // 实际描边一律由调用点注主题色(见渲染处 { borderColor: tokens.stroke.default })。
     // 写死任何一侧的静态令牌都会在另一主题下露错色,所以这里只兜底"不落 RN 缺省黑"。

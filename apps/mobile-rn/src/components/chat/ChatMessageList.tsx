@@ -22,6 +22,7 @@ import {
 } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   RN_FONT_FAMILIES,
   FONT_WEIGHTS,
@@ -140,8 +141,8 @@ const styles = StyleSheet.create({
   msgErrorCard: {
     width: '100%',
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: tokens.danger.light,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.danger,
     backgroundColor: tokens.error.bg,
     overflow: 'hidden',
   },

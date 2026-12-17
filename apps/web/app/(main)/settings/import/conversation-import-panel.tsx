@@ -509,7 +509,7 @@ export function ConversationImportPanel() {
                   onClick={() => setSource(s.value)}
                   className={cn(
                     'items-start gap-1 px-3 py-2 text-left',
-                    !active && 'border-border text-muted-foreground hover:bg-accent',
+                    !active && 'border-stroke-default text-muted-foreground hover:bg-accent',
                   )}
                 >
                   <span className="flex w-full items-center gap-2 text-label font-medium">
@@ -530,7 +530,7 @@ export function ConversationImportPanel() {
           <CardContent className="space-y-3 p-3 min-[640px]:p-3">
             <p className="text-body font-medium">{t('upload')}</p>
             <p className="text-label text-muted-foreground">{t('uploadHint')}</p>
-            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed border-border p-3 text-center transition-colors hover:bg-accent">
+            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed border-stroke-default p-3 text-center transition-colors hover:bg-accent">
               <FileUp className="h-6 w-6 text-muted-foreground" />
               <span className="text-label text-muted-foreground">{t('dragDrop')}</span>
               <input
@@ -583,14 +583,14 @@ export function ConversationImportPanel() {
                 </p>
 
                 {preview.truncated && (
-                  <div className="flex items-start gap-1 rounded-md border border-amber-500/30 bg-amber-500/5 p-2 text-label text-amber-700 dark:text-amber-400">
+                  <div className="flex items-start gap-1 rounded-md border border-stroke-warning/30 bg-amber-500/5 p-2 text-label text-amber-700 dark:text-amber-400">
                     <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                     <span>{t('truncatedWarning')}</span>
                   </div>
                 )}
 
                 {preview.warnings.length > 0 && (
-                  <div className="space-y-1 rounded-md border border-amber-500/30 bg-amber-500/5 p-2 text-label text-amber-700 dark:text-amber-400">
+                  <div className="space-y-1 rounded-md border border-stroke-warning/30 bg-amber-500/5 p-2 text-label text-amber-700 dark:text-amber-400">
                     {preview.warnings.map((w, i) => (
                       <p key={i} className="flex items-start gap-1">
                         <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
@@ -611,10 +611,10 @@ export function ConversationImportPanel() {
                     return (
                       <div
                         key={i}
-                        className={`flex items-start gap-2 rounded-md border p-2 text-label transition-colors ${
+                        className={`flex items-start gap-2 rounded-md border border-stroke-default p-2 text-label transition-colors ${
                           checked
                             ? 'border-stroke-selected bg-primary/5'
-                            : 'border-border hover:bg-accent'
+                            : 'border-stroke-default hover:bg-accent'
                         }`}
                       >
                         <input
@@ -694,7 +694,7 @@ export function ConversationImportPanel() {
               {committed.map((c) => (
                 <div
                   key={c.conversationId}
-                  className="flex items-center justify-between gap-3 rounded-md border border-border p-2.5 text-label"
+                  className="flex items-center justify-between gap-3 rounded-md border border-stroke-default p-2.5 text-label"
                 >
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <p className="truncate font-medium">{c.title}</p>
@@ -740,7 +740,7 @@ export function ConversationImportPanel() {
                       </Button>
                     ) : c.knowledge?.state === 'done' || c.knowledge?.state === 'deduped' ? (
                       <span
-                        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-size-caption text-muted-foreground"
+                        className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-size-caption text-muted-foreground"
                         data-testid="import-result-knowledge-done"
                       >
                         <BookOpen className="h-3 w-3" />
@@ -795,7 +795,7 @@ export function ConversationImportPanel() {
                 return (
                   <div
                     key={h.id}
-                    className="flex items-center justify-between gap-3 rounded-md border border-border p-3 text-label"
+                    className="flex items-center justify-between gap-3 rounded-md border border-stroke-default p-3 text-label"
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-2">

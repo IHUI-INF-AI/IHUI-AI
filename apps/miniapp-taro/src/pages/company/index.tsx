@@ -25,7 +25,7 @@ const DEPARTMENTS = COMPANY_DEPARTMENT_META
 
 const cardStyle = {
   background: 'var(--color-surface-card, #ffffff)',
-  border: '1px solid var(--color-border-light, #e8edf2)',
+  border: '2rpx solid var(--color-stroke-default)',
   borderRadius: RADIUS_CSS_PX.xl,
   padding: '14px 16px',
   marginBottom: '10px',
@@ -47,7 +47,13 @@ export default function CompanyPage() {
           color: 'var(--color-text-primary, #1f2933)',
         }}
       >
-        <Text style={{ display: 'block', fontSize: taroType.headline.fontSize, fontWeight: FONT_WEIGHTS.bold }}>
+        <Text
+          style={{
+            display: 'block',
+            fontSize: taroType.headline.fontSize,
+            fontWeight: FONT_WEIGHTS.bold,
+          }}
+        >
           我的公司
         </Text>
         <Text
@@ -90,7 +96,13 @@ export default function CompanyPage() {
             }
             style={cardStyle}
           >
-            <Text style={{ display: 'block', fontSize: taroType.title.fontSize, fontWeight: FONT_WEIGHTS.semibold }}>
+            <Text
+              style={{
+                display: 'block',
+                fontSize: taroType.title.fontSize,
+                fontWeight: FONT_WEIGHTS.semibold,
+              }}
+            >
               {department.name}
             </Text>
             <Text

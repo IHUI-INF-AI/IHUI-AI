@@ -368,9 +368,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
             disabled={pipelineBusy}
             className="mt-2 flex-row items-center"
           >
-            <View
-              className={`h-5 w-9 rounded-md px-0.5 ${autoCommit ? 'bg-success' : 'bg-muted'}`}
-            >
+            <View className={`h-5 w-9 rounded-md px-0.5 ${autoCommit ? 'bg-success' : 'bg-muted'}`}>
               <View
                 className={`mt-0.5 h-4 w-4 rounded-md bg-cta-foreground ${autoCommit ? 'self-end' : 'self-start'}`}
               />
@@ -413,8 +411,10 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               <Button
                 onPress={() => void rollback()}
                 disabled={rollbackBusy}
-                className={`mt-2 h-auto flex-row items-center justify-center rounded-md border px-4 py-2 ${
-                  rollbackConfirm ? 'border-warning bg-warning/10' : 'border-stroke-default bg-card'
+                className={`mt-2 h-auto flex-row items-center justify-center rounded-md border border-stroke-default px-4 py-2 ${
+                  rollbackConfirm
+                    ? 'border-stroke-warning bg-warning/10'
+                    : 'border-stroke-default bg-card'
                 }`}
               >
                 {rollbackBusy ? (

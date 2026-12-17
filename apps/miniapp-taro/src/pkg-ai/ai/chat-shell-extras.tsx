@@ -471,7 +471,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
     <View className="input-box-content safe-area-bottom">
       {/* 斜杠命令候选:输入以 `/` 开头时出现;点一条即执行或填充模板。 */}
       {slashCandidates.length > 0 ? (
-        <View className="mx-[8rpx] mb-[8rpx] overflow-hidden ui-popover rounded-md border border-border bg-card">
+        <View className="mx-[8rpx] mb-[8rpx] overflow-hidden ui-popover rounded-md border border-stroke-default bg-card">
           <ScrollView scrollY showScrollbar={false} className="max-h-[360rpx]">
             {slashCandidates.map((cmd) => (
               <View
@@ -717,8 +717,8 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
                 marginTop: '10px',
                 padding: '10px',
                 borderRadius: rnRadius.lg,
-                borderWidth: '1px',
-                borderColor: 'var(--color-border)',
+                borderWidth: '2rpx',
+                borderColor: 'var(--color-stroke-default)',
               }}
             >
               <Text style={{ fontSize: taroType.body.fontSize, color: 'var(--color-foreground)' }}>

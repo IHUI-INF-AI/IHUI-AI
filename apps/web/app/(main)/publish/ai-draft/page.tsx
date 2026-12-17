@@ -220,7 +220,7 @@ export default function AiDraftPage() {
                               ? `${platformName(platform)} 需官方开发者授权,扫码登录无法发布`
                               : `${platformName(platform)} 还未接入，去账号池扫码配置`
                           }
-                          className="inline-flex items-center gap-1 rounded-md border border-dashed px-3 py-1.5 text-caption text-muted-foreground hover:bg-muted/40"
+                          className="inline-flex items-center gap-1 rounded-md border border-stroke-default border-dashed px-3 py-1.5 text-caption text-muted-foreground hover:bg-muted/40"
                         >
                           <span>{platformName(platform)}</span>
                           {tier && (
@@ -303,7 +303,7 @@ export default function AiDraftPage() {
       )}
 
       {result && !success && (
-        <Card className="border-amber-500/40">
+        <Card className="border-stroke-warning/40">
           <CardContent className="space-y-3 p-4">
             <div className="flex items-center gap-2 text-body font-medium">
               <TriangleAlert className="h-5 w-5 text-amber-600" aria-hidden />
@@ -349,7 +349,7 @@ export default function AiDraftPage() {
       )}
 
       {success && (
-        <Card className="border-emerald-500/40">
+        <Card className="border-stroke-success/40">
           <CardContent className="space-y-4 p-4">
             <div className="flex items-center gap-2 text-body font-medium">
               <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden />

@@ -14,7 +14,14 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -82,7 +89,11 @@ export function VipLicenseScreen() {
             key={section.title}
             style={[
               styles.card,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.default,
+              },
             ]}
           >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{section.title}</Text>
@@ -97,7 +108,11 @@ export function VipLicenseScreen() {
         <View
           style={[
             styles.card,
-            { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            {
+              borderWidth: STROKE_WIDTH.base,
+              backgroundColor: tk.surface.card,
+              borderColor: tk.stroke.default,
+            },
           ]}
         >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>退款与发票</Text>

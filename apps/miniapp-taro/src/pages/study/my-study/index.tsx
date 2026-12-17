@@ -161,7 +161,7 @@ export default function MyStudy() {
           ))}
         </View>
         <ScrollView scrollY className="flex-1 min-h-[0]">
-          {/* 列表对齐 RN listBody p14dp→28rpx + separator 8dp→16rpx(gap);卡片对齐 RN card:p28rpx / radius 12dp→24rpx / border light / 标题 16dp→32rpx/700 / 时间 11dp→22rpx text.tertiary */}
+          {/* 列表对齐 RN listBody p14dp→28rpx + separator 8dp→16rpx(gap);卡片对齐 RN card:p28rpx / radius 12dp→24rpx / border border-stroke-default light / 标题 16dp→32rpx/700 / 时间 11dp→22rpx text.tertiary */}
           <View className="p-[28rpx] pb-[64rpx] flex flex-col gap-[16rpx]">
             {displayList.length > 0 ? (
               displayList.map((item) => (

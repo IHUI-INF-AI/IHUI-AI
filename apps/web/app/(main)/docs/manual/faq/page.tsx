@@ -208,7 +208,9 @@ export default function ManualFaqPage() {
     <main className="px-4 mx-auto w-full max-w-3xl py-4">
       {/* Hero */}
       <header className="space-y-3">
-        <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">第 07 章 · 使用说明手册</div>
+        <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
+          第 07 章 · 使用说明手册
+        </div>
         <h1 className="text-display min-[768px]:text-3xl font-bold tracking-tight">常见问题</h1>
         <p className="font-[weight:inherit] text-body text-muted-foreground min-[768px]:text-base">
           按类别整理的高频问题解答,覆盖账号、积分、对话、Agent、知识库、安全、故障排查。
@@ -229,12 +231,14 @@ export default function ManualFaqPage() {
             {group.items.map((item, idx) => (
               <details
                 key={idx}
-                className="group rounded-lg border bg-card p-3 transition-colors open:bg-accent/30"
+                className="group rounded-lg border border-stroke-default bg-card p-3 transition-colors open:bg-accent/30"
               >
                 <summary className="cursor-pointer list-none text-body font-medium">
                   <span className="mr-2 text-muted-foreground">Q{idx + 1}.</span>
                   {item.q}
-                  <span className="float-right text-muted-foreground transition-transform group-open:rotate-45">+</span>
+                  <span className="float-right text-muted-foreground transition-transform group-open:rotate-45">
+                    +
+                  </span>
                 </summary>
                 <p className="mt-3 text-body text-muted-foreground leading-relaxed">{item.a}</p>
               </details>
@@ -249,50 +253,66 @@ export default function ManualFaqPage() {
         <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
           <a
             href="mailto:support@aizhs.top"
-            className="rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+            className="rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
           >
             <p className="flex items-center section-title-sm">
               <Mail className="mr-1.5 inline h-4 w-4" />
               邮件支持
             </p>
-            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">support@aizhs.top</p>
-            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">工作时间:9:00-22:00,通常 2 小时内回复</p>
+            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
+              support@aizhs.top
+            </p>
+            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
+              工作时间:9:00-22:00,通常 2 小时内回复
+            </p>
           </a>
           <a
             href="https://www.aizhs.top/community"
-            className="rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+            className="rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
           >
             <p className="flex items-center section-title-sm">
               <MessageCircle className="mr-1.5 inline h-4 w-4" />
               社区论坛
             </p>
-            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">community.aizhs.top</p>
-            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">用户互助 + 官方答疑 + 功能建议</p>
+            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
+              community.aizhs.top
+            </p>
+            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
+              用户互助 + 官方答疑 + 功能建议
+            </p>
           </a>
           <Link
             href="/"
-            className="rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+            className="rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
           >
             <p className="flex items-center section-title-sm">
               <Users className="mr-1.5 inline h-4 w-4" />
               飞书用户群
             </p>
-            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">扫码加入(首页底部二维码)</p>
-            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">实时交流,最快响应</p>
+            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
+              扫码加入(首页底部二维码)
+            </p>
+            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
+              实时交流,最快响应
+            </p>
           </Link>
           <a
             href="https://status.aizhs.top"
-            className="rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+            className="rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
           >
             <p className="flex items-center section-title-sm">
               <BarChart3 className="mr-1.5 inline h-4 w-4" />
               服务状态
             </p>
-            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">status.aizhs.top</p>
-            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">实时监控 + 故障公告 + 历史事件</p>
+            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
+              status.aizhs.top
+            </p>
+            <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
+              实时监控 + 故障公告 + 历史事件
+            </p>
           </a>
         </div>
-        <div className="font-[weight:inherit] rounded-lg border bg-muted/30 p-3 text-label text-muted-foreground">
+        <div className="font-[weight:inherit] rounded-lg border border-stroke-default bg-muted/30 p-3 text-label text-muted-foreground">
           <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
           <strong>提效技巧</strong>:联系客服时附上 ① 账号邮箱 ② 问题截图 ③ 复现步骤 ④ 浏览器 / 系统,
           可大幅缩短解决时间。Pro / Team 用户有专属优先通道。
@@ -300,14 +320,13 @@ export default function ManualFaqPage() {
       </section>
 
       {/* 完结 */}
-      <section className="mt-12 rounded-lg border bg-cta/5 p-3 text-center ring-1 ring-stroke-selected/20">
+      <section className="mt-12 rounded-lg border border-stroke-default bg-cta/5 p-3 text-center ring-1 ring-stroke-selected/20">
         <p className="section-title">
           <PartyPopper className="mr-1.5 inline h-5 w-5 align-text-bottom" aria-hidden />
           手册完结
         </p>
         <p className="font-[weight:inherit] mt-2 text-body text-muted-foreground">
-          恭喜!你已读完智汇 AI 使用说明手册全部 7 章。
-          现在你已掌握从注册到进阶的全部操作。
+          恭喜!你已读完智汇 AI 使用说明手册全部 7 章。 现在你已掌握从注册到进阶的全部操作。
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
           <a
@@ -318,7 +337,7 @@ export default function ManualFaqPage() {
           </a>
           <a
             href="/docs"
-            className="rounded-lg border bg-card px-4 py-2 text-body font-medium hover:bg-accent"
+            className="rounded-lg border border-stroke-default bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             浏览开发者文档
           </a>

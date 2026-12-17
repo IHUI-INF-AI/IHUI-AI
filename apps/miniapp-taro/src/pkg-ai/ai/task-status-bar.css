@@ -15,7 +15,7 @@
 }
 
 .task-status-bar-card {
-  border: 1rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-lg);
   background: var(--color-muted);
   overflow: hidden;
@@ -23,7 +23,7 @@
 
 .task-status-bar-card.is-active {
   /* 描边禁取墨档(brand.DEFAULT);激活态走强调描边档 */
-  border-color: var(--color-brand-accent-deep);
+  border-color: var(--color-stroke-selected);
 }
 
 .task-status-bar-row {
@@ -114,8 +114,8 @@
   flex-shrink: 0;
   width: 14rpx;
   height: 14rpx;
-  border-right: 3rpx solid var(--color-muted-foreground);
-  border-bottom: 3rpx solid var(--color-muted-foreground);
+  border-right: 2rpx solid var(--color-stroke-strong);
+  border-bottom: 2rpx solid var(--color-stroke-strong);
   transform: rotate(-45deg);
   transition: transform 0.2s ease;
 }

@@ -29,7 +29,7 @@ export function ApiDebugRequestPanel({ response, pending }: Props) {
             {t('apiDebug.waiting')}
           </div>
         ) : !response ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed py-8 text-muted-foreground">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-md border border-stroke-default border-dashed py-8 text-muted-foreground">
             <Terminal className="h-8 w-8" />
             <p className="text-body">{t('apiDebug.noResponse')}</p>
           </div>

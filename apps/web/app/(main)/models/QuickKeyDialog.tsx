@@ -237,7 +237,7 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
         <div className="space-y-4 px-5 pb-4">
           {/* 无预置模板提示 */}
           {isMissingTemplate ? (
-            <div className="rounded-md border border-dashed bg-muted/30 p-3 text-label text-muted-foreground">
+            <div className="rounded-md border border-stroke-default border-dashed bg-muted/30 p-3 text-label text-muted-foreground">
               {t('quickKey.noTemplate')}
             </div>
           ) : (
@@ -296,7 +296,7 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
 
               {/* 自定义平台提示 */}
               {isCustom && (
-                <div className="rounded-md border border-dashed bg-muted/30 p-2 text-size-caption text-muted-foreground">
+                <div className="rounded-md border border-stroke-default border-dashed bg-muted/30 p-2 text-size-caption text-muted-foreground">
                   {t('quickKey.customBaseUrl')} →
                   <a
                     href="/settings/llm"

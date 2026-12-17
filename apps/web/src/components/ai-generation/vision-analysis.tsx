@@ -75,7 +75,7 @@ const MermaidDiagram = dynamic(() => import('@/components/media/MermaidDiagram')
 })
 
 const TEXTAREA_CLS =
-  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 /** 图片上传大小上限:10MB(防止 base64 进 state 导致 OOM) */
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024
@@ -198,7 +198,7 @@ export function VisionAnalysis() {
         {answer ? (
           <div className="space-y-2">
             <Label>{t('result')}</Label>
-            <div className="prose prose-sm max-w-none rounded-md border p-3 dark:prose-invert">
+            <div className="prose prose-sm max-w-none rounded-md border border-stroke-default p-3 dark:prose-invert">
               <ReactMarkdown
                 remarkPlugins={[[remarkGfm, { singleTilde: false }]]}
                 components={{

@@ -142,7 +142,7 @@ export function MasterPersonaSettings({
   }
 
   return (
-    <div className="mx-4 mb-2 rounded-md border border-master-line-3 bg-master-canvas">
+    <div className="mx-4 mb-2 rounded-md border border-stroke-subtle bg-master-canvas">
       <TapTarget
         type="button"
         onClick={() => setOpen((current) => !current)}
@@ -235,8 +235,9 @@ export function MasterPersonaSettings({
             </div>
             <p className="mt-1 text-size-badge text-master-ink-faint">
               {
-                MODEL_TIER_OPTIONS.find((item) => item.value === normalizeModelTier(draft.modelTier))
-                  ?.hint
+                MODEL_TIER_OPTIONS.find(
+                  (item) => item.value === normalizeModelTier(draft.modelTier),
+                )?.hint
               }
             </p>
           </div>
@@ -259,7 +260,7 @@ export function MasterPersonaSettings({
               }
               maxLength={12}
               placeholder="例如：李总"
-              className="h-8 w-full rounded-md border border-master-line-3 bg-master-surface px-2.5 text-size-caption text-master-ink outline-none focus:border-master-gold"
+              className="h-8 w-full rounded-md border border-stroke-subtle bg-master-surface px-2.5 text-size-caption text-master-ink outline-none focus:border-stroke-warning"
             />
           </div>
 

@@ -29,17 +29,17 @@ import * as React from 'react'
  *     —— 10x10/rgb(102) 回归原版小点浅灰,实色无 alpha 不违去透明化原则)
  *   - 激活节点:16x8 竖向拉伸胶囊(h-4 w-2,宽 = 非激活直径),
  *     100% 不透明,colorCls 语义色
- *   - 容器:gap-2 (8px) + rounded-md + px-1 py-1 (4px) + shadow-sm + 实色 border-border,
+ *   - 容器:gap-2 (8px) + rounded-md + px-1 py-1 (4px) + shadow-sm + 实色 border-stroke-default,
  *     hover 时 shadow 增强,duration-300
  *   - 全链路无 alpha:用户要求"怎么还有透明色" —— 节点 opacity 半透明、
- *     border-foreground/8 半透明边框全部废除,纯色实色体系
+ *     border-stroke-strong 半透明边框全部废除,纯色实色体系
  */
 
 /** 指示条容器统一 className(竖向)。定位类(fixed/absolute、right、top、z、响应式显隐)由调用方追加
  *  2026-09-17 内边距 2px→4px(px-1 py-1):非激活点 hover 放大 1.25x 会视觉溢出 1.25px,
  *  原 py-0.5 (2px) 缓冲不足,放大点贴/超容器边框;4px 内边距留 2.75px 余量 */
 export const floatIndicatorRailCls =
-  'flex flex-col items-center gap-2 rounded-md border border-border bg-float-indicator-bg px-1 py-1 shadow-elevation-sm transition-all duration-300 hover:shadow-elevation-md'
+  'flex flex-col items-center gap-2 rounded-md border border-stroke-default bg-float-indicator-bg px-1 py-1 shadow-elevation-sm transition-all duration-300 hover:shadow-elevation-md'
 
 /** 非激活节点尺寸:8x8 圆点(2026-09-17 10x10 → 8x8:用户对照原版截图反馈
  *  "原来的未激活态的点哪有这么大",回归原 PageIndicator v10 定稿直径 8) */

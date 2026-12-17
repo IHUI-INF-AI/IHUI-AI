@@ -2,7 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../../theme/tokens'
 import { cardSurfaceRaised } from '@ihui/ui-native'
@@ -41,7 +48,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing['xs-loose'],
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderStyle: 'dashed',
       borderColor: tk.stroke.strong,
       borderRadius: rnRadiusFor.card,
@@ -77,11 +84,11 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.chip,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    chipActive: { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+    chipActive: { backgroundColor: tk.stroke.subtle, borderColor: tk.stroke.default },
     chipText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -95,7 +102,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     input: {
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.strong,
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.inputBg,
@@ -106,7 +113,7 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     hintBox: {
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderStyle: 'dashed',
       borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.popover,
@@ -123,11 +130,11 @@ export function createPdfToolsStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.popover,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    posCellActive: { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+    posCellActive: { backgroundColor: tk.stroke.subtle, borderColor: tk.stroke.default },
     posText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

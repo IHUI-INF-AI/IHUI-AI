@@ -9,6 +9,7 @@ import { fetchApi } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import { ShieldCheck } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnType,
   FONT_WEIGHTS,
@@ -105,7 +106,7 @@ export function IpWhitelistPanel() {
   return (
     <View style={styles.card}>
       <View style={styles.headRow}>
-        <ShieldCheck size={rpx(30)} color={tokens.brandAccent.deep} strokeWidth={2} />
+        <ShieldCheck size={ICON_SIZES.xl} color={tokens.brandAccent.deep} strokeWidth={2} />
         <Text style={styles.title}>{t('securityCenter.ipTitle')}</Text>
       </View>
       <Text style={styles.hint}>{t('securityCenter.ipHint')}</Text>
@@ -202,7 +203,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
     paddingHorizontal: rnSpacing.sm,
     borderRadius: rnRadiusFor.popover,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
   },
   ip: {

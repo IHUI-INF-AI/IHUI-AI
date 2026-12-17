@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Button, Tappable } from '@ihui/ui-native'
 import { AdminApprovalDetail } from './AdminApprovalDetail'
 import {
@@ -43,11 +43,7 @@ function text(row: ActionRow, keys: readonly string[]): string {
   return '—'
 }
 
-export function AdminApprovalCenter({
-  userId,
-  colorScheme,
-  onOpenPage,
-}: AdminApprovalCenterProps) {
+export function AdminApprovalCenter({ userId, colorScheme, onOpenPage }: AdminApprovalCenterProps) {
   const tk = useMemo(() => getTokens(colorScheme), [colorScheme])
   const [queueKind, setQueueKind] = useState<QueueKind | null>(null)
   const [rows, setRows] = useState<ActionRow[]>([])
@@ -88,8 +84,12 @@ export function AdminApprovalCenter({
     if (queueKind) void loadQueue(queueKind)
   }, [loadQueue, queueKind])
 
-  const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default, borderWidth: 1 }
-  const rowDivider = { borderTopWidth: 1, borderColor: tk.stroke.subtle }
+  const card = {
+    backgroundColor: tk.surface.card,
+    borderColor: tk.stroke.default,
+    borderWidth: STROKE_WIDTH.base,
+  }
+  const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.stroke.subtle }
 
   if (queueKind && selected && selected.kind === queueKind) {
     const rowId = actionRowIdOf(queueKind, selected.row)
@@ -202,7 +202,8 @@ export function AdminApprovalCenter({
         审批中心
       </Text>
       <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-        以下审批 / 处置都能直接在手机端点开完成；点条目进入待办列表。只展示当前账号有权限、且有数据的记录。
+        以下审批 /
+        处置都能直接在手机端点开完成；点条目进入待办列表。只展示当前账号有权限、且有数据的记录。
       </Text>
       {APPROVAL_HUB.map((entry) => (
         <Tappable

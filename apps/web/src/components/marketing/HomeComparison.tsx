@@ -107,7 +107,11 @@ export function HomeComparison() {
         </p>
       </RevealOnView>
 
-      <RevealOnView as="div" delay={0.1} className="overflow-hidden rounded-lg border">
+      <RevealOnView
+        as="div"
+        delay={0.1}
+        className="overflow-hidden rounded-lg border border-stroke-default"
+      >
         <div className="overflow-x-auto">
           <table className="w-full text-left text-label min-[640px]:text-body">
             <thead className="bg-muted/50">

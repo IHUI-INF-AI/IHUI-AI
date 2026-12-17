@@ -50,13 +50,13 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           value={p.pipelineIdInput}
           onChange={(e) => p.setPipelineIdInput(e.target.value)}
           placeholder="pipeline ID(查询用)"
-          className="h-7 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-foreground/20 focus:outline-none"
+          className="h-7 rounded-md border border-stroke-default bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
         />
         <Button
           variant="outline"
           type="button"
           onClick={p.handleRefreshPipelineStatus}
-          className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-foreground hover:bg-muted/60"
+          className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-stroke-default bg-background px-2 text-label text-foreground hover:bg-muted/60"
           size="xs"
         >
           <History className="h-3 w-3" />
@@ -68,7 +68,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
             type="button"
             onClick={p.handleRollback}
             disabled={p.pipelineLoading}
-            className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background px-2 text-label text-red-600 hover:bg-red-500/10 disabled:opacity-60"
+            className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-stroke-default bg-background px-2 text-label text-red-600 hover:bg-red-500/10 disabled:opacity-60"
             size="xs"
           >
             <RotateCcw className="h-3 w-3" />
@@ -83,7 +83,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           失败时自动备份可回滚
         </p>
       ) : (
-        <div className="space-y-1 rounded-md border border-border bg-background p-2">
+        <div className="space-y-1 rounded-md border border-stroke-default bg-background p-2">
           {stages.map((stage, idx) => (
             <div key={idx} className="rounded-md bg-muted/40 p-2">
               <div className="flex items-center gap-2">

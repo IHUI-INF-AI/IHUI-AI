@@ -250,7 +250,7 @@ export function ArtifactTurnBadge({ turn, messageId, className }: ArtifactTurnBa
         onClick={() => jumpToMessageOrigin(messageId)}
         className={cn(
           'h-auto',
-          'inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-muted/40 px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+          'inline-flex shrink-0 items-center gap-1 rounded-md border border-stroke-default bg-muted/40 px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
           className,
         )}
       >
@@ -329,7 +329,7 @@ export function ArtifactTurnNav({ count, activeIndex, onChangeIndex }: ArtifactT
       role="toolbar"
       tabIndex={0}
       onKeyDown={onKeyDown}
-      className="inline-flex items-center gap-0.5 rounded-md border border-border bg-muted/30 px-1 py-0.5"
+      className="inline-flex items-center gap-0.5 rounded-md border border-stroke-default bg-muted/30 px-1 py-0.5"
     >
       <TapTarget
         type="button"

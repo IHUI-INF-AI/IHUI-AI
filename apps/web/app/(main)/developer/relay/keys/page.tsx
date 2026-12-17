@@ -346,7 +346,7 @@ export default function RelayKeysPage() {
 
       {/* 2026-12-06 新增:近 7 天接入成功率看板——用真实自检数据回答「客户到底能不能连上」 */}
       {probeStats && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-muted/30 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-stroke-default bg-muted/30 px-4 py-3">
           <div>
             <p className="text-label text-muted-foreground">
               {t('probeRateTitle', { days: probeStats.days })}
@@ -371,7 +371,7 @@ export default function RelayKeysPage() {
               {probeStats.failReasons.map((f) => (
                 <span
                   key={f.name}
-                  className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-amber-700 dark:text-amber-400"
+                  className="rounded-md border border-stroke-warning/40 bg-amber-500/10 px-2 py-0.5 text-amber-700 dark:text-amber-400"
                 >
                   {f.name} ×{f.count}
                 </span>
@@ -389,7 +389,7 @@ export default function RelayKeysPage() {
         />
       )}
 
-      <div className="rounded-lg border border-border bg-card">
+      <div className="rounded-lg border border-stroke-default bg-card">
         {isLoading ? (
           <div className="empty-state-center">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -699,7 +699,7 @@ export default function RelayKeysPage() {
                 placeholder={t('keyNamePlaceholder')}
               />
             </div>
-            <details className="rounded-md border px-3 py-2">
+            <details className="rounded-md border border-stroke-default px-3 py-2">
               <summary className="cursor-pointer text-label font-medium text-muted-foreground">
                 {t('scopesLabel')}
               </summary>
@@ -754,7 +754,7 @@ export default function RelayKeysPage() {
             {created &&
               typeof (created.apiKey as { tokenBalance?: number }).tokenBalance === 'number' &&
               ((created.apiKey as { tokenBalance?: number }).tokenBalance ?? 0) <= 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stroke-warning/40 bg-amber-500/10 px-3 py-2">
                   <p className="min-w-0 text-label text-amber-700 dark:text-amber-400">
                     {t('zeroBalanceHint')}
                   </p>
@@ -844,7 +844,7 @@ export default function RelayKeysPage() {
                 再去下载 /downloads/ihui-codex-setup.ps1|sh —— 那两个脚本全仓(含 public)
                 从来不存在,双击必然失败。连带 /downloads/start.html 也从未落地。
                 改为给出已验证可用的东西:完整接入凭证 + 接口地址 + 手册里写明的手工配置步骤。 */}
-            <div className="space-y-1.5 rounded-md border border-primary/30 bg-primary/5 p-2.5">
+            <div className="space-y-1.5 rounded-md border border-stroke-selected/30 bg-primary/5 p-2.5">
               <p className="text-label font-medium">{t('oneClickSetupLabel')}</p>
               <p className="text-label text-muted-foreground">{t('oneClickSetupHint')}</p>
               <a

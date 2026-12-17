@@ -34,7 +34,7 @@ export const ICON_GLYPH = 'h-4 w-4'
  * hub 的域头卡与模块页的页头条共用同一表面语言。
  */
 export const HERO_SURFACE =
-  'relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-primary/10 via-card to-card'
+  'relative overflow-hidden rounded-2xl border border-stroke-default bg-gradient-to-br from-primary/10 via-card to-card'
 
 /** 页头卡右上角柔光(纯装饰,pointer-events-none) */
 export const HERO_GLOW =
@@ -45,7 +45,7 @@ export const HERO_GLOW =
  * 与任意图标砖几何(ICON_BRICK / 44 档)组合使用,颜色只在这里定义一档。
  */
 export const ICON_TILE_TONE_PRIMARY =
-  'border border-primary/20 bg-primary/10 text-primary shadow-elevation-sm'
+  'border border-stroke-selected/20 bg-primary/10 text-primary shadow-elevation-sm'
 
 /** 页头卡内的主色图标方砖几何(44×44,比卡片砖高一档,标识"这是页面级标题区") */
 const HERO_TILE_GEOMETRY = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl'

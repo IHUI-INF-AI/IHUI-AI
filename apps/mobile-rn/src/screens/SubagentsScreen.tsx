@@ -246,7 +246,7 @@ export function SubagentsScreen() {
                 {statItems.map((it) => (
                   <View
                     key={it.key}
-                    className={`mb-3 w-[48.5%] rounded-lg border p-4 ${cardClass}`}
+                    className={`mb-3 w-[48.5%] rounded-lg border border-stroke-default p-4 ${cardClass}`}
                   >
                     <Text className={`text-xs ${textSecondary}`}>{it.label}</Text>
                     <Text className={`mt-1 text-2xl font-semibold ${textPrimary}`}>
@@ -267,7 +267,7 @@ export function SubagentsScreen() {
                   queue.map((entry) => (
                     <View
                       key={queueEntryId(entry) || entry.goal}
-                      className={`mb-2 rounded-lg border p-3 ${cardClass}`}
+                      className={`mb-2 rounded-lg border border-stroke-default p-3 ${cardClass}`}
                     >
                       <View className="flex-row items-center justify-between">
                         <Text className={`flex-1 text-sm ${textPrimary}`} numberOfLines={1}>
@@ -309,7 +309,10 @@ export function SubagentsScreen() {
                 dispatches.map((d) => (
                   // 2026-12-08:详情屏从未落地(路由表里只有 Subagents),原先的 navigate
                   // 指向一枚不存在的路由 ⇒ typecheck 恒红。改成纯展示卡片,等真屏再加回点击。
-                  <View key={d.id} className={`mb-3 rounded-lg border p-4 ${cardClass}`}>
+                  <View
+                    key={d.id}
+                    className={`mb-3 rounded-lg border border-stroke-default p-4 ${cardClass}`}
+                  >
                     <View className="flex-row items-center justify-between">
                       <Text
                         className={`flex-1 text-base font-medium ${textPrimary}`}
@@ -363,7 +366,10 @@ export function SubagentsScreen() {
               ) : (
                 <>
                   {topology.nodes.map((node) => (
-                    <View key={node.id} className={`mb-2 rounded-lg border p-3 ${cardClass}`}>
+                    <View
+                      key={node.id}
+                      className={`mb-2 rounded-lg border border-stroke-default p-3 ${cardClass}`}
+                    >
                       <View className="flex-row items-center justify-between">
                         <Text className={`flex-1 text-sm ${textPrimary}`} numberOfLines={1}>
                           {topologyNodeName(node)}
@@ -380,7 +386,9 @@ export function SubagentsScreen() {
                     </View>
                   ))}
                   {topology.edges.length > 0 ? (
-                    <View className={`mt-2 rounded-lg border p-3 ${cardClass}`}>
+                    <View
+                      className={`mt-2 rounded-lg border border-stroke-default p-3 ${cardClass}`}
+                    >
                       <Text className={`mb-2 text-xs font-medium ${textSecondary}`}>
                         {t('subagents.depsLabel')}
                       </Text>

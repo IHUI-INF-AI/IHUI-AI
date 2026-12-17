@@ -15,7 +15,14 @@ import { useEffect, useState } from 'react'
 import { ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { Button, Switch, Tappable } from '@ihui/ui-native'
 import { Copy, X } from 'lucide-react-native'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
 
@@ -112,7 +119,7 @@ export function LlmCopyModelDialog({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: rnSpacing.xs,
-    borderBottomWidth: 1,
+    borderBottomWidth: STROKE_WIDTH.base,
     borderBottomColor: tone.stroke.default,
   }
   const labelStyle = {
@@ -131,7 +138,7 @@ export function LlmCopyModelDialog({
           justifyContent: 'space-between',
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
-          borderBottomWidth: 1,
+          borderBottomWidth: STROKE_WIDTH.base,
           borderBottomColor: tone.stroke.default,
         }}
       >
@@ -213,7 +220,7 @@ export function LlmCopyModelDialog({
                 paddingVertical: rnSpacing.xs,
                 paddingHorizontal: rnSpacing.sm,
                 borderRadius: rnRadiusFor.chip,
-                borderWidth: 1,
+                borderWidth: STROKE_WIDTH.base,
                 borderColor: targetId === p.id ? tone.brand.cta : tone.stroke.default,
                 backgroundColor: tone.surface.card,
                 marginBottom: rnSpacing.xs,
@@ -262,7 +269,7 @@ export function LlmCopyModelDialog({
         style={{
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
-          borderTopWidth: 1,
+          borderTopWidth: STROKE_WIDTH.base,
           borderTopColor: tone.stroke.default,
         }}
       >

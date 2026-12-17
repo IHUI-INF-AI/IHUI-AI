@@ -3,6 +3,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+// stroke-exempt-file: PPTX 演示文稿形状原始描边(还原演示文件数据,非宿主 UI 描边)
+
 'use client'
 
 import * as React from 'react'
@@ -997,7 +999,7 @@ function TableShapeView({ shape }: { shape: PptxTableShape }) {
               {row.map((cell, ci) => (
                 <td
                   key={ci}
-                  className="overflow-hidden border border-slate-300 px-[0.5cqw] py-[0.3cqw] align-top"
+                  className="overflow-hidden border border-stroke-strong px-[0.5cqw] py-[0.3cqw] align-top"
                   style={{ fontSize: `${(12 * 100) / SLIDE_BASE_PX}cqw`, lineHeight: 1.2 }}
                 >
                   {cell}
@@ -1101,7 +1103,7 @@ function VisualSlideView({
   return (
     <figure data-testid="pptx-visual-slide" className="mx-auto w-full max-w-[880px]">
       <div
-        className="relative w-full overflow-hidden rounded-xs shadow-elevation-sm ring-1 ring-border"
+        className="relative w-full overflow-hidden rounded-xs shadow-elevation-sm ring-1 ring-stroke-default"
         style={
           {
             aspectRatio: `${cx} / ${cy}`,
@@ -1155,8 +1157,8 @@ function VisualSlideView({
               key={`annotation-shape-${shapeIndex}`}
               className={
                 hasOpen
-                  ? 'pointer-events-none absolute z-10 border-2 border-violet-500/80 bg-violet-500/5'
-                  : 'pointer-events-none absolute z-10 border-2 border-emerald-500/70 bg-emerald-500/5'
+                  ? 'pointer-events-none absolute z-10 border-2 border-stroke-brand-ai/80 bg-violet-500/5'
+                  : 'pointer-events-none absolute z-10 border-2 border-stroke-success/70 bg-emerald-500/5'
               }
               style={{
                 left: `${shape.x * 100}%`,
@@ -1200,9 +1202,9 @@ function VisualSlideView({
               className={cn(
                 '',
                 [
-                  'absolute z-30 flex min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-md px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-white/80 transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500',
+                  'absolute z-30 flex min-w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 rounded-md px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-stroke-inverse transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-brand-ai',
                   pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
-                  focusedAnnotationId === pin.id ? 'ring-4 ring-violet-300' : '',
+                  focusedAnnotationId === pin.id ? 'ring-2 ring-stroke-brand-ai/70' : '',
                 ].join(' '),
               )}
               style={{ left: `${left}%`, top: `${top}%` }}
@@ -1469,7 +1471,7 @@ export function PptxPreview({
             onClick={() => void runFullAiReview()}
             disabled={aiReviewSlide !== null || aiFullReviewBusy}
             aria-label="AI 全文预审"
-            className="h-auto flex items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
+            className="h-auto flex items-center gap-1 rounded-md border border-stroke-brand-ai px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-stroke-brand-ai dark:text-violet-300 dark:hover:bg-violet-950/40"
           >
             {aiFullReviewBusy ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

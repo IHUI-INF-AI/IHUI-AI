@@ -15,6 +15,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -184,7 +185,7 @@ export function ComputerUseScreen() {
           style={[
             styles.input,
             {
-              borderWidth: 1,
+              borderWidth: STROKE_WIDTH.base,
               backgroundColor: tk.surface.inputBg,
               borderColor: tk.stroke.field,
               color: tk.text.primary,
@@ -249,7 +250,11 @@ export function ComputerUseScreen() {
           <View
             style={[
               styles.banner,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.danger,
+              },
             ]}
           >
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
@@ -266,7 +271,11 @@ export function ComputerUseScreen() {
           <View
             style={[
               styles.card,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.default,
+              },
             ]}
           >
             <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
@@ -275,7 +284,10 @@ export function ComputerUseScreen() {
             <AppImage
               source={{ uri: shot }}
               resizeMode="contain"
-              style={[styles.shot, { borderWidth: 1, borderColor: tk.stroke.default }]}
+              style={[
+                styles.shot,
+                { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
+              ]}
             />
           </View>
         ) : null}
@@ -284,7 +296,11 @@ export function ComputerUseScreen() {
           <View
             style={[
               styles.card,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.default,
+              },
             ]}
           >
             <Text
@@ -302,7 +318,10 @@ export function ComputerUseScreen() {
                 key={el.ref}
                 disabled={busy || el.disabled}
                 onPress={() => void clickElement(el)}
-                style={[styles.item, { borderWidth: 1, borderColor: tk.stroke.field }]}
+                style={[
+                  styles.item,
+                  { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.field },
+                ]}
               >
                 <Text
                   style={{
@@ -325,7 +344,11 @@ export function ComputerUseScreen() {
           <View
             style={[
               styles.card,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.default,
+              },
             ]}
           >
             <Text

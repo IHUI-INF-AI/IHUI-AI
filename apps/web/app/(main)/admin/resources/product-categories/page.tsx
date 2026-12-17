@@ -120,11 +120,11 @@ export default function AdminProductCategoriesPage() {
         </Button>
       </div>
 
-      <div className="rounded-lg border bg-card px-4 py-2.5 text-body text-muted-foreground">
+      <div className="rounded-lg border border-stroke-default bg-card px-4 py-2.5 text-body text-muted-foreground">
         {t('total', { total })}
       </div>
 
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-lg border border-stroke-default bg-card">
         {isLoading ? (
           <div className="empty-state">
             <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />

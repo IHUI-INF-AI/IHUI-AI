@@ -17,6 +17,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { RefreshCw, Send, Users, X } from 'lucide-react-native'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnControlHeight,
@@ -559,11 +560,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    chipActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.card },
+    chipActive: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.card },
     chipText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
@@ -596,7 +597,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     entryFailed: { backgroundColor: tk.danger.light },
-    entryUnread: { borderLeftWidth: 2, borderLeftColor: tk.brandAccent.deep },
+    entryUnread: { borderLeftWidth: STROKE_WIDTH.emphasis, borderLeftColor: tk.stroke.selected },
     entryHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     entryFrom: {
       flex: 1,
@@ -625,14 +626,14 @@ function createStyles(tk: AppThemeTokens) {
     createInput: {
       minHeight: rnControlHeight.touch,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.field,
       paddingHorizontal: rnSpacing.sm,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    inputFocused: { borderColor: tk.brand.cta },
+    inputFocused: { borderColor: tk.stroke.selected },
     primaryBtn: {
       gap: rnSpacing['xs-loose'],
     },
@@ -669,7 +670,7 @@ function createStyles(tk: AppThemeTokens) {
     dispatchInput: {
       minHeight: rnControlHeight.touch * 1.4,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.field,
       padding: rnSpacing.sm,
       fontSize: rnType.bodySm.size,

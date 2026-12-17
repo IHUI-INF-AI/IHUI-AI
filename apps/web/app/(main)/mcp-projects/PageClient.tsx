@@ -116,7 +116,7 @@ function McpResourceBrowser() {
 
   if (resources.length === 0) {
     return (
-      <p className="ui-card rounded-lg border border-dashed p-12 text-center text-body text-muted-foreground">
+      <p className="ui-card rounded-lg border border-stroke-default border-dashed p-12 text-center text-body text-muted-foreground">
         {tm('noContent')}
       </p>
     )

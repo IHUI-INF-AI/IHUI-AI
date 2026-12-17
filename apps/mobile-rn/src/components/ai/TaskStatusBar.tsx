@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     ...cardSurface(tokens),
     overflow: 'hidden',
   },
-  cardActive: { borderColor: tokens.brandAccent.deep },
+  cardActive: { borderColor: tokens.stroke.selected },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

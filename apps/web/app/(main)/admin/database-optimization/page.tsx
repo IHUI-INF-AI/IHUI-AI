@@ -113,7 +113,7 @@ export default function DatabaseOptimizationPage() {
             {tc('search')}
           </div>
         ) : tablesList.length === 0 ? (
-          <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
             {t('dbOpt.noData')}
           </div>
         ) : (
@@ -133,13 +133,13 @@ export default function DatabaseOptimizationPage() {
           {t('dbOpt.slowQueries')}
         </h2>
         {slowQueriesList.length === 0 ? (
-          <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
             {t('dbOpt.noData')}
           </div>
         ) : (
           <div className="space-y-2">
             {slowQueriesList.map((q) => (
-              <div key={q.id} className="rounded-lg border p-3">
+              <div key={q.id} className="rounded-lg border border-stroke-default p-3">
                 <div className="flex items-start justify-between gap-3">
                   <code className="flex-1 break-all rounded bg-muted/50 px-2 py-1 font-mono text-label text-muted-foreground">
                     {q.query}
@@ -171,7 +171,7 @@ export default function DatabaseOptimizationPage() {
           {t('dbOpt.suggestions')}
         </h2>
         {suggestionsList.length === 0 ? (
-          <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
             {t('dbOpt.noData')}
           </div>
         ) : (

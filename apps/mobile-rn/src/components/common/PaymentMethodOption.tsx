@@ -4,7 +4,7 @@
 
 import { StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Radio, Tappable } from '@ihui/ui-native'
 import { tokens } from '../../theme/active-tokens'
 
@@ -51,12 +51,12 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['sm-loose'],
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: 'transparent',
   } as ViewStyle,
   optionActive: {
     backgroundColor: tokens.success.lighter,
-    borderColor: tokens.success.DEFAULT,
+    borderColor: tokens.stroke.success,
   } as ViewStyle,
   icon: {
     width: 24,

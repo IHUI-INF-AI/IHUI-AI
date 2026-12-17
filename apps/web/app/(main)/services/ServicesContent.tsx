@@ -25,7 +25,7 @@ export function ServicesContent(): React.JSX.Element {
     <PageShell as="main" className="mx-auto w-full max-w-6xl">
       {/* Hero */}
       <section className="space-y-4 text-center">
-        <div className="inline-flex items-center gap-2 ui-card rounded-lg border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 ui-card rounded-lg border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
           {t('hero.cta')}
         </div>
@@ -100,7 +100,7 @@ export function ServicesContent(): React.JSX.Element {
           {faqItems.slice(0, MARKETING_SERVICE_FAQ_COUNT).map((item, idx) => (
             <details
               key={idx}
-              className="group rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+              className="group rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
                 <h3 className="section-title-sm min-[768px]:text-base">{item.q}</h3>

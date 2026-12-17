@@ -19,7 +19,11 @@ import { formatCny } from '@/lib/display-currency'
  * 进定价页就变脸，属于售卖链路的价格打架。现在只认 catalog，改价只改一处。
  */
 const HOME_PLANS = MONETIZATION_PRODUCTS.filter(
-  (p) => p.kind === 'subscription' && p.status === 'active' && p.purchaseMode === 'self_serve' && p.priceCents > 0,
+  (p) =>
+    p.kind === 'subscription' &&
+    p.status === 'active' &&
+    p.purchaseMode === 'self_serve' &&
+    p.priceCents > 0,
 ).sort((a, b) => a.priceCents - b.priceCents)
 
 export function HomePage4Pricing() {
@@ -49,8 +53,8 @@ export function HomePage4Pricing() {
               <Card
                 className={
                   isRecommended
-                    ? 'relative flex h-full flex-col overflow-hidden rounded-lg border-2 border-brand-accent-deep bg-card p-3 shadow-elevation-lg shadow-primary/20 transition-all duration-300 animate-pulse-glow-light group-hover:border-brand-accent-deep group-hover:bg-primary/5'
-                    : 'relative flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card p-3 shadow-elevation-sm transition-all duration-300 group-hover:bg-primary/5'
+                    ? 'relative flex h-full flex-col overflow-hidden rounded-lg border-2 border-stroke-selected bg-card p-3 shadow-elevation-lg shadow-primary/20 transition-all duration-300 animate-pulse-glow-light group-hover:border-stroke-selected group-hover:bg-primary/5'
+                    : 'relative flex h-full flex-col overflow-hidden rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-sm transition-all duration-300 group-hover:bg-primary/5'
                 }
               >
                 {isRecommended && (
@@ -66,9 +70,7 @@ export function HomePage4Pricing() {
                 )}
 
                 <div className="mb-2">
-                  <h3 className="text-base font-bold leading-tight tracking-tight">
-                    {plan.name}
-                  </h3>
+                  <h3 className="text-base font-bold leading-tight tracking-tight">{plan.name}</h3>
                   <p className="mt-0.5 text-size-caption text-muted-foreground">{plan.promise}</p>
                 </div>
 

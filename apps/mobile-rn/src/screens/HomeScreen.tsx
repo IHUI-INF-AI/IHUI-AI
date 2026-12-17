@@ -155,6 +155,7 @@ import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarDockSpacer } from '../components/TabBar.styles'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -2459,7 +2460,7 @@ const shellStyles = {
     gap: rnSpacing.xs,
     // 分类胶囊:角色档 chip(6),与 InputArea 分类入口同视觉语言
     borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.muted,
     paddingHorizontal: rnSpacing.md,
@@ -2467,7 +2468,7 @@ const shellStyles = {
   } as const,
   modelModalTabActive: {
     backgroundColor: tokens.brand.cta,
-    borderColor: tokens.brand.cta,
+    borderColor: tokens.stroke.selected,
   } as const,
   modelModalTabText: {
     fontSize: rnType.bodySm.size,
@@ -2497,7 +2498,7 @@ const shellStyles = {
     paddingHorizontal: rnSpacing.md,
     height: rpx(64),
     borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.inputBg,
   } as const,

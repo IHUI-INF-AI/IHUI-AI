@@ -13,9 +13,16 @@ import { useCallback, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { BrandHero, BackChevron , PageShell } from '@ihui/rn-app'
+import { BrandHero, BackChevron, PageShell } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -93,7 +100,11 @@ export function OnboardingScreen() {
       colorScheme={resolvedTheme}
       header={
         <PageShell.Header colorScheme={resolvedTheme}>
-          <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="新手指引" />
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label="新手指引"
+          />
           <Text style={[styles.title, { color: tk.text.primary }]}>新手指引</Text>
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             五步跑通从模型到 Agent 的完整链路（已完成 {completed}/{STEPS.length}）
@@ -105,7 +116,7 @@ export function OnboardingScreen() {
         <BrandHero
           colorScheme={resolvedTheme}
           eyebrow="IHUI AI"
-          title={"新手指引"}
+          title={'新手指引'}
           style={{ marginBottom: rnSpacing.sm }}
         />
         {STEPS.map((step, index) => {
@@ -117,7 +128,7 @@ export function OnboardingScreen() {
               style={[
                 styles.card,
                 {
-                  borderWidth: 1,
+                  borderWidth: STROKE_WIDTH.base,
                   backgroundColor: tk.surface.card,
                   borderColor: isDone ? tk.stroke.selected : tk.stroke.subtle,
                 },
@@ -126,16 +137,23 @@ export function OnboardingScreen() {
               <View style={styles.cardHead}>
                 <Text style={[styles.index, { color: tk.text.secondary }]}>{index + 1}</Text>
                 <Text style={[styles.stepTitle, { color: tk.text.primary }]}>{step.title}</Text>
-                <Text style={[styles.state, { color: isDone ? tk.text.primary : tk.text.secondary }]}>
+                <Text
+                  style={[styles.state, { color: isDone ? tk.text.primary : tk.text.secondary }]}
+                >
                   {isDone ? '已完成' : '待完成'}
                 </Text>
               </View>
               <Text style={[styles.desc, { color: tk.text.secondary }]}>{step.description}</Text>
               <Tappable
                 onPress={() => step.go(navigation)}
-                style={[styles.action, { borderWidth: 1, borderColor: tk.stroke.default }]}
+                style={[
+                  styles.action,
+                  { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
+                ]}
               >
-                <Text style={[styles.actionText, { color: tk.text.primary }]}>{step.actionLabel}</Text>
+                <Text style={[styles.actionText, { color: tk.text.primary }]}>
+                  {step.actionLabel}
+                </Text>
               </Tappable>
             </Tappable>
           )
@@ -148,16 +166,34 @@ export function OnboardingScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
-  title: { fontSize: rnType.headline.size, lineHeight: rnType.headline.lineHeight, fontWeight: FONT_WEIGHTS.bold },
+  title: {
+    fontSize: rnType.headline.size,
+    lineHeight: rnType.headline.lineHeight,
+    fontWeight: FONT_WEIGHTS.bold,
+  },
   subtitle: { fontSize: rnType.bodySm.size },
   list: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
   card: { borderRadius: rnRadiusFor.card, padding: rnSpacing['md-loose'], gap: rnSpacing.sm },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   index: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, width: 18 },
-  stepTitle: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
+  stepTitle: {
+    fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    flex: 1,
+  },
   state: { fontSize: rnType.label.size },
   desc: { ...rnType.bodySm },
-  action: { alignSelf: 'flex-start', borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing['xs-loose'] },
-  actionText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
+  action: {
+    alignSelf: 'flex-start',
+    borderRadius: rnRadiusFor.card,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing['xs-loose'],
+  },
+  actionText: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

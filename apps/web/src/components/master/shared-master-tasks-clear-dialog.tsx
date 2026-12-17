@@ -31,7 +31,7 @@ export function ClearConfirmDialog({
       aria-modal="true"
       aria-labelledby="shared-clear-title"
     >
-      <div className="max-h-[calc(100vh-4rem)] w-full max-w-[520px] overflow-y-auto rounded-2xl border border-master-line-2 bg-master-surface p-5 shadow-elevation-xl">
+      <div className="max-h-[calc(100vh-4rem)] w-full max-w-[520px] overflow-y-auto rounded-2xl border border-stroke-default bg-master-surface p-5 shadow-elevation-xl">
         <h2 id="shared-clear-title" className="text-size-subtitle font-semibold text-master-ink">
           这组任务已经全部收尾
         </h2>

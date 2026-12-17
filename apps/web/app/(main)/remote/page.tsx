@@ -4,7 +4,7 @@
 
 // 远程控制台：浏览器端收流 + 键鼠回传。
 // button-exempt-file: 整份文件属「远程控制台沉浸黑底视觉域」——工具条/画布内按钮统一为
-//   font-[weight:inherit] 继承字重、border-white/30 半透明白描边、hover:bg-white/10 半透明悬停、
+//   font-[weight:inherit] 继承字重、border-stroke-inverse dark:border-stroke-strong 半透明白描边、hover:bg-white/10 半透明悬停、
 //   max-md: 响应式变体（hidden↔inline-flex 切换，Button 基座 inline-flex 会盖掉 hidden）、
 //   画布浮层绝对定位；且 61 处里 90% 是 `'…' + (cond ? 'a' : 'b')` 的运行时拼接，静态判据读不到完整外观。
 //   迁入 @ihui/ui-react 的 Button 会同时丢字重继承、响应式切换与浮层定位。复核期限 @2027-06-30。
@@ -2604,7 +2604,7 @@ export default function RemotePage() {
             immersive
               ? isPhoneUi
                 ? 'hidden'
-                : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-white/25 [&_button]:text-white/85'
+                : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-stroke-inverse dark:border-stroke-default [&_button]:text-white/85'
               : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label'
           }
         >
@@ -2657,7 +2657,7 @@ export default function RemotePage() {
               type="button"
               onClick={() => setKeyboardOpen((v) => !v)}
               className={
-                'rounded-md border px-2 py-1 transition-colors ' +
+                'rounded-md border border-stroke-default px-2 py-1 transition-colors ' +
                 (keyboardOpen
                   ? 'border-transparent bg-cta text-cta-foreground'
                   : 'border-stroke-default text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
@@ -2675,7 +2675,7 @@ export default function RemotePage() {
             'flex flex-col gap-2 rounded-md border border-stroke-default p-2 ' +
             (immersive
               ? isPhoneUi
-                ? 'absolute inset-x-0 bottom-24 z-30 border-white/20 bg-black/85 [&_button]:border-white/25 [&_button]:text-white/85'
+                ? 'absolute inset-x-0 bottom-24 z-30 border-stroke-inverse dark:border-stroke-default bg-black/85 [&_button]:border-stroke-inverse dark:border-stroke-default [&_button]:text-white/85'
                 : ''
               : '')
           }
@@ -2687,7 +2687,9 @@ export default function RemotePage() {
             placeholder="在这里输入文字，点「发送」会原样打字到被控电脑"
             className={
               'font-[weight:inherit] w-full resize-none rounded-md border border-stroke-default bg-transparent px-2 py-1 text-body outline-none focus:border-stroke-focus ' +
-              (isPhoneUi ? 'border-white/25 text-white placeholder:text-white/40' : '')
+              (isPhoneUi
+                ? 'border-stroke-inverse dark:border-stroke-default text-white placeholder:text-white/40'
+                : '')
             }
           />
           <div className="font-[weight:inherit] flex flex-wrap gap-1 text-label">

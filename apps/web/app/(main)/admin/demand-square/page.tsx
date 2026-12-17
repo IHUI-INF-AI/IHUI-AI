@@ -245,7 +245,7 @@ export default function AdminDemandSquarePage() {
       {rejectTarget && (
         <form
           onSubmit={submitReject}
-          className="space-y-2 rounded-lg border border-destructive/25 bg-destructive/5 p-3"
+          className="space-y-2 rounded-lg border border-stroke-danger/25 bg-destructive/5 p-3"
         >
           <p className="text-body font-medium">
             {t('rejectTitle')}：{rejectTarget.title}
@@ -277,7 +277,7 @@ export default function AdminDemandSquarePage() {
       )}
 
       {error ? (
-        <p className="font-[weight:inherit] rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-body text-destructive">
+        <p className="font-[weight:inherit] rounded-lg border border-stroke-danger/25 bg-destructive/5 px-3 py-2 text-body text-destructive">
           {error.message}
         </p>
       ) : null}

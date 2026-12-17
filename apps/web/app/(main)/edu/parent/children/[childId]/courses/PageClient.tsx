@@ -86,7 +86,7 @@ export default function ChildCoursesPage() {
           description={tc('loadFailed')}
         />
       ) : courses.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
           <BookOpen className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('child.empty')}</p>
         </div>
@@ -104,8 +104,12 @@ export default function ChildCoursesPage() {
                   {dayCourses.map((c) => (
                     <div
                       key={c.id}
-                      className="rounded-lg border-l-4 bg-card px-3 py-2"
-                      style={{ borderLeftColor: c.color ?? CHART_BLUE }}
+                      className="rounded-lg border-l-2 bg-card px-3 py-2"
+                      style={{
+                        borderLeftColor:
+                          c.color ??
+                          CHART_BLUE /* stroke-exempt: 课程分类色条(数据驱动内容色,非主题语义描边) */,
+                      }}
                     >
                       <p className="text-body font-medium">{c.courseName}</p>
                       <div className="mt-1 space-y-0.5 text-label text-muted-foreground">

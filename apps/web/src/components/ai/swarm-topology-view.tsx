@@ -32,7 +32,7 @@
  *  - 禁 rounded-full(用 rounded-md rect)
  *  - 禁蓝色发光边框
  *  - 禁 divide-y
- *  - 紧凑 w-full h-72 rounded-md border border-border bg-card
+ *  - 紧凑 w-full h-72 rounded-md border border-stroke-default bg-card
  */
 
 import * as React from 'react'
@@ -318,7 +318,7 @@ export function SwarmTopologyView({
   return (
     <div
       className={cn(
-        'relative w-full h-72 overflow-hidden rounded-md border border-border bg-card',
+        'relative w-full h-72 overflow-hidden rounded-md border border-stroke-default bg-card',
         className,
       )}
     >
@@ -781,7 +781,7 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
     return (
       <div
         className={cn(
-          'rounded-md border border-border bg-card p-3 text-label text-muted-foreground',
+          'rounded-md border border-stroke-default bg-card p-3 text-label text-muted-foreground',
           className,
         )}
       >
@@ -794,7 +794,7 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
     return (
       <div
         className={cn(
-          'rounded-md border border-border bg-card p-3 text-label text-muted-foreground',
+          'rounded-md border border-stroke-default bg-card p-3 text-label text-muted-foreground',
           className,
         )}
       >
@@ -804,7 +804,9 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
   }
 
   return (
-    <div className={cn('space-y-2 rounded-lg border border-border bg-card p-2.5', className)}>
+    <div
+      className={cn('space-y-2 rounded-lg border border-stroke-default bg-card p-2.5', className)}
+    >
       <div className="flex items-center justify-between">
         <span className="text-size-caption font-medium text-foreground">
           {t('collaborationTitle', { count: record.messages.length })}
@@ -868,7 +870,7 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
       </div>
       {/* 关系图摘要 */}
       {record.relations.length > 0 && (
-        <div className="space-y-0.5 rounded-md border border-border bg-muted/30 px-2 py-1">
+        <div className="space-y-0.5 rounded-md border border-stroke-default bg-muted/30 px-2 py-1">
           <div className="text-size-badge font-medium text-muted-foreground">
             {t('relationsTitle')}
           </div>
@@ -959,7 +961,7 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
   return (
     <div
       className={cn(
-        'space-y-2 rounded-lg border border-border bg-card p-2.5 text-label',
+        'space-y-2 rounded-lg border border-stroke-default bg-card p-2.5 text-label',
         className,
       )}
     >
@@ -990,7 +992,7 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
               {layer.map((agent) => (
                 <div
                   key={agent.role}
-                  className="rounded-md border border-border bg-background px-2 py-1"
+                  className="rounded-md border border-stroke-default bg-background px-2 py-1"
                 >
                   <div className="flex items-center gap-1">
                     <code className="font-mono text-size-badge text-foreground">{agent.role}</code>
@@ -1012,7 +1014,7 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
       </div>
 
       {/* 推理 */}
-      <div className="rounded-md border border-border bg-muted/30 px-2 py-1 text-size-caption text-muted-foreground">
+      <div className="rounded-md border border-stroke-default bg-muted/30 px-2 py-1 text-size-caption text-muted-foreground">
         <span className="font-medium text-foreground">{t('reasoningLabel')}</span>
         {plan.reasoning}
       </div>
@@ -1075,7 +1077,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
     return (
       <div
         className={cn(
-          'rounded-md border border-border bg-card p-3 text-label text-muted-foreground',
+          'rounded-md border border-stroke-default bg-card p-3 text-label text-muted-foreground',
           className,
         )}
       >
@@ -1088,7 +1090,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
     return (
       <div
         className={cn(
-          'rounded-md border border-border bg-card p-3 text-label text-muted-foreground',
+          'rounded-md border border-stroke-default bg-card p-3 text-label text-muted-foreground',
           className,
         )}
       >
@@ -1100,7 +1102,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
   return (
     <div
       className={cn(
-        'space-y-2 rounded-lg border border-border bg-card p-2.5 text-label',
+        'space-y-2 rounded-lg border border-stroke-default bg-card p-2.5 text-label',
         className,
       )}
     >
@@ -1120,7 +1122,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
       <div className="flex items-stretch gap-1 overflow-x-auto pb-1">
         {history.versions.map((v, i) => (
           <React.Fragment key={v.version}>
-            <div className="flex min-w-[100px] flex-col rounded-md border border-border bg-background px-1.5 py-1">
+            <div className="flex min-w-[100px] flex-col rounded-md border border-stroke-default bg-background px-1.5 py-1">
               <div className="flex items-center gap-1">
                 <span className="inline-block h-1.5 w-1.5 rounded-md bg-violet-500" />
                 <code className="font-mono text-size-badge font-medium text-foreground">
@@ -1144,7 +1146,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
       </div>
 
       {/* 当前 prompt */}
-      <div className="rounded-md border border-border bg-muted/30 px-2 py-1">
+      <div className="rounded-md border border-stroke-default bg-muted/30 px-2 py-1">
         <div className="text-size-badge font-medium text-muted-foreground">
           {t('currentPromptTitle', {
             version: history.versions[history.versions.length - 1]!.version,
@@ -1164,7 +1166,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
           {history.recentRecords.slice(0, 5).map((r, i) => (
             <div
               key={i}
-              className="flex items-center gap-1.5 rounded-md border border-border bg-background px-1.5 py-0.5 text-size-badge"
+              className="flex items-center gap-1.5 rounded-md border border-stroke-default bg-background px-1.5 py-0.5 text-size-badge"
             >
               <span className={r.success ? 'text-green-600' : 'text-red-500'}>
                 {r.success ? <Check className="h-2.5 w-2.5" /> : <X className="h-2.5 w-2.5" />}
@@ -1182,7 +1184,7 @@ export function EvolutionTimeline({ role, className }: EvolutionTimelineProps) {
       {/* 最新版本的变更详情 */}
       {history.versions.length > 0 &&
         history.versions[history.versions.length - 1]!.changes.length > 0 && (
-          <div className="space-y-0.5 rounded-md border border-amber-500/30 bg-amber-500/5 px-2 py-1">
+          <div className="space-y-0.5 rounded-md border border-stroke-warning/30 bg-amber-500/5 px-2 py-1">
             <div className="text-size-badge font-medium text-amber-700 dark:text-amber-400">
               {t('latestPatches', {
                 version: history.versions[history.versions.length - 1]!.version,

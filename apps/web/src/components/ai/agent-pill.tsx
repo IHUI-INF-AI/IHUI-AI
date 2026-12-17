@@ -33,10 +33,10 @@ export function AgentPill({ name, status, onClick, active }: AgentPillProps) {
       disabled={!interactive}
       className={cn(
         'h-auto',
-        'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-label font-medium transition-colors',
+        'inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-2.5 py-1 text-label font-medium transition-colors',
         active
-          ? 'outline outline-1 outline-border bg-primary/10 text-primary'
-          : 'border-border bg-card text-foreground',
+          ? 'outline outline-1 outline-stroke-selected bg-primary/10 text-primary'
+          : 'border-stroke-default bg-card text-foreground',
         interactive && 'cursor-pointer hover:bg-accent',
         !interactive && 'cursor-default',
       )}

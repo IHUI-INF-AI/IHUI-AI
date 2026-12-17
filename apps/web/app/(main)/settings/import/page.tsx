@@ -213,7 +213,7 @@ function CliImportSection() {
                     onClick={() => setSource(s.source)}
                     className={cn(
                       'text-label',
-                      !active && 'border-border text-muted-foreground hover:bg-accent',
+                      !active && 'border-stroke-default text-muted-foreground hover:bg-accent',
                     )}
                   >
                     <span className="flex-1 truncate">{t(sourceLabelKey(s.source) as never)}</span>
@@ -232,7 +232,7 @@ function CliImportSection() {
           <CardContent className="min-[640px]:p-3 space-y-3 p-3">
             <p className="text-body font-medium">{t('upload')}</p>
             <p className="text-label text-muted-foreground">{t('uploadHint')}</p>
-            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed border-border p-3 text-center transition-colors hover:bg-accent">
+            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed border-stroke-default p-3 text-center transition-colors hover:bg-accent">
               <FileUp className="h-6 w-6 text-muted-foreground" />
               <span className="text-label text-muted-foreground">{t('dragDrop')}</span>
               <input
@@ -279,7 +279,7 @@ function CliImportSection() {
             </p>
 
             {preview.globalWarnings.length > 0 && (
-              <div className="space-y-1 rounded-md border border-amber-500/30 bg-amber-500/5 p-2 text-label text-amber-700 dark:text-amber-400">
+              <div className="space-y-1 rounded-md border border-stroke-warning/30 bg-amber-500/5 p-2 text-label text-amber-700 dark:text-amber-400">
                 {preview.globalWarnings.map((w, i) => (
                   <p key={i} className="flex items-start gap-1">
                     <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
@@ -295,10 +295,10 @@ function CliImportSection() {
                 return (
                   <label
                     key={p.sourceId}
-                    className={`flex cursor-pointer items-start gap-2 rounded-md border p-2 text-label transition-colors ${
+                    className={`flex cursor-pointer items-start gap-2 rounded-md border border-stroke-default p-2 text-label transition-colors ${
                       checked
                         ? 'border-stroke-selected bg-primary/5'
-                        : 'border-border hover:bg-accent'
+                        : 'border-stroke-default hover:bg-accent'
                     }`}
                   >
                     <input
@@ -391,7 +391,7 @@ function CliImportSection() {
               {history.map((h) => (
                 <div
                   key={h.id}
-                  className="flex items-center justify-between gap-3 rounded-md border border-border p-3 text-label"
+                  className="flex items-center justify-between gap-3 rounded-md border border-stroke-default p-3 text-label"
                 >
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center gap-2">

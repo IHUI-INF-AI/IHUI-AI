@@ -10,6 +10,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import type { AskDetailScreenProps } from '../../types'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -174,12 +175,12 @@ function createStyles(tk: AppThemeTokens) {
     answer: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.panel,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.md,
     },
-    accepted: { borderColor: tk.success.DEFAULT, backgroundColor: tk.success.light },
+    accepted: { borderColor: tk.stroke.success, backgroundColor: tk.stroke.success },
     answerHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     acceptedTag: {
       fontSize: rnType.caption.size,

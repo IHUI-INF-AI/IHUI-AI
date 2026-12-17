@@ -73,7 +73,7 @@ export function ContextReferencePanel({
   }
 
   return (
-    <div className="rounded-xl border bg-card">
+    <div className="rounded-xl border border-stroke-default bg-card">
       <div className="bg-muted/40 px-4 py-2.5">
         <h3 className="section-title-sm">{t('contextUsage.referenceTitle')}</h3>
       </div>
@@ -99,12 +99,12 @@ export function ContextReferencePanel({
                       alt={ref.label}
                       width={40}
                       height={40}
-                      className="h-10 w-10 shrink-0 rounded-md border object-cover"
+                      className="h-10 w-10 shrink-0 rounded-md border border-stroke-default object-cover"
                     />
                   ) : hasThumbnail && ref.type === 'video' ? (
                     <video
                       src={toMediaStreamUrl(ref.thumbnail)}
-                      className="h-10 w-10 shrink-0 rounded-md border bg-black object-cover"
+                      className="h-10 w-10 shrink-0 rounded-md border border-stroke-default bg-black object-cover"
                       muted
                       preload="metadata"
                     />
@@ -142,11 +142,13 @@ export function ContextReferencePanel({
                         />
                       </Tooltip>
                       {onRetry && (
-                        <Button size="icon-3xs"
+                        <Button
+                          size="icon-3xs"
                           className="shrink-0 text-destructive hover:text-destructive/80"
                           onClick={() => onRetry(ref.id)}
                           aria-label={t('attachRetry', { defaultValue: '重试上传' })}
-                         variant="icon-muted">
+                          variant="icon-muted"
+                        >
                           <RotateCw />
                         </Button>
                       )}
@@ -207,11 +209,13 @@ export function ContextReferencePanel({
                     </Tooltip>
                   )}
                   {onRemove && (
-                    <Button size="icon-3xs"
+                    <Button
+                      size="icon-3xs"
                       aria-label="关闭"
                       className="shrink-0 text-muted-foreground hover:text-destructive"
                       onClick={() => onRemove(ref.id)}
-                     variant="icon-muted">
+                      variant="icon-muted"
+                    >
                       <X className="h-3 w-3" />
                     </Button>
                   )}

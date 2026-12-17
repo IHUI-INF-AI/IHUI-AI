@@ -9,6 +9,7 @@ import type { PressableStateCallbackType, StyleProp, TextStyle, ViewStyle } from
 import { Loading } from './loading'
 import { cva, type VariantProps } from 'class-variance-authority'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   cn,
   rnControlHeight,
@@ -37,12 +38,12 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       // primary/ghost/outline/danger 分别落到共享 default/ghost/outline/destructive 档。
       secondary: 'border border-stroke-default bg-card text-foreground',
       tertiary: 'bg-muted text-foreground',
-      'destructive-outline': 'border border-destructive bg-transparent text-destructive',
-      'destructive-soft': 'border border-destructive bg-destructive/10 text-destructive',
-      'brand-outline': 'border border-brand-accent-deep bg-card text-foreground',
+      'destructive-outline': 'border border-stroke-danger bg-transparent text-destructive',
+      'destructive-soft': 'border border-stroke-danger bg-destructive/10 text-destructive',
+      'brand-outline': 'border border-stroke-selected bg-card text-foreground',
       success: 'bg-success text-success-foreground',
       'success-soft': 'bg-success/10 text-success',
-      'success-outline': 'border border-success bg-transparent text-success',
+      'success-outline': 'border border-stroke-success bg-transparent text-success',
       // 反向对比档:落在品牌实底容器(如用户消息气泡)上的按钮,底取 ctaForeground、墨取 cta。
       inverse: 'bg-cta-foreground text-cta',
       // VIP 身份档(金底/金描边)与媒体浮层反色档:颜色取固定 token(见下方 BUTTON_VARIANT_STYLE),
@@ -167,11 +168,15 @@ const VIP_GOLD = rnTokens.vip.gold
 const VIP_INK = rnTokens.gray['800']
 const BUTTON_VARIANT_STYLE: Partial<Record<string, ViewStyle>> = {
   vip: { backgroundColor: VIP_GOLD },
-  'vip-outline': { backgroundColor: 'transparent', borderWidth: 1, borderColor: VIP_GOLD },
+  'vip-outline': {
+    backgroundColor: 'transparent',
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: rnTokens.stroke.warning,
+  },
   overlay: {
     backgroundColor: rnCssLight.black40,
-    borderWidth: 1,
-    borderColor: rnCssLight.white70,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: rnCssLight.strokeInverse,
   },
   'overlay-soft': { backgroundColor: rnCssLight.white18 },
 }

@@ -45,7 +45,7 @@ export function ConversionFunnelChart({ data = MOCK, height = 300 }: ConversionF
         label: { show: true, position: 'inside' },
         labelLine: { show: false },
         data: data.map((s) => ({ name: s.name, value: s.value })),
-        itemStyle: { borderColor: CHART_BG_LIGHT, borderWidth: 1 },
+        itemStyle: { borderColor: CHART_BG_LIGHT, borderWidth: 1 }, // stroke-exempt: 图表系列描边配置(数据可视化,非 UI 容器描边)
         color: [...CHART_INDIGO_RAMP],
       },
     ],

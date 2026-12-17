@@ -114,11 +114,9 @@ export default function MyCommentsPage() {
           {tc('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : list.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
           <MessageSquare className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
@@ -130,7 +128,7 @@ export default function MyCommentsPage() {
               return (
                 <div
                   key={comment.id}
-                  className="rounded-lg border p-3 transition-colors hover:bg-accent"
+                  className="rounded-lg border border-stroke-default p-3 transition-colors hover:bg-accent"
                 >
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <Link href={targetHref(comment)} className="flex min-w-0 items-center gap-2">

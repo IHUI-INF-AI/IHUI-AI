@@ -27,7 +27,7 @@
   text-align: center;
 }
 .py-countdown--expired {
-  border-color: var(--color-destructive);
+  border-color: var(--color-stroke-danger);
   background: var(--color-danger-tint);
 }
 .py-countdown-text {
@@ -116,7 +116,7 @@
 .py-method--active {
   /* 选中态对齐全项目 brandAccent 语言(同 vip 页支付方式选中态;前景描边用 deep 保对比) */
   background: var(--color-muted);
-  border-color: var(--color-brand-accent-deep);
+  border-color: var(--color-stroke-selected);
 }
 .py-method-icon {
   width: var(--spacing-3xl);
@@ -157,7 +157,7 @@
   padding: var(--spacing-xs) var(--spacing-sm-loose);
   font-size: var(--text-label);
   color: var(--color-success);
-  border: 2rpx solid var(--color-success);
+  border: 2rpx solid var(--color-stroke-success);
   border-radius: var(--radius-md);
 }
 .py-radio {
@@ -171,7 +171,7 @@
   justify-content: center;
 }
 .py-radio--on {
-  border-color: var(--color-brand-accent-deep);
+  border-color: var(--color-stroke-selected);
   background: var(--color-cta);
 }
 .py-radio-mark {

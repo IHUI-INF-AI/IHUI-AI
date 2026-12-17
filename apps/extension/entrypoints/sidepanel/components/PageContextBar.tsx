@@ -97,7 +97,7 @@ export function PageContextBar({ onPick }: { onPick: (prompt: string) => void })
 
   return (
     <div
-      className="mx-2.5 mb-1.5 flex items-center justify-between gap-2 rounded-md border bg-muted/40 px-2 py-1.5"
+      className="mx-2.5 mb-1.5 flex items-center justify-between gap-2 rounded-md border border-stroke-default bg-muted/40 px-2 py-1.5"
       data-testid="ext-page-context"
     >
       <span className="flex min-w-0 items-center gap-1.5 text-size-caption text-muted-foreground">

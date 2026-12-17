@@ -70,7 +70,7 @@ const cardVariants = cva(
       {
         variant: 'accent',
         selected: true,
-        class: 'border-brand-accent-deep bg-primary/5 text-primary',
+        class: 'border-stroke-selected bg-primary/5 text-primary',
       },
       { variant: 'accent', selected: false, class: 'hover:bg-accent hover:text-accent-foreground' },
       {
@@ -93,7 +93,7 @@ const cardVariants = cva(
         selected: true,
         class: 'outline outline-1 outline-stroke-default bg-primary/5 text-foreground',
       },
-      { variant: 'ring', selected: false, class: 'border-border hover:bg-accent' },
+      { variant: 'ring', selected: false, class: 'border-stroke-default hover:bg-accent' },
     ],
     defaultVariants: { layout: 'block', variant: 'accent', selected: false },
   },

@@ -104,9 +104,7 @@ export default function AgentCategoryDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
         </Link>
-        <div className="form-error-box">
-          {(error as Error)?.message ?? t('notExists')}
-        </div>
+        <div className="form-error-box">{(error as Error)?.message ?? t('notExists')}</div>
       </div>
     )
   }
@@ -148,7 +146,7 @@ export default function AgentCategoryDetailPage() {
 
         {agentsData ? (
           agents.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
               <Sparkles className="h-8 w-8 text-muted-foreground/40" />
               <p className="text-body text-muted-foreground">{t('emptyAgents')}</p>
             </div>
@@ -158,7 +156,7 @@ export default function AgentCategoryDetailPage() {
                 <Link
                   key={agent.agentId}
                   href={`/agents/${agent.agentId}`}
-                  className="group rounded-lg border p-3 transition-colors hover:bg-accent/40"
+                  className="group rounded-lg border border-stroke-default p-3 transition-colors hover:bg-accent/40"
                 >
                   <div className="flex items-start gap-3">
                     {/* 条目头像同样走共享段(单源 AgentAvatar),web 不再自绘 */}

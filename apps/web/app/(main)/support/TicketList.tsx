@@ -49,11 +49,9 @@ export function TicketList({ onSwitchToNew }: { onSwitchToNew: () => void }) {
           加载中...
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : list.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
           <Ticket className="h-8 w-8 text-muted-foreground/40" />
           <p className="text-body text-muted-foreground">暂无工单</p>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'support.tickets_empty' }} />
@@ -67,7 +65,7 @@ export function TicketList({ onSwitchToNew }: { onSwitchToNew: () => void }) {
             <TapTarget
               key={t.id}
               onClick={() => openDetail(t)}
-              className="flex w-full items-center gap-3 rounded-md border border-input bg-card p-3 text-left transition-colors hover:bg-accent/50"
+              className="flex w-full items-center gap-3 rounded-md border border-stroke-field bg-card p-3 text-left transition-colors hover:bg-accent/50"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted">
                 <Ticket className="h-4 w-4" />

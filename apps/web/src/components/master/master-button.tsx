@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
  * MasterButton —— master 域描边按钮的域内薄壳(2026-12-12 立)。
  *
  * 为什么需要它:master 域有 55 处裸 `<button>`,其中 14 处是**逐字相同**的一条
- * class 串(`inline-flex items-center gap-1 rounded-md border border-master-line
+ * class 串(`inline-flex items-center gap-1 rounded-md border border-stroke-default
  * bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition
  * hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-40`),
  * 连禁用态的两个修饰词都一处不差地抄在五个文件里。这不是"域内风格",是同一套外观
@@ -35,7 +35,7 @@ import { cn } from '@/lib/utils'
  * 只缺焦点环和禁用语义"的可点层 —— 两个抽象按「有没有外观」分工,不重叠。
  *
  * 已覆盖(2026-12-12 第二批):`bg-master-ink` 实底主操作 11 处收进 `tone="inkSolid"`,
- * 顺带收正三处前景令牌错用(见 inkSolid 注释)。仍未覆盖的 `bg-master-canvas`、`border-master-line-2`
+ * 顺带收正三处前景令牌错用(见 inkSolid 注释)。仍未覆盖的 `bg-master-canvas`、`border-stroke-default`
  * 暂不进基座:它们的差异在底色或语义(实底主操作该走通用 Button 口径),硬塞进来
  * 反而把"薄壳"做成第二个通用 Button。等哪一档出现第三个消费方,再按同一规矩加。
  */
@@ -44,7 +44,7 @@ const masterButtonVariants = cva(
   [
     // `transition`(不是 transition-colors):`gold`/`inkSolid` 的悬停是 `opacity-90`,
     // 而 opacity 不在颜色过渡组里 —— 写 transition-colors 会让这两档的悬停从「渐变」变「瞬跳」。
-    'inline-flex items-center justify-center gap-1.5 rounded-md border whitespace-nowrap transition',
+    'inline-flex items-center justify-center gap-1.5 rounded-md border border-stroke-default whitespace-nowrap transition',
     'disabled:cursor-not-allowed disabled:opacity-50',
     'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
   ].join(' '),
@@ -52,27 +52,31 @@ const masterButtonVariants = cva(
     variants: {
       tone: {
         // 描边中性(默认):域内最常见的"次级操作"
-        neutral: 'border-master-line bg-master-surface text-master-ink-muted hover:bg-master-soft-2',
+        neutral:
+          'border-stroke-default bg-master-surface text-master-ink-muted hover:bg-master-soft-2',
         // 描边删除:危险但还没到最后一步
-        danger: 'border-master-red-soft bg-master-surface text-master-red hover:bg-master-red-soft',
+        danger:
+          'border-stroke-danger/25 bg-master-surface text-master-red hover:bg-master-red-soft',
         // 实底删除:对话框的最终确认(不可逆那一下)
-        dangerSolid: 'border-master-red bg-master-red font-medium text-master-red-foreground hover:bg-master-red',
+        dangerSolid:
+          'border-stroke-danger bg-master-red font-medium text-master-red-foreground hover:bg-master-red',
         // 金标:审批类主操作
-        gold: 'border-master-gold-soft bg-master-gold-soft text-master-gold hover:opacity-90',
+        gold: 'border-stroke-warning/30 bg-master-gold-soft text-master-gold hover:opacity-90',
         // 金线:偏好档的"已选中"态(线是实金,字是正文墨)
-        goldLine: 'border-master-gold bg-master-gold-soft text-master-ink hover:bg-master-soft',
+        goldLine: 'border-stroke-warning bg-master-gold-soft text-master-ink hover:bg-master-soft',
         // 淡线:偏好档的"未选中"态,以及恢复默认这类不去强调的动作
-        line3: 'border-master-line-3 bg-master-surface text-master-ink-muted hover:bg-master-soft',
+        line3: 'border-stroke-subtle bg-master-surface text-master-ink-muted hover:bg-master-soft',
         // 实底墨:域内主操作(新建/保存/派活/对话)。前景**只能**用 ink-foreground ——
         // 亮档 #ffffff / 暗档 #221f1a,跟着墨底自动反转。写 text-master-surface(#ffffff/#22201c)
         // 或 text-master-canvas(#fbfaf7/#1a1815)只在亮档「看着差不多」,暗档靠画布恰好变深
         // 才碰巧能读,语义上是拿画布色/卡片色当前景 —— 实为错用(2026-12-12 实测 11 处里 5 处)。
-        inkSolid: 'border-master-ink bg-master-ink font-medium text-master-ink-foreground hover:opacity-90',
+        inkSolid:
+          'border-stroke-focus bg-master-ink font-medium text-master-ink-foreground hover:opacity-90',
         // 深底上的一档浅描边次级动作（2026-12-15）：驾驶舱页头的记忆/偏好/工作台三枚
         // 压在墨色条上，中性档的实底卡片色会在条上贴出三块白。墨色/前景令牌在两档主题里
         // 是**反义**的，所以描边与文字都取「当前墨条前景色」叠透明度，两档各自反转、不写裸色。
         onDark:
-          'border-master-ink-foreground/20 bg-transparent text-master-ink-foreground/80 hover:bg-master-ink-foreground/10 hover:text-master-ink-foreground dark:border-master-ink/20 dark:text-master-ink/80 dark:hover:bg-master-ink/10 dark:hover:text-master-ink',
+          'border-stroke-inverse bg-transparent text-master-ink-foreground/80 hover:bg-master-ink-foreground/10 hover:text-master-ink-foreground dark:border-stroke-focus dark:text-master-ink/80 dark:hover:bg-master-ink/10 dark:hover:text-master-ink',
       },
       size: {
         badge: 'px-1.5 py-0.5 text-size-badge',
@@ -89,12 +93,20 @@ const masterButtonVariants = cva(
 )
 
 export interface MasterButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+  extends
+    React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof masterButtonVariants> {}
 
 export const MasterButton = React.forwardRef<HTMLButtonElement, MasterButtonProps>(
   function MasterButton({ tone, size, className, type = 'button', ...props }, ref) {
-    return <button ref={ref} type={type} className={cn(masterButtonVariants({ tone, size }), className)} {...props} />
+    return (
+      <button
+        ref={ref}
+        type={type}
+        className={cn(masterButtonVariants({ tone, size }), className)}
+        {...props}
+      />
+    )
   },
 )
 

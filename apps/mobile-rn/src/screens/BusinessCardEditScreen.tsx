@@ -11,6 +11,7 @@ import { CreditCard, Eye, EyeOff, Save } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -422,13 +423,13 @@ export default function BusinessCardEditScreen() {
                     id: 'public',
                     label: t('businessCardEdit.visibilityPublic'),
                     icon: Eye,
-                    iconSize: 13,
+                    iconSize: ICON_SIZES.sm,
                   },
                   {
                     id: 'private',
                     label: t('businessCardEdit.visibilityPrivate'),
                     icon: EyeOff,
-                    iconSize: 13,
+                    iconSize: ICON_SIZES.sm,
                   },
                 ]}
                 selectedId={form.isPublic ? 'public' : 'private'}
@@ -477,8 +478,8 @@ const styles = StyleSheet.create({
     padding: rnSpacing.md,
     gap: rnSpacing.sm,
     borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: tokens.danger.DEFAULT,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.danger,
     backgroundColor: tokens.surface.card,
   },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
@@ -508,7 +509,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadius.md,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.strong,
     color: tokens.text.primary,
     fontSize: rnType.body.size,

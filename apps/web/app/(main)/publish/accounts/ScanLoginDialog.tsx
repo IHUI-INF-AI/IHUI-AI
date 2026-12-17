@@ -780,10 +780,10 @@ export function ScanLoginDialog({
                           onClick={() => setPlatform(p.platform)}
                           disabled={isBusy}
                           aria-pressed={active}
-                          className={`h-auto flex items-center justify-center gap-2 rounded-md border px-3 py-2.5 text-body font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                          className={`h-auto flex items-center justify-center gap-2 rounded-md border border-stroke-default px-3 py-2.5 text-body font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                             active
-                              ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                              : 'border-border bg-background text-foreground hover:border-stroke-strong hover:bg-muted'
+                              ? 'border-stroke-selected bg-primary/10 text-primary'
+                              : 'border-stroke-default bg-background text-foreground hover:border-stroke-strong hover:bg-muted'
                           }`}
                         >
                           <PlatformIcon
@@ -830,7 +830,7 @@ export function ScanLoginDialog({
                 type="button"
                 onClick={toggleReuseSession}
                 disabled={isBusy}
-                className="flex w-full items-center justify-between rounded-md border border-input px-3 py-2 text-label text-muted-foreground transition-colors hover:bg-accent/40"
+                className="flex w-full items-center justify-between rounded-md border border-stroke-field px-3 py-2 text-label text-muted-foreground transition-colors hover:bg-accent/40"
               >
                 <span>{t('accounts.scanLoginReuseLabel')}</span>
                 <span className={reuseSession ? 'font-medium text-foreground' : ''}>
@@ -908,7 +908,7 @@ export function ScanLoginDialog({
           )}
 
           {phase === 'polling' && (
-            <div className="flex flex-col items-center gap-3 rounded-lg border bg-muted/30 p-3">
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-stroke-default bg-muted/30 p-3">
               {qrUrl ? (
                 // 二维码由后端截取登录页后逐帧更新(qr_updated_at 变一次取一帧);
                 // 用 blob 而不是裸 URL,是因为 /qr 那一口要带 Authorization。
@@ -933,7 +933,7 @@ export function ScanLoginDialog({
                  */
                 <div className="flex flex-col items-center gap-3">
                   <div
-                    className="relative flex h-60 w-60 animate-pulse items-center justify-center rounded-md border border-dashed border-border bg-background"
+                    className="relative flex h-60 w-60 animate-pulse items-center justify-center rounded-md border border-dashed border-stroke-default bg-background"
                     data-testid="qr-placeholder"
                   >
                     <Loader2 className="h-10 w-10 animate-spin text-primary" />
@@ -1011,7 +1011,7 @@ export function ScanLoginDialog({
           )}
 
           {phase === 'chrome-import' && (
-            <div className="flex flex-col items-center gap-3 rounded-lg border bg-muted/30 p-3">
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-stroke-default bg-muted/30 p-3">
               <ImportIcon className="h-10 w-10 text-primary" />
               <p className="max-w-[18rem] text-center text-body text-foreground">
                 {t('accounts.chromeImportHint', { platform: platformName })}

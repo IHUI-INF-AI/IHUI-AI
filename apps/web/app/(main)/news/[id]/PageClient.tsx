@@ -73,9 +73,7 @@ export default function NewsDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <div className="form-error-box">
-          {(error as Error)?.message ?? t('notFound')}
-        </div>
+        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
       </div>
     )
 
@@ -150,7 +148,7 @@ export default function NewsDetailPage() {
               </header>
 
               {article.coverImage && (
-                <div className="my-4 overflow-hidden rounded-lg border">
+                <div className="my-4 overflow-hidden rounded-lg border border-stroke-default">
                   <Image
                     src={article.coverImage}
                     alt={article.title}

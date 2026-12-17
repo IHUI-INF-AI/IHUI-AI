@@ -13,6 +13,7 @@ import { formatShortDateTime } from '../utils/date-utils'
 import { Bell, X } from 'lucide-react-native'
 import { useI18n, t as tStatic } from '../i18n'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   ELEVATION_STEPS,
@@ -231,7 +232,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   card: {
     backgroundColor: tokens.surface.card,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.subtle,
     borderRadius: rnRadiusFor.panel,
     padding: rnSpacing.md,

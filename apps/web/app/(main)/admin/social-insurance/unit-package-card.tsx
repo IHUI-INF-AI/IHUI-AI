@@ -250,7 +250,7 @@ export function UnitPackageCard({
       {loading && !data ? (
         <p className="py-4 text-center text-label text-muted-foreground">正在汇总员工与费率…</p>
       ) : error ? (
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-label text-destructive">
+        <div className="rounded-md border border-stroke-danger/30 bg-destructive/10 p-3 text-label text-destructive">
           {error}
         </div>
       ) : !data ? (
@@ -291,7 +291,7 @@ export function UnitPackageCard({
           </div>
 
           {blocking.length === 0 && warnings.length === 0 ? (
-            <div className="flex items-center gap-1.5 rounded-md border border-success/30 bg-success/10 p-2 text-label text-success">
+            <div className="flex items-center gap-1.5 rounded-md border border-stroke-success/30 bg-success/10 p-2 text-label text-success">
               <CheckCircle2 className="h-3.5 w-3.5" />
               申报前核对通过，可以生成官方申报底稿。
             </div>
@@ -300,10 +300,10 @@ export function UnitPackageCard({
               {[...blocking, ...warnings].map((check) => (
                 <div
                   key={check.code}
-                  className={`flex items-start gap-1.5 rounded-md border p-2 text-label ${
+                  className={`flex items-start gap-1.5 rounded-md border border-stroke-default p-2 text-label ${
                     check.level === 'block'
-                      ? 'border-destructive/30 bg-destructive/10 text-destructive'
-                      : 'border-warning/30 bg-warning/10 text-warning'
+                      ? 'border-stroke-danger/30 bg-destructive/10 text-destructive'
+                      : 'border-stroke-warning/30 bg-warning/10 text-warning'
                   }`}
                 >
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />

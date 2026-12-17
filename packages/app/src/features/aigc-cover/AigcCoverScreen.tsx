@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -198,10 +199,10 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
       backgroundColor: tk.surface.card,
       paddingBottom: rnSpacing.sm,
-      borderWidth: 2,
+      borderWidth: STROKE_WIDTH.emphasis,
       borderColor: 'transparent',
     },
-    coverItemActive: { borderColor: primary },
+    coverItemActive: { borderColor: tk.stroke.selected },
     coverImage: { width: '100%', aspectRatio: 1, backgroundColor: tk.surface.muted },
     coverLabel: {
       marginTop: rnSpacing['xs-loose'],

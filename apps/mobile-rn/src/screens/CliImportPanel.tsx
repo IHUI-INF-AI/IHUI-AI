@@ -289,8 +289,8 @@ export function CliImportPanel() {
                     return next
                   })
                 }
-                className={`mt-2 rounded-md border p-3 ${
-                  checked ? 'border-cta bg-muted' : 'border-stroke-default'
+                className={`mt-2 rounded-md border border-stroke-default p-3 ${
+                  checked ? 'border-stroke-selected bg-muted' : 'border-stroke-default'
                 }`}
               >
                 <View className="flex-row items-center justify-between">

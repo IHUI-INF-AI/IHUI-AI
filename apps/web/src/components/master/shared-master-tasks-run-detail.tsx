@@ -82,7 +82,7 @@ export function RunDetailDialog({
       aria-modal="true"
       aria-labelledby="shared-run-detail-title"
     >
-      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-lg border border-master-soft-4 bg-master-surface p-5 shadow-elevation-xl">
+      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-lg border border-stroke-subtle bg-master-surface p-5 shadow-elevation-xl">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-size-caption text-master-ink-faint">任务详情</p>
@@ -103,7 +103,7 @@ export function RunDetailDialog({
           <Button
             size="icon-3xs"
             onClick={onClose}
-            className="border border-master-line bg-master-surface text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink-muted"
+            className="border border-stroke-default bg-master-surface text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink-muted"
             aria-label="关闭"
             variant="icon-muted"
           >
@@ -111,7 +111,7 @@ export function RunDetailDialog({
           </Button>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-master-soft-4 px-3 py-2.5 text-size-caption">
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-stroke-subtle px-3 py-2.5 text-size-caption">
           {/* 2026-12-15：时间不再印 ISO 原文（2026-12-14T04:44:54.414Z），
               与列表行同一套说法；「任务编号」那行裸 UUID 对用户没用，换成用时。 */}
           <span className="text-master-ink-faint">创建时间</span>
@@ -151,7 +151,7 @@ export function RunDetailDialog({
               {steps.map((step, index) => (
                 <li
                   key={`${step.agent ?? 'step'}-${index}`}
-                  className="flex items-center gap-2 rounded border border-master-soft-4 bg-master-surface px-2 py-1 text-size-caption"
+                  className="flex items-center gap-2 rounded border border-stroke-subtle bg-master-surface px-2 py-1 text-size-caption"
                 >
                   <span className="min-w-0 flex-1 truncate text-master-ink-muted">
                     {step.agent || `步骤 ${index + 1}`}

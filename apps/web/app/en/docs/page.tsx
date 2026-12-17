@@ -4,14 +4,7 @@
 
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  CardDescription,
-  Button,
-} from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardContent, CardDescription, Button } from '@ihui/ui-react'
 import {
   BookOpen,
   Rocket,
@@ -44,7 +37,12 @@ const jsonLd = {
       '@id': 'https://www.aizhs.top/en/docs#breadcrumb',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.aizhs.top' },
-        { '@type': 'ListItem', position: 2, name: 'Documentation', item: 'https://www.aizhs.top/en/docs' },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Documentation',
+          item: 'https://www.aizhs.top/en/docs',
+        },
       ],
     },
   ],
@@ -135,8 +133,7 @@ const docCategories = [
   },
   {
     title: 'MCP Integration',
-    description:
-      'Model Context Protocol tool servers, server management, custom tool development.',
+    description: 'Model Context Protocol tool servers, server management, custom tool development.',
     href: '/docs/mcp',
     icon: Wrench,
   },
@@ -180,14 +177,11 @@ const supportCards = [
 export default function EnDocsPage() {
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <main className="mx-auto w-full max-w-6xl px-4 py-4">
         {/* Hero */}
         <section className="space-y-5 text-center">
-          <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+          <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <BookOpen className="h-3.5 w-3.5 text-primary" />
             Documentation
           </div>
@@ -217,7 +211,8 @@ export default function EnDocsPage() {
             <h2 className="page-heading">Quick Start</h2>
           </div>
           <p className="mt-2 text-body text-muted-foreground min-[768px]:text-base">
-            Ship your first AI feature in minutes. Each guide links to the full Chinese documentation.
+            Ship your first AI feature in minutes. Each guide links to the full Chinese
+            documentation.
           </p>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {quickStartCards.map((card) => {
@@ -252,9 +247,7 @@ export default function EnDocsPage() {
         <section className="mt-16">
           <div className="flex items-center gap-3">
             <BookOpen className="h-6 w-6 text-primary" />
-            <h2 className="page-heading">
-              Documentation Categories
-            </h2>
+            <h2 className="page-heading">Documentation Categories</h2>
           </div>
           <p className="mt-2 text-body text-muted-foreground min-[768px]:text-base">
             Six core areas covering the full IHUI AI platform.
@@ -288,12 +281,10 @@ export default function EnDocsPage() {
         </section>
 
         {/* Code Example */}
-        <section className="mt-16 rounded-lg border bg-card p-3">
+        <section className="mt-16 rounded-lg border border-stroke-default bg-card p-3">
           <div className="flex items-center gap-3">
             <Code className="h-6 w-6 text-primary" />
-            <h2 className="page-heading">
-              Quick API Example
-            </h2>
+            <h2 className="page-heading">Quick API Example</h2>
           </div>
           <p className="mt-2 text-body text-muted-foreground min-[768px]:text-base">
             Install the CLI, scaffold a project, and start developing in three commands.
@@ -314,19 +305,15 @@ cd my-ai-app && ihui dev`}</code>
         <section className="mt-16">
           <div className="flex items-center gap-3">
             <Wrench className="h-6 w-6 text-primary" />
-            <h2 className="page-heading">
-              Architecture Overview
-            </h2>
+            <h2 className="page-heading">Architecture Overview</h2>
           </div>
           <p className="mt-2 text-body text-muted-foreground min-[768px]:text-base">
-            IHUI AI is a TypeScript monorepo (pnpm workspace + Turborepo) spanning 8 endpoints. One codebase, every platform.
+            IHUI AI is a TypeScript monorepo (pnpm workspace + Turborepo) spanning 8 endpoints. One
+            codebase, every platform.
           </p>
           <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">
             {architectureModules.map((mod) => (
-              <div
-                key={mod.name}
-                className="rounded-lg border bg-card p-3"
-              >
+              <div key={mod.name} className="rounded-lg border border-stroke-default bg-card p-3">
                 <div className="font-mono section-title-sm text-primary">{mod.name}</div>
                 <p className="mt-2 text-body leading-relaxed text-muted-foreground">{mod.desc}</p>
               </div>
@@ -346,9 +333,7 @@ cd my-ai-app && ihui dev`}</code>
         <section className="mt-16">
           <div className="flex items-center gap-3">
             <Users className="h-6 w-6 text-primary" />
-            <h2 className="page-heading">
-              Community &amp; Support
-            </h2>
+            <h2 className="page-heading">Community &amp; Support</h2>
           </div>
           <p className="mt-2 text-body text-muted-foreground min-[768px]:text-base">
             Get help, report issues, and connect with other builders.
@@ -379,12 +364,11 @@ cd my-ai-app && ihui dev`}</code>
         </section>
 
         {/* Footer CTA */}
-        <section className="mt-16 rounded-2xl border bg-primary/5 p-3 text-center">
-          <h2 className="page-heading">
-            Ready to build?
-          </h2>
+        <section className="mt-16 rounded-2xl border border-stroke-default bg-primary/5 p-3 text-center">
+          <h2 className="page-heading">Ready to build?</h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
-            Launch your first AI agent on IHUI AI today. Apache 2.0 open source, 8-endpoint distribution.
+            Launch your first AI agent on IHUI AI today. Apache 2.0 open source, 8-endpoint
+            distribution.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Button asChild variant="default">

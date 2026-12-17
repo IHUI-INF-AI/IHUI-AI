@@ -233,7 +233,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
           )}
 
           {permission && (
-            <section className="mb-3 rounded-md border border-yellow-300 bg-yellow-50 p-3 dark:border-yellow-700 dark:bg-yellow-950/30">
+            <section className="mb-3 rounded-md border border-stroke-warning bg-yellow-50 p-3 dark:border-stroke-warning dark:bg-yellow-950/30">
               <div className="mb-1.5 flex items-center gap-1.5 text-label font-medium">
                 <Shield className="h-3 w-3" />
                 {t('permissionDecision', {
@@ -273,7 +273,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
           )}
 
           {error && (
-            <section className="mb-3 rounded-md border border-red-300 bg-red-50 p-3 dark:border-red-700 dark:bg-red-950/30">
+            <section className="mb-3 rounded-md border border-stroke-danger bg-red-50 p-3 dark:border-stroke-danger dark:bg-red-950/30">
               <div className="flex items-center gap-1.5 text-label font-medium text-red-700 dark:text-red-400">
                 <AlertCircle className="h-3 w-3" />
                 {t('error')}
@@ -287,7 +287,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
             <section
               data-testid="cancelled-banner"
               // 2026-08-17 P3:dark 模式 banner 弱提示背景统一为 zinc-950/30(深一档,与代码块 token 对齐)
-              className="mb-3 rounded-md border border-zinc-300 bg-zinc-50/50 p-3 dark:border-zinc-700 dark:bg-zinc-950/30"
+              className="mb-3 rounded-md border border-stroke-strong bg-zinc-50/50 p-3 dark:border-stroke-strong dark:bg-zinc-950/30"
             >
               <div className="flex items-center gap-1.5 text-label font-medium text-zinc-700 dark:text-zinc-300">
                 <Ban className="h-3 w-3" />
@@ -302,7 +302,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
           {status === 'paused' && (
             <section
               data-testid="paused-banner"
-              className="mb-3 rounded-md border border-amber-300 bg-amber-50/60 p-3 dark:border-amber-700 dark:bg-amber-950/30"
+              className="mb-3 rounded-md border border-stroke-warning bg-amber-50/60 p-3 dark:border-stroke-warning dark:bg-amber-950/30"
             >
               <div className="flex items-center gap-1.5 text-label font-medium text-amber-700 dark:text-amber-400">
                 <Pause className="h-3 w-3" />
@@ -340,7 +340,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
               placeholder={t('placeholder')}
               disabled={status === 'running' || status === 'paused'}
               rows={2}
-              className="min-w-0 flex-1 resize-none rounded-md border border-border bg-background px-2.5 py-1.5 text-body placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus disabled:opacity-50"
+              className="min-w-0 flex-1 resize-none rounded-md border border-stroke-default bg-background px-2.5 py-1.5 text-body placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus disabled:opacity-50"
             />
             {/* 硬停(掐断本地流)与暂停(服务端在安全点停住循环)是两件事,所以两个动作
                 各留各的入口:运行中额外给一枚紧凑停止钮,主钮则分岔成 暂停 / 继续 / 执行。 */}

@@ -78,7 +78,7 @@ const UniversalFilePreview = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-48 items-center justify-center rounded-md border border-border bg-muted/30">
+      <div className="flex h-48 items-center justify-center rounded-md border border-stroke-default bg-muted/30">
         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
       </div>
     ),
@@ -250,17 +250,17 @@ const ROLLBACK_BADGE_STYLE: Record<
   { chip: string; key: 'rollbackAdded' | 'rollbackModified' | 'rollbackDeleted'; testId: string }
 > = {
   added: {
-    chip: 'border-green-500/25 bg-green-500/10 text-green-700 dark:text-green-400',
+    chip: 'border-stroke-success/25 bg-green-500/10 text-green-700 dark:text-green-400',
     key: 'rollbackAdded',
     testId: 'rollback-badge-added',
   },
   modified: {
-    chip: 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    chip: 'border-stroke-warning/25 bg-amber-500/10 text-amber-700 dark:text-amber-400',
     key: 'rollbackModified',
     testId: 'rollback-badge-modified',
   },
   deleted: {
-    chip: 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400',
+    chip: 'border-stroke-danger/25 bg-red-500/10 text-red-700 dark:text-red-400',
     key: 'rollbackDeleted',
     testId: 'rollback-badge-deleted',
   },
@@ -281,7 +281,7 @@ export function RollbackPreviewBadge({ state }: { state: RollbackPreviewState })
     <span
       data-testid={style.testId}
 
-      className={`inline-flex h-5 items-center gap-1 rounded-md border px-1.5 pt-px text-size-badge font-medium leading-none ${style.chip}`}
+      className={`inline-flex h-5 items-center gap-1 rounded-md border border-stroke-default px-1.5 pt-px text-size-badge font-medium leading-none ${style.chip}`}
     >
       <Icon className="h-3 w-3" />
       <span>{t(style.key)}</span>
@@ -579,7 +579,7 @@ function CitationsBlock({ citations }: { citations: string[] }) {
         {shown.map((c) => {
           const url = c.match(CITATION_URL_RE)?.[0]
           const chipCls =
-            'rounded-md border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-size-badge leading-4 text-amber-700 dark:text-amber-400'
+            'rounded-md border border-stroke-warning/25 bg-amber-500/10 px-1.5 py-0.5 text-size-badge leading-4 text-amber-700 dark:text-amber-400'
           return url ? (
             <Tooltip key={c} content={url}>
               <a
@@ -1052,7 +1052,7 @@ function ImageResultBlock({
           onGalleryIndexChange={onGalleryIndexChange}
         />
       ) : (
-        <div className="relative overflow-hidden rounded-md border border-border bg-muted/30">
+        <div className="relative overflow-hidden rounded-md border border-stroke-default bg-muted/30">
           {!loaded && !errored && (
             <div className="flex h-48 items-center justify-center">
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -1261,7 +1261,7 @@ function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; prompt?: str
         controls
         src={streamUrl}
         preload="metadata"
-        className="w-full rounded-md border border-border bg-muted/30"
+        className="w-full rounded-md border border-stroke-default bg-muted/30"
         data-testid="tool-media-video"
       >
         {/* AI 生成视频无字幕轨,空 track 满足 jsx-a11y/media-has-caption */}

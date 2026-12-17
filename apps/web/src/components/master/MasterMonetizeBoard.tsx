@@ -444,7 +444,7 @@ export function MasterMonetizeBoard({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
         <ol className="space-y-2">
-          <li className="rounded-lg border border-master-soft-4 bg-master-surface px-3 py-2.5">
+          <li className="rounded-lg border border-stroke-subtle bg-master-surface px-3 py-2.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="text-size-label font-medium text-master-ink">
@@ -511,7 +511,7 @@ export function MasterMonetizeBoard({
             ) : null}
           </li>
 
-          <li className="rounded-lg border border-master-soft-4 bg-master-surface px-3 py-2.5">
+          <li className="rounded-lg border border-stroke-subtle bg-master-surface px-3 py-2.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="text-size-label font-medium text-master-ink">② 让总管写变现方案</h3>
@@ -553,7 +553,7 @@ export function MasterMonetizeBoard({
             {draftState.status === 'ok' ? (
               <div
                 aria-label="上架草案"
-                className="mt-2 rounded-md border border-master-soft-4 bg-master-soft px-2.5 py-2"
+                className="mt-2 rounded-md border border-stroke-subtle bg-master-soft px-2.5 py-2"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-size-badge text-master-ink-subtle">
@@ -679,7 +679,7 @@ export function MasterMonetizeBoard({
             ) : null}
           </li>
 
-          <li className="rounded-lg border border-master-soft-4 bg-master-surface px-3 py-2.5">
+          <li className="rounded-lg border border-stroke-subtle bg-master-surface px-3 py-2.5">
             <h3 className="text-size-label font-medium text-master-ink">③ 去对应页面确认落地</h3>
             <ul className="mt-1.5 space-y-1">
               {links.map((link) => {
@@ -735,7 +735,7 @@ export function MasterMonetizeBoard({
             </div>
           </li>
 
-          <li className="rounded-lg border border-master-soft-4 bg-master-surface px-3 py-2.5">
+          <li className="rounded-lg border border-stroke-subtle bg-master-surface px-3 py-2.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="text-size-label font-medium text-master-ink">

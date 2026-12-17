@@ -19,14 +19,8 @@ import { Activity, AlertTriangle, Clock, RefreshCw, ShieldCheck } from 'lucide-r
 import { fetchApi } from '@ihui/api-client'
 import { countTodaySchedules, type TodayScheduleLite } from '@ihui/shared'
 import { TapTarget } from '@ihui/ui-react'
-import {
-  refreshMasterRunPulse,
-  useMasterRunPulse,
-} from '@/hooks/use-master-run-pulse'
-import {
-  refreshMasterPendingCount,
-  useMasterPendingCount,
-} from '@/hooks/use-master-pending-count'
+import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run-pulse'
+import { refreshMasterPendingCount, useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { isPollingLoggedIn } from '@/lib/auth-poll-guard'
 import { cn } from '@/lib/utils'
 
@@ -114,7 +108,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
     <section
       aria-label="今日总账"
       className={cn(
-        'rounded-xl border border-master-line/70 bg-master-surface px-4 py-3 text-left',
+        'rounded-xl border border-stroke-default bg-master-surface px-4 py-3 text-left',
         className,
       )}
     >
@@ -142,10 +136,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
               {tile.label}
             </dt>
             <dd
-              className={cn(
-                'mt-1.5 text-base font-semibold leading-none tabular-nums',
-                tile.tone,
-              )}
+              className={cn('mt-1.5 text-base font-semibold leading-none tabular-nums', tile.tone)}
             >
               {tile.value === null ? (tile.loading ? '…' : '—') : tile.value}
             </dd>

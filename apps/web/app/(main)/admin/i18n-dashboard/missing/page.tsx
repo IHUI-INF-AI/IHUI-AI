@@ -75,108 +75,104 @@ export default function I18nMissingPage() {
 
   return (
     <AdminPageContainer>
-    <div className="mx-auto w-full max-w-5xl space-y-4">
-      <Link
-        href="/admin/i18n-dashboard"
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
-      >
-        返回概览
-      </Link>
+      <div className="mx-auto w-full max-w-5xl space-y-4">
+        <Link
+          href="/admin/i18n-dashboard"
+          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        >
+          返回概览
+        </Link>
 
-      <header className="space-y-1">
-        <div className="flex items-center gap-2">
-          <AlertCircle className="h-6 w-6 text-amber-500" />
-          <AdminPageTitle>
-            缺失 Key 列表
-          </AdminPageTitle>
-        </div>
-        <p className="text-label text-muted-foreground">共 {data?.total ?? 0} 个 Key 待翻译</p>
-      </header>
+        <header className="space-y-1">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-6 w-6 text-amber-500" />
+            <AdminPageTitle>缺失 Key 列表</AdminPageTitle>
+          </div>
+          <p className="text-label text-muted-foreground">共 {data?.total ?? 0} 个 Key 待翻译</p>
+        </header>
 
-      <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
-        {LOCALES.map((l) => (
-          <TapTarget
-            key={l.value}
-            type="button"
-            onClick={() => setLocale(l.value)}
-            className={cn(
-              'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
-              locale === l.value
-                ? 'bg-background text-foreground shadow-elevation-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {l.label}
-          </TapTarget>
-        ))}
-      </div>
+        <div className="flex flex-wrap gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
+          {LOCALES.map((l) => (
+            <TapTarget
+              key={l.value}
+              type="button"
+              onClick={() => setLocale(l.value)}
+              className={cn(
+                'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                locale === l.value
+                  ? 'bg-background text-foreground shadow-elevation-sm'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {l.label}
+            </TapTarget>
+          ))}
+        </div>
 
-      {isLoading ? (
-        <div className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          加载中...
-        </div>
-      ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
-      ) : groups.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
-          <AlertCircle className="h-8 w-8 text-emerald-500" />
-          <p className="text-body text-muted-foreground">该语言无缺失 Key</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {groups.map(([ns, keys]) => {
-            const isOpen = expanded[ns] ?? true
-            return (
-              <Card key={ns}>
-                <CardContent className="p-0">
-                  <TapTarget
-                    type="button"
-                    onClick={() => toggle(ns)}
-                    className="flex w-full items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-muted/30"
-                  >
-                    {isOpen ? (
-                      <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                    )}
-                    <span className="font-mono text-body font-medium">{ns}</span>
-                    <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
-                      {keys.length}
-                    </span>
-                  </TapTarget>
-                  {isOpen && (
-                    <div className="space-y-2">
-                      {keys.map((k) => (
-                        <div
-                          key={`${k.locale}-${k.key}`}
-                          className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-muted/30"
-                        >
-                          <span
-                            className="shrink-0 rounded px-1.5 py-0.5 text-label font-medium"
-                            style={{
-                              background: `${LOCALE_COLORS[k.locale] ?? CHART_BLUE}20`,
-                              color: LOCALE_COLORS[k.locale] ?? CHART_BLUE,
-                            }}
+        {isLoading ? (
+          <div className="empty-state-center">
+            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            加载中...
+          </div>
+        ) : error ? (
+          <div className="form-error-box">{(error as Error).message}</div>
+        ) : groups.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
+            <AlertCircle className="h-8 w-8 text-emerald-500" />
+            <p className="text-body text-muted-foreground">该语言无缺失 Key</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {groups.map(([ns, keys]) => {
+              const isOpen = expanded[ns] ?? true
+              return (
+                <Card key={ns}>
+                  <CardContent className="p-0">
+                    <TapTarget
+                      type="button"
+                      onClick={() => toggle(ns)}
+                      className="flex w-full items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-muted/30"
+                    >
+                      {isOpen ? (
+                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                      ) : (
+                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                      )}
+                      <span className="font-mono text-body font-medium">{ns}</span>
+                      <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+                        {keys.length}
+                      </span>
+                    </TapTarget>
+                    {isOpen && (
+                      <div className="space-y-2">
+                        {keys.map((k) => (
+                          <div
+                            key={`${k.locale}-${k.key}`}
+                            className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-muted/30"
                           >
-                            {k.locale}
-                          </span>
-                          <span className="min-w-0 flex-1 truncate font-mono text-body">
-                            {k.key}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
-      )}
-    </div>
+                            <span
+                              className="shrink-0 rounded px-1.5 py-0.5 text-label font-medium"
+                              style={{
+                                background: `${LOCALE_COLORS[k.locale] ?? CHART_BLUE}20`,
+                                color: LOCALE_COLORS[k.locale] ?? CHART_BLUE,
+                              }}
+                            >
+                              {k.locale}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate font-mono text-body">
+                              {k.key}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+        )}
+      </div>
     </AdminPageContainer>
   )
 }

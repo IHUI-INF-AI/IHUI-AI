@@ -661,7 +661,7 @@ export function ToolApprovalDialog() {
             className={cn(
               '', // 与 ui-react Button default 定稿同档(/px-4/rounded-md);门的 panel 类别来自
               // "模态文件"的容器推断而非元素本身,逐档裁决见 PROJECT_PLAN 圆角线条目。
-              'inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-4 text-body font-medium transition-colors hover:bg-accent disabled:opacity-50',
+              'inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-background px-4 text-body font-medium transition-colors hover:bg-accent disabled:opacity-50',
             )}
           >
             <AlertTriangle className="h-4 w-4" />
@@ -691,7 +691,7 @@ export function ToolApprovalDialog() {
     >
       {current && (
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-800 dark:bg-amber-950/30">
+          <div className="flex items-center justify-between gap-2 rounded-md border border-stroke-warning bg-amber-50 px-3 py-2 dark:border-stroke-warning dark:bg-amber-950/30">
             <span className="truncate font-mono text-body font-medium">{current.toolName}</span>
             <span className="shrink-0 rounded-md bg-amber-500/15 px-2 py-0.5 text-label font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400">
               {current.dangerLevel}
@@ -702,7 +702,7 @@ export function ToolApprovalDialog() {
           {hasStructuredDetail && (
             <div
               data-testid="tool-approval-structured"
-              className="rounded-md border border-border bg-muted/30 p-2.5"
+              className="rounded-md border border-stroke-default bg-muted/30 p-2.5"
             >
               <div className="mb-1.5 text-label font-medium text-muted-foreground">
                 {t('decisionDetail')}
@@ -762,7 +762,7 @@ export function ToolApprovalDialog() {
           {/* 结构化信息在位时,裸 JSON 只作可展开的原始参数(不再占据主视线);
               缺席时保留旧行为(老生产者/描述失败的兜底)。 */}
           {hasStructuredDetail ? (
-            <details className="rounded-md border border-border">
+            <details className="rounded-md border border-stroke-default">
               <summary className="cursor-pointer px-2.5 py-1.5 text-label text-muted-foreground">
                 {t('rawArgs')}
               </summary>
@@ -775,7 +775,7 @@ export function ToolApprovalDialog() {
               <div className="mb-1 text-label font-medium text-muted-foreground">
                 {t('argsPreview')}
               </div>
-              <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md border border-border bg-muted/40 p-2.5 font-mono text-label leading-relaxed">
+              <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md border border-stroke-default bg-muted/40 p-2.5 font-mono text-label leading-relaxed">
                 {current.argsPreview || '{}'}
               </pre>
             </div>
@@ -786,7 +786,7 @@ export function ToolApprovalDialog() {
               状态四档词表(阻塞中/等待处理/等我判断/已过期)经 deriveApprovalCardState 挂接。 */}
           {showDecisionBlock && (
             <div
-              className="rounded-md border border-border bg-muted/30 p-2.5"
+              className="rounded-md border border-stroke-default bg-muted/30 p-2.5"
               data-testid="tool-approval-decision"
             >
               <div className="mb-1 flex items-center justify-between gap-2">
@@ -858,7 +858,7 @@ export function ToolApprovalDialog() {
               整块缺席(三个字段都没有)= 服务端回退开关关档 ⇒ 一行都不渲染。 */}
           {envReportPresent && (
             <div
-              className="rounded-md border border-border bg-muted/30 p-2.5"
+              className="rounded-md border border-stroke-default bg-muted/30 p-2.5"
               data-testid="tool-approval-environment"
             >
               <div className="mb-1 text-label font-medium text-muted-foreground">
@@ -969,10 +969,10 @@ export function ToolApprovalDialog() {
                   aria-checked={scope === opt.value}
                   onClick={() => setScope(opt.value)}
                   data-testid={`tool-approval-scope-${opt.value}`}
-                  className={`inline-flex h-7 items-center rounded-md border px-2.5 text-label font-medium transition-colors ${
+                  className={`inline-flex h-7 items-center rounded-md border border-stroke-default px-2.5 text-label font-medium transition-colors ${
                     scope === opt.value
                       ? 'border-stroke-selected bg-primary/10 text-primary'
-                      : 'border-border bg-background text-muted-foreground hover:bg-accent'
+                      : 'border-stroke-default bg-background text-muted-foreground hover:bg-accent'
                   }`}
                 >
                   {t(SCOPE_LABEL_KEYS[index] ?? opt.labelKey)}
@@ -990,10 +990,10 @@ export function ToolApprovalDialog() {
                 aria-checked={grantRule}
                 onClick={() => setGrantRule((v) => !v)}
                 data-testid="tool-approval-grant-rule"
-                className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-label font-medium transition-colors ${
+                className={`inline-flex h-7 items-center gap-1.5 rounded-md border border-stroke-default px-2.5 text-label font-medium transition-colors ${
                   grantRule
                     ? 'border-stroke-selected bg-primary/10 text-primary'
-                    : 'border-border bg-background text-muted-foreground hover:bg-accent'
+                    : 'border-stroke-default bg-background text-muted-foreground hover:bg-accent'
                 }`}
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
@@ -1020,7 +1020,7 @@ export function ToolApprovalDialog() {
               maxLength={500}
               rows={2}
               data-testid="tool-approval-reason"
-              className="w-full resize-none rounded-md border border-border bg-background px-2.5 py-1.5 text-body placeholder:text-muted-foreground/60 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+              className="w-full resize-none rounded-md border border-stroke-default bg-background px-2.5 py-1.5 text-body placeholder:text-muted-foreground/60 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
             />
           </div>
           {pendingCount > 0 && (

@@ -38,7 +38,8 @@ import { __test__ as gate } from '../check-miniapp-tokens-sync.mjs'
 import { __test__ as gen } from '../sync-miniapp-tokens.mjs'
 
 // 注册区块头有两种形态(@theme / @theme static),统一走生成器导出的选择器清单 —— 不在测试里复制判断。
-const themeRanges = (css) => gen.THEME_SELECTORS.flatMap((s) => gen.topLevelRanges(css, s)).sort((a, b) => a.open - b.open)
+const themeRanges = (css) =>
+  gen.THEME_SELECTORS.flatMap((s) => gen.topLevelRanges(css, s)).sort((a, b) => a.open - b.open)
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..')
@@ -92,7 +93,8 @@ function tamperRegionFirstDecl(css, selector, action, onlyNames = null) {
 /** 注册区第一条声明被删/被改 ⇒ 只可能红在 @theme 面。 */
 function tamperThemeRegion(css, action) {
   // 块头两形态(@theme / @theme static),按**实有**的那一种取材 —— 与生成器共用同一份选择器清单。
-  const sel = gen.THEME_SELECTORS.find((s) => gen.topLevelRanges(css, s).length > 0) ?? gen.THEME_SELECTORS[0]
+  const sel =
+    gen.THEME_SELECTORS.find((s) => gen.topLevelRanges(css, s).length > 0) ?? gen.THEME_SELECTORS[0]
   return tamperRegionFirstDecl(css, sel, action)
 }
 
@@ -122,7 +124,13 @@ function runGateCli(dir, args = []) {
   const r = spawnSync(
     process.execPath,
     [join(dir, 'scripts', 'check-miniapp-tokens-sync.mjs'), ...args],
-    { cwd: dir, encoding: 'utf8', windowsHide: true, timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] }
+    {
+      cwd: dir,
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 120000,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
   )
   return { code: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}` }
 }
@@ -132,15 +140,21 @@ function gitAt(dir, args) {
   return execFileSync(
     gitBinary(),
     [
-      '-c', 'safe.directory=*',
-      '-c', 'core.quotepath=false',
-      '-c', 'core.autocrlf=false',
-      '-c', 'user.name=gate-fixture',
-      '-c', 'user.email=gate-fixture@invalid',
-      '-C', dir,
+      '-c',
+      'safe.directory=*',
+      '-c',
+      'core.quotepath=false',
+      '-c',
+      'core.autocrlf=false',
+      '-c',
+      'user.name=gate-fixture',
+      '-c',
+      'user.email=gate-fixture@invalid',
+      '-C',
+      dir,
       ...args,
     ],
-    { encoding: 'utf8', windowsHide: true, timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] }
+    { encoding: 'utf8', windowsHide: true, timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] },
   )
 }
 
@@ -190,7 +204,6 @@ function buildFaceFixture({ tokensCss, appCssHead, appCssIndex, appCssWorktree }
   return dir
 }
 
-
 /** 把生成器连同它的输入拷进演练仓(它的 REPO_ROOT 由自身位置推导,必须整棵树)。 */
 function buildGeneratorScratch({ appCss, styleTs = STYLE_TS, extraDeps = true }) {
   const dir = mkScratch('miniapp-tokens-gen')
@@ -218,11 +231,13 @@ function buildGeneratorScratch({ appCss, styleTs = STYLE_TS, extraDeps = true })
 }
 
 function runGeneratorCli(dir, args = []) {
-  const r = spawnSync(
-    process.execPath,
-    [join(dir, GEN_REL), ...args],
-    { cwd: dir, encoding: 'utf8', windowsHide: true, timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] }
-  )
+  const r = spawnSync(process.execPath, [join(dir, GEN_REL), ...args], {
+    cwd: dir,
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 120000,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   return { code: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}` }
 }
 
@@ -234,41 +249,48 @@ test('T1 门判定的受管集恰为生成器导出的那几族(副本全空 ⇒
   assert.equal(
     empty.missing.length,
     want[':root'].length + want['.dark'].length + wantTheme.length,
-    '缺档数必须等于三对面受管档总数'
+    '缺档数必须等于三对面受管档总数',
   )
   assert.deepEqual(
     empty.missing.filter((m) => m.block === ':root').map((m) => m.name),
     namesOf(want[':root']),
-    ':root 面缺档清单与 deriveMiniappManaged 不同形'
+    ':root 面缺档清单与 deriveMiniappManaged 不同形',
   )
   assert.deepEqual(
     empty.missing.filter((m) => m.block === '.dark').map((m) => m.name),
     namesOf(want['.dark']),
-    '.dark 面缺档清单与 deriveMiniappManaged 不同形'
+    '.dark 面缺档清单与 deriveMiniappManaged 不同形',
   )
   assert.deepEqual(
     empty.missing.filter((m) => m.block === '@theme').map((m) => m.name),
     namesOf(wantTheme),
-    '@theme 面缺档清单与 deriveThemeRegistryDecls 不同形(注册区整族缺失必须被看见 —— 前两维全绿而到端 CSS 为零就是本面立项的起因)'
+    '@theme 面缺档清单与 deriveThemeRegistryDecls 不同形(注册区整族缺失必须被看见 —— 前两维全绿而到端 CSS 为零就是本面立项的起因)',
   )
   assert.ok(want[':root'].length > 150, `受管档总数异常偏小(${want[':root'].length})`)
-  // 注册集 = light 受管集 **剔掉 -rgb** ∪ 非色档三族(spacing/text/shadow-elevation,2026-10-31 起)
+  // 注册集 = light 受管集 **剔掉 -rgb** ∪ 非色档四族(spacing/text/glyph/radius,shadow-elevation,2026-10-31 起)
   const rgbInLight = want[':root'].filter((d) => gen.isAlphaRgbTriple(d.name))
   assert.ok(rgbInLight.length > 0, 'tokens.css 里若一把 -rgb 都没有,A6/A4 那组判据就成了空转')
   const semantic = gen.deriveThemeSemanticDecls(TOKENS)
-  assert.ok(semantic.length > 40, `非色档注册集异常偏小(${semantic.length})—— 档表若被摘空,下面那条等式会退化成空转`)
+  assert.ok(
+    semantic.length > 40,
+    `非色档注册集异常偏小(${semantic.length})—— 档表若被摘空,下面那条等式会退化成空转`,
+  )
   assert.equal(
     wantTheme.length,
     want[':root'].length - rgbInLight.length + semantic.length,
-    '注册集必须恰等于「light 色档剔 -rgb」∪ 非色档三族(不得多写也不得少写)'
+    '注册集必须恰等于「light 色档剔 -rgb」∪ 非色档三族(不得多写也不得少写)',
   )
   for (const d of semantic) {
     assert.match(
       d.name,
-      /^--(?:spacing|text|shadow-elevation)-/,
-      `非色档注册只许来自三族(v4 认它们生成 tool class),混入别族会长出脏档:${d.name}`
+      /^--(?:spacing|text|glyph|shadow-elevation)-|^--radius(?:-|$)/,
+      `非色档注册只许来自四族(v4 认它们生成 tool class),混入别族会长出脏档:${d.name}`,
     )
-    assert.notEqual(d.name, '--text-vcenter-offset', 'web 专用补偿不得进注册区(会生成 .text-vcenter-offset 脏档)')
+    assert.notEqual(
+      d.name,
+      '--text-vcenter-offset',
+      'web 专用补偿不得进注册区(会生成 .text-vcenter-offset 脏档)',
+    )
   }
 })
 
@@ -291,7 +313,7 @@ test('T2b 真仓现状:红只可能来自尚未落地的 @theme 面(:root/.dark 
     assert.equal(
       m.block,
       '@theme',
-      `非注册面出现了缺档,那不是本票引入的:${JSON.stringify(m)} —— 先查是谁手删了受管行`
+      `非注册面出现了缺档,那不是本票引入的:${JSON.stringify(m)} —— 先查是谁手删了受管行`,
     )
   // 这条同时兼容两种现状(注册区未落地 ⇒ 报满;已落地 ⇒ 报 0),所以它不会随落地而腐烂。
 })
@@ -378,7 +400,9 @@ test('T5b 注册档值不等 ⇒ 必判漂移、点名 @theme 面与档名(任�
 // ─── T5c 反向:@theme 里塞进 -rgb ⇒ 判脏档,而不得顺手把该档算成"注册区缺它" ───
 test('T5c 注册区混入 alpha 三元组 ⇒ 判脏档且 missing/mismatches 不受污染', () => {
   const b = themeRanges(GENERATED)[0]
-  const rgbName = gen.deriveMiniappManaged(TOKENS, 'light').find((d) => gen.isAlphaRgbTriple(d.name)).name
+  const rgbName = gen
+    .deriveMiniappManaged(TOKENS, 'light')
+    .find((d) => gen.isAlphaRgbTriple(d.name)).name
   const dirty = `${GENERATED.slice(0, b.bodyStart)}\n  ${rgbName}: 1, 2, 3;${GENERATED.slice(b.bodyStart)}`
   const r = gate.compare({ tokensCss: TOKENS, appCss: dirty })
   assert.deepEqual(r.rgbInTheme, [rgbName], JSON.stringify(r.rgbInTheme))
@@ -393,20 +417,32 @@ test('T6 门与生成器共用同一张表与同一谓词(第二份实现必须�
   assert.match(
     gateSrc,
     /from '\.\/sync-miniapp-tokens\.mjs'/,
-    '门必须从生成器 import 受管集出口(生成器 2026-09-25 已搬到工具层,同模块内 import)'
+    '门必须从生成器 import 受管集出口(生成器 2026-09-25 已搬到工具层,同模块内 import)',
   )
   assert.match(gateSrc, /deriveMiniappManaged/, '门必须走 deriveMiniappManaged,不得自己挑选择器')
   // 反向哨兵:门里不得再出现第二张表 / 第二份前缀字面量
   assert.equal(/MINIAPP_SKIP_PREFIXES\s*=/.test(gateSrc), false, '门里不得重新定义跳过表')
-  assert.equal(/'--color-(sidebar|shell-panel|gradient)/.test(gateSrc), false, '门里不得出现第二份前缀清单')
+  assert.equal(
+    /'--color-(sidebar|shell-panel|gradient)/.test(gateSrc),
+    false,
+    '门里不得出现第二份前缀清单',
+  )
   // 生成器侧:表恰好定义一次,且 filterTokens 真的走它
   assert.equal(
     (genSrc.match(/export const MINIAPP_SKIP_PREFIXES\s*=\s*\[/g) || []).length,
     1,
-    '跳过表必须恰好一份'
+    '跳过表必须恰好一份',
   )
-  assert.match(genSrc, /function filterTokens[\s\S]{0,220}isSkippedForMiniapp/, 'filterTokens 必须走同一张表')
-  assert.match(genSrc, /function extractStandaloneRootBlock[\s\S]{0,900}isManagedForMiniapp/, '业务色收集必须走同一个谓词')
+  assert.match(
+    genSrc,
+    /function filterTokens[\s\S]{0,220}isSkippedForMiniapp/,
+    'filterTokens 必须走同一张表',
+  )
+  assert.match(
+    genSrc,
+    /function extractStandaloneRootBlock[\s\S]{0,900}isManagedForMiniapp/,
+    '业务色收集必须走同一个谓词',
+  )
   // 反向哨兵(2026-09-25 搬家后新增):门与生成器都不得再把相对路径伸进 `apps/` ——
   // 那是守门 103 的 D1(repo-tooling 依赖端应用)+ D3(穿透实现细节)两条判据拦住的东西,
   // 而端应用声明 `exported:false`,连"补一条 requires"都不是出路(会把 T1 判红)。
@@ -467,8 +503,16 @@ test('T14 端内旧脚本已删且取源仍只有一份(搬家不得被回退成
   }
   // 取源实现必须确实住在工具层,而不是被抄进端内 / 包内的第三处
   const impl = readFileSync(join(SCRIPTS_DIR, 'lib', 'design-token-blocks.mjs'), 'utf8')
-  assert.match(impl, /export function collectVars/, '取源实现必须住在 scripts/lib/design-token-blocks.mjs')
-  assert.equal(/from ['"]\.\.\/\.\.\/packages/.test(impl), false, '工具层那份不得退化成向下 re-export 的兼容层')
+  assert.match(
+    impl,
+    /export function collectVars/,
+    '取源实现必须住在 scripts/lib/design-token-blocks.mjs',
+  )
+  assert.equal(
+    /from ['"]\.\.\/\.\.\/packages/.test(impl),
+    false,
+    '工具层那份不得退化成向下 re-export 的兼容层',
+  )
 })
 
 // ─── T7 谓词形状与 RN 同一种概念(--color- 前缀 ∧ 非跳过表) ───
@@ -489,11 +533,15 @@ test('T8 派生态(GENERATED)过一遍生成器 --check ⇒ 不得报 app.css �
   const dir = buildGeneratorScratch({ appCss: GENERATED })
   try {
     const r = runGeneratorCli(dir, ['--check'])
-    assert.doesNotMatch(r.out, /app\.css 与 tokens\.css 不同步/, `生成器认为派态还要改写 ⇒ 首次落地不幂等:\n${r.out}`)
+    assert.doesNotMatch(
+      r.out,
+      /app\.css 与 tokens\.css 不同步/,
+      `生成器认为派态还要改写 ⇒ 首次落地不幂等:\n${r.out}`,
+    )
     assert.match(
       r.out,
       /同步,无漂移|style\.ts 与 tokens\.css 不同步/,
-      `--check 没跑出任何一侧的结论(多半是 main() 提前崩了,那句"没提 app.css"是空的):\n${r.out}`
+      `--check 没跑出任何一侧的结论(多半是 main() 提前崩了,那句"没提 app.css"是空的):\n${r.out}`,
     )
   } finally {
     rmScratch(dir)
@@ -512,7 +560,7 @@ test('T8b 反向对照:未落地的真仓 app.css 过 --check 必须**报** app.
       assert.match(
         r.out,
         /app\.css 与 tokens\.css 不同步/,
-        `注册区不在位而生成器却不认为该改写 ⇒ 它根本没把档注册上:\n${r.out}`
+        `注册区不在位而生成器却不认为该改写 ⇒ 它根本没把档注册上:\n${r.out}`,
       )
     }
   } finally {
@@ -557,7 +605,8 @@ test('T9b 非受管档缺失 ⇒ 仍 exit 0(这一条就是 88 条误红的判�
 test('T9c 受管档缺失 ⇒ exit 1 且点名缺档', () => {
   const dir = buildGateFixture({
     tokensCss: '@theme {\n  --color-primary: #fff;\n  --color-bg: #000;\n}\n',
-    appCss: ':root {\n  --color-primary: #fff;\n  --color-bg: #000;\n}\n@theme {\n  --color-primary: #fff;\n}\n',
+    appCss:
+      ':root {\n  --color-primary: #fff;\n  --color-bg: #000;\n}\n@theme {\n  --color-primary: #fff;\n}\n',
   })
   try {
     const r = runGateCli(dir)
@@ -588,7 +637,8 @@ test('T9d 值漂移 ⇒ exit 1 且两侧值都印出来', () => {
 
 test('T9g 注册区混进 -rgb ⇒ exit 1 且以「脏档」点名(反向判据不能只在纯函数层有牙)', () => {
   const dir = buildGateFixture({
-    tokensCss: '@theme {\n  --color-primary: #fff;\n}\n:root {\n  --color-primary-rgb: 255, 255, 255;\n}\n',
+    tokensCss:
+      '@theme {\n  --color-primary: #fff;\n}\n:root {\n  --color-primary-rgb: 255, 255, 255;\n}\n',
     appCss:
       ':root {\n  --color-primary: #fff;\n  --color-primary-rgb: 255, 255, 255;\n}\n@theme {\n  --color-primary: #fff;\n  --color-primary-rgb: 255, 255, 255;\n}\n',
   })
@@ -665,7 +715,13 @@ test('T9f --quiet 同步时不出声,不一致时仍喊', () => {
     const a = spawnSync(
       process.execPath,
       [join(quiet, 'scripts', 'check-miniapp-tokens-sync.mjs'), '--quiet'],
-      { cwd: quiet, encoding: 'utf8', windowsHide: true, timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] }
+      {
+        cwd: quiet,
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 120000,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
     )
     assert.equal(a.status, 0, `${a.stdout}${a.stderr}`)
     assert.equal(a.stdout, '', `--quiet 不该出通过消息:${a.stdout}`)
@@ -692,12 +748,18 @@ test('T10 真仓 CLI:三面各 exit 0/1(不得 2),末行写明取材面,红只�
     const r = spawnSync(
       process.execPath,
       [join(SCRIPTS_DIR, 'check-miniapp-tokens-sync.mjs'), ...flag],
-      { cwd: REPO, encoding: 'utf8', windowsHide: true, timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] }
+      {
+        cwd: REPO,
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 120000,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
     )
     const out = `${r.stdout ?? ''}${r.stderr ?? ''}`
     assert.ok(
       r.status === 0 || r.status === 1,
-      `${flag.join(' ') || '(默认)'} ⇒ exit ${r.status}(2 = 无法判定,真仓三面都不该判不了):\n${out}`
+      `${flag.join(' ') || '(默认)'} ⇒ exit ${r.status}(2 = 无法判定,真仓三面都不该判不了):\n${out}`,
     )
     // 判的是**末行**而不是整段输出:结论行没有面,下一个人就无从知道这句话关于哪个面
     const last = out.trim().split(/\r?\n/).pop()
@@ -726,7 +788,7 @@ test('T15 索引内容与磁盘内容不同时 ⇒ --staged 判索引(盘上随�
     assert.equal(
       readFileSync(join(dir, APP_REL), 'utf8'),
       `:root {\n  --color-primary: #fff;\n}\n${THEME}`,
-      '夹具失效:工作树没回到同步态,那"读索引≠读磁盘"就没被区分开'
+      '夹具失效:工作树没回到同步态,那"读索引≠读磁盘"就没被区分开',
     )
     const staged = runGateCli(dir, ['--staged'])
     assert.equal(staged.code, 1, `索引里是漂移,--staged 却判绿 ⇒ 它读的不是索引:\n${staged.out}`)
@@ -758,7 +820,11 @@ test('T16 HEAD 里是漂移而索引/磁盘已修好 ⇒ 默认档仍判红(不�
     assert.match(head.out, /值漂移/, head.out)
     assert.match(head.out, /取材面:HEAD blob/, head.out)
     const staged = runGateCli(dir, ['--staged'])
-    assert.equal(staged.code, 0, `索引已修好,--staged 该绿(否则提交链会拦一次已经改对的提交):\n${staged.out}`)
+    assert.equal(
+      staged.code,
+      0,
+      `索引已修好,--staged 该绿(否则提交链会拦一次已经改对的提交):\n${staged.out}`,
+    )
   } finally {
     rmScratch(dir)
   }
@@ -770,7 +836,11 @@ test('T16 HEAD 里是漂移而索引/磁盘已修好 ⇒ 默认档仍判红(不�
 test('T17 门本体不得再出现磁盘取材,且必须经统一取材层选面', () => {
   const src = readFileSync(join(SCRIPTS_DIR, 'check-miniapp-tokens-sync.mjs'), 'utf8')
   assert.equal(/readFileSync\s*\(/.test(src), false, '门本体又出现了 readFileSync ⇒ 默认按磁盘判')
-  assert.match(src, /from '\.\/lib\/face-reader\.mjs'/, '选面与取材必须走 scripts/lib/face-reader.mjs')
+  assert.match(
+    src,
+    /from '\.\/lib\/face-reader\.mjs'/,
+    '选面与取材必须走 scripts/lib/face-reader.mjs',
+  )
   assert.match(src, /def:\s*'head'/, "默认面必须显式写 'head'(旧值是磁盘,漏写就是回到旧口径)")
   assert.match(src, /--worktree/, '逃生舱档必须在(它同时是 T9e/T15 的取证入口)')
   // 出口必须真的在(镜像测试 import 它们;悄悄删掉会让上面所有断言变成空调用)
@@ -800,7 +870,7 @@ test('T18 readFaceInputs:三面各取各自内容;取不到 ⇒ 抛错而不是�
     // 键集合稳定:main() 按这两个常量取值,换了键就是"取不到 ⇒ exit 2"的隐形来源
     assert.deepEqual(
       Object.keys(gate.readFaceInputs(dir, 'head')).sort(),
-      [gen.APP_CSS_REL, gen.TOKENS_SOURCE_REL].sort()
+      [gen.APP_CSS_REL, gen.TOKENS_SOURCE_REL].sort(),
     )
   } finally {
     rmScratch(dir)
@@ -840,17 +910,29 @@ test('T11 import 生成器不触发 main():漂移夹具必须原样留着、且�
   const dir = buildGeneratorScratch({ appCss: tamperFirstManaged(APP, 'drift').next })
   try {
     const before = readFileSync(join(dir, gen.APP_CSS_REL), 'utf8')
-    const genUrl = new URL(
-      `file:///${join(dir, GEN_REL).replace(/\\/g, '/')}`
-    ).href
+    const genUrl = new URL(`file:///${join(dir, GEN_REL).replace(/\\/g, '/')}`).href
     const r = spawnSync(
       process.execPath,
-      ['--input-type=module', '-e', `await import(${JSON.stringify(genUrl)}); process.stdout.write('IMPORTED-NO-SIDE-EFFECT')`],
-      { encoding: 'utf8', cwd: dir, windowsHide: true, timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] }
+      [
+        '--input-type=module',
+        '-e',
+        `await import(${JSON.stringify(genUrl)}); process.stdout.write('IMPORTED-NO-SIDE-EFFECT')`,
+      ],
+      {
+        encoding: 'utf8',
+        cwd: dir,
+        windowsHide: true,
+        timeout: 120000,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
     )
     assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
     assert.match(r.stdout, /IMPORTED-NO-SIDE-EFFECT/, r.stdout)
-    assert.equal(readFileSync(join(dir, gen.APP_CSS_REL), 'utf8'), before, 'import 生成了写盘副作用(缺 isDirectRun 守卫)')
+    assert.equal(
+      readFileSync(join(dir, gen.APP_CSS_REL), 'utf8'),
+      before,
+      'import 生成了写盘副作用(缺 isDirectRun 守卫)',
+    )
   } finally {
     rmScratch(dir)
   }
@@ -879,7 +961,7 @@ test('T13 本文件必须是测试本体,不是守门脚本的整文件副本', 
   assert.equal(
     self.startsWith('#!/usr/bin/env node'),
     false,
-    '以 shebang 开头 ⇒ 本路径被写成了 CLI 守门脚本;门应只住在 scripts/check-miniapp-tokens-sync.mjs'
+    '以 shebang 开头 ⇒ 本路径被写成了 CLI 守门脚本;门应只住在 scripts/check-miniapp-tokens-sync.mjs',
   )
   assert.notEqual(self, gateSrc, '本文件与守门脚本逐字相同 ⇒ 门被误写进测试路径(整文件错位)')
 })
@@ -892,7 +974,11 @@ test('T19 真仓派生态走 CLI(HEAD 面)⇒ exit 0,并报到齐三对面的档
   const dir = buildGateFixture({ tokensCss: TOKENS, appCss: GENERATED })
   try {
     const r = runGateCli(dir, [])
-    assert.equal(r.code, 0, `派生态被判红 ⇒ 本门会在每个人每次提交上逼出 --no-verify:\n${r.out.slice(0, 900)}`)
+    assert.equal(
+      r.code,
+      0,
+      `派生态被判红 ⇒ 本门会在每个人每次提交上逼出 --no-verify:\n${r.out.slice(0, 900)}`,
+    )
     const managed =
       gen.deriveMiniappManaged(TOKENS, 'light').length +
       gen.deriveMiniappManaged(TOKENS, 'dark').length +
@@ -913,7 +999,11 @@ test('T20 派生态再删掉一条注册档 ⇒ CLI exit 1、缺档计数为 1 �
     const r = runGateCli(dir, [])
     assert.equal(r.code, 1, `删掉注册档却判绿 ⇒ @theme 面对 CLI 全盲:\n${r.out}`)
     assert.match(r.out, /1 处缺档/, r.out)
-    assert.match(r.out, new RegExp(`@theme ${name.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}`), r.out)
+    assert.match(
+      r.out,
+      new RegExp(`@theme ${name.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}`),
+      r.out,
+    )
     // 结论行必须在末行:红的时候读不到"关于哪个面",报告就退回旧形态
     assert.match(r.out.trim().split(/\r?\n/).pop(), /取材面:HEAD blob/, r.out)
   } finally {
@@ -930,13 +1020,29 @@ test('T21 注册区的写回侧与判定侧各自的装车点必须在位', () =
   // 写回侧:mergeAppCss 必须真的调 ensureThemeRegion(否则首块永远插不进去)
   const bodyOfMerge = genSrc.slice(
     genSrc.indexOf('export function mergeAppCss('),
-    genSrc.indexOf('/**', genSrc.indexOf('export function mergeAppCss('))
+    genSrc.indexOf('/**', genSrc.indexOf('export function mergeAppCss(')),
   )
-  assert.match(bodyOfMerge, /ensureThemeRegion\(/, 'mergeAppCss 没调 ensureThemeRegion ⇒ @theme 区永不落地')
-  assert.match(bodyOfMerge, /planAppCssRegions\(withTheme/, '区间必须在插入之后重算(沿用旧下标就是越界改写)')
+  assert.match(
+    bodyOfMerge,
+    /ensureThemeRegion\(/,
+    'mergeAppCss 没调 ensureThemeRegion ⇒ @theme 区永不落地',
+  )
+  assert.match(
+    bodyOfMerge,
+    /planAppCssRegions\(withTheme/,
+    '区间必须在插入之后重算(沿用旧下标就是越界改写)',
+  )
   // 判定侧(区):planAppCssRegions 必须按**标记**定位注册区,而不是"第几个块数"
-  assert.match(genSrc, /markerRange\(css, THEME_REGION_MARK/, '注册区必须走标记定位(与另外 5 区同一套路)')
-  assert.match(genSrc, /THEME_SELECTORS\.flatMap\(\(s\) => topLevelRanges\(css, s\)\)/, '注册区块体必须走注释感知的 topLevelRanges(否则散文里的 @theme 会被当块),且两形态选择器走同一份清单')
+  assert.match(
+    genSrc,
+    /markerRange\(css, THEME_REGION_MARK/,
+    '注册区必须走标记定位(与另外 5 区同一套路)',
+  )
+  assert.match(
+    genSrc,
+    /THEME_SELECTORS\.flatMap\(\(s\) => topLevelRanges\(css, s\)\)/,
+    '注册区块体必须走注释感知的 topLevelRanges(否则散文里的 @theme 会被当块),且两形态选择器走同一份清单',
+  )
   // 判定侧(门):必须 import 生成器的两个出口,不得自己再筛一遍。
   // "不得再筛一遍"只能在**代码面**上判(剥注释 + 剥字符串):门里的散文与报错文案
   // 本来就要写出 `-rgb` 这个词,按全文判会把"解释这条禁令本身"当成违规。
@@ -947,24 +1053,41 @@ test('T21 注册区的写回侧与判定侧各自的装车点必须在位', () =
       .replace(/"[^"]*"/g, '""')
       .replace(/`[^`]*`/g, '``')
   const gateCode = codeOnly(gateSrc)
-  assert.match(gateSrc, /deriveThemeRegistryDecls/, '门必须走 deriveThemeRegistryDecls,不得自己挑选择器/剔 -rgb')
+  assert.match(
+    gateSrc,
+    /deriveThemeRegistryDecls/,
+    '门必须走 deriveThemeRegistryDecls,不得自己挑选择器/剔 -rgb',
+  )
   assert.match(gateSrc, /isAlphaRgbTriple/, '门的 -rgb 判据必须复用生成器那一份谓词')
   assert.match(gateCode, /isAlphaRgbTriple\(/, '门必须真的**调用**该谓词(import 了不调 = 没有)')
-  assert.equal(gateCode.includes('-rgb'), false, "门里不得出现第二份 '-rgb' 字面量/正则(第二份真相)")
+  assert.equal(
+    gateCode.includes('-rgb'),
+    false,
+    "门里不得出现第二份 '-rgb' 字面量/正则(第二份真相)",
+  )
   // 标记只有一份,且派生态里恰好一块
-  assert.equal(genSrc.includes("export const THEME_REGION_MARK = '/* ===== v4 色档注册(自动同步自'"), true)
+  assert.equal(
+    genSrc.includes("export const THEME_REGION_MARK = '/* ===== v4 色档注册(自动同步自'"),
+    true,
+  )
   assert.equal(themeRanges(GENERATED).length, 1, '派生态里注册块必须恰好一个')
   // buildAppCssMaps 的 theme 集 == deriveThemeRegistryDecls(写回面与派生出口同一份)
   // 直接对账出口本身,不在测试里重算"色档剔 -rgb ∪ 非色档"——重算就是第二份判据(§22c)。
   const maps = gen.buildAppCssMaps(TOKENS)
   const expect = gen.deriveThemeRegistryDecls(TOKENS)
-  assert.deepEqual([...maps.theme.keys()], expect.map((d) => d.name))
-  assert.deepEqual([...maps.theme.values()], expect.map((d) => d.value))
+  assert.deepEqual(
+    [...maps.theme.keys()],
+    expect.map((d) => d.name),
+  )
+  assert.deepEqual(
+    [...maps.theme.values()],
+    expect.map((d) => d.value),
+  )
   // 阳性对照:剔 -rgb 这件事仍必须发生(v4 把任何 --color-* 当色档)
   assert.equal(
     [...maps.theme.keys()].some((n) => gen.isAlphaRgbTriple(n)),
     false,
-    '注册集混进 alpha 三元组 ⇒ v4 会长出 .bg-muted-rgb 这类脏档'
+    '注册集混进 alpha 三元组 ⇒ v4 会长出 .bg-muted-rgb 这类脏档',
   )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

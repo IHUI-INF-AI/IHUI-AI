@@ -33,7 +33,7 @@ export function AgentEditorRollbackDialog({
       <div
         role="dialog"
         aria-modal="true"
-        className="relative w-full max-w-[420px] rounded-xl border border-master-line-3 bg-master-surface p-5 shadow-elevation-xl"
+        className="relative w-full max-w-[420px] rounded-xl border border-stroke-subtle bg-master-surface p-5 shadow-elevation-xl"
       >
         <h4 className="text-size-strong font-semibold text-master-ink">
           回到 v{rollbackTarget.version}？
@@ -46,7 +46,7 @@ export function AgentEditorRollbackDialog({
             variant="bare"
             type="button"
             onClick={() => setRollbackTarget(null)}
-            className="h-auto rounded-md border border-master-line px-3 py-1.5 text-size-label text-master-ink-muted"
+            className="h-auto rounded-md border border-stroke-default px-3 py-1.5 text-size-label text-master-ink-muted"
           >
             取消
           </Button>

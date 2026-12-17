@@ -23,7 +23,7 @@ import type { CSSProperties } from 'react'
  * 用法(三形态):
  *   // ① 描边在 Input/Textarea 自己身上(JSX 工具类或页面 CSS):
  *   const ff = useFieldFocus()
- *   <Input className="border border-border" {...ff.spread} style={ff.focusStyle} />
+ *   <Input className="border border-stroke-default" {...ff.spread} style={ff.focusStyle} />
  *   // ② 描边在外层容器:handlers 仍在 Input 上,style 铺到容器
  *   <View style={ff.focusStyle}>
  *     <Input {...ff.spread} />
@@ -46,7 +46,7 @@ export function useFieldFocus(): FieldFocus {
     focused,
     onFocus: () => setFocused(true),
     onBlur: () => setFocused(false),
-    focusStyle: focused ? { borderColor: 'var(--color-primary)' } : undefined,
+    focusStyle: focused ? { borderColor: 'var(--color-stroke-focus)' } : undefined,
     spread: { onFocus: () => setFocused(true), onBlur: () => setFocused(false) },
   }
 }

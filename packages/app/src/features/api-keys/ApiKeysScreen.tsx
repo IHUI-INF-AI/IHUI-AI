@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -531,7 +532,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.strong,
       color: tk.text.primary,
       fontSize: rnType.strong.size,
@@ -558,11 +559,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
     },
-    permChipOn: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
+    permChipOn: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
     permText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
@@ -604,10 +605,10 @@ function createStyles(tk: AppThemeTokens) {
     keyLine: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     badge: {
       ...badgeBox,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.strong,
     },
-    badgeOn: { borderColor: tk.success.DEFAULT },
+    badgeOn: { borderColor: tk.stroke.success },
     badgeOff: { borderColor: tk.stroke.strong },
     badgeText: {
       ...badgeTextStyle,
@@ -662,7 +663,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       gap: rnSpacing.xs,
     },

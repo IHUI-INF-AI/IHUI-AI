@@ -218,7 +218,7 @@ export default function StartClient() {
                     <Link
                       href={service.href}
                       aria-label={`${service.title}：${service.desc}`}
-                      className="flex flex-1 flex-col rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex flex-1 flex-col rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                     >
                       <Icon className="h-5 w-5 text-primary" aria-hidden />
                       <h3 className="mt-3 text-body font-medium">{service.title}</h3>
@@ -251,7 +251,7 @@ export default function StartClient() {
                               : '点击后预填指令，确认再发送'
                           }
                           aria-label={`${service.title}：交给 AI ${service.agentAutoSend ? '直接执行' : '预填后确认'}`}
-                          className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-caption font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-caption font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
                         >
                           {service.agentAutoSend ? 'AI 执行' : 'AI 预填'}
                           <Sparkles className="h-3.5 w-3.5" aria-hidden />

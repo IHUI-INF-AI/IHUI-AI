@@ -174,7 +174,7 @@ export default function AgentTimelinePage() {
           onChange={(e) => setSessionId(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void load(sessionId)}
           placeholder={t('sessionIdPlaceholder')}
-          className="flex-1 rounded-md border bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="flex-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
         />
         <Button
           onClick={() => void load(sessionId)}
@@ -198,7 +198,7 @@ export default function AgentTimelinePage() {
       )}
 
       {!loading && !data && !error && !needLogin && (
-        <div className="flex items-center justify-center gap-2 rounded-xl border py-16 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-xl border border-stroke-default py-16 text-body text-muted-foreground">
           <Activity className="h-5 w-5" /> {t('noEvents')}
         </div>
       )}
@@ -207,19 +207,19 @@ export default function AgentTimelinePage() {
         <>
           {/* 汇总统计 */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border p-3">
+            <div className="rounded-xl border border-stroke-default p-3">
               <div className="mb-1 text-label text-muted-foreground">{t('totalEvents')}</div>
               <div className="text-heading font-bold">{data.total}</div>
             </div>
-            <div className="rounded-xl border p-3">
+            <div className="rounded-xl border border-stroke-default p-3">
               <div className="mb-1 text-label text-muted-foreground">{t('totalCost')}</div>
               <div className="text-heading font-bold">{fmtCost(data.summary.total_cost_usd)}</div>
             </div>
-            <div className="rounded-xl border p-3">
+            <div className="rounded-xl border border-stroke-default p-3">
               <div className="mb-1 text-label text-muted-foreground">{t('totalTokens')}</div>
               <div className="text-heading font-bold">{data.summary.total_tokens}</div>
             </div>
-            <div className="rounded-xl border p-3">
+            <div className="rounded-xl border border-stroke-default p-3">
               <div className="mb-1 text-label text-muted-foreground">{t('window')}</div>
               <div className="truncate text-label font-medium">
                 {data.summary.window.start ? fmtTime(data.summary.window.start) : '-'}
@@ -245,7 +245,7 @@ export default function AgentTimelinePage() {
           </div>
 
           {/* 统一时间轴 */}
-          <div className="mt-4 rounded-xl border p-3">
+          <div className="mt-4 rounded-xl border border-stroke-default p-3">
             <ul className="space-y-2">
               {data.events.map((ev) => {
                 const Icon = KIND_ICON[ev.kind]
@@ -256,9 +256,9 @@ export default function AgentTimelinePage() {
                     <TapTarget
                       onClick={() => setExpanded((p) => (p === ev.ref_id ? null : ev.ref_id))}
                       className={cn(
-                        'w-full rounded-md border p-3 text-left transition',
+                        'w-full rounded-md border border-stroke-default p-3 text-left transition',
                         isError
-                          ? 'border-destructive/40 hover:bg-destructive/5'
+                          ? 'border-stroke-danger/40 hover:bg-destructive/5'
                           : 'hover:bg-muted/40',
                       )}
                     >

@@ -9,6 +9,7 @@ import { ScreenSkeleton } from '../../components/ScreenStates'
 import type { CertVerifyScreenProps } from '../../types'
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -144,7 +145,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadius.md,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       fontSize: rnType.title.size,
       color: tk.text.primary,
@@ -167,11 +168,11 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.lg,
       padding: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
     },
-    validCard: { borderColor: tk.success.DEFAULT, backgroundColor: tk.success.light },
-    invalidCard: { borderColor: tk.danger.DEFAULT, backgroundColor: tk.danger.light },
+    validCard: { borderColor: tk.stroke.success, backgroundColor: tk.stroke.success },
+    invalidCard: { borderColor: tk.stroke.danger, backgroundColor: tk.stroke.danger },
     resultTitle: {
       fontSize: rnType.subtitle.size,
       lineHeight: rnType.subtitle.lineHeight,

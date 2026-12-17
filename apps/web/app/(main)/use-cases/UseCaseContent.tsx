@@ -51,7 +51,7 @@ export function UseCaseContent({ useCaseId }: { useCaseId: UseCase['id'] }): Rea
     <PageShell as="main" className="mx-auto w-full max-w-6xl">
       {/* Hero */}
       <section className="space-y-5 text-center">
-        <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
+        <div className="inline-flex items-center gap-2 rounded border border-stroke-default bg-card px-3 py-1 text-label font-medium text-muted-foreground">
           <Icon className="h-3.5 w-3.5 text-primary" />
           {uc.heroBadge}
         </div>
@@ -76,7 +76,7 @@ export function UseCaseContent({ useCaseId }: { useCaseId: UseCase['id'] }): Rea
       </section>
 
       {/* 痛点 */}
-      <section className="mt-16 rounded-lg border bg-card p-3">
+      <section className="mt-16 rounded-lg border border-stroke-default bg-card p-3">
         <h2 className="page-heading">{uc.problemTitle}</h2>
         <ul className="mt-6 space-y-3">
           {uc.problems.map((p, i) => (
@@ -96,7 +96,10 @@ export function UseCaseContent({ useCaseId }: { useCaseId: UseCase['id'] }): Rea
         <h2 className="text-center page-heading">{uc.solutionTitle}</h2>
         <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {uc.solutionPoints.map((sp, i) => (
-            <div key={i} className="rounded-lg border bg-card p-3 shadow-elevation-sm">
+            <div
+              key={i}
+              className="rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-sm"
+            >
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 section-title-sm text-primary">
                 {i + 1}
               </div>
@@ -112,7 +115,7 @@ export function UseCaseContent({ useCaseId }: { useCaseId: UseCase['id'] }): Rea
         <h2 className="text-center page-heading">4 步落地</h2>
         <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-4">
           {uc.howItWorks.map((hw) => (
-            <div key={hw.step} className="rounded-lg border bg-card p-3">
+            <div key={hw.step} className="rounded-lg border border-stroke-default bg-card p-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta text-base font-semibold text-cta-foreground">
                 {hw.step}
               </div>
@@ -124,7 +127,7 @@ export function UseCaseContent({ useCaseId }: { useCaseId: UseCase['id'] }): Rea
       </section>
 
       {/* 核心收益 */}
-      <section className="mt-16 rounded-2xl border bg-cta/5 p-3">
+      <section className="mt-16 rounded-2xl border border-stroke-default bg-cta/5 p-3">
         <h2 className="text-center page-heading">核心收益</h2>
         <div className="mt-8 grid grid-cols-1 gap-6 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
           {uc.benefits.map((b, i) => {
@@ -143,7 +146,7 @@ export function UseCaseContent({ useCaseId }: { useCaseId: UseCase['id'] }): Rea
       </section>
 
       {/* CTA */}
-      <section className="mt-16 rounded-lg border bg-card p-3 text-center">
+      <section className="mt-16 rounded-lg border border-stroke-default bg-card p-3 text-center">
         <Sparkles className="mx-auto h-10 w-10 text-primary" />
         <h2 className="mt-4 page-heading">开始你的 AI 用例</h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">

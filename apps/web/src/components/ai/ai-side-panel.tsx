@@ -262,7 +262,6 @@ const AI_FLOAT_MAX_STORAGE_KEY = 'ihui-ai-panel-float-max'
 /** 吸附边记忆键(2026-12-10):只记"贴哪条边",换窗口宽度后仍贴着同一条边 */
 const AI_FLOAT_EDGE_STORAGE_KEY = 'ihui-ai-panel-float-edge'
 
-
 /** 全局 AI docked 侧边面板(对齐旧架构 .ai-side-panel 设计)。
  * - 默认 display:none,由 useAiPanelStore.open 控制
  * - 紧贴 Sidebar 右侧(flex 顺序:Sidebar → AISidePanel → main)
@@ -383,7 +382,6 @@ const FLOAT_RESIZE_HANDLES: ReadonlyArray<{
   },
 ]
 
-
 /** 层栈 id(见 @/lib/overlay-stack):Esc 关闭 AI 面板时只在栈顶消费,避免抢走内层弹窗的 Esc */
 const AI_PANEL_CLOSE_OVERLAY_ID = 'ai-side-panel-close'
 
@@ -415,7 +413,6 @@ function RootConversationStream(props: RootConversationStreamProps) {
   const isStreaming = chatStore((s) => s.isStreaming)
   return <ChatStreamPanel {...props} messages={messages} isStreaming={isStreaming} />
 }
-
 
 /**
  * WebSocket 多端同步桥(2026-12-17 对标 Chrome):
@@ -1401,7 +1398,6 @@ export function AISidePanel() {
   // 导致每次路由切换 AISidePanel 整树重渲染(连带 MessageList/MessageInput/ModelSelector 等)。
   // 改为下推到 <WorkspaceNameSync> 子组件,pathname 订阅只触发子组件(渲染 null,无开销)。
   // 父组件通过 setWorkspaceName callback 接收项目名,不订阅 pathname。
-
 
   const setConversationId = useChatStore((s) => s.setConversationId)
   // 从 store 订阅当前会话(取代原 URL ?conversationId= 同步逻辑)
@@ -2957,7 +2953,10 @@ export function AISidePanel() {
   const guestQuietDocs = ready && !allow && isMobileSmall && publicDocsRoute
   const workspaceNameSync = (
     <>
-      <WorkspaceNameSync onNameChange={setWorkspaceName} onPublicDocsRoute={handlePublicDocsRoute} />
+      <WorkspaceNameSync
+        onNameChange={setWorkspaceName}
+        onPublicDocsRoute={handlePublicDocsRoute}
+      />
       <AISidePanelWsBridge />
     </>
   )
@@ -3050,7 +3049,7 @@ export function AISidePanel() {
             // 底色用卡面而非黑块:厂商图标是 currentColor 线稿,黑底会把深色图标吃掉。
             // transition 只列会变的属性:位置逐帧跟随指针,transition-all 会拖尾;
             // translate / scale 是 Tailwind v4 的独立属性,必须显式列出才有过渡。
-            'fixed z-sticky grid place-items-center rounded-md border border-border bg-card text-foreground',
+            'fixed z-sticky grid place-items-center rounded-md border border-stroke-default bg-card text-foreground',
             // P2-10(2026-12-04): 手机端收起固定悬浮球。它 56px 固定在左下角,既压住首屏
             // 卡片描述区,又和新增的底部五 tab 叠在一起;手机改用底栏中间的「AI」按钮,
             // 桌面/平板继续保留可拖拽 FAB。
@@ -3178,11 +3177,13 @@ export function AISidePanel() {
                     双击或去工具栏里翻图标。放右手边、紧贴手柄同一行,不额外占高度。 */}
                 <div className="absolute right-0 top-1/2 -translate-y-1/2">
                   <Tooltip content={tc('expandConversation')}>
-                    <Button size="icon"
+                    <Button
+                      size="icon"
                       onClick={expandFromCollapsed}
                       aria-label={tc('expandConversation')}
                       data-testid="ai-panel-expand-collapsed"
-                     variant="icon-muted">
+                      variant="icon-muted"
+                    >
                       <ChevronUp />
                     </Button>
                   </Tooltip>
@@ -3222,10 +3223,12 @@ export function AISidePanel() {
                         2026-09-08 用户反馈:折叠态展开按钮文案应为"展开对话",与 docked 头部的
                         "进入浮窗模式"按钮(floatMode)区分,故用独立 key expandConversation */}
                     <Tooltip content={tc('expandConversation')}>
-                      <Button size="icon"
+                      <Button
+                        size="icon"
                         onClick={expandFromCollapsed}
                         aria-label={tc('expandConversation')}
-                       variant="icon-muted">
+                        variant="icon-muted"
+                      >
                         <ChevronUp />
                       </Button>
                     </Tooltip>
@@ -3233,19 +3236,26 @@ export function AISidePanel() {
                         否则点了就是「面板凭空消失」(历史死态) */}
                     {bucket === 'docked' ? (
                       <Tooltip content={tc('dockPanel')}>
-                        <Button size="icon"
+                        <Button
+                          size="icon"
                           onClick={() => {
                             setFloatMode(false)
                             setFloatCollapsed(false)
                           }}
                           aria-label={tc('dockPanel')}
-                         variant="icon-muted">
+                          variant="icon-muted"
+                        >
                           <PanelRightRounded />
                         </Button>
                       </Tooltip>
                     ) : null}
                     <Tooltip content={tc('minimize')}>
-                      <Button size="icon" onClick={handleMinimize} aria-label={tc('minimize')} variant="icon-muted">
+                      <Button
+                        size="icon"
+                        onClick={handleMinimize}
+                        aria-label={tc('minimize')}
+                        variant="icon-muted"
+                      >
                         <Minus />
                       </Button>
                     </Tooltip>
@@ -3492,11 +3502,13 @@ export function AISidePanel() {
                 data-testid="work-area-fullscreen-exit"
               >
                 <Tooltip content={tc('headerActions.exitWorkspaceFullscreen')}>
-                  <Button size="icon"
+                  <Button
+                    size="icon"
                     onClick={() => setWorkAreaFullscreen(false)}
                     aria-label={tc('headerActions.exitWorkspaceFullscreen')}
                     className="border border-stroke-strong bg-popover shadow-elevation-sm"
-                   variant="icon-muted">
+                    variant="icon-muted"
+                  >
                     <Minimize2 />
                   </Button>
                 </Tooltip>
@@ -3724,7 +3736,8 @@ export function AISidePanel() {
                 {floatMode && !isSheet && (
                   <>
                     <Tooltip content={tc('collapsePanel')}>
-                      <Button size="icon"
+                      <Button
+                        size="icon"
                         aria-label={tc('collapsePanel')}
                         data-testid="ai-panel-collapse-button"
                         onClick={() => {
@@ -3732,26 +3745,31 @@ export function AISidePanel() {
                           setFloatMaximized(false)
                           setFloatCollapsed(true)
                         }}
-                       variant="icon-muted">
+                        variant="icon-muted"
+                      >
                         <ChevronDown />
                       </Button>
                     </Tooltip>
                     <Tooltip content={floatMaximized ? tc('restoreFloat') : tc('maximizeFloat')}>
-                      <Button size="icon"
+                      <Button
+                        size="icon"
                         aria-label={floatMaximized ? tc('restoreFloat') : tc('maximizeFloat')}
                         aria-pressed={floatMaximized}
                         data-testid="ai-panel-float-maximize"
                         onClick={handleToggleFloatMaximize}
-                       variant="icon-muted">
+                        variant="icon-muted"
+                      >
                         {floatMaximized ? <Minimize2 /> : <Maximize2 />}
                       </Button>
                     </Tooltip>
                     <Tooltip content={tc('minimize')}>
-                      <Button size="icon"
+                      <Button
+                        size="icon"
                         aria-label={tc('minimize')}
                         data-testid="ai-panel-minimize-button"
                         onClick={handleMinimize}
-                       variant="icon-muted">
+                        variant="icon-muted"
+                      >
                         <Minus />
                       </Button>
                     </Tooltip>
@@ -3761,10 +3779,12 @@ export function AISidePanel() {
                 <DropdownMenu.Root modal={false}>
                   <Tooltip content={tc('headerActions.overflowMenu')}>
                     <DropdownMenu.Trigger asChild>
-                      <Button size="icon"
+                      <Button
+                        size="icon"
                         aria-label={tc('headerActions.overflowMenu')}
                         data-testid="ai-panel-overflow-trigger"
-                       variant="icon-muted">
+                        variant="icon-muted"
+                      >
                         <MoreHorizontal />
                       </Button>
                     </DropdownMenu.Trigger>
@@ -4032,11 +4052,13 @@ export function AISidePanel() {
                 {/* 2026-12-04 立:常驻关闭键(报告 P0-4:此前只能从 ⋯ 菜单关闭)。
                     放在 ⋯ 右侧,与标题同排,不占内容区。 */}
                 <Tooltip content={closeLabel}>
-                  <Button size="icon"
+                  <Button
+                    size="icon"
                     aria-label={closeLabel}
                     data-testid="ai-panel-close-button"
                     onClick={() => handleClosePanel()}
-                   variant="icon-muted">
+                    variant="icon-muted"
+                  >
                     <X />
                   </Button>
                 </Tooltip>
@@ -4122,7 +4144,7 @@ export function AISidePanel() {
               <div
                 aria-hidden="true"
                 data-testid="ai-float-snap-preview"
-                className="pointer-events-none fixed inset-2 z-sticky rounded-xl border-2 border-dashed border-brand-accent-deep bg-brand-accent-deep/10"
+                className="pointer-events-none fixed inset-2 z-sticky rounded-xl border-2 border-dashed border-stroke-selected bg-brand-accent-deep/10"
               />
             ) : (
               <div

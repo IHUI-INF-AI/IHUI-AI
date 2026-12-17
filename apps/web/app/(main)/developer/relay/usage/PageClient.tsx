@@ -120,7 +120,7 @@ function ModeBadge({ byok, relay }: { byok: number; relay: number }) {
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3">
+    <div className="rounded-lg border border-stroke-default bg-card p-3 min-[640px]:p-3">
       <p className="text-label text-muted-foreground">{label}</p>
       <p className="mt-1 section-title tabular-nums">{value}</p>
     </div>
@@ -275,7 +275,6 @@ export default function RelayUsagePage() {
 
   return (
     <PageShell className="space-y-4">
-
       {/* 标题 + 既有导出 */}
       <div className="flex items-start justify-between">
         <div>
@@ -384,7 +383,7 @@ export default function RelayUsagePage() {
       </div>
 
       {/* 基础用量明细表 */}
-      <div className="rounded-lg border border-border bg-card">
+      <div className="rounded-lg border border-stroke-default bg-card">
         <div className="overflow-x-auto">
           <table className="w-full text-body">
             <thead className="bg-muted/50 text-label uppercase text-muted-foreground">
@@ -516,18 +515,18 @@ export default function RelayUsagePage() {
         </div>
 
         {anaLoading ? (
-          <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3 text-center text-body text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default bg-card p-3 min-[640px]:p-3 text-center text-body text-muted-foreground">
             <Loader2 className="mr-2 inline h-4 w-4 animate-spin" aria-hidden />
             {t('loading')}
           </div>
         ) : !analytics || analytics.latency.count === 0 ? (
-          <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3 text-center text-body text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default bg-card p-3 min-[640px]:p-3 text-center text-body text-muted-foreground">
             {t('analytics.noData')}
           </div>
         ) : (
           <>
             {/* 成本卡 */}
-            <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3">
+            <div className="rounded-lg border border-stroke-default bg-card p-3 min-[640px]:p-3">
               <h3 className="flex items-center gap-2 section-title-sm text-muted-foreground">
                 <TrendingUp className="h-4 w-4" aria-hidden />
                 {t('analytics.costCard')}
@@ -561,7 +560,7 @@ export default function RelayUsagePage() {
             {/* 缓存命中率 + 延迟卡(并排) */}
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
               {/* 缓存命中率(条形) */}
-              <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3">
+              <div className="rounded-lg border border-stroke-default bg-card p-3 min-[640px]:p-3">
                 <h3 className="flex items-center gap-2 section-title-sm text-muted-foreground">
                   <Zap className="h-4 w-4" aria-hidden />
                   {t('analytics.cacheCard')}
@@ -591,7 +590,7 @@ export default function RelayUsagePage() {
               </div>
 
               {/* 延迟卡 */}
-              <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3">
+              <div className="rounded-lg border border-stroke-default bg-card p-3 min-[640px]:p-3">
                 <h3 className="flex items-center gap-2 section-title-sm text-muted-foreground">
                   <Gauge className="h-4 w-4" aria-hidden />
                   {t('analytics.latencyCard')}
@@ -629,7 +628,7 @@ export default function RelayUsagePage() {
             </div>
 
             {/* 端点分布(条形列表,call_type 维度替代) */}
-            <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3">
+            <div className="rounded-lg border border-stroke-default bg-card p-3 min-[640px]:p-3">
               <h3 className="section-title-sm text-muted-foreground">
                 {t('analytics.endpointsCard')}
               </h3>
@@ -654,7 +653,7 @@ export default function RelayUsagePage() {
             </div>
 
             {/* 日趋势(mini 柱状图,div 高度映射) */}
-            <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3">
+            <div className="rounded-lg border border-stroke-default bg-card p-3 min-[640px]:p-3">
               <h3 className="section-title-sm text-muted-foreground">
                 {t('analytics.dailyTrend')}
               </h3>
@@ -675,7 +674,7 @@ export default function RelayUsagePage() {
             </div>
 
             {/* 模型分解 */}
-            <div className="rounded-lg border border-border bg-card p-3 min-[640px]:p-3">
+            <div className="rounded-lg border border-stroke-default bg-card p-3 min-[640px]:p-3">
               <h3 className="section-title-sm text-muted-foreground">
                 {t('analytics.modelsCard')}
               </h3>

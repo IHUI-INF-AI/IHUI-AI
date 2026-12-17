@@ -605,7 +605,7 @@ export function SidebarUserRow({
             <span className="flex items-center gap-2">
               <span
                 data-lang-code={lang.code}
-                className="flex h-5 w-7 shrink-0 items-center justify-center rounded-md border border-border text-badge font-bold tracking-wide text-foreground"
+                className="flex h-5 w-7 shrink-0 items-center justify-center rounded-md border border-stroke-default text-badge font-bold tracking-wide text-foreground"
               >
                 {lang.badge}
               </span>

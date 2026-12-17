@@ -26,9 +26,9 @@ export interface CategoryBarProps {
 }
 
 const ITEM =
-  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-3 text-size-body-sm leading-[18px] whitespace-nowrap transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-stroke-default px-3 text-size-body-sm leading-[18px] whitespace-nowrap transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 const ITEM_IDLE = 'border-stroke-default bg-card text-muted-foreground hover:bg-muted'
-const ITEM_ACTIVE = 'border-brand-accent-deep bg-cta text-cta-foreground font-semibold'
+const ITEM_ACTIVE = 'border-stroke-selected bg-cta text-cta-foreground font-semibold'
 /** §4 数字计数徽章确定性居中模板(任意位数不偏移,等宽数字不抖) */
 const BADGE =
   'inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums'

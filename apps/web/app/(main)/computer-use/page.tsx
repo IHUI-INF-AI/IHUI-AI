@@ -195,14 +195,14 @@ export default function ComputerUsePage() {
       </div>
 
       {/* 打开区 */}
-      <div className="mb-6 rounded-xl border p-3">
+      <div className="mb-6 rounded-xl border border-stroke-default p-3">
         <div className="flex items-center gap-2">
           <input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && openPage()}
             placeholder={t('urlPlaceholder')}
-            className="flex-1 rounded-md border bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="flex-1 rounded-md border border-stroke-default bg-background px-3 py-2 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           />
           <Button
             onClick={openPage}
@@ -235,7 +235,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={takeScreenshot}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-field px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
             >
               <Camera className="h-3.5 w-3.5" /> {t('screenshot')}
             </Button>
@@ -251,7 +251,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={extractText}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-field px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
             >
               <FileText className="h-3.5 w-3.5" /> {t('extractText')}
             </Button>
@@ -259,7 +259,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={() => refreshSnapshot()}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-field px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
             >
               <ScanSearch className="h-3.5 w-3.5" /> {t('refreshSnapshot')}
             </Button>
@@ -267,7 +267,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={closeBrowser}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-destructive/40 px-3 py-1.5 text-label font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-stroke-danger/40 px-3 py-1.5 text-label font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
             >
               <CircleX className="h-3.5 w-3.5" /> {t('close')}
             </Button>
@@ -287,7 +287,7 @@ export default function ComputerUsePage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* 截图预览 */}
-        <div className="rounded-xl border p-3">
+        <div className="rounded-xl border border-stroke-default p-3">
           <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <Camera className="h-4 w-4" /> {t('screenshotTitle')}
           </h2>
@@ -296,17 +296,17 @@ export default function ComputerUsePage() {
             <img
               src={screenshot}
               alt={t('screenshotTitle')}
-              className="w-full rounded-lg border bg-muted"
+              className="w-full rounded-lg border border-stroke-default bg-muted"
             />
           ) : (
-            <div className="flex h-52 items-center justify-center rounded-lg border border-dashed text-body text-muted-foreground">
+            <div className="flex h-52 items-center justify-center rounded-lg border border-stroke-default border-dashed text-body text-muted-foreground">
               {t('screenshotHint')}
             </div>
           )}
         </div>
 
         {/* 输入操作 */}
-        <div className="rounded-xl border p-3">
+        <div className="rounded-xl border border-stroke-default p-3">
           <h2 className="mb-3 flex items-center gap-2 section-title-sm">
             <Keyboard className="h-4 w-4" /> {t('inputTextTitle')}
           </h2>
@@ -325,7 +325,7 @@ export default function ComputerUsePage() {
             onChange={(e) => setTypeText(e.target.value)}
             rows={3}
             placeholder={t('typePlaceholder')}
-            className="w-full resize-y rounded-md border bg-background p-3 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="w-full resize-y rounded-md border border-stroke-default bg-background p-3 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           />
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-1.5 text-label text-muted-foreground">
@@ -348,12 +348,12 @@ export default function ComputerUsePage() {
       </div>
 
       {/* 快照列表 */}
-      <div className="mt-6 rounded-xl border p-3">
+      <div className="mt-6 rounded-xl border border-stroke-default p-3">
         <h2 className="mb-2 flex items-center gap-2 section-title-sm">
           <MousePointerClick className="h-4 w-4" /> {t('snapshotTitle', { count: elements.length })}
         </h2>
         {elements.length === 0 ? (
-          <div className="flex h-28 items-center justify-center rounded-lg border border-dashed text-body text-muted-foreground">
+          <div className="flex h-28 items-center justify-center rounded-lg border border-stroke-default border-dashed text-body text-muted-foreground">
             {openInfo ? t('snapshotEmptyOpen') : t('snapshotEmptyClosed')}
           </div>
         ) : (
@@ -361,9 +361,9 @@ export default function ComputerUsePage() {
             {elements.map((el) => (
               <li
                 key={el.ref}
-                className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-body transition ${
+                className={`flex items-center gap-2 rounded-lg border border-stroke-default px-3 py-2 text-body transition ${
                   selectedRef === el.ref
-                    ? 'border-brand-accent-deep bg-primary/10'
+                    ? 'border-stroke-selected bg-primary/10'
                     : 'hover:bg-accent/60'
                 }`}
               >
@@ -423,7 +423,7 @@ export default function ComputerUsePage() {
 
       {/* 提取文本结果 */}
       {textResult && (
-        <div className="mt-6 rounded-xl border p-3">
+        <div className="mt-6 rounded-xl border border-stroke-default p-3">
           <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <FileText className="h-4 w-4" /> {t('extractedTextTitle')}
           </h2>

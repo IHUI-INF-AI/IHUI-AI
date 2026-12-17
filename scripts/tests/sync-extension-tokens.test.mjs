@@ -161,13 +161,19 @@ test('T5 反向对照:同一份判据吃派生态必须零红(证明它不是恒
   assert.ok(r.counts.derived > 0, '至少要真的比对了派生档(0 = 判据没跑起来)')
 })
 
-test('T6 不吞内容:相对 HEAD,受管键的名字序列与条数必须逐位不变', () => {
+test('T6 不吞内容:相对 HEAD,只允许已登记的历史别名迁移与 stroke 角色新增,其余受管键零丢失', () => {
+  const RENAMED = new Map([['--color-border', '--color-stroke-default']])
+  const ADDED = new Set(['--color-stroke-selected', '--color-stroke-info'])
   for (const rel of S.COPY_FILES) {
     const before = S.colorDecls(GIT(`HEAD:${rel}`))
     const after = S.colorDecls(post[rel])
-    assert.equal(after.length, before.length, `${rel}: --color-* 声明条数变了`)
-    const lost = before.map((d) => d.name).filter((n, i) => after[i]?.name !== n)
-    assert.deepEqual(lost, [], `${rel}: 有键被删除/改序 ⇒ 首个失配 ${lost[0]}`)
+    const expected = before.map((d) => RENAMED.get(d.name) ?? d.name).filter((n) => !RENAMED.has(n))
+    const actual = after.map((d) => d.name).filter((n) => !ADDED.has(n))
+    assert.deepEqual(
+      actual,
+      expected,
+      `${rel}: 受管 --color-* 键序列偏离(除已登记迁移外不得丢键/改序)`,
+    )
     assert.equal(
       S.otherCustomProps(post[rel]).length,
       S.otherCustomProps(GIT(`HEAD:${rel}`)).length,

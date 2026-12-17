@@ -59,9 +59,7 @@ export default function VipPriceSelector(props: VipPriceSelectorProps) {
           <View
             key={opt.id}
             className={`flex-1 relative px-md py-md rounded-xl border-2 ${
-              selected
-                ? 'border-[var(--color-brand-accent-deep)] bg-[var(--color-muted)]'
-                : 'vip-border vip-surface'
+              selected ? 'border-stroke-selected bg-[var(--color-muted)]' : 'vip-border vip-surface'
             }`}
             onClick={() => onSelect?.(opt)}
             hoverClass="opacity-60"

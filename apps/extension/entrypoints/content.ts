@@ -214,8 +214,9 @@ function insertTranslation(_original: string, translated: string) {
   style.textContent = `
     :host { all: initial; }
     .tx {
-      /* design-tokens 无 teal,shadow DOM 隔离环境内借名 --color-info,值保留品牌强调色 */
+      /* design-tokens 无 teal,shadow DOM 隔离环境内保留品牌强调色,但描边走 stroke 角色 */
       --color-info: #14b8a6;
+      --color-stroke-info: #30aee8;
       --color-info-foreground: #0f766e;
       --color-info-muted: rgba(20, 184, 166, 0.08);
       display: block;
@@ -223,7 +224,7 @@ function insertTranslation(_original: string, translated: string) {
       padding: 6px 10px;
       background: var(--color-info-muted);
       color: var(--color-info-foreground);
-      border-left: 2px solid var(--color-info);
+      border-left: 2px solid var(--color-stroke-info);
       border-radius: ${RADIUS_CSS_PX.md};
       font-size: var(--text-label, 12px);
       line-height: 1.5;
@@ -524,11 +525,7 @@ export default defineContentScript({
   // 新银行域)默认全收,黑名单永远追不上。与 wxt.config.ts 的 host_permissions /
   // web_accessible_resources.matches 同一份域清单:只在这些 host 上需要选区工具栏
   // 与 agent.action.dom,其余站点一律不注入。
-  matches: [
-    'http://localhost:8802/*',
-    'http://localhost:8803/*',
-    'https://*.aizhs.top/*',
-  ],
+  matches: ['http://localhost:8802/*', 'http://localhost:8803/*', 'https://*.aizhs.top/*'],
   runAt: 'document_idle',
   main(ctx: ContentScriptContext) {
     // W6:预加载语言(异步),使工具栏/弹窗文案跟随侧边栏语言设置
@@ -549,78 +546,80 @@ export default defineContentScript({
     })
 
     // 接收 background 主动消息
-    chrome.runtime.onMessage.addListener((msg, sender: RuntimeSenderLike | undefined, sendResponse) => {
-      if (!msg || typeof msg !== 'object') return false
-      // 2026-11-08 同型根因 D 类:内容脚本是唯一能直接改宿主 DOM 的执行端,消息只应由
-      // background 下发。sender.id === runtime.id 不够 —— 内容脚本自身也满足该条件,
-      // 因此要求 tab === undefined(排除内容脚本,只留顶层扩展上下文)。
-      if (!isTrustedTopLevelExtensionSender(sender, chrome.runtime.id)) {
-        console.warn(
-          '[IHUI AI] content: 丢弃非白名单来源的消息',
-          sender?.id ?? '(none)',
-          sender?.url ?? '(no-url)',
-        )
-        return false
-      }
-      const m = msg as {
-        type?: string
-        payload?: {
-          word?: string
-          matches?: number
-          text?: string
-          rect?: RectLike
-        } & CtxVocabResult
-      }
-      // Agent DOM action forwarded from background (AI browser control)
-      if (m.type === 'agent.action.dom') {
-        const req = m.payload as unknown as {
-          action: string
-          params: Record<string, unknown>
-          timeout?: number
+    chrome.runtime.onMessage.addListener(
+      (msg, sender: RuntimeSenderLike | undefined, sendResponse) => {
+        if (!msg || typeof msg !== 'object') return false
+        // 2026-11-08 同型根因 D 类:内容脚本是唯一能直接改宿主 DOM 的执行端,消息只应由
+        // background 下发。sender.id === runtime.id 不够 —— 内容脚本自身也满足该条件,
+        // 因此要求 tab === undefined(排除内容脚本,只留顶层扩展上下文)。
+        if (!isTrustedTopLevelExtensionSender(sender, chrome.runtime.id)) {
+          console.warn(
+            '[IHUI AI] content: 丢弃非白名单来源的消息',
+            sender?.id ?? '(none)',
+            sender?.url ?? '(no-url)',
+          )
+          return false
         }
-        void executeDomAction(
-          req.action as BrowserControlActionType,
-          req.params,
-          req.timeout ?? 30000,
-        )
-          .then((result) => sendResponse(result))
-          .catch((err) => {
-            // 2026-11-07 DBG-64 收口: 原实现无 .catch —— AI 下发非法 selector 时
-            // document.querySelector 抛 SyntaxError ⇒ promise reject 无人接, sendResponse
-            // 永不调用, background 只能等满 30s 报 TIMEOUT。此处回执错误, 让 background 立即收尾。
-            console.warn('[IHUI AI] content: dom action 执行失败:', err)
-            sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) })
-          })
-        return true
-      }
-      if (m.type === 'highlight.applied' && m.payload?.word) {
-        paintHighlight(
-          highlightedWordFromApplied({
-            word: m.payload.word,
-            matches: m.payload.matches,
-          }),
-        )
-        sendResponse({ ok: true })
-        return true
-      }
-      // 右键菜单触发的查询结果 → 弹 popup
-      // 只要带回词就出弹层：失败时 background 回的是 translation='' + 说明（离线/不可达）。
-      // 原条件要求 translation 非空 ⇒ 失败整条静默，用户以为右键没生效、反复重试。
-      if (m.type === 'vocab.result' && m.payload?.word) {
-        showContextResultPopup(
-          {
-            word: m.payload.word,
-            translation: m.payload.translation,
-            phonetic: m.payload.phonetic,
-            definitions: m.payload.definitions,
-          },
-          m.payload.rect ?? lastSelectionRect,
-        )
-        sendResponse({ ok: true })
-        return true
-      }
-      return false
-    })
+        const m = msg as {
+          type?: string
+          payload?: {
+            word?: string
+            matches?: number
+            text?: string
+            rect?: RectLike
+          } & CtxVocabResult
+        }
+        // Agent DOM action forwarded from background (AI browser control)
+        if (m.type === 'agent.action.dom') {
+          const req = m.payload as unknown as {
+            action: string
+            params: Record<string, unknown>
+            timeout?: number
+          }
+          void executeDomAction(
+            req.action as BrowserControlActionType,
+            req.params,
+            req.timeout ?? 30000,
+          )
+            .then((result) => sendResponse(result))
+            .catch((err) => {
+              // 2026-11-07 DBG-64 收口: 原实现无 .catch —— AI 下发非法 selector 时
+              // document.querySelector 抛 SyntaxError ⇒ promise reject 无人接, sendResponse
+              // 永不调用, background 只能等满 30s 报 TIMEOUT。此处回执错误, 让 background 立即收尾。
+              console.warn('[IHUI AI] content: dom action 执行失败:', err)
+              sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) })
+            })
+          return true
+        }
+        if (m.type === 'highlight.applied' && m.payload?.word) {
+          paintHighlight(
+            highlightedWordFromApplied({
+              word: m.payload.word,
+              matches: m.payload.matches,
+            }),
+          )
+          sendResponse({ ok: true })
+          return true
+        }
+        // 右键菜单触发的查询结果 → 弹 popup
+        // 只要带回词就出弹层：失败时 background 回的是 translation='' + 说明（离线/不可达）。
+        // 原条件要求 translation 非空 ⇒ 失败整条静默，用户以为右键没生效、反复重试。
+        if (m.type === 'vocab.result' && m.payload?.word) {
+          showContextResultPopup(
+            {
+              word: m.payload.word,
+              translation: m.payload.translation,
+              phonetic: m.payload.phonetic,
+              definitions: m.payload.definitions,
+            },
+            m.payload.rect ?? lastSelectionRect,
+          )
+          sendResponse({ ok: true })
+          return true
+        }
+        return false
+      },
+    )
 
     if (typeof window !== 'undefined' && detectLanguage('hello world') === 'en') {
       console.info('[IHUI AI] content script loaded')

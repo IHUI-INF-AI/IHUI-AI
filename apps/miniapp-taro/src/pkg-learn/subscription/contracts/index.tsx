@@ -122,7 +122,7 @@ export default function SubscriptionContractsPage() {
             {list.map((c) => (
               <View
                 key={c.id}
-                className="bg-background border-[length:2rpx] border-border rounded-xl p-[24rpx] mb-[24rpx]"
+                className="bg-background border-[length:2rpx] border-stroke-default rounded-xl p-[24rpx] mb-[24rpx]"
               >
                 <View className="flex justify-between items-center">
                   <Text className="text-title text-foreground font-semibold">
@@ -169,7 +169,7 @@ export default function SubscriptionContractsPage() {
                 {c.status === 'active' && (
                   <View className="mt-[24rpx] text-right">
                     <View
-                      className="inline-block text-body font-semibold text-[var(--color-text-medium)] bg-background px-[24rpx] py-[12rpx] border-[length:2rpx] border-border rounded-xl"
+                      className="inline-block text-body font-semibold text-[var(--color-text-medium)] bg-background px-[24rpx] py-[12rpx] border-[length:2rpx] border-stroke-default rounded-xl"
                       hoverClass="opacity-60"
                       onClick={() => onCancel(c)}
                     >

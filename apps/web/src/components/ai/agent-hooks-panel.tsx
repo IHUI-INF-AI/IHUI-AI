@@ -54,14 +54,17 @@ export function AgentHooksPanel() {
   }
 
   const selectCls =
-    'h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
+    'h-8 rounded-md border border-stroke-field bg-background px-2 text-xs text-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
 
   return (
     <div data-testid="agent-hooks-panel" className="space-y-3 text-body">
       <p className="text-label leading-relaxed text-muted-foreground">{t('description')}</p>
 
       {/* 新增 hook 表单 */}
-      <div data-testid="agent-hooks-form" className="space-y-2 rounded-md border border-border p-2">
+      <div
+        data-testid="agent-hooks-form"
+        className="space-y-2 rounded-md border border-stroke-default p-2"
+      >
         <div className="flex items-center gap-1.5">
           <Bell className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <NativeSelect
@@ -98,7 +101,7 @@ export function AgentHooksPanel() {
             onChange={(e) => setMatchTool(e.target.value)}
             placeholder={t('matchToolPlaceholder')}
             data-testid="agent-hooks-match-tool-input"
-            className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="h-8 min-w-0 flex-1 rounded-md border border-stroke-field bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           />
         </div>
         <div className="flex gap-1.5">
@@ -116,7 +119,7 @@ export function AgentHooksPanel() {
             type="button"
             data-testid="agent-hooks-test"
             onClick={handleTest}
-            className="rounded-md border border-border px-2 py-1.5 text-label text-foreground transition-colors hover:bg-accent/50"
+            className="rounded-md border border-stroke-default px-2 py-1.5 text-label text-foreground transition-colors hover:bg-accent/50"
           >
             {t('test')}
           </Button>
@@ -132,7 +135,7 @@ export function AgentHooksPanel() {
             <div
               key={h.id}
               data-testid={`agent-hook-item-${h.id}`}
-              className="flex items-center gap-1.5 rounded-md border border-border px-2 py-1.5"
+              className="flex items-center gap-1.5 rounded-md border border-stroke-default px-2 py-1.5"
             >
               <TapTarget
                 type="button"

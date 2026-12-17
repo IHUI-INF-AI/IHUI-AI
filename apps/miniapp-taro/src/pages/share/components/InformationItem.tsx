@@ -178,7 +178,7 @@ export default function InformationItem({
                 style={{
                   padding: `${rpx(8)} ${rpx(16)}`,
                   borderRadius: rnRadius.lg,
-                  border: '2rpx solid var(--color-border-medium)',
+                  border: '2rpx solid var(--color-stroke-strong)',
                 }}
               >
                 <Text

@@ -120,7 +120,7 @@ export function ProjectFilesSection() {
           {data.map((file) => (
             <li
               key={file.id}
-              className="flex items-center gap-2 rounded-lg border bg-background p-2"
+              className="flex items-center gap-2 rounded-lg border border-stroke-default bg-background p-2"
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body">{file.name}</p>

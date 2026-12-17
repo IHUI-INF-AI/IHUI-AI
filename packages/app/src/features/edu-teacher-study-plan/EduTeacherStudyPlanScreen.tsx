@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -933,7 +934,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
@@ -990,7 +991,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacing.md,
     },
-    planCardActive: { borderColor: tk.brandAccent.deep },
+    planCardActive: { borderColor: tk.stroke.selected },
     planHead: {
       flexDirection: 'row',
       alignItems: 'flex-start',
@@ -1024,14 +1025,14 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
     metaChipWarn: {
-      borderColor: tk.warning.amber,
+      borderColor: tk.stroke.warning,
       color: tk.warning.amberText,
       backgroundColor: tk.warning.light,
     },
@@ -1113,11 +1114,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    statusChipActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
+    statusChipActive: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
     statusChipText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
@@ -1205,7 +1206,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       marginTop: rnSpacing.sm,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,

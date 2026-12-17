@@ -33,11 +33,11 @@ export interface AgentHealth extends AgentHealthFinding {
 /** 等级 → web 色板类名。只有这里认识 master-* 这些 web 独有颜色。 */
 const LEVEL_STYLE: Record<AgentHealthLevel, { borderClass: string; badgeClass: string }> = {
   watch: {
-    borderClass: 'border-master-orange-soft',
+    borderClass: 'border-stroke-warning/30',
     badgeClass: 'bg-master-orange-soft text-master-orange',
   },
   dormant: {
-    borderClass: 'border-master-line-3',
+    borderClass: 'border-stroke-subtle',
     badgeClass: 'bg-master-soft-3 text-master-ink-faint',
   },
 }

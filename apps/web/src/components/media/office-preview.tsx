@@ -553,14 +553,14 @@ function DocxBody({
         'width:16px',
         'height:16px',
         'border-radius:6px',
-        'border:1px solid rgba(124,58,237,.55)',
+        'border:1px solid var(--color-stroke-brand-ai)',
         'background:#ede9fe',
         'color:#6d28d9',
         'font-size:9px',
         'line-height:1',
         'cursor:pointer',
         // 豁免类别: xlsx 网格内嵌 pin 的聚焦环(动态 DOM,不在 Tailwind class 体系;
-        // 环形投影仿 React 侧 ring-violet-500/50 的选中反馈,非 elevation)
+        // 环形投影仿 React 侧 ring-stroke-brand-ai/50 的选中反馈,非 elevation)
         pin.id === focusedAnnotationId ? 'box-shadow:0 0 0 2px rgba(124,58,237,.45)' : '',
       ].join(';')
       marker.addEventListener('click', (event) => {
@@ -789,8 +789,8 @@ function XlsxGrid({
       }}
       className={cn(
         'h-auto',
-        'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-md border border-violet-500/60 bg-violet-100 text-[9px] leading-none text-violet-700',
-        pin.id === focusedAnnotationId && 'ring-2 ring-violet-500/50',
+        'ml-1 inline-flex h-4 w-4 items-center justify-center rounded-md border border-stroke-brand-ai/60 bg-violet-100 text-[9px] leading-none text-violet-700',
+        pin.id === focusedAnnotationId && 'ring-2 ring-stroke-brand-ai/50',
       )}
     >
       {/* 2026-11-28:字符 ● → lucide 矢量圆点(fill 继承字色) */}
@@ -864,9 +864,9 @@ function XlsxGrid({
                   rowSpan={span?.rowSpan}
                   style={{ ...xlsxCellCss(cell), width: columnWidths[i] }}
                   className={cn(
-                    'border border-border bg-muted/50 px-2 py-1 text-left font-medium',
+                    'border border-stroke-default bg-muted/50 px-2 py-1 text-left font-medium',
                     cellPins.some((pin) => pin.id === focusedAnnotationId) &&
-                      'ring-2 ring-inset ring-violet-500/60',
+                      'ring-2 ring-inset ring-stroke-brand-ai/60',
                   )}
                 >
                   {h}
@@ -900,9 +900,9 @@ function XlsxGrid({
                       setState((prev) => ({ ...prev, selected: { row: ri + 1, col: ci } }))
                     }}
                     className={cn(
-                      'cursor-pointer border border-border px-2 py-1 hover:bg-muted/50',
+                      'cursor-pointer border border-stroke-default px-2 py-1 hover:bg-muted/50',
                       cellPins.some((pin) => pin.id === focusedAnnotationId) &&
-                        'bg-violet-50 ring-2 ring-inset ring-violet-500/60 dark:bg-violet-950/20',
+                        'bg-violet-50 ring-2 ring-inset ring-stroke-brand-ai/60 dark:bg-violet-950/20',
                     )}
                   >
                     {c}
@@ -1148,7 +1148,7 @@ export function OfficePreview({
 
   return (
     <div
-      className={cn('my-0 overflow-hidden rounded-md border border-border', className)}
+      className={cn('my-0 overflow-hidden rounded-md border border-stroke-default', className)}
       data-testid="office-preview"
       data-office-state={status}
       data-preview-view={view}
@@ -1172,7 +1172,7 @@ export function OfficePreview({
                   ? 'AI 通读全文并把结论落到段落/单元格；文档过长时只审阅前段'
                   : 'AI 通读全文并把结论落到段落/单元格'
               }
-              className="h-auto flex items-center gap-1 rounded-md border border-violet-300 px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
+              className="h-auto flex items-center gap-1 rounded-md border border-stroke-brand-ai px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:border-stroke-brand-ai dark:text-violet-300 dark:hover:bg-violet-950/40"
             >
               {aiReviewBusy ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1226,7 +1226,7 @@ export function OfficePreview({
                 type="button"
                 data-testid="office-lazy-btn"
                 onClick={() => void load()}
-                className="h-auto rounded-md border border-border px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="h-auto rounded-md border border-stroke-default px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <span>{t('officeLazyLoad')}</span>
               </Button>

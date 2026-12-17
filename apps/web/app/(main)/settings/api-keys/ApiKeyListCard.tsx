@@ -135,7 +135,7 @@ export function ApiKeyListCard({
         ) : (
           <div className="space-y-2">
             {list.map((k) => (
-              <div key={k.id} className="rounded-md border p-3">
+              <div key={k.id} className="rounded-md border border-stroke-default p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-2">
@@ -145,8 +145,8 @@ export function ApiKeyListCard({
                         className={cn(
                           'rounded-md px-1.5 py-0 text-size-badge',
                           k.status === 'active'
-                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                            : 'border-border bg-muted text-muted-foreground',
+                            ? 'border-stroke-success/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                            : 'border-stroke-default bg-muted text-muted-foreground',
                         )}
                       >
                         {k.status === 'active'

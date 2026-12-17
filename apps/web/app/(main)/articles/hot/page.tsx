@@ -61,9 +61,7 @@ export default function HotArticlesPage() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <Flame className="h-6 w-6 text-orange-500" />
-          <h1 className="page-heading">
-            {t('hotTitle')}
-          </h1>
+          <h1 className="page-heading">{t('hotTitle')}</h1>
         </div>
         <p className="text-label text-muted-foreground">{t('hotSubtitle')}</p>
       </header>
@@ -82,11 +80,9 @@ export default function HotArticlesPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
           <Flame className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>

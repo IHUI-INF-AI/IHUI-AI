@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { Download, RefreshCw, RotateCw, Sparkles } from 'lucide-react'
 import {
   FONT_WEIGHTS,
+  STROKE_WIDTH,
   UPDATE_PROMPT,
   formatUpdateBytes,
   formatUpdateEta,
@@ -135,8 +136,7 @@ export function UpdatePrompt() {
 
   const shellClass =
     'pointer-events-none fixed inset-x-4 bottom-5 z-[70] flex justify-end sm:inset-x-auto sm:right-6'
-  const cardClass =
-    'pointer-events-auto flex w-full flex-col border border-border bg-card'
+  const cardClass = 'pointer-events-auto flex w-full flex-col border border-stroke-default bg-card'
   const cardStyle: React.CSSProperties = {
     width: `min(${UPDATE_PROMPT.desktopWidth}px, calc(100vw - 2rem))`,
     borderRadius: UPDATE_PROMPT.card.radius,
@@ -175,9 +175,9 @@ export function UpdatePrompt() {
     paddingInline: UPDATE_PROMPT.later.paddingX,
     fontSize: UPDATE_PROMPT.later.fontSize,
     fontWeight: FONT_WEIGHTS.medium,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderStyle: 'solid',
-    borderColor: 'rgba(127, 127, 127, 0.35)',
+    borderColor: 'var(--color-stroke-default)',
     backgroundColor: 'rgba(127, 127, 127, 0.06)',
   }
 
@@ -346,7 +346,7 @@ export function UpdatePrompt() {
             <button
               type="button"
               onClick={dismissRollbackNotice}
-              className="flex shrink-0 items-center justify-center border border-border text-foreground transition-colors hover:bg-muted"
+              className="flex shrink-0 items-center justify-center border border-stroke-default text-foreground transition-colors hover:bg-muted"
               style={actionStyle}
             >
               {t('rollbackNoticeDismiss')}

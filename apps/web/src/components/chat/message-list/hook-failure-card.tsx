@@ -54,11 +54,11 @@ import {
 
 /** 语义色档 → 容器样式(判定层只给语义,端内只做这一处样式映射) */
 const TONE_BORDER: Record<HookTone, string> = {
-  neutral: 'border-border bg-muted/30',
-  info: 'border-sky-500/30 bg-sky-500/5',
-  warning: 'border-amber-500/40 bg-amber-500/10',
-  success: 'border-emerald-500/30 bg-emerald-500/5',
-  danger: 'border-destructive/40 bg-destructive/5',
+  neutral: 'border-stroke-default bg-muted/30',
+  info: 'border-stroke-info/30 bg-sky-500/5',
+  warning: 'border-stroke-warning/40 bg-amber-500/10',
+  success: 'border-stroke-success/30 bg-emerald-500/5',
+  danger: 'border-stroke-danger/40 bg-destructive/5',
 }
 
 const TONE_TEXT: Record<HookTone, string> = {
@@ -215,7 +215,10 @@ function HookFailureRow({
 
   return (
     <div
-      className={cn('flex flex-col gap-1 rounded-md border px-3 py-2', TONE_BORDER[view.tone])}
+      className={cn(
+        'flex flex-col gap-1 rounded-md border border-stroke-default px-3 py-2',
+        TONE_BORDER[view.tone],
+      )}
       data-testid="hook-failure-row"
       data-hook-state={view.state}
       data-hook-tone={view.tone}
@@ -279,12 +282,15 @@ function HookFailureRow({
 
       {knownAction && onAction ? (
         <div className="flex items-center gap-1">
-          <Button variant="secondary" size="xs"
-  type="button"
-  onClick={() => onAction(knownAction, record)}
-  data-testid="hook-failure-action"
-  data-hook-action={knownAction} className="gap-1"
->
+          <Button
+            variant="secondary"
+            size="xs"
+            type="button"
+            onClick={() => onAction(knownAction, record)}
+            data-testid="hook-failure-action"
+            data-hook-action={knownAction}
+            className="gap-1"
+          >
             <Wrench className="h-3 w-3" aria-hidden="true" />
             <span>{t(`action.${knownAction}`)}</span>
           </Button>

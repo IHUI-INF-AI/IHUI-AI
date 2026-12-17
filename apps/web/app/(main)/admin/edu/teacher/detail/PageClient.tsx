@@ -107,7 +107,7 @@ export default function EduTeacherDetailPage() {
           {t('backToTeacherList')}
         </Link>
       </Button>
-      <div className="rounded-lg border p-3">
+      <div className="rounded-lg border border-stroke-default p-3">
         <div className="flex items-center gap-4">
           <Avatar name={data.nickname} size="xl" />
           <div>

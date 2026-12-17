@@ -42,7 +42,7 @@ function RuleTestDialog() {
       className="fixed inset-0 z-modal flex items-center justify-center bg-white/40 p-3 dark:bg-black/40"
       onClick={(e) => e.target === e.currentTarget && closeTestDialog()}
     >
-      <div className="w-full max-w-md space-y-3 rounded-lg border border-border bg-card p-3 shadow-elevation-lg">
+      <div className="w-full max-w-md space-y-3 rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-lg">
         <div className="flex items-center justify-between">
           <span className="section-title-sm">
             {t('testRuleTitle', { name: testDialogRule.name })}
@@ -62,7 +62,7 @@ function RuleTestDialog() {
             onChange={(e) => setTestMessage(e.target.value)}
             placeholder={t('inputTestMessage')}
             rows={4}
-            className="font-[weight:inherit] thin-scroll w-full resize-none rounded-md border border-border bg-background px-2 py-1.5 text-label leading-relaxed outline-none focus:border-foreground/20"
+            className="font-[weight:inherit] thin-scroll w-full resize-none rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label leading-relaxed outline-none focus:border-stroke-focus"
           />
         </div>
         <div className="flex items-center justify-end gap-2">

@@ -44,11 +44,11 @@ export function SyncLogPanel({ logs, loading }: SyncLogPanelProps) {
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="w-auto rounded-md border border-input bg-background px-3 py-1.5 text-body font-medium shadow-elevation-sm hover:bg-accent hover:text-accent-foreground">
+      <CollapsibleTrigger className="w-auto rounded-md border border-stroke-field bg-background px-3 py-1.5 text-body font-medium shadow-elevation-sm hover:bg-accent hover:text-accent-foreground">
         {open ? '收起日志' : '查看同步日志'}
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-3">
-        <div className="rounded-lg border bg-card">
+        <div className="rounded-lg border border-stroke-default bg-card">
           {loading ? (
             <div className="font-[weight:inherit] p-3 text-body text-muted-foreground">加载中…</div>
           ) : logs.length === 0 ? (

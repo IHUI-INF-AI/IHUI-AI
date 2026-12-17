@@ -100,11 +100,7 @@ export function SpecGenerateForm({
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-5">
-          {error && (
-            <div className="font-[weight:inherit] form-error">
-              {error}
-            </div>
-          )}
+          {error && <div className="font-[weight:inherit] form-error">{error}</div>}
 
           <div className="space-y-2">
             <Label htmlFor="spec-workspace-path">工作区路径</Label>
@@ -197,7 +193,7 @@ export function SpecGenerateForm({
                     'px-3 py-2',
                     selectedTemplate?.id === tpl.id
                       ? 'text-foreground'
-                      : 'border-border bg-background hover:bg-accent',
+                      : 'border-stroke-default bg-background hover:bg-accent',
                   )}
                 >
                   <div className="text-body font-medium text-foreground">{tpl.name}</div>

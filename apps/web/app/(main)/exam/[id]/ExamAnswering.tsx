@@ -40,7 +40,7 @@ export function ExamAnswering({
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
-      <div className="sticky top-0 z-20 flex items-center justify-between rounded-md border bg-background px-4 py-2">
+      <div className="sticky top-0 z-20 flex items-center justify-between rounded-md border border-stroke-default bg-background px-4 py-2">
         <span className="text-body font-medium">{paper.title}</span>
         <span
           className={cn(
@@ -88,7 +88,7 @@ export function ExamAnswering({
                 value={(answers[q.id] as string) ?? ''}
                 onChange={(e) => onAnswer(q.id, e.target.value)}
                 rows={3}
-                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               />
             ) : (
               (q.options ?? []).map((o) => (

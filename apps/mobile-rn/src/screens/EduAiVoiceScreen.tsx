@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -168,7 +169,7 @@ export function EduAiVoiceScreen() {
   const fieldStyle = [
     styles.input,
     {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       color: tk.text.primary,
       borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.inputBg,
@@ -207,7 +208,11 @@ export function EduAiVoiceScreen() {
         <View
           style={[
             styles.card,
-            { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+            {
+              borderWidth: STROKE_WIDTH.base,
+              backgroundColor: tk.surface.card,
+              borderColor: tk.stroke.subtle,
+            },
           ]}
         >
           <Text style={[styles.label, { color: tk.text.secondary }]}>
@@ -244,7 +249,11 @@ export function EduAiVoiceScreen() {
           <View
             style={[
               styles.card,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.subtle,
+              },
             ]}
           >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{statusText}</Text>

@@ -255,7 +255,7 @@ export default function DownloadsPage() {
             <NativeSelect
               value={platform}
               onChange={(e) => setPlatform(e.target.value)}
-              className="h-9 rounded-md border border-border bg-background px-3 text-body"
+              className="h-9 rounded-md border border-stroke-default bg-background px-3 text-body"
             >
               <option value="">{t('allPlatforms')}</option>
               {PLATFORM_KEYS.map((k) => (
@@ -271,7 +271,7 @@ export default function DownloadsPage() {
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="h-9 rounded-md border border-border bg-background px-3 text-body"
+              className="h-9 rounded-md border border-stroke-default bg-background px-3 text-body"
             />
           </div>
           <div className="space-y-1">
@@ -280,7 +280,7 @@ export default function DownloadsPage() {
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="h-9 rounded-md border border-border bg-background px-3 text-body"
+              className="h-9 rounded-md border border-stroke-default bg-background px-3 text-body"
             />
           </div>
         </CardContent>
@@ -291,11 +291,11 @@ export default function DownloadsPage() {
           <Loader2 className="h-5 w-5 animate-spin" />
         </div>
       ) : error ? (
-        <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body text-destructive">
+        <div className="rounded-md border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
           {(error as Error).message}
         </div>
       ) : total === 0 ? (
-        <div className="rounded-md border border-border bg-muted/30 p-3 text-center text-body text-muted-foreground">
+        <div className="rounded-md border border-stroke-default bg-muted/30 p-3 text-center text-body text-muted-foreground">
           {t('noData')}
         </div>
       ) : (

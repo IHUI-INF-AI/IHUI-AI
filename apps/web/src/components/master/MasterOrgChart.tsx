@@ -146,7 +146,7 @@ export function MasterOrgChart({
 
   return (
     <div className="space-y-3">
-      <section className="rounded-lg border border-master-line bg-master-canvas px-4 py-3">
+      <section className="rounded-lg border border-stroke-default bg-master-canvas px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-master-soft-3 text-master-ink">
             <Network className="h-4 w-4" />
@@ -172,7 +172,7 @@ export function MasterOrgChart({
         return (
           <section
             key={source}
-            className="rounded-lg border border-master-line bg-master-surface p-3.5"
+            className="rounded-lg border border-stroke-default bg-master-surface p-3.5"
           >
             <div className="flex flex-wrap items-baseline gap-2">
               <span className="inline-flex items-center gap-1.5 text-size-label font-medium text-master-ink">
@@ -185,7 +185,7 @@ export function MasterOrgChart({
               <span className="text-size-badge text-master-ink-faint">{SOURCE_HINTS[source]}</span>
             </div>
 
-            <div className="mt-2 space-y-2 border-l border-master-line pl-3.5">
+            <div className="mt-2 space-y-2 border-l border-stroke-default pl-3.5">
               {Array.from(roles.entries()).map(([role, list]) => {
                 const key = `${source}:${role}`
                 const expanded = expandedRoles.has(key)

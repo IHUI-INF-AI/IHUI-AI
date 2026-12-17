@@ -15,6 +15,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
 import { BrandHero, PageShell, SegmentedTabs, getTokens } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -224,7 +225,11 @@ export function A2AConsoleScreen() {
           <View
             style={[
               styles.banner,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.danger,
+              },
             ]}
           >
             <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
@@ -234,7 +239,11 @@ export function A2AConsoleScreen() {
           <View
             style={[
               styles.banner,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.default,
+              },
             ]}
           >
             <Text style={{ color: tk.success.deepText }}>{notice}</Text>
@@ -253,7 +262,7 @@ export function A2AConsoleScreen() {
                 style={[
                   styles.card,
                   {
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
                     borderColor: tk.stroke.default,
                   },
@@ -349,7 +358,7 @@ export function A2AConsoleScreen() {
                 style={[
                   styles.card,
                   {
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
                     borderColor: tk.stroke.default,
                   },
@@ -411,7 +420,7 @@ function Field({
           styles.input,
           multiline && styles.inputMultiline,
           {
-            borderWidth: 1,
+            borderWidth: STROKE_WIDTH.base,
             backgroundColor: tk.surface.inputBg,
             borderColor: tk.stroke.default,
             color: tk.text.primary,

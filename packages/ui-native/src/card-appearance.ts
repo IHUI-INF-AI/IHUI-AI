@@ -19,7 +19,7 @@
  * 靠页底与卡面的色差分层的;叠在图片/画布上的浮层卡片才用 raised 档。
  */
 import type { ViewStyle } from 'react-native'
-import { ELEVATION_STEPS, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import { STROKE_WIDTH, ELEVATION_STEPS, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 
 /** 只取本档真正用到的色槽(结构性最小集) */
 export interface CardSurfaceTokens {
@@ -58,7 +58,7 @@ export function cardSurfaceRaised(
 ): ViewStyle {
   return {
     ...cardSurface(tk),
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: (tone === 'subtle' ? tk.stroke?.subtle : tk.stroke?.default) ?? 'transparent',
   }
 }

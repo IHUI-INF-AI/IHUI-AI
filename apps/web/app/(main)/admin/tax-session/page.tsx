@@ -65,14 +65,14 @@ const STATE_LABEL: Record<string, string> = {
 }
 
 const STATE_CLASS: Record<string, string> = {
-  healthy: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  degraded: 'border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  reauth_required: 'border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400',
-  unknown: 'border-border bg-muted text-muted-foreground',
+  healthy: 'border-stroke-success/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  degraded: 'border-stroke-warning/40 bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  reauth_required: 'border-stroke-danger/40 bg-red-500/10 text-red-600 dark:text-red-400',
+  unknown: 'border-stroke-default bg-muted text-muted-foreground',
 }
 
 const inputCls =
-  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-elevation-sm outline-none transition focus-visible:ring-1 focus-visible:ring-ring'
+  'flex h-9 w-full rounded-md border border-stroke-field bg-background px-3 py-1 text-sm shadow-elevation-sm outline-none transition focus-visible:ring-1 focus-visible:ring-stroke-focus'
 
 function fmt(iso: string | null): string {
   if (!iso) return '—'
@@ -235,14 +235,14 @@ export default function TaxSessionPage() {
       </div>
 
       {primary ? (
-        <div className="rounded-xl border bg-card text-card-foreground shadow-elevation-sm">
+        <div className="rounded-xl border border-stroke-default bg-card text-card-foreground shadow-elevation-sm">
           <div className="space-y-1.5 border-b p-5 pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-lg font-semibold">
                 {primary.companyName ?? primary.displayName ?? '吉林省电子税务局'}
               </div>
               <span
-                className={`font-[weight:inherit] inline-flex items-center rounded-md border px-2 py-0.5 text-label ${
+                className={`font-[weight:inherit] inline-flex items-center rounded-md border border-stroke-default px-2 py-0.5 text-label ${
                   STATE_CLASS[primary.sessionState] ?? STATE_CLASS.unknown
                 }`}
               >
@@ -322,7 +322,7 @@ export default function TaxSessionPage() {
             </div>
 
             {primary.lastError ? (
-              <div className="font-[weight:inherit] rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-body text-amber-700 dark:text-amber-400">
+              <div className="font-[weight:inherit] rounded-md border border-stroke-warning/30 bg-amber-500/5 p-3 text-body text-amber-700 dark:text-amber-400">
                 {primary.lastError}
               </div>
             ) : null}
@@ -344,7 +344,7 @@ export default function TaxSessionPage() {
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border bg-card p-10 text-center">
+        <div className="rounded-xl border border-stroke-default bg-card p-10 text-center">
           <ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" />
           <div className="font-[weight:inherit] mt-3 text-body text-muted-foreground">
             {loading
@@ -355,7 +355,7 @@ export default function TaxSessionPage() {
       )}
 
       {formOpen ? (
-        <div className="rounded-xl border bg-card text-card-foreground shadow-elevation-sm">
+        <div className="rounded-xl border border-stroke-default bg-card text-card-foreground shadow-elevation-sm">
           <div className="space-y-1.5 border-b p-5 pb-3">
             <div className="text-lg font-semibold">录入税局登录参数</div>
             <div className="font-[weight:inherit] text-body text-muted-foreground">

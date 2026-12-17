@@ -78,7 +78,7 @@ function RuleTemplateDialog({ onClose }: RuleTemplateDialogProps) {
       className="fixed inset-0 z-modal flex items-center justify-center bg-white/40 p-3 dark:bg-black/40"
       onClick={(e) => e.target === e.currentTarget && onClose?.()}
     >
-      <div className="flex max-h-[80vh] w-full max-w-lg flex-col space-y-3 rounded-lg border border-border bg-card p-3 shadow-elevation-lg">
+      <div className="flex max-h-[80vh] w-full max-w-lg flex-col space-y-3 rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-lg">
         <div className="flex items-center justify-between">
           <span className="section-title-sm">{t('templateLibraryTitle')}</span>
           <CloseButton aria-label={tCommon('close')} onClick={onClose} />
@@ -90,7 +90,7 @@ function RuleTemplateDialog({ onClose }: RuleTemplateDialogProps) {
             {t('loadingTemplates')}
           </div>
         ) : error ? (
-          <div className="font-[weight:inherit] rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-md border border-stroke-danger/50 bg-destructive/10 px-3 py-2 text-label text-destructive">
             {error}
           </div>
         ) : (
@@ -101,7 +101,7 @@ function RuleTemplateDialog({ onClose }: RuleTemplateDialogProps) {
             {templates.map((template) => (
               <div
                 key={template.name}
-                className="space-y-1.5 rounded-md border border-border bg-background px-3 py-2"
+                className="space-y-1.5 rounded-md border border-stroke-default bg-background px-3 py-2"
               >
                 <div className="flex items-center gap-2">
                   <span className="truncate text-body font-medium">{template.name}</span>

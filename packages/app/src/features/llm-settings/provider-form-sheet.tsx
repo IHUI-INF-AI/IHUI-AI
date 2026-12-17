@@ -21,6 +21,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { Button, DIALOG_HEIGHT_RATIOS, Sheet, Switch, Tappable } from '@ihui/ui-native'
 import { Check, ChevronDown, ClipboardPaste, FileText, X } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnControlHeight,
@@ -278,7 +279,7 @@ export function LlmProviderFormSheet({
   }))
 
   const boxStyle = {
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tone.stroke.default,
     borderRadius: rnRadiusFor.control,
     backgroundColor: tone.surface.card,
@@ -299,7 +300,7 @@ export function LlmProviderFormSheet({
           justifyContent: 'space-between',
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
-          borderBottomWidth: 1,
+          borderBottomWidth: STROKE_WIDTH.base,
           borderBottomColor: tone.stroke.default,
         }}
       >

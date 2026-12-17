@@ -4,7 +4,7 @@
 
 import { useState, type ComponentPropsWithRef } from 'react'
 import { TextInput, type StyleProp, type TextStyle } from 'react-native'
-import { rnRadius } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnRadius } from '@ihui/design-tokens'
 import { INPUT_HEIGHT_PX, INPUT_PADDING_X_PX, INPUT_RADIUS_TIER } from '@ihui/shared/ui/input-spec'
 import { getTokens, type AppThemeMode } from '../theme/tokens'
 
@@ -56,7 +56,7 @@ export type TextFieldProps = Omit<
  *  是模块级常量拿不到主题色,实现一直停在 `transparent`(真机 IP 白名单输入框就是一个看不见的框)。
  *  现在颜色改由渲染期补 `tk.stroke.field`,这里只留几何与 `transparent` 兜底。 */
 const RESTING_BORDER: TextStyle = {
-  borderWidth: 1,
+  borderWidth: STROKE_WIDTH.base,
   // 以下三档几何此前完全缺失(输入区文字贴边框、方角与全站 rounded-sm..2xl 体系不协调)。
   // 取值一律读 @ihui/shared/ui/input-spec —— 与 web 壳(ui-react)和 RN 规范壳(ui-native)
   // 同一份常量,不再由本组件另定一套(AGENTS §0.6 单一真相源)。

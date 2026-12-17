@@ -226,14 +226,17 @@ export function AppQrPanel({ refreshKey, agreementAccepted }: AppQrPanelProps) {
 
   if (status === 'error') {
     return (
-      <div className={`ui-card ${QR_PANEL_STATE_BOX} gap-2 border-destructive/30 bg-destructive/5`}>
+      <div
+        className={`ui-card ${QR_PANEL_STATE_BOX} gap-2 border-stroke-danger/30 bg-destructive/5`}
+      >
         <XCircle className="h-8 w-8 text-destructive" />
         <p className="text-body text-destructive">{t('appQrFailed')}</p>
         {errorMsg && <p className="text-label text-muted-foreground">{errorMsg}</p>}
-        <Button variant="outline"
+        <Button
+          variant="outline"
           type="button"
           onClick={handleRetry}
-          className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-muted"
+          className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-background px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-muted"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           {t('appQrRetry')}
@@ -257,10 +260,11 @@ export function AppQrPanel({ refreshKey, agreementAccepted }: AppQrPanelProps) {
         )}
       </div>
       {isExpired ? (
-        <Button variant="outline"
+        <Button
+          variant="outline"
           type="button"
           onClick={handleRetry}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-muted"
+          className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-background px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:bg-muted"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           {t('appQrExpired')}

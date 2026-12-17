@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 // button-exempt-file: 本文件属「远程控制台沉浸黑底视觉域」的组成部分——按钮统一为
-//   border-white/25 半透明白描边、hover:bg-white/10 半透明悬停、text-white/85 半透明前景、
+//   border-stroke-inverse dark:border-stroke-default 半透明白描边、hover:bg-white/10 半透明悬停、text-white/85 半透明前景、
 //   `'…' + (cond ? 'a' : 'b')` 运行时拼接(选中态 bg-cta 反转/未选中态白描边);
 //   text-[10px] 是该域专用的紧凑字号,不在 Button 的 size 表内。
 //   与 apps/web/app/(main)/remote/page.tsx、src/components/remote/RemoteConsole.tsx 及
@@ -33,7 +33,7 @@ export function RemoteGamePanel({
   onClose,
 }: RemoteGamePanelProps) {
   return (
-    <div className="absolute bottom-3 left-3 z-40 w-64 rounded-xl border border-white/20 bg-black p-3 text-label text-white/85 shadow-elevation-lg">
+    <div className="absolute bottom-3 left-3 z-40 w-64 rounded-xl border border-stroke-inverse dark:border-stroke-default bg-black p-3 text-label text-white/85 shadow-elevation-lg">
       <div className="mb-2 flex items-center justify-between">
         <span className="inline-flex items-center gap-1.5 font-medium text-white">
           <Gamepad2 className="h-4 w-4" />
@@ -53,10 +53,10 @@ export function RemoteGamePanel({
         onClick={onTogglePad}
         aria-pressed={padOn}
         className={
-          'flex w-full items-center justify-between rounded-md border px-2 py-1.5 ' +
+          'flex w-full items-center justify-between rounded-md border border-stroke-default px-2 py-1.5 ' +
           (padOn
             ? 'border-transparent bg-cta text-cta-foreground'
-            : 'border-white/25 text-white/85 hover:bg-white/10')
+            : 'border-stroke-inverse dark:border-stroke-default text-white/85 hover:bg-white/10')
         }
       >
         <span>手柄映射</span>
@@ -73,10 +73,10 @@ export function RemoteGamePanel({
         onClick={onToggleGameKeys}
         aria-pressed={gameKeys}
         className={
-          'mt-2 flex w-full items-center justify-between rounded-md border px-2 py-1.5 ' +
+          'mt-2 flex w-full items-center justify-between rounded-md border border-stroke-default px-2 py-1.5 ' +
           (gameKeys
             ? 'border-transparent bg-cta text-cta-foreground'
-            : 'border-white/25 text-white/85 hover:bg-white/10')
+            : 'border-stroke-inverse dark:border-stroke-default text-white/85 hover:bg-white/10')
         }
       >
         <span>游戏键位</span>

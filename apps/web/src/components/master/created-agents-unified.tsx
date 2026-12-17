@@ -93,7 +93,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
           正在把三套体系的智能体汇到一起…
         </p>
       ) : unifiedError ? (
-        <div className="rounded-md border border-master-red-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
+        <div className="rounded-md border border-stroke-danger/25 bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
           <p>三套体系这次没汇到一起：{unifiedError}</p>
           <p className="mt-1">
             可以先切到「日常」逐个看，修好后这里自动恢复；也可以
@@ -112,7 +112,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
           {/* 总账三套读数已提到页头常驻（created-agents-header 的 master-counts-line），
               这里不再重复列一遍，只留「清单 / 组织」两种看法切换。 */}
           <div className="mb-3 flex justify-end">
-            <div className="inline-flex rounded-md border border-master-line bg-master-surface p-0.5">
+            <div className="inline-flex rounded-md border border-stroke-default bg-master-surface p-0.5">
               {(
                 [
                   { key: 'list', label: '清单' },
@@ -152,10 +152,10 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                   type="button"
                   onClick={() => setStatusFilter(option.key)}
                   aria-pressed={statusFilter === option.key}
-                  className={`rounded-md border px-2 py-0.5 text-size-caption transition ${
+                  className={`rounded-md border border-stroke-default px-2 py-0.5 text-size-caption transition ${
                     statusFilter === option.key
-                      ? 'border-master-line-2 bg-master-soft-3 text-master-ink'
-                      : 'border-master-line bg-master-surface text-master-ink-muted hover:text-master-ink'
+                      ? 'border-stroke-default bg-master-soft-3 text-master-ink'
+                      : 'border-stroke-default bg-master-surface text-master-ink-muted hover:text-master-ink'
                   }`}
                 >
                   {option.label}
@@ -167,7 +167,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             </div>
           )}
           {picked.size > 0 ? (
-            <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-md border border-master-line bg-master-soft px-3 py-2">
+            <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-md border border-stroke-default bg-master-soft px-3 py-2">
               <span className="text-size-label font-semibold text-master-ink">
                 已选 {picked.size} 个
               </span>
@@ -208,7 +208,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             </div>
           ) : null}
           {ctx.unifiedStale && (
-            <p className="mb-4 rounded-md border border-master-orange-soft bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
+            <p className="mb-4 rounded-md border border-stroke-warning/30 bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
               这次没刷新成功，下面是上次读到的清单；点右上角「刷新」再试。
             </p>
           )}
@@ -223,7 +223,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                 }}
                 placeholder="搜名字、描述或来源"
                 aria-label="搜索全部智能体"
-                className="h-8 w-full max-w-[260px] rounded-md border border-master-line bg-master-surface px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint focus:border-master-line-2 focus:outline-none"
+                className="h-8 w-full max-w-[260px] rounded-md border border-stroke-default bg-master-surface px-2.5 text-size-label text-master-ink placeholder:text-master-ink-faint focus:border-stroke-default focus:outline-none"
               />
               {keywordLc && (
                 <span className="text-size-caption text-master-ink-faint">
@@ -233,7 +233,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             </div>
           )}
           {unified.degraded.length > 0 && (
-            <p className="mb-4 rounded-md border border-master-orange-soft bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
+            <p className="mb-4 rounded-md border border-stroke-warning/30 bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
               {unified.degraded.map((key) => DEGRADED_LABELS[key] ?? key).join('、')}{' '}
               暂时读不到，下面只显示读到的部分。
             </p>
@@ -242,7 +242,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             unified.degraded.length > 0 ? (
               // 有来源没读到、读到的部分又是空的：这时断言“三套都还没有”就是假话，
               // 用户会以为智能体丢了。只报事实，并指回上面的重试入口。
-              <div className="rounded-md border border-master-line bg-master-soft px-4 py-6 text-center">
+              <div className="rounded-md border border-stroke-default bg-master-soft px-4 py-6 text-center">
                 <p className="text-size-label font-semibold text-master-ink">
                   读到的部分里还没有智能体
                 </p>
@@ -321,7 +321,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                     {source === 'workspace' && (
                       <Link
                         href="/agents/create"
-                        className="ml-auto inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+                        className="ml-auto inline-flex items-center gap-1 rounded-md border border-stroke-default bg-master-surface px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
                       >
                         <Plus className="h-3 w-3" />
                         新建智能体
@@ -358,7 +358,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                       onClick={() =>
                         setExtraPages((prev) => ({ ...prev, [source]: (prev[source] ?? 0) + 1 }))
                       }
-                      className="h-auto mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+                      className="h-auto mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-stroke-default bg-master-surface px-3 py-2 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
                     >
                       再显示 {Math.min(pageSize, group.length - shownCount)} 个
                       <span className="text-master-ink-faint">

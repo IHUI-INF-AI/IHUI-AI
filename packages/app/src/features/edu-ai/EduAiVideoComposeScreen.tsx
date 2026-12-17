@@ -91,6 +91,14 @@ const STATUS_TONE: Record<EduAiVideoStepStatus, EduAiTone> = {
   failed: 'rose',
 }
 
+/** 步骤节点描边走统一描边角色,不再取扁平色板前景色当边框。 */
+const STATUS_STROKE: Record<EduAiVideoStepStatus, 'default' | 'info' | 'success' | 'danger'> = {
+  pending: 'default',
+  running: 'info',
+  succeeded: 'success',
+  failed: 'danger',
+}
+
 const STEP_LABEL_KEY: Record<EduAiVideoStepName, string> = {
   script: 'eduAiPage.videoStepScript',
   material: 'eduAiPage.videoStepMaterial',
@@ -399,7 +407,13 @@ export function EduAiVideoComposeScreen({
                 <View key={stepKey} style={styles.stepRow}>
                   <View style={styles.stepNodeWrap}>
                     <View
-                      style={[styles.stepNode, { borderColor: tone.fg, backgroundColor: tone.bg }]}
+                      style={[
+                        styles.stepNode,
+                        {
+                          borderColor: tk.stroke[STATUS_STROKE[step.status]],
+                          backgroundColor: tone.bg,
+                        },
+                      ]}
                     >
                       <NodeIcon size={ICON_SIZES.md} color={tone.fg} strokeWidth={2} />
                     </View>
@@ -525,7 +539,12 @@ export function EduAiVideoComposeScreen({
                   <View
                     style={[
                       styles.stepNode,
-                      { width: 28, height: 28, borderColor: tone.fg, backgroundColor: tone.bg },
+                      {
+                        width: 28,
+                        height: 28,
+                        borderColor: tk.stroke[STATUS_STROKE[task.status]],
+                        backgroundColor: tone.bg,
+                      },
                     ]}
                   >
                     <TaskStatusIcon size={ICON_SIZES.sm} color={tone.fg} strokeWidth={2} />

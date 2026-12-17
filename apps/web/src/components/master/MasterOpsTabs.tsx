@@ -34,7 +34,7 @@ export function MasterOpsTabs({
   return (
     <nav
       aria-label="运营面板切换"
-      className="flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-master-soft-4 px-3 text-size-label"
+      className="flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-stroke-subtle px-3 text-size-label"
     >
       {TABS.map((tab) => {
         const on = tab.key === active

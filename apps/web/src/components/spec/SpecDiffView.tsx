@@ -16,17 +16,17 @@ function changeStyle(ct: SpecDiffSection['changeType']): { label: string; cls: s
     case 'added':
       return {
         label: '新增',
-        cls: 'bg-emerald-50 text-emerald-700 border-l-2 border-emerald-500',
+        cls: 'bg-emerald-50 text-emerald-700 border-l-2 border-stroke-success',
       }
     case 'removed':
       return {
         label: '删除',
-        cls: 'bg-rose-50 text-rose-700 border-l-2 border-rose-500',
+        cls: 'bg-rose-50 text-rose-700 border-l-2 border-stroke-danger',
       }
     case 'modified':
       return {
         label: '修改',
-        cls: 'bg-amber-50 text-amber-700 border-l-2 border-amber-500',
+        cls: 'bg-amber-50 text-amber-700 border-l-2 border-stroke-warning',
       }
     case 'unchanged':
       return { label: '不变', cls: 'bg-slate-50 text-slate-500' }

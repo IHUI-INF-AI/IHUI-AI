@@ -138,7 +138,7 @@ export default function AdminAiWorldSitesPage() {
                 {categories.map((cat) => (
                   <div
                     key={cat.id}
-                    className="flex items-center gap-2 rounded-lg border bg-muted/30 p-3"
+                    className="flex items-center gap-2 rounded-lg border border-stroke-default bg-muted/30 p-3"
                   >
                     <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-label font-medium text-primary">
                       {isIconKey(cat.icon) ? t(ICON_LABEL_KEY[cat.icon]) : cat.icon}

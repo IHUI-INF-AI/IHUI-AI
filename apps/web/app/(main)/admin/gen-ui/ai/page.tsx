@@ -92,7 +92,7 @@ const SAMPLE_REQUIREMENT = [
 ].join('\n')
 
 const AREA_CLASS =
-  'w-full resize-y rounded-md border border-input bg-transparent p-3 font-mono text-xs leading-relaxed shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'w-full resize-y rounded-md border border-stroke-field bg-transparent p-3 font-mono text-xs leading-relaxed shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 /** 从 spec 的 list 能力反推来源表；只有 gen.<AdminTable>.list 才能回读 gen_table 详情 */
 function generatedTableFromSpec(spec: { list: { capability: string } }): string | null {
@@ -581,7 +581,7 @@ export default function GenUiAiPage() {
         <div className="flex flex-wrap items-center gap-2">
           <input
             id="gen-ui-ai-existing-spec"
-            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={existingSpecId}
             onChange={(event) => setExistingSpecId(event.target.value)}
             placeholder="例如 ai.e2e_gen_widget"
@@ -591,7 +591,7 @@ export default function GenUiAiPage() {
             id="gen-ui-ai-load-variant"
             value={loadVariant}
             onChange={(event) => setLoadVariant(event.target.value as 'published' | 'draft')}
-            className="font-[weight:inherit] h-9 rounded-md border border-input bg-transparent px-2 text-label"
+            className="font-[weight:inherit] h-9 rounded-md border border-stroke-field bg-transparent px-2 text-label"
             aria-label="加载版本"
           >
             <option value="published">已发布</option>
@@ -617,7 +617,7 @@ export default function GenUiAiPage() {
         {loadStatus && (
           <div
             data-testid="gen-ui-ai-load-status"
-            className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-size-caption text-primary"
+            className="rounded-md border border-stroke-selected/30 bg-primary/5 px-2 py-1 text-size-caption text-primary"
           >
             {loadStatus}
           </div>
@@ -630,7 +630,7 @@ export default function GenUiAiPage() {
         </FieldLabel>
         <div className="flex flex-wrap items-center gap-2">
           <input
-            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="font-[weight:inherit] min-w-48 flex-1 rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={sourceTable}
             onChange={(event) => {
               setSourceTable(event.target.value)
@@ -667,7 +667,7 @@ export default function GenUiAiPage() {
 
         <FieldLabel hint="可选：字段名与类型，模型据此对齐列 key">表结构提示</FieldLabel>
         <input
-          className="font-[weight:inherit] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+          className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           value={tableHint}
           onChange={(event) => setTableHint(event.target.value)}
           spellCheck={false}
@@ -814,7 +814,7 @@ export default function GenUiAiPage() {
         )}
 
         {pendingDiff && (
-          <div className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/5 p-3">
+          <div className="space-y-2 rounded-md border border-stroke-warning/40 bg-amber-500/5 p-3">
             <p className="flex items-center gap-1 text-label font-medium">
               <AlertCircle className="h-4 w-4 text-amber-600" />
               发布前确认：{summarizeDiff(pendingDiff)}
@@ -891,12 +891,12 @@ export default function GenUiAiPage() {
               <div
                 data-testid="gen-ui-ai-drift-panel"
                 className={cn(
-                  'rounded-md border px-2 py-1.5 text-size-caption',
+                  'rounded-md border border-stroke-default px-2 py-1.5 text-size-caption',
                   drift.report.status === 'error'
-                    ? 'border-destructive/40 bg-destructive/10 text-destructive'
+                    ? 'border-stroke-danger/40 bg-destructive/10 text-destructive'
                     : drift.report.status === 'warning' || drift.report.status === 'unavailable'
-                      ? 'border-amber-500/40 bg-amber-500/5 text-amber-700'
-                      : 'border-primary/30 bg-primary/5 text-primary',
+                      ? 'border-stroke-warning/40 bg-amber-500/5 text-amber-700'
+                      : 'border-stroke-selected/30 bg-primary/5 text-primary',
                 )}
               >
                 <span className="font-medium">
@@ -988,7 +988,7 @@ export default function GenUiAiPage() {
         {parsed?.ok && parsed.spec && (
           <div
             data-testid="gen-ui-ai-revision-panel"
-            className="space-y-2 rounded-md border border-primary/30 bg-primary/5 p-3"
+            className="space-y-2 rounded-md border border-stroke-selected/30 bg-primary/5 p-3"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-label font-medium">AI 增量修改（基于当前通过校验的 spec）</span>

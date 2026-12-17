@@ -670,7 +670,7 @@ export function SpecAdvancedPanel({
                         />
                       </View>
                       {applyConfirming ? (
-                        <View className="mt-1 rounded-md border border-warning bg-warning/10 p-2">
+                        <View className="mt-1 rounded-md border border-stroke-warning bg-warning/10 p-2">
                           <Text className="text-xs text-warning-text">
                             {t('spec.applyConfirmHint')}
                           </Text>
@@ -867,7 +867,7 @@ export function SpecAdvancedPanel({
             </View>
           ) : null}
           {branchConfirm ? (
-            <View className="mt-2 rounded-md border border-warning bg-warning/10 p-2">
+            <View className="mt-2 rounded-md border border-stroke-warning bg-warning/10 p-2">
               <Text className="text-xs text-warning-text">
                 {t(
                   branchConfirm.type === 'merge'

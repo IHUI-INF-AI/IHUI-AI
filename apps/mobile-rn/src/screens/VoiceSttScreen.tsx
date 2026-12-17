@@ -11,6 +11,7 @@ import * as DocumentPicker from '@/platform/document-picker'
 import { FileAudio, Mic, Upload, X } from 'lucide-react-native'
 import { voiceSttFromFileUri } from '../lib/voice-stt'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -271,7 +272,7 @@ const styles = StyleSheet.create({
   fileBox: {
     padding: rnSpacing.md,
     borderRadius: rnRadius.md,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.subtle,
     backgroundColor: tokens.surface.muted,
   },
@@ -289,7 +290,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['3xl'],
     borderRadius: rnRadius.md,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderStyle: 'dashed',
     borderColor: 'transparent',
     backgroundColor: 'transparent',

@@ -22,10 +22,10 @@ interface PlanVersionDiffProps {
 }
 
 const KIND_META: Record<PlanStepChangeKind, { label: string; cls: string }> = {
-  added: { label: 'Added', cls: 'bg-emerald-50 text-emerald-700 border-emerald-500' },
-  removed: { label: 'Removed', cls: 'bg-rose-50 text-rose-700 border-rose-500' },
-  modified: { label: 'Modified', cls: 'bg-amber-50 text-amber-700 border-amber-500' },
-  unchanged: { label: 'Unchanged', cls: 'bg-slate-50 text-slate-500 border-slate-300' },
+  added: { label: 'Added', cls: 'bg-emerald-50 text-emerald-700 border-stroke-success' },
+  removed: { label: 'Removed', cls: 'bg-rose-50 text-rose-700 border-stroke-danger' },
+  modified: { label: 'Modified', cls: 'bg-amber-50 text-amber-700 border-stroke-warning' },
+  unchanged: { label: 'Unchanged', cls: 'bg-slate-50 text-slate-500 border-stroke-strong' },
 }
 
 function labelOf(
@@ -71,7 +71,7 @@ export function PlanVersionDiff({
   )
 
   return (
-    <div className="space-y-3 rounded-lg border bg-card p-3">
+    <div className="space-y-3 rounded-lg border border-stroke-default bg-card p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-body font-medium">Compare versions</span>
         <Button size="sm" variant="ghost" onClick={onClose} aria-label="Close version diff">
@@ -87,7 +87,7 @@ export function PlanVersionDiff({
             const v = e.target.value
             setFromVersion(v === 'live' ? null : Number(v))
           }}
-          className="h-7 cursor-pointer rounded-md border border-input bg-background px-2.5 text-label font-medium outline-none"
+          className="h-7 cursor-pointer rounded-md border border-stroke-field bg-background px-2.5 text-label font-medium outline-none"
           aria-label="Diff source version"
         >
           {versions.map((v) => renderOption(v.version, v.label))}
@@ -100,7 +100,7 @@ export function PlanVersionDiff({
             const v = e.target.value
             setToVersion(v === 'live' ? null : Number(v))
           }}
-          className="h-7 cursor-pointer rounded-md border border-input bg-background px-2.5 text-label font-medium outline-none"
+          className="h-7 cursor-pointer rounded-md border border-stroke-field bg-background px-2.5 text-label font-medium outline-none"
           aria-label="Diff target version"
         >
           {versions.map((v) => renderOption(v.version, v.label))}

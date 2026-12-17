@@ -24,7 +24,7 @@ import {
   Target,
 } from 'lucide-react-native'
 import { tokens, currentRnTheme } from '../../theme/active-tokens'
-import { ICON_SIZES, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { STROKE_WIDTH, ICON_SIZES, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import type { SlashCommand } from '../../lib/slash-commands'
 import { Tappable } from '@ihui/ui-native'
 import { EmptyState } from '@ihui/rn-app'
@@ -76,8 +76,8 @@ const styles = StyleSheet.create({
   },
   itemHighlighted: {
     backgroundColor: tokens.surface.muted,
-    borderWidth: 1,
-    borderColor: tokens.brandAccent.deep,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.selected,
   },
   itemPressed: {
     opacity: 0.6,

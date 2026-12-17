@@ -11,7 +11,16 @@ import { Camera, ScanLine, RotateCcw, Loader2, Receipt } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { toast } from '@/components/common'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  Label,
+  TapTarget,
+} from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
 import type { ProcurementItem, ProcurementRow } from '../types'
 import { PROC_KEY, STATUS_META } from '../constants'
@@ -121,7 +130,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
 
           {imageUrl ? (
             <div className="space-y-2">
-              <div className="relative overflow-hidden rounded-md border bg-muted/30">
+              <div className="relative overflow-hidden rounded-md border border-stroke-default bg-muted/30">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={imageUrl}
@@ -146,7 +155,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={analyzing}
-              className="flex h-56 w-full flex-col items-center justify-center gap-3 rounded-md border border-dashed border-input bg-muted/30 text-muted-foreground transition-colors hover:bg-muted/50 disabled:opacity-50"
+              className="flex h-56 w-full flex-col items-center justify-center gap-3 rounded-md border border-dashed border-stroke-field bg-muted/30 text-muted-foreground transition-colors hover:bg-muted/50 disabled:opacity-50"
             >
               <Camera className="h-10 w-10" />
               <span className="text-body font-medium">{t('ai.clickToSelect')}</span>
@@ -230,7 +239,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
               {AI_STEP_KEYS.map((stepKey) => (
                 <div
                   key={stepKey}
-                  className="flex items-center gap-3 rounded-md border bg-muted/30 px-4 py-3 text-body"
+                  className="flex items-center gap-3 rounded-md border border-stroke-default bg-muted/30 px-4 py-3 text-body"
                 >
                   <Loader2 className="h-4 w-4 animate-spin text-primary" />
                   {t(stepKey)}
@@ -269,17 +278,17 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
               </div>
 
               {p.status === 'ai_conflict' && (
-                <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-body text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                <div className="rounded-md border border-stroke-warning bg-amber-50 px-4 py-3 text-body text-amber-800 dark:border-stroke-warning dark:bg-amber-950 dark:text-amber-200">
                   {t('ai.conflictNote')}
                 </div>
               )}
               {p.status === 'ai_verified' && (
-                <div className="rounded-md border border-emerald-300 bg-emerald-50 px-4 py-3 text-body text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                <div className="rounded-md border border-stroke-success bg-emerald-50 px-4 py-3 text-body text-emerald-800 dark:border-stroke-success dark:bg-emerald-950 dark:text-emerald-200">
                   {t('ai.verifiedNote')}
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border bg-muted/30 p-4 text-body">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-stroke-default bg-muted/30 p-4 text-body">
                 <div>
                   <span className="text-muted-foreground">{t('detail.supplierLabel')}</span>{' '}
                   {p.supplierName ?? '—'}
@@ -298,7 +307,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-md border">
+              <div className="overflow-x-auto rounded-md border border-stroke-default">
                 <table className="w-full text-body">
                   <thead className="bg-muted/50">
                     <tr>

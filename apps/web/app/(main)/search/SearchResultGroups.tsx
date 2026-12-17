@@ -186,7 +186,7 @@ export function SearchResultGroups({ q, tab, isLoading, error, users, projects, 
 
       {showGroup('file') && files.length > 0 && (
         <ResultGroup icon={FileText} title={t('tabs.files')} count={files.length}>
-          <ul className="space-y-2 rounded-lg border p-2">
+          <ul className="space-y-2 rounded-lg border border-stroke-default p-2">
             {files.map((f) => (
               <li
                 key={f.id}

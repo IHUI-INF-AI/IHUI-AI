@@ -4,7 +4,14 @@
 
 import { t as tStatic } from '../i18n'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
-import { ICON_SIZES, FONT_WEIGHTS, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 
 /**
  * ShareScreen 分享页(mobile-rn 端)
@@ -449,7 +456,7 @@ function createStyles(tk: RnThemeTokens) {
     pickerBox: {
       height: 100,
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderStyle: 'dashed',
       alignItems: 'center',

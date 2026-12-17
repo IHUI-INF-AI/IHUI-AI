@@ -1091,18 +1091,12 @@ html[data-i18n-pending] {
   --topbar-content-left: 0px;
 }
 
-/* 全站默认描边色(Tailwind v4 preflight 只给 `border: 0 solid`,不给颜色;删掉这条
-   等于把未显式取色的边框推给 currentColor = 文字色,比现状更糟)。
-   ★ 2026-09-30 移进 @layer base:这条原本是 **未分层**的,而未分层声明恒胜 `@layer utilities`
-   里的任何声明(与 specificity 无关)⇒ 全站 `border-input` / `border-brand-accent-deep` /
-   `focus:border-*` 等**边框颜色工具类一条都不渲染**,屏幕上只有这一档灰。
-   实证:编译产物里 `* => var(--color-border)` 落在 unlayered 顶层,而 `.border-input` 等在
-   @layer utilities;真机普查各页 93–100% 的有边框元素同挤 rgb(229,229,229)。
-   放进 base 后:未显式取色时仍是 --color-border(语义不变),显式取色的工具类恢复生效。
-   取证与判据:apps/web/e2e/input-border-states.spec.ts(量计算值,不量类名)。 */
+/* 全站默认描边色(2026-12-17 收口):Tailwind preflight 只给 `border: 0 solid`,不给颜色。
+   不再用全局默认色兜底任何裸 `border` —— 组件必须显式写 border-stroke-* 或 border-transparent,
+   否则描边会绕过单一 token 源。这里显式设为 transparent,让漏写颜色的边不出现。 */
 @layer base {
   * {
-    border-color: var(--color-border);
+    border-color: transparent;
   }
 
   /* §4 端内禁止 <hr>:react-markdown/remark-gfm 会把 Markdown 的 `---` 生成为 <hr>,
@@ -1173,9 +1167,6 @@ html[data-reduce-motion='true'] *::after {
 }
 
 html[data-high-contrast='true'] {
-  --color-border: hsl(0 0% 55%);
-  --color-border-medium: hsl(0 0% 45%);
-  --color-input: hsl(0 0% 50%);
   --color-stroke-subtle: rgba(0, 0, 0, 0.3);
   --color-stroke-default: hsl(0 0% 55%);
   --color-stroke-strong: hsl(0 0% 45%);
@@ -1185,9 +1176,6 @@ html[data-high-contrast='true'] {
 }
 
 html.dark[data-high-contrast='true'] {
-  --color-border: hsl(0 0% 55%);
-  --color-border-medium: hsl(0 0% 65%);
-  --color-input: hsl(0 0% 60%);
   --color-stroke-subtle: rgba(255, 255, 255, 0.3);
   --color-stroke-default: hsl(0 0% 55%);
   --color-stroke-strong: hsl(0 0% 65%);
@@ -1204,7 +1192,7 @@ html[data-link-underline='true'] a {
 /* ---- v2:主色档(2026-11-15)---------------------------------------------
  * store 只存枚举,颜色值全在这一段(亮/暗各一套),不产生第二套主题系统。
  * 覆盖的 3 个变量都是既有语义 token:主色、主色前景、品牌深色描边。
- * (2026-11-23:焦点环不再随主色变 —— --color-ring 灰档已整体删除,
+ * (2026-11-23:焦点环不再随主色变 —— 旧灰环已整体删除,
  *  全站聚焦环只认 --color-stroke-focus 一个墨档,亮黑/暗白。)
  * ---------------------------------------------------------------------- */
 html[data-accent='blue'],
@@ -1287,6 +1275,16 @@ html.dark [data-accent-preview='rose'] {
   --color-brand-accent-deep: hsl(350 89% 80%);
 }
 
+/* ---- v2b:选中描边跟随当前主题强调色(2026-12-17 收敛) ----
+ * stroke-selected 不再写死旧蓝灰 #4a7a96,而是与当前 accent 的 brand-accent-deep 同值;
+ * 切换蓝/紫/绿/琥珀/玫红主题时选中描边同步变,单一真相源仍是 accent 段。 */
+html[data-accent],
+[data-accent-preview],
+html.dark[data-accent],
+html.dark [data-accent-preview] {
+  --color-stroke-selected: var(--color-brand-accent-deep);
+}
+
 /* ---- v3:全量自定义主题(2026-11-15)--------------------------------------
  * Provider 把亮/暗两套色板写成 --custom-{mode}-* 内联变量;
  * 这里只做「语义 token → 自定义色」的映射,切主题由 .dark 选择器完成。
@@ -1311,8 +1309,23 @@ html[data-custom-theme='true'] {
     var(--custom-light-foreground) 55%,
     var(--custom-light-muted)
   );
-  --color-border: var(--custom-light-border);
-  --color-input: var(--custom-light-border);
+  --color-stroke-subtle: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 6%,
+    var(--custom-light-card)
+  );
+  --color-stroke-default: var(--custom-light-border);
+  --color-stroke-strong: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 18%,
+    var(--custom-light-card)
+  );
+  --color-stroke-field: color-mix(
+    in srgb,
+    var(--custom-light-foreground) 14%,
+    var(--custom-light-card)
+  );
+  --color-stroke-selected: var(--color-brand-accent-deep);
   --color-secondary: var(--custom-light-muted);
   --color-secondary-foreground: var(--custom-light-foreground);
   --color-accent: var(--custom-light-muted);
@@ -1355,8 +1368,23 @@ html.dark[data-custom-theme='true'] {
     var(--custom-dark-foreground) 55%,
     var(--custom-dark-muted)
   );
-  --color-border: var(--custom-dark-border);
-  --color-input: var(--custom-dark-border);
+  --color-stroke-subtle: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 8%,
+    var(--custom-dark-card)
+  );
+  --color-stroke-default: var(--custom-dark-border);
+  --color-stroke-strong: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 22%,
+    var(--custom-dark-card)
+  );
+  --color-stroke-field: color-mix(
+    in srgb,
+    var(--custom-dark-foreground) 16%,
+    var(--custom-dark-card)
+  );
+  --color-stroke-selected: var(--color-brand-accent-deep);
   --color-secondary: var(--custom-dark-muted);
   --color-secondary-foreground: var(--custom-dark-foreground);
   --color-accent: var(--custom-dark-muted);
@@ -1384,6 +1412,21 @@ html.dark[data-custom-theme='true'] {
     var(--custom-dark-muted)
   );
   --color-shell-panel: var(--custom-dark-card);
+}
+
+/* ---- v3b:AI 总管暖纸主题作用域(2026-12-17 收敛) ----
+ * 总管区不再使用独立的 border-master-* 描边 API;暖纸区只需在容器作用域内覆盖
+ * 核心 --color-stroke-* 角色值,所有子组件照常写 border-stroke-* 即可自动呈现暖纸边界。
+ * bg-master-* 是总管根/抽屉的既有面类,覆盖所有入口(含浮层)且随 .dark 自动解析暖色值。 */
+[class*='bg-master-'] {
+  --color-stroke-default: var(--color-master-line);
+  --color-stroke-subtle: var(--color-master-line-3);
+  --color-stroke-strong: var(--color-master-line);
+  --color-stroke-field: var(--color-master-line-2);
+  --color-stroke-warning: var(--color-master-gold);
+  --color-stroke-danger: var(--color-master-red);
+  --color-stroke-success: var(--color-master-green);
+  --color-stroke-selected: var(--color-master-gold);
 }
 
 /* ---- v2:阅读辅助 --------------------------------------------------------
@@ -1414,8 +1457,8 @@ html[data-table-zebra='true'] [data-testid='markdown-stream'] tbody tr:nth-child
 }
 
 /* 键盘焦点环强化(仅在开关开启时接管 :focus-visible 外观)。
- * 颜色只有一个源(--color-stroke-focus,亮黑/暗白):灰环 --color-ring 已于
- * 2026-11-23 整体删除,全站不再存在第二套聚焦色。本规则特异度高于组件内
+ * 颜色只有一个源(--color-stroke-focus,亮黑/暗白):旧灰环已整体删除,
+ * 全站不再存在第二套聚焦色。本规则特异度高于组件内
  * `focus-visible:outline-stroke-focus` 工具类,此处只扩大覆盖面,不改变外观。 */
 html[data-focus-ring='true'] :focus-visible {
   outline: 2px solid var(--color-stroke-focus);
@@ -1691,7 +1734,7 @@ iframe::-webkit-scrollbar {
   overflow: hidden;
   background-color: #2563eb;
   background-image: linear-gradient(180deg, #3b82f6 0%, #2563eb 52%, #1d4ed8 100%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--color-stroke-inverse);
   /* 豁免类别: 蓝色按钮效果光 */
   box-shadow: 0 2px 7px color-mix(in srgb, #2563eb 24%, transparent);
   transition:
@@ -1701,7 +1744,7 @@ iframe::-webkit-scrollbar {
 }
 .update-mini-restart:hover {
   filter: brightness(1.06);
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: var(--color-stroke-inverse);
   /* 豁免类别: 蓝色按钮效果光 */
   box-shadow: 0 3px 9px color-mix(in srgb, #2563eb 28%, transparent);
 }
@@ -1790,9 +1833,6 @@ iframe::-webkit-scrollbar {
 
 @media (prefers-contrast: high) {
   :root {
-    --color-border: hsl(0 0% 0%);
-    --color-border-medium: hsl(0 0% 0%);
-    --color-input: hsl(0 0% 0%);
     --color-stroke-subtle: rgba(0, 0, 0, 0.6);
     --color-stroke-default: hsl(0 0% 0%);
     --color-stroke-strong: hsl(0 0% 0%);
@@ -1802,9 +1842,6 @@ iframe::-webkit-scrollbar {
     --color-background: hsl(0 0% 100%);
   }
   .dark {
-    --color-border: hsl(0 0% 100%);
-    --color-border-medium: hsl(0 0% 100%);
-    --color-input: hsl(0 0% 100%);
     --color-stroke-subtle: rgba(255, 255, 255, 0.6);
     --color-stroke-default: hsl(0 0% 100%);
     --color-stroke-strong: hsl(0 0% 100%);
@@ -1816,9 +1853,6 @@ iframe::-webkit-scrollbar {
 }
 
 .high-contrast {
-  --color-border: hsl(0 0% 0%);
-  --color-border-medium: hsl(0 0% 0%);
-  --color-input: hsl(0 0% 0%);
   --color-stroke-subtle: rgba(0, 0, 0, 0.6);
   --color-stroke-default: hsl(0 0% 0%);
   --color-stroke-strong: hsl(0 0% 0%);
@@ -1828,9 +1862,6 @@ iframe::-webkit-scrollbar {
   --color-background: hsl(0 0% 100%);
 }
 :where(.dark.high-contrast) {
-  --color-border: hsl(0 0% 100%);
-  --color-border-medium: hsl(0 0% 100%);
-  --color-input: hsl(0 0% 100%);
   --color-stroke-subtle: rgba(255, 255, 255, 0.6);
   --color-stroke-default: hsl(0 0% 100%);
   --color-stroke-strong: hsl(0 0% 100%);
@@ -1967,7 +1998,7 @@ iframe::-webkit-scrollbar {
    - 文字右贴 box 右内壁(padding-right: 0)保持非对称设计:左 5px / 右 0px,
      视觉重量平衡,文字像"指向"手柄线。
    - 背景用 --color-popover(低对比度,用户规则:提示用低对比容器)
-   - 边框用 --color-border(浅灰描边,符合用户规则:不要纯黑/纯蓝)
+   - 边框用 --color-stroke-default(浅灰描边,符合用户规则:不要纯黑/纯蓝)
    - pointer-events: none 避免遮挡手柄的点击/拖拽
    - 暗色模式用更高对比的阴影 */
 .ai-panel-handle-tooltip {
@@ -1989,7 +2020,7 @@ iframe::-webkit-scrollbar {
   white-space: nowrap;
   background: var(--color-popover);
   color: var(--color-popover-foreground);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-stroke-default);
   border-radius: var(--radius-md);
   /* 居中交给 grid 处理,这里用对称 padding(8/6/8/6)让 box 物理宽 = text 13 + 12 = 25 整数。
      实测 4px 时 box 渲染为 25.39 (sub-pixel),grid 居中后 text 中心相对 box 中心偏 0.195px
@@ -2113,7 +2144,7 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
   white-space: nowrap;
   background: var(--color-popover);
   color: var(--color-popover-foreground);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-stroke-default);
   border-radius: var(--radius-md);
   /* 对称 padding(8/6/8/6)与关闭态 tooltip 一致,box 物理宽 25 整数,text 居中 delta = 0。
      关闭态注释:padding 4 时 box 渲染 25.39 sub-pixel 致 0.195px 偏心,改 6 整数化。 */
@@ -2245,12 +2276,12 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
 /* ============================================================
  * AI 输入卡描边四态(2026-09-30)
  * ============================================================
- * 为什么必须是原生 CSS 而不是 Tailwind 的 `border-input` / `border-border-medium` /
- * `border-brand-accent-deep`:本文件上方那条 `* { border-color: var(--color-border) }` 是
+ * 为什么必须是原生 CSS 而不是 Tailwind 的 `border-stroke-field` / `border-stroke-strong` /
+ * `border-stroke-selected`:本文件上方那条 `* { border-color: transparent }` 是
  * **未分层**规则,而 Tailwind v4 的工具类在 `@layer utilities` 内 —— 按 CSS 级联规范,
  * 未分层声明恒胜过任何分层声明(与 specificity 无关)。实测编译产物里
- * `* => var(--color-border)` 在 unlayered 顶层,`.border-input` / `.focus-within:border-*`
- * 全在 @layer utilities ⇒ 这四态描边写上去一条都不渲染,输入卡长期只有 `*` 的灰色。
+ * `* => transparent` 在 unlayered 顶层,`.border-stroke-field` / `.focus-within:border-*`
+ * 全在 @layer utilities ⇒ 这四态描边写上去一条都不渲染,输入卡长期只有 `*` 的兜底色。
  * 同一条结论本文件 Checkbox 一处(2026-08-13)已落地过,处置姿势也照它:用语义类 + 未分层规则,
  * 不写 !important(项目禁令)。
  *
@@ -2270,28 +2301,28 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
  * 与 RN 的 fieldShell / BottomActionBar、小程序的 .search-box-bor 同一条规则。
  */
 .ai-input-shell {
-  border-color: var(--color-input);
+  border-color: var(--color-stroke-field);
 }
 /* AI 输入卡聚焦反馈(2026-11-23 用户定档,回到 web 旧档「灰描边 + 紫色辉光」):
- * - 常态与聚焦都保留 1px field 灰描边(--color-input,与 RN stroke-field 同值),不做变色;
+ * - 常态与聚焦都保留 1px field 灰描边(--color-stroke-field,与 RN stroke-field 同值),不做变色;
  * - 聚焦只加对称双层紫光:近层 8px / 10%,远层 22px -2px / 18%;
  * - 紫取 --color-ai-input-glow-soft / --color-ai-input-glow-strong 单源 token,
  *   三端共用同一组值,端内不得另写 rgba 或回取 --chart-5。 */
 .ai-input-shell--idle:focus-within {
-  border-color: var(--color-input);
+  border-color: var(--color-stroke-field);
   /* 豁免类别:输入框聚焦双层紫光(效果光,非层级投影;取 --color-ai-input-glow-* 单源 token) */
   box-shadow:
     0 0 8px 0 var(--color-ai-input-glow-soft),
     0 0 22px -2px var(--color-ai-input-glow-strong);
 }
 .ai-input-shell--high-risk {
-  border-color: var(--color-border-medium);
+  border-color: var(--color-stroke-strong);
 }
 .ai-input-shell--high-risk:focus-within {
-  border-color: var(--color-primary);
+  border-color: var(--color-stroke-focus);
 }
 .ai-input-shell--dragging {
-  border-color: var(--color-brand-accent-deep);
+  border-color: var(--color-stroke-selected);
 }
 
 /* ============================================================
@@ -2447,7 +2478,8 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
  */
 [data-ai-row]:has(> [data-testid='ai-panel-root']:not(.ai-float-glow)) > [data-ai-panel-slot] {
   display: none;
-}@container (max-width: 485px) {
+}
+@container (max-width: 485px) {
   .ai-input-toolbar .model-selector-badge {
     display: none;
   }
@@ -2936,7 +2968,7 @@ button[data-state='closed']:focus-visible {
 }
 
 /* Checkbox 勾选态无描边(2026-08-13 立,2026-08-13 修订无 !important)
- * 根因:Tailwind v4 preflight `* { border-color: var(--color-border) }`(unlayered)在
+ * 根因:本文件基础层 `* { border-color: transparent }`(unlayered)在
  *   编译 CSS 第 20508 行,utility 类在 5187/12957 行(@layer utilities,优先级低于 unlayered),
  *   导致 `border-transparent` / `data-[state=checked]:border-transparent` 被覆盖,勾选态
  *   仍显示 1px 灰描边。
@@ -3304,7 +3336,7 @@ html.dark .ink-scenery__grain {
   letter-spacing: 2px;
   text-align: center;
   color: var(--ink-vermilion);
-  border: 1.5px solid color-mix(in srgb, var(--ink-vermilion) 48%, transparent);
+  border: 1px solid var(--color-stroke-danger);
   border-radius: var(--radius-xs);
   transform: rotate(-3deg);
   opacity: 0.45;
@@ -3464,14 +3496,14 @@ html.dark[data-skin='ink'] nav a.bg-cta:hover {
 /* 输入框:白卡 → 宣纸卷(1px 墨边 + 纸边高光 + 底部压痕);聚焦时朱砂细边（内阴影豁免） */
 html[data-skin='ink'] .ai-input-shell {
   border-radius: var(--radius-xs);
-  border-color: color-mix(in srgb, var(--ink-ink) 20%, transparent);
+  border-color: var(--color-stroke-field);
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, #fff 55%, transparent),
     0 1px 0 color-mix(in srgb, var(--ink-ink) 8%, transparent);
 }
 
 html[data-skin='ink'] .ai-input-shell:focus-within {
-  border-color: color-mix(in srgb, var(--ink-vermilion) 45%, transparent);
+  border-color: var(--color-stroke-focus);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink-vermilion) 12%, transparent);
 }
 
@@ -3549,11 +3581,11 @@ html[data-skin='ink'] :focus-visible {
 
 /* 分隔线:瓦边降到 14% 墨,轻到像纸上的压痕,而不是表格线 */
 html[data-skin='ink'] .border-b {
-  border-bottom-color: color-mix(in srgb, var(--ink-ink) 14%, transparent);
+  border-bottom-color: var(--color-stroke-default);
 }
 
 html[data-skin='ink'] .border-t {
-  border-top-color: color-mix(in srgb, var(--ink-ink) 14%, transparent);
+  border-top-color: var(--color-stroke-default);
 }
 
 /* 滚动条:细墨线,不再系统灰槽 */
@@ -3618,11 +3650,17 @@ html.dark[data-skin='ink'] {
   --color-warning-foreground: #14181a;
   --color-info: #5d8a9d;
   --color-info-foreground: #14181a;
+  --color-stroke-subtle: color-mix(in srgb, var(--ink-ink) 12%, transparent);
+  --color-stroke-default: color-mix(in srgb, var(--ink-ink) 14%, transparent);
+  --color-stroke-strong: color-mix(in srgb, var(--ink-ink) 24%, transparent);
+  --color-stroke-field: color-mix(in srgb, var(--ink-ink) 20%, transparent);
+  --color-stroke-focus: var(--ink-vermilion);
+  --color-stroke-danger: color-mix(in srgb, var(--ink-vermilion) 48%, transparent);
 }
 
 /* 表格线降到 12% 墨:瓦当边,不是 Excel 网格 */
 html[data-skin='ink'] table :is(td, th) {
-  border-color: color-mix(in srgb, var(--ink-ink) 12%, transparent);
+  border-color: var(--color-stroke-subtle);
 }
 
 /* ---- 「展卷」:画心自中缝向两侧展开 -----------------------------------------------
@@ -3692,12 +3730,12 @@ html.high-contrast .ink-scenery {
   text-align: left;
   font-weight: var(--text-strong--font-weight);
   color: var(--color-muted-foreground);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-stroke-default);
   white-space: nowrap;
 }
 :where([data-admin-page]) tbody td {
   padding: var(--spacing-md);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-stroke-default);
   vertical-align: middle;
 }
 :where([data-admin-page]) tbody tr:last-child td {
@@ -3759,7 +3797,7 @@ html.high-contrast .ink-scenery {
   /* 表格容器：191 处页面各写 overflow-x-auto rounded-lg border。 */
   .table-shell {
     overflow-x: auto;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-stroke-default);
     border-radius: var(--radius-lg);
   }
 
@@ -3773,7 +3811,7 @@ html.high-contrast .ink-scenery {
     color: var(--color-destructive);
   }
   .form-error-box {
-    border: 1px solid color-mix(in srgb, var(--color-destructive) 50%, transparent);
+    border: 1px solid var(--color-stroke-danger);
     border-radius: var(--radius-lg);
     background: color-mix(in srgb, var(--color-destructive) 10%, transparent);
     padding: 0.75rem;

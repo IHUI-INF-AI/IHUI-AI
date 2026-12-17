@@ -10,6 +10,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import type { AiCareerScreenProps } from '../../types'
 
 import {
+  STROKE_WIDTH,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
@@ -238,12 +239,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       backgroundColor: 'transparent',
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
     },
     optionItemActive: {
       backgroundColor: tk.brand.cta,
-      borderColor: tk.brandAccent.deep,
+      borderColor: tk.stroke.selected,
     },
     optionText: {
       fontSize: rnType.strong.size,
@@ -264,7 +265,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
     },
     scoreText: {
@@ -278,7 +279,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.inputBg,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       fontSize: rnType.strong.size,
       lineHeight: rnType.strong.lineHeight,
@@ -289,7 +290,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.inputBg,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       fontSize: rnType.strong.size,
       color: tk.text.primary,
@@ -349,10 +350,10 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
     },
-    formatChipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brandAccent.deep },
+    formatChipActive: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
     formatText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

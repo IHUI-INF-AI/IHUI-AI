@@ -40,6 +40,8 @@ import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { navigateAfterVipPay } from '../navigation/vip-pay-exit'
 import {
+  DISPLAY_GLYPH_SIZES,
+  STROKE_WIDTH,
   rnType,
   FONT_WEIGHTS,
   rnRadius,
@@ -860,7 +862,7 @@ export function VipScreen() {
         </View>
         {/* 二维码区(对齐 Uniapp erweima.png,长按可保存) */}
         <View style={styles.qrCodeBox}>
-          <QrCode size={200} color={tokens.text.primary} />
+          <QrCode size={DISPLAY_GLYPH_SIZES.qrCanvas} color={tokens.text.primary} />
         </View>
         <Text style={styles.qrCodeTitle}>{t('vipScreen.qr.title')}</Text>
         <Text style={styles.qrCodeHint}>{t('vipScreen.qr.hint')}</Text>
@@ -931,8 +933,8 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing['md-loose'],
     paddingVertical: rnSpacing['sm-loose'],
-    borderWidth: 1,
-    borderColor: tokens.brandAccent.deep,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.stroke.selected,
   } as ViewStyle,
   experienceBannerTitle: {
     fontSize: rnType.strong.size,
@@ -993,7 +995,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   planItem: {
     backgroundColor: 'transparent',
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     borderColor: tokens.stroke.default,
     borderRadius: PLAN_ITEM_RADIUS,
     padding: PLAN_ITEM_PADDING,

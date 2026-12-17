@@ -308,7 +308,7 @@ export default function AdminTopupConfigPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border border-border">
+          <div className="rounded-md border border-stroke-default">
             <DataTable<any>
               columns={columns}
               data={tiers.slice().sort((a, b) => a.minAmount - b.minAmount)}
@@ -446,7 +446,7 @@ export default function AdminTopupConfigPage() {
             <NativeSelect
               value={previewMethod}
               onChange={(e) => setPreviewMethod(e.target.value)}
-              className="h-8 rounded-md border border-border bg-background px-2 text-body"
+              className="h-8 rounded-md border border-stroke-default bg-background px-2 text-body"
             >
               {Object.keys(minTopupByMethod).length === 0 ? (
                 <option value="alipay">alipay</option>
@@ -469,17 +469,17 @@ export default function AdminTopupConfigPage() {
           </div>
           {previewResult && (
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
-              <div className="rounded-md border border-border bg-muted/30 p-3">
+              <div className="rounded-md border border-stroke-default bg-muted/30 p-3">
                 <div className="text-label text-muted-foreground">命中倍率</div>
                 <div className="section-title tabular-nums">×{previewResult.multiplier}</div>
               </div>
-              <div className="rounded-md border border-border bg-muted/30 p-3">
+              <div className="rounded-md border border-stroke-default bg-muted/30 p-3">
                 <div className="text-label text-muted-foreground">额外赠送</div>
                 <div className="section-title tabular-nums text-emerald-600 dark:text-emerald-400">
                   +{previewResult.bonus}
                 </div>
               </div>
-              <div className="rounded-md border border-border bg-primary/5 p-3">
+              <div className="rounded-md border border-stroke-default bg-primary/5 p-3">
                 <div className="text-label text-muted-foreground">实际到账</div>
                 <div className="section-title tabular-nums text-primary">
                   {previewResult.actualCredit}

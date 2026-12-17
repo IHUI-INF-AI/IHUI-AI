@@ -92,13 +92,15 @@ function ThreeDViewerImpl({ url, format = 'glb', className }: ThreeDViewerProps)
         />
       </Canvas>
       <Tooltip content={autoRotate ? t('stopAutoRotate') : t('autoRotate')}>
-        <Button size="icon-3xs"
+        <Button
+          size="icon-3xs"
           onClick={() => setAutoRotate((v) => !v)}
           className={cn(
-            'absolute right-2 top-2 border border-input bg-background shadow-elevation-sm',
+            'absolute right-2 top-2 border border-stroke-field bg-background shadow-elevation-sm',
             autoRotate && 'text-primary',
           )}
-         variant="icon-muted">
+          variant="icon-muted"
+        >
           <RotateCcw />
         </Button>
       </Tooltip>

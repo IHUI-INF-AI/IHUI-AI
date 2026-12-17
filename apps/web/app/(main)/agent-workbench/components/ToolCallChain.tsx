@@ -66,7 +66,7 @@ function ToolCallItem({ call, isLast }: { call: ToolCallEvent; isLast: boolean }
           'bg-current',
         )}
       />
-      <div className="rounded-md border bg-background p-2">
+      <div className="rounded-md border border-stroke-default bg-background p-2">
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
@@ -133,7 +133,7 @@ function ToolCallItem({ call, isLast }: { call: ToolCallEvent; isLast: boolean }
 export function ToolCallChain({ toolCalls, running }: Props) {
   const t = useTranslations('agentWorkbench.toolCallChain')
   return (
-    <div className="flex h-full flex-col rounded-lg border bg-card">
+    <div className="flex h-full flex-col rounded-lg border border-stroke-default bg-card">
       <div className="flex items-center gap-2 px-3 py-2 text-body">
         <Wrench className="h-3.5 w-3.5 text-muted-foreground" />
         <span className="font-medium">{t('title')}</span>

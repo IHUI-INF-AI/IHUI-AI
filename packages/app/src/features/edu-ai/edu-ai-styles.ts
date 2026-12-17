@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnHue,
   rnRadius,
@@ -11,7 +12,6 @@ import {
   rnType,
   rnRadiusFor,
   rnSpacingFor,
-  TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -81,7 +81,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       backgroundColor: tk.surface.inputBg,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -145,7 +145,6 @@ export function createEduAiStyles(tk: AppThemeTokens) {
     badgeText: {
       ...badgeTextStyle,
     },
-    stars: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, letterSpacing: TYPE_TRACKING.stamp },
     pager: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -242,7 +241,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
     textarea: {
       minHeight: 96,
       textAlignVertical: 'top',
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadius.md,
@@ -258,7 +257,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
     },
     input: {
       flex: 1,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadius.md,
@@ -293,7 +292,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       width: 34,
       height: 34,
       borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.default,
       alignItems: 'center',
       justifyContent: 'center',

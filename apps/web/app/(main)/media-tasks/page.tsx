@@ -362,7 +362,7 @@ export default function MediaTasksPage() {
                   onClick={() => switchFilter(setKindFilter)(kind)}
                   className={cn(
                     'h-auto',
-                    'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-size-caption transition-colors',
+                    'inline-flex items-center gap-1 rounded-md border border-stroke-default px-2 py-0.5 text-size-caption transition-colors',
                     kindFilter === kind
                       ? 'border-stroke-selected bg-primary/10 text-primary'
                       : 'border-stroke-subtle text-muted-foreground hover:bg-muted/40',
@@ -407,7 +407,7 @@ export default function MediaTasksPage() {
           </div>
 
           {error && (
-            <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+            <div className="rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
               {error}
             </div>
           )}
@@ -463,7 +463,7 @@ export default function MediaTasksPage() {
                   {t('loading')}
                 </div>
               ) : listQuery.error ? (
-                <div className="m-4 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+                <div className="m-4 rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
                   {(listQuery.error as Error).message}
                 </div>
               ) : tasks.length === 0 ? (

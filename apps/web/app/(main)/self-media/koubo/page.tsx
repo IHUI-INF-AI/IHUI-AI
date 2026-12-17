@@ -12,7 +12,16 @@ import { Loader2, Mic, CheckCircle2, XCircle, History, Copy, Check } from 'lucid
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
-import { Card, CardHeader, CardTitle, CardContent, Button, Input, Label, TapTarget } from '@ihui/ui-react'
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+  Input,
+  Label,
+  TapTarget,
+} from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
 const MagicIcon = semanticIconComponent('aiMagic')
 
@@ -347,7 +356,7 @@ export default function KouboPage() {
                   {result.articles.map((a) => (
                     <div
                       key={a.index}
-                      className="rounded-md border border-border bg-background p-3"
+                      className="rounded-md border border-stroke-default bg-background p-3"
                     >
                       <div className="mb-2 flex items-center justify-between">
                         <h4 className="text-label font-semibold">
@@ -357,7 +366,6 @@ export default function KouboPage() {
                           variant="ghost"
                           size="2xs"
                           onClick={() => copyArticle(a.index, a.content)}
-
                         >
                           {copiedIdx === a.index ? (
                             <>

@@ -235,13 +235,13 @@ export default function RankingIndex() {
             return (
               <ThemeRoot key={item.id}>
                 <View
-                  className="flex items-center bg-background border border-solid border-border rounded-lg p-[28rpx] mb-[16rpx]"
+                  className="flex items-center bg-background border border-solid border-stroke-default rounded-lg p-[28rpx] mb-[16rpx]"
                   onClick={() => goDetail(item.id)}
                   hoverClass="opacity-60"
                 >
                   {logo ? (
                     <Image
-                      className="w-[88rpx] h-[88rpx] rounded-2xl border-[length:3rpx] border-solid border-border bg-[var(--color-muted)] shrink-0"
+                      className="w-[88rpx] h-[88rpx] rounded-2xl border-[length:2rpx] border-solid border-stroke-default bg-[var(--color-muted)] shrink-0"
                       src={logo}
                       mode="aspectFill"
                     />

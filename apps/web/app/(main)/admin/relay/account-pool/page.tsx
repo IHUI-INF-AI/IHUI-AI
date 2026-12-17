@@ -1661,7 +1661,7 @@ export default function AdminRelayAccountPoolPage() {
 
         <TabsContent value="accounts" className="space-y-4">
           {showRefillBanner && (
-            <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700 dark:text-amber-400">
+            <div className="flex items-center gap-2 rounded-lg border border-stroke-warning/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700 dark:text-amber-400">
               <TriangleAlert className="h-4 w-4 shrink-0" />
               <span>
                 已过期 {poolHealth?.expiredCount ?? 0} 个,可用 {poolHealth?.availableCount ?? 0}{' '}
@@ -1806,7 +1806,7 @@ export default function AdminRelayAccountPoolPage() {
           )}
 
           {isError ? (
-            <div className="rounded-md border border-border px-3 py-8 text-center text-red-500">
+            <div className="rounded-md border border-stroke-default px-3 py-8 text-center text-red-500">
               加载失败:{error instanceof Error ? error.message : '未知错误'}
             </div>
           ) : (
@@ -1836,7 +1836,7 @@ export default function AdminRelayAccountPoolPage() {
         </TabsContent>
 
         <TabsContent value="store" className="space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
+          <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-stroke-default bg-card px-4 py-3">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-body font-medium">
                 <MonitorDown className="h-4 w-4 text-primary" />

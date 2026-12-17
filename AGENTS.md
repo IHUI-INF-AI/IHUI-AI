@@ -3,10 +3,14 @@
   Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
   [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 -->
+
 # AGENTS.md — IHUI-AI 项目 Agent 指南
+
 ## 0a. 全部铁律速查(8KB 预算必读,细则见正文,冲突以正文为准)
+
 > 2026-12-08 立:全文约 100KB,`project_doc_max_bytes=8000` 的模型只读得到开头,§14-§18
 > 落在预算外。本表把全部硬约束压进预算;每条一句话,细节回正文。
+
 - 0 以人为本、重交付结果:先问谁在用/要办成什么;交付不了真结果 = 没有;卖结果不卖过程。
 - 0.1 零付费:任何环节不花钱,只走免费额度/已有资源;付费门当场改零成本或标记未完成。
 - 0.2 零付费模型只走 admin 账号池反代:本机 API `/v1` 按账号池选号。裸模型名(`glm-`/`claude-`/`gpt-`)和厂商前缀(`deepseek/`、`openai/`)会打到官方 key,不算用了账号池。`ai_relay_key_pool` 是平台 key 轮换,不是 admin 账号池。开发、评测、ai-service 把官方形态改写到本机 `/v1`，用内部短期票选运营号池；签不出票或账号池失败就停，禁止落到官方 key 或平台 key 池。请求带 `X-Ihui-Account-Pool-Only`，禁止再回打造成回环。已带 `workbuddy/`、`ihui/`、`ihui_relay/` 的句柄不再改写。
@@ -30,17 +34,21 @@
 - 17 宿主不可污染:禁虚拟硬盘/bcdedit 写/改分区盘符;系统验证走 CI 或云主机;违规四清并留证据。
 - 18 零 worktree/零整仓复制;并行实验走云主机或 isolated-git 私有索引;副本按内容判(≥2 仓库标志目录且 .git 缺失/失效)。
 - 19 **浏览器铁律(2026-12-15 机主三次纠正,最高优先级)**:禁新开 Chrome 窗口/测试窗口、禁新建或复制 Chrome 配置目录;**自动化、调试、验证同样禁止自起 Chromium/Playwright 自带内核**。要真浏览器内核只许两个载体:①项目桌面端(智汇AI)内置浏览器;②机主真实在用的浏览器窗口(日常默认豆包内置浏览器右侧工作区标签,禁独立弹窗、禁超容器、右缘下缘 0px 贴边)。需取网页会话时,读机主浏览器自己的 Cookie 库或走桌面端 cookie jar,**不得另起浏览器**。违反即视为严重错误,交付作废。
-- 20 **登录只走令牌(2026-12-15 李总定规)**:AI 登录一律用短期 JWT/SSO code/已保活会话,不向李总要密码或验证码,不猜解、不重置冻结密码;后端令牌走 benchmarks/tool-use/mint_e2e_token.mjs 现签,桌面走 SSO code;仅真机无令牌入口时经当次授权用 __DEV__ 一次性注入,验收即删、不入库。
+- 20 **登录只走令牌(2026-12-15 李总定规)**:AI 登录一律用短期 JWT/SSO code/已保活会话,不向李总要密码或验证码,不猜解、不重置冻结密码;后端令牌走 benchmarks/tool-use/mint_e2e_token.mjs 现签,桌面走 SSO code;仅真机无令牌入口时经当次授权用 **DEV** 一次性注入,验收即删、不入库。
 - 机器事实(盘符/gitdir/远端/代理/服务宿主/PowerShell 身份/TEMP)每次用时现测,本文不写死。
 - 计划:唯一 PROJECT_PLAN.md,完成即删行,认领即租约(日期+持有者)。
 - 测试:禁连生产库(PG 8810/Redis 8811),跑两次行数不变才算过。
 - 推送:双远端逐 sha 同源(本地 HEAD == origin/main == gitee/main)。
 - 工具输出判读:`exec_command` 输出开头的 `[env-pin] 已按注册表纠正…` 3 行是沙箱钩子噪音,不是命令结果;看到它即视为命令已执行,禁止再跑同一条命令"确认"。
+
 > 作用域:本仓仓库根目录及其所有子目录。**根由当次实测取,本文不写盘符**(`git rev-parse --show-toplevel`,脚本按自身位置推导——§15)。<!-- 取证叙述已逐字迁 archive/AGENTS_trim-2026-12-12.md --> 凡「盘符 / gitdir 形态 / 远端 URL / 代理 / 服务承载体(nssm·计划任务·daemon) / PowerShell 解释器身份 / TEMP」七类机器事实,**每次使用前按当次实测取值**,不得把本文或另一台机的现状当本机事实写进判据。
+
 <!-- 区甲 2 行移入 .ihui-agent/archive/AGENTS_trim-2026-11-20.md -->
+
 ## 0. 全局铁律(先读,跨节通用)
+
 0. **核心原则(总纲,2026-11-23 机主定案):本项目一切功能能力必须围绕「以人为本,重交付结果」**——① **以人为本**:做任何功能/交互/文案前先问"谁在用、他在什么场景用、他要办成什么事",以使用者的认知负担、操作步数、出错可恢复性与尊严为出发点;禁止用炫技、内部指标、流程完备冒充人的需要,能少一步就少一步、能自动就不让人手动。② **重交付结果**:一切工作以"用户真的拿到可用、可验收的结果"为终点,不以代码写完、接口跑通、门全绿、造好没装车当完成(§0.9);**交付不了真结果 = 功能不好使 = 等于没有**(不许降级验收);交付物必须真能打开、真能跑、真解决用户问题,验证证据现读。**卖给用户、让用户付费的永远是结果而不是过程;没有结果不可以让用户付费**。③ **取舍口径**:两者冲突时以人的实际体验与真实结果为先,内部便利与形式合规不得压过;新增能力、方案取舍、验收标准一律先过这一条。
-0.1 **零付费红线(2026-11-30 机主定案)**:本项目任何方案、资源、认证、订阅、短信、云服务、第三方 API 一律**不得产生付费开销,不花一分钱**;只允许使用永久免费额度或已有已付费资源,不得新开收费项、不得超免费额度、不得点付款/订阅/认证付费。遇到必须付费的路径当场停手并改零成本方案;无法零成本完成的,明确标记为未完成,禁止先垫付、代付或默认续费。零付费的模型调用只走 admin 账号池反代(见 §0a 的 0.2):官方厂商 key 与 `ai_relay_key_pool` 不是这批账号。
+   0.1 **零付费红线(2026-11-30 机主定案)**:本项目任何方案、资源、认证、订阅、短信、云服务、第三方 API 一律**不得产生付费开销,不花一分钱**;只允许使用永久免费额度或已有已付费资源,不得新开收费项、不得超免费额度、不得点付款/订阅/认证付费。遇到必须付费的路径当场停手并改零成本方案;无法零成本完成的,明确标记为未完成,禁止先垫付、代付或默认续费。零付费的模型调用只走 admin 账号池反代(见 §0a 的 0.2):官方厂商 key 与 `ai_relay_key_pool` 不是这批账号。
 1. **凡数字一律现读**:本文所有计数、门编号、例数都是登记时刻读数,派单/问责前必须重跑对应脚本取现值。
 2. **恒红门禁令(§12e/§12f)**:与本次提交内容无关的红门,唯一结局是逼人 `--no-verify`、连带废掉全部守门。判机器状态/判历史存量的 → warn 或差值棘轮(只拦新增);**升 blocking 的前置 = 存量归零**。
 3. **"没判"绝不写成"判过"**:取不到输入 ⇒ exit 2 显式「未判定」并点名原因,不记绿也不冒红;枚举到 0 个候选判死不记绿。
@@ -59,14 +67,18 @@
 16. **Windows 控制台零弹窗铁律(2026-11-30 机主定案,最高优先级)**:本项目所有后台命令、脚本、计划任务、SSH 代理、服务启动器一律不得在桌面弹出 PowerShell / pwsh / cmd / conhost 窗口,只能以后台无窗形态运行。落地要求:计划任务必须用 `pythonw`、`wscript //B` 或 `-WindowStyle Hidden`;SSH `ProxyCommand` 必须带 `-WindowStyle Hidden`;禁止用裸 `Start-Process powershell` / `Start-Process pwsh` 启动后台任务。桌面端/工具宿主等 GUI 可执行文件必须在**所有构建(含 debug)**声明 `#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]`,GUI 进程日志禁止写 Stdout/Stderr,只能写文件/WebView;Android 调试只认真机,严禁启动安卓模拟器;其他第三方带控制台程序(含历史遗留 `emulator.exe`)如确需运行,必须经 `deploy/silent-guard/run-hidden.py`(`CREATE_NO_WINDOW`)启动。守卫 `deploy/silent-guard/windows-console-watcher.py` 必须由 `IHUI-Console-Watcher` 常驻,覆盖项目各仓路径与 agent 会话工作目录(会话里现造的 `run-*.cmd`/`build-*.cmd` 都在这里),并强制隐藏 `python.exe`、`node.exe`、`emulator.exe`、`ihui-desktop.exe`、`ihui-tool-host.exe` 的控制台窗口。**会话临时任务禁令(2026-12-11 实测复发,3 个黑窗常驻桌面)**:agent 禁止用 `schtasks` 以 `InteractiveToken` + 直接 `.cmd/.bat` 的方式跑后台任务——交互式控制台程序必然弹黑窗,且脚本卡住时窗口永不消失;长任务一律 `wscript //B` 隐藏包装或 `shell.Run(cmd,0,True)`,单次任务跑完必须 `schtasks /delete`,不得把一次性任务留在系统里等下一次触发。任何提交若新增可见控制台启动路径 = 阻断验收;需要交互终端只能由用户显式打开。
 17. **宿主系统不可污染铁律(2026-12-01 机主定案,最高优先级)**:机主的办公/生产机不是实验台。任何 agent、脚本、构建、测试**一律禁止**:① 创建/挂载/附加虚拟硬盘(`diskpart create vdisk|attach vdisk`、`Mount-DiskImage`、Hyper-V 挂盘、VHD 引导);② 对 `bcdedit` 做任何写操作(`/set /create /delete /copy /import /export`),改动引导项、启动顺序或恢复入口;③ 为实验改分区/卷标/盘符或格式化任何卷;④ 把 ≥5GB 的系统镜像(ISO/ESD/WIM)下载、解包到项目盘或用户盘后不即时清理。需要验证 Windows/模拟器/系统级行为一律走 CI 或云主机(已有 GitHub Actions 与云主机),不得拿机主的机器当实验台。<!-- 代价先例已逐字迁 archive/AGENTS_trim-2026-12-12.md --> 违规即阻断验收;一旦留下残留,必须当场四清(引导项/挂载/文件/启动项)并把回滚证据写进 commit message。守门:`pnpm run check:host-integrity`(`scripts/ops/check-host-integrity.ps1`)。
 18. **零持久 worktree + 零整仓复制铁律(2026-12-02 机主定案,2026-12-03 收紧为绝对禁令)**:本项目**禁止创建任何 git worktree**(含 `--detach` / `--no-checkout` / `agent-worktree.mjs --create` / `worktree-isolate.mjs new`),**同时禁止在本机任何位置整仓复制/克隆一份仓库**(`git clone`、`cp -r`、`robocopy /MIR`、把 `apps/`+`packages/`+`scripts/` 拷成 `D:\IHUI-AI-*` 这类"克隆壳"、以及给副本另拉一份 `node_modules`/缓存/日志——那些副本的依赖目录和本仓一样大,是磁盘被吃光的真凶)。隔离出路只有两条:① 等前席收尾再动同一批文件;② 走 §12i `isolated-git.mjs` 的 pathspec 级私有索引(不新建检出)。需要并行跑实验/构建 → 用云主机环境 `vm` 或 CI,**不得把本机当实验台**。唯一例外:提交链内部为判据对拍建的一次性检出,落点必须在 `<repo>/.DevEnv/Temp` 之下且秒级自毁。执行面 = `scripts/worktree-ban/enforce.mjs`(常驻守望 `--watch` + 盘点 `--status` + 回收 `--purge --apply`,自启走 `HKCU\...\Run` 与计划任务 `IHUI-WorktreeBan`;运行时状态仍落 `.ihui-agent/state/worktree-ban/`),判据静态锁 = `scripts/check-worktree-dev-banned.mjs`。**判据落在"内容"而不落在"名字"**:盘根任意目录只要顶层 ≥2 个仓库标志目录(`apps`/`packages`/`scripts`/`sdks`/`products`/`protocol`)且 `.git` 缺失或已失效,即判为副本(`C:\IE` 就是这种不按命名、旧判据完全扫不到的漏网形态)。**生产启动器与脚本一律从自身位置推导仓库根**(`Split-Path -Parent (Split-Path -Parent $PSScriptRoot)`),禁止写死任何盘符路径;机器级 `IHUI_PROD_ROOT`/`IHUI_API_ROOT`/`IHUI_AI_ROOT` 必须自证路径存在,指向已删目录时忽略并回落到推导值。**违反即阻断验收**;发现遗留副本当场清掉,不留到下一班。
+
 ## 0b. 产品定位:AI Super App(2026-11-27 定案,全仓最高约束)
+
 - IHUI AI 不是"传统 SaaS + 聊天框",是以智能体为操作系统的 AI 超级应用:用户交任务,AI 调工具、交付结果;前后端与智能体开发都围绕此定位。
 - 前端:每个页面/状态都要有 AI 入口或协作路径;空态/错误态默认能交给 AI 接手,禁做只有说明+按钮的死胡同;AI 能力必须真能开会话/调工具,禁画不会干活的卡片充数。
 - 后端:新能力先问"智能体怎么调用它",以 tool/API 暴露、可被 agent 编排;不可被调用的能力不算完成。
 - 智能体:入口唯一、上下文贯通;跨页交接必须带上下文(失败原因/渠道/时间)。
 - 验收:新页面/新功能必须回答"它让 AI 多做了什么",答不上来 = 方向错误。
 - **验收载体(2026-12-03 立,门 334)**:模板 `docs/templates/delivery-report.md`(复制到 `docs/acceptance/YYYY-MM-DD-<任务号>-<短名>.md`),判据单源 `scripts/data/ai-super-app-acceptance.json`,自检 `node scripts/check-ai-super-app-acceptance.mjs --file <报告>`;`docs/acceptance/**` 内的报告必须带 `<!-- ai-super-app-acceptance:v1 -->` 并逐条回答五问(缺子节/字数不足逐条点名),「不适用」须附 ≥24 字理由;应急 `HUSKY_SKIP_AI_SUPER_APP_ACCEPTANCE=1`。验收资产真实性(截图须真实设备/真实浏览器拍摄,禁预览图/模拟图/合成图冒充)由 `scripts/check-acceptance-assets.mjs` 核验。
+
 ## 0c. Web 页面 ↔ RN 原生屏同生命周期(强制,2026-12-14 李总定案)
+
 - **一个 web 页面 = 一张 RN 原生屏**:`apps/web/app/(main)/**/page.tsx` 的每个页面必须在 RN 端有原生屏承载;WebView 门户(`packages/shared/src/constants/web-portal.ts`)存量已清零(以基线现读为准),**之后只许保持 0、新增即红**;Web 端删除页面,RN 必须同批删除对应屏与映射,禁止留死链。
 - **新增同批**:新增 web 页面必须同批建 RN 原生屏(共享屏 + 端内薄壳 + 路由注册)并在 `scripts/data/web-rn-screen-map.jsonl` 登记;禁止把新页面塞进 WebView 门户,也不许登记成 `gap` 拖账(「先上网页、原生以后补」同样算违约)。
 - **删除同批**:web 页面删除/改名,必须同批删门户条目、台账行与 RN 路由/屏映射;删 web 留 RN 死屏或台账仍留旧键同样算违约(R7 判红)。
@@ -74,7 +86,9 @@
 - **唯一 WebView 例外(2026-12-15 李总拍板)**:手机远控电脑画面 `web /remote` 由 `RemoteControlScreen` → `WebViewScreen(fixedUrl)` 承载;它是实时画面承载,不是业务页门户,只许这一条固定地址,禁止扩到任何其他页面。`RemoteScreen` 设备列表必须是原生屏;新增/改造远控只许复用 `RemoteControlScreen`,不得新建第二个 WebView 屏。回归锁 `apps/mobile-rn/src/lib/__tests__/webview-portal.test.ts`:WebViewScreen 只有 RemoteControlScreen 一个消费方;直接使用 `react-native-webview` 只允许 WebViewScreen / LoginScreen(运营商一键登录)/ ArtifactPreviewScreen(产物沙箱)/ LiveVideoWebView(直播)四处,新增即红。
 - **有屏必有点得到的入口(强制,2026-12-14 第 23 批)**:「屏在但点不到」= 没交付。路由注册了、数据对了,但全仓没有任何导航指向它,用户走不进去,与没做等价。三张清单分工唯一源 = `@ihui/shared/data/function-catalog`:① `FUNCTION_CATALOG` 可无参进入的功能屏,一律在「全部功能」目录屏(设置 → 全部功能)挂可见入口;② `FUNCTION_CATALOG_DEEPLINK_ONLY` 必须带参才能渲染(分享落地/孩子子页/协议详情),入口只许由父屏或系统深链给,不得塞进目录(点进去必然空态);③ `FUNCTION_CATALOG_NON_MENU` 错误页/首次引导/内部组件验证页,不是功能入口。**判据**:`apps/mobile-rn/tests/gen-apps-native.test.ts` 的死屏集合必须 ⊆ 上述三张清单(口径:扫 `apps/mobile-rn/src` 全部 `.ts/.tsx`,排除 `RootNavigator.tsx`、`ui-routes.generated.ts`、`linking.screens.generated.ts` 三个"每条路由必出现"的文件,只认 `navigate/onNavigate/push/replace/navigateTo` 调用与 `route:/name:/key:` 字面量)——**只扫 `.tsx` 会漏掉 `drawer-nav.ts`/`profileMenuData.ts` 这类入口表,口径必须含 `.ts`;不排除三个生成文件则恒假绿**。新增路由忘了挂入口,单测直接点名那条路由。
 - 守门:`scripts/check-web-rn-sync-contract.mjs`(`--staged` 判索引面、默认 HEAD、`--worktree` 仅人工;自检 `--self-test`);判据复用 `check-web-rn-screen-parity.mjs` 的 `__test__`(零复算)。基线 `scripts/data/web-rn-sync-contract-baseline.json`。应急 `HUSKY_SKIP_WEB_RN_SYNC_CONTRACT=1`(须在提交信息写定向说明)。**已装车(2026-12-14)**:提交链 `scripts/lib/pre-commit-hook.js` 里跑 `--staged`(blocking),guardian 门 **348**(blocking,`stagedTriggers` 覆盖 `apps/web/app/`、`apps/mobile-rn/src/`、`packages/app/src/`、`packages/shared/src/data/`、台账与门户表),判面登记在 `scripts/data/gate-face-declarations.json`。
+
 ## 1. 任务计划文档规则(强制)
+
 - 唯一任务计划文档 = `PROJECT_PLAN.md`(根目录)。所有计划/进度/待办**只写**此文件,禁止在别处新建计划/TODO/ROADMAP 文件(唯一例外:`/goal` 模式的 `.ihui-agent/goal-runtime/STATE.md` + `loop-run-log.md`,以及 `.ihui-agent/skills/SKILL.md`)。
 - **完成即整行删除**(2026-10-28 起结清即删:`live-doc-edit` 把 `[ ]`→`[x]` 默认转成删行;回退 `LIVE_KEEP_CLOSED_ROW=1` 才写已勾形态);新增任务追加到对应优先级末尾;commit message 用 `feat/fix/docs/chore/test/refactor` 前缀。
 - **认领即租约**:开始任务在 `- [ ]` 后追加 `（进行中@YYYY-MM-DD/持有者短名）`,三要素齐备才算认领(裸 `（进行中）` 自 2026-10-22 定档起**新增即拦** = CL4,HEAD 已欠着的只报数;年龄 >72h 判红 = CL1;守门 109 四档同用 HEAD 存量棘轮,只拦本次带进来的);完成翻勾并摘牌;**提交链上的门绝不代摘任何人的认领**,而超龄牌由兜底器物 `scripts/strip-stale-claim-marks.mjs` 代摘(判据 import 守门 109 的 `claimMarkOf`+`resolveTtlHours`,本层零复算;只摘「完整租约 ∧ 超龄」——正在干活的席位会续租,天然落在射程外;落地走 `object-space-land` 并把旧形态逐行写进 `removed` ⇒ 活文档行 union 不得再从对侧取回这一型;裸标记由器物**默认代摘**,机主原话写进留痕条目的 `ruling` 字段(`IHUI_CLAIM_STRIP_LEGACY_RULING="<原话>"`),行内只留 `#seq` 指针,原牌日期/持有者/超龄量/摘除前后整行/基线与落地枚 sha 逐条落仓外留痕 `.ihui-agent/state/stale-claim-strip.jsonl`(90 天窗口老化,被裁条数必报,取不到判未判定)—— 注记本身会被活文档归并洗掉,所以可追责的真相源是留痕 + 提交信息,不是台账行)。派单前先扫进行中项:`node scripts/check-task-claims.mjs`。**挂牌判据单源 = `scripts/lib/plan-task-index.mjs` 的 `claimMarkOf`**(2026-10-22 收三口径漂移:① 复选框后可带空白、② 带 `@日期/持有者` 的完整租约形写在行尾也算、③ 反引号码段内的裸标记属叙述不算)。
@@ -85,20 +99,31 @@
 - **新登记必须有交代**:一条 `- [ ]` 要么带租约、要么写明在等什么、要么带新鲜日期;三样皆无 = 无交代,提交链差值棘轮只拦本次带进来的(守门 130 F7/F8)。 **结构化侧车记录是第四种交代(2026-10-22 立,P1)**:侧车 = `scripts/data/plan-fields.jsonl`(键 = 编号 + 标题前缀逐字),写它只有 `node scripts/plan-fields-extract.mjs --apply` 一条出口(只搬说辞、一个台账行都不改;抽取前后每行归属桶零变化才放行,任一漂移整批不落);**归属改判**另有同源的声明式出口 `node scripts/plan-fields-reclassify.mjs --decl <json> [--apply]`(改判同样不许手改 jsonl,也不许借它绕 F11/F12);行内 `〔归:…｜等:…〕` 标头是**投影**、人不手写,渲染与对账的唯一实现 = `scripts/lib/plan-field-line.mjs`,机读判据 = `scripts/check-plan-fields.mjs`(blocking,档位只挂差值维:仅本次新增未勾行缺侧车 / 标头≠投影才红,存量缺侧车只报数不拦提交,§12e)。整行改写必须过的三维守恒(勾选态 ∧ 认领租约 ∧ 归属桶)实现位置 = `scripts/lib/plan-row-conservation.mjs`,调用方 import 它,不接受口头保证。
 - **e2e skip 制度由门 311 判**(`scripts/check-e2e-skip-wait-policy.mjs`):`apps/web/e2e/` 与 `apps/web/tests/visual/` 下的 skip 必须带 ≥8 字理由 + `[SKIP:<id>]`,并在 `apps/web/e2e/skip-register.json` 登记(owner/reviewBy 齐备);固定等待必须紧邻 `// WAIT-POLICY:<TIMING-id> <理由>` 注解且 `timings` 有登记;裸 skip、无理由/无编号、孤儿或过期条目一律红。制度正文 `apps/web/e2e/SKIP-WAIT-POLICY.md`;复验 `node scripts/check-e2e-skip-wait-policy.mjs --staged`,自检 `--self-test`,应急 `HUSKY_SKIP_E2E_SKIP_WAIT_POLICY=1`(须人工确认并附定向说明)。
 - **同题跨号禁止**:`{{NEXT_ID}}` 取号令牌 + 标题指纹查重(守门 203 `check-plan-task-duplicates.mjs` + `live-doc-edit` 写盘闸双接线);同号同题副本走 F4 归并。
+
 <!-- 见 .ihui-agent/archive/AGENTS_trim-2026-11-22.md -->
+
 - **台账只记真工作(2026-10-16 机主明令,同日收紧)**:登记门槛 = **可派单的真工作**(有人能动手做的);观察类、取证类、"等拍板/等环境/等他人"类发现一律**不进台账**——能当场修的当场修,修不掉的写进 commit message 交后手,不占台账行。登记行只留标题 + 一句现状/出路;验证过程、末行原文、取证流水一律只进 commit message(存档机制已退役,无归档件可写;既有机器判据不受影响)。
 - **完成即删要有器物(2026-10-20 立,2026-10-21 补 H4)**:① 门 229(`check-plan-closed-stock.mjs`,blocking,stagedTriggers=PROJECT_PLAN.md):S1 拦「跨枚滞留」= 被审面某已勾登记行的**复合主键在父提交面也是已勾** ⇒ 红;刚翻勾那一枚不拦(守门 71 头注 (c) 要的 closed 配平凭据);S2 全量档只报数。② 兜底清扫器 `strip-stale-closed-rows.mjs`(判据 import 门 229)走 `object-space-land` 摘滞留行并自带推送腿;H1 未勾行逐字节同序 / H2 行数差==清扫数 / H3 摘后滞留集==本轮跳过集(基线 HEAD^)/ H4 摘前先借门 71 的 historyMarkers+missingFrom 问"摘了会不会被按未勾还原",仍保护的一律跳过并点名;结论 `SWEEP-RESULT state=clean|stripped|all-held|refused|undetermined`,all-held 落 exit 3;`--apply` 由 guardian 每 **5 分钟**派发,单批 ≤400 条;应急 `HUSKY_SKIP_PLAN_CLOSED_STOCK=1` + `..._REASON`。
+
 <!-- 2026-11-01 门207清偿第6批:4 行移入 .ihui-agent/archive/AGENTS_trim-2026-11-01b.md -->
+
 - **自动档写活文档的硬规矩**:底稿一律取被审面(`git show HEAD:<文档>` / `scripts/lib/face-reader.mjs`),落盘走对象空间(临时索引 + `commit-tree` + CAS,不写工作树);落地前自证"父提交里每条 `[x]` 复合主键本次仍为 `[x]`",不成立拒绝落地。**改写整行时还必须断言 `dispositionOf`(归他人/等条件/等拍板/可做)、`claimMarkOf`(租约)、`keyOfRow`(主键) 三维逐行不变,任一变了就整行还原**账面要现读,不能只看守门 RC)。
+
 ## 2. 项目概览
+
 <!-- 区丁 5 行移入 .ihui-agent/archive/AGENTS_trim-2026-11-20.md -->
+
 ## 3. 代码风格
+
 - 做减法、最小化、零冗余;复用现有代码与模式;不创建文档文件(除非明确要求);不加 license header;每页面 < 250 行;时间用 `Intl.DateTimeFormat`。
 - **TypeScript 类型零技术债**:禁 `any`(例外三选一须行内 `// FIXME(any): 原因+移除计划`);公共 API 显式精确类型;新代码 `tsc --noEmit` 0 错误;`@typescript-eslint/no-explicit-any: error` 已生效(lint-staged 阻塞);typed-lint 目标态启用前置 = lint 性能优化 + 历史错误清零 + allowDefaultProject 就绪(评估见归档件);测试文件豁免;CI typecheck 全绿方可合并。
 - `pnpm format:check` 只判本次改动文件(差值棘轮 `scripts/check-format-changed.mjs`;CI 用 `FORMAT_BASE_REF`,全量存量审计用 `pnpm format:check:all`)。
 - **共享层优先(强制)**:写新代码前先查 `packages/shared/src/{hooks,utils,stores,constants}`、`packages/types`、`packages/api-client`,端内禁止重新实现共享层已有功能;跨端可用的先提取到 shared(工厂模式 + 平台 adapter 注入,禁止 `Platform.OS==='web'` 分支进共享层);平台特有的在文件头注释 `// 平台特有:依赖 [DOM/RN/Taro] API`。守门:`check-shared-layer-duplication.mjs`。
+
 ## 4. 前端 UI 约束
+
 ### 办公/文档能力单一真相源(强制,2026-12-13 机主定案)
+
 - **全项目只允许一条办公链**:文档中心、项目文件、工作区、IDE、对象存储、聊天附件统一走 `FileViewerDialog` → `UniversalFilePreview` → `FilePreview`;业务页面禁止直引 `PDFViewer` / `OfficePreview` / `OfficeConvertPreview`。预览、下载、AI 解读、AI 修订、版本历史都从这条链取,页面不得自带第二套弹窗或取数。
 - **判型与能力表唯一源**:`apps/web/src/lib/file-preview-kind.ts`(`previewKindOf`/`previewExtOf`/`OFFICE_RENDER_EXTS`/`OFFICE_CONVERT_EXTS`/`VIDEO_EXTS` 全仓一份,禁写第二张能力表);MIME/上传别名唯一源 `packages/shared/src/utils/file-mime.ts`,文档能力集合 `packages/shared/src/utils/document-capabilities.ts`,上传键集 `packages/shared/src/utils/upload-policy.ts`,取扩展名只认 `packages/shared/src/utils/file-ext.ts` 的 `fileExtOf`。全清单与唯一 UI 字面投影(知识库 UploadDialog accept 对账等)见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`。
 - **永久禁回潮**:在线 Office iframe(`OfficeViewer` / `officeapps.live.com`)、旧 `message-file-preview` 的 `PdfEmbed` / `CsvPreview`、`PdfFilePreview`、以及 `RichFilePreview` 别名层与 `file-preview/index.ts` barrel;后两者已删除,不得重建。
@@ -107,54 +132,84 @@
 - **Word 导出必须真实 OOXML**:Word 只允许 `apps/api/src/utils/docx-builder.ts` 的 `buildDocx` 生成 `.docx`,Content-Type 为 `application/vnd.openxmlformats-officedocument.wordprocessingml.document`;禁止用 HTML/RTF 改后缀冒充 `.doc`/`.docx`,禁止把 `application/msword` 当新导出。守门:`apps/api/src/utils/__tests__/docx-builder.test.ts` 与 `office-single-source.test.ts`。
 - 守门:`apps/web/src/components/media/__tests__/office-single-source.test.ts` 与 `apps/web/tests/preview-stack-unified.test.ts`(blocking)。
 - compact 紧凑、elegant 优雅;hover 用 subtle 颜色变化,不要蓝色发光边框;复用 `packages/ui-react` 的 Card/Button/Input/Dialog;状态徽章 draft 灰/published 绿;积分正绿负红。
+
 ### 品牌 CTA / 主按钮色同源(强制)
+
 - **唯一写法**:品牌实底 + 其上文字,RN/共享包写 `brand.cta`(底)+ `brand.ctaForeground`(字)成对;CSS 侧 `--color-cta` + `--color-cta-foreground`。黑/白反转:亮=纯黑底白字,暗=纯白底黑字,`.dark` 显式覆盖。调观感只改 `tokens.css` 一处,三端同动,禁止端内单独覆盖或自立 CTA 档(`brand.ctaFill/ctaText` 类混血键已删,不得加回)。跨端 Button 基座唯一源 = `packages/design-tokens/src/button-variants.ts`(`SHARED_BUTTON_BASE/VARIANT/SIZE` 三表,两端 cva 先 spread 再追加,禁止端内抄同档 class string;锁定 `scripts/tests/shared-button-tier-base.test.mjs`)。新增品牌档:先落 `tokens.css` → 同源对账门映射表登记;RN 专属键进 `RN_ONLY_BRAND_KEYS` 须写明理由,豁免项消失同样算红。
+
 ### 描边不得取墨档(强制)
-- 任何描边(RN `borderColor`、web/小程序 `border-primary`/`ring-primary` 类名、CSS `border*: var(--color-primary)`)一律不得取墨档(`brand.DEFAULT`/`brand.foreground`/`brand.ctaForeground`/`text.primary`)。合法出路:中性描边 `border.light/medium`,强调描边 `brandAccent.light/deep`。唯一例外位:输入框/选择控件聚焦态描边(2026-09-30 用户定档)。守门 83 R8,基线零容忍,行内豁免 `border-ink-exempt: <原因>`。
-### 容器描边系统(强制,2026-11-15 立)
-- **单一源头**:8 个角色 `stroke-subtle/default/strong/inverse/field/focus/selected/danger` 只在 `tokens.css` 定义;web/小程序写 `border-stroke-*`,RN 写 `tokens.stroke.*`。禁止端内新建局部描边别名或写裸 hex/rgba。
-- **alpha 阶梯**:亮档 subtle 6% / field 8% / default 10% / strong 16% / inverse 20% 黑;暗档对应 8/16/12/20/30% 白(selected/danger 为不透明强调色)。不得自创中间值。
-- **一层边界**:角色值本身已是 alpha,禁止再写 `/N`(如 `border-stroke-subtle/60` = 双层 alpha);`stroke-focus/selected/danger` 是不透明色,允许单层 `/N`。
-- **状态不改宽**:rest/hover/focus/selected 只换颜色不换宽度;默认 1px,仅强调容器允许 2px;RN 聚焦档禁几何键。
-- **focus 墨档例外**:容器描边禁 `border-primary`/`ring-primary`;聚焦统一 `border-stroke-focus` / `ring-stroke-focus`(全项目唯一允许取墨的描边角色)。
-- **高对比**:三套高对比机制必须同时覆盖 `input` / `border-medium` / `stroke-*` 三组,缺一组即等于高对比下描边消失。
-- **禁回潮**:`border-border/N` 已清零,不得再写;旧名 `--color-border` / `--color-input` / `--color-border-medium` 仅作底层别名,新代码一律取角色名。守门 `check-border-system.mjs`(323)。
+
+- 任何描边只能取 12 个 `stroke-*` 语义角色;禁止取墨档(`primary`/`foreground`/`text.primary`/`brand.*`)充当容器/卡片/按钮描边。合法出路:中性 `border-stroke-default` / `border-stroke-strong`(RN `tokens.stroke.default` / `tokens.stroke.strong`)。唯一例外:`stroke-focus`(全项目唯一允许取黑/白的聚焦描边角色,2026-09-30 定档、2026-12-17 并入角色层),用于输入框/选择控件聚焦态。守门 `check-border-system.mjs`(R3)白名单零容忍。
+
+### 容器描边系统(强制,2026-11-15 立,2026-12-17 收口为 12 角色 + 三档宽度)
+
+- **单一真相源**:12 个颜色角色 `stroke-subtle/default/strong/inverse/field/focus/selected/danger/warning/success/info/brand-ai` 只在 `packages/design-tokens/src/styles/tokens.css` 定义(亮/暗两套);三档宽度只在 `packages/design-tokens/src/stroke.ts` 的 `STROKE_WIDTH`(`hairline 0.5` / `base 1` / `emphasis 2`,小程序 `STROKE_WIDTH_RPX` 1/2/4rpx)。Web/小程序写 `border-stroke-*`/`ring-stroke-*`/`outline-stroke-*` 与 `var(--color-stroke-*)`,RN 写 `tokens.stroke.*` + `STROKE_WIDTH.*`;禁用局部别名、裸 hex/rgba 或裸宽度数字。
+- **alpha 阶梯**:中性角色自带 alpha(亮 subtle 6% / default 10% / field 14% / strong 18% / inverse 20% 白;暗 subtle 8% / default 12% / field 16% / strong 22% 白 / inverse 30% 黑);`focus/selected/danger/warning/success/info/brand-ai` 为不透明强调色。不得自创中间值。
+- **一层边界**:中性角色值本身已是 alpha,禁止再叠 `/N`;不透明 7 角色允许单层 `/N`(经 `ALPHA_USAGE` 登记)。
+- **状态不改宽**:rest/hover/focus/selected 只换颜色不换宽度;三档宽度 `hairline`(0.5px/1rpx,仅发丝线)/`base`(1px/2rpx,默认)/`emphasis`(2px/4rpx,仅聚焦框/强调容器);RN 聚焦档禁几何键。
+- **focus 例外**:聚焦统一 `stroke-focus`;CSS 写 `outline-stroke-focus`(共享 Input/Button 为 outline 四件套),RN 走 `wrapFocusInk(tk)` / `stroke.focus`。
+- **高对比**:高对比块必须同时覆盖 `--color-stroke-subtle/default/strong/field/inverse`(其余角色为不透明强调色,无需替换);缺一组即等于高对比下描边消失。
+- **禁回潮**:历史别名 `border-border/input/ring/light/master-*`、`--color-border/input/ring/border-medium/border-light` 与 RN `tokens.border.*` 已全量清零(tokens.css 也不留兼容别名),不得重建。守门 `check-border-system.mjs`(R1–R7:角色源头/别名清零/颜色白名单/宽度三档/四表对账/alpha 边界/豁免带理由;行内 `stroke-exempt:`、`border-width-exempt:` 须附 ≥6 字理由)。
+
 ### 圆角单一源头(强制;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)
+
 - 唯一源 `packages/design-tokens/src/radius.js`(`RADIUS_STEPS` xs2/md6/lg8/xl12/2xl16 + `RADIUS_ROLES`);web/Tailwind 用 `rounded-xs..2xl`,RN 用 `rnRadius.*`/`rnRadiusFor.*`;禁 `rounded-sm`、px/rpx 字面量、`rounded-[任意值]`、本地 `*_RADIUS` 常量;**容器/头像/图标底板一律禁 `rounded-full`、`borderRadius:'50%'`、`border-radius:50%`、`9999px` 等正圆/胶囊写法(仅 ≤14px 装饰点、Switch/Radio 滑块、Spinner 加载环豁免,数字徽章不算装饰点)**;守门 `check-radius-single-source.mjs`(77)/`check-radius-role-conformance.mjs`/`check-rounded-full.mjs`(11,全量档已 blocking,违规 exit 1)。细则见归档。
+
 ### 间距单一源头 + 页面垂直/水平留白(强制,2026-12-16 李总定案)
+
 - 唯一真相源 `packages/design-tokens/src/spacing.ts`:`SPACING_STEPS` 档位 + `SPACING_ROLES` 角色;RN 取 `rnSpacing.<step>` / `rnSpacingFor.<角色>`,小程序取 `taroSpacing*`;禁止端内再写 `const PADDING=16` 第二份真相。
 - **页面容器留白只走角色**(2026-12-16 实测收口,同日第七轮补完水平叠加):顶部呼吸 = `rnSpacingFor.pagePadTop`(PageFrame 唯一落点,不得回潮成 `rnSpacing.xl` 硬编码);底部留白 = `rnSpacingFor.pageBottom`(PageFrame 对主滚动体取 `max(屏内值, 角色)`,屏内 TabBar 遮挡预留 96 等保留;悬浮按钮遮挡预留写成以角色为基的派生表达式 `rnSpacingFor.pageBottom + rnGeometry.fabBox + rnSpacing.sm`,不写死数字);水平 = `rnSpacingFor.pagePadX`(PageFrame gut 统一供,固定顶部区 `before` 每个子元素由骨架包一层 `paddingHorizontal: gut`,主滚动体由 contentContainerStyle 的 gut 供,两者不叠;独立屏/早期过渡分支用 `screenPad` 角色样式)。**改 spacing.ts 一处,全站页面留白同步** —— 这就是李总要的「改一个数全局都变」。
 - **正文透明包装零水平叠层(强制,2026-12-16 第十三轮,李总「那得根治啊,不能再犯」)**:`PageFrame` 已统一给每屏水平 gut,页面正文里任何透明包装容器(`View`/`Animated.View`/`KeyboardAvoidingView`/滚动体等,无底色/描边/圆角/阴影)都不得再自带水平 `padding`/`margin`(含简写、`paddingHorizontal`、左右/Start/End、`marginHorizontal` 与 NativeWind `px-/p-/mx-` 等;`0` 与 margin `auto` 放行);横向行容器只判自身、有面色块/卡片面工厂(`cardSurface*`)为合法内距边界,行内间距用 `gap`,纵向保留 `paddingVertical`/`paddingTop`/`paddingBottom`。结构判据唯一实现 `scripts/lib/rn-page-wrapper-spacing.mjs`(TS AST:从 `PageShell`/`PageFrame` 直接子节点沿竖向流下钻,覆盖滚动体、FlatList 渲染项、局部 `renderX()`/JSX 变量、Fragment、三元、`className`、`as`/`satisfies` 与单行样式块;`PageShell.Header`/`PageHeader`/absolute 浮层/独立屏不判)。
 - **全量间距属性 / 共享规格 / 列表分隔器统一走 token(2026-12-16 第十四轮,李总「这种问题太多了 全部分析找出来 统一数值 统一管理」)**:RN 三包生产代码全部 `padding/margin/gap` 属性只认 `rnSpacing.*` / `rnSpacingFor.*` / `0` / 动态值 / token 派生表达式,禁裸数字、`rpx()` 裸数、局部写死间距常量;共享规格 `*-spec.ts` 与 `*-appearance.ts` 里的间距常量必须从 `rnSpacing` / `rnSpacingFor` 派生;列表 `ItemSeparatorComponent` 高度统一 `rnSpacingFor.cardGap`(聊天消息列表特例 `rnSpacingFor.gap`);NativeWind 标准数字间距类(0.5–16)在 `tailwind.config.cjs` 显式映射到 `SPACING_STEPS`,未映射数字键(如 `p-7`)、任意值(如 `px-[16px]`)与退役 `r*` 类一律判红。判据唯一实现 `scripts/lib/rn-spacing-token-guard.mjs`(R12–R14),回归锁 `packages/app/tests/rn-spacing-token-guard.test.tsx`(7 例)。
 - 立因、五轮/七轮/八轮/十轮/十一轮/十二轮/十三轮/十四轮迁移取证与 R1–R14 逐条判据全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`「RN 页面留白 R10 与迁移细则」及守门脚本头注。
 - 守门 `scripts/check-rn-page-spacing-roles.mjs`(R1–R14;`--self-test` 96 例;已接 pre-commit `--staged`;Windows 长路径分批 + 读不到一律未判定 exit 2);回归锁 `packages/app/tests/page-frame-spacing-roles.test.tsx`(9 例)、`packages/app/tests/page-frame-wrapper-spacing.test.tsx`(11 例)与 `packages/app/tests/rn-spacing-token-guard.test.tsx`(7 例)。应急 `HUSKY_SKIP_RN_PAGE_SPACING_ROLES=1`(须在提交信息写定向说明)。
+
 ### Button 高度档位守门(强制)
+
 - `@ihui/ui-react` 的 `<Button>` 禁止 className `h-*`/`w-*` 覆盖,必须用 `size` 档(**2xs 24** / xs 28 / sm 32 / default 36 / lg 40 / icon-2xs 28 / icon-xs·icon-sm·icon 32);新高度先在 `button.tsx` size 表立档。守门 `check-button-height.mjs`(档位清单动态解析)。
 - **`2xs`(24px)是「小标签按钮」的唯一落点**(2026-12-13 立):`h-6 + px-2 + 12px 字号 + 400 字重`这一族(操作钮、行内次级动作、工具栏文字钮)一律 `size="2xs"`,不再用 className 拼 `h-6 px-2 text-label`。该档显式带 `font-normal`(基座是 500,而小标签语义是 400,不写会整体粗一号)。
 - **字号差档的按钮不迁 2xs**:`text-size-badge`(10px)与 `text-size-caption`(11px)是密集工具条里有意的层次(徽标/辅助说明),套进 12px 档会放大字号 ⇒ 属真实视觉改动,保持各自 className,由门 361 的 h-5/h-6 豁免口径放行。
 - **图标按钮尺寸只有一张表**(2026-12-13 归一):`packages/design-tokens/src/icon-button.ts` 的 `ICON_BUTTON_SIZES` 五档 = `3xs` 24 / `2xs` 28 / `sm` 32 / `lg` 36 / `xl` 40(px 容器);`<Button size="icon-3xs…icon-xl">` 逐档引用该表的 `box`/`svg` 字段,不再在 `button.tsx` 里另写一份。
 - **图标按钮唯一写法,`<IconButton>` 零消费**(2026-12-13 定案,门 343 第四组判):全项目图标按钮只写 `<Button size="icon-*" variant="icon-muted">`;`<IconButton>` 组件本身已收编为 Button 的薄壳(焦点环/禁用态/图标尺寸全部由基座承担),在 `apps/web` 与 `packages/ui-react/src` 里**新增一处调用即红**。web 侧曾 77 处(73 处常规 + 4 处尺寸被容器挤压的特殊场景)全部迁完、实测消费 0,回潮一次就要重拆 44 个文件。图标尺寸要偏离档位默认值时用 `[&_svg]:size-*` 补偿(例:`icon-3xs` + `[&_svg]:size-3` = 24px 容器配 12px 图标),不要为改图标尺寸而退回 IconButton。
+
 ### Web 按钮单一源(强制;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)
+
 - `apps/web` 与 `packages/ui-react/src` 的按钮一律走 `@ihui/ui-react` 的 `<Button>` / `buttonVariants`(图标按钮 `<Button size="icon-*" variant="icon-muted">`,禁新增 `<IconButton>` 调用);裸 `<button>` 命中外观 ≥3 类即红(存量差值棘轮,行内 `button-exempt: <原因>`);无外观可点层唯一出口 `TapTarget`;族根白名单见脚本 `SELF_FILES`;守门 `scripts/check-web-button-single-source.mjs`。细则见归档。
+
 ### 中文字体 + 图标垂直对齐(强制)
+
 - web `globals.css` 已有 vcenter 补偿(0.3px,text-xs 0.7px);button/a 内 icon + 文字必须包 `<span>`(`<Button>` 已内置 `wrapRawTextChildren`;手写原生元素须自包);**严禁** `-mt-px` 反向 hack;flex/inline-flex span 豁免补偿。守门 `apps/web/e2e/icon-text-alignment.spec.ts`(|delta| ≤ 0.15px)。
 - **数字计数徽章模板(强制)**:`inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-*/… px-1 text-[10px] font-semibold leading-none tabular-nums`,禁止裸 span 手搓。
+
 ### 文字盒光学居中(强制,2026-12-15 立;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)
+
 - 10–14px 圆角小文字盒一律光学居中:徽章/菜单行走 `@ihui/ui-react` 的 `<Badge size="md">`,其他小盒用 `h-* + items-center + justify-center + leading-none + pt-px`,位移只走 `<CenteredText>`(禁自写 `transform: translateY`);守门 `scripts/check-badge-vertical-center.mjs`(350)。根因/回归锁见归档。
+
 ### 网格列数按容器宽度(强制,2026-12-15 立;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)
+
 - 可能被放进右侧工作区面板(≈320–480px)的页面,网格列数禁视口断点(`sm:/md:/lg:/xl:`、`min-[Npx]:`),必须 `grid-cols-[repeat(auto-fit,minmax(min(100%,Npx),1fr))]`(卡片类 N=240~260、统计/资讯块 N=150),骨架屏同源;守门 `scripts/check-panel-grid-width.mjs`。例外/已改点见归档。
+
 ### 浮层水平居中(强制,2026-12-15 立)
+
 - **默认 center**:按钮/图标触发的下拉、选择器、弹层,面板水平中心必须对准触发器中心(`align="center"`);只有靠近视口左右边缘时才允许 Radix/PortalPanel 的视口 clamp 自动平移,禁止为了“贴边”预先写 `align="start"` / `align="end"`。
 - **共享默认**:`apps/web/src/lib/portal-panel-position.ts` 的 `PortalPanelAnchor.align` 默认 `center`;`DropdownMenuContent` 不传 `align` 时也走 Radix 的 center。新增弹层不写 `align` 即可,写 `start` / `end` 必须在行内注明锚点类型(输入框/光标/行尾操作)。
 - **例外**:锚点是输入框/搜索框且面板宽度跟随输入框、光标位置的 @ / / 补全、行尾 `...` 操作菜单、图上拓扑节点,可保留 `start` / `end`;按钮触发的模型、智能体、模式、工作区、权限、状态、画布、顶栏加号/生态菜单一律 center。
 - **回归锁**:`apps/web/src/lib/__tests__/portal-panel-position.test.ts` 钉住不传 align 时 center,以及 start/end 显式覆盖和左右边缘 clamp。
+
 ### 模型行展示名单一源(强制,2026-12-15 立;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)
+
 - 三种名字(账号池代号 / 路由档位 / 平台前缀)必须拼通道「通道 · 名」,反推不出就老实显示代号、禁编造;真实模型名不加通道前缀,原名非汉字保留官方英文写法,裸代码美化;探活 `down` 的通道默认隐藏;单一源 `packages/shared/src/model-vendor.ts`,守门 `scripts/check-model-row-display-name.mjs`。细则见归档。
+
 ### 图标库桶优化陷阱与页面可打开守门(强制;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)
+
 - 要点:`lucide-react` 在 Next 生产桶优化下个别图标(含 `LogIn`)会解析成 `undefined` 致整页崩(HTTP 仍 200);关键 UI 图标用内联 SVG(`LoginGlyph`),危险图标走 `apps/web/src/components/icons/lucide-safe.tsx`;构建后用 `scripts/check-next-build-integrity.mjs` 自检产物、`scripts/check-web-routes-smoke.mjs --errlog <本次日志>` 做路由冒烟;守门 `check-lucide-icon-exports.mjs` / `check-lucide-safe-icons.mjs`;构建期由 next.config.ts 的 `LucideBarrelGuard` 硬闸自动拦未知桶优化失败名字(判据单源 `apps/web/src/config/lucide-barrel-guard.ts`,名单 `scripts/data/lucide-safe-icons-baseline.json`);部署日志用新文件名。改前先读归档全文。
+
 ### 页头返回键 / 「更多」入口单一源头(强制;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)
+
 - 返回键/更多入口/箭头只用矢量图标(禁字符 `› » → ‹ ←` 或「返回」两字当箭头);三端唯一实现与豁免通道(`back-label-exempt` 等)、守门 `check-glyph-arrow-icon.mjs`(102)/门 102 S0 见归档。
+
 ### 其他 UI 硬规则(强制)
+
 - **分类菜单单一源头(强制;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)**:RN/共享端分类菜单唯一组件 `packages/app/src/components/category/CategoryMenu.tsx`(收起触发按钮 + 锚定网格面板,无第二形态,各屏禁手写分类 chip/胶囊/下拉);守门 `scripts/check-category-menu-single.mjs`(341)。细则见归档。
 - **分类菜单位置锁(2026-12-17 立,S11)**:页面级单轴分类/排序/周期筛选统一放顶部标题栏右侧动作槽(`PageShell.Header` 右侧 / `PageShell actions` / `NavBar.rightAction`),禁止落在正文或 `ListHeaderComponent`;表单字段选择、局部筛选、多轴筛选组留在各自语义区。全仓每处 `<CategoryMenu>` 必须在 `scripts/data/rn-category-menu-placement.json` 逐处登记位置类型,新增/删改未同步或登记 header 却不在页头动作槽一律判红(守门 S11)。
 - **空态唯一出口(2026-12-15 立;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)**:Web `apps/web/src/components/common/Empty.tsx` ↔ RN `ScreenStates.tsx` 的 `EmptyState` 共用 `@ihui/shared/ui/empty-state-spec` 几何档,屏内禁手写整套空态;RN 唯一实现是 `ScreenStates.EmptyState`;判据 `scripts/check-cross-end-spec-coverage.mjs` 的 `empty-state` 原子。几何档数值见归档。
@@ -176,33 +231,49 @@
 - **状态栏避让单一源头(97)**:唯一注入点 `apps/mobile-rn/App.tsx` 的 `<SafeAreaView edges={['top']}>`;`packages/app` 不碰顶距;禁 `StatusBar.currentHeight`/`statusBarHeight` 取值与 24..60 魔法顶距;豁免 `statusbar-exempt: <原因>`。守门 `check-statusbar-single-source.mjs`。
 - **聚焦反馈(门 212)**:描边的输入/选择控件必须有聚焦反馈,三端各自书写语言全覆盖,证据窗 = 元素自己的属性区;存量按该文件 HEAD 自身棘轮只报数;RN `focusedStyle` 禁几何键。
 - **侧边栏可见性三层分治(2026-10-20;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)**:`adminOnly`/`permission` 管能不能看,`advancedOnly` 只管降噪,禁合并;唯一组合点 `useNavVisibilityFilter`,分档状态源 `apps/web/src/stores/nav-visibility.ts`。细则见归档。
+
 ### 跨端样式同步铁律(强制)
+
 - **一键级联入口(2026-11-04)**:改完任一端先跑 `pnpm sync:cross-end`(只读预演),`sync:cross-end:apply` 才落盘;按依赖序跑完派生→落档→造页→重建→校验(段数看 `STAGES`,文档不写死),含 `gen-ui-mirror` 小程序 spec 派生与 web↔RN 屏覆盖/props/措辞三把功能尺。本层零判据,只派发既有器物。
 - **跨端样式同步(强制;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)**:web 与 miniapp-taro 视觉须一致(对账门 `check-cross-end-ui-parity.mjs` 128);单一色值源 `packages/design-tokens/src/styles/tokens.css`,各端副本一律派生态禁手改(守门 36/93);主题与 Tailwind 版本事实见归档。
+
 ## 5. 后端约束
+
 - Drizzle ORM 0.38 + postgres-js;Zod 校验请求参数;复用 `packages/auth` 的 authenticate;admin 路由 preHandler 统一校验(roleId ≥ 1);幂等用 `onConflictDoNothing`;slug 自动生成;API 响应统一 `{ code, message, data }`。
 - **鉴权面公开化必须显式列举(强制)**:禁止兜底正则放行参数路由(会连静态子路由一起放行,fail-open 崩 500);显式白名单列路径;新增 `/agents/<静态段>` GET 必须同步登记 `AGENTS_PROTECTED_STATIC_SEGMENTS`;游客数据 handler 自证 `status=published` + 脱敏;改鉴权面前全仓 grep 调用方。对外能力白名单对账:`check-public-exposure-list.mjs`(X1 精确 location/X2 站点壳与 docker 壳同批/X3 资格/X4 剥身份头/X7 handler 真解析身份;刻意不接提交链,接了镜像 T6 就红)。
 - **模型市场目录是唯一允许匿名的 LLM 端面(强制,2026-12-15 立)**:`GET /api/llm/models` 只在 `apps/ai-service/app/core/jwt_auth.py` 的 `_ALWAYS_PUBLIC` 里按**精确路径**放行,禁写 `/api/llm/` 前缀 —— 同前缀下 `llm/complete`、`llm/verify-key`、`llm/models/sync` 必须继续鉴权。匿名可读的代价由**目录侧 fail-closed 过滤**承担:`list_models` 只有明确查到 `is_system_admin=true` 才下发受限模型,其余(含 `system-worker` 与查询异常)一律按普通用户过滤;改这段必须跑 `apps/api/src/plugins/__tests__/public-paths.test.ts`,并核对「匿名条数 == 普通用户条数、受限泄露 0」。目录快照缓存 30s(`_catalog_snapshot`)只存**身份无关的全量目录**,过滤必须发生在缓存之后,禁止把过滤结果写回缓存。api 侧同批在 `AUTH_PUBLIC_PREFIX_PATHS` 与 `TENANT_BYPASS_PREFIX_PATHS` 各登记精确条目(浏览器从不发 `X-Tenant-Id`,严格模式会 401)。前端免费判据唯一源 = `apps/web/app/(main)/models/helpers/models-format.ts` 的 `isFreeModel`:未上中转站看官方价,上了中转站看**用户实付价**(`relayEffectiveInputPricePer1k`),按张/按秒看单位价,按次/动态成本一律不判免费;统计卡、工具栏「N 个免费」、`free` 快筛三处都调它,禁止各写一份。探活 `/llm/providers/health` 是主动预检(会真打上游),**保持需登录**,前端 `enabled: isAuthenticated`,8s 预算 = 主 5s + 降级 3s(`PROVIDERS_HEALTH_*` 派生,禁硬编码 8000),超预算显示「未探测」而非「不可用」。
 - **认证不等于授权(强制)**:归属型记录的入口,令牌主体必须由承载层显式入参传入,不得丢弃、不得从被操作记录反推、不得信客户端自报;身份不得住客户端可整写字段;越权用例必须断言"副作用没发生"并成对留正向对照。出口 `require_request_user_id` / `IDENTITY_METADATA_KEYS` 单源。
 - **测试隔离铁律(强制)**:测试一律禁止连生产库(PG 8810/Redis 8811);共享连接池必须 monkeypatch;跑两次 + 行数不变才算通过。
+
 ## 5b. `.git` 存续治理(强制)
+
 - **嵌套 ref 存续**:`git update-ref` 对 depth ≥2 嵌套命名空间静默假成功;对齐 `origin/main` 唯一正解 = `git fetch origin main` → `node scripts/git-refs-heal.mjs`(FETCH_HEAD 权威值固化 packed-refs);禁止手工 update-ref/松散直写 origin/main;禁止 `HUSKY_SKIP_COMMIT_LOSS_CHECK=1` 绕 30a。远端 stale 分支出路 = `git-refs-heal.mjs --refresh-remote`(fetch --prune 连期望清单一起摘)。
 - **worktree/索引自愈**(`heal-worktree-tracked.mjs`,挂 guardian tick):①恢复被外部删除的跟踪文件(索引==HEAD ∧ HEAD 存在)——**先问删除意图账**:该路径最新一条留痕若仍是 `report-only`(摘标未超 TTL,默认 2h,`IHUI_STAGED_INTENT_TTL_HOURS`)则只报数不代裁;超 TTL 而归属会话已不在 ⇒ 回盘并把逐字路径清单写回同一本账;②对齐幻影漂移(索引==HEAD ∧ 工作区==某祖先版本);③刷新落后索引(逐路径 update-index,绝不全局 reset);**MERGE_HEAD 在 ⇒ 各写索引层整轮让路**。
 - **恢复源增量刷新**:`git-backup-refresh.mjs` 由 guardian 每轮先 `--check` 再增量刷——**关键自愈层不得挂在会自己消失的计划任务上**(兜底可以,唯一挂点不行)。
 - **派生进程纪律**:`spawn/exec` 一律 `windowsHide: true`(机器级默认钩子 `install-console-window-hook.mjs --apply`,换机必跑;不得因钩子省略逐点参数);**派生 git 必须显式 stdio**(§12g);`NODE_OPTIONS` 钩子文件必须 `.mjs` 且放仓库外。禁弹窗排查先查 `HKCU\Console\%%Startup` 委托键。
+
 ## 5c. 溯源水印与生成产物(强制;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)
+
 - 要点:新建源文件必跑 `node scripts/watermark.mjs inject <file>`;禁对含载荷文件做文本级批量改写(先 clean → 改 → inject);三层水印与上游工具生成物豁免细则见归档。
+
 ## 5d. 模型密钥引导与 `.env` 回填(强制)
+
 - 密钥不入仓、不入聊天记录。权威来源 = 网盘同步目录 `密钥/模型/`(每厂商一个 txt);盘符不写死,统一走 `scripts/lib/key-dir.mjs`(F→D→E→G→C 取存在者;非 node 调用方走 `node scripts/secret-path.mjs <子目录> <文件名>`,stdout 恒为路径绝不含凭据;候选序解析器必须同时提供「出处」出口 `resolveKeyDirDetailed()`),env `IHUI_MODEL_KEY_DIR` 可覆盖。
 - 回填:`node scripts/env-backfill-model-keys.mjs --verify` 巡检 → `--verify --apply` 写盘;只写空值键、绝不覆盖;apply 前自动备份;输出恒脱敏 `前6***后2 (len=N)`;判读只有「鉴权通过」算有效,网络不可达 ≠ key 无效;换机后 ai-service 静默降级首选跑本脚本。node stdout 的中文路径会被 GBK 码页吃掉——凡"读回来继续用"的值,调 node 前 `[Console]::OutputEncoding = UTF8` 并 finally 还原。
+
 ## 5e. 运维到人通知 = 邮件单通道(强制;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)
+
 - 要点:告警/运维到人只有邮件一条通道(禁自设每日总量上限);发信经 `apps/api/scripts/notify-deploy-failure.ts`(守门 81);删除类运维动作不推回用户(agent 自己删验);发信量台账 `.ihui-agent/state/mail-send-ledger.jsonl`(守门 224)。细则见归档。
+
 ## 5f. 本机构建环境与运维硬事实(强制)
+
 - **本节全文已按门 207 体积清偿整区移入 `docs/AGENTS_ops-facts.md`(2026-12-11,逐字保留、约束效力不变)**;
   内含:pnpm 安装唯一入口与 storeDir、pnpm junction 兜底补丁、Rust/MSVC 注入、chcp 65001、
   `--dev` 中断语义、未签名打包豁免、npm 发布不启 2FA、隧道腿哨兵、tmp 体积哨兵、ProxyCommand 正斜杠、
   回收站被沙箱灌爆的治理与 `C:\DevEnv\clean-run.ps1`。动手改这些链路前**先读该文件**,不得凭记忆操作。
+
 ## 6. 验证命令
+
 ```bash
 pnpm turbo build typecheck lint test          # 全量验证(必须全绿)
 pnpm turbo typecheck --filter=@ihui/api   # 后端(必须走 turbo 形态:裸 --filter 绕过依赖图,dist 陈旧报假红)
@@ -212,76 +283,127 @@ pnpm check:pytest                             # Python 用例唯一入口(透传
 pnpm dev                                      # 启动所有服务(端口见 docs/port-management.md)
 node scripts/guardian-runner.mjs --only=<id|script>   # 单门直跑的**唯一**入口:走派发层 ⇒ 带门体同代自检;直接 `node scripts/check-x.mjs` 只有 import 判面层的门才自检(存量 48 道见 scripts/data/gate-body-direct-run-allowlist.json,门 312 = check-gate-body-direct-run-coverage.mjs 只许收紧)
 ```
+
 ### 测试提速定稿(强制,禁止回退;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)
+
 - 定稿档与远程缓存口径整段移入归档(改 vitest 配置前先读):web `maxWorkers=8` + `test.deps.optimizer.web`,api `maxWorkers=16`;禁 isolate=false/串行/threads/降预算换速度;turbo 远程缓存已接,token 不入仓。
+
 ## 7. 删除/重构安全规则(强制)
+
 删除任何 git 对象(分支/stash/commit/文件)前必答三问:①承载什么功能?②有无等价实现?③无 ⇒ 不可删,先迁移/开发替代。禁止基于"路径不兼容""看起来是垃圾"擅自 drop;stash drop / branch -D 同样适用。
+
 ## 8. goal 模式工作流(强制)
+
 - 目标条件硬门槛(单条 ≤4000 字符):核心任务 + 验证标准 + 约束边界 + 质量要求 + 异常处理,缺一拒绝启动。
 - 运行时文件:`.ihui-agent/goal-runtime/STATE.md`(状态机 active/paused/achieved/blocked/budget_limited)+ `loop-run-log.md`(逐轮追加)。
 - 7 步循环:目标解析 → 单轮执行 → 独立评估(禁模型自评 yes)→ 循环判定(连续 3 轮 no 无进展 ⇒ blocked)→ 最终交付校验 → 状态清除交还 → 摘要入 PROJECT_PLAN + 清理运行时文件。
 - 红线:单目标 ≤20 轮;高危操作必须暂停等人工;严禁扩展需求;每轮完整承接上下文;连续 5 轮工具失败 ⇒ blocked。blocked/budget_limited 下**禁止** `git reset --hard`/`checkout .`/`clean -f`;必须在 PROJECT_PLAN 记录现场,回滚决策权归用户。**提交/推送/合并不属"高危操作"**:它们一律由 agent 自主执行(见 §12h 补条),不得借本条停手等批。
+
 ## 9. 多端同步开发强制规则(强制)
+
 - 每个任务默认 8 端同步开发:"匹配连通好" = 代码同步 + 链路打通 + 验证齐绿;禁止只改一端交付、单端验证、分期交付。平台独占豁免须在 PROJECT_PLAN 显式标注。主 agent 用 §11 按端拆 subagent,跨端契约对齐不下放。
 - **登录/SSO 链路跨端自动同步**:共享登录 UI 只覆盖 mobile-rn,miniapp 登录页独立实现,两端都要动;deep-link scheme:mobile-rn/desktop `ihui://sso/callback`、miniapp `ihui-miniapp://sso/callback`,新增 scheme 同步登记 `SSO_ALLOWED_DEEP_LINK_SCHEMES`;web OAuth 中转页 + `apps/web/app/sso/*` 出口页。
 - 守门(warn):`check-multi-end-sync.mjs`(pre-commit 第 21 项)。
+
 ## 9b. 单分支开发强制规则(强制)
+
 - 除 main 外禁止新建分支;普通功能/修复/重构/文档一律 main 直接 commit。豁免(逐条点名不静默):`/goal` 的 `goal/*` 临时分支(完成立即删)、48h 在飞窗口内的 PR 分支、**存量** linked worktree checkout 分支及其 origin 镜像(收敛期逐条点名;§12d 已停用新建,不再产生新的 worktree 分支)、镜像远端与幻影引用、stale 远程跟踪引用(出路 `--refresh-remote`)、**`backup/` 与 `ihui-backup/` 引用永不判红**。已合并分支本会话内删净;删未合并分支前必须 tag 备份(§22)。日常 `git fetch origin --prune`。守门:`check-single-branch.mjs`(41,blocking;在飞窗口 `IHUI_SINGLE_BRANCH_GRACE_HOURS`)。
+
 ## 10. 交付报告一致性硬约束(强制)
+
 交付报告必须与实际产出一致:声称完成的每条给出验证证据(typecheck/test/守门末行现读),禁止"已完成"却没有对应 diff/测试;报告含后续建议与 P1-P5 优化项时不得与"无后续工作"互斥(判据见 `check-delivery-report-consistency.mjs`)。
+
 ## 11. 多 Subagent 并行开发强制规则(强制)
+
 任务分配格式(强制字段):任务目标 / 受影响文件(绝对路径,只允许清单内)/ 禁止修改 / 验证命令(子任务完成后必须自行运行)/ 约束边界 / 交付物。**我方现状格(强制,G-830)**:派单前写明当前分支/HEAD、相关文件在飞状态、已有等价实现;前提自检声明"本格内容按当次实测填写"。门不得读自己(判"前提是否腐烂"的门扫被审面,不扫自己)。
+
 ## 12. 多会话并行操作同一仓库强制规则(强制)
+
 - **§12 五条细则(五步法 / git 写锁 / stash 禁止 / 12i 私有索引 / 12j 后台任务台账)已按门 207 体积清偿整区逐字移入 `docs/AGENTS_multi-session.md`(2026-12-11)**;
 - **stash 全面禁止**(多会话共享工作区 stash 会吞他人现场)。**跨会话现场隔离一律不得用 git worktree(2026-11-12 停用,机主定案:合并太麻烦)**:出路 = ① 等前席收尾再动同一批文件;② 走 §12i 私有索引通道(`isolated-git.mjs`)pathspec 级隔离——**只隔离暂存区、绝不新建检出**,无需后续合并。凡 `agent-worktree.mjs --create` / `worktree-isolate.mjs new` 一律拒绝创建(§12d)。
 - **全工作树口径(强制)**:未提交结论须覆盖全部 worktree;唯一口径 `scripts/check-worktree-status.mjs`(门 281,提交口 `--gate`)。
+
 <!-- 12j 后台任务生命周期已随其余四条一并移入 docs/AGENTS_multi-session.md(2026-12-11)。 -->
 <!-- 2026-11-23 门207清偿:12i 两条细则移入 .ihui-agent/archive/AGENTS_trim-2026-11-23.md -->
+
 - **12e 恒红门优先级(强制)**:与提交内容无关的红门唯一结局是人人 `--no-verify` 连带废掉全部守门——**修红不得顺手削判据**;存量未清时上 blocking = 恒红门;升档前置 = 存量归零。
 - **12f 恒红门优先级(同日三道实测)**:同型。判据失效的表现永远是安静;凡"文档写了出路"必须实测真跑得通。
 - **12g 派生 git 必须显式接管 stdio(2026-10-03 立,EBUSY 实测)**:本机任何派生 git 必须显式写 `stdio`(不写稳定 EBUSY;`shell:true` 经 cmd.exe 100% 复现;绝对路径不是豁免)。样板:`const stdio = opts.input === undefined ? ['ignore','pipe','pipe'] : ['pipe','pipe','pipe']`(带 input 必须 `['pipe','pipe','pipe']`)。判据门:`check-git-stdio-discipline.mjs`(193,括号配平取整个调用、只判属性名不判取值、禁行内豁免,豁免走具名台账)。反向门 `check-spawn-output-channel.mjs`(199):stdio 丢 stdout 又去读 ⇒ 结论恒 null,拦。任何"这行是否必要"的判断必须 ≥20 次成组对照,单次成功不构成"不需要"的证据。
+
 <!-- 区乙 5 行移入 .ihui-agent/archive/AGENTS_trim-2026-11-20.md -->
+
 - 2026-10-30 worktree 回收与 TEMP 清扫那一串补刀(①—④)属**已落地修复的取证叙述**,现判据住在 `scripts/lib/git-guardian-worktree-reap.mjs`、`scripts/scrub-temp-fixtures.mjs` 与各自镜像测试里;整区逐字在 `.ihui-agent/archive/AGENTS_trim-2026-11-04.md`。
 - **12h-补:提交 / 推送 / 合并 = agent 自主强制动作(2026-10-30 机主令,凌驾本仓一切"等机主确认 / 待拍板 / 你看要不要"惯例)**:每轮工作收尾**必须**自行走完提交→推送→回读(`local == remote`),需要合并的一律由 agent 依证据自主裁决并执行;**禁止**以"等你决定要不要提交/推送/合并"停手,也**禁止**把"未提交"当作可交付状态。`git push` 仍走本仓既有自动腿(post-commit `git-push-guard.mjs` 自动推送并回读 + `git-push-converge.mjs` 核验),不手写 push。唯一例外 = 与提交内容无关的不可逆破坏面(`reset --hard` / 回滚 / 强推),仍按 §7 / §22 的备份与人工口径。
+
 ## 13. 文件修改持久化强制规则(强制)
+
 写盘后必须 Read 验证修改生效,禁止只凭工具返回"成功"就声明完成(缓存/缓冲会让磁盘与预期不一致)。
+
 ## 14. Agent 自主验证强制规则(强制)
+
 交付前必须自主运行验证命令(§6)并贴末行现读;禁止把"我写的应该没问题"当验证。
+
 ## 15. 工作区卫生强制规则(强制)
+
 - 临时文件一律 `.ihui-agent/tmp/<任务名>/`(gitignored),任务完成清理;路径推导用 `$PSScriptRoot`/`import.meta.url`,禁硬编码绝对路径;ROOT 由脚本自身位置推导,禁 `process.cwd()` 定根(共享工作区 cwd 不可靠,守门 70 镜像 13/14 恒红同型)。
 - **15b 项目外落点唯一制**:项目外落点只允许批准目录(`D:\DevEnv\{Temp,logs,backups,cache}` 等);临时夹具唯一落点 `scripts/lib/scratch-dir.mjs`(`mkScratch`/`rmScratch`,工作树同盘 `DevEnv/Temp/ihui-scratch`,**不得** `os.tmpdir()`(TEMP 可能钉 C 盘)、不得落仓库树内(git 夹具会向上逃逸到真仓));两把只读尺子 `check-scratch-root-no-nesting.mjs` / `check-fixture-tmpdir.mjs`。守门 `check-workspace-hygiene.mjs`;`check-temp-landing.mjs` 为配套只读对账工具(未接提交链)。
 - **15c/15d 工作树内禁嵌套 git 仓与盘根写入回归锁(强制;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)**:守门 208 `check-no-nested-git.mjs`、守门 213 `check-disk-root-write.mjs`,均 blocking;细则见归档。
+
 ## 16. Push 阶段跨 Agent 改动保护规则(强制)
+
 push 前必须确认远端无并发会话新提交(`git-push-converge.mjs` 六态);非快进一律走 converge,禁止强推;commit 污染防护 = `.husky/commit-msg` 的 `check-commit-scope-consistency.mjs`(跳过 `HUSKY_SKIP_SCOPE_CHECK=1`)。
+
 - **16b 推送协议**:只说「推送」时**第一动作固定为 `git push origin main`**,禁止先预判冲突去跑 merge/converge/读工具源码;仅当 push 以 non-fast-forward 失败才进入收敛,且收敛最多一轮 fetch→converge→重生成派生件(README 数字 `gen-doc-numbers --markdown`、`ui-routes` 钉)→再 push。收敛产物(合并树上的生成文件)用普通 `git add` + `git commit`,不再叠 safe-commit/AGENT_SCOPE。
 - **16c 钩子装载位对账**:`core.hooksPath` 必须指向真实存在的钩子目录且 `pre-commit`/`post-commit` 齐备(守门 226 H3)。
+
 ## 17. UI 改动验证强制规则(强制)
+
 UI 改动必须真机/真浏览器验证(截图或 e2e),禁止只凭代码审查声明"改好了";web 样式改动 commit message 带 `Verified-DOM:` trailer(`check-style-verification.mjs`,warn)。
+
 - **17b e2e skip / 固定等待**:制度与台账见 §1 与 `apps/web/e2e/SKIP-WAIT-POLICY.md`;裸 skip 或无编号 skip 判失败;固定等待只用于不可观察的计时窗口并紧邻 `// WAIT-POLICY:TIMING-<id>`;守门 311 `check-e2e-skip-wait-policy.mjs`(blocking)。
+
 ## 18. 启动项目语义(强制)
+
 "启动项目"= `pnpm dev` 全栈(web+api+ai-service);单端启动须显式说端名。`dev`/`dev:clean`/`dev:stable` 三条入口统一走启动器(拿锁在 spawn 前)。
+
 - **常驻服务按需启停(2026-11-10 机主令)**:开发服务只在有人用时跑,收尾必须 `pnpm dev:safe:stop` 停掉;禁止开机自启常驻白占(IHUI-DevStack / IHUI-DevStackWatchdog / IHUI-ImageCDN-Watch 三任务已禁用;自启安装器与看门狗默认拒注/拒复活,判据单源 `scripts/lib/dev-stack-residency-policy.mjs`,仅 `IHUI_DEV_AUTOSTART_OWNER_ALLOW=1` 显式放行)。
+
 ## 19. i18n 约束规则(强制)
+
 - 翻译文件语言纯度:zh-TW/ko 阻塞中文残留、ja warn(`scan-i18n-zh-residue.mjs`);en 破损检测 `check-i18n-broken-en.mjs`;parity `check-i18n-keys.mjs`(五语言键集对齐);**新增状态词必须同批补齐五语言**,禁止端内硬编码中文(`scan-hardcoded-zh.mjs` 70,基线棘轮)。
 - **JSON 重复键禁止**:JSON.parse last-wins 静默遮蔽;同层重复键守门 `check-i18n-duplicate-namespaces.mjs`(2e-dupns,blocking)。
 - parity 绿 ≠ 语种对:逐语种必查 CJK 三族互判 + 扫同名自套一层(`{"x":{"x":…}}`),这两型已由守门 133 `check-i18n-locale-content-language.mjs` 判(blocking,已装车)。
 - **i18n 数据驱动键族与占位符族(强制;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)**:数据表键消费统一 `t(item.labelKey)`,新增数据驱动清单须登记 `scripts/data/i18n-data-key-namespaces.json`,守门 2h-datakeys `check-i18n-data-keys.mjs`;值里有 `{var}` 调用缺参即裸键,守门 2i-arity `check-i18n-placeholder-arity.mjs`,改词条五语言同批;新增文案键禁新增模板拼接。细则与补键器物见归档。
+
 ## 20. 任务完成硬定义(强制)
+
 6 条全满足才可声明"完成":①代码合入 main 并推送;②验证齐绿(typecheck/build/test);③守门全过;④结清行已按「完成即删」删除(回退档才翻勾);⑤交付报告带证据;⑥**后台任务清零**(`TaskOutput` 枚举 + `TaskStop` 逐项停 + `pnpm bg:close` + `pnpm bg:check` 绿,§12j)。commit 后忘记 push = 协作事故;5 道自动防线:post-commit 自动 push / push-state 跟踪 / converge 核验 / 任务完成定义 / 后台任务台账。工具失联按流程升级,不得静默放弃。
+
 - **"完成"的字面判据 = 远端同步成功(强制,2026-10-30 立)**:上 5 条满足 ≠ 完成;**commit 不算、staged 绿不算、`origin` 与本地不一致不算**。声明"完成"前必须确认 `origin/<branch>` 与本地 `HEAD` 完全一致且推送已落地(核验 `node scripts/git-push-converge.mjs` 六态 = synced)。**禁止把瞬断 / TLS 错误 / 超时当借口提前宣告完成**——2026-10-30 曾误判 `origin` 不可达而过早收口,被用户纠正。遇推送失败:先重测连通性 → 循环 `fetch → converge → push` 直到 `origin` 与本地一致,或配自动化兜底重试,**不得口头宣称完成**(参照本仓 §20 收尾核验 + §22 推送协议)。
+
 ## 21. 功能开发同步更新 README 规则(强制)
+
 触发:新增功能模块/API 路由/页面/端能力。强制动作:同 commit 更新 README(功能说明 + 使用方式 + 所属端),缺一视为交付事故;豁免:纯内部重构/修复。守门(warn):`check-readme-sync.mjs`、`check-readme-table-integrity.mjs`。
+
 ## 22. 防止 commit/push/merge 提交丢失硬性规则(强制)
+
 - 任何丢 commit 风险操作(reset --hard/checkout ./clean/filter-branch/rebase)前:先备份(tag `backup/cleanup-<date>-<branch>` 本地+远端双留),再操作;**已合并分支删除同样先确认远端在**。
 - 守门 30a `check-commit-loss-guard.mjs`(blocking):reflog 50 步 + 远端 tag 校验 + tag 可达性 + **悬空 commit 30 天窗维**(2026-10-11 立:近 30 天内新产生且无 `lost-commit/*` 备份的悬空 commit 阻塞,须先 `git tag lost-commit/<name> <hash>` 再 commit;超窗只报数 = §29 人工 GC 存量;时刻读不到 ⇒ 保守算窗内照拦;`--window-days 0` 回全量语义,`--strict` 问责存量)。tag 自动同步 + 全命名空间一致性校验:`sync-lost-commit-tags.mjs`(`--check` 比名字 + SHA,覆盖全部命名空间;仅本地/同名 SHA 分歧/备份族仅远端 ⇒ exit 1,非备份族仅远端只告警;本脚本不在提交链注册表,post-commit 只跑 `--auto-push`);永久档案 `docs/lost-commit-archive.md`。
 - reset 丢失的 commit 永久记录于 tag;守门 100 `check-merge-addition-loss.mjs` 拦合并吞掉对侧独有新增(A1:P ∈ 某父 ∧ P ∉ 基底 ⇒ P 必须 ∈ 结果;默认只判未入 origin/main 的合并,增量台账判到一次);守门 168 `check-merge-deletion-resurrection.mjs` 拦本侧删除被合并写回(DR1/DR2;豁免 = 提交信息 `intentional-delete:` 或具名 allowlist)。归并修复出口 `scripts/union-converge.mjs`(集合运算:本侧整树 ∪ 对侧自改路径 ∪ 活文档行级 union;落地前零丢失自证;`--take-ours` 是声明式例外,必须逐条附两版取证)。
+
 ## 22b. staged-typecheck 闸门(2026-08-18 立)
+
 全量 include + 错误过滤:暂存面 typecheck 必须全量 include(临时 tsconfig 摘 include = 假绿),错误按白名单过滤;退出码约定:0 成功 / 1 业务失败 / 2 脚本自身异常。守门集成 + 镜像 `check-staged-typecheck.test.mjs`;红线:禁止临时缩小 include 面消红。
+
 ## 22c. 镜像常量守门模式规范(2026-08-18 立)
+
 - **三步根治**:①源脚本 export `__test__ = { 核心函数 }`;②镜像测试 `import { __test__ as X } from '../source.mjs'` 直接用生产判据;③守门 `check-staged-typecheck-mirror-sync.mjs` 三阶段检测 export/key/import 锚点。**禁止在测试里复制一份判据常量**(必然漂移;跨门判据 `check-test-judge-not-replicated.mjs` 191,warn,行内出口 `judge-replica-exempt`)。
 - 通用形态锁:镜像测试还须断言"注册条目 blocking+skipEnv 成套(装车证明读 HEAD 面 runner)""未注册时头注不得自称已接线""全 runner id 不得重复(反查法)"。
+
 ## 22d. `isDirectRun` 模式规范:ESM 脚本"双形态"入口守护(2026-08-18 立)
+
 `.mjs` 工具脚本需同时支持 CLI 直执行与被 import,顶层直接 `main().catch(...)` 会让测试 import 时触发主流程副作用。模板(底部顶层,export 之后):
+
 ```javascript
 import { pathToFileURL } from 'node:url'
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
@@ -293,27 +415,49 @@ if (isDirectRun) {
 }
 export const __test__ = {/* 暴露给测试的核心函数 */}
 ```
+
 红线:`main()` 必须是 async/Promise;禁手拼 `'file:///' + process.argv[1]`(Windows 反斜杠永不匹配,必须 `pathToFileURL`);守卫放顶层不放 main 内部;`.cjs` 不适用(用 `require.main === module`)。跨门判据 `check-direct-run-guard.mjs`(194,blocking,差值棘轮,豁免只走具名台账 `scripts/data/direct-run-guard-exemptions.json`,无行内豁免)。
+
 ## 23. `.gitignore __*` 规则静默忽略 `__tests__/` 教训(强制)
+
 `.gitignore` 的 `__*` 规则会静默吞 `__tests__/` 目录且 `git status` 完全不显示。硬规矩:项目内测试目录用 `tests/`;新建目录前 `git check-ignore -v <path>` 确认不被忽略;守门 `check-test-paths.mjs` 拦被吞的 `__tests__/`。同理警惕 `.cjs` 静默忽略(NODE_OPTIONS 钩子必须 `.mjs`)。
+
 ## 24. 新增功能决策口径(2026-10-23 机主强制令修订,原"须用户确认"流程作废)
+
 触发 = 引入 PROJECT_PLAN 清单之外的新能力。强制动作改为:**agent 深度分析 → 直接选定最优建议/最优推荐方案 → 执行落地 → 补登记 PLAN(结清注记写明决策与依据)→ `feat:` 前缀**。原"暂停 → `AskUserQuestion` 确认 → 显式同意后才开发"流程**不再适用**——机主已强制要求所有原属"等拍板"的决策由 agent 代裁代执行。红线不变项:禁止伪装成修复绕过既有判据、禁止留"写完了你看下要不要"式半成品等人验收;拿不准的多方案一律按证据选**最优且可回退**的一档执行,落选方案与理由写进 commit message。PLAN 已有条目细化、纯修复/重构/测试/文档仍按原口径直接执行。
+
 ## 25. `verify-*.mjs` / `verify-*.ts` 临时验证文件归档规则(强制)
+
 临时验证脚本放 `.ihui-agent/tmp/<任务名>/`,禁止放 apps/* 根目录或 `.ihui-agent/` 根目录,禁止 commit,禁止留 v1/v2/v3 版本号后缀;`git add` 只加本任务文件。豁免:正式守门脚本(`scripts/check-*.mjs`)、测试文件、已纳 CI 的 `scripts/e2e-*.mjs`。守门:`check-verify-tmp-files.mjs`(warn)。
+
 ## 26. C 盘防护强制规则(强制;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)
+
 - 要点:开发工具缓存/临时目录一律指 D 盘(家目录工具态 junction 改道);禁硬编码 C 盘路径作写入目标(守门 `check-c-drive-paths.mjs` 45 / `check-c-drive-pollution.mjs` 93);盘根写歪项用 junction 封口不删;递归枚举/删除先判 `ReparsePoint` 防穿透;改 runner/package.json/CI 逐块核对 diff。细则见归档。
+
 ## 27. PowerShell 7 强制规则(强制)
+
 ## 28. 根目录整洁铁律(强制)
+
 一级目录只允许 `check-root-dir-clean.mjs` 白名单内条目(配置/标准文档/`AGENTS.md`/`PROJECT_PLAN.md`/标准目录);禁止在一级目录生成 .log/.html/cookies/截图/ad-hoc 脚本,临时产物进 `tmp/`/`logs/`;新增合法条目必须显式改白名单随 commit 提交;指向 `D:/DevEnv/{Temp,Logs}` 的 junction 由 `isSealedLink` 放行(实体目录照旧红);任务收尾跑 `node scripts/check-root-dir-clean.mjs --staged`;被忽略的一级条目纳入只告警层。守门 44(blocking,跳过 `HUSKY_SKIP_ROOT_DIR_GUARD=1`)。
+
 ## 29. dangling commit 备份策略(2026-08-19 立)
+
 - `commit-loss-check` 检出的悬空 commit 一律备份为 `lost-commit/*` tag 再继续;保留期 **30 天**,GC 由维护者人工触发(守门不擅自删 tag):确认工作区 clean → 列 tag 预演 → 删 → 验证 `git fsck --unreachable`。红线:不推 origin 之外的 mirror;GC 前未确认 clean = 丢工作;一次删 >1000 tag 后必须 fsck 验证再 push;本节定稿后修订走新小节,不回头改。
+
 ## 42. React SyntheticEvent 闭包陷阱(强制)
+
 React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回调(setTimeout/promise/memoized 闭包)内**禁止访问 `e.` 任何属性**;同步作用域先缓存字段(`const id = e.currentTarget.dataset.id`)或用 ref 管理 DOM。守门:`check-event-closure-leak.mjs`(42,blocking,括号配对提取异步回调首参搜 `e.X`)。
+
 ## 30. 代理与会话面的状态词汇与撤销语义(强制,2026-09-27 立)
+
 - 状态词汇是一等契约:子智能体六态、后台进程六态、阶段性回复三键、截断提示文案,必须走 i18n 五语言同批补齐,禁端内硬编码。**两套撤销语义分离**:代码 `rollback`(回检查点)与会话 `revert`(撤销一次回答及副作用)不得共用标签;机器代批拒绝后必须留人工放行入口。**钩子无终态不得渲染成"完成"**(没有终态就写"已完成" = 本仓最高频失效型)。
+
 ## 附加强制条款(2026-09/10 收口;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)
+
 - 原 12 条(豁免验过才免 / 会话状态 / 工作队列死亡机制 / 提示块唯一出口 / shared 非 Node 宿主纯度 / 声明必须有消费者 / 批量写计数诚实性 / provider 健康四档单源 / 迁移正文不可变 / 元运维巡检 / 跳门留痕)整区移入归档;对应门 `check-prompt-injection-registry.mjs`(129)、`check-declared-policy-has-consumer.mjs`(121)、`check-batch-write-count-honesty.mjs`(134)、`check-ops-patrol.mjs` 等以 runner 现值为准,动手前先读归档。
+
 ## 关键参考文档
+
 | 文档                      | 说明                                                                                         |
 | ------------------------- | -------------------------------------------------------------------------------------------- |
 | `PROJECT_PLAN.md`         | 唯一任务计划文档(必读)                                                                       |
@@ -322,14 +466,22 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 | `docs/port-management.md` | 端口注册表(88xx 段;端口表描述部署形态,不判引擎存在性——判引擎先读应用自己的 DSN 再看监听归谁) |
 | `docs/UI_GUIDELINES.md`   | UI 规范(§3.1 圆角角色、§4.6 图标对齐算式)                                                    |
 | `docs/learning-assets.md` | 学习资产登记(新增/删除工作流必须同步)                                                        |
+
 ## 守门脚本速查(压缩索引)
+
 <!-- 2026-12-16 门207清偿:本节逐门速查条目(门 334/336/337/防膨胀/横向边线/RN 强调色/worktree 运行面等)与「不迁的三条硬约束」原文已整区逐字移入 .ihui-agent/archive/AGENTS_trim-2026-12-16.md;门名全量清单见 README.md「守门门名全量清单」,逐门判据见 docs/GATEKEEPERS.md,档位/跳过变量以 scripts/guardian-runner.mjs 现值为准。 -->
+
 - **已接线门点名(门 89 R4 双向可见,改名/下线前先补行)**:`check-ai-empty-state-coverage.mjs` `check-alert-identity-volatility.mjs` `check-cross-end-tokens.mjs` `check-disk-root-hygiene.mjs` `check-env-drift.mjs` `check-miniapp-css-landing.mjs` `check-miniapp-taro-style-parity.mjs` `check-miniapp-tokens-sync.mjs` `check-nav-dead-links.mjs` `check-prod-bundle-shadow.mjs` `check-public-path-probe.mjs` `check-rn-accent-surface.mjs` `check-semantic-icons.mjs` `check-service-binary-paths.mjs` `check-watermark-coverage.mjs` `check-worktree-runtime.mjs`。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
+
 ## 23. 桌面零窗口铁律:部署只准投递 marker(强制,2026-11-27 立;全文见 `.ihui-agent/archive/AGENTS_trim-2026-12-16.md`)
+
 - 任何 agent/自动化会话不得直跑 `deploy\win\ihui-deploy.ps1`(会弹可见控制台);唯一入口 `node scripts/prod-deploy-now.mjs --no-wait`(Session 0 的 `IHUI-DEPLOYLOOP` 无窗执行);人工自己终端排障可直跑。
 - **双远端逐 sha 同源(强制,2026-11-27 机主令)**:任何“推送 / 收尾 / 完成”的硬判据只有 `local HEAD == origin/main == gitee/main`;唯一收尾出口 `node scripts/git-push-converge.mjs --branch main`,只读复核 `node scripts/check-remote-parity.mjs --branch main`;禁单腿 push,分叉先收敛,禁强推;完整口径 `docs/git-remote-parity.md`。项目愿景原文见归档。
+
 > 2026-11-28 门 207 体积清偿：本区原 56 条逐门说明（17,372 字节）已整区逐字移入 `.ihui-agent/archive/AGENTS_guardian-index-2026-11-28.md`；下方只保留门名与脚本入口，判据/档位/豁免以 `scripts/guardian-runner.mjs` 与 `docs/GATEKEEPERS.md` 现值为准。
+
 - **两端同名组件 props 对账由门 288 判**；判据与档位见 `docs/GATEKEEPERS.md`。
 - **小程序交互卫生由门 290 判**；判据与档位见 `docs/GATEKEEPERS.md`。
 - **web↔RN 措辞一致性由门 291 判**；判据与档位见 `docs/GATEKEEPERS.md`。
@@ -344,7 +496,9 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 - **门名点名(R4)全量补登(2026-11-22,共 294 枚)** — `scripts/guardian-runner.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
 - **防膨胀器物存活由门判** — `scripts/check-bloat-guards-alive.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
 - **横向边线单一源由门判** — `scripts/check-horizontal-gutter.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
+
 ## 守门脚本速查(压缩索引,2026-12-03 移入归档)
+
 原 18KB 逐条索引已整区移入 `docs/AGENTS_guard-index-archive-2026-12-03.md`,避免逐字注入面超预算。
 查询与执行唯一入口:`node scripts/guardian-runner.mjs --only=<id|script>`;档位与应急跳过变量以 runner 及各门脚本现值为准。
 <!-- 2026-12-11 体积清偿:本节原 357-359 行(品牌 Logo 门 333 / 禁止分割线 / 空态 AI 入口覆盖)与 §114「其他 UI 硬规则」、§318(325 行空态 AI)逐字重复,整三段移入 .ihui-agent/archive/AGENTS_trim-2026-12-11.md;门名与判据以 runner / 门体现值为准,不另立第二份。 -->

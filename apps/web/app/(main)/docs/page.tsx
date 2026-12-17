@@ -45,7 +45,8 @@ const docsJsonLd = {
           position: 1,
           name: '使用说明手册(终端用户)',
           url: 'https://www.aizhs.top/docs/manual',
-          description: '面向终端用户的图文教程,8 章覆盖注册、对话、Agent、知识库、积分、账户、FAQ、开发者接入',
+          description:
+            '面向终端用户的图文教程,8 章覆盖注册、对话、Agent、知识库、积分、账户、FAQ、开发者接入',
         },
         {
           '@type': 'ListItem',
@@ -119,7 +120,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return localizedMeta(PUBLIC_PAGE_META.docs)
 }
 
-
 const PREVIEW_FORMAT_LABELS = [
   'Markdown',
   'PDF',
@@ -189,7 +189,7 @@ export default function DocsIndexPage() {
         dangerouslySetInnerHTML={{ __html: jsonLdHtml(docsJsonLd) }}
       />
 
-      <section className="rounded-xl border bg-gradient-to-br from-primary/5 via-card to-primary/10 p-4">
+      <section className="rounded-xl border border-stroke-default bg-gradient-to-br from-primary/5 via-card to-primary/10 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
             <span className="rounded-lg bg-primary/10 p-2">
@@ -198,7 +198,10 @@ export default function DocsIndexPage() {
             <div className="min-w-0">
               <h2 className="text-heading font-semibold">文档中心</h2>
               <p className="font-[weight:inherit] page-subtitle">
-                不下载也能看:Markdown、PDF、Word / Excel / PPTX 版式、旧版 .doc/.ppt 转换预览、CSV、图片、音视频、3D、压缩包统一预览;打开文档即可让 AI 读取正文、生成摘要、提取要点或继续问答,也能一键把文件带入主 AI 对话继续处理,原文件下载与全屏阅读随取随用。
+                不下载也能看:Markdown、PDF、Word / Excel / PPTX 版式、旧版 .doc/.ppt
+                转换预览、CSV、图片、音视频、3D、压缩包统一预览;打开文档即可让 AI
+                读取正文、生成摘要、提取要点或继续问答,也能一键把文件带入主 AI
+                对话继续处理,原文件下载与全屏阅读随取随用。
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {PREVIEW_FORMAT_LABELS.map((label) => (
@@ -206,8 +209,8 @@ export default function DocsIndexPage() {
                     key={label}
                     className={
                       label.startsWith('AI')
-                        ? 'rounded-md border border-violet-300/70 bg-violet-50 px-2 py-0.5 text-label font-medium text-violet-700 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300'
-                        : 'rounded-md border bg-background px-2 py-0.5 text-label text-muted-foreground'
+                        ? 'rounded-md border border-stroke-brand-ai/70 bg-violet-50 px-2 py-0.5 text-label font-medium text-violet-700 dark:border-stroke-brand-ai dark:bg-violet-950/40 dark:text-violet-300'
+                        : 'rounded-md border border-stroke-default bg-background px-2 py-0.5 text-label text-muted-foreground'
                     }
                   >
                     {label}
@@ -228,7 +231,7 @@ export default function DocsIndexPage() {
             </Link>
             <Link
               href="/feature-center/documents"
-              className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border bg-background px-3 py-1.5 text-body text-foreground transition-colors hover:bg-accent"
+              className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default bg-background px-3 py-1.5 text-body text-foreground transition-colors hover:bg-accent"
             >
               浏览文档集市
               <ArrowRight className="h-4 w-4" />
@@ -239,7 +242,10 @@ export default function DocsIndexPage() {
 
       <div className="grid grid-cols-1 items-start gap-6 min-[768px]:grid-cols-2">
         {docSections.map((section) => (
-          <section key={section.title} className="rounded-lg border bg-card p-3">
+          <section
+            key={section.title}
+            className="rounded-lg border border-stroke-default bg-card p-3"
+          >
             <div className="flex items-center gap-2">
               <span className="font-[weight:inherit] text-display">
                 {typeof section.icon === 'string' ? (
@@ -258,7 +264,7 @@ export default function DocsIndexPage() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="block rounded-lg border bg-background p-3 transition-colors hover:bg-accent"
+                    className="block rounded-lg border border-stroke-default bg-background p-3 transition-colors hover:bg-accent"
                   >
                     <div className="font-medium text-body">{item.name}</div>
                     <div className="font-[weight:inherit] text-label text-muted-foreground">
@@ -276,7 +282,7 @@ export default function DocsIndexPage() {
       <RepositoryFilesSection />
       <ProjectFilesSection />
 
-      <div className="rounded-lg border bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
+      <div className="rounded-lg border border-stroke-default bg-gradient-to-br from-primary/5 to-primary/10 p-3 text-center">
         <p className="font-[weight:inherit] text-body text-muted-foreground">
           文档未覆盖到的问题?{' '}
           <a href="https://www.aizhs.top/faq" className="text-primary underline">

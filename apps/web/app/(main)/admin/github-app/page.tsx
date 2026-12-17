@@ -134,7 +134,7 @@ export default function GithubAppAdminPage() {
       </div>
 
       {isError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-body text-red-600">
+        <div className="rounded-lg border border-stroke-danger bg-red-50 px-4 py-3 text-body text-red-600">
           {errorMessage}
         </div>
       )}
@@ -173,7 +173,7 @@ export default function GithubAppAdminPage() {
             {t('refresh')}...
           </div>
         ) : installations.length === 0 ? (
-          <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
             {t('empty')}
           </div>
         ) : (

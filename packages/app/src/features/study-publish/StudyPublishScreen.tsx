@@ -11,6 +11,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -613,7 +614,7 @@ function createFieldStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     input: {
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.control,
       height: rnControlHeight.touch,
@@ -636,7 +637,7 @@ function createCoverStyles(tk: AppThemeTokens) {
     box: {
       height: 120,
       borderRadius: rnRadiusFor.panel,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: 'transparent',
       borderStyle: 'dashed',
       alignItems: 'center',

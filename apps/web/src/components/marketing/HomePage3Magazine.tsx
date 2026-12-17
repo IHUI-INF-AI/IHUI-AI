@@ -49,7 +49,7 @@ function HeroCard({ item, tag }: { item: NewsItem; tag: string }) {
   return (
     <Link
       href={`/news/${item.id}`}
-      className="group relative flex h-full min-h-[220px] overflow-hidden rounded-lg border bg-card transition-colors hover:bg-primary/5"
+      className="group relative flex h-full min-h-[220px] overflow-hidden rounded-lg border border-stroke-default bg-card transition-colors hover:bg-primary/5"
     >
       <div className="absolute inset-0">
         {item.coverImage ? (
@@ -102,7 +102,7 @@ function SideCard({ item, tag }: { item: NewsItem; tag: string }) {
   return (
     <Link
       href={`/news/${item.id}`}
-      className="group flex flex-1 flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:bg-primary/5"
+      className="group flex flex-1 flex-col overflow-hidden rounded-lg border border-stroke-default bg-card transition-colors hover:bg-primary/5"
     >
       <div className="relative h-24 w-full overflow-hidden bg-muted">
         {item.coverImage ? (
@@ -144,7 +144,7 @@ function MiniCard({ item }: { item: NewsItem }) {
   return (
     <Link
       href={`/news/${item.id}`}
-      className="group flex flex-col overflow-hidden rounded-lg border bg-card transition-colors hover:bg-primary/5"
+      className="group flex flex-col overflow-hidden rounded-lg border border-stroke-default bg-card transition-colors hover:bg-primary/5"
     >
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
         {item.coverImage ? (
@@ -318,9 +318,7 @@ export function HomePage3Magazine() {
     <div className="flex flex-1 flex-col space-y-4">
       <header className="flex flex-col items-center gap-3 text-center">
         <div className="flex flex-col items-center gap-1">
-          <h2 className="page-title min-[768px]:text-3xl">
-            {t('title')}
-          </h2>
+          <h2 className="page-title min-[768px]:text-3xl">{t('title')}</h2>
           <h3 className="text-label font-medium uppercase tracking-[0.3em] text-muted-foreground/70">
             {t('titleEn')}
           </h3>
@@ -360,12 +358,13 @@ export function HomePage3Magazine() {
       ) : isError && items.length === 0 ? (
         <Card className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-body text-muted-foreground">
           <p>{t('error')}</p>
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             onClick={() => refetch()}
             disabled={isRefetching}
             data-testid="magazine-retry"
-            className="inline-flex items-center gap-1.5 rounded-md border border-input px-3 py-1.5 text-label font-medium transition-colors hover:bg-accent hover:text-foreground disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-md border border-stroke-field px-3 py-1.5 text-label font-medium transition-colors hover:bg-accent hover:text-foreground disabled:opacity-60"
           >
             {isRefetching ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

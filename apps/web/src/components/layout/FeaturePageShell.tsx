@@ -83,7 +83,7 @@ export const SHELL_TOKENS = {
   crumbRow: 'flex min-w-0 items-center gap-1.5',
   /** 域返回 chip:主色图标砖(36 档) + 域名,整块可点返回域入口 */
   domainChip:
-    'inline-flex min-w-0 items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/5 px-2 py-1 text-label font-medium text-primary transition-colors hover:bg-primary/10',
+    'inline-flex min-w-0 items-center gap-1.5 rounded-lg border border-stroke-selected/20 bg-primary/5 px-2 py-1 text-label font-medium text-primary transition-colors hover:bg-primary/10',
   domainChipIcon: ICON_GLYPH,
   crumbSep: 'text-muted-foreground/50',
   crumbSepIcon: ICON_GLYPH,
@@ -164,7 +164,11 @@ export function FeaturePageShell({
   const TitleTag: React.ElementType = contentOwnsH1 ? 'p' : 'h1'
 
   return (
-    <PageShell padded={false} back={false} className={cn(SHELL_TOKENS.root, 'space-y-0', className)}>
+    <PageShell
+      padded={false}
+      back={false}
+      className={cn(SHELL_TOKENS.root, 'space-y-0', className)}
+    >
       {/* 页头卡:域返回面包屑 + 标题/描述 + 操作区 */}
       <div className={SHELL_TOKENS.headCard}>
         <span className={SHELL_TOKENS.headGlow} aria-hidden="true" />

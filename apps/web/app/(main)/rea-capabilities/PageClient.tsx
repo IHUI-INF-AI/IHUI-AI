@@ -112,7 +112,7 @@ export default function ReaCapabilitiesPageClient() {
           <NativeSelect
             value={category}
             onChange={(e) => setCategory(e.target.value as ReaCategory | '')}
-            className="rounded-md border bg-card px-3 py-2 text-body text-foreground"
+            className="rounded-md border border-stroke-default bg-card px-3 py-2 text-body text-foreground"
             aria-label="按分类筛选"
           >
             <option value="">全部分类</option>
@@ -125,7 +125,7 @@ export default function ReaCapabilitiesPageClient() {
           <NativeSelect
             value={source}
             onChange={(e) => setSource(e.target.value as ReaSource | '')}
-            className="rounded-md border bg-card px-3 py-2 text-body text-foreground"
+            className="rounded-md border border-stroke-default bg-card px-3 py-2 text-body text-foreground"
             aria-label="按源程序筛选"
           >
             <option value="">全部来源</option>
@@ -148,7 +148,7 @@ export default function ReaCapabilitiesPageClient() {
               key={c.id}
               data-testid="rea-capability-card"
               data-category={c.category}
-              className="group rounded-md border bg-card p-4 transition-colors hover:border-foreground/20"
+              className="group rounded-md border bg-card p-4 transition-colors hover:border-stroke-strong"
             >
               <div className="flex items-start gap-3">
                 <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10">
@@ -221,7 +221,7 @@ export default function ReaCapabilitiesPageClient() {
           )
         })}
         {items.length === 0 && (
-          <li className="font-[weight:inherit] rounded-md border border-dashed p-8 text-center text-body text-muted-foreground">
+          <li className="font-[weight:inherit] rounded-md border border-stroke-default border-dashed p-8 text-center text-body text-muted-foreground">
             无匹配能力,请调整筛选条件。
           </li>
         )}

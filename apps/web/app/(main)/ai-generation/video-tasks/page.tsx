@@ -134,7 +134,7 @@ export default function VideoTasksPage() {
               {t('loading')}
             </div>
           ) : listQuery.error ? (
-            <div className="m-4 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+            <div className="m-4 rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
               {(listQuery.error as Error).message}
             </div>
           ) : tasks.length === 0 ? (

@@ -319,7 +319,7 @@ export default function AiModelsPage() {
         pageLabel={`${page} / ${totalPages}`}
         extraLeft={
           <NativeSelect
-            className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
+            className="h-8 rounded-md border border-stroke-default bg-background px-2 text-label text-foreground"
             value={pageSize}
             onChange={(e) => {
               setPageSize(Number(e.target.value))

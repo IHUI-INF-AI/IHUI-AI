@@ -56,7 +56,7 @@ export default function PdfSplitPage() {
           label={t('uploadLabel')}
         />
       ) : (
-        <div className="flex items-center gap-3 rounded-lg border bg-card p-3 text-body">
+        <div className="flex items-center gap-3 rounded-lg border border-stroke-default bg-card p-3 text-body">
           <FileText className="h-4 w-4 shrink-0 text-primary" />
           <span className="flex-1 truncate">{file.name}</span>
           <span className="text-label text-muted-foreground">
@@ -111,7 +111,7 @@ export default function PdfSplitPage() {
         </div>
       )}
       {mode === 'bookmarks' && (
-        <p className="rounded-lg border border-dashed p-3 text-body text-muted-foreground">
+        <p className="rounded-lg border border-stroke-default border-dashed p-3 text-body text-muted-foreground">
           {t('bookmarksHint')}
         </p>
       )}
@@ -124,7 +124,7 @@ export default function PdfSplitPage() {
       {(loading || progress > 0) && <ProgressBar value={progress} />}
       {error && <ProcessingFailedAlert />}
       {result && (
-        <div className="space-y-1 rounded-lg border bg-card p-3">
+        <div className="space-y-1 rounded-lg border border-stroke-default bg-card p-3">
           <p className="text-body text-muted-foreground">{t('resultHint')}</p>
           <DownloadLink url={result.url} filename={result.filename} />
         </div>

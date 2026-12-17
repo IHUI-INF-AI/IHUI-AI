@@ -72,7 +72,7 @@ export function QrCodeLogin({ platform, refreshKey, embed = false }: QrCodeLogin
         (appAgreed ? (
           <AppQrPanel refreshKey={refreshKey} agreementAccepted />
         ) : (
-          <div className="mx-auto flex aspect-square w-full max-w-[300px] flex-col items-center justify-center gap-3 rounded-xl border bg-card px-4 text-center shadow-elevation-sm">
+          <div className="mx-auto flex aspect-square w-full max-w-[300px] flex-col items-center justify-center gap-3 rounded-xl border border-stroke-default bg-card px-4 text-center shadow-elevation-sm">
             <p className="text-label leading-5 text-muted-foreground">
               {t('auth.agreementNoticeDesc')}
             </p>

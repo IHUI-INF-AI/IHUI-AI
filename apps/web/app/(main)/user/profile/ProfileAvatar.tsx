@@ -65,11 +65,13 @@ export function ProfileAvatar({ avatar, nickname, uploading, fileInputRef, onCro
           className="hidden"
         />
         <Tooltip content={t('avatar')}>
-          <Button size="icon-3xs"
+          <Button
+            size="icon-3xs"
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
-            className="absolute -bottom-0.5 -right-0.5 border border-input bg-background shadow-elevation-sm hover:bg-accent"
-           variant="icon-muted">
+            className="absolute -bottom-0.5 -right-0.5 border border-stroke-field bg-background shadow-elevation-sm hover:bg-accent"
+            variant="icon-muted"
+          >
             {uploading ? <Loader2 className="animate-spin" /> : <Camera />}
           </Button>
         </Tooltip>

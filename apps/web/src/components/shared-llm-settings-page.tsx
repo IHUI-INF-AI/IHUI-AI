@@ -50,7 +50,10 @@ import {
   type LlmPlatformTemplateView,
   type LlmProviderFormValues,
 } from '@ihui/rn-app/features/llm-settings/provider-form-sheet'
-import { LlmModelFormSheet, type LlmModelFormValues } from '@ihui/rn-app/features/llm-settings/model-form-sheet'
+import {
+  LlmModelFormSheet,
+  type LlmModelFormValues,
+} from '@ihui/rn-app/features/llm-settings/model-form-sheet'
 import {
   LlmBulkDialog,
   type LlmBulkBundle,
@@ -249,8 +252,7 @@ export function SharedLlmSettingsPage() {
     if (activeGroup === '__all__') return providersWithModels
     if (activeGroup === '__ungrouped__') {
       return providersWithModels.filter(
-        (p) =>
-          !p.providerGroup || p.providerGroup === 'default' || p.providerGroup === '',
+        (p) => !p.providerGroup || p.providerGroup === 'default' || p.providerGroup === '',
       )
     }
     return providersWithModels.filter((p) => p.providerGroup === activeGroup)
@@ -503,11 +505,12 @@ export function SharedLlmSettingsPage() {
             </p>
             <div className="flex flex-wrap justify-center gap-2">
               {quickStartTemplates.map((tpl) => (
-                <Button variant="outline"
+                <Button
+                  variant="outline"
                   key={tpl.code}
                   type="button"
                   onClick={openCreateProvider}
-                  className="rounded-md border border-input px-3 py-1 text-label transition-colors hover:border-brand-accent-deep hover:bg-primary/5"
+                  className="rounded-md border border-stroke-field px-3 py-1 text-label transition-colors hover:border-stroke-selected hover:bg-primary/5"
                 >
                   {tpl.name}
                 </Button>
@@ -523,12 +526,14 @@ export function SharedLlmSettingsPage() {
 
   /** 屏尾挂载区:全部平台弹窗与首次引导(不包 useCallback,避免长依赖列表漏项) */
   function renderExtraDialogs() {
-    const providerSeed: (Partial<LlmProviderFormValues> & { id?: number | null }) | null = editingProvider
-      ? providerToForm(editingProvider, editingProvider.providerCode)
-      : prefill
+    const providerSeed: (Partial<LlmProviderFormValues> & { id?: number | null }) | null =
+      editingProvider ? providerToForm(editingProvider, editingProvider.providerCode) : prefill
 
     const modelSeed: (Partial<LlmModelFormValues> & { id?: number | null }) | null = editingModel
-      ? ({ ...modelToForm(editingModel), id: editingModel.id } as unknown as Partial<LlmModelFormValues> & {
+      ? ({
+          ...modelToForm(editingModel),
+          id: editingModel.id,
+        } as unknown as Partial<LlmModelFormValues> & {
           id?: number | null
         })
       : null
@@ -621,7 +626,9 @@ export function SharedLlmSettingsPage() {
               })
               modelCount++
             } catch (e) {
-              errors.push(`${p.providerCode}/${m.modelId}: ${e instanceof Error ? e.message : String(e)}`)
+              errors.push(
+                `${p.providerCode}/${m.modelId}: ${e instanceof Error ? e.message : String(e)}`,
+              )
             }
           }
         } catch (e) {
@@ -646,7 +653,9 @@ export function SharedLlmSettingsPage() {
               ...values,
               id: editingProvider ? editingProvider.id : null,
             }
-            const run = editingProvider ? updateProviderV2(editingProvider.id, body) : createProviderV2(body)
+            const run = editingProvider
+              ? updateProviderV2(editingProvider.id, body)
+              : createProviderV2(body)
             void run
               .then(() => {
                 setProvDialogOpen(false)
@@ -670,8 +679,13 @@ export function SharedLlmSettingsPage() {
           onSubmit={(values) => {
             const pid = editingModel ? editingModel.configId : modelDialogProvider?.id
             if (!pid) return
-            const body = { ...values, id: editingModel ? editingModel.id : null } as unknown as ModelFormState
-            const run = editingModel ? updateModelV2(pid, editingModel.id, body) : createModelV2(pid, body)
+            const body = {
+              ...values,
+              id: editingModel ? editingModel.id : null,
+            } as unknown as ModelFormState
+            const run = editingModel
+              ? updateModelV2(pid, editingModel.id, body)
+              : createModelV2(pid, body)
             void run
               .then(() => {
                 setModelDialogOpen(false)

@@ -150,7 +150,7 @@ export default function OauthAuditDashboardPage() {
             {tc('search')}
           </div>
         ) : !stats ? (
-          <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
             {t('oauthAudit.noData')}
           </div>
         ) : (
@@ -176,7 +176,7 @@ export default function OauthAuditDashboardPage() {
       <section className="space-y-3">
         <h2 className="section-title">{t('oauthAudit.auditLogs')}</h2>
         {logsList.length === 0 ? (
-          <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
+          <div className="rounded-lg border border-stroke-default border-dashed py-8 text-center text-muted-foreground">
             {t('oauthAudit.noData')}
           </div>
         ) : (

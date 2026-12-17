@@ -132,7 +132,7 @@ export default function CachePage() {
       <View className="min-h-screen bg-background pt-[24rpx] pb-[48rpx]">
         {/* 当前缓存卡片对齐 RN sectionCard(圆角 8dp→16rpx + divider 底 + 行间 2rpx)
             + plainRow(minHeight 60dp→120rpx / py 14dp→28rpx / px 12dp→24rpx) */}
-        <View className="mx-[20rpx] flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-[color:var(--color-border)]">
+        <View className="mx-[20rpx] flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-[color:var(--color-stroke-default)]">
           <View className="flex min-h-[120rpx] items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted">
             {/* rowLabel 对齐 RN: 16dp→32rpx + text.medium 语义映射 muted-foreground */}
             <Text className="text-title text-muted-foreground">{t('setting.cache.current')}</Text>
@@ -154,7 +154,7 @@ export default function CachePage() {
           </View>
         ) : null}
 
-        <View className="mx-[20rpx] mt-[32rpx] flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-[color:var(--color-border)]">
+        <View className="mx-[20rpx] mt-[32rpx] flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-[color:var(--color-stroke-default)]">
           <View
             className="flex min-h-[120rpx] items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
             onClick={onClearImage}

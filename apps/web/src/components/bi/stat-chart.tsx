@@ -93,7 +93,7 @@ export function StatChart({
             radius: ['38%', '68%'],
             center: ['50%', '50%'],
             avoidLabelOverlap: true,
-            itemStyle: { borderColor: bgColor, borderWidth: 2 },
+            itemStyle: { borderColor: bgColor, borderWidth: 2 }, // stroke-exempt: 图表系列描边配置(数据可视化,非 UI 容器描边)
             label: { formatter: '{b}\n{d}%', fontSize: TYPE_STEPS.caption.size },
             data: data.map((d, i) => ({
               name: d.label,

@@ -79,10 +79,10 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
       {/* 总体摘要 */}
       <div
         className={cn(
-          'rounded-xl border p-3',
+          'rounded-xl border border-stroke-default p-3',
           trace.success
-            ? 'border-emerald-500/30 bg-emerald-500/5'
-            : 'border-destructive/30 bg-destructive/5',
+            ? 'border-stroke-success/30 bg-emerald-500/5'
+            : 'border-stroke-danger/30 bg-destructive/5',
         )}
       >
         <div className="flex items-center justify-between">
@@ -128,7 +128,10 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
           return (
             <div
               key={idx}
-              className={cn('rounded-lg border bg-card', hasErrorInIter && 'border-destructive/30')}
+              className={cn(
+                'rounded-lg border border-stroke-default bg-card',
+                hasErrorInIter && 'border-stroke-danger/30',
+              )}
             >
               <button
                 type="button"
@@ -211,9 +214,9 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
                             <div
                               key={tc.id}
                               className={cn(
-                                'rounded-md border px-3 py-2',
+                                'rounded-md border border-stroke-default px-3 py-2',
                                 result?.error
-                                  ? 'border-destructive/30 bg-destructive/5'
+                                  ? 'border-stroke-danger/30 bg-destructive/5'
                                   : 'bg-muted/20',
                               )}
                             >
@@ -260,7 +263,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
 
       {/* 最终回复 */}
       {trace.final_response && (
-        <div className="rounded-lg border bg-card p-3">
+        <div className="rounded-lg border border-stroke-default bg-card p-3">
           <p className="mb-1 text-label font-medium text-muted-foreground">最终回复</p>
           <p className="whitespace-pre-wrap break-words text-body">{trace.final_response}</p>
         </div>

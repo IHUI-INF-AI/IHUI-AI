@@ -137,7 +137,7 @@ export function Tooltip({ children, content, side = 'top' }: TooltipProps) {
             <View
               style={SHADOW_ELEVATION[shadowClass]}
               className={cn(
-                'border border-border bg-popover',
+                'border border-stroke-default bg-popover',
                 RADIUS_CLASS[TOOLTIP_RADIUS_TIER],
                 PADDING_X_CLASS[TOOLTIP_PADDING_X_PX],
                 PADDING_Y_CLASS[TOOLTIP_PADDING_Y_PX],

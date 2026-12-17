@@ -73,9 +73,7 @@ export default function RelaySubscriptionsPage() {
     <PageShell className="space-y-4">
       <div>
         <h1 className="page-title">API 订阅</h1>
-        <p className="page-subtitle">
-          选择适合的订阅方案,token 配额自动写入你的活跃 API Key
-        </p>
+        <p className="page-subtitle">选择适合的订阅方案,token 配额自动写入你的活跃 API Key</p>
       </div>
 
       {error && (
@@ -87,7 +85,7 @@ export default function RelaySubscriptionsPage() {
       )}
 
       {activePlan && (
-        <Card className="bg-emerald-500/5 border-emerald-500/30">
+        <Card className="bg-emerald-500/5 border-stroke-success/30">
           <CardContent className="min-[640px]:p-3 flex items-center justify-between gap-3 p-3">
             <div className="flex items-center gap-2">
               <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-label font-medium text-emerald-600 dark:text-emerald-400">
@@ -122,7 +120,7 @@ export default function RelaySubscriptionsPage() {
                 key={plan.id}
                 className={cn(
                   'flex flex-col',
-                  isCurrent && 'border-emerald-500/40 bg-emerald-500/5',
+                  isCurrent && 'border-stroke-success/40 bg-emerald-500/5',
                 )}
               >
                 <CardContent className="min-[640px]:p-3 flex flex-1 flex-col gap-3 p-3">

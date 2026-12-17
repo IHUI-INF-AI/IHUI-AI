@@ -171,7 +171,7 @@ export default function CommissionOverview({ reloadTick }: { reloadTick: number 
 
         <View
           className={`mt-[20rpx] h-[88rpx] flex items-center justify-center rounded-lg ${
-            canWithdraw ? 'bg-[var(--color-cta)]' : 'bg-[var(--color-border)]'
+            canWithdraw ? 'bg-[var(--color-cta)]' : 'bg-[var(--color-stroke-default)]'
           }`}
           onClick={onWithdraw}
           hoverClass={canWithdraw ? 'opacity-60' : 'none'}
@@ -200,10 +200,7 @@ export default function CommissionOverview({ reloadTick }: { reloadTick: number 
       ) : (
         <View className="flex flex-col gap-[16rpx]">
           {products.map((item) => (
-            <View
-              key={item.id}
-              className="p-[24rpx] rounded-lg bg-card"
-            >
+            <View key={item.id} className="p-[24rpx] rounded-lg bg-card">
               <Text className="block text-body font-semibold text-foreground">{item.title}</Text>
               <View className="mt-[12rpx] flex flex-row items-center justify-between">
                 <Text className="text-body-sm leading-[normal] font-semibold text-[var(--color-success)]">

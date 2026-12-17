@@ -328,7 +328,7 @@ export default function BackupJobsPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border p-3">
+      <div className="rounded-lg border border-stroke-default p-3">
         <h2 className="flex items-center gap-2 text-body font-medium">
           <Settings2 className="h-4 w-4" aria-hidden />
           备份配置

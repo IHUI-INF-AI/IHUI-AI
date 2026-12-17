@@ -190,7 +190,7 @@ export function EditorTabBar() {
               overId === tab.id &&
                 dragId &&
                 dragId !== tab.id &&
-                'bg-muted/60 ring-1 ring-inset ring-foreground/20',
+                'bg-muted/60 ring-1 ring-inset ring-stroke-strong',
               dragId === tab.id && 'opacity-50',
             )}
           >

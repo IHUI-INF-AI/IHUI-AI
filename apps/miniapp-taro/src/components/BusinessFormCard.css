@@ -10,7 +10,7 @@
 /*
  * D77 业务表单卡样式(2026-10-17 立)。
  * 纪律(与 tool-approval-card.css 同):半径只取 var(--radius-*) 单一真源;
- * 静态描边一律取 --color-border / --color-border-medium,不取墨档;
+ * 静态描边一律取 --color-stroke-default / --color-stroke-strong,不取墨档;
  * 主操作实底与前景成对(--color-cta / --color-cta-foreground)。
  * 几何档逐档对齐 web `business-form-card.tsx`(g2=8 / g1=4 / p3=12 / px1.5=6 /
  * py0.5=2 / h9=36 / h20=80 / text-sm=14 / text-xs=12 / text-[11px]=11)——
@@ -20,7 +20,7 @@
 .bfc-card {
   margin: 0 var(--spacing-sm);
   padding: var(--spacing-md);
-  border: 1rpx solid var(--color-border-medium);
+  border: 2rpx solid var(--color-stroke-strong);
   border-radius: var(--radius-lg);
   background: var(--color-card);
 }
@@ -48,7 +48,7 @@
   width: 100%;
   min-height: 72rpx;
   padding: var(--spacing-xs) var(--spacing-md);
-  border: 1rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-md);
   background: var(--color-background);
   font-size: var(--text-body);
@@ -116,7 +116,7 @@
 }
 
 .bfc-reject {
-  border: 1rpx solid var(--color-stroke-default);
+  border: 2rpx solid var(--color-stroke-default);
   background: var(--color-background);
   color: var(--color-danger);
 }

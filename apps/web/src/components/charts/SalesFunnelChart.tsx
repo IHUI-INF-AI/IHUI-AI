@@ -44,7 +44,7 @@ export function SalesFunnelChart({ data = MOCK, height = 300 }: SalesFunnelChart
         gap: 2,
         label: { show: true, position: 'inside' },
         data: data.map((s) => ({ name: s.name, value: s.value })),
-        itemStyle: { borderColor: '#fff', borderWidth: 1 },
+        itemStyle: { borderColor: '#fff', borderWidth: 1 }, // stroke-exempt: 图表系列描边配置(数据可视化,非 UI 容器描边)
       },
     ],
   }

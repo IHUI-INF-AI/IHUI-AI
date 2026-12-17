@@ -220,7 +220,7 @@ export default function AutomationsPage() {
           {items.map((a) => (
             <div
               key={a.id}
-              className="rounded-lg border border-border bg-card p-3 transition-colors hover:bg-muted/30"
+              className="rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-muted/30"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1 space-y-1.5">

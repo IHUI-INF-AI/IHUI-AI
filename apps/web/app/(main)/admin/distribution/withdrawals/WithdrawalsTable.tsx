@@ -101,7 +101,7 @@ export function WithdrawalsTable({ items, isLoading, reviewPending, onReview, fm
   ]
 
   return (
-    <div className="overflow-hidden rounded-lg border">
+    <div className="overflow-hidden rounded-lg border border-stroke-default">
       <DataTable<(typeof items)[number]>
         columns={columns}
         data={items}

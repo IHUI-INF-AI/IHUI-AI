@@ -215,7 +215,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       borderRadius: rnRadiusFor.card, // rounded-lg
-      borderColor: 'transparent', // border-gray-200
+      borderColor: 'transparent', // border-stroke-default
       padding: rnSpacing.md, // p-3
     },
     headRow: {

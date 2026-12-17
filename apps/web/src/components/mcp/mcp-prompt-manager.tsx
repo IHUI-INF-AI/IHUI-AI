@@ -96,7 +96,7 @@ export function McpPromptManager() {
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
       ) : !prompts || prompts.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-12 text-center text-body text-muted-foreground">
+        <div className="rounded-lg border border-stroke-default border-dashed p-12 text-center text-body text-muted-foreground">
           {t('noPrompts')}
         </div>
       ) : (
@@ -166,7 +166,7 @@ export function McpPromptManager() {
             </div>
           )}
           {previewPrompt?.template && (
-            <pre className="max-h-[300px] overflow-auto rounded-md border bg-muted/30 p-3 text-label whitespace-pre-wrap">
+            <pre className="max-h-[300px] overflow-auto rounded-md border border-stroke-default bg-muted/30 p-3 text-label whitespace-pre-wrap">
               {previewPrompt.template}
             </pre>
           )}

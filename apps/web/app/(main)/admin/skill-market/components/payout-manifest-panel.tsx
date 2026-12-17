@@ -129,7 +129,11 @@ export function PayoutManifestPanel({
       title: '状态 / 标记',
       render: (item) => (
         <>
-          <span className={'ui-chip rounded-md px-1.5 py-0.5 text-label ' + PAYOUT_STATUS_CLASS[item.status]}>
+          <span
+            className={
+              'ui-chip rounded-md px-1.5 py-0.5 text-label ' + PAYOUT_STATUS_CLASS[item.status]
+            }
+          >
             {PAYOUT_STATUS_LABEL[item.status]}
           </span>
           {item.flags.length > 0 && (
@@ -159,7 +163,7 @@ export function PayoutManifestPanel({
       </div>
 
       {data && (
-        <div className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-body text-sky-800">
+        <div className="rounded-lg border border-stroke-info bg-sky-50 px-4 py-3 text-body text-sky-800">
           {data.disclaimer}
         </div>
       )}
@@ -167,7 +171,7 @@ export function PayoutManifestPanel({
       {s && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {cards.map((card) => (
-            <div key={card.label} className="rounded-lg border bg-card p-4">
+            <div key={card.label} className="rounded-lg border border-stroke-default bg-card p-4">
               <div className="text-label uppercase text-muted-foreground">{card.label}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">{card.value}</div>
               <div className="mt-1 text-label text-muted-foreground">{card.detail}</div>
@@ -177,7 +181,7 @@ export function PayoutManifestPanel({
       )}
 
       {s && (s.needsReviewCount > 0 || s.notWithdrawableCount > 0) && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-body text-amber-800">
+        <div className="rounded-lg border border-stroke-warning bg-amber-50 px-4 py-3 text-body text-amber-800">
           有 {s.needsReviewCount} 个卖家需先核查佣金/扣回，{s.notWithdrawableCount}{' '}
           个卖家当前无可提现余额；这些行不应直接进入打款。
         </div>
@@ -189,9 +193,7 @@ export function PayoutManifestPanel({
         rowKey={(item) => item.sellerUserId}
         loading={isLoading}
         errorState={error ? error.message : undefined}
-        emptyState={
-          <Empty variant="bare" icon={FileText} title="暂无可出款参考的卖家" />
-        }
+        emptyState={<Empty variant="bare" icon={FileText} title="暂无可出款参考的卖家" />}
       />
     </div>
   )

@@ -342,7 +342,7 @@ export default function AdminSkillMarketPage() {
       </div>
 
       {banner && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-body text-emerald-800">
+        <div className="rounded-lg border border-stroke-success bg-emerald-50 px-4 py-3 text-body text-emerald-800">
           {banner}
         </div>
       )}
@@ -398,7 +398,7 @@ export default function AdminSkillMarketPage() {
           <input
             id="settlement-month"
             type="month"
-            className="h-9 rounded-md border bg-background px-3 text-body"
+            className="h-9 rounded-md border border-stroke-default bg-background px-3 text-body"
             value={month}
             onChange={(e) => {
               setMonth(e.target.value)
@@ -459,7 +459,7 @@ export default function AdminSkillMarketPage() {
         <>
           <div className="flex flex-wrap items-center gap-2">
             <NativeSelect
-              className="h-9 rounded-md border bg-background px-3 text-body"
+              className="h-9 rounded-md border border-stroke-default bg-background px-3 text-body"
               value={requestStatus}
               onChange={(e) => {
                 setRequestStatus(e.target.value as 'all' | 'pending' | 'approved' | 'rejected')
@@ -501,7 +501,7 @@ export default function AdminSkillMarketPage() {
         <>
           <div className="flex flex-wrap items-center gap-2">
             <NativeSelect
-              className="h-9 rounded-md border bg-background px-3 text-body"
+              className="h-9 rounded-md border border-stroke-default bg-background px-3 text-body"
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value as 'all' | 'paid' | 'refunded')
@@ -514,7 +514,7 @@ export default function AdminSkillMarketPage() {
             </NativeSelect>
             <form className="flex items-center gap-2" onSubmit={submitSearch}>
               <input
-                className="h-9 w-64 rounded-md border bg-background px-3 text-body"
+                className="h-9 w-64 rounded-md border border-stroke-default bg-background px-3 text-body"
                 placeholder="购买 ID / 技能名 / 买家 / 卖家"
                 value={keywordInput}
                 onChange={(e) => setKeywordInput(e.target.value)}
@@ -528,7 +528,7 @@ export default function AdminSkillMarketPage() {
           </div>
 
           {listQuery.error ? (
-            <div className="rounded-md border border-border bg-card px-4 py-10 text-center text-label text-destructive">
+            <div className="rounded-md border border-stroke-default bg-card px-4 py-10 text-center text-label text-destructive">
               {(listQuery.error as Error).message}
             </div>
           ) : (
@@ -553,7 +553,7 @@ export default function AdminSkillMarketPage() {
 
       {target && (
         <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-lg border bg-background p-5 shadow-elevation-xl">
+          <div className="w-full max-w-md rounded-lg border border-stroke-default bg-background p-5 shadow-elevation-xl">
             <h2 className="text-title font-semibold">确认退款</h2>
             <p className="mt-2 text-body text-muted-foreground">
               技能「{target.skillName}」将全额退回 {formatPrice(target.priceCents)}；卖家已到账的{' '}
@@ -563,7 +563,7 @@ export default function AdminSkillMarketPage() {
               买家 {target.buyerNickname ?? shortId(target.buyerUserId)} · 购买 {shortId(target.id)}
             </p>
             <Textarea
-              className="mt-3 min-h-20 w-full rounded-md border bg-background px-3 py-2 text-body"
+              className="mt-3 min-h-20 w-full rounded-md border border-stroke-default bg-background px-3 py-2 text-body"
               placeholder="退款原因（可选，最多 255 字）"
               maxLength={255}
               value={reason}
@@ -598,7 +598,7 @@ export default function AdminSkillMarketPage() {
 
       {reviewTarget && (
         <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-lg border bg-background p-5 shadow-elevation-xl">
+          <div className="w-full max-w-md rounded-lg border border-stroke-default bg-background p-5 shadow-elevation-xl">
             <h2 className="text-title font-semibold">
               {reviewAction === 'approve' ? '通过退款申请' : '拒绝退款申请'}
             </h2>
@@ -616,7 +616,7 @@ export default function AdminSkillMarketPage() {
               申请原因：{reviewTarget.reason}
             </div>
             <Textarea
-              className="mt-3 min-h-20 w-full rounded-md border bg-background px-3 py-2 text-body"
+              className="mt-3 min-h-20 w-full rounded-md border border-stroke-default bg-background px-3 py-2 text-body"
               placeholder="审核说明（可选，最多 500 字，会展示给买家）"
               maxLength={500}
               value={reviewNote}

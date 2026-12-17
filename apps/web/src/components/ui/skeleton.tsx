@@ -44,10 +44,16 @@ function PulseLine({ className }: { className?: string }) {
   return <div className={cn('animate-pulse rounded-md bg-muted', className)} />
 }
 
-export function Skeleton({ variant = 'default', rows = 1, count, className, ...props }: SkeletonProps) {
+export function Skeleton({
+  variant = 'default',
+  rows = 1,
+  count,
+  className,
+  ...props
+}: SkeletonProps) {
   const total = Math.max(1, count ?? rows)
   const card = (
-    <div className="space-y-3 rounded-xl border p-3 shadow-elevation-md">
+    <div className="space-y-3 rounded-xl border border-stroke-default p-3 shadow-elevation-md">
       <PulseLine className="h-4 w-1/3" />
       <div className="space-y-2">
         <PulseLine className="h-4 w-full" />
@@ -98,7 +104,10 @@ export function Skeleton({ variant = 'default', rows = 1, count, className, ...p
 
   if (variant === 'stat') {
     return (
-      <div className={cn('rounded-lg border bg-card p-3', className)} {...props}>
+      <div
+        className={cn('rounded-lg border border-stroke-default bg-card p-3', className)}
+        {...props}
+      >
         <div className="flex items-center justify-between">
           <PulseLine className="h-3 w-20" />
           <PulseLine className="h-8 w-8" />
@@ -109,7 +118,8 @@ export function Skeleton({ variant = 'default', rows = 1, count, className, ...p
   }
 
   if (variant === 'avatar') {
-    if (total === 1) return <PulseLine className={cn('h-10 w-10 rounded-md', className)} {...props} />
+    if (total === 1)
+      return <PulseLine className={cn('h-10 w-10 rounded-md', className)} {...props} />
     return (
       <div className={cn('flex gap-2', className)} {...props}>
         {Array.from({ length: total }, (_, i) => (

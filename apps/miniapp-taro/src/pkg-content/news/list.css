@@ -33,7 +33,7 @@
 }
 .tab-active {
   background: var(--color-brand);
-  border-color: var(--color-brand);
+  border-color: var(--color-stroke-selected);
 }
 .tab-label {
   font-size: var(--text-body);
@@ -51,7 +51,7 @@
   margin: 0 var(--spacing-sm-loose) var(--spacing-md);
   padding: var(--spacing-md);
   background: var(--color-card);
-  border: 2rpx solid var(--color-text-tertiary);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-lg);
 }
 .pinned-tag {
@@ -60,7 +60,7 @@
   right: var(--spacing-sm);
   padding: var(--spacing-2xs) var(--spacing-xs-loose);
   background: var(--color-brand-accent-tint);
-  border: 2rpx solid var(--color-brand-accent-tint-strong);
+  border: 2rpx solid var(--color-stroke-selected);
   border-radius: var(--radius-md);
 }
 .pinned-tag-text {

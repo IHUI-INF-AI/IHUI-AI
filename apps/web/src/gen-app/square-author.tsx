@@ -23,7 +23,7 @@ function AuthorAppCard({
   onToggleFavorite: (item: GenAppSquareItem) => void
 }) {
   return (
-    <article className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-elevation-sm">
+    <article className="flex flex-col overflow-hidden rounded-lg border border-stroke-default bg-white shadow-elevation-sm">
       <Link
         href={`/s/${item.shortCode}`}
         className="block h-28 overflow-hidden bg-gradient-to-br from-slate-800 to-slate-900"
@@ -134,12 +134,12 @@ export function AppSquareAuthorPage() {
           加载中…
         </div>
       ) : error ? (
-        <div className="font-[weight:inherit] rounded-2xl border border-rose-200 bg-rose-50 p-6 text-body text-rose-700">
+        <div className="font-[weight:inherit] rounded-2xl border border-stroke-danger bg-rose-50 p-6 text-body text-rose-700">
           {error}
         </div>
       ) : data ? (
         <>
-          <header className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-6">
+          <header className="flex items-center gap-4 rounded-2xl border border-stroke-default bg-white p-6">
             {data.user.avatar ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img

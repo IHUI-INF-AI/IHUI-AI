@@ -287,7 +287,7 @@ export default function BiDashboardPage() {
       </div>
 
       {error && (
-        <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-body text-destructive">
+        <div className="rounded-md border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
           BI 数据加载失败:{(error as Error).message}
         </div>
       )}

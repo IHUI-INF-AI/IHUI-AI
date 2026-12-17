@@ -33,7 +33,7 @@ export function SpecEnhanceTab({ p }: { p: SpecPanelApi }) {
         </Button>
       </div>
       {p.enhanceResult?.enhancement ? (
-        <div className="max-h-[50vh] overflow-auto rounded-md border border-border bg-background p-3">
+        <div className="max-h-[50vh] overflow-auto rounded-md border border-stroke-default bg-background p-3">
           <MarkdownViewer content={p.enhanceResult.enhancement} />
         </div>
       ) : (

@@ -65,9 +65,7 @@ export function MentionSearch({
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder={tc('searchPlaceholder', {
-            type: tc(
-              TYPE_TABS.find((tab) => tab.value === activeType)?.labelKey ?? 'typeFile',
-            ),
+            type: tc(TYPE_TABS.find((tab) => tab.value === activeType)?.labelKey ?? 'typeFile'),
           })}
           aria-label={t('keywordAriaLabel')}
         />
@@ -104,7 +102,7 @@ export function MentionSearch({
         <span>{tc('resultCount', { count: total ?? results.length })}</span>
       </div>
 
-      <div className="max-h-[420px] space-y-1 overflow-y-auto rounded-lg border bg-card p-1.5">
+      <div className="max-h-[420px] space-y-1 overflow-y-auto rounded-lg border border-stroke-default bg-card p-1.5">
         {results.length === 0 ? (
           <div className="py-6 text-center text-body text-muted-foreground">
             {isLoading ? tc('searching') : tc('noResultHint')}

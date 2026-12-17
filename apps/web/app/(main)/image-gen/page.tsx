@@ -74,7 +74,7 @@ export default function ImageGenPage() {
   }
 
   const inputClass =
-    'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+    'flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-sm shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
   // 子页入口(画廊/历史/模板/收藏):此前四个 route 只有 URL 可达,主页面无任何可见入口
   const sections = [
@@ -99,7 +99,7 @@ export default function ImageGenPage() {
           <Link
             key={href}
             href={href}
-            className="flex items-center gap-2 rounded-lg border border-border bg-card p-3 text-body font-medium transition-colors hover:bg-accent/40"
+            className="flex items-center gap-2 rounded-lg border border-stroke-default bg-card p-3 text-body font-medium transition-colors hover:bg-accent/40"
           >
             <Icon className="h-4 w-4 shrink-0 text-primary" />
             <span className="min-w-0 truncate">{label}</span>
@@ -128,7 +128,7 @@ export default function ImageGenPage() {
                 id="ig-size"
                 value={size}
                 onChange={(e) => setSize(e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                className="flex h-9 w-full rounded-md border border-stroke-field bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
               >
                 {SIZES.map((s) => (
                   <option key={s} value={s}>

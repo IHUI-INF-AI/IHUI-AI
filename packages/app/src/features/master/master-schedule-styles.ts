@@ -10,6 +10,7 @@
  */
 import { StyleSheet } from 'react-native'
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   ICON_SIZES,
   rnControlHeight,
@@ -32,12 +33,12 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
     },
     list: { flex: 1 },
     listContent: {
-      paddingHorizontal: rnSpacing.md,
+      // 水平留白由 PageFrame 骨架 gut=pagePadX 统一给(见 master-artifacts-styles 注释)。
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,
     },
@@ -102,7 +103,7 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       ...badgeBox,
       minHeight: rnControlHeight.mini,
       paddingHorizontal: rnSpacing.sm,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
@@ -207,7 +208,7 @@ export function createScheduleStyles(tk: AppThemeTokens) {
     },
     input: {
       minHeight: rnControlHeight.mini,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.inputBg,

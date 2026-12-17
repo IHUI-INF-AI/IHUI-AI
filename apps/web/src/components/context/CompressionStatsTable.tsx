@@ -46,7 +46,7 @@ export function CompressionStatsTable({ stats, className }: CompressionStatsTabl
   const locale = useLocale()
   const rows = stats.recent ?? []
   return (
-    <div className={cn('rounded-lg border bg-card', className)}>
+    <div className={cn('rounded-lg border border-stroke-default bg-card', className)}>
       <Table>
         <TableHeader>
           <TableRow>

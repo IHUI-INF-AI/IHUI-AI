@@ -73,10 +73,10 @@ export function CapabilityAppIcon({ name, className }: { name?: string; classNam
 }
 
 const TONE_CLASS: Record<CapabilityAppTone, string> = {
-  info: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
-  success: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  warn: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  error: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300',
+  info: 'border-stroke-info/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  success: 'border-stroke-success/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  warn: 'border-stroke-warning/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  error: 'border-stroke-danger/30 bg-red-500/10 text-red-700 dark:text-red-300',
 }
 
 // ===========================================================================
@@ -374,7 +374,7 @@ function CalloutBlock({ block }: BlockProps) {
   return (
     <div
       className={cn(
-        'font-[weight:inherit] rounded-lg border px-3 py-2 text-body',
+        'font-[weight:inherit] rounded-lg border border-stroke-default px-3 py-2 text-body',
         TONE_CLASS[tone],
       )}
     >
@@ -390,7 +390,7 @@ function BadgeBlock({ block }: BlockProps) {
   return (
     <span
       className={cn(
-        'font-[weight:inherit] inline-flex items-center rounded-md border px-2 py-0.5 text-label',
+        'font-[weight:inherit] inline-flex items-center rounded-md border border-stroke-default px-2 py-0.5 text-label',
         TONE_CLASS[tone],
       )}
     >
@@ -439,7 +439,7 @@ function StatBlock({ block, bindings }: BlockProps) {
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {items.map((item) => (
-        <div key={item.label} className="rounded-lg border border-border bg-card px-3 py-2">
+        <div key={item.label} className="rounded-lg border border-stroke-default bg-card px-3 py-2">
           <div className="font-[weight:inherit] text-label text-muted-foreground">{item.label}</div>
           <div className="mt-0.5 text-heading font-semibold tabular-nums">{item.value}</div>
           {item.hint ? (
@@ -464,10 +464,7 @@ function ProgressBlock({ block }: BlockProps) {
         </span>
       </div>
       <div className="h-2 overflow-hidden rounded-xs bg-muted">
-        <div
-          className="h-full rounded-xs bg-primary transition-all"
-          style={{ width: `${pct}%` }}
-        />
+        <div className="h-full rounded-xs bg-primary transition-all" style={{ width: `${pct}%` }} />
       </div>
     </div>
   )
@@ -504,7 +501,7 @@ function TableBlock({ block, bindings }: BlockProps) {
     block.rows && block.rows.length > 0 ? block.rows : asRows(boundValue(block, bindings))
   if (rows.length === 0) return null
   return (
-    <div className="table-shell border-border">
+    <div className="table-shell border-stroke-default">
       <table className="font-[weight:inherit] w-full border-collapse text-body">
         <thead className="bg-muted/60">
           <tr>
@@ -542,7 +539,7 @@ function formatCell(value: unknown): string {
 function CodeBlock({ block }: BlockProps) {
   if (block.kind !== 'code') return null
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-muted/40">
+    <div className="overflow-hidden rounded-lg border border-stroke-default bg-muted/40">
       {block.language ? (
         <div className="px-3 py-1 text-size-caption uppercase tracking-wide text-muted-foreground">
           {block.language}
@@ -564,7 +561,7 @@ function ImageBlock({ block }: BlockProps) {
         src={block.src}
         alt={block.alt}
         loading="lazy"
-        className="max-h-80 w-auto rounded-lg border border-border"
+        className="max-h-80 w-auto rounded-lg border border-stroke-default"
       />
       {block.caption ? (
         <figcaption className="font-[weight:inherit] text-label text-muted-foreground">
@@ -618,7 +615,7 @@ function ChartBlock({ block, bindings }: BlockProps) {
   if (items.length === 0) return null
   const max = Math.max(...items.map((item) => item.value), 1)
   return (
-    <div className="space-y-2 rounded-lg border border-border p-3">
+    <div className="space-y-2 rounded-lg border border-stroke-default p-3">
       {block.title ? <div className="text-body font-medium">{block.title}</div> : null}
       {block.chartType === 'pie' ? (
         <div className="flex items-center gap-4">
@@ -745,7 +742,7 @@ function FieldControl({
   onChange: (value: string) => void
 }) {
   const inputClass =
-    'w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
+    'w-full rounded-md border border-stroke-default bg-background px-2.5 py-1.5 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
   if (field.kind === 'textarea') {
     return (
       <Textarea
@@ -811,7 +808,7 @@ function FormBlock({ block, runAction }: BlockProps) {
   if (block.kind !== 'form') return null
   return (
     <form
-      className="space-y-3 rounded-lg border border-border p-3"
+      className="space-y-3 rounded-lg border border-stroke-default p-3"
       onSubmit={(event) => {
         event.preventDefault()
         if (pending) return
@@ -938,7 +935,7 @@ export function CapabilityAppRenderer({ app, className }: CapabilityAppRendererP
       {failures.length > 0 && !loading ? (
         <div
           className={cn(
-            'font-[weight:inherit] rounded-lg border px-3 py-2 text-label',
+            'font-[weight:inherit] rounded-lg border border-stroke-default px-3 py-2 text-label',
             allFailed ? TONE_CLASS.error : TONE_CLASS.warn,
           )}
         >

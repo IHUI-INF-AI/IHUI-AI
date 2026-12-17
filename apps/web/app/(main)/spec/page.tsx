@@ -85,9 +85,7 @@ export default function SpecListPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="page-title">Spec 模式</h1>
-          <p className="page-subtitle">
-            代码规格文档生成 · 四阶段生命周期管理
-          </p>
+          <p className="page-subtitle">代码规格文档生成 · 四阶段生命周期管理</p>
         </div>
         <Button asChild>
           <Link href="/spec/generate">
@@ -108,7 +106,7 @@ export default function SpecListPage() {
               加载中…
             </div>
           ) : error ? (
-            <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-body text-destructive">
+            <div className="flex items-center gap-2 rounded-lg border border-stroke-danger/30 bg-destructive/5 p-3 text-body text-destructive">
               <AlertCircle className="h-4 w-4" />
               加载失败,请稍后重试
             </div>
@@ -119,7 +117,7 @@ export default function SpecListPage() {
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
               <FileText className="h-8 w-8 text-muted-foreground/50" />
               <p className="text-body text-muted-foreground">暂无 Spec,点击右上角生成</p>
               <AiAssistButton ctx={{ channel: 'list', errorCode: 'spec.empty' }} />

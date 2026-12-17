@@ -17,7 +17,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, PageShell, getTokens, SegmentedTabs, CategoryMenu } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { AppImage, Button, cardSurfaceRaised, Input, ProgressBar, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -276,7 +283,10 @@ function AiTab({
         {image ? (
           <AppImage
             source={{ uri: image.uri }}
-            style={[styles.receipt, { borderWidth: 1, borderColor: tk.stroke.default }]}
+            style={[
+              styles.receipt,
+              { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
+            ]}
           />
         ) : (
           <Text style={[styles.meta, { color: tk.text.secondary }]}>还没有选择小票图片</Text>
@@ -319,7 +329,10 @@ function AiTab({
           {result.items.map((item) => (
             <View
               key={item.id}
-              style={[styles.itemRow, { borderBottomWidth: 1, borderColor: tk.stroke.default }]}
+              style={[
+                styles.itemRow,
+                { borderBottomWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
+              ]}
             >
               <Text style={[styles.itemName, { color: tk.text.primary }]}>{item.itemName}</Text>
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
@@ -799,7 +812,7 @@ function Field({
         style={[
           styles.input,
           {
-            borderWidth: 1,
+            borderWidth: STROKE_WIDTH.base,
             backgroundColor: tk.surface.inputBg,
             borderColor: tk.stroke.field,
             color: tk.text.primary,

@@ -105,7 +105,7 @@ export function EditResendRollbackConfirm({
           {failure && (
             <p
               data-edit-resend-failure={phase}
-              className="mt-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-label text-destructive"
+              className="mt-2 rounded-md border border-stroke-danger/40 bg-destructive/5 px-3 py-2 text-label text-destructive"
             >
               {t(`failure.${phase}`)}
             </p>
@@ -133,7 +133,7 @@ export function EditResendRollbackConfirm({
           {warning && (
             <p
               data-edit-resend-warning="partialRollback"
-              className="mt-2 flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-label text-amber-600"
+              className="mt-2 flex items-start gap-2 rounded-md border border-stroke-warning/40 bg-amber-500/5 px-3 py-2 text-label text-amber-600"
             >
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
               <span className="min-w-0 break-words">{t('warning.partialRollback')}</span>
@@ -150,7 +150,7 @@ export function EditResendRollbackConfirm({
                 key={f.path}
                 data-edit-resend-file={f.path}
                 data-edit-resend-recorded={f.recorded ? 'true' : 'false'}
-                className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2"
+                className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-default bg-muted/30 p-2"
               >
                 <span className="min-w-0 flex-1 truncate font-mono text-label">{f.path}</span>
                 <Badge
@@ -185,7 +185,7 @@ export function EditResendRollbackConfirm({
             <p className="text-label font-medium text-muted-foreground">{t('previewEditTitle')}</p>
             <div
               data-edit-resend-draft
-              className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/30 p-2 text-label"
+              className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md border border-stroke-default bg-muted/30 p-2 text-label"
             >
               {preview?.editDraft ?? ''}
             </div>

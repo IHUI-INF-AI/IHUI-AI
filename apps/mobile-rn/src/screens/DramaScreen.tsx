@@ -8,7 +8,14 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { BrandHero, getTokens, PageShell, TextField } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -50,7 +57,7 @@ function Field({
           styles.input,
           multiline && styles.textarea,
           {
-            borderWidth: 1,
+            borderWidth: STROKE_WIDTH.base,
             borderColor: tk.stroke.field,
             color: tk.text.primary,
             backgroundColor: tk.surface.inputBg,

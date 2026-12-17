@@ -54,7 +54,7 @@ if (isHelp) {
   node scripts/sync-rn-global-css.mjs --check    只校验
   node scripts/sync-rn-global-css.mjs --self-test 判据自检
 源: ${TOKENS_SOURCE_REL}
-目标: ${GLOBAL_CSS_REL}`
+目标: ${GLOBAL_CSS_REL}`,
   )
   process.exit(0)
 }
@@ -67,6 +67,10 @@ if (isHelp) {
  * - `--color-vip-*` `--color-rank-*` `--color-white-*` `--color-black-*`(RN 未使用的色板)
  */
 export const RN_SKIP_PREFIXES = [
+  // 2026-12-17 描边收口:旧兼容别名不再进 RN/NativeWind 变量副本与类生成,产品代码只认 stroke 角色。
+  '--color-border',
+  '--color-input',
+  '--color-ring',
   '--color-sidebar',
   '--color-shell-panel',
   '--color-brand-',
@@ -170,8 +174,14 @@ function selfTest() {
   --color-bg: black;
 }`
   const light = deriveRnDecls(tokens, 'light')
-  ok('D1 后续 :root 块必须被并进来(旧版漏 → 实测删掉 alpha 三元组)', light.some((d) => d.name === '--color-late-rgb'))
-  ok('D2 同族 alpha 三元组必须在(守门 93 R6 要求每档必备)', light.some((d) => d.name === '--color-primary-rgb'))
+  ok(
+    'D1 后续 :root 块必须被并进来(旧版漏 → 实测删掉 alpha 三元组)',
+    light.some((d) => d.name === '--color-late-rgb'),
+  )
+  ok(
+    'D2 同族 alpha 三元组必须在(守门 93 R6 要求每档必备)',
+    light.some((d) => d.name === '--color-primary-rgb'),
+  )
   ok('D3 brand 档按端内策略不搬', !light.some((d) => d.name.startsWith('--color-brand-')))
   const css = `:root {
   /* 语义色(手抄说明) */
@@ -185,8 +195,14 @@ function selfTest() {
   ok('P1 同名行就地换值', /--color-bg: white;/.test(merged) && !/--color-bg: WRONG/.test(merged))
   ok('P2 端内 --rn-* 档逐字保留(整块替换的必炸点)', merged.includes('--rn-accent: #123456;'))
   ok('P3 解释性注释留在原位', merged.includes('用 --rn-* 前缀避免被只校验'))
-  ok('P4 注释里的 --color-x: 散文不得当声明改写(阳性对照)', merged.includes('--color-comment-bait: untouched;'))
-  ok('P5 源里缺的档补到块尾且点名来源', /自动补入/.test(merged) && /--color-late-rgb: 1, 2, 3;/.test(merged))
+  ok(
+    'P4 注释里的 --color-x: 散文不得当声明改写(阳性对照)',
+    merged.includes('--color-comment-bait: untouched;'),
+  )
+  ok(
+    'P5 源里缺的档补到块尾且点名来源',
+    /自动补入/.test(merged) && /--color-late-rgb: 1, 2, 3;/.test(merged),
+  )
   const again = replaceBlock(merged, ':root', light)
   ok('P6 幂等:第二次必须与第一次逐字节相同', again === merged)
   const multi = `:root {
@@ -202,7 +218,7 @@ function selfTest() {
   const multiMerged = replaceBlock(multi, ':root', multiDecls)
   ok(
     'P8 跨行声明不得被判成"本文件尚缺"再补一遍(实测:6 个渐变档导致幂等破功、块越写越长)',
-    !/自动补入/.test(multiMerged) && replaceBlock(multiMerged, ':root', multiDecls) === multiMerged
+    !/自动补入/.test(multiMerged) && replaceBlock(multiMerged, ':root', multiDecls) === multiMerged,
   )
   let threw = false
   try {
@@ -234,7 +250,7 @@ function main() {
   const darkDecls = deriveRnDecls(tokensContent, 'dark')
   if (lightDecls.length === 0 || darkDecls.length === 0) {
     console.error(
-      `[sync-rn-global-css] 从 tokens.css 取到 :root ${lightDecls.length} 档 / .dark ${darkDecls.length} 档 ⇒ 无法判定`
+      `[sync-rn-global-css] 从 tokens.css 取到 :root ${lightDecls.length} 档 / .dark ${darkDecls.length} 档 ⇒ 无法判定`,
     )
     process.exit(2)
   }
@@ -250,21 +266,21 @@ function main() {
   if (next === globalCssContent) {
     if (!isQuiet)
       console.info(
-        `[sync-rn-global-css] ✅ global.css 与 tokens.css 一致(${lightDecls.length} 个 :root 档 + ${darkDecls.length} 个 .dark 档)`
+        `[sync-rn-global-css] ✅ global.css 与 tokens.css 一致(${lightDecls.length} 个 :root 档 + ${darkDecls.length} 个 .dark 档)`,
       )
     process.exit(0)
   }
 
   if (isCheck) {
     console.error(
-      '[sync-rn-global-css] ❌ global.css 与 tokens.css 不同步,请运行: node scripts/sync-rn-global-css.mjs'
+      '[sync-rn-global-css] ❌ global.css 与 tokens.css 不同步,请运行: node scripts/sync-rn-global-css.mjs',
     )
     process.exit(1)
   }
 
   writeFileSync(GLOBAL_CSS_TARGET, next, 'utf8')
   console.info(
-    `[sync-rn-global-css] ✅ 已原位写回 global.css(${lightDecls.length} 个 :root 档 + ${darkDecls.length} 个 .dark 档)`
+    `[sync-rn-global-css] ✅ 已原位写回 global.css(${lightDecls.length} 个 :root 档 + ${darkDecls.length} 个 .dark 档)`,
   )
 }
 

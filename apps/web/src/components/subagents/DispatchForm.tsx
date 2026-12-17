@@ -43,9 +43,9 @@ const PRIORITY_OPTIONS: { value: DispatchPriority; labelKey: string }[] = [
 ]
 
 const selectClass =
-  'flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex h-9 w-full rounded-md border border-stroke-field bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 const textareaClass =
-  'flex min-h-[72px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'flex min-h-[72px] w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 const labelClass = 'mb-1 block text-xs font-medium text-muted-foreground'
 
 function linesToArray(text: string): string[] {
@@ -249,7 +249,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
         </div>
       </div>
 
-      <details className="rounded-md border">
+      <details className="rounded-md border border-stroke-default">
         <summary className="flex cursor-pointer select-none items-center gap-1 px-3 py-2 text-body font-medium hover:bg-accent">
           <ChevronDown className="h-4 w-4" />
           {t('retryQuotaSummary')}
@@ -320,7 +320,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
         </div>
       </details>
 
-      <details className="rounded-md border">
+      <details className="rounded-md border border-stroke-default">
         <summary className="flex cursor-pointer select-none items-center gap-1 px-3 py-2 text-body font-medium hover:bg-accent">
           <ChevronDown className="h-4 w-4" />
           {t('dagEditorTitle')}
@@ -454,7 +454,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
       </details>
 
       {error && (
-        <Card className="border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950">
+        <Card className="border-stroke-danger bg-rose-50 dark:border-stroke-danger dark:bg-rose-950">
           <CardContent className="font-[weight:inherit] min-[640px]:p-3 p-3 text-body text-rose-700 dark:text-rose-300">
             {error}
           </CardContent>

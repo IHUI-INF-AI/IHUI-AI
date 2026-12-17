@@ -10,7 +10,16 @@ import { useTranslations } from 'next-intl'
 import { Loader2, Upload, FileText, AlertCircle } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Button, Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription, Input } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogFooter,
+  DialogTitle,
+  DialogDescription,
+  Input,
+} from '@ihui/ui-react'
 import { Textarea } from '@/components/form'
 import { cn } from '@/lib/utils'
 
@@ -162,7 +171,7 @@ export function UploadDialog({
         {mode === 'file' ? (
           <div className="space-y-1.5">
             <label className="text-body font-medium">{t('fileLabel')}</label>
-            <div className="rounded-md border border-dashed p-3">
+            <div className="rounded-md border border-stroke-default border-dashed p-3">
               {/* 与 apps/api/src/routes/knowledge-rag.ts 的可解析白名单对齐;
                   新增格式先改后端，再改这里，禁止只在前端加承诺。 */}
               <input
@@ -198,10 +207,10 @@ export function UploadDialog({
         {feedback && (
           <div
             className={cn(
-              'flex items-center gap-2 rounded-md border px-3 py-2 text-body',
+              'flex items-center gap-2 rounded-md border border-stroke-default px-3 py-2 text-body',
               feedback.type === 'success'
                 ? 'border-stroke-selected bg-primary/10 text-primary'
-                : 'border-destructive/50 bg-destructive/10 text-destructive',
+                : 'border-stroke-danger/50 bg-destructive/10 text-destructive',
             )}
           >
             <AlertCircle className="h-4 w-4 shrink-0" />

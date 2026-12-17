@@ -90,7 +90,7 @@ export default function VipLevelPage() {
         </AdminPageTitle>
       </div>
 
-      <div className="flex gap-1 rounded-lg border bg-muted/30 p-1">
+      <div className="flex gap-1 rounded-lg border border-stroke-default bg-muted/30 p-1">
         <button onClick={() => setTab('level')} className={tabCls(tab === 'level')}>
           <Crown className="mr-1 inline h-4 w-4" />
           {t('tabLevel')}

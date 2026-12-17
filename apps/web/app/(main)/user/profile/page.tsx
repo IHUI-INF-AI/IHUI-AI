@@ -181,7 +181,7 @@ export default function ProfilePage() {
             <Link
               key={item.href}
               href={item.href}
-              className="border-border hover:bg-muted/40 text-body flex min-h-14 items-center gap-2 rounded-lg border px-3 py-2.5 transition-colors"
+              className="border-stroke-default hover:bg-muted/40 text-body flex min-h-14 items-center gap-2 rounded-lg border px-3 py-2.5 transition-colors"
             >
               <Icon className="text-muted-foreground h-4 w-4 shrink-0" />
               <span className="truncate">{item.label}</span>

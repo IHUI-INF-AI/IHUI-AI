@@ -87,7 +87,7 @@ export function InlineEditDialog() {
   return (
     <div
       aria-label="Inline Edit"
-      className="absolute left-1/2 top-2 z-30 flex max-w-[640px] -translate-x-1/2 flex-col gap-2 rounded-xl border border-border bg-card p-2 shadow-elevation-md"
+      className="absolute left-1/2 top-2 z-30 flex max-w-[640px] -translate-x-1/2 flex-col gap-2 rounded-xl border border-stroke-default bg-card p-2 shadow-elevation-md"
     >
       {/* 顶部输入栏 */}
       <div className="flex items-center gap-1.5">
@@ -153,9 +153,10 @@ export function InlineEditDialog() {
         <div className="flex items-center justify-between gap-2">
           <span className="text-size-badge text-muted-foreground/70">{t('followUpHint')}</span>
           <div className="flex items-center gap-1">
-            <Button variant="outline"
+            <Button
+              variant="outline"
               onClick={rejectPatch}
-              className="flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="flex items-center gap-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X className="h-3 w-3" />
               <span>{t('reject')}</span>
@@ -174,9 +175,9 @@ export function InlineEditDialog() {
       {/* 空闲态:键盘提示 */}
       {!isStreaming && !isDone && !isError && (
         <div className="text-size-badge text-muted-foreground/70">
-          <kbd className="rounded-md border border-border bg-background px-1">Enter</kbd>
+          <kbd className="rounded-md border border-stroke-default bg-background px-1">Enter</kbd>
           <span> {t('hintSubmit')} · </span>
-          <kbd className="rounded-md border border-border bg-background px-1">Esc</kbd>
+          <kbd className="rounded-md border border-stroke-default bg-background px-1">Esc</kbd>
           <span> {t('hintCancel')}</span>
         </div>
       )}

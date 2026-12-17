@@ -43,9 +43,7 @@ export default function PlanListPage() {
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-heading">
-            Plan 模式
-          </h1>
+          <h1 className="page-heading">Plan 模式</h1>
           <p className="page-subtitle">
             单一计划文档管理 · 目标 + 修改范围 + 步骤追踪 · 适用于中小型功能与模块级重构
           </p>
@@ -84,7 +82,10 @@ export default function PlanListPage() {
       {!mounted ? (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-48 animate-pulse rounded-lg border bg-muted/30" />
+            <div
+              key={i}
+              className="h-48 animate-pulse rounded-lg border border-stroke-default bg-muted/30"
+            />
           ))}
         </div>
       ) : filtered.length > 0 ? (

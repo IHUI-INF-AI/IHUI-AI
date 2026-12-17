@@ -34,7 +34,16 @@ import type { Conversation } from '@/components/chat/conversation-list'
 // 2026-11-23:会话 rail 也是纯文本渲染,历史脏标题在这里同样会露出来。
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 import { filterConversationsByKeyword, groupByDate } from '@/components/sidebar-chat-history'
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input, SearchInput, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  SearchInput,
+  TapTarget,
+} from '@ihui/ui-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -144,7 +153,7 @@ export function WorkbenchSessionRail({ items, selectedId, onSelect }: WorkbenchS
                         ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
                         'motion-reduce:transition-none',
                         selected
-                          ? 'border-l-brand-accent-deep bg-primary/10 font-medium text-foreground'
+                          ? 'border-l-stroke-selected bg-primary/10 font-medium text-foreground'
                           : 'border-l-transparent text-muted-foreground hover:bg-accent hover:text-foreground',
                       )}
                     >

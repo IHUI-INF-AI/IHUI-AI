@@ -37,6 +37,7 @@ import {
 } from '@ihui/rn-app'
 import { Button, Loading, openAppSettings } from '@ihui/ui-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -459,14 +460,14 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     classRow: { flexDirection: 'row' },
     classChip: {
       borderRadius: rnRadiusFor.chip,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.xs,
       marginRight: rnSpacing.sm,
       backgroundColor: tk.surface.card,
     },
-    classChipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brandAccent.deep },
+    classChipOn: { backgroundColor: tk.stroke.selected, borderColor: tk.stroke.selected },
     classChipText: {
       color: tk.text.primary,
       fontSize: rnType.caption.size,
@@ -486,7 +487,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       borderRadius: rnRadius.xl,
       // 二维码安静区必须恒白(暗主题翻面即扫不出),取明暗同值的浅色面板档
       backgroundColor: rnCssLight.surfaceLight,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
     },
     readout: {
@@ -580,8 +581,8 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       position: 'absolute',
       width: 26,
       height: 26,
-      borderColor: CAMERA_TEXT,
-      borderWidth: 3,
+      borderColor: CAMERA_TEXT, // stroke-exempt: 相机取景框装饰线(固定白线,非主题语义描边)
+      borderWidth: STROKE_WIDTH.emphasis,
     },
     cornerTL: { top: 0, left: 0, borderRightWidth: 0, borderBottomWidth: 0 },
     cornerTR: { top: 0, right: 0, borderLeftWidth: 0, borderBottomWidth: 0 },

@@ -15,7 +15,7 @@
 import { formatPercent } from '../../lib/percent'
 import { t as tStatic } from '../../i18n'
 import { StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { budgetStopReasonText } from '@ihui/shared/chat/budget-stop-note'
 import { formatContextWindow, formatTokenCount } from '@ihui/shared/utils/format'
 import type { ChatBudgetStopRow } from '../../api/chat-ledger'
@@ -72,8 +72,8 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.warning.light,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.warning.amber,
+    borderWidth: STROKE_WIDTH.hairline,
+    borderColor: tokens.stroke.warning,
   },
   titleRow: {
     flexDirection: 'row',

@@ -104,7 +104,7 @@ export function CloudRunsView() {
           <h1 className="text-display font-bold">{t('detailTitle')}</h1>
         </div>
 
-        <div className="rounded-xl border p-3">
+        <div className="rounded-xl border border-stroke-default p-3">
           <div className="mb-2 flex items-center justify-between">
             <span className="section-title-sm">{t('runId')}</span>
             <span className="inline-flex items-center gap-1.5 text-body font-medium">
@@ -135,7 +135,7 @@ export function CloudRunsView() {
           </dl>
         </div>
 
-        <div className="mt-4 rounded-xl border p-3">
+        <div className="mt-4 rounded-xl border border-stroke-default p-3">
           <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <FileText className="h-4 w-4" /> {t('task')}
           </h2>
@@ -144,7 +144,7 @@ export function CloudRunsView() {
           </p>
         </div>
 
-        <div className="mt-4 rounded-xl border p-3">
+        <div className="mt-4 rounded-xl border border-stroke-default p-3">
           <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <FileText className="h-4 w-4" /> {t('output')}
           </h2>
@@ -177,10 +177,11 @@ export function CloudRunsView() {
           <Cloud className="h-5 w-5 text-primary" />
           <h1 className="text-display font-bold">{t('title')}</h1>
         </div>
-        <Button variant="outline"
+        <Button
+          variant="outline"
           onClick={() => void loadList(data?.page ?? 1)}
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-md border border-input px-3 py-1.5 text-body transition hover:bg-muted disabled:opacity-40"
+          className="inline-flex items-center gap-2 rounded-md border border-stroke-field px-3 py-1.5 text-body transition hover:bg-muted disabled:opacity-40"
         >
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -202,7 +203,7 @@ export function CloudRunsView() {
           <Loader2 className="h-4 w-4 animate-spin" /> {t('loading')}
         </div>
       ) : !data || data.list.length === 0 ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border py-16 text-body text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-xl border border-stroke-default py-16 text-body text-muted-foreground">
           <Cloud className="h-5 w-5" /> {t('empty')}
         </div>
       ) : (
@@ -210,9 +211,10 @@ export function CloudRunsView() {
           <ul className="space-y-2">
             {data.list.map((run) => (
               <li key={run.run_id}>
-                <Button variant="outline"
+                <Button
+                  variant="outline"
                   onClick={() => void openDetail(run)}
-                  className="w-full rounded-md border border-input p-3 text-left transition hover:border-stroke-strong hover:bg-muted/30"
+                  className="w-full rounded-md border border-stroke-field p-3 text-left transition hover:border-stroke-strong hover:bg-muted/30"
                 >
                   <div className="mb-1 flex items-center justify-between gap-3">
                     <code className="truncate rounded bg-muted px-1 text-label text-muted-foreground">
@@ -243,20 +245,22 @@ export function CloudRunsView() {
 
           {totalPages > 1 && (
             <div className="mt-4 flex items-center justify-center gap-3 text-body">
-              <Button variant="outline"
+              <Button
+                variant="outline"
                 onClick={() => void loadList(Math.max(1, (data.page ?? 1) - 1))}
                 disabled={(data.page ?? 1) <= 1}
-                className="rounded-md border border-input px-3 py-1 transition hover:bg-muted disabled:opacity-40"
+                className="rounded-md border border-stroke-field px-3 py-1 transition hover:bg-muted disabled:opacity-40"
               >
                 {t('prev')}
               </Button>
               <span className="text-muted-foreground">
                 {t('pagination', { page: data.page, totalPages, total: data.total })}
               </span>
-              <Button variant="outline"
+              <Button
+                variant="outline"
                 onClick={() => void loadList(Math.min(totalPages, (data.page ?? 1) + 1))}
                 disabled={(data.page ?? 1) >= totalPages}
-                className="rounded-md border border-input px-3 py-1 transition hover:bg-muted disabled:opacity-40"
+                className="rounded-md border border-stroke-field px-3 py-1 transition hover:bg-muted disabled:opacity-40"
               >
                 {t('next')}
               </Button>

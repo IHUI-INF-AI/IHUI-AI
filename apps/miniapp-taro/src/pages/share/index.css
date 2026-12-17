@@ -75,7 +75,7 @@
 .share-rank-card {
   margin: 0 var(--spacing-md) var(--spacing-lg);
   background: var(--color-card);
-  border: 1rpx solid var(--color-border);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-elevation-lg);

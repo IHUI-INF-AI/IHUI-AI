@@ -253,7 +253,7 @@ export function TwoFactorAuth() {
                 width={160}
                 height={160}
                 unoptimized
-                className="h-40 w-40 rounded-lg border"
+                className="h-40 w-40 rounded-lg border border-stroke-default"
               />
             </div>
             <div className="font-[weight:inherit] flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-label">
@@ -296,7 +296,7 @@ export function TwoFactorAuth() {
             <p className="font-[weight:inherit] text-body text-muted-foreground">
               {t('twofa.backupDesc')}
             </p>
-            <div className="grid grid-cols-2 gap-2 rounded-lg border p-3">
+            <div className="grid grid-cols-2 gap-2 rounded-lg border border-stroke-default p-3">
               {setup.backupCodes.map((c) => (
                 <code key={c} className="font-[weight:inherit] font-mono text-body">
                   {c}

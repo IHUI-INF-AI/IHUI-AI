@@ -36,11 +36,11 @@ const ROLE_LABEL: Record<AgentRole, string> = {
 
 /** 角色 accent 配色(text + bg tint + border),subtle 不发光 */
 const ROLE_ACCENT: Record<AgentRole, { text: string; bg: string; border: string }> = {
-  researcher: { text: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-200' },
-  coder: { text: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200' },
-  reviewer: { text: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200' },
-  architect: { text: 'text-violet-600', bg: 'bg-violet-50', border: 'border-violet-200' },
-  debugger: { text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200' },
+  researcher: { text: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-stroke-brand-ai' },
+  coder: { text: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-stroke-success' },
+  reviewer: { text: 'text-amber-600', bg: 'bg-amber-50', border: 'border-stroke-warning' },
+  architect: { text: 'text-violet-600', bg: 'bg-violet-50', border: 'border-stroke-brand-ai' },
+  debugger: { text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-stroke-danger' },
 }
 
 function DagNodeComponent({ data }: NodeProps) {
@@ -53,19 +53,19 @@ function DagNodeComponent({ data }: NodeProps) {
 
   return (
     <div
-      className={`group relative w-[180px] ui-control rounded-md border bg-card p-3 shadow-elevation-sm transition-colors hover:bg-accent ${accent.border}`}
+      className={`group relative w-[180px] ui-control rounded-md border border-stroke-default bg-card p-3 shadow-elevation-sm transition-colors hover:bg-accent ${accent.border}`}
     >
       {/* 入边连接点(左) */}
       <Handle
         type="target"
         position={Position.Left}
-        className="!h-2 !w-2 !border-2 !border-background !bg-muted-foreground"
+        className="!h-2 !w-2 !ring-2 !ring-background !bg-muted-foreground"
       />
       {/* 出边连接点(右) */}
       <Handle
         type="source"
         position={Position.Right}
-        className="!h-2 !w-2 !border-2 !border-background !bg-muted-foreground"
+        className="!h-2 !w-2 !ring-2 !ring-background !bg-muted-foreground"
       />
 
       <div className="flex items-center gap-2">

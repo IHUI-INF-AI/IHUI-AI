@@ -39,7 +39,7 @@ export function McpResultPreview({ result, mimeType }: McpResultPreviewProps) {
   if (type.startsWith('image/') || (typeof result === 'string' && IMAGE_RE.test(result))) {
     const src = typeof result === 'string' ? result : ''
     return (
-      <div className="flex justify-center rounded-lg border p-3">
+      <div className="flex justify-center rounded-lg border border-stroke-default p-3">
         <Image
           src={toMediaImageUrl(src)}
           alt="result"
@@ -58,7 +58,7 @@ export function McpResultPreview({ result, mimeType }: McpResultPreviewProps) {
       return <McpDataStructure data={parsed} />
     } catch {
       return (
-        <pre className="max-h-[400px] overflow-auto rounded-lg border bg-muted/30 p-3 text-label whitespace-pre-wrap">
+        <pre className="max-h-[400px] overflow-auto rounded-lg border border-stroke-default bg-muted/30 p-3 text-label whitespace-pre-wrap">
           {result}
         </pre>
       )
@@ -69,7 +69,7 @@ export function McpResultPreview({ result, mimeType }: McpResultPreviewProps) {
     const rows = result
     const headers = Array.from(new Set(rows.flatMap((r) => Object.keys(r))))
     return (
-      <div className="overflow-auto rounded-lg border">
+      <div className="overflow-auto rounded-lg border border-stroke-default">
         <Table>
           <TableHeader>
             <TableRow>

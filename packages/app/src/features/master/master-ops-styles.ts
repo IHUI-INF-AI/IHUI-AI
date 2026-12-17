@@ -9,6 +9,7 @@
  */
 import { StyleSheet } from 'react-native'
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnControlHeight,
   rnRadiusFor,
@@ -24,7 +25,7 @@ export function createMasterOpsStyles(tk: AppThemeTokens) {
     body: { flex: 1 },
     scroll: { flex: 1 },
     content: {
-      paddingHorizontal: rnSpacing.md,
+      // 水平留白由 PageFrame 骨架 gut=pagePadX 统一给(见 master-artifacts-styles 注释)。
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,
     },
@@ -36,7 +37,7 @@ export function createMasterOpsStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
     },
     section: {
@@ -102,7 +103,7 @@ export function createMasterOpsStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
     },
     rowDivider: {
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: STROKE_WIDTH.hairline,
       borderTopColor: tk.stroke.subtle,
     },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
@@ -135,7 +136,7 @@ export function createMasterOpsStyles(tk: AppThemeTokens) {
     badgeGoldText: { ...badgeTextStyle, color: tk.vip.goldText },
     input: {
       minHeight: rnControlHeight.regular,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.inputBg,

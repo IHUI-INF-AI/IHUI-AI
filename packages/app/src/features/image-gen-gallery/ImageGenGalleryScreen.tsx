@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { ImageOff, Images } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -232,8 +233,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.lg,
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.danger.DEFAULT,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.danger,
       backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },

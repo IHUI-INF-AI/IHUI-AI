@@ -150,7 +150,7 @@ export function SidebarHeader({
         {/* 2026-07-31 第十八次微调(用户反馈"X 关闭按钮也不是 web 端那个,为什么要单独额外又配置图标"):
             - 改用 nav-styles.ts 共享的 TOPBAR_BTN_BASE + TOPBAR_BTN_W9,跟 GlobalTopBar
               的搜索/Plus/chevron/窗口控制 4 类按钮字节级一致(同 bg-card / hover:bg-accent / rounded-md / focus-visible:bg-accent)
-            - 去掉之前单独加的 `border border-border` 和 `hover:text-foreground` —— web 顶栏的
+            - 去掉之前单独加的 `border border-stroke-default` 和 `hover:text-foreground` —— web 顶栏的
               4 类按钮都没 border,移动端"凭空多出边框"是视觉不一致的根因
             - icon h-3.5 w-3.5 (14px) 跟顶栏窗口控制 X (h-3.5 w-3.5) + Plus (h-3.5 w-3.5) 完全统一,
               不再单独配 h-4 w-4 (16px) 跟顶栏不一致
@@ -276,7 +276,7 @@ export function SidebarHeader({
       data-tauri-drag-region
       className={cn(
         // header 高 44px(保持不变,新建任务按钮位置不动)。
-        // 2026-10-23:原先靠 `border-b border-border/40` 把品牌区与下方导航分层,AGENTS.md §4 禁分割线,
+        // 2026-10-23:原先靠 `border-b border-stroke-subtle` 把品牌区与下方导航分层,AGENTS.md §4 禁分割线,
         // 已摘掉那 1px —— 内容区由 43px 回到 44px,下面这条算式(44-8-0=36)才与代码一致;
         // 分层改由下方导航区自身的间距承担。
         // pt-2 pb-0 + items-center:content-box = 44-8-0 = 36px(从 y=8 到 y=44),

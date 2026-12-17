@@ -33,15 +33,13 @@ export function SocialProof(): React.JSX.Element {
 
   return (
     <section className="mx-auto mt-14 max-w-5xl text-center">
-      <h2 className="page-heading">
-        {t('socialProof.title')}
-      </h2>
+      <h2 className="page-heading">{t('socialProof.title')}</h2>
       <p className="mx-auto mt-2 max-w-2xl text-body text-muted-foreground min-[768px]:text-base">
         {t('socialProof.subtitle')}
       </p>
       <div className="mt-8 grid grid-cols-2 gap-4 min-[1024px]:grid-cols-4">
         {METRICS.map(({ icon: Icon, value, decimals, suffix, labelKey }) => (
-          <Card key={labelKey} className="border-border">
+          <Card key={labelKey} className="border-stroke-default">
             <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-2 p-3">
               <Icon className="h-5 w-5 text-primary" />
               <div className="page-title text-foreground min-[768px]:text-3xl">

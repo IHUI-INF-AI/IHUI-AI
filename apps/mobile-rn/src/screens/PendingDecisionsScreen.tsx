@@ -28,6 +28,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ListTodo } from 'lucide-react-native'
 import { listPendingDecisions, type PendingDecisionItem } from '@ihui/api-client'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -267,8 +268,8 @@ function makeStyles() {
     // 超时未审:红边 + 红底醒目(纯前端按 createdAt 距今 >30min 计算)
     overdueBadge: {
       ...badgeBox,
-      borderWidth: 1,
-      borderColor: tokens.danger.DEFAULT,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tokens.stroke.danger,
       backgroundColor: tokens.surface.card,
     },
     overdueText: {

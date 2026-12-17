@@ -152,7 +152,10 @@ export function PlanReviewPanel({
   const actions = PHASE_ACTIONS[phase]
 
   return (
-    <div className="rounded-xl border bg-card" data-testid="plan-review-panel">
+    <div
+      className="rounded-xl border border-stroke-default bg-card"
+      data-testid="plan-review-panel"
+    >
       <div className="flex items-center gap-2 px-4 py-2.5">
         <ClipboardList className="h-4 w-4 text-primary" />
         <h3 className="section-title-sm">{t('title')}</h3>
@@ -213,7 +216,10 @@ export function PlanReviewPanel({
             )}
             <ol className="space-y-2">
               {plan.steps.map((step, idx) => (
-                <li key={step.id} className="rounded-lg border bg-background p-3">
+                <li
+                  key={step.id}
+                  className="rounded-lg border border-stroke-default bg-background p-3"
+                >
                   <div className="flex gap-2">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-cta/10 text-label font-medium text-primary">
                       {idx + 1}
@@ -247,7 +253,7 @@ export function PlanReviewPanel({
             placeholder={t('revisionPlaceholder')}
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
-            className="min-h-[64px] w-full resize-y rounded-md border bg-background px-3 py-2 text-body transition-colors placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="min-h-[64px] w-full resize-y rounded-md border border-stroke-default bg-background px-3 py-2 text-body transition-colors placeholder:text-muted-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           />
         )}
       </div>

@@ -146,7 +146,7 @@ export function SettlementPanel({
       {s && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {cards.map((card) => (
-            <div key={card.label} className="rounded-lg border bg-card p-4">
+            <div key={card.label} className="rounded-lg border border-stroke-default bg-card p-4">
               <div className="text-label uppercase text-muted-foreground">{card.label}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">{card.value}</div>
               <div className="mt-1 text-label text-muted-foreground">{card.detail}</div>
@@ -156,7 +156,7 @@ export function SettlementPanel({
       )}
 
       {s && s.clawbackMissingCount > 0 && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-body text-amber-800">
+        <div className="rounded-lg border border-stroke-warning bg-amber-50 px-4 py-3 text-body text-amber-800">
           有 {s.clawbackMissingCount}{' '}
           笔历史退款未记录卖家扣回金额，平台承担额需按原始余额流水人工复核。
         </div>
@@ -168,9 +168,7 @@ export function SettlementPanel({
         rowKey={(item) => item.skillName + ':' + (item.sellerUserId ?? 'platform')}
         loading={isLoading}
         errorState={error ? error.message : undefined}
-        emptyState={
-          <Empty variant="bare" icon={BarChart3} title="暂无可结算的交易" />
-        }
+        emptyState={<Empty variant="bare" icon={BarChart3} title="暂无可结算的交易" />}
       />
     </div>
   )

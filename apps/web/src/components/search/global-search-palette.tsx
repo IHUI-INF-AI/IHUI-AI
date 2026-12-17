@@ -36,7 +36,7 @@ const OVERLAY_CLASS =
   'fixed inset-0 z-popover flex items-start justify-center bg-foreground/25 p-4 pt-[12vh]'
 
 const PANEL_CLASS =
-  'flex w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-background shadow-elevation-xl'
+  'flex w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-stroke-default bg-background shadow-elevation-xl'
 
 const INPUT_CLASS =
   'w-full border-0 bg-transparent px-4 py-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground'
@@ -202,7 +202,7 @@ export function GlobalSearchPalette() {
             aria-label={t('globalSearchPlaceholder')}
             className={INPUT_CLASS}
           />
-          <kbd className="shrink-0 rounded border border-border px-1.5 py-0.5 text-size-badge text-muted-foreground">
+          <kbd className="shrink-0 rounded border border-stroke-default px-1.5 py-0.5 text-size-badge text-muted-foreground">
             ESC
           </kbd>
         </div>

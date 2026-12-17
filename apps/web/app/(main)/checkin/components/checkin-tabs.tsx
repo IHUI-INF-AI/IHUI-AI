@@ -95,7 +95,7 @@ export function CheckinTabs({
       aria-label={t('filterAll')}
       value={value ?? 'all'}
       onChange={(e) => onChange(e.target.value === 'all' ? null : Number(e.target.value))}
-      className="h-8 rounded-md border bg-background px-2 text-label"
+      className="h-8 rounded-md border border-stroke-default bg-background px-2 text-label"
     >
       <option value="all">{t('filterAll')}</option>
       {accounts.map((account) => (
@@ -119,11 +119,11 @@ export function CheckinTabs({
           {renderAccountFilter('record-filter', recordFilter, onRecordFilterChange)}
         </div>
         {records.length === 0 ? (
-          <div className="rounded-xl border p-10 text-center text-body text-muted-foreground">
+          <div className="rounded-xl border border-stroke-default p-10 text-center text-body text-muted-foreground">
             {t('emptyRecords')}
           </div>
         ) : (
-          <div className="rounded-xl border">
+          <div className="rounded-xl border border-stroke-default">
             <Table className="table-fixed">
               <TableHeader>
                 <TableRow>
@@ -202,11 +202,11 @@ export function CheckinTabs({
           {t('totalCreditsDelta', { delta: creditsTotal })}
         </p>
         {credits.length === 0 ? (
-          <div className="rounded-xl border p-10 text-center text-body text-muted-foreground">
+          <div className="rounded-xl border border-stroke-default p-10 text-center text-body text-muted-foreground">
             {t('emptyCredits')}
           </div>
         ) : (
-          <div className="rounded-xl border">
+          <div className="rounded-xl border border-stroke-default">
             <Table className="table-fixed">
               <TableHeader>
                 <TableRow>
@@ -256,13 +256,13 @@ export function CheckinTabs({
 
       <TabsContent value="board" className="mt-3">
         {!board.hasData ? (
-          <div className="rounded-xl border p-10 text-center text-body text-muted-foreground">
+          <div className="rounded-xl border border-stroke-default p-10 text-center text-body text-muted-foreground">
             {t('boardEmpty')}
           </div>
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="rounded-xl border p-3">
+              <div className="rounded-xl border border-stroke-default p-3">
                 <p className="mb-2 text-body font-medium">{t('boardRankingTitle')}</p>
                 <EChart
                   height={260}
@@ -285,7 +285,7 @@ export function CheckinTabs({
                   }}
                 />
               </div>
-              <div className="rounded-xl border p-3">
+              <div className="rounded-xl border border-stroke-default p-3">
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <p className="text-body font-medium">
                     {hasDailySeries

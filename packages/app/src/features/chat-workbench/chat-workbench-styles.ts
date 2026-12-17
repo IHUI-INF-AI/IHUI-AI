@@ -13,11 +13,18 @@
  * - shellClass(整屏)    → container
  * - railClass(左会话栏) → rail(web 是并列栏,移动端一屏只放得下栏 ⇒ 全屏化)
  * - centerClass(中主区) → center(移动端会话本体由薄壳跳既有 Chat 屏承载,本屏只留提示面)
- * - 选中行 border-l-brand-accent-deep → rowActive.borderLeftColor
+ * - 选中行 border-l-stroke-selected → rowActive.borderLeftColor
  *   (强调描边取 brandAccent,不取墨档 = §4 描边铁律)
  */
 
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -73,12 +80,12 @@ export function createChatWorkbenchStyles(tk: AppThemeTokens) {
       paddingLeft: rnSpacing.xs,
       paddingRight: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
-      borderLeftWidth: 2,
+      borderLeftWidth: STROKE_WIDTH.emphasis,
       borderLeftColor: 'transparent',
       backgroundColor: tk.surface.card,
     },
     rowActive: {
-      borderLeftColor: tk.brandAccent.deep,
+      borderLeftColor: tk.stroke.selected,
       backgroundColor: tk.surface.muted,
     },
     rowTitle: { ...rnType.body, flex: 1, color: tk.text.primary },

@@ -7,7 +7,16 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check } from 'lucide-react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Button, Input, TapTarget } from '@ihui/ui-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  Button,
+  Input,
+  TapTarget,
+} from '@ihui/ui-react'
 import type { PendingQuestion } from '@/stores/chat'
 import { cn } from '@/lib/utils'
 
@@ -100,7 +109,7 @@ export function QuestionDialog({ question, onSubmit, onSkip }: QuestionDialogPro
         </DialogHeader>
 
         {/* AI 提问内容 */}
-        <div className="rounded-md border border-border bg-muted/40 px-3 py-2.5">
+        <div className="rounded-md border border-stroke-default bg-muted/40 px-3 py-2.5">
           <p className="text-body leading-relaxed text-foreground whitespace-pre-wrap break-words">
             {prompt}
           </p>
@@ -117,10 +126,10 @@ export function QuestionDialog({ question, onSubmit, onSkip }: QuestionDialogPro
                   type="button"
                   onClick={() => toggleOption(opt.id)}
                   className={cn(
-                    'flex w-full items-center justify-between rounded-md border px-3 py-2 text-left text-body transition-colors',
+                    'flex w-full items-center justify-between rounded-md border border-stroke-default px-3 py-2 text-left text-body transition-colors',
                     selected
-                      ? 'outline outline-1 outline-border bg-primary/5 text-foreground'
-                      : 'border-border bg-background text-foreground hover:bg-accent hover:border-accent-foreground/20',
+                      ? 'outline outline-1 outline-stroke-selected bg-primary/5 text-foreground'
+                      : 'border-stroke-default bg-background text-foreground hover:bg-accent hover:border-stroke-strong',
                   )}
                 >
                   <span className="flex-1 break-words">{opt.label}</span>

@@ -113,9 +113,7 @@ export default function ResourceDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <div className="form-error-box">
-          {(error as Error)?.message ?? t('notFound')}
-        </div>
+        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
       </div>
     )
 
@@ -136,9 +134,7 @@ export default function ResourceDetailPage() {
       </Link>
 
       <header className="space-y-3">
-        <h1 className="page-heading">
-          {resource.title}
-        </h1>
+        <h1 className="page-heading">{resource.title}</h1>
         {resource.intro && <p className="text-label text-muted-foreground">{resource.intro}</p>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
           {resource.categoryName && (
@@ -167,7 +163,7 @@ export default function ResourceDetailPage() {
         <ImageViewer
           src={resource.coverImage}
           alt={resource.title}
-          className="max-h-[420px] border"
+          className="max-h-[420px] border border-stroke-default"
         />
       )}
 

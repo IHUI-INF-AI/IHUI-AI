@@ -12,7 +12,14 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { User } from 'lucide-react-native'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { AppImage, Dialog, Tappable } from '@ihui/ui-native'
@@ -157,12 +164,12 @@ function createStyles(tk: AppThemeTokens) {
     item: {
       paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.popover,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.default,
       alignItems: 'center',
     } as ViewStyle,
     itemActive: {
-      borderColor: tk.brandAccent.deep,
+      borderColor: tk.stroke.selected,
       backgroundColor: tk.surface.muted,
     } as ViewStyle,
     itemText: {

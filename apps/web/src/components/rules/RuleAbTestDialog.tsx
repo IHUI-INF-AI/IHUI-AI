@@ -28,7 +28,7 @@ function AbTestSide({
 }) {
   const t = useTranslations('rules')
   return (
-    <div className="space-y-1.5 rounded-md border border-border bg-background p-2.5">
+    <div className="space-y-1.5 rounded-md border border-stroke-default bg-background p-2.5">
       <div className="flex items-center gap-1.5">
         <span className="text-size-badge text-muted-foreground">{label}</span>
         <span className="truncate text-label font-medium">{data.name}</span>
@@ -86,7 +86,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
       className="fixed inset-0 z-modal flex items-center justify-center bg-white/40 p-3 dark:bg-black/40"
       onClick={(e) => e.target === e.currentTarget && onClose?.()}
     >
-      <div className="flex max-h-[85vh] w-full max-w-2xl flex-col space-y-3 rounded-lg border border-border bg-card p-3 shadow-elevation-lg">
+      <div className="flex max-h-[85vh] w-full max-w-2xl flex-col space-y-3 rounded-lg border border-stroke-default bg-card p-3 shadow-elevation-lg">
         <div className="flex items-center justify-between">
           <span className="section-title-sm">
             <FlaskConical className="mr-1 inline h-3.5 w-3.5" />
@@ -104,7 +104,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
               id="rule-cmp-a"
               value={ruleIdA}
               onChange={(e) => setRuleIdA(e.target.value)}
-              className="font-[weight:inherit] w-full rounded-md border border-border bg-background px-2 py-1 text-label outline-none"
+              className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-background px-2 py-1 text-label outline-none"
             >
               <option value="">{t('selectRuleA')}</option>
               {rules.map((r) => (
@@ -122,7 +122,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
               id="rule-cmp-b"
               value={ruleIdB}
               onChange={(e) => setRuleIdB(e.target.value)}
-              className="font-[weight:inherit] w-full rounded-md border border-border bg-background px-2 py-1 text-label outline-none"
+              className="font-[weight:inherit] w-full rounded-md border border-stroke-default bg-background px-2 py-1 text-label outline-none"
             >
               <option value="">{t('selectRuleB')}</option>
               {rules.map((r) => (
@@ -144,7 +144,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
             onChange={(e) => setMessage(e.target.value)}
             placeholder={t('inputTestMessage')}
             rows={3}
-            className="font-[weight:inherit] thin-scroll w-full resize-none rounded-md border border-border bg-background px-2 py-1.5 text-label leading-relaxed outline-none focus:border-foreground/20"
+            className="font-[weight:inherit] thin-scroll w-full resize-none rounded-md border border-stroke-default bg-background px-2 py-1.5 text-label leading-relaxed outline-none focus:border-stroke-focus"
           />
         </div>
 
@@ -162,7 +162,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
         </div>
 
         {error && (
-          <div className="font-[weight:inherit] rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-label text-destructive">
+          <div className="font-[weight:inherit] rounded-md border border-stroke-danger/50 bg-destructive/10 px-3 py-2 text-label text-destructive">
             {error}
           </div>
         )}

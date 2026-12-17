@@ -36,6 +36,7 @@ import { AppModal } from './common/AppModal'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { Gift, Sparkles, UserPlus, X } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   ELEVATION_STEPS,
@@ -292,7 +293,7 @@ const styles = StyleSheet.create({
   card: {
     width: '86%',
     maxWidth: 360,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: STROKE_WIDTH.hairline,
     borderColor: 'transparent',
     overflow: 'hidden',
     paddingHorizontal: CARD_PADDING_H,

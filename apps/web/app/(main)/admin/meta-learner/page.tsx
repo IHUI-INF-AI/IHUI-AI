@@ -110,7 +110,7 @@ function EmptyState({
   action?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10">
+    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-10">
       {icon}
       <p className="text-body text-muted-foreground">{label}</p>
       {action ? <div className="pt-1">{action}</div> : null}
@@ -310,7 +310,7 @@ export default function MetaLearnerPage() {
       {refreshMutation.isSuccess && refreshMutation.data && (
         <div
           data-testid="meta-learner-refresh-result"
-          className="space-y-2 rounded-lg border bg-card px-3 py-2.5 text-label"
+          className="space-y-2 rounded-lg border border-stroke-default bg-card px-3 py-2.5 text-label"
         >
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-medium text-foreground">

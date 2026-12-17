@@ -173,10 +173,10 @@ export default function PlazaDetailPageClient() {
         <CardContent className="space-y-5 p-4 min-[640px]:p-6">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md border border-border bg-secondary/60 px-2 py-0.5 text-caption text-muted-foreground">
+              <span className="rounded-md border border-stroke-default bg-secondary/60 px-2 py-0.5 text-caption text-muted-foreground">
                 {t('track')}: {track}
               </span>
-              <span className="rounded-md border border-border bg-secondary/60 px-2 py-0.5 text-caption text-muted-foreground">
+              <span className="rounded-md border border-stroke-default bg-secondary/60 px-2 py-0.5 text-caption text-muted-foreground">
                 {t('statusLabel')}: {statusLabel}
               </span>
             </div>
@@ -191,7 +191,7 @@ export default function PlazaDetailPageClient() {
               {images.map((src, index) => (
                 <div
                   key={`${src}-${index}`}
-                  className="overflow-hidden rounded-lg border border-border bg-secondary/40"
+                  className="overflow-hidden rounded-lg border border-stroke-default bg-secondary/40"
                 >
                   <img
                     src={src}
@@ -209,7 +209,7 @@ export default function PlazaDetailPageClient() {
             </p>
           ) : null}
 
-          <div className="grid gap-3 rounded-lg border border-border bg-secondary/30 p-4 text-body sm:grid-cols-2">
+          <div className="grid gap-3 rounded-lg border border-stroke-default bg-secondary/30 p-4 text-body sm:grid-cols-2">
             <DetailRow label={t('budget')}>
               <span className="font-medium text-foreground">
                 ￥{formatPrice(item.lowestPrice)} - ￥{formatPrice(item.peakPrice)}

@@ -15,6 +15,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
 import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -155,7 +156,7 @@ export function AiPersonasScreen() {
           style={[
             styles.search,
             {
-              borderWidth: 1,
+              borderWidth: STROKE_WIDTH.base,
               backgroundColor: tk.surface.inputBg,
               borderColor: tk.stroke.default,
               color: tk.text.primary,
@@ -167,7 +168,11 @@ export function AiPersonasScreen() {
           <View
             style={[
               styles.banner,
-              { borderWidth: 1, backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+              {
+                borderWidth: STROKE_WIDTH.base,
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.danger,
+              },
             ]}
           >
             <Text style={{ color: tk.danger.deepText }}>{error}</Text>
@@ -189,7 +194,7 @@ export function AiPersonasScreen() {
                 style={[
                   styles.card,
                   {
-                    borderWidth: 1,
+                    borderWidth: STROKE_WIDTH.base,
                     backgroundColor: tk.surface.card,
                     borderColor: isSelected ? tk.stroke.selected : tk.stroke.default,
                   },
@@ -206,7 +211,7 @@ export function AiPersonasScreen() {
                   style={[
                     styles.card,
                     {
-                      borderWidth: 1,
+                      borderWidth: STROKE_WIDTH.base,
                       backgroundColor: tk.surface.card,
                       borderColor: tk.stroke.default,
                     },

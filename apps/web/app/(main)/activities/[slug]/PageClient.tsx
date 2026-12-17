@@ -109,9 +109,7 @@ export default function ActivityDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </button>
-        <div className="form-error-box">
-          {(error as Error)?.message ?? t('notFound')}
-        </div>
+        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
       </div>
     )
 
@@ -131,7 +129,7 @@ export default function ActivityDetailPage() {
         {t('backToList')}
       </button>
 
-      <div className="overflow-hidden rounded-lg border bg-card">
+      <div className="overflow-hidden rounded-lg border border-stroke-default bg-card">
         {a.banner ? (
           <div className="relative h-48 w-full min-[640px]:h-64">
             <Image src={a.banner} alt={a.title} fill className="object-cover" />
@@ -143,7 +141,7 @@ export default function ActivityDetailPage() {
         )}
       </div>
 
-      <div className="space-y-4 rounded-lg border bg-card p-3">
+      <div className="space-y-4 rounded-lg border border-stroke-default bg-card p-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="page-title">{a.title}</h1>
@@ -181,10 +179,8 @@ export default function ActivityDetailPage() {
 
         {a.rules && Object.keys(a.rules).length > 0 && (
           <div>
-            <h2 className="mb-1.5 section-title-sm text-muted-foreground">
-              {t('rulesLabel')}
-            </h2>
-            <pre className="overflow-x-auto rounded-md border bg-muted/30 p-3 text-label leading-relaxed">
+            <h2 className="mb-1.5 section-title-sm text-muted-foreground">{t('rulesLabel')}</h2>
+            <pre className="overflow-x-auto rounded-md border border-stroke-default bg-muted/30 p-3 text-label leading-relaxed">
               {JSON.stringify(a.rules, null, 2)}
             </pre>
           </div>

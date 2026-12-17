@@ -15,27 +15,27 @@ const STATE_MAP: Record<
   { className: string; dotClassName: string; labelKey: string }
 > = {
   active: {
-    className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    className: 'border-stroke-success/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
     dotClassName: 'bg-emerald-500',
     labelKey: 'stateActive',
   },
   paused: {
-    className: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    className: 'border-stroke-warning/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
     dotClassName: 'bg-amber-500',
     labelKey: 'statePaused',
   },
   creating: {
-    className: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400',
+    className: 'border-stroke-info/30 bg-sky-500/10 text-sky-700 dark:text-sky-400',
     dotClassName: 'bg-sky-500',
     labelKey: 'stateCreating',
   },
   'not-found': {
-    className: 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400',
+    className: 'border-stroke-danger/30 bg-rose-500/10 text-rose-700 dark:text-rose-400',
     dotClassName: 'bg-rose-500',
     labelKey: 'stateNotFound',
   },
   destroyed: {
-    className: 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400',
+    className: 'border-stroke-danger/30 bg-rose-500/10 text-rose-700 dark:text-rose-400',
     dotClassName: 'bg-rose-500',
     labelKey: 'stateNotFound',
   },
@@ -52,7 +52,7 @@ export function StateBadge({ state, className }: StateBadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-label font-medium',
+        'inline-flex items-center gap-1.5 rounded-md border border-stroke-default px-2 py-0.5 text-label font-medium',
         cfg.className,
         className,
       )}

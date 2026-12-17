@@ -55,7 +55,7 @@
   margin-top: var(--spacing-md);
   padding: var(--spacing-xs-loose) var(--spacing-sm-loose);
   background: var(--color-stroke-default);
-  border: 2rpx solid var(--color-text-tertiary);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-md);
 }
 .special-banner-history-icon {
@@ -141,7 +141,7 @@
 }
 .special-tab-active {
   background: var(--color-stroke-default);
-  border-color: var(--color-brand-accent-deep);
+  border-color: var(--color-stroke-selected);
 }
 .special-tab-icon {
   font-size: var(--text-body-sm);
@@ -220,7 +220,7 @@
   margin-top: var(--spacing-sm);
   padding: 10rpx var(--spacing-md-loose);
   background: var(--color-stroke-default);
-  border: 2rpx solid var(--color-text-tertiary);
+  border: 2rpx solid var(--color-stroke-default);
   border-radius: var(--radius-md);
 }
 .special-card-btn Text {

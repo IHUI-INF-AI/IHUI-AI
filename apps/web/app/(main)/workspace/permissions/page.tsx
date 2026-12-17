@@ -70,9 +70,7 @@ export default function WorkspacePermissionsPage() {
           <ChevronLeft className="h-5 w-5" />
         </Link>
         <div className="flex-1 min-w-0">
-          <h1 className="page-heading">
-            {t('title')}
-          </h1>
+          <h1 className="page-heading">{t('title')}</h1>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
       </div>
@@ -83,7 +81,7 @@ export default function WorkspacePermissionsPage() {
           {t('loading')}
         </div>
       ) : !permissions || permissions.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
           <Shield className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
           <Link href="/workspace">
@@ -100,7 +98,7 @@ export default function WorkspacePermissionsPage() {
             return (
               <li
                 key={perm.id}
-                className="flex items-center gap-3 rounded-lg border bg-card p-3 transition-colors hover:bg-muted/30"
+                className="flex items-center gap-3 rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-muted/30"
               >
                 <ModeIcon className={cn('h-5 w-5 shrink-0', Mode.color)} />
                 <div className="flex-1 min-w-0 space-y-1">

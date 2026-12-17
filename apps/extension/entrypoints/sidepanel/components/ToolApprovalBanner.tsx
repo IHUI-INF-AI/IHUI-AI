@@ -88,7 +88,7 @@ const BUTTON_BY_KIND: Record<ApprovalButtonKind, { className: string; labelKey: 
   reject: {
     labelKey: 'agent.reject',
     className:
-      'rounded-md border border-destructive bg-transparent px-2.5 py-1 text-xs font-medium text-destructive',
+      'rounded-md border border-stroke-danger bg-transparent px-2.5 py-1 text-xs font-medium text-destructive',
   },
 }
 
@@ -107,7 +107,7 @@ export function ToolApprovalBanner({ event, onResolve }: ToolApprovalBannerProps
   if (!isApprovalResolvable(event)) {
     return (
       <div
-        className="rounded-md border border-border bg-muted/40 px-2.5 py-2 text-xs"
+        className="rounded-md border border-stroke-default bg-muted/40 px-2.5 py-2 text-xs"
         data-testid="tool-approval-banner"
         data-approval-resolvable="false"
       >
@@ -126,7 +126,7 @@ export function ToolApprovalBanner({ event, onResolve }: ToolApprovalBannerProps
 
   return (
     <section
-      className="rounded-md border border-warning bg-warning/10 px-2.5 py-2 text-xs"
+      className="rounded-md border border-stroke-warning bg-warning/10 px-2.5 py-2 text-xs"
       role="group"
       aria-label={t('agent.permission')}
       data-testid="tool-approval-banner"

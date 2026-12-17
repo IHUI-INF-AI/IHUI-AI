@@ -84,9 +84,7 @@ export default function CardFavoritesPage() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <Star className="h-6 w-6 text-amber-500" />
-          <h1 className="page-heading">
-            收藏的名片
-          </h1>
+          <h1 className="page-heading">收藏的名片</h1>
         </div>
         <p className="text-label text-muted-foreground">共收藏 {items.length} 张名片</p>
       </header>
@@ -99,11 +97,9 @@ export default function CardFavoritesPage() {
           加载中...
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
           <Star className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">暂无收藏名片</p>
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'business_card.favorites_empty' }} />

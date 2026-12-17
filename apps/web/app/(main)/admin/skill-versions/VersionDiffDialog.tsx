@@ -54,7 +54,7 @@ export function VersionDiffDialog({
           </div>
         </div>
 
-        <div className="max-h-96 overflow-auto rounded-md border text-label font-mono">
+        <div className="max-h-96 overflow-auto rounded-md border border-stroke-default text-label font-mono">
           {diffLines.length === 0 && (
             <div className="p-3 text-center text-muted-foreground">两个版本内容相同</div>
           )}

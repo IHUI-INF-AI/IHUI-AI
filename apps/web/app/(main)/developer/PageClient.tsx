@@ -232,7 +232,7 @@ export default function DeveloperHomePageClient() {
             <Link
               key={s.label}
               href={s.href}
-              className="group rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+              className="group rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
             >
               <div className="flex items-center justify-between">
                 <Icon className={cn('h-5 w-5', s.cls)} />
@@ -340,7 +340,7 @@ export default function DeveloperHomePageClient() {
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
             <Link
               href="/developer/relay/keys"
-              className="group flex flex-col gap-1 rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+              className="group flex flex-col gap-1 rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
             >
               <KeyRound className="h-5 w-5 shrink-0 text-primary" aria-hidden />
               <p className="mt-1 text-body font-medium">{tDash('dashboard.createKey')}</p>
@@ -350,7 +350,7 @@ export default function DeveloperHomePageClient() {
             </Link>
             <Link
               href="/purchase"
-              className="group flex flex-col gap-1 rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+              className="group flex flex-col gap-1 rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
             >
               <Coins className="h-5 w-5 shrink-0 text-primary" aria-hidden />
               <p className="mt-1 text-body font-medium">{tDash('dashboard.buyCredit')}</p>
@@ -360,7 +360,7 @@ export default function DeveloperHomePageClient() {
             </Link>
             <Link
               href="/developer/relay/usage"
-              className="group flex flex-col gap-1 rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
+              className="group flex flex-col gap-1 rounded-lg border border-stroke-default bg-card p-3 transition-colors hover:bg-accent"
             >
               <Activity className="h-5 w-5 shrink-0 text-primary" aria-hidden />
               <p className="mt-1 text-body font-medium">{tDash('dashboard.viewUsage')}</p>
@@ -401,9 +401,7 @@ export default function DeveloperHomePageClient() {
             <div className="min-w-0">
               <div className="flex items-center gap-2 [&>span]:translate-y-[var(--text-vcenter-offset)]">
                 <KeyRound className="h-4 w-4 shrink-0 text-primary" />
-                <span className="whitespace-nowrap section-title-sm">
-                  {tByok('cardTitle')}
-                </span>
+                <span className="whitespace-nowrap section-title-sm">{tByok('cardTitle')}</span>
               </div>
               <p className="mt-1 line-clamp-2 text-label text-muted-foreground">
                 {tByok('cardDesc')}

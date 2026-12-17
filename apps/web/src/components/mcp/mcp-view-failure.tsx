@@ -59,7 +59,7 @@ export function McpViewFailure({
   }
 
   return (
-    <Card className={cn('overflow-hidden border-destructive/40', className)}>
+    <Card className={cn('overflow-hidden border-stroke-danger/40', className)}>
       <CardContent className="min-[640px]:p-3 p-3">
         <div className="flex items-start gap-2">
           <FailureIcon fallback={resolution.isFallback} />

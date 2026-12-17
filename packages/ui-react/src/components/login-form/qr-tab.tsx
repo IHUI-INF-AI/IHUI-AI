@@ -124,7 +124,7 @@ export function QrTab({
         <div
           role="tablist"
           aria-label={t('auth.qrLogin')}
-          className="grid w-full gap-1 rounded-md border bg-muted/40 p-1"
+          className="grid w-full gap-1 rounded-md border border-stroke-default bg-muted/40 p-1"
           style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}
         >
           {list.map((tab) => {
@@ -142,7 +142,7 @@ export function QrTab({
                   // 横排 icon+文字会让"App 扫码/企业微信"换行挤压,竖排永不换行
                   'flex flex-col items-center justify-center gap-1 rounded-md px-1 py-1.5 text-size-caption leading-none transition-colors',
                   active
-                    ? 'bg-card text-foreground shadow-elevation-sm font-medium ring-1 ring-border/60'
+                    ? 'bg-card text-foreground shadow-elevation-sm font-medium ring-1 ring-stroke-default'
                     : 'text-muted-foreground hover:bg-card/60 hover:text-foreground',
                 )}
               >

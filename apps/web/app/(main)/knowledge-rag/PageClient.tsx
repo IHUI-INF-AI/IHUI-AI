@@ -93,9 +93,7 @@ export default function KnowledgeRagPageClient() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <BookMarked className="h-6 w-6 text-primary" />
-            <h1 className="page-heading">
-              {t('title')}
-            </h1>
+            <h1 className="page-heading">{t('title')}</h1>
           </div>
           <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
@@ -106,7 +104,7 @@ export default function KnowledgeRagPageClient() {
           </Button>
           <Link
             href="/knowledge-rag/manage"
-            className="inline-flex items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-body transition-colors hover:bg-accent"
+            className="inline-flex items-center gap-1.5 rounded-md border border-stroke-default bg-background px-3 py-1.5 text-body transition-colors hover:bg-accent"
           >
             <Settings className="h-4 w-4" />
             <span>{t('manage')}</span>
@@ -130,12 +128,10 @@ export default function KnowledgeRagPageClient() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : isSearchMode ? (
         hits.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
             <Search className="h-8 w-8 text-muted-foreground" />
             <p className="text-body text-muted-foreground">{tSearch('empty')}</p>
           </div>
@@ -167,7 +163,7 @@ export default function KnowledgeRagPageClient() {
           </div>
         )
       ) : docs.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8 text-center">
           <FileText className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>

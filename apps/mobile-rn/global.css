@@ -44,8 +44,6 @@
   --color-accent-foreground: #171717;
   --color-destructive: #ff3333;
   --color-destructive-foreground: #fafafa;
-  --color-border: rgba(0, 0, 0, 0.1);
-  --color-input: rgba(0, 0, 0, 0.14);
   --color-success: #21c45d;
   --color-success-foreground: #fafafa;
   --color-warning: #f59f0a;
@@ -122,7 +120,6 @@
   --color-warm-bg: #fff4e6;
   --color-text-tertiary: #686868;
   --color-text-medium: #404040;
-  --color-border-medium: rgba(0, 0, 0, 0.16);
   --color-surface-dark: #262626;
   --color-success-deep-text: #065f46;
   --color-success-light: #ecfdf5;
@@ -225,7 +222,7 @@
   --color-stroke-inverse: rgba(255, 255, 255, 0.2);
   --color-stroke-field: rgba(0, 0, 0, 0.14);
   --color-stroke-focus: #000000;
-  --color-stroke-selected: #4a7a96;
+  --color-stroke-selected: #456f88;
   --color-stroke-danger: #dc2626;
 
   /* 以下 3 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
@@ -234,7 +231,6 @@
   --color-ai-input-glow-strong: rgba(139, 92, 246, 0.18);
 
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
-  --color-ring: rgba(0, 0, 0, 0.24);
 
   /* 以下 13 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
   --color-master-canvas: #fbfaf7;
@@ -291,6 +287,15 @@
   --color-master-gold-line: #e4d6bd;
   --color-master-orange-line: #e8c9b4;
   --color-master-drawer-shadow: rgba(34, 28, 18, 0.12);
+
+  /* 以下 4 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
+  --color-stroke-warning: #f59f0a;
+  --color-stroke-success: #21c45d;
+  --color-stroke-info: #0da2e7;
+  --color-stroke-brand-ai: #7c3aed;
+
+  /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
+  --color-stroke-danger-rgb: 220, 38, 38;
 }
 
 .dark {
@@ -311,8 +316,6 @@
   --color-accent-foreground: #fafafa;
   --color-destructive: #ff3333;
   --color-destructive-foreground: #fafafa;
-  --color-border: rgba(255, 255, 255, 0.12);
-  --color-input: rgba(255, 255, 255, 0.16);
   --color-success: #2dd269;
   --color-success-foreground: #fafafa;
   --color-warning: #eea62b;
@@ -376,7 +379,6 @@
   --color-warm-bg: rgba(250, 204, 21, 0.14);
   --color-text-tertiary: #8e8e8e;
   --color-text-medium: #d4d4d4;
-  --color-border-medium: rgba(255, 255, 255, 0.2);
   --color-surface-dark: #171717;
   --color-success-deep-text: #86efac;
   --color-success-deep: #16a34a;
@@ -431,7 +433,6 @@
   --color-stroke-danger: #ef4444;
 
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
-  --color-ring: rgba(255, 255, 255, 0.28);
 
   /* 以下 13 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
   --color-master-canvas: #1a1815;
@@ -488,6 +489,15 @@
   --color-master-gold-line: #5a4a2a;
   --color-master-orange-line: #5b4530;
   --color-master-drawer-shadow: rgba(0, 0, 0, 0.45);
+
+  /* 以下 4 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
+  --color-stroke-warning: #eea62b;
+  --color-stroke-success: #2dd269;
+  --color-stroke-info: #30aee8;
+  --color-stroke-brand-ai: #a78bfa;
+
+  /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
+  --color-stroke-danger-rgb: 239, 68, 68;
 }
 
 /* 全局统一字体:对齐历史 Uniapp 项目 AlimamaFangYuanTi(2026-08-13 立,H19)

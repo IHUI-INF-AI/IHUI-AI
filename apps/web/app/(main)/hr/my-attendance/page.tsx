@@ -163,9 +163,7 @@ export default function MyAttendancePage() {
           {t('loading')}
         </div>
       ) : meQuery.error ? (
-        <div className="form-error-box">
-          {(meQuery.error as Error).message}
-        </div>
+        <div className="form-error-box">{(meQuery.error as Error).message}</div>
       ) : !employee ? (
         // 未绑定:只展示待确认关联(HR 邀请 + 本人同意)或"联系 HR"提示,不暴露他人档案
         <HrSelfLinkPanel />
@@ -230,11 +228,9 @@ export default function MyAttendancePage() {
                 {t('loading')}
               </div>
             ) : recordsQuery.error ? (
-              <div className="form-error-box">
-                {(recordsQuery.error as Error).message}
-              </div>
+              <div className="form-error-box">{(recordsQuery.error as Error).message}</div>
             ) : rows.length === 0 ? (
-              <div className="flex items-center justify-center rounded-lg border border-dashed py-6 text-body text-muted-foreground">
+              <div className="flex items-center justify-center rounded-lg border border-stroke-default border-dashed py-6 text-body text-muted-foreground">
                 {t('noData')}
               </div>
             ) : (
@@ -275,7 +271,7 @@ export default function MyAttendancePage() {
                 {t('loading')}
               </div>
             ) : (monthlyQuery.data?.list ?? []).length === 0 ? (
-              <div className="flex items-center justify-center rounded-lg border border-dashed py-6 text-body text-muted-foreground">
+              <div className="flex items-center justify-center rounded-lg border border-stroke-default border-dashed py-6 text-body text-muted-foreground">
                 {t('myMonthlyEmpty')}
               </div>
             ) : (

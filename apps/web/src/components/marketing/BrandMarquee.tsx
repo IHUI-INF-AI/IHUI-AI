@@ -79,7 +79,7 @@ function MarqueeRow({
   const monoFilter = ' invert dark:invert-0'
   const darkInvertFilter = ' dark:invert'
   return (
-    <div className="relative overflow-hidden rounded-lg border bg-card px-3 py-3">
+    <div className="relative overflow-hidden rounded-lg border border-stroke-default bg-card px-3 py-3">
       <span className="sr-only">{containerLabel}</span>
       <div className="flex whitespace-nowrap will-change-transform animate-marquee">
         {loop.map((brand, idx) => {

@@ -204,7 +204,7 @@ export default function RelayAuthSessionsPage() {
           const s = sessions.find((x) => x.id === qrOf)
           if (!s?.qrPayload) return null
           return (
-            <section className="space-y-2 rounded-lg border p-4">
+            <section className="space-y-2 rounded-lg border border-stroke-default p-4">
               <h2 className="flex items-center text-subtitle font-semibold">
                 <QrCode aria-hidden="true" />
                 待授权:{s.providerCode} · {s.kind}
@@ -234,7 +234,7 @@ export default function RelayAuthSessionsPage() {
         {sessions.length === 0 && <p className="text-body text-muted-foreground">还没有会话。</p>}
         <ul className="space-y-2">
           {sessions.map((s) => (
-            <li key={s.id} className="rounded-lg border p-3">
+            <li key={s.id} className="rounded-lg border border-stroke-default p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={STATUS_BADGE[s.status] ?? 'outline'}>{s.status}</Badge>
                 <span className="text-body font-medium">

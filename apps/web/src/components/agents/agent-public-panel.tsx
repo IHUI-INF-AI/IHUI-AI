@@ -37,7 +37,9 @@ export function AgentPublicPanel({ capabilities, className }: AgentPublicPanelPr
   if (!hasAny) return null
 
   return (
-    <section className={cn('space-y-3 rounded-lg border bg-muted/10 p-3', className)}>
+    <section
+      className={cn('space-y-3 rounded-lg border border-stroke-default bg-muted/10 p-3', className)}
+    >
       <h2 className="flex items-center gap-2 section-title-sm">
         <Sparkles className="h-4 w-4 text-primary" />
         {t('title')}
@@ -59,7 +61,7 @@ export function AgentPublicPanel({ capabilities, className }: AgentPublicPanelPr
             <MessageSquare className="h-3.5 w-3.5" />
             {t('prologue')}
           </p>
-          <p className="whitespace-pre-wrap rounded-md border bg-background p-2 text-body leading-relaxed">
+          <p className="whitespace-pre-wrap rounded-md border border-stroke-default bg-background p-2 text-body leading-relaxed">
             {capabilities.prologue}
           </p>
         </div>
@@ -70,7 +72,10 @@ export function AgentPublicPanel({ capabilities, className }: AgentPublicPanelPr
           <p className="text-label text-muted-foreground">{t('suggested')}</p>
           <div className="flex flex-wrap gap-1.5">
             {suggested.map((q) => (
-              <span key={q} className="rounded-md border bg-background px-2 py-1 text-label">
+              <span
+                key={q}
+                className="rounded-md border border-stroke-default bg-background px-2 py-1 text-label"
+              >
                 {q}
               </span>
             ))}
@@ -143,7 +148,7 @@ function CapabilityList({
         {items.map((item, idx) => (
           <li
             key={`${item.name}-${idx}`}
-            className="rounded-md border bg-background px-2 py-1 text-label"
+            className="rounded-md border border-stroke-default bg-background px-2 py-1 text-label"
           >
             <span className="font-medium">{item.name}</span>
             {item.description ? (

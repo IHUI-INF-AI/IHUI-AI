@@ -155,8 +155,8 @@ export function AppUpdateBanner() {
     paddingBottom: 8,
     borderRadius: rnRadius.lg,
     backgroundColor: 'var(--color-primary)',
-    borderWidth: 1,
-    borderColor: 'var(--color-border-medium)',
+    borderWidth: '2rpx',
+    borderColor: 'var(--color-stroke-strong)',
   }
   const actionTextStyle: CSSProperties = {
     color: 'var(--color-primary-foreground)',

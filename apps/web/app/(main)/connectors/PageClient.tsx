@@ -82,7 +82,6 @@ export default function ConnectorsPageClient() {
 
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-5">
-
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
@@ -142,13 +141,13 @@ export default function ConnectorsPageClient() {
       )}
 
       {allow && error && (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="rounded-md border border-stroke-danger/50 bg-destructive/10 p-3 text-body text-destructive">
           {t('loadFailed')}
         </div>
       )}
 
       {allow && !isLoading && !error && connectors.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-lg border bg-card py-12 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-stroke-default bg-card py-12 text-center">
           <Plug className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
           <Button variant="outline" onClick={actions.openCreate}>
@@ -208,7 +207,7 @@ export default function ConnectorsPageClient() {
             if (e.target === e.currentTarget) actions.setDocDialog(null)
           }}
         >
-          <div className="max-h-[80vh] w-full max-w-2xl overflow-auto rounded-lg border bg-card p-4 shadow-elevation-lg">
+          <div className="max-h-[80vh] w-full max-w-2xl overflow-auto rounded-lg border border-stroke-default bg-card p-4 shadow-elevation-lg">
             <div className="mb-2 flex items-center justify-between gap-2">
               <h2 className="section-title-sm">{actions.docDialog.title}</h2>
               <Button variant="outline" size="sm" onClick={() => actions.setDocDialog(null)}>
@@ -220,7 +219,7 @@ export default function ConnectorsPageClient() {
                 {t('truncatedHint', { chars: actions.docDialog.content.length })}
               </p>
             )}
-            <pre className="whitespace-pre-wrap rounded-md border bg-muted/30 p-3 text-label leading-relaxed">
+            <pre className="whitespace-pre-wrap rounded-md border border-stroke-default bg-muted/30 p-3 text-label leading-relaxed">
               {actions.docDialog.content}
             </pre>
           </div>

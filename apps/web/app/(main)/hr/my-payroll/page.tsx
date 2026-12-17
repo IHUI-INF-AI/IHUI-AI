@@ -194,7 +194,7 @@ export default function MyPayrollPage() {
         <label className="font-[weight:inherit] text-body">
           {th('colMonth')}
           <input
-            className="font-[weight:inherit] rounded-md border border-input bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="font-[weight:inherit] rounded-md border border-stroke-field bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
             type="month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
@@ -215,11 +215,9 @@ export default function MyPayrollPage() {
           {th('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
           <Wallet className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
@@ -269,7 +267,7 @@ export default function MyPayrollPage() {
                   </Button>
 
                   {expanded && r.breakdown?.steps && (
-                    <div className="space-y-1 rounded-md border bg-muted/30 px-3 py-2">
+                    <div className="space-y-1 rounded-md border border-stroke-default bg-muted/30 px-3 py-2">
                       <div className="text-label font-medium text-muted-foreground">
                         {th('breakdownTitle')}
                       </div>

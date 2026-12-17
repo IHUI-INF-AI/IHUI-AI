@@ -33,7 +33,7 @@ export function AddressesList({
         icon={MapPin}
         title="还没有添加收货地址"
         action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'address.empty' }} />}
-        className="rounded-lg border border-dashed"
+        className="rounded-lg border border-stroke-default border-dashed"
       />
     )
   }
@@ -57,7 +57,8 @@ export function AddressesList({
                 <Button aria-label="编辑" variant="ghost" size="icon" onClick={() => onEdit(a)}>
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
-                <Button aria-label="删除"
+                <Button
+                  aria-label="删除"
                   variant="ghost"
                   size="icon-xs"
                   className="text-destructive hover:bg-destructive/10 hover:text-destructive"

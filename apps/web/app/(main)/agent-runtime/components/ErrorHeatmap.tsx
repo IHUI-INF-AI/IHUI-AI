@@ -173,11 +173,13 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
             </div>
 
             {hoverCell && (
-              <div className="rounded-md border bg-muted/40 p-2 text-label">
+              <div className="rounded-md border border-stroke-default bg-muted/40 p-2 text-label">
                 <div className="font-medium">
                   {hoverCell.tool} @ {hoverCell.time}
                 </div>
-                <div className="text-muted-foreground">{t('errorCount', { count: hoverCell.count })}</div>
+                <div className="text-muted-foreground">
+                  {t('errorCount', { count: hoverCell.count })}
+                </div>
                 {hoverCell.lastError && (
                   <div className="mt-1 text-red-600">
                     {t('lastError', { text: hoverCell.lastError.slice(0, 100) })}

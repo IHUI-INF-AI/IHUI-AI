@@ -98,7 +98,7 @@ export default function InformationItem({
             style={{
               flex: 1,
               width: 0,
-              borderLeft: `${rpx(PAGE_VISUAL_SIZE_RPX.hairlineStrong)} dashed ${TIMELINE_COLOR}`,
+              borderLeft: `2rpx dashed ${TIMELINE_COLOR}`,
             }}
           />
         </View>
@@ -179,7 +179,7 @@ export default function InformationItem({
                 style={{
                   padding: `${rpx(taroSpacing['xs'])} ${rpx(taroSpacing['sm'])}`,
                   borderRadius: rnRadius.lg,
-                  border: '2rpx solid var(--color-border-medium)',
+                  border: '2rpx solid var(--color-stroke-strong)',
                 }}
               >
                 <Text

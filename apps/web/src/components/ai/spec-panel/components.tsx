@@ -30,7 +30,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
       <div
         role="group"
         aria-label="spec 生成范围"
-        className="flex items-center border border-border rounded-md overflow-hidden"
+        className="flex items-center border border-stroke-default rounded-md overflow-hidden"
       >
         {SCOPE_OPTIONS.map((opt, idx) => {
           const isActive = opt.type === p.scopeType
@@ -43,7 +43,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
                 aria-pressed={isActive}
                 className={cn(
                   'flex h-7 items-center gap-1 px-2 text-label font-medium transition-colors',
-                  idx < SCOPE_OPTIONS.length - 1 && 'border-border',
+                  idx < SCOPE_OPTIONS.length - 1 && 'border-stroke-default',
                   isActive
                     ? 'bg-cta text-cta-foreground'
                     : 'bg-muted text-muted-foreground hover:bg-muted/80',
@@ -66,7 +66,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
               ? '相对路径,如 apps/api/src/server.ts'
               : '相对路径,如 apps/api/src'
           }
-          className="h-7 flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-foreground/20 focus:outline-none"
+          className="h-7 flex-1 rounded-md border border-stroke-default bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
         />
       )}
       <Button
@@ -110,7 +110,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
             <NativeSelect
               value={p.selectedVersion}
               onChange={(e) => void p.handleLoadVersion(e.target.value)}
-              className="h-6 rounded-md border border-border bg-background px-1 text-label text-foreground focus:outline-none"
+              className="h-6 rounded-md border border-stroke-default bg-background px-1 text-label text-foreground focus:outline-none"
             >
               <option value="latest">最新</option>
               {p.history.map((h) => (
@@ -131,7 +131,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
           disabled={p.diffLoading}
           className={cn(
             'h-auto',
-            'flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60',
+            'flex items-center gap-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60',
             p.diffLoading && 'cursor-not-allowed opacity-60',
           )}
         >
@@ -148,7 +148,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
         variant="outline"
         type="button"
         onClick={p.handleDownload}
-        className="ml-auto flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60"
+        className="ml-auto flex items-center gap-1 rounded-md border border-stroke-default bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60"
       >
         <Download className="h-3 w-3" />
         <span>导出</span>
@@ -237,7 +237,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
         onClick={p.handleStartWatch}
         disabled={p.watchLoading || !p.activeWorkspacePath}
         className={cn(
-          'flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background text-foreground hover:bg-muted/60',
+          'flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-stroke-default bg-background text-foreground hover:bg-muted/60',
           (p.watchLoading || !p.activeWorkspacePath) && 'cursor-not-allowed opacity-60',
         )}
       >
@@ -250,7 +250,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
         type="button"
         onClick={p.refreshWatchStatus}
         disabled={p.watchLoading}
-        className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-border bg-background text-foreground hover:bg-muted/60 disabled:opacity-60"
+        className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-md border border-stroke-default bg-background text-foreground hover:bg-muted/60 disabled:opacity-60"
       >
         <EyeOff className="h-3 w-3" />
         <span>刷新</span>

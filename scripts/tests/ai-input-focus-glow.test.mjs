@@ -43,9 +43,10 @@ test('RN 大输入框:field 灰描边 + 双层紫辉光,不取墨档', () => {
   const src = read('apps/mobile-rn/src/components/InputArea.tsx')
   assert.match(src, /fieldShell:\s*\{[\s\S]*?borderColor: tokens\.stroke\.field/)
   assert.match(src, /fieldShellFocused:\s*\{[\s\S]*?boxShadow: AI_INPUT_GLOW_SHADOW/)
-  assert.match(src, /blurRadius: 8,?[\s\S]*?color: tokens\.aiInputGlow\.soft/)
+  const glow = read('apps/mobile-rn/src/theme/ai-input-glow.ts')
+  assert.match(glow, /blurRadius: 8,?[\s\S]*?color: tokens\.aiInputGlow\.soft/)
   assert.match(
-    src,
+    glow,
     /blurRadius: 22,?[\s\S]*?spreadDistance: -2,?[\s\S]*?color: tokens\.aiInputGlow\.strong/,
   )
   assert.doesNotMatch(
@@ -66,10 +67,10 @@ test('RN 大输入框:field 灰描边 + 双层紫辉光,不取墨档', () => {
 test('小程序 AI 输入框:field 灰描边 + 同一组紫辉光 token', () => {
   const css = read('apps/miniapp-taro/src/pkg-ai/ai/chat.css')
   const block = cssBlock(css, '.search-box-bor')
-  assert.match(block, /border:\s*1px solid var\(--color-input\)/)
+  assert.match(block, /border:\s*(?:1px|2rpx) solid var\(--color-stroke-field\)/)
 
   const src = read('apps/miniapp-taro/src/components/InputArea.tsx')
-  assert.match(src, /borderColor: 'var\(--color-input\)'/)
+  assert.match(src, /borderColor: 'var\(--color-stroke-field\)'/)
   assert.match(src, /var\(--color-ai-input-glow-soft\)/)
   assert.match(src, /var\(--color-ai-input-glow-strong\)/)
 })
@@ -77,16 +78,16 @@ test('小程序 AI 输入框:field 灰描边 + 同一组紫辉光 token', () => 
 test('web AI 输入卡:field 灰描边 + 双层紫辉光 token,禁止旧 chart-5', () => {
   const css = read('apps/web/app/globals.css')
   const shell = cssBlock(css, '.ai-input-shell {')
-  assert.match(shell, /border-color:\s*var\(--color-input\)/)
+  assert.match(shell, /border-color:\s*var\(--color-stroke-field\)/)
 
   const idleFocus = cssBlock(css, '.ai-input-shell--idle:focus-within')
-  assert.match(idleFocus, /border-color:\s*var\(--color-input\)/)
+  assert.match(idleFocus, /border-color:\s*var\(--color-stroke-field\)/)
   assert.match(idleFocus, /0 0 8px 0 var\(--color-ai-input-glow-soft\)/)
   assert.match(idleFocus, /0 0 22px -2px var\(--color-ai-input-glow-strong\)/)
   assert.doesNotMatch(idleFocus, /--chart-5|8b5cf6|violet/)
 
   const highRiskFocus = cssBlock(css, '.ai-input-shell--high-risk:focus-within')
-  assert.match(highRiskFocus, /border-color:\s*var\(--color-primary\)/)
+  assert.match(highRiskFocus, /border-color:\s*var\(--color-stroke-focus\)/)
 })
 
 const stripComments = (src) =>
@@ -113,7 +114,7 @@ test('RN AI 输入框全量对齐 web:取消上限 / 1~6 行 / 字符计数 / �
   // 右上角四箭头 -> Modal 全屏,文本区 flex 撑满
   assert.match(code, /<Maximize/)
   assert.match(code, /setIsExpanded\(true\)/)
-  assert.match(code, /<Modal/)
+  assert.match(code, /<AppModal/)
   assert.match(code, /styles\.expandedInput/)
   assert.match(
     code,

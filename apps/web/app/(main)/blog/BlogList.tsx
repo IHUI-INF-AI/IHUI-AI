@@ -70,7 +70,7 @@ export function BlogList({ posts, categories }: { posts: BlogPostMeta[]; categor
               >
                 <Card
                   className={cn(
-                    'h-full overflow-hidden border-border bg-card transition-colors',
+                    'h-full overflow-hidden border-stroke-default bg-card transition-colors',
                     'group-hover:border-stroke-strong group-hover:bg-accent/40',
                   )}
                 >

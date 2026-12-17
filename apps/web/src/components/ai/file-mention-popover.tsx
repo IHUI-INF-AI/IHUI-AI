@@ -500,21 +500,21 @@ export function FileMentionPopover({
       </ul>
       <div className="flex items-center gap-2 bg-muted/20 px-3 py-1.5 text-size-badge text-muted-foreground">
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-size-badge leading-none">
+          <kbd className="rounded-md border border-stroke-default bg-background px-1 py-px font-mono text-size-badge leading-none">
             ↑↓
           </kbd>
           {t('hintSelect')}
         </span>
         <span className="text-muted-foreground/40">·</span>
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-size-badge leading-none">
+          <kbd className="rounded-md border border-stroke-default bg-background px-1 py-px font-mono text-size-badge leading-none">
             Enter
           </kbd>
           {t('hintConfirm')}
         </span>
         <span className="text-muted-foreground/40">·</span>
         <span className="flex items-center gap-1">
-          <kbd className="rounded-md border border-border bg-background px-1 py-px font-mono text-size-badge leading-none">
+          <kbd className="rounded-md border border-stroke-default bg-background px-1 py-px font-mono text-size-badge leading-none">
             ESC
           </kbd>
           {t('hintClose')}

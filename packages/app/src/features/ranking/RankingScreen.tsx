@@ -10,6 +10,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { RankingItem, RankingRange, RankingScreenProps } from '../../types'
 
 import {
+  STROKE_WIDTH,
   FONT_WEIGHTS,
   ICON_SIZES,
   rnCssDark,
@@ -250,13 +251,13 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.panel,
-      borderWidth: 1,
+      borderWidth: STROKE_WIDTH.base,
       borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.card,
     },
     podiumFirst: {
       backgroundColor: tk.warning.amberLight,
-      borderColor: tk.warning.amberText,
+      borderColor: tk.stroke.warningText,
     },
     // 头像框一律无描边(李总定档,门 344 R36):名次色只给名次徽章/名次文字,头像框不叠 border。
     podiumAvatar: {
@@ -308,7 +309,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       padding: rnSpacingFor.cardPad,
     },
-    cardMe: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
+    cardMe: { borderColor: tk.stroke.selected, backgroundColor: tk.stroke.subtle },
     rankText: {
       width: 36,
       fontSize: rnType.title.size,

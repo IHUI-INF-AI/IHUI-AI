@@ -40,7 +40,7 @@ const VARIANT_CLASS: Record<(typeof BADGE_VARIANT_TIERS)[number], string> = {
   default: 'bg-primary',
   secondary: 'bg-secondary',
   destructive: 'bg-destructive',
-  outline: 'border border-border bg-transparent',
+  outline: 'border border-stroke-default bg-transparent',
 }
 
 const badgeTextVariants: Record<(typeof BADGE_VARIANT_TIERS)[number], string> = {

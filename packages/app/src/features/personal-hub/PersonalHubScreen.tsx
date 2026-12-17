@@ -18,6 +18,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnControlHeight,
@@ -301,7 +302,7 @@ function createStyles(tk: AppThemeTokens) {
     input: {
       minHeight: rnControlHeight.touch,
       borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.sm,
@@ -311,7 +312,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       textAlignVertical: 'top',
     },
-    inputFocused: { borderColor: tk.brand.cta },
+    inputFocused: { borderColor: tk.stroke.selected },
     composerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     submitButton: {
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -355,8 +356,8 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       padding: rnSpacing.lg,
       borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.danger.DEFAULT,
+      borderWidth: STROKE_WIDTH.hairline,
+      borderColor: tk.stroke.danger,
       alignItems: 'center',
       gap: rnSpacing.sm,
     },
@@ -376,7 +377,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       padding: rnSpacing.lg,
       borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.default,
       gap: rnSpacing.xs,
     },
@@ -398,7 +399,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     group: {
       borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: STROKE_WIDTH.hairline,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
       padding: rnSpacing.sm,

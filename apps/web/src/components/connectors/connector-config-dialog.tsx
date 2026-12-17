@@ -484,7 +484,7 @@ export function ConnectorConfigDialog({
             )}
 
             {(mode === 'custom' || type === 'custom' || editing?.mode === 'custom') && (
-              <div className="space-y-3 rounded-md border bg-muted/20 p-3">
+              <div className="space-y-3 rounded-md border border-stroke-default bg-muted/20 p-3">
                 <div className="space-y-1.5">
                   <Label className="text-label text-muted-foreground">{t('baseUrlLabel')}</Label>
                   <Input
@@ -524,7 +524,7 @@ export function ConnectorConfigDialog({
               </div>
             )}
 
-            <div className="space-y-2 rounded-md border bg-muted/20 p-3">
+            <div className="space-y-2 rounded-md border border-stroke-default bg-muted/20 p-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <Label className="text-label">{t('allowWrite')}</Label>
@@ -750,7 +750,7 @@ export function ConnectorConfigDialog({
             <DialogDescription>{t('openapiHint')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <label className="flex cursor-pointer items-center gap-2 rounded-md border bg-muted/20 px-3 py-2 text-label">
+            <label className="flex cursor-pointer items-center gap-2 rounded-md border border-stroke-default bg-muted/20 px-3 py-2 text-label">
               <Upload className="h-4 w-4 text-muted-foreground" />
               {t('openapiFile')}
               <input

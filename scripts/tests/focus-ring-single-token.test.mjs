@@ -51,7 +51,13 @@ test('代码面不得再出现 ring-ring 类(焦点环已统一为 outline 四�
   })
     .split('\n')
     .filter(Boolean)
-    .filter((f) => !f.includes('__tests__') && !f.includes('/tests/'))
+    .filter(
+      (f) =>
+        !f.includes('__tests__') &&
+        !f.includes('/tests/') &&
+        // 桌面离线页外壳是构建期从线上抓取的整页 CSS 快照,非手写源码;更新随 sync-offline-shell 刷新
+        !f.startsWith('apps/desktop/src-tauri/offline/source/'),
+    )
   const hits = []
   for (const rel of files) {
     const text = read(rel)

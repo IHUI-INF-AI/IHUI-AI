@@ -58,7 +58,7 @@ export function VideoTaskRowExpansion({ task, warning }: { task: VideoTask; warn
         </div>
       </div>
       {warning ? (
-        <div className="rounded-md border border-yellow-500/40 bg-yellow-500/10 p-2 text-label text-yellow-700 dark:text-yellow-300">
+        <div className="rounded-md border border-stroke-warning/40 bg-yellow-500/10 p-2 text-label text-yellow-700 dark:text-yellow-300">
           {warning}
         </div>
       ) : null}
@@ -66,12 +66,12 @@ export function VideoTaskRowExpansion({ task, warning }: { task: VideoTask; warn
         <video
           src={videoUrl}
           controls
-          className="w-full max-w-2xl rounded-lg border border-border bg-black"
+          className="w-full max-w-2xl rounded-lg border border-stroke-default bg-black"
         >
           <track kind="captions" />
         </video>
       ) : task.status === 'success' ? (
-        <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-label text-destructive">
+        <div className="rounded-md border border-stroke-danger/40 bg-destructive/10 p-2 text-label text-destructive">
           {t('noVideoUrlExtracted')}
         </div>
       ) : null}

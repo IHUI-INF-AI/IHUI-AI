@@ -111,13 +111,13 @@ export default function DeepResearchPage() {
       </div>
 
       {/* 输入区 */}
-      <div className="mb-6 rounded-xl border p-3">
+      <div className="mb-6 rounded-xl border border-stroke-default p-3">
         <Textarea
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           rows={3}
           placeholder={t('queryPlaceholder')}
-          className="w-full resize-y rounded-md border bg-background p-3 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+          className="w-full resize-y rounded-md border border-stroke-default bg-background p-3 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
         />
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-body text-muted-foreground">
@@ -130,7 +130,7 @@ export default function DeepResearchPage() {
               onChange={(e) =>
                 setIterations(Math.max(1, Math.min(10, Number(e.target.value) || 4)))
               }
-              className="w-20 rounded-md border bg-background px-2 py-1 text-body"
+              className="w-20 rounded-md border border-stroke-default bg-background px-2 py-1 text-body"
             />
           </label>
           <Button
@@ -149,7 +149,7 @@ export default function DeepResearchPage() {
 
       {/* 子问题清单 */}
       {state?.subquestions && state.subquestions.length > 0 && (
-        <div className="mb-6 rounded-xl border p-3">
+        <div className="mb-6 rounded-xl border border-stroke-default p-3">
           <h2 className="mb-2 flex items-center gap-2 section-title-sm">
             <FileText className="h-4 w-4" /> {t('subquestionsTitle')}
           </h2>
@@ -163,7 +163,7 @@ export default function DeepResearchPage() {
 
       {/* 已检索证据 */}
       {state?.evidence && state.evidence.length > 0 && (
-        <div className="mb-6 rounded-xl border p-3">
+        <div className="mb-6 rounded-xl border border-stroke-default p-3">
           <h2 className="mb-2 section-title-sm">
             {t('evidenceTitle', { count: state.evidence.length })}
           </h2>
@@ -182,7 +182,7 @@ export default function DeepResearchPage() {
 
       {/* 最终报告 */}
       {state?.markdown ? (
-        <div className="mb-6 rounded-xl border bg-background">
+        <div className="mb-6 rounded-xl border border-stroke-default bg-background">
           <div className="flex items-center justify-between bg-muted/40 px-4 py-3">
             <h2 className="section-title-sm">{t('reportTitle')}</h2>
             <span className="inline-flex items-center gap-1 text-label text-muted-foreground">

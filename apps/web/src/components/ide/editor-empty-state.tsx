@@ -164,7 +164,7 @@ export function EditorEmptyState() {
                 <Button
                   variant="outline"
                   onClick={handleOpenFolder}
-                  className="flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label text-foreground transition-colors hover:bg-muted/40"
+                  className="flex items-center gap-1.5 rounded-md border border-stroke-default bg-background px-3 py-1.5 text-label text-foreground transition-colors hover:bg-muted/40"
                 >
                   <FolderOpen className="h-3.5 w-3.5" />
                   <span>{t('editorEmpty.browseFiles')}</span>
@@ -175,7 +175,7 @@ export function EditorEmptyState() {
                   variant="bare"
                   key={item.labelKey}
                   onClick={() => setActiveView(item.view)}
-                  className="h-auto flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+                  className="h-auto flex items-center gap-1.5 rounded-md border border-stroke-default bg-background px-3 py-1.5 text-label text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
                 >
                   <item.icon className="h-3.5 w-3.5" />
                   <span>{t(item.labelKey)}</span>
@@ -227,7 +227,7 @@ export function EditorEmptyState() {
                       {s.keys.map((k, i) => (
                         <React.Fragment key={i}>
                           {i > 0 && <span className="text-muted-foreground/50">+</span>}
-                          <kbd className="rounded-md border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground">
+                          <kbd className="rounded-md border border-stroke-default bg-muted/40 px-1.5 py-0.5 font-mono text-size-badge text-muted-foreground">
                             {k}
                           </kbd>
                         </React.Fragment>

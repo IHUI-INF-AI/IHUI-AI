@@ -100,7 +100,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
   }
 
   return (
-    <div className="w-full rounded-lg border border-border bg-background p-3 text-left">
+    <div className="w-full rounded-lg border border-stroke-default bg-background p-3 text-left">
       <p className="text-label font-medium text-foreground">{t('agentsMd.title')}</p>
       <p className="mt-1 text-size-caption leading-relaxed text-muted-foreground">
         {t('agentsMd.hint')}
@@ -114,7 +114,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
           disabled={busy !== null}
           className={cn(
             'h-auto',
-            'mt-2 flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-label text-foreground transition-colors hover:bg-muted/40',
+            'mt-2 flex items-center gap-1.5 rounded-md border border-stroke-default bg-background px-3 py-1.5 text-label text-foreground transition-colors hover:bg-muted/40',
             busy !== null && 'cursor-not-allowed opacity-60',
           )}
         >
@@ -141,7 +141,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             spellCheck={false}
-            className="h-40 w-full resize-y rounded-md border border-border bg-background p-2 font-mono text-size-caption text-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+            className="h-40 w-full resize-y rounded-md border border-stroke-default bg-background p-2 font-mono text-size-caption text-foreground focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
           />
           <div className="flex gap-2">
             <Button
@@ -161,7 +161,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
               type="button"
               onClick={handleDiscard}
               disabled={busy !== null}
-              className="rounded-md border border-border px-3 py-1.5 text-label text-muted-foreground transition-colors hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-md border border-stroke-default px-3 py-1.5 text-label text-muted-foreground transition-colors hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {t('agentsMd.discard')}
             </Button>

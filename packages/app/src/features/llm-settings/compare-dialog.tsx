@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react-native'
 import {
+  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnControlHeight,
@@ -173,7 +174,7 @@ export function LlmCompareDialog({
     paddingHorizontal: rnSpacing.xs,
     paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.chip,
-    borderWidth: 1,
+    borderWidth: STROKE_WIDTH.base,
     // 基础色(2026-12-13):base 只给宽度不给色、使用处 spread 后才补 —— RN 缺省边框色落黑,
     // 任何忘补的调用方都出黑边。base 给默认浅描边,使用处仍可整体覆盖。
     borderColor: tone.stroke.default,
@@ -284,7 +285,7 @@ export function LlmCompareDialog({
           justifyContent: 'space-between',
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
-          borderBottomWidth: 1,
+          borderBottomWidth: STROKE_WIDTH.base,
           borderBottomColor: tone.stroke.default,
         }}
       >
@@ -343,7 +344,7 @@ export function LlmCompareDialog({
           style={{
             padding: rnSpacing.sm,
             borderRadius: rnRadiusFor.popover,
-            borderWidth: 1,
+            borderWidth: STROKE_WIDTH.base,
             borderColor: tone.stroke.default,
             backgroundColor: tone.surface.muted,
             marginBottom: rnSpacing.sm,
@@ -446,7 +447,7 @@ export function LlmCompareDialog({
                 style={{
                   width: 168,
                   borderRadius: rnRadiusFor.popover,
-                  borderWidth: 1,
+                  borderWidth: STROKE_WIDTH.base,
                   borderColor: tone.stroke.default,
                   backgroundColor: tone.surface.card,
                   overflow: 'hidden',
@@ -455,7 +456,7 @@ export function LlmCompareDialog({
                 <View
                   style={{
                     padding: rnSpacing.sm,
-                    borderBottomWidth: 1,
+                    borderBottomWidth: STROKE_WIDTH.base,
                     borderBottomColor: tone.stroke.default,
                   }}
                 >
@@ -510,7 +511,7 @@ export function LlmCompareDialog({
                       style={{
                         paddingHorizontal: rnSpacing.sm,
                         paddingVertical: rnSpacing['xs-loose'],
-                        borderBottomWidth: 1,
+                        borderBottomWidth: STROKE_WIDTH.base,
                         borderBottomColor: tone.stroke.default,
                         backgroundColor: v.best ? hiBg : 'transparent',
                       }}
@@ -570,7 +571,7 @@ export function LlmCompareDialog({
         style={{
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
-          borderTopWidth: 1,
+          borderTopWidth: STROKE_WIDTH.base,
           borderTopColor: tone.stroke.default,
         }}
       >
@@ -580,7 +581,7 @@ export function LlmCompareDialog({
           style={{
             height: rnControlHeight.compact,
             borderRadius: rnRadiusFor.control,
-            borderWidth: 1,
+            borderWidth: STROKE_WIDTH.base,
             borderColor: tone.stroke.strong,
             alignItems: 'center',
             justifyContent: 'center',

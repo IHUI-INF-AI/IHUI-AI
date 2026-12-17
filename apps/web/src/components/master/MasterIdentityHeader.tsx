@@ -18,7 +18,6 @@ import { TapTarget, Button } from '@ihui/ui-react'
 import { MasterButton } from '@/components/master/master-button'
 import { describeMasterError } from './master-error-text'
 
-
 interface MasterIdentityHeaderProps {
   name: string
   defaultName?: string
@@ -117,7 +116,7 @@ export function MasterIdentityHeader({
 
   return (
     <section ref={sectionRef} className="relative flex shrink-0 flex-col items-center px-4 pt-5">
-      <div className="group flex min-w-[250px] items-center gap-3 rounded-xl border border-master-line-3 bg-master-surface py-2 pl-2.5 pr-4 shadow-elevation-md">
+      <div className="group flex min-w-[250px] items-center gap-3 rounded-xl border border-stroke-subtle bg-master-surface py-2 pl-2.5 pr-4 shadow-elevation-md">
         <MasterPixelAvatar />
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
@@ -154,7 +153,7 @@ export function MasterIdentityHeader({
       </div>
 
       {editing && (
-        <div className="absolute left-1/2 top-full z-20 mt-2 w-[300px] -translate-x-1/2 rounded-xl border border-master-line-3 bg-master-surface p-3 text-left shadow-elevation-xl">
+        <div className="absolute left-1/2 top-full z-20 mt-2 w-[300px] -translate-x-1/2 rounded-xl border border-stroke-subtle bg-master-surface p-3 text-left shadow-elevation-xl">
           <p className="mb-1.5 text-size-caption text-master-ink-subtle">改一个以后都用的名字</p>
           <input
             ref={inputRef}
@@ -169,7 +168,7 @@ export function MasterIdentityHeader({
             }}
             maxLength={maxLength}
             aria-label="总智能体名字"
-            className="w-full rounded-md border border-master-line bg-master-canvas px-3 py-2 text-size-body-sm text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
+            className="w-full rounded-md border border-stroke-default bg-master-canvas px-3 py-2 text-size-body-sm text-master-ink outline-none placeholder:text-master-ink-faint focus:border-stroke-focus"
           />
           <div className="mt-2 flex items-center gap-2">
             <MasterButton
@@ -185,7 +184,7 @@ export function MasterIdentityHeader({
               type="button"
               disabled={saving}
               onClick={cancelEdit}
-              className="h-auto rounded-md border border-master-line px-3 py-1.5 text-size-caption text-master-ink-muted disabled:opacity-40"
+              className="h-auto rounded-md border border-stroke-default px-3 py-1.5 text-size-caption text-master-ink-muted disabled:opacity-40"
             >
               取消
             </Button>

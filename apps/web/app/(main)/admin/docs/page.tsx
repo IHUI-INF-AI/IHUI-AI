@@ -77,7 +77,7 @@ const EMPTY = {
   status: 'draft' as DocStatus,
 }
 const selectClass =
-  'h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  'h-9 w-full rounded-md border border-stroke-field bg-transparent px-3 py-1 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
 export default function AdminDocsPage() {
   const t = useTranslations('admin.docs')
@@ -379,12 +379,12 @@ export default function AdminDocsPage() {
                   onChange={(e) => setForm({ ...form, content: e.target.value })}
                   placeholder={t('contentPlaceholder')}
                   rows={6}
-                  className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-body shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+                  className="flex w-full rounded-md border border-stroke-field bg-transparent px-3 py-2 font-mono text-body shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                 />
               ) : (
                 // 单栏全宽预览:弹窗固定 max-w-lg,挤两栏会把 prose 表格/代码块压出裁切(§4 读数不得断行)
                 // max-h + overflow-y-auto 保证长文档不撑破弹窗(DialogContent 自身不滚)
-                <div className="max-h-64 overflow-y-auto rounded-lg border border-input bg-muted/30 p-3">
+                <div className="max-h-64 overflow-y-auto rounded-lg border border-stroke-field bg-muted/30 p-3">
                   {form.content.trim() ? (
                     <MarkdownBody content={form.content} />
                   ) : (

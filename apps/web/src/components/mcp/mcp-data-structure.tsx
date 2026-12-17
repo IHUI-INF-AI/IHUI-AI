@@ -90,7 +90,7 @@ function TreeNode({ name, value, depth }: TreeNodeProps) {
         )}
       </div>
       {isContainer && expanded && entries.length > 0 && (
-        <div className="ml-4 border-l border-border pl-2">
+        <div className="ml-4 border-l border-stroke-default pl-2">
           {entries.map(([k, v]) => (
             <TreeNode key={k} name={k} value={v} depth={depth + 1} />
           ))}
@@ -117,7 +117,7 @@ export function McpDataStructure({ data, name }: McpDataStructureProps) {
   const type = getTypeLabel(data)
 
   return (
-    <div className="rounded-lg border bg-muted/30">
+    <div className="rounded-lg border border-stroke-default bg-muted/30">
       <div className="flex items-center justify-between px-3 py-2">
         <div className="flex items-center gap-2">
           {name && <span className="text-body font-medium">{name}</span>}

@@ -340,7 +340,7 @@ export function AgentPanel() {
 
       {showPicker || !selected ? (
         <div className="space-y-1.5">
-          <div className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1">
+          <div className="flex items-center gap-1.5 rounded-md border border-stroke-default bg-background px-2 py-1">
             <Search className="h-3.5 w-3.5 text-muted-foreground" />
             <input
               value={keyword}
@@ -350,7 +350,7 @@ export function AgentPanel() {
               data-testid="Agent-agent-search"
             />
           </div>
-          <div className="max-h-32 overflow-y-auto rounded-md border border-border">
+          <div className="max-h-32 overflow-y-auto rounded-md border border-stroke-default">
             {loadingAgents ? (
               <div className="flex items-center gap-2 px-3 py-3 text-label text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -387,7 +387,7 @@ export function AgentPanel() {
         </div>
       ) : (
         <div className="space-y-2">
-          <div className="flex items-start justify-between gap-2 rounded-md border border-border bg-muted/30 px-2.5 py-2">
+          <div className="flex items-start justify-between gap-2 rounded-md border border-stroke-default bg-muted/30 px-2.5 py-2">
             <div className="min-w-0">
               <p className="truncate text-label font-medium text-foreground">{selected.name}</p>
               <p className="truncate text-caption text-muted-foreground">
@@ -398,7 +398,7 @@ export function AgentPanel() {
               variant="outline"
               type="button"
               onClick={() => setShowPicker(true)}
-              className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-caption text-muted-foreground hover:text-foreground"
+              className="shrink-0 rounded-md border border-stroke-default px-1.5 py-0.5 text-caption text-muted-foreground hover:text-foreground"
             >
               {t('switch')}
             </Button>
@@ -416,7 +416,7 @@ export function AgentPanel() {
                   <span
                     key={key}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-badge',
+                      'inline-flex items-center gap-1 rounded-md border border-stroke-default px-1.5 py-0.5 text-badge',
                       count > 0 ? 'text-foreground' : 'text-muted-foreground',
                     )}
                   >
@@ -438,7 +438,7 @@ export function AgentPanel() {
                       key={question}
                       type="button"
                       onClick={() => setInput(question)}
-                      className="rounded-md border border-primary/30 bg-primary/5 px-1.5 py-0.5 text-badge text-primary hover:bg-primary/10"
+                      className="rounded-md border border-stroke-selected/30 bg-primary/5 px-1.5 py-0.5 text-badge text-primary hover:bg-primary/10"
                     >
                       {question}
                     </Button>
@@ -448,7 +448,7 @@ export function AgentPanel() {
             </div>
           )}
 
-          <div className="overflow-hidden rounded-md border border-border">
+          <div className="overflow-hidden rounded-md border border-stroke-default">
             <div
               ref={listRef}
               className="h-40 space-y-2 overflow-y-auto bg-background px-2 py-2"
@@ -529,7 +529,7 @@ export function AgentPanel() {
                     size="icon-3xs"
                     onClick={handleClear}
                     disabled={lines.length === 0}
-                    className="border border-border text-muted-foreground hover:text-foreground"
+                    className="border border-stroke-default text-muted-foreground hover:text-foreground"
                     title={t('clear')}
                     variant="icon-muted"
                   >

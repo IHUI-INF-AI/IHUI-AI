@@ -190,7 +190,7 @@ export function TypographyCard() {
       <div className="space-y-1.5">
         <span className="text-body font-medium">{t('previewTitle')}</span>
         <div
-          className="rounded-md border bg-muted/30 p-3"
+          className="rounded-md border border-stroke-default bg-muted/30 p-3"
           data-testid="appearance-preview"
           style={{
             fontSize: 'calc(var(--text-strong) * var(--chat-font-scale, 1))',

@@ -111,11 +111,9 @@ export default function MyArticlesPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {(error as Error).message}
-        </div>
+        <div className="form-error-box">{(error as Error).message}</div>
       ) : list.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-stroke-default border-dashed py-8">
           <Newspaper className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
         </div>
@@ -172,9 +170,7 @@ export default function MyArticlesPage() {
                           </Button>
                         </div>
                       </div>
-                      {article.summary && (
-                        <p className="page-subtitle">{article.summary}</p>
-                      )}
+                      {article.summary && <p className="page-subtitle">{article.summary}</p>}
                       <div className="mt-auto flex flex-wrap items-center gap-3 pt-2 text-label text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <Eye className="h-3.5 w-3.5" />

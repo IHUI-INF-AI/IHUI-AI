@@ -355,7 +355,7 @@ export default function PromptAuditPage() {
       </div>
 
       {groups.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-stroke-default p-3">
           <span className="text-label text-muted-foreground">命中排行:</span>
           {groups
             .slice()

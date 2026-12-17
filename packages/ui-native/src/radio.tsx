@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnDarkTokens, rnLightTokens, rnRadiusFor } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnDarkTokens, rnLightTokens, rnRadiusFor } from '@ihui/design-tokens'
 import { useAppColorScheme } from './color-scheme'
 import { View, type StyleProp, type ViewStyle } from './rn'
 
@@ -20,7 +20,13 @@ export interface RadioProps {
   testID?: string
 }
 
-export function Radio({ checked = false, checkedColor, style, accessibilityLabel, testID }: RadioProps) {
+export function Radio({
+  checked = false,
+  checkedColor,
+  style,
+  accessibilityLabel,
+  testID,
+}: RadioProps) {
   const colorScheme = useAppColorScheme()
   const tk = colorScheme === 'dark' ? rnDarkTokens : rnLightTokens
   const activeColor = checkedColor ?? tk.brand.cta
@@ -34,8 +40,8 @@ export function Radio({ checked = false, checkedColor, style, accessibilityLabel
           width: 18,
           height: 18,
           borderRadius: rnRadiusFor.full,
-          borderWidth: 1.5,
-          borderColor: checked ? activeColor : tk.stroke.strong,
+          borderWidth: STROKE_WIDTH.base,
+          borderColor: checked ? tk.stroke.selected : tk.stroke.strong,
           alignItems: 'center',
           justifyContent: 'center',
         },

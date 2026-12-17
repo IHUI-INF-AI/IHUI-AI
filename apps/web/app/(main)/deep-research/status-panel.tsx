@@ -47,7 +47,7 @@ export function RunStatusPanel({ state, activeId }: RunStatusPanelProps) {
   }, [state])
 
   return (
-    <div className="mb-6 rounded-xl border p-3">
+    <div className="mb-6 rounded-xl border border-stroke-default p-3">
       <div className="mb-3 flex items-center justify-between">
         <span className="text-body text-muted-foreground">
           Research ID:{' '}
@@ -90,11 +90,11 @@ export function RunStatusPanel({ state, activeId }: RunStatusPanelProps) {
           return (
             <li
               key={p}
-              className={`rounded-md border px-3 py-1 ${
+              className={`rounded-md border border-stroke-default px-3 py-1 ${
                 active
-                  ? 'border-brand-accent-deep bg-primary/10 text-primary'
+                  ? 'border-stroke-selected bg-primary/10 text-primary'
                   : done
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600'
+                    ? 'border-stroke-success/40 bg-emerald-500/10 text-emerald-600'
                     : 'text-muted-foreground'
               }`}
             >

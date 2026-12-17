@@ -88,7 +88,6 @@ export const CertificateTemplate = React.forwardRef<HTMLDivElement, CertificateT
 
     const isClassical = variant === 'classical'
     // 古典版:更厚的装饰边 + 双印章 + 大字号
-    const ringWidth = isClassical ? 3 : 2
     const innerPad = isClassical ? 'p-12' : 'p-10'
     const titleSize = isClassical ? 'text-2xl min-[768px]:text-3xl' : 'text-2xl'
 
@@ -108,7 +107,6 @@ export const CertificateTemplate = React.forwardRef<HTMLDivElement, CertificateT
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0 rounded-lg border-2 border-stroke-inverse"
-            style={{ borderWidth: ringWidth }}
           />
           {/* 内框(古典版双框);stroke-strong=16% 在 alpha 阶梯内,取代自创 /15 */}
           {isClassical && (

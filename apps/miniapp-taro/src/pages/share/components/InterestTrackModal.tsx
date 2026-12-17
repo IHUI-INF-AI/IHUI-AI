@@ -157,7 +157,9 @@ export default function InterestTrackModal({
                     borderRadius: rnRadius.lg,
                     borderWidth: rpx(2),
                     borderStyle: 'solid',
-                    borderColor: isSelected ? 'var(--color-primary)' : 'var(--color-border)',
+                    borderColor: isSelected
+                      ? 'var(--color-stroke-selected)'
+                      : 'var(--color-stroke-default)',
                     background: isSelected ? 'var(--color-primary)' : 'var(--color-muted)',
                     display: 'flex',
                     flexDirection: 'column',

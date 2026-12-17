@@ -115,7 +115,7 @@ export function AccountTable({
     const remainingMs = expMs - Date.now()
     if (remainingMs <= 0) {
       return (
-        <span className="inline-flex items-center rounded-md border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-size-badge font-medium text-destructive">
+        <span className="inline-flex items-center rounded-md border border-stroke-danger/40 bg-destructive/10 px-2 py-0.5 text-size-badge font-medium text-destructive">
           {t('jwtExpired')}
         </span>
       )
@@ -123,7 +123,7 @@ export function AccountTable({
     const days = Math.ceil(remainingMs / DAY_MS)
     if (days <= 7) {
       return (
-        <span className="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
+        <span className="inline-flex items-center rounded-md border border-stroke-warning/40 bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
           {t('jwtExpiresSoon', { days })}
         </span>
       )
@@ -137,7 +137,7 @@ export function AccountTable({
     const untilMs = Date.parse(cooldownUntil)
     if (Number.isNaN(untilMs) || untilMs <= Date.now()) return null
     return (
-      <span className="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
+      <span className="inline-flex items-center rounded-md border border-stroke-warning/40 bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
         {t('cooldownUntil', { time: formatShortTime(cooldownUntil) })}
       </span>
     )
@@ -149,16 +149,16 @@ export function AccountTable({
   // 平台徽章(品牌名不进 i18n):qoder 紫 / trae 橙 / workbuddy 绿 / minimax 青
   const renderPlatformBadge = (platform: string | undefined) => (
     <span
-      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-size-badge font-medium ${
+      className={`inline-flex items-center rounded-md border border-stroke-default px-2 py-0.5 text-size-badge font-medium ${
         platform === 'qoder'
-          ? 'border-purple-500/40 bg-purple-500/10 text-purple-600'
+          ? 'border-stroke-brand-ai/40 bg-purple-500/10 text-purple-600'
           : platform === 'workbuddy'
-            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600'
+            ? 'border-stroke-success/40 bg-emerald-500/10 text-emerald-600'
             : platform === 'minimax'
-              ? 'border-teal-500/40 bg-teal-500/10 text-teal-600'
+              ? 'border-stroke-success/40 bg-teal-500/10 text-teal-600'
               : platform === 'doubao'
-                ? 'border-sky-500/40 bg-sky-500/10 text-sky-600'
-                : 'border-orange-500/40 bg-orange-500/10 text-orange-600'
+                ? 'border-stroke-info/40 bg-sky-500/10 text-sky-600'
+                : 'border-stroke-warning/40 bg-orange-500/10 text-orange-600'
       }`}
     >
       {platform === 'qoder'
@@ -175,7 +175,7 @@ export function AccountTable({
 
   const renderGroupBadge = (group: string) =>
     group ? (
-      <span className="inline-flex items-center rounded-md border border-blue-500/40 bg-blue-500/10 px-2 py-0.5 text-size-badge font-medium text-blue-600">
+      <span className="inline-flex items-center rounded-md border border-stroke-info/40 bg-blue-500/10 px-2 py-0.5 text-size-badge font-medium text-blue-600">
         {group}
       </span>
     ) : null
@@ -225,7 +225,7 @@ export function AccountTable({
           aria-label={t('platformAll')}
           value={platformFilter}
           onChange={(e) => onPlatformFilterChange(e.target.value as PlatformFilter)}
-          className="h-8 rounded-md border bg-background px-2 text-label"
+          className="h-8 rounded-md border border-stroke-default bg-background px-2 text-label"
         >
           <option value="all">{t('platformAll')}</option>
           <option value="trae">{t('platformTrae')}</option>
@@ -239,7 +239,7 @@ export function AccountTable({
             aria-label={t('filterGroupAll')}
             value={groupFilter}
             onChange={(e) => onGroupFilterChange(e.target.value)}
-            className="h-8 rounded-md border bg-background px-2 text-label"
+            className="h-8 rounded-md border border-stroke-default bg-background px-2 text-label"
           >
             <option value="all">{t('filterGroupAll')}</option>
             {distinctGroups.map((g) => (
@@ -251,7 +251,7 @@ export function AccountTable({
           </NativeSelect>
         )}
       </div>
-      <div className="rounded-xl border">
+      <div className="rounded-xl border border-stroke-default">
         {/* min-w only floors the narrowest usable width; column show/hide is driven by the
             container-query ladder in globals.css. table-fixed pins declared widths so an
             overlong UUID account name no longer squeezes the rest into slivers. */}
@@ -323,7 +323,7 @@ export function AccountTable({
                     {renderJwtBadge(account.jwt_exp)}
                     {renderCooldownBadge(account.cooldown_until)}
                     {isCheckedInToday(account) && (
-                      <span className="inline-flex items-center rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-size-badge font-medium text-emerald-600">
+                      <span className="inline-flex items-center rounded-md border border-stroke-success/40 bg-emerald-500/10 px-2 py-0.5 text-size-badge font-medium text-emerald-600">
                         {t('checkedInToday')}
                       </span>
                     )}
