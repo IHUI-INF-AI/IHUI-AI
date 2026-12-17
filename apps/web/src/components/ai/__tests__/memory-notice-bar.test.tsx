@@ -42,7 +42,7 @@ import { MemoryNoticeBar } from '../progress-sections/memory-notice-bar'
  *   - items 为空 → 不渲染(避免空提示条)
  *   - 单条 → 头部「已记住 1 条」+ 首条摘要全文,且不渲染「等 N 条」
  *   - 多条 → 头部计数为总条数,正文只展示首条 + 「等 N 条」聚合文案(每轮限 1 条展示)
- *   - 「管理」入口指向 /memory-manager(记忆管理页已存在,不走设置页)
+ *   - 「管理」入口指向 /memory(记忆管理页已存在,不走设置页)
  *
  * 断言风格:沿用仓库既有测试(原生 vitest 断言,未引入 jest-dom)。
  */
@@ -76,10 +76,10 @@ describe('MemoryNoticeBar', () => {
     expect(more.textContent).toBe('等 2 条')
   })
 
-  it('「管理」入口指向 /memory-manager', () => {
+  it('「管理」入口指向 /memory', () => {
     render(<MemoryNoticeBar items={['A']} />)
     const link = screen.getByTestId('memory-notice-manage')
-    expect(link.getAttribute('href')).toBe('/memory-manager')
+    expect(link.getAttribute('href')).toBe('/memory')
     expect(link.textContent).toContain('管理')
   })
 })

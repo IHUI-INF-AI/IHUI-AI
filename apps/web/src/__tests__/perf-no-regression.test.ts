@@ -232,7 +232,7 @@ describe('多端通知/朗读/播报/版本族索引不得逐 token 空转(对�
 
   it('消息列表版本族位置一次线性建索引,禁止逐条 O(N²) 调用 versionFamilyPosition', () => {
     const list = read('src/components/chat/message-list/MessageList.tsx')
-    expect(list).toMatch(/buildVersionInfoByMessageId\(messages\)/)
+    expect(list).toMatch(/buildVersionInfoByMessageId\(messages(?:, versionInfoCacheRef\.current)?\)/)
     expect(list).not.toMatch(/versionFamilyPosition\(messages/)
     const helper = read('src/lib/message-version-family-index.ts')
     expect(helper).toMatch(/export function buildVersionInfoByMessageId/)
@@ -320,5 +320,54 @@ describe('聊天主体/顶栏/工具面板不得逐 token 重渲染或扫描(对
     const tools = read('src/components/ai/ai-side-panel-tools.tsx')
     expect(tools).toMatch(/useStreamingThrottledMessages\(rawMessages, isStreaming\)/)
     expect(tools).toMatch(/const rawMessages = chatStore\(\(s\) => s\.messages\)/)
+  })
+})
+
+describe('虚拟滚动测量回调不得每帧重建(对标 Chrome)', () => {
+  it('measureItem(id) 按 id 缓存稳定 ref 回调,流式提交不再逐行强制回流', () => {
+    const src = read('src/components/chat/message-list/use-message-list-scroll.ts')
+    expect(src).toMatch(/measureCallbacksRef/)
+    expect(src).toMatch(/const measureItem = React\.useCallback\(\(id: string\) => \{/)
+    expect(src).toMatch(/const cached = callbacks\.get\(id\)/)
+    expect(src).toMatch(/scheduleScrollUpdateRef\.current\(\)/)
+    expect(src).not.toMatch(/const measureItem = React\.useCallback\(\s*\(id: string\) => \(el: HTMLElement \| null\) => \{/)
+  })
+})
+
+describe('聊天持久化不得逐 token 同步写 localStorage(对标 Chrome)', () => {
+  it('chat store 接合并写盘,登出清盘前取消挂起写', () => {
+    const chat = read('src/stores/chat.ts')
+    expect(chat).toMatch(/CHAT_PERSIST_COALESCE_MS = 800/)
+    expect(chat).toMatch(/createCoalescedPersistStorage\(chatStorage, CHAT_PERSIST_COALESCE_MS, \{ leading: true \}\)/)
+    const helpers = read('src/stores/persist-helpers.ts')
+    expect(helpers).toMatch(/export function createCoalescedPersistStorage/)
+    expect(helpers).toMatch(/cancelCoalescedPersistWrites/)
+    const reset = read('src/stores/session-private-reset.ts')
+    const resetBody = reset.slice(reset.indexOf('export function resetPrivateSessionState'))
+    expect(resetBody).toMatch(/cancelCoalescedPersistWrites\(\)/)
+    expect(resetBody.indexOf('cancelCoalescedPersistWrites()')).toBeLessThan(
+      resetBody.indexOf('clearPrivatePersistKeys()'),
+    )
+  })
+})
+describe('消息列表外观过滤与版本族索引不得击穿 memo(对标 Chrome)', () => {
+  it('关闭思考/工具显示时按原消息对象缓存剥离结果,版本族 info 复用上一版', () => {
+    const list = read('src/components/chat/message-list/MessageList.tsx')
+    expect(list).toMatch(/strippedMessageCacheRef/)
+    expect(list).toMatch(/new WeakMap<ChatMessage, ChatMessage>\(\)/)
+    expect(list).toMatch(/buildVersionInfoByMessageId\(messages, versionInfoCacheRef\.current\)/)
+    expect(list).not.toMatch(/return projected\.map\(\(m\) => \{\s*if \(m\.role !== 'assistant'\) return m\s*const next = \{ \.\.\.m \}/)
+    const index = read('src/lib/message-version-family-index.ts')
+    expect(index).toMatch(/previous\?: ReadonlyMap<string, MessageVersionInfo>/)
+    expect(index).toMatch(/prev\.entries === entries/)
+  })
+})
+describe('消息列表通知归属与画布订阅不得逐帧分配/重复订阅(对标 Chrome)', () => {
+  it('通知归属缓存按 id/createdAt 逐项比较,不再每帧拼大字符串;画布节点脱离 messages 重复订阅', () => {
+    const list = read('src/components/chat/message-list/MessageList.tsx')
+    expect(list).not.toMatch(/visibleMessages\.map\(\(m\) => `\$\{m\.id\}:\$\{m\.createdAt\}`\)\.join\('\|'\)/)
+    expect(list).toMatch(/cached\.ids\[i\] !== m\.id \|\| cached\.ats\[i\] !== m\.createdAt/)
+    const canvas = read('src/components/canvas/canvas-ai-panel-body.tsx')
+    expect(canvas).toMatch(/useChat\(\{\s*subscribeMessages:\s*false\s*\}\)/)
   })
 })

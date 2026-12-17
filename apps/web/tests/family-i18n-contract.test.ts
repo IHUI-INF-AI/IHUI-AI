@@ -462,7 +462,7 @@ const FAMILIES: Family[] = [
     name: 'llmSettings(b12)',
     nsLiteral: 'llmSettings',
     nsPath: ['llmSettings'],
-    sources: ['app/(main)/settings/llm/PageClient.tsx'],
+    sources: ['src/components/shared-llm-settings-page.tsx', 'app/(main)/settings/llm/CompareModelsDialog.tsx', 'app/(main)/settings/llm/ProviderCardV2.tsx'],
     minReferenced: 29,
     // HEAD 里该块已有 286 枚他人叶子 ⇒ 只治本票新增的 29 枚
     onlyKeys: [
@@ -496,13 +496,6 @@ const FAMILIES: Family[] = [
       'v2.modelParams.presetJson',
       'v2.modelParams.presetJsonDesc',
     ],
-  },
-  {
-    name: 'knowledgeList(b12)',
-    nsLiteral: 'knowledgeList',
-    nsPath: ['knowledgeList'],
-    sources: ['src/components/knowledge/KnowledgeList.tsx', 'app/(main)/knowledge/page.tsx'],
-    minReferenced: 7,
   },
   {
     name: 'knowledgeBase(b12)',

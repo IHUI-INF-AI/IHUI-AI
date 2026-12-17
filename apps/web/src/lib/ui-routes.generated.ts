@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 823a0c6acbc0bdf94cb6bd2530153cefebe79eab
-// inputsSha256: 72188b4a6c781e4fa319ee2dadc3ac02cb6f36d202111beaee41be00d8df9f01
+// sourceCommit: b300b70ed080598299e8e4044f7d36cccffb1814
+// inputsSha256: 573956d3d274526c954928d657af9b3654af75a17fa4bfcd2a3e972a59057862
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -464,8 +464,7 @@
 // input: apps/web/app/(main)/computer-use/page.tsx d556923051b533ad5d3feed9d91b1f9fea06ef727e60defe9277a45f725844db
 // input: apps/web/app/(main)/connectors/page.tsx dd7e031cbc4e258dbf377077f0125d2e5f7b8a62e072d1d3f8af26b2fbe90e2d
 // input: apps/web/app/(main)/contact/page.tsx 654811cb1544d08ae8f4a3d9e599127573c40773c83221dbd037a29e4ffe361a
-// input: apps/web/app/(main)/context-compaction/page.tsx 330015f020d2f46c70515de23b59db9dd5148152d80734566d29b37edc3bc21c
-// input: apps/web/app/(main)/context/compression/page.tsx ad5717c534c323dcb9c7155884e6892b7712a3bf9b8d6dbeae19257b30fc9f1b
+// input: apps/web/app/(main)/context/compression/page.tsx 1121733805a5ce4b2a02f64894c6b49574e3ed43935f1811d793fb2289e92f17
 // input: apps/web/app/(main)/context/mentions/page.tsx ec63be8ae1561050909ea534543a37f12f84f9bc40d1224e356ac0dc38665b85
 // input: apps/web/app/(main)/context/page.tsx 3167bed6936d0ba6f7a9ddc3566b2fbce413651c1fbd8f8d73c3aa7f19a19431
 // input: apps/web/app/(main)/context/visualization/page.tsx 5feaf627d3bfe2a840aaee70d4851cdec69b5978465d6f532ad497c42773d778
@@ -635,7 +634,6 @@
 // input: apps/web/app/(main)/knowledge-rag/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/knowledge-rag/manage/page.tsx d0118a19506cd298c670992fd9df6c8a7f4e3ce3b80e9caaa72f408b196c4ef6
 // input: apps/web/app/(main)/knowledge-rag/page.tsx 6a48d3102453746911e51e488d17e25f9b2cd336f54aea1abf8a528b05e348d4
-// input: apps/web/app/(main)/knowledge/page.tsx 3d44d100a96503da1ecc0695783301fa573ca305b1b73880a6f69849bcb220da
 // input: apps/web/app/(main)/ko/use-cases/ai-design/page.tsx ff4d046f9c151d2d28f550f14d3f4e093f8ad3f94dc43dc046f34189c2c0ad4c
 // input: apps/web/app/(main)/ko/use-cases/ai-edu/page.tsx 5fae59f7fcbed35187b71717fe2097a4df986f767582073ed0dbc9d659b176b8
 // input: apps/web/app/(main)/ko/use-cases/ai-marketing/page.tsx 01691947c725e705a3b0351e7b462c572102ce8eb4991aedd8fb8e2b4e4654a7
@@ -674,10 +672,9 @@
 // input: apps/web/app/(main)/member/exam/sign-up/page.tsx d543cdfe6c123af15ad68a56548d316e694c4d9cd49cecafe1c896ea5dec50a9
 // input: apps/web/app/(main)/member/history/page.tsx ab2065350d5aaad0a661d4d8b26992b1d405b562125aa9d6d057b6953b84dcd3
 // input: apps/web/app/(main)/members/page.tsx dd7ecafa52a4019314119737672cb22433af4d39ef93ffb8df5501f01d541e4c
-// input: apps/web/app/(main)/memory-manager/page.tsx 148f9bb3a074bc8cee125bd505ba46033116db3c57027c4503e158c6875d8913
 // input: apps/web/app/(main)/memory/[id]/page.tsx aa87c22226e7b4f4618429c44041536bd60b8774b1a7109580b93eadb0363876
 // input: apps/web/app/(main)/memory/new/page.tsx 8d6ff08ceb8ca5f4cabcc8cba81d49edf645f0acff2e9185908f6f8d76dab9b4
-// input: apps/web/app/(main)/memory/page.tsx a43ddc291fa31cbbdfa7d4ae884f10710552593c0b149a01af726d50c9d6e974
+// input: apps/web/app/(main)/memory/page.tsx 4d0189af855ea53099bffe9701ccc695710c733e3a4aaf2e94fecaaa64a4a68d
 // input: apps/web/app/(main)/memory/scope/[scope]/page.tsx d3cf5def475b03c0fd96f57fa00a6557e248e9439786c0875dad1c82b69d41fa
 // input: apps/web/app/(main)/messages/[type]/page.tsx 749b9152f64d21ebf7c802ace8b671b09134fe44726fc2185d6e5825369c25e2
 // input: apps/web/app/(main)/mobile-dashboard/page.tsx f842ccb24512e07fcec014c94c08af18d0eeb34b699579956b0202688479c55d
@@ -884,7 +881,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 4a0640b91b55cdce036d25bc117851a18a7f6f3b1ed45a9a484ad8d1d3030b6e
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-17T02:40:06.444Z
+// generatedAt: 2026-12-17T03:15:38.453Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1339,7 +1336,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/connectors', param: false, group: 'connectors' },
   { path: '/contact', param: false, group: 'contact' },
   { path: '/context', param: false, group: 'context' },
-  { path: '/context-compaction', param: false, group: 'context-compaction' },
   { path: '/context/compression', param: false, group: 'context' },
   { path: '/context/mentions', param: false, group: 'context' },
   { path: '/context/visualization', param: false, group: 'context' },
@@ -1506,7 +1502,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/ja/use-cases/ai-marketing', param: false, group: 'ja' },
   { path: '/ja/use-cases/ai-research', param: false, group: 'ja' },
   { path: '/ja/use-cases/ai-translation', param: false, group: 'ja' },
-  { path: '/knowledge', param: false, group: 'knowledge' },
   { path: '/knowledge-base', param: false, group: 'knowledge-base' },
   { path: '/knowledge-base/:id', param: true, group: 'knowledge-base' },
   { path: '/knowledge-base/edit', param: false, group: 'knowledge-base' },
@@ -1561,7 +1556,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/member/history', param: false, group: 'member' },
   { path: '/members', param: false, group: 'members' },
   { path: '/memory', param: false, group: 'memory' },
-  { path: '/memory-manager', param: false, group: 'memory-manager' },
   { path: '/memory/:id', param: true, group: 'memory' },
   { path: '/memory/new', param: false, group: 'memory' },
   { path: '/memory/scope/:scope', param: true, group: 'memory' },

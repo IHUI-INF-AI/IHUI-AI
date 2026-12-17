@@ -29,6 +29,7 @@
  */
 
 import { useChatStore } from './chat'
+import { cancelCoalescedPersistWrites } from './persist-helpers'
 import { resetChatPaneStores } from './chat-panes'
 import { useMemoryStore } from './memory'
 import { useCanvasStore } from './canvas-store'
@@ -239,6 +240,12 @@ function resetPrivateInMemoryStores(): void {
  * 也不让用户卡在登不出去)。
  */
 export function resetPrivateSessionState(): void {
+  try {
+    // 2026-12-17:先取消所有合并写盘挂起定时器,避免已登出用户的旧快照在清盘后被尾随写回。
+    cancelCoalescedPersistWrites()
+  } catch {
+    /* 取消失败不阻塞清盘 */
+  }
   try {
     clearPrivatePersistKeys()
   } catch {

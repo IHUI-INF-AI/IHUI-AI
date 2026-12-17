@@ -83,7 +83,6 @@ const HEAD_ADVANCED_AI_EFFECTIVE = [
   '/cloud-run',
   '/computer-use',
   '/context',
-  '/context-compaction',
   '/deep-research',
   '/forge',
   '/memory',
