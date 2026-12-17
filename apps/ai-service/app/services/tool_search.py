@@ -37,9 +37,11 @@ EMBEDDING_FILE = DATA_DIR / "tool-embeddings-nvidia-nemotron-3.5-embed-1b.json"
 
 logger = logging.getLogger(__name__)
 
-# 常驻核心工具：高频、低歧义、且覆盖“读 / 写 / 跑 / 搜 / 看 / 交付”基本盘。
-# 高危工具（write_file / run_command / browser_click_element / computer_* 等）不在这里，
-# 由 agents.py 按高危名单强制展开，避免 invoke_tool 绕过审批门。
+# 常驻核心工具(P2-10,2026-12-17 收紧 17 → 10 枚):只留"读/写/改/跑/搜/问/交付/
+# 程序化调用"最小闭环。其余原常驻工具(web_search / browser_navigate /
+# browser_screenshot / computer_screenshot_screen / todo_read / todo_write /
+# invoke_tools_batch)改由 tool_search 命中后动态装进下一轮工具面,可见面更小、
+# 可调用面不缩;高危工具仍不经 invoke_tool 绕行,按真名直调进审批门。
 DEFAULT_CORE_TOOLS: tuple[str, ...] = (
     "get_tool_schema",
     "read_file",
@@ -48,18 +50,8 @@ DEFAULT_CORE_TOOLS: tuple[str, ...] = (
     "write_file",
     "file_edit",
     "run_command",
-    "search_web",
-    "browser_navigate",
-    "browser_screenshot",
-    "computer_screenshot_screen",
-    "present_files",
-    "todo_read",
-    "todo_write",
     "ask_user_question",
-    # 批量调用(B05,2026-12-07):本地小模型与不支持并行 tool_calls 的上游一轮只吐
-    # 一个调用,多步任务要 N 轮往返。这枚常驻才能让「读五个文件」一回合跑完 ——
-    # 不常驻就只能靠检索捞,而检索对「批量」这种动作词命中率低。
-    "invoke_tools_batch",
+    "present_files",
     # 程序化工具调用(2026-12-07):模型写一段 Python 在沙箱跑一次,把多步数据变换、
     # 循环、条件分支压成一轮。对标 code interpreter,常驻才体现能力存在。
     "run_python",
@@ -710,6 +702,10 @@ class ToolSearchIndex:
         has_file_path = _FILE_PATH_RE.search(query) is not None
         for actions, objects, names in _BASE_INTENT_BOOSTS:
             if is_sheet and names[0] == "read_file":
+                continue
+            # 明确要「读文件」时,目录罗列加分不得反超读文件(README 查询实测 top1 被
+            # list_files 抢走);目录专属意图只给没有读文件动作的查询。
+            if names == ("list_files",) and "read_file" in bonus:
                 continue
             if actions and not any(action in query for action in actions):
                 continue

@@ -69,7 +69,8 @@ def test_core_tools_include_exploration_five() -> None:
 
 
 def test_core_tools_stay_compact() -> None:
-    assert len(DEFAULT_CORE_TOOLS) <= 20
+    """P2-10(2026-12-17):核心常驻从 17 收到 8–10 枚(现读 10),防常驻面再膨胀。"""
+    assert 8 <= len(DEFAULT_CORE_TOOLS) <= 10
 
 
 def test_readme_query_hits_read_file_first() -> None:

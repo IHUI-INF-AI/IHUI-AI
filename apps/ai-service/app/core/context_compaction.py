@@ -1086,6 +1086,230 @@ def compress_messages_if_needed(
 # 与 compress_messages_if_needed 的分工:micro 是廉价前置档(零摘要、零 LLM),
 # 本批总收益不足 min_saved_tokens 时整批不落(不白破前缀缓存)。
 MICRO_COMPACT_PLACEHOLDER = "[old tool result reclaimed]"
+# ==================== micro-compaction 引用感知淘汰(P2-8,2026-12-17) ====================
+# 旧实现只按「年龄(最近 N 轮之外)」淘汰,被后续 assistant 反复引用的结果也会被抹掉。
+# 现按「引用频次 + 年龄」评分淘汰:低引用、最老的结果先回收;引用频次达到阈值的
+# 结果整条保留(热结果),占位符内保留 tool 名/原字符数/短摘要便于模型知道去哪回捞,
+# 原文由执行器写入 context_recall(向量库),可用 context_recall 工具按语义回捞。
+MICRO_COMPACT_REF_PROTECT_THRESHOLD = 2  # 后续 assistant 消息引用 ≥2 轮 ⇒ 保留不回收
+MICRO_COMPACT_PLACEHOLDER_EXCERPT_CHARS = 160  # 占位符内摘要片段上限(字符)
+_REF_TOKEN_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.\-/]{3,}")
+_REF_STOP_TOKENS = frozenset(
+    {
+        "true", "false", "null", "none", "http", "https", "file", "data", "text",
+        "json", "error", "result", "content", "value", "type", "name", "read",
+        "write", "open", "close", "list", "step", "info", "warn", "debug",
+    }
+)
+
+
+def _assistant_ref_text(msg: dict[str, Any]) -> str:
+    """assistant 消息可供引用匹配的文本:正文 + tool_calls 的函数名与参数。"""
+    parts: list[str] = []
+    content = msg.get("content")
+    if isinstance(content, str):
+        parts.append(content)
+    elif isinstance(content, list):
+        for part in content:
+            if isinstance(part, dict) and isinstance(part.get("text"), str):
+                parts.append(part["text"])
+    for call in msg.get("tool_calls") or []:
+        if not isinstance(call, dict):
+            continue
+        fn = call.get("function") or {}
+        if fn.get("name"):
+            parts.append(str(fn["name"]))
+        args = fn.get("arguments")
+        if isinstance(args, str):
+            parts.append(args)
+        elif args:
+            parts.append(str(args))
+    return "\n".join(parts)
+
+
+def _distinctive_tokens(content: str, limit: int = 24) -> list[str]:
+    """从工具结果取少量特征 token(去重、封顶),用于判断后续是否引用了该结果。"""
+    tokens: list[str] = []
+    seen: set[str] = set()
+    for tok in _REF_TOKEN_RE.findall(content[:8000]):
+        low = tok.lower()
+        if low in _REF_STOP_TOKENS or low in seen:
+            continue
+        seen.add(low)
+        tokens.append(tok)
+        if len(tokens) >= limit:
+            break
+    return tokens
+
+
+def _count_result_references(
+    messages: list[dict[str, Any]],
+    idx: int,
+    tool_name: str,
+    content: str,
+) -> int:
+    """统计该 tool 结果被后续多少条 assistant 消息引用(命中结果特征 token)。
+
+    不按工具名本身计数:同名工具(read_file 等)会出现多次,裸工具名不能证明
+    模型在引用**这一条**结果,否则所有旧结果都会被误判成热结果而永不回收。
+    """
+    tokens = _distinctive_tokens(content)
+    refs = 0
+    for j in range(idx + 1, len(messages)):
+        msg = messages[j]
+        if msg.get("role") != "assistant":
+            continue
+        text = _assistant_ref_text(msg)
+        if not text:
+            continue
+        if tokens and any(tok in text for tok in tokens):
+            refs += 1
+    return refs
+
+
+def _micro_placeholder(tool_name: str, content: str) -> str:
+    """被回收工具结果的占位符:未命名保持历史常量原文,有 name 时附摘要片段。"""
+    if not tool_name:
+        return MICRO_COMPACT_PLACEHOLDER
+    snippet = " ".join(content.split())[:MICRO_COMPACT_PLACEHOLDER_EXCERPT_CHARS]
+    return (
+        f"{MICRO_COMPACT_PLACEHOLDER} tool={tool_name} chars={len(content)} "
+        f"excerpt={snippet}"
+    )
+
+
+def micro_compact_messages(
+    messages: list[dict[str, Any]],
+    *,
+    keep_recent_rounds: int = RECLAIM_KEEP_RECENT_ROUNDS,
+    min_result_tokens: int = RECLAIM_MIN_RESULT_TOKENS,
+    min_saved_tokens: int = RECLAIM_MIN_SAVED_TOKENS,
+    context_limit: int = 0,
+    trigger_ratio: float = DEFAULT_TRIGGER_RATIO,
+    prune_large: bool = False,
+    protect_referenced: bool = True,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """micro-compaction:按「引用频次 + 年龄」回收旧 tool 结果正文(不修改传入对象)。
+
+    Args:
+        messages: OpenAI 格式消息列表。
+        keep_recent_rounds: 最近 N 个 assistant 轮内的 tool 结果不回收。
+        min_result_tokens: 单条 tool 结果低于该 token 数不值得回收。
+        min_saved_tokens: 本批总节省低于该值 ⇒ 整批不落(返回原列表)。
+        context_limit: 可选窗口大小;> 0 时 info 附五判据(按压缩后 tokens 报),
+            <= 0 时 percent_left=None(未判定)。
+        trigger_ratio: 五判据的 auto-compact 阈值(与 compress 同源)。
+        prune_large: 为 True 时先对超阈值工具结果做头/尾裁剪(对齐 DSH
+            `dsh-compaction-tool-result-pruner`),再做旧结果回收;默认 False
+            只保留原有 micro 语义,生产执行器在压力触发时显式开启。
+        protect_referenced: 为 True(默认)时,被后续 assistant 引用 ≥
+            MICRO_COMPACT_REF_PROTECT_THRESHOLD 轮的旧结果保留不回收(热结果);
+            候选池内部按 (引用频次升序, 年龄降序) 排序,低引用最老的先淘汰。
+
+    Returns:
+        (messages, info)
+        - messages: 回收后的新列表,或原列表(未达收益门槛)
+        - info: {compressed, original_tokens, compressed_tokens, removed_count,
+                 tools_kept, tools_removed, tools_pruned, trigger, llm_summary,
+                 protected_referenced, evicted_tool_refs, evicted_for_recall, percent_left…}
+        tools_kept / tools_removed 是**工具结果条数**,与 compaction_metrics 既有
+        事件维度同名对齐;removed_count 仍表示删除的消息条数(本档恒 0)。
+        tools_pruned 是头尾裁剪条数,单独报,不并进 tools_removed(两种动作不混算)。
+        evicted_for_recall 仅在真正回收时非空:被回收工具结果的原始 OpenAI 消息,
+        供执行器写入 context_recall 向量库做语义回捞。
+    """
+    original_tokens = estimate_messages_tokens(messages)
+    base_messages = messages
+    pruned_count = 0
+    prune_saved_chars = 0
+    if prune_large:
+        base_messages, prune_info = prune_oversized_tool_results(messages)
+        pruned_count = int(prune_info.get("pruned_count") or 0)
+        prune_saved_chars = int(prune_info.get("saved_chars") or 0)
+    tool_total = 0
+    # 候选元组:(idx, 引用频次, 年龄轮数)
+    scored: list[tuple[int, int, int]] = []
+    protected_referenced = 0
+    rounds_seen = 0
+    # 从尾部往前走:每遇到一条 assistant 记一轮;最近 keep_recent_rounds 轮内的 tool 保留。
+    for idx in range(len(base_messages) - 1, -1, -1):
+        role = base_messages[idx].get("role")
+        if role == "assistant":
+            rounds_seen += 1
+            continue
+        if role != "tool":
+            continue
+        tool_total += 1
+        if rounds_seen < keep_recent_rounds:
+            continue
+        content = base_messages[idx].get("content", "")
+        if not isinstance(content, str) or not content:
+            continue
+        if estimate_tokens(content) < min_result_tokens:
+            continue
+        tool_name = str(base_messages[idx].get("name") or "")
+        refs = _count_result_references(base_messages, idx, tool_name, content)
+        if protect_referenced and refs >= MICRO_COMPACT_REF_PROTECT_THRESHOLD:
+            # 热结果:被后续多轮反复引用,回收会丢当前推理直接依赖的证据。
+            protected_referenced += 1
+            continue
+        scored.append((idx, refs, rounds_seen))
+    # 低引用优先,同龄里引用少的先;引用相同则更老的(年龄轮数大)先淘汰。
+    scored.sort(key=lambda item: (item[1], -item[2], item[0]))
+    reclaimable: list[int] = [item[0] for item in scored]
+
+    tools_removed = 0
+    compacted = base_messages
+    compressed_tokens = original_tokens
+    evicted_for_recall: list[dict[str, Any]] = []
+    if reclaimable:
+        candidate: list[dict[str, Any]] = list(base_messages)
+        for idx in reclaimable:
+            replacement = dict(base_messages[idx])
+            original_content = str(base_messages[idx].get("content", ""))
+            tool_name = str(base_messages[idx].get("name") or "")
+            replacement["content"] = _micro_placeholder(tool_name, original_content)
+            candidate[idx] = replacement
+        candidate_tokens = estimate_messages_tokens(candidate)
+        if original_tokens - candidate_tokens >= min_saved_tokens:
+            compacted = candidate
+            compressed_tokens = candidate_tokens
+            tools_removed = len(reclaimable)
+            for idx in reclaimable:
+                original_msg = base_messages[idx]
+                tool_name = str(original_msg.get("name") or "")
+                recall_msg: dict[str, Any] = {
+                    "role": "tool",
+                    "tool_call_id": str(original_msg.get("tool_call_id") or ""),
+                    "content": str(original_msg.get("content", "")),
+                }
+                if tool_name:
+                    recall_msg["name"] = tool_name
+                evicted_for_recall.append(recall_msg)
+    if pruned_count > 0 and tools_removed == 0:
+        # 只裁剪未回收:仍需按裁剪后的实际 token 数报,不能沿用裁剪前读数。
+        compacted = base_messages
+        compressed_tokens = estimate_messages_tokens(base_messages)
+
+    info: dict[str, Any] = {
+        "compressed": tools_removed > 0 or pruned_count > 0,
+        "original_tokens": original_tokens,
+        "compressed_tokens": compressed_tokens,
+        "removed_count": 0,
+        "tools_kept": tool_total - tools_removed,
+        "tools_removed": tools_removed,
+        "tools_pruned": pruned_count,
+        "prune_saved_chars": prune_saved_chars,
+        "protected_referenced": protected_referenced,
+        "evicted_for_recall": evicted_for_recall,
+        "trigger": ("micro" if tools_removed > 0 else ("prune" if pruned_count > 0 else "none")),
+        "llm_summary": False,
+    }
+    info.update(
+        assess_context_pressure(compressed_tokens, context_limit, trigger_ratio=trigger_ratio)
+    )
+    return compacted, info
+
 
 # ==================== 超大工具结果头尾裁剪(2026-11-23,对齐 DSH pruner) ====================
 # 与 micro 档的分工:micro 会把「旧」结果整段换成占位符;本档只对**超过阈值**的
@@ -1227,103 +1451,6 @@ def prune_oversized_tool_results(
     }
 
 
-def micro_compact_messages(
-    messages: list[dict[str, Any]],
-    *,
-    keep_recent_rounds: int = RECLAIM_KEEP_RECENT_ROUNDS,
-    min_result_tokens: int = RECLAIM_MIN_RESULT_TOKENS,
-    min_saved_tokens: int = RECLAIM_MIN_SAVED_TOKENS,
-    context_limit: int = 0,
-    trigger_ratio: float = DEFAULT_TRIGGER_RATIO,
-    prune_large: bool = False,
-) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """micro-compaction:回收旧 tool 结果正文(不修改传入对象,返回新列表)。
 
-    Args:
-        messages: OpenAI 格式消息列表。
-        keep_recent_rounds: 最近 N 个 assistant 轮内的 tool 结果不回收。
-        min_result_tokens: 单条 tool 结果低于该 token 数不值得回收。
-        min_saved_tokens: 本批总节省低于该值 ⇒ 整批不落(返回原列表)。
-        context_limit: 可选窗口大小;> 0 时 info 附五判据(按压缩后 tokens 报),
-            <= 0 时 percent_left=None(未判定)。
-        trigger_ratio: 五判据的 auto-compact 阈值(与 compress 同源)。
-        prune_large: 为 True 时先对超阈值工具结果做头/尾裁剪(对齐 DSH
-            `dsh-compaction-tool-result-pruner`),再做旧结果回收;默认 False
-            只保留原有 micro 语义,生产执行器在压力触发时显式开启。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-    Returns:
-        (messages, info)
-        - messages: 回收后的新列表,或原列表(未达收益门槛)
-        - info: {compressed, original_tokens, compressed_tokens, removed_count,
-                 tools_kept, tools_removed, tools_pruned, trigger, llm_summary, percent_left…}
-        tools_kept / tools_removed 是**工具结果条数**,与 compaction_metrics 既有
-        事件维度同名对齐;removed_count 仍表示删除的消息条数(本档恒 0)。
-        tools_pruned 是头尾裁剪条数,单独报,不并进 tools_removed(两种动作不混算)。
-    """
-    original_tokens = estimate_messages_tokens(messages)
-    base_messages = messages
-    pruned_count = 0
-    prune_saved_chars = 0
-    if prune_large:
-        base_messages, prune_info = prune_oversized_tool_results(messages)
-        pruned_count = int(prune_info.get("pruned_count") or 0)
-        prune_saved_chars = int(prune_info.get("saved_chars") or 0)
-    tool_total = 0
-    reclaimable: list[int] = []
-    rounds_seen = 0
-    # 从尾部往前走:每遇到一条 assistant 记一轮;最近 keep_recent_rounds 轮内的 tool 保留。
-    for idx in range(len(base_messages) - 1, -1, -1):
-        role = base_messages[idx].get("role")
-        if role == "assistant":
-            rounds_seen += 1
-            continue
-        if role != "tool":
-            continue
-        tool_total += 1
-        if rounds_seen < keep_recent_rounds:
-            continue
-        content = base_messages[idx].get("content", "")
-        if not isinstance(content, str) or not content:
-            continue
-        if estimate_tokens(content) < min_result_tokens:
-            continue
-        reclaimable.append(idx)
-
-    tools_removed = 0
-    compacted = base_messages
-    compressed_tokens = original_tokens
-    if reclaimable:
-        candidate: list[dict[str, Any]] = list(base_messages)
-        for idx in reclaimable:
-            replacement = dict(base_messages[idx])
-            replacement["content"] = MICRO_COMPACT_PLACEHOLDER
-            candidate[idx] = replacement
-        candidate_tokens = estimate_messages_tokens(candidate)
-        if original_tokens - candidate_tokens >= min_saved_tokens:
-            compacted = candidate
-            compressed_tokens = candidate_tokens
-            tools_removed = len(reclaimable)
-    if pruned_count > 0 and tools_removed == 0:
-        # 只裁剪未回收:仍需按裁剪后的实际 token 数报,不能沿用裁剪前读数。
-        compacted = base_messages
-        compressed_tokens = estimate_messages_tokens(base_messages)
-
-    info: dict[str, Any] = {
-        "compressed": tools_removed > 0 or pruned_count > 0,
-        "original_tokens": original_tokens,
-        "compressed_tokens": compressed_tokens,
-        "removed_count": 0,
-        "tools_kept": tool_total - tools_removed,
-        "tools_removed": tools_removed,
-        "tools_pruned": pruned_count,
-        "prune_saved_chars": prune_saved_chars,
-        "trigger": ("micro" if tools_removed > 0 else ("prune" if pruned_count > 0 else "none")),
-        "llm_summary": False,
-    }
-    info.update(
-        assess_context_pressure(compressed_tokens, context_limit, trigger_ratio=trigger_ratio)
-    )
-    return compacted, info
-
-
-# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
