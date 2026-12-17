@@ -5,14 +5,15 @@
 /** 总管 · 留言条展示件（2026-12-10 O76 第十九刀），从 `MasterNudge` 原样抽出。 */
 'use client'
 
-import { Bot, X } from 'lucide-react'
+import { X } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
 
 interface NudgeProps {
   tone: 'gold' | 'red' | 'green'
-  icon: typeof Bot
+  icon: LucideIcon
   title: string
   body: string
   className?: string
@@ -24,7 +25,7 @@ export function Nudge({ tone, icon: Icon, title, body, className, onClose }: Nud
   return (
     <div
       className={cn(
-        'mx-4 mb-1.5 flex gap-2 rounded-lg border border-stroke-subtle px-2.5 py-2',
+        'mx-4 mb-1.5 flex gap-2 rounded-lg px-2.5 py-2',
         tone === 'gold' && 'bg-master-gold-soft',
         tone === 'red' && 'bg-master-red-soft',
         tone === 'green' && 'bg-master-green-soft',

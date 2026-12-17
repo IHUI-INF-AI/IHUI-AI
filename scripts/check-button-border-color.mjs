@@ -207,7 +207,9 @@ export function extractClassInfo(attrText, sharedMap) {
   const refs = []
   let dynamic = false
   const pushAll = (str) => {
-    for (const t of String(str || '').trim().split(/\s+/))
+    for (const t of String(str || '')
+      .trim()
+      .split(/\s+/))
       if (t && !tokens.includes(t)) tokens.push(t)
   }
   let m
@@ -243,7 +245,12 @@ export function extractClassInfo(attrText, sharedMap) {
         refs.push({ name: key, value: sharedMap.get(key) })
         continue
       }
-      if (HELPER_NAMES.has(raw) || /^\w+$/.test(raw) && sharedMap && [...sharedMap.keys()].some((k) => k.split('.')[0] === raw))
+      if (
+        HELPER_NAMES.has(raw) ||
+        (/^\w+$/.test(raw) &&
+          sharedMap &&
+          [...sharedMap.keys()].some((k) => k.split('.')[0] === raw))
+      )
         continue // 对象名点号前的裸名(如 SHARED_BUTTON_VARIANT_CLASSES 本身)由 map 的整表键兜住
       dynamic = true
     }
@@ -273,30 +280,33 @@ export function buttonEvidence(el, tokens) {
 export function sharedBorderConstsOf(src) {
   const map = new Map()
   const lines = String(src || '').split('\n')
-  const hasBorder = (v) => String(v).split(/\s+/).some((t) => classifyBorderToken(t))
-  const objRe = /(?:^|[^\w$.])(?:export\s+)?(?:const|var|let)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]+)?=\s*\{/
+  const hasBorder = (v) =>
+    String(v)
+      .split(/\s+/)
+      .some((t) => classifyBorderToken(t))
+  const objRe =
+    /(?:^|[^\w$.])(?:export\s+)?(?:const|var|let)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]+)?=\s*\{/
   let curObj = null
-  let objBuf = ''
   for (const raw of lines) {
     const t = raw.trim()
     if (/^(?:\/\/|\/\*|\*)/.test(t)) continue
     if (curObj) {
-      objBuf += raw + '\n'
       for (const mm of raw.matchAll(/([A-Za-z_$][\w$]*)\s*:\s*(['"])((?:[^'"\\]|\\.)*)\2/g))
         if (hasBorder(mm[3])) map.set(`${curObj}.${mm[1]}`, mm[3])
       if (/[}]\s*,?\s*$/.test(t)) {
         curObj = null
-        objBuf = ''
       }
       continue
     }
     const om = objRe.exec(raw)
     if (om) {
       curObj = om[1]
-      objBuf = ''
       continue
     }
-    const sm = /(?:^|[^\w$.])(?:export\s+)?(?:const|var|let)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]+)?=\s*(['"])((?:[^'"\\]|\\.)*)\2/.exec(raw)
+    const sm =
+      /(?:^|[^\w$.])(?:export\s+)?(?:const|var|let)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]+)?=\s*(['"])((?:[^'"\\]|\\.)*)\2/.exec(
+        raw,
+      )
     if (sm && hasBorder(sm[3])) map.set(sm[1], sm[3])
   }
   // 对象整表键:引用 `...NAME` / `NAME`(spread 形态)时,把该对象所有含 border 档拼进来判
@@ -335,10 +345,9 @@ export function auditFileText(rel, src, sharedMap) {
     const attr = ownAttrText(keptLines, el)
     const { tokens, refs, dynamic } = extractClassInfo(attr, sharedMap)
     const eff = [...tokens]
-    for (const r of refs) for (const t of String(r.value).split(/\s+/)) if (t && !eff.includes(t)) eff.push(t)
-    const xs = eff
-      .map((t) => ({ tok: t, k: classifyBorderToken(t) }))
-      .filter((x) => x.k)
+    for (const r of refs)
+      for (const t of String(r.value).split(/\s+/)) if (t && !eff.includes(t)) eff.push(t)
+    const xs = eff.map((t) => ({ tok: t, k: classifyBorderToken(t) })).filter((x) => x.k)
     if (!xs.length) continue
     out.borderElems++
     const ev = buttonEvidence(el, tokens)
@@ -347,7 +356,9 @@ export function auditFileText(rel, src, sharedMap) {
         file: rel,
         line: el.line,
         reason: 'no-button-evidence',
-        form: xs.some((x) => x.k.kind === 'width' || x.k.kind === 'zero') ? '描边宽度类' : '描边色类',
+        form: xs.some((x) => x.k.kind === 'width' || x.k.kind === 'zero')
+          ? '描边宽度类'
+          : '描边色类',
         detail: `<${el.base}> ${xs.map((x) => x.tok).join(' ')} —— 无按钮类证据,卡片/面板不归本门对账`,
       })
       continue
@@ -470,7 +481,8 @@ export function auditRnStyleText(rel, src) {
         line: lineAt(m.index),
         reason: 'rn-style-spread',
         form: m[0].trim().replace(/:\s*$/, ''),
-        detail: '同对象无 borderColor 但有 `...` 展开(可能由主题注入色)⇒ 未判定报名,不猜展开带不带色',
+        detail:
+          '同对象无 borderColor 但有 `...` 展开(可能由主题注入色)⇒ 未判定报名,不猜展开带不带色',
       })
       continue
     }
@@ -612,13 +624,17 @@ export function runAudit(repoRoot, face, { only } = {}) {
   if (only && only.length) {
     const want = new Set(only.map((p) => p.replaceAll('\\', '/').replace(/^\.?\//, '')))
     const hit = files.filter((f) => want.has(f))
-    for (const w of want) if (!hit.includes(w) && !listed.includes(w)) skippedSpecs.push(`${w}(不在被审面)`)
-    else if (!hit.includes(w)) skippedSpecs.push(`${w}(不在射程:CSS/RN StyleSheet/测试/排除清单)`)
+    for (const w of want)
+      if (!hit.includes(w) && !listed.includes(w)) skippedSpecs.push(`${w}(不在被审面)`)
+      else if (!hit.includes(w)) skippedSpecs.push(`${w}(不在射程:CSS/RN StyleSheet/测试/排除清单)`)
     if (!hit.length)
-      throw new Undetermined(`--files 指定的路径没有一个在射程内:${skippedSpecs.join(' / ') || [...want].join(' ')}`)
+      throw new Undetermined(
+        `--files 指定的路径没有一个在射程内:${skippedSpecs.join(' / ') || [...want].join(' ')}`,
+      )
     files = hit
   }
-  if (!files.length) throw new Undetermined(`${FACE_TXT[face]}上枚举到 0 个在射程文件 —— 空扫不记绿`)
+  if (!files.length)
+    throw new Undetermined(`${FACE_TXT[face]}上枚举到 0 个在射程文件 —— 空扫不记绿`)
   const specAt = (p) => (face === 'staged' ? `:${p}` : `HEAD:${p}`)
   const specs = [...files, BUTTON_VARIANTS_REL].map(specAt)
   const got = catBatch(repoRoot, specs, { maxBuffer: 1 << 28, timeout: 180000 })
@@ -641,16 +657,24 @@ export function runAudit(repoRoot, face, { only } = {}) {
         .map((s) => s.replaceAll('\\', '/').trim())
         .filter(Boolean)
     } catch (e) {
-      anchorInfo.skipped.push(`git diff 取不到(${String(e?.message ?? e).slice(0, 80)})⇒ 本枚按台账判,未做任何收紧`)
+      anchorInfo.skipped.push(
+        `git diff 取不到(${String(e?.message ?? e).slice(0, 80)})⇒ 本枚按台账判,未做任何收紧`,
+      )
     }
     const targets = changed ? changed.filter((f) => files.includes(f)) : []
     if (targets.length) {
-      const headGot = catBatch(repoRoot, targets.map((p) => `HEAD:${p}`), { maxBuffer: 1 << 28, timeout: 180000 })
+      const headGot = catBatch(
+        repoRoot,
+        targets.map((p) => `HEAD:${p}`),
+        { maxBuffer: 1 << 28, timeout: 180000 },
+      )
       const perFile = []
       for (const rel of targets) {
         const src = headGot.get(`HEAD:${rel}`)
         if (typeof src !== 'string') {
-          anchorInfo.skipped.push(`${rel}:HEAD 正文取不到 ⇒ 这一格不收紧(新增文件由"台账缺键视作 0"兜住)`)
+          anchorInfo.skipped.push(
+            `${rel}:HEAD 正文取不到 ⇒ 这一格不收紧(新增文件由"台账缺键视作 0"兜住)`,
+          )
           continue
         }
         const counts = {}
@@ -691,7 +715,8 @@ export function runAuditWorktree(repoRoot, only) {
   if (!files.length) throw new Undetermined('工作树档枚举到 0 个在射程文件 —— 空扫不记绿')
   const constSrc = readWorktreeFile(repoRoot, BUTTON_VARIANTS_REL)
   const warns = []
-  if (typeof constSrc !== 'string') warns.push(`${BUTTON_VARIANTS_REL} 磁盘取不到 ⇒ 共享常量引用一律落未判定报名`)
+  if (typeof constSrc !== 'string')
+    warns.push(`${BUTTON_VARIANTS_REL} 磁盘取不到 ⇒ 共享常量引用一律落未判定报名`)
   const sharedMap = typeof constSrc === 'string' ? sharedBorderConstsOf(constSrc) : new Map()
   const acc = emptyAcc()
   for (const rel of files) {
@@ -729,7 +754,8 @@ export async function main(argv = process.argv.slice(2), repoRoot = ROOT) {
   let res
   try {
     const face = faceFromArgv(argv)
-    res = face === 'worktree' ? runAuditWorktree(repoRoot, only) : runAudit(repoRoot, face, { only })
+    res =
+      face === 'worktree' ? runAuditWorktree(repoRoot, only) : runAudit(repoRoot, face, { only })
   } catch (e) {
     if (e instanceof Undetermined) {
       console.log(`⚠️ 无法判定:${e.message}`)
@@ -778,7 +804,9 @@ export async function main(argv = process.argv.slice(2), repoRoot = ROOT) {
     )
   } else {
     if (res.face === 'worktree')
-      console.log('⚠️⚠️ 正在按**磁盘**判(工作树档):共享工作树常年滞后 HEAD,本档只供人工排查,不得作为结论 ⚠️⚠️')
+      console.log(
+        '⚠️⚠️ 正在按**磁盘**判(工作树档):共享工作树常年滞后 HEAD,本档只供人工排查,不得作为结论 ⚠️⚠️',
+      )
     if (res.scopeNarrowed && res.skippedSpecs.length)
       console.log(`  ⓘ --files 中被跳过(不在射程/不在面):${res.skippedSpecs.join(' / ')}`)
     for (const w of res.warns) console.log(`  ⚠ ${w}`)
@@ -791,7 +819,10 @@ export async function main(argv = process.argv.slice(2), repoRoot = ROOT) {
       const t = res.anchorInfo.tightened
       console.log(
         `  ⓘ 锚点按 HEAD 面收紧 ${t.length} 键:` +
-          t.slice(0, 6).map((x) => ` ${x.key} ${x.was}→${x.now}`).join(' ,') +
+          t
+            .slice(0, 6)
+            .map((x) => ` ${x.key} ${x.was}→${x.now}`)
+            .join(' ,') +
           (t.length > 6 ? ` …其余 ${t.length - 6} 键见 --json` : ''),
       )
     }
@@ -876,7 +907,7 @@ export async function selfTest(repoRoot = ROOT) {
     return r.violations.length === 1
   })
   t('⑤ 引用 SHARED_QUICK_ACTION_BORDER_CLASS ⇒ 合规', () => {
-    const r = A('<button className={cn(SHARED_QUICK_ACTION_BORDER_CLASS, \'px-2\')}>ok</button>')
+    const r = A("<button className={cn(SHARED_QUICK_ACTION_BORDER_CLASS, 'px-2')}>ok</button>")
     return r.violations.length === 0 && r.compliant === 1
   })
   t('⑥ 常量按被审面解析:同名常量改成无色 ⇒ 照样判红(钉"不写死副本")', () => {
@@ -904,7 +935,11 @@ export async function selfTest(repoRoot = ROOT) {
   })
   t('⑧ 非按钮元素(border 卡片)不在射程,单列第四格', () => {
     const r = A('<div className="rounded-lg border bg-card p-4">card</div>')
-    return r.violations.length === 0 && r.outOfScope.length === 1 && r.outOfScope[0].reason === 'no-button-evidence'
+    return (
+      r.violations.length === 0 &&
+      r.outOfScope.length === 1 &&
+      r.outOfScope[0].reason === 'no-button-evidence'
+    )
   })
   t('⑨ 类名头词元 btn ⇒ 按钮证据,判红', () => {
     const r = A('<span className="btn-primary border">b</span>')
@@ -923,11 +958,12 @@ export async function selfTest(repoRoot = ROOT) {
     const x = A('<button className="border-x-4">a</button>').violations.length === 1
     const arb = A('<button className="border-[2px]">a</button>').violations.length === 1
     const col = A('<button className="border border-[#fff]">a</button>').compliant === 1
-    const vari = A('<button className="border border-[var(--color-border)]">a</button>').compliant === 1
+    const vari =
+      A('<button className="border border-[var(--color-border)]">a</button>').compliant === 1
     return w && x && arb && col && vari
   })
   t('⑬ 解不开动态标识符 ⇒ 未判定,不冒红', () => {
-    const r = A('<button className={cn(\'border\', extraCls)}>a</button>')
+    const r = A("<button className={cn('border', extraCls)}>a</button>")
     return r.violations.length === 0 && r.undetermined.length === 1
   })
   t('⑭ 只写色不写宽 ⇒ 无描边可对账,不判不记', () => {
@@ -957,24 +993,30 @@ export async function selfTest(repoRoot = ROOT) {
     const ok = applyRatchet(counts, { 'a.tsx|border-color-implicit': 2 }).length === 0
     const red = applyRatchet(counts, { 'a.tsx|border-color-implicit': 1 })
     const zero = applyRatchet(counts, {})
-    return ok && red.length === 1 && red[0].key === 'a.tsx|border-color-implicit' && zero.length === 1
+    return (
+      ok && red.length === 1 && red[0].key === 'a.tsx|border-color-implicit' && zero.length === 1
+    )
   })
   t('⑰ 台账单调:上升/消失/新键带账全拒;下降放行;空台账首入豁免', () => {
-    const up = anchorRegression({ 'a.tsx|border-color-implicit': 1 }, { 'a.tsx|border-color-implicit': 2 }).length === 1
+    const up =
+      anchorRegression({ 'a.tsx|border-color-implicit': 1 }, { 'a.tsx|border-color-implicit': 2 })
+        .length === 1
     const gone = anchorRegression({ 'a.tsx|border-color-implicit': 1 }, {}).length === 1
-    const nk = anchorRegression(
-      { 'a.tsx|border-color-implicit': 0 },
-      { 'a.tsx|border-color-implicit': 0, 'b.tsx|border-color-implicit': 3 },
-    ).length === 1
-    const down = anchorRegression({ 'a.tsx|border-color-implicit': 2 }, { 'a.tsx|border-color-implicit': 1 }).length === 0
+    const nk =
+      anchorRegression(
+        { 'a.tsx|border-color-implicit': 0 },
+        { 'a.tsx|border-color-implicit': 0, 'b.tsx|border-color-implicit': 3 },
+      ).length === 1
+    const down =
+      anchorRegression({ 'a.tsx|border-color-implicit': 2 }, { 'a.tsx|border-color-implicit': 1 })
+        .length === 0
     const first = anchorRegression({}, { 'a.tsx|border-color-implicit': 5 }).length === 0
     return up && gone && nk && down && first
   })
   t('⑱ emitBaseline:读数入锚、旧键归零不删键', () => {
-    const j = emitBaseline(
-      [{ file: 'a.tsx', family: FAMILY }],
-      { anchors: { 'a.tsx|border-color-implicit': 3, 'b.tsx|border-color-implicit': 2 } },
-    )
+    const j = emitBaseline([{ file: 'a.tsx', family: FAMILY }], {
+      anchors: { 'a.tsx|border-color-implicit': 3, 'b.tsx|border-color-implicit': 2 },
+    })
     return (
       j.anchors['a.tsx|border-color-implicit'] === 1 &&
       j.anchors['b.tsx|border-color-implicit'] === 0
@@ -1005,7 +1047,12 @@ export async function selfTest(repoRoot = ROOT) {
     )
   })
   t('㉑ OUT_OF_SCOPE 每条带 why(报名式排除的最低形状)', () => {
-    return OUT_OF_SCOPE.length >= 8 && OUT_OF_SCOPE.every((o) => o.re instanceof RegExp && typeof o.why === 'string' && o.why.length >= 8)
+    return (
+      OUT_OF_SCOPE.length >= 8 &&
+      OUT_OF_SCOPE.every(
+        (o) => o.re instanceof RegExp && typeof o.why === 'string' && o.why.length >= 8,
+      )
+    )
   })
   t('㉒ 真仓被审面:button-variants.ts 的 outline 档按 HEAD 面解析出含 border 的共享档', () => {
     const got = catBatch(repoRoot, [`HEAD:${BUTTON_VARIANTS_REL}`], { maxBuffer: 1 << 24 })
@@ -1014,7 +1061,7 @@ export async function selfTest(repoRoot = ROOT) {
     const m = sharedBorderConstsOf(s)
     if (!m.has('SHARED_BUTTON_VARIANT_CLASSES.outline')) return false
     // 断言绑语义不绑令牌名(2026-12-13):outline 的语义 = "有宽度 + 有无状态基础色"。
-    // 色档名会随令牌系统换代(border-input → border-stroke-field,2026-11 容器描边系统),
+    // 色档名会随令牌系统换代(border-input → border-stroke-default,2026-11 容器描边系统),
     // 旧断言写死 border-input 后腐烂成恒红 —— 判据该问"有没有基础色",不该问"叫什么名"。
     const cls = m.get('SHARED_BUTTON_VARIANT_CLASSES.outline').split(/\s+/)
     return (
@@ -1045,57 +1092,78 @@ export async function selfTest(repoRoot = ROOT) {
     const r = A(src)
     return r.violations.length === 0 && r.borderElems === 0
   })
-  t('㉖ RN StyleSheet 对象级配对判据(FAMILY_RN):配对合规/裸宽判红/方向变体/兄弟对象色不救/零宽豁免/展开未判定', () => {
-    const R = (src) => auditRnStyleText('packages/app/src/x.ts', src)
-    const pair = R('const s = StyleSheet.create({ c: { borderWidth: 1, borderColor: "#eee" } })')
-    const naked = R('const s = StyleSheet.create({ c: { borderWidth: 1 } })')
-    const dirOk = R('const s = StyleSheet.create({ c: { borderTopWidth: 1, borderTopColor: k } })')
-    const dirBad = R('const s = StyleSheet.create({ c: { borderTopWidth: 1 } })')
-    const sib = R('const s = StyleSheet.create({ a: { borderWidth: 1 }, b: { borderColor: x } })')
-    const zero = R('const s = StyleSheet.create({ c: { borderWidth: 0, style: "none" } })')
-    const zeroDir = R('const s = StyleSheet.create({ c: { borderLeftWidth: 0 } })')
-    const spread = R('const s = StyleSheet.create({ c: { ...tk.border, borderWidth: 1 } })')
-    return (
-      pair.violations.length === 0 &&
-      pair.compliant === 1 &&
-      naked.violations.length === 1 &&
-      naked.violations[0].family === FAMILY_RN &&
-      dirOk.violations.length === 0 &&
-      dirOk.compliant === 1 &&
-      dirBad.violations.length === 1 &&
-      sib.violations.length === 1 &&
-      zero.violations.length === 0 &&
-      zero.compliant === 1 &&
-      zeroDir.violations.length === 0 &&
-      zeroDir.compliant === 1 &&
-      spread.violations.length === 0 &&
-      spread.undetermined.length === 1 &&
-      spread.undetermined[0].reason === 'rn-style-spread'
-    )
-  })
+  t(
+    '㉖ RN StyleSheet 对象级配对判据(FAMILY_RN):配对合规/裸宽判红/方向变体/兄弟对象色不救/零宽豁免/展开未判定',
+    () => {
+      const R = (src) => auditRnStyleText('packages/app/src/x.ts', src)
+      const pair = R('const s = StyleSheet.create({ c: { borderWidth: 1, borderColor: "#eee" } })')
+      const naked = R('const s = StyleSheet.create({ c: { borderWidth: 1 } })')
+      const dirOk = R(
+        'const s = StyleSheet.create({ c: { borderTopWidth: 1, borderTopColor: k } })',
+      )
+      const dirBad = R('const s = StyleSheet.create({ c: { borderTopWidth: 1 } })')
+      const sib = R('const s = StyleSheet.create({ a: { borderWidth: 1 }, b: { borderColor: x } })')
+      const zero = R('const s = StyleSheet.create({ c: { borderWidth: 0, style: "none" } })')
+      const zeroDir = R('const s = StyleSheet.create({ c: { borderLeftWidth: 0 } })')
+      const spread = R('const s = StyleSheet.create({ c: { ...tk.border, borderWidth: 1 } })')
+      return (
+        pair.violations.length === 0 &&
+        pair.compliant === 1 &&
+        naked.violations.length === 1 &&
+        naked.violations[0].family === FAMILY_RN &&
+        dirOk.violations.length === 0 &&
+        dirOk.compliant === 1 &&
+        dirBad.violations.length === 1 &&
+        sib.violations.length === 1 &&
+        zero.violations.length === 0 &&
+        zero.compliant === 1 &&
+        zeroDir.violations.length === 0 &&
+        zeroDir.compliant === 1 &&
+        spread.violations.length === 0 &&
+        spread.undetermined.length === 1 &&
+        spread.undetermined[0].reason === 'rn-style-spread'
+      )
+    },
+  )
   t('㉗ RN 违规行号 = borderWidth 键行(多行对象);嵌套对象取最内层界', () => {
-    const src = ['const s = StyleSheet.create({', '  c: {', '    padding: 4,', '    borderWidth: 1,', '  },', '})'].join('\n')
+    const src = [
+      'const s = StyleSheet.create({',
+      '  c: {',
+      '    padding: 4,',
+      '    borderWidth: 1,',
+      '  },',
+      '})',
+    ].join('\n')
     const r = auditRnStyleText('packages/app/src/x.ts', src)
-    const nested = auditRnStyleText('packages/app/src/y.ts', 'const s = StyleSheet.create({ row: { p: 4, box: { borderWidth: 1 } } })')
+    const nested = auditRnStyleText(
+      'packages/app/src/y.ts',
+      'const s = StyleSheet.create({ row: { p: 4, box: { borderWidth: 1 } } })',
+    )
     return r.violations.length === 1 && r.violations[0].line === 4 && nested.violations.length === 1
   })
-  t('㉘ RN 射程:packages/app 与 apps/mobile-rn 的 .ts/.tsx 在射程;web/共享包 .ts 与测试面不在', () => {
-    return (
-      isInScope('packages/app/src/components/SearchInput.tsx') &&
-      isInScope('packages/app/src/features/plan/plan-styles.ts') &&
-      isInScope('apps/mobile-rn/src/components/SideMenu.tsx') &&
-      !isInScope('apps/web/src/lib/utils.ts') &&
-      !isInScope('packages/shared/src/ui/x.ts') &&
-      !isInScope('packages/app/tests/text-field.test.tsx')
-    )
-  })
+  t(
+    '㉘ RN 射程:packages/app 与 apps/mobile-rn 的 .ts/.tsx 在射程;web/共享包 .ts 与测试面不在',
+    () => {
+      return (
+        isInScope('packages/app/src/components/SearchInput.tsx') &&
+        isInScope('packages/app/src/features/plan/plan-styles.ts') &&
+        isInScope('apps/mobile-rn/src/components/SideMenu.tsx') &&
+        !isInScope('apps/web/src/lib/utils.ts') &&
+        !isInScope('packages/shared/src/ui/x.ts') &&
+        !isInScope('packages/app/tests/text-field.test.tsx')
+      )
+    },
+  )
   t('㉙ 字面段已带基础色 + 动态标识符 ⇒ 合规(色检查先于 dynamic,7 处未判定自愈路径)', () => {
-    const r = A("<button className={cn('border border-input px-2', active && 'bg-accent')}>ok</button>")
+    const r = A(
+      "<button className={cn('border border-input px-2', active && 'bg-accent')}>ok</button>",
+    )
     return r.violations.length === 0 && r.compliant === 1 && r.undetermined.length === 0
   })
 
-  const { pass, fail, cases } = report()
-  for (const r of cases) console.log(`${r.pass ? '✅' : '❌'} ${r.name}${r.pass ? '' : ` —— ${r.got}`}`)
+  const { fail, cases } = report()
+  for (const r of cases)
+    console.log(`${r.pass ? '✅' : '❌'} ${r.name}${r.pass ? '' : ` —— ${r.got}`}`)
   console.log(`--self-test: ${cases.length} 条,失败 ${fail} 条`)
   return fail ? 1 : 0
 }

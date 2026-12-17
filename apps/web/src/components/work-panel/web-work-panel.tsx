@@ -1,10 +1,8 @@
-'use client'
-
-import { Empty } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+'use client'
 
 import * as React from 'react'
 import { useShallow } from 'zustand/react/shallow'
@@ -31,6 +29,7 @@ import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
 import { useWorkPanelStore, normalizeUrl } from '@/stores/work-panel'
 import { useMounted } from '@/hooks/use-mounted'
+import { Empty } from '@/components/common/Empty'
 import { useWebViewFrameLabels } from '@/hooks/use-web-view-frame-labels'
 import {
   onEmbeddedBrowserElementPicked,
@@ -200,7 +199,7 @@ const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
         handleSubmit()
       }}
     >
-      <div className="flex w-full items-center gap-1.5 rounded-md border border-stroke-default bg-background px-2 py-1">
+      <div className="flex w-full items-center gap-1.5 rounded-md bg-background px-2 py-1">
         {isSecure === false ? null : isSecure ? (
           <Lock className="h-3 w-3 shrink-0 text-emerald-500" />
         ) : null}
@@ -629,7 +628,7 @@ export function WebWorkPanel() {
   }, [isDockedMode])
   const applyZoom = React.useCallback(async (action: 'in' | 'out' | 'reset') => {
     const factor = await dockedBrowserZoom(action)
-    if (factor != null) {
+    if (factor !== null && factor !== undefined) {
       setZoomPct(Math.round(factor * 100))
       toast.success(`页面缩放 ${Math.round(factor * 100)}%`)
     }
@@ -637,7 +636,7 @@ export function WebWorkPanel() {
   React.useEffect(() => {
     if (!isDockedMode) return
     void dockedBrowserZoom('get').then((factor) => {
-      if (factor != null) setZoomPct(Math.round(factor * 100))
+      if (factor !== null && factor !== undefined) setZoomPct(Math.round(factor * 100))
     })
   }, [isDockedMode])
 
@@ -667,7 +666,8 @@ export function WebWorkPanel() {
             const err = await dockedBrowserNewTab(u)
             if (err) break
           }
-          if (keepActive != null) await dockedBrowserSwitchTab(keepActive)
+          if (keepActive !== null && keepActive !== undefined)
+            await dockedBrowserSwitchTab(keepActive)
         })()
       }
       return
@@ -1178,7 +1178,7 @@ export function WebWorkPanel() {
             e.dataTransfer.setData('text/plain', String(t.id))
           }}
           onDragOver={(e) => {
-            if (dragTabId != null && dragTabId !== t.id) {
+            if (dragTabId !== null && dragTabId !== undefined && dragTabId !== t.id) {
               e.preventDefault()
               e.dataTransfer.dropEffect = 'move'
             }
@@ -1239,7 +1239,8 @@ export function WebWorkPanel() {
       </TapTarget>
       <div className="ml-auto flex shrink-0 items-center gap-0.5 pl-1">
         <Tooltip content="站点权限">
-          <Button size="icon-3xs"
+          <Button
+            size="icon-3xs"
             aria-label="站点权限"
             onClick={openPermissions}
             className={
@@ -1247,7 +1248,8 @@ export function WebWorkPanel() {
                 ? 'relative bg-amber-500/15 text-amber-600 hover:bg-amber-500/25'
                 : 'text-muted-foreground hover:bg-background/60'
             }
-           variant="icon-muted">
+            variant="icon-muted"
+          >
             <ShieldCheck />
             {permissionHint ? (
               <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-amber-500" />
@@ -1321,7 +1323,8 @@ export function WebWorkPanel() {
           </TapTarget>
         </Tooltip>
         <Tooltip content={panelLayout === 'float' ? '退出悬浮' : '悬浮'}>
-          <Button size="icon-3xs"
+          <Button
+            size="icon-3xs"
             aria-label={panelLayout === 'float' ? '退出悬浮' : '悬浮'}
             aria-pressed={panelLayout === 'float'}
             onClick={() => setPanelLayout(panelLayout === 'float' ? 'dock' : 'float')}
@@ -1330,12 +1333,14 @@ export function WebWorkPanel() {
                 ? 'bg-muted text-foreground'
                 : 'text-muted-foreground hover:bg-background/60'
             }
-           variant="icon-muted">
+            variant="icon-muted"
+          >
             <PictureInPicture2 />
           </Button>
         </Tooltip>
         <Tooltip content={panelLayout === 'full' ? '退出全屏' : '全屏'}>
-          <Button size="icon-3xs"
+          <Button
+            size="icon-3xs"
             aria-label={panelLayout === 'full' ? '退出全屏' : '全屏'}
             aria-pressed={panelLayout === 'full'}
             onClick={() => setPanelLayout(panelLayout === 'full' ? 'dock' : 'full')}
@@ -1344,7 +1349,8 @@ export function WebWorkPanel() {
                 ? 'bg-muted text-foreground'
                 : 'text-muted-foreground hover:bg-background/60'
             }
-           variant="icon-muted">
+            variant="icon-muted"
+          >
             {panelLayout === 'full' ? <Minimize2 /> : <Maximize2 />}
           </Button>
         </Tooltip>
@@ -1619,6 +1625,7 @@ export function WebWorkPanel() {
       data-testid="web-work-panel"
     >
       {findOpen ? (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 查找条容器承接内部输入框/按钮冒泡的 Escape 关闭；输入框本身可聚焦、按钮键盘可达
         <div
           data-testid="dock-find-bar"
           className="absolute right-3 top-1 z-[1100] flex items-center gap-1 rounded-lg border border-stroke-default bg-shell-panel px-2 py-1.5 shadow-elevation-lg"
@@ -1672,6 +1679,7 @@ export function WebWorkPanel() {
         </div>
       ) : null}
       {downloadsOpen ? (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
         <div
           className="absolute inset-0 z-[1200] flex items-start justify-center bg-black/25 p-4 pt-10"
           onMouseDown={(e) => {
@@ -1806,6 +1814,7 @@ export function WebWorkPanel() {
         </div>
       ) : null}
       {permissionsOpen ? (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
         <div
           className="absolute inset-0 z-[1200] flex items-start justify-center bg-black/25 p-4 pt-10"
           onMouseDown={(e) => {

@@ -11,9 +11,10 @@ import { useLocale } from 'next-intl'
 import { AlertCircle, BarChart3, MousePointerClick, RefreshCw, Loader2, Users2 } from 'lucide-react'
 import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface EventRankItem {
   event: string
@@ -129,7 +130,7 @@ export default function BehaviorAnalyticsPage() {
 
   const maxRank = rank.length > 0 ? Math.max(...rank.map((r) => r.count)) : 1
 
-  const columns: Column<any>[] = [
+  const columns: Column<EventRow>[] = [
     {
       key: 'c1',
       title: '事件',
@@ -361,7 +362,7 @@ export default function BehaviorAnalyticsPage() {
               <CardTitle className="text-body font-medium">最近事件明细</CardTitle>
             </CardHeader>
             <CardContent>
-              <DataTable<any>
+              <DataTable<EventRow>
                 columns={columns}
                 data={evList.slice(0, 10)}
                 rowKey={(row, index) => String(row.id ?? index)}

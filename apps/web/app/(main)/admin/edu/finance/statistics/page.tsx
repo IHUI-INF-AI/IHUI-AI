@@ -48,7 +48,7 @@ export default function EduFinanceStatisticsPage() {
   const noEndpoint = isNotFound(error)
   const stats = data
 
-  const columns: Column<any>[] = [
+  const columns: Column<Stats['byType'][number]>[] = [
     {
       key: 'c1',
       title: tc('colType'),
@@ -66,7 +66,7 @@ export default function EduFinanceStatisticsPage() {
     },
   ]
 
-  const columns2: Column<any>[] = [
+  const columns2: Column<Stats['byMonth'][number]>[] = [
     {
       key: 'c1',
       title: tc('colMonth'),
@@ -121,7 +121,7 @@ export default function EduFinanceStatisticsPage() {
           {tc('endpointNotConfigured')}
         </div>
       ) : !stats ? (
-        <div className="rounded-lg border border-stroke-default px-4 py-10 text-center text-destructive">
+        <div className="rounded-lg px-4 py-10 text-center text-destructive">
           {(error as Error)?.message ?? tc('loadFailed')}
         </div>
       ) : (

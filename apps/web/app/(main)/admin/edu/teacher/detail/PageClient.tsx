@@ -13,7 +13,8 @@ import { eduApi } from '@/lib/edu'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Avatar } from '@/components/data/Avatar'
-import { PageShell, AdminPageTitle } from '@/components/common'
+import { PageShell } from '@/components/common'
+import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface TeacherDetail {
   id: string
@@ -73,7 +74,7 @@ export default function EduTeacherDetailPage() {
       </div>
     )
 
-  const columns: Column<any>[] = [
+  const columns: Column<TeacherDetail['courses'][number]>[] = [
     {
       key: 'c1',
       title: t('colCourse'),
@@ -106,7 +107,7 @@ export default function EduTeacherDetailPage() {
           {t('backToTeacherList')}
         </Link>
       </Button>
-      <div className="rounded-lg border border-stroke-default p-3">
+      <div className="rounded-lg p-3">
         <div className="flex items-center gap-4">
           <Avatar name={data.nickname} size="xl" />
           <div>
@@ -149,7 +150,7 @@ export default function EduTeacherDetailPage() {
       </div>
       <div>
         <h2 className="mb-3 section-title">{t('courseList')}</h2>
-        <DataTable<any>
+        <DataTable<TeacherDetail['courses'][number]>
           columns={columns}
           data={data.courses}
           rowKey={(c, index) => String(c.id ?? index)}
