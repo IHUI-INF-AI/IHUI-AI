@@ -37,7 +37,6 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   'ai-world/sites': { label: 'AI 世界', endpoint: '/api/ai-world' },
   announcements: { label: '公告管理', endpoint: '/api/admin/announcements' },
   'api-groups': { label: 'API 分组', endpoint: '/api/admin/api-groups' },
-  'api-logs': { label: 'API 日志', endpoint: '/api/admin/api-logs' },
   'api-platform/apps': { label: 'API 平台应用', endpoint: '/api/admin/api-platform/apps' },
   'api-platform/billing': {
     label: 'API 平台计费',
@@ -279,9 +278,6 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   'ticket-reply': { label: '工单回复', endpoint: '/api/admin/support/tickets/' },
   'topup-config': { label: '充值配置', endpoint: '/api/admin/topup/config' },
   'user-agent-assets': { label: '用户智能体资产', endpoint: '/api/admin/user-agent-audio' },
-  'user-agent-audio': { label: '用户Agent音频', endpoint: '/api/admin/user-agent-audio' },
-  'user-agent-context': { label: '用户Agent上下文', endpoint: '/api/admin/user-agent-context' },
-  'user-agent-image': { label: '用户Agent图片', endpoint: '/api/admin/user-agent-image' },
   'user-margin': { label: '用户毛利', endpoint: '/api/admin/auth-user-margin' },
   'user-stat': { label: '用户统计', endpoint: '/api/admin/stats/users' },
   users: { label: '用户管理', endpoint: '/api/admin/users' },

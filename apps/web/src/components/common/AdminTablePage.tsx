@@ -15,7 +15,6 @@ import { AdminPageHeader } from './AdminPageHeader'
  *
  * 收敛的是「返回键 + 标题 + 副标题 + 筛选栏 + 表格 + 页脚」这一层壳，
  * 不动各页的查询、权限、字段、弹窗与业务动作。当前首批接入：
- * - /admin/api-logs
  * - /admin/comment-logs
  *
  * 这样后续新增日志/报表页不再复制 `space-y-4 px-4 py-4 + BackButton + h1` 三件套，

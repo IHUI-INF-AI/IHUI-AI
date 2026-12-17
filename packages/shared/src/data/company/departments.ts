@@ -1055,7 +1055,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
       {
         id: 'system',
         title: '系统与发布',
-        summary: '工作流、灰度、事件总线、数据库与 API 运维。',
+        summary: '工作流与 API 运维。',
         capabilities: [
           {
             name: '工作流',
@@ -1066,11 +1066,11 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: 'API 运维',
             summary: 'API 分组、日志与用量。',
-            href: '/admin/api-logs',
+            href: '/admin/logs',
             adminOnly: true,
             pages: [
               p('API 分组', '/admin/api-groups'),
-              p('API 日志', '/admin/api-logs'),
+              p('API 日志', '/admin/logs'),
               p('API 用量', '/admin/api-usage'),
             ],
           },
@@ -1163,10 +1163,9 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           },
           {
             name: '人事合规',
-            summary: '人事审批与操作日志。',
+            summary: '人事审批。',
             href: '/admin/hr-approval',
             adminOnly: true,
-            pages: [p('审计日志', '/admin/logs')],
           },
         ],
       },

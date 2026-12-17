@@ -73,7 +73,6 @@ const NAV_LABEL_KEY: Record<AdminNavItem['labelKey'], string> = {
   grayRelease: 'nav.grayRelease',
   apiDebug: 'nav.apiDebug',
   apiGroups: 'nav.apiGroups',
-  apiLogs: 'nav.apiLogs',
   apiUsage: 'nav.apiUsage',
   developer: 'nav.developer',
   dict: 'nav.dict',
@@ -120,9 +119,6 @@ const NAV_LABEL_KEY: Record<AdminNavItem['labelKey'], string> = {
   developerLink: 'nav.developerLink',
   identityProportion: 'nav.identityProportion',
   productIdentity: 'nav.productIdentity',
-  userAgentAudio: 'nav.userAgentAudio',
-  userAgentContext: 'nav.userAgentContext',
-  userAgentImage: 'nav.userAgentImage',
   userAgentAssets: 'nav.userAgentAssets',
   authAccounts: 'nav.authAccounts',
   authDept: 'nav.authDept',
@@ -217,7 +213,6 @@ const REDUNDANT_ADMIN_HREFS = new Set([
   '/admin/ai-cost',
   '/admin/org-governance',
   '/admin/api-groups',
-  '/admin/api-logs',
   '/admin/api-usage',
   '/admin/developer',
   '/admin/dict',
@@ -294,9 +289,6 @@ const REDUNDANT_ADMIN_HREFS = new Set([
   '/admin/edu/exam/papers-random',
   '/admin/edu/exam/papers-manual',
   '/admin/edu/exam/papers-template',
-  '/admin/user-agent-audio',
-  '/admin/user-agent-context',
-  '/admin/user-agent-image',
 ])
 const GROUPED_HREFS = new Set<string>(ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href)))
 /** 2026-12-17:后台侧栏收敛(220→80 项)。低频/运维调试/重复子页不再挂侧栏,页面本身仍可直达;取消隐藏即恢复入口。 */
