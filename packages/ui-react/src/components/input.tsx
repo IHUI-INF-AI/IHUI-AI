@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+'use client'
+
 import * as React from 'react'
 import { cn } from '../lib/utils'
 import {
@@ -18,7 +20,7 @@ import {
  *    单点定档(再给纵向内边距等于把同一段纵向空间定两次),RN 也没有控件投影通道;
  *  - `w-full`:web 的块级宽度承载;RN 的 TextInput 宽度由父容器决定,无此通道;
  *  - `transition-colors` / `focus-visible:*` / `file:*` / `disabled:*`:CSS 伪类 / 伪元素通道,仅 web;
- *  - `border-stroke-field`:边框**色**(web 走 CSS 变量,RN 走 nativewind 主题)⇒ 色值不下沉,只沉宽度;
+ *  - `border-stroke-default`:边框**色**(web 走 CSS 变量,RN 走 nativewind 主题)⇒ 色值不下沉,只沉宽度;
  *  - 类名字面量:必须留在本文件 —— Tailwind 只扫本仓 ui-react 源,spec 文件不在扫描面内,
  *    拼串产不出规则;且必须是标准类,调用方的 className 覆盖才能经 cn 正常生效。
  *  ⇒ 取值档一律取自 input-spec,本文件只做"档 → 本端承载类"的映射。
@@ -31,19 +33,64 @@ const PADDING_X_CLASS: Record<number, string> = { 12: 'px-3' }
 const TEXT_CLASS: Record<typeof INPUT_TEXT_TIER, string> = { sm: 'text-sm' }
 const BORDER_WIDTH_CLASS: Record<number, string> = { 1: 'border' }
 
+/**
+ * 输入壳上下文(2026-12-18 立,根治「输入壳里再套一圈输入框」):
+ * 外层 InputShell 独占唯一 1px 描边、圆角与聚焦态;内部 Input/Textarea 一旦感知到
+ * 自己处于输入壳内,就自动切到无描边/无阴影/无聚焦轮廓的承载形态。
+ * 这样新页面只要复用 InputShell,就不需要、也不可能靠记忆手写一串 border-0 覆写。
+ */
+const InputShellContext = React.createContext(false)
+
+function useInInputShell(): boolean {
+  return React.useContext(InputShellContext)
+}
+
+/**
+ * 带唯一描边/聚焦态的输入壳。所有需要「整卡可输入」的 AI 输入条/聊天输入卡都复用它,
+ * 把需要输入壳的控件包进来,内部 Input/Textarea 自动去描边,结构上杜绝双圈。
+ */
+const InputShell = React.forwardRef<HTMLDivElement, React.ComponentProps<'div'>>(
+  ({ className, children, ...props }, ref) => {
+    return (
+      <InputShellContext.Provider value={true}>
+        <div
+          ref={ref}
+          className={cn(
+            'relative rounded-xl border border-stroke-default bg-card shadow-elevation-sm transition-colors focus-within:border-stroke-focus',
+            className,
+          )}
+          {...props}
+        >
+          {children}
+        </div>
+      </InputShellContext.Provider>
+    )
+  },
+)
+InputShell.displayName = 'InputShell'
+
+const InputShellProvider = ({ children }: { children: React.ReactNode }) => {
+  return <InputShellContext.Provider value={true}>{children}</InputShellContext.Provider>
+}
+
 const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
   ({ className, type, ...props }, ref) => {
+    const inShell = useInInputShell()
     return (
       <input
         type={type}
         className={cn(
-          'flex w-full bg-transparent py-1 shadow-elevation-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50',
+          'flex w-full bg-transparent py-1 transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
           HEIGHT_CLASS[INPUT_HEIGHT_PX],
-          RADIUS_CLASS[INPUT_RADIUS_TIER],
-          BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
           PADDING_X_CLASS[INPUT_PADDING_X_PX],
           TEXT_CLASS[INPUT_TEXT_TIER],
-          'border-stroke-field',
+          inShell
+            ? 'rounded-none border-0 shadow-none outline-none focus-visible:outline-none'
+            : cn(
+                RADIUS_CLASS[INPUT_RADIUS_TIER],
+                BORDER_WIDTH_CLASS[INPUT_BORDER_WIDTH_PX],
+                'border-stroke-default shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus',
+              ),
           className,
         )}
         ref={ref}
@@ -54,5 +101,5 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
 )
 Input.displayName = 'Input'
 
-export { Input }
+export { Input, InputShell, InputShellProvider, useInInputShell }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -10,6 +10,7 @@ import {
   ICON_BUTTON_ACTION_BASE_CLASS,
   ICON_BUTTON_ACTION_DISABLED_CLASS,
 } from '@ihui/design-tokens'
+import { InputShellProvider } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 
@@ -457,23 +458,25 @@ function MessageInputImpl(props: MessageInputProps) {
               </div>
             )}
             {/* 共享层 WebInputCore(textarea + 字符计数 + 清除 + 发送/停止),契约对齐 packages/types MessageInputProps */}
-            <WebInputCore
-              ref={inputCoreRef}
-              text={value}
-              placeholder={effectivePlaceholder}
-              isStreaming={isStreaming}
-              onTextChange={setValue}
-              onSend={submitAndDismissLinkPreview}
-              onStop={onStop}
-              onClear={() => setValue('')}
-              t={t}
-              sendLabel={sendLabel}
-              stopLabel={stopLabel}
-              onChange={handleChange}
-              onKeyDown={handleKeyDown}
-              onRemoveLastAttachment={handleRemoveLastAttachment}
-              onPaste={handlePasteWithReferencePreview}
-            />
+            <InputShellProvider>
+              <WebInputCore
+                ref={inputCoreRef}
+                text={value}
+                placeholder={effectivePlaceholder}
+                isStreaming={isStreaming}
+                onTextChange={setValue}
+                onSend={submitAndDismissLinkPreview}
+                onStop={onStop}
+                onClear={() => setValue('')}
+                t={t}
+                sendLabel={sendLabel}
+                stopLabel={stopLabel}
+                onChange={handleChange}
+                onKeyDown={handleKeyDown}
+                onRemoveLastAttachment={handleRemoveLastAttachment}
+                onPaste={handlePasteWithReferencePreview}
+              />
+            </InputShellProvider>
             {/* 语音常驻宿主(2026-11-04):引擎 / Ctrl+Alt+V·B·H 监听 / 播报字幕条不能住在
                 「+ → 更多工具」抽屉里 —— 菜单条件挂载,关了菜单录音即断、字幕即失、快捷键即哑。 */}
             <VoiceCompanion

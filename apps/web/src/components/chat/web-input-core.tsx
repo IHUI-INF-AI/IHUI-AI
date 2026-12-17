@@ -275,7 +275,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
             onPointerUp={handleResizeEnd}
             onPointerCancel={handleResizeEnd}
             onKeyDown={handleResizeKeyDown}
-            className="absolute top-[-3.5px] left-1/2 z-10 h-1.5 w-14 -translate-x-1/2 cursor-ns-resize touch-none select-none rounded-md border border-stroke-field bg-card p-0 transition-colors hover:bg-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+            className="absolute top-[-3.5px] left-1/2 z-10 h-1.5 w-14 -translate-x-1/2 cursor-ns-resize touch-none select-none rounded-md border border-stroke-default bg-card p-0 transition-colors hover:bg-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
           />
         </Tooltip>
         {/* Predictive Edit 建议条(2026-10-25 接线):仅 suggested 且草稿未变时出现。
@@ -375,10 +375,9 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
           // 默认三行由 CSS 3lh 直接给出(字号缩放自动跟随);拖拽后改用 px 覆盖。
           style={{ height: customHeight ?? '3lh', maxHeight: MAX_HEIGHT_PX }}
           className={cn(
-            // 外层 .ai-input-shell 已承担唯一 1px 描边/聚焦环;共享 Textarea 默认带
-            // border-stroke-default + shadow-elevation-sm + focus-visible outline,
-            // 这里必须全部清零,否则输入卡里会套出第二个圆角框(双圈)。
-            'thin-scroll block w-full resize-none overflow-y-auto rounded-none border-0 bg-transparent text-body leading-snug shadow-none outline-none focus-visible:outline-none',
+            // 外层 .ai-input-shell 已承担唯一描边/聚焦环;本组件由 InputShellProvider 包裹,
+            // 共享 Textarea 会自动切到无描边/无阴影/无聚焦轮廓形态,这里不再手写 border-0 覆写。
+            'thin-scroll block w-full resize-none overflow-y-auto bg-transparent text-body leading-snug',
             'placeholder:text-muted-foreground/70',
             // pr-3 给滚动条留位(原生滑块约 10px),正文不钻到滑块下面。
             'pr-3',

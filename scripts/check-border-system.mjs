@@ -36,6 +36,9 @@
  *       border-stroke-(subtle|default|strong) + 圆角 + 内边距」三件套即判区域框违规(含虚线空态框)。
  *       浮层(absolute/fixed/bg-popover)、交互控件(cursor-pointer/onClick/状态描边/hover·focus 边框/ring-stroke)、
  *       条件分支描边与带 stroke-exempt: <理由> 的豁免除外。差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
+ *   R9  输入壳内控件禁双描边(2026-12-18 立):同时具备描边与 focus-within 聚焦态的外壳(含 .ai-input-shell)
+ *       内嵌的 Textarea/Input/textarea,若未由 InputShell/InputShellProvider 托管且自身没有 border-0,
+ *       即为「外层一圈 + 内层一圈」双圈回归。差值棘轮:锚点 = 该文件 HEAD 违规数,只拦新增。
  *
  * 用法: node scripts/check-border-system.mjs [--staged] [--worktree]
  * 退出: 0 通过 / 1 违规 / 2 无法判定
@@ -982,6 +985,113 @@ if (r8Current.length) {
         rel,
         frames[0].line,
         `区域容器三件套描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};区域容器禁圆角描边框,靠间距/底色分区,浮层/控件请走豁免理由`,
+      )
+    }
+  }
+}
+
+// R9 · 输入壳内控件禁双描边(InputShell/InputShellProvider 托管的控件自动去描边;手写输入壳也必须显示清零)
+const R9_SHELL_TAGS = new Set(['InputShell', 'InputShellProvider'])
+const R9_FIELD_TAGS = new Set(['Textarea', 'Input', 'textarea'])
+
+function r9ClassTokens(open, sf) {
+  for (const a of open.attributes.properties) {
+    if (ts.isJsxAttribute(a) && a.name.getText(sf) === 'className' && a.initializer) {
+      const expr = ts.isJsxExpression(a.initializer) ? a.initializer.expression : a.initializer
+      if (!expr) continue
+      const parts = []
+      r8CollectText(expr, parts)
+      return parts
+        .map((p) => p.text)
+        .join(' ')
+        .split(/\s+/)
+        .filter(Boolean)
+    }
+  }
+  return []
+}
+
+function r9FramesOf(rel, src) {
+  const frames = []
+  if (!/(?:<Textarea[\s/>]|<Input[\s/>]|<textarea[\s>])/.test(src)) return frames
+  const kind = /\.(?:tsx|jsx)$/.test(rel) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+  let sf
+  try {
+    sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, kind)
+  } catch {
+    return frames
+  }
+  const visit = (node, ctx) => {
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const open = ts.isJsxElement(node) ? node.openingElement : node
+      const tag = open.tagName.getText(sf)
+      const toks = r9ClassTokens(open, sf)
+      const line = sf.getLineAndCharacterOfPosition(open.getStart(sf)).line + 1
+      if (ctx.inShell && !ctx.inProvider && R9_FIELD_TAGS.has(tag)) {
+        const hasClear = toks.some((t) => /^!?border-0$/.test(t))
+        if (!hasClear) frames.push({ line, tag })
+      }
+      const isProvider = R9_SHELL_TAGS.has(tag)
+      const joined = toks.join(' ')
+      const hasAllBorder =
+        toks.some((t) => /^!?border(?:-2)?$/.test(t)) &&
+        toks.some((t) => /border-stroke-/.test(t)) &&
+        !toks.some((t) => /^!?border-0$/.test(t))
+      const ownsFocus =
+        toks.some((t) => t.includes('focus-within:') && /border/.test(t)) ||
+        toks.includes('ai-input-shell')
+      const isShell = !isProvider && hasAllBorder && ownsFocus
+      const next = isProvider
+        ? { inShell: true, inProvider: true }
+        : isShell
+          ? { inShell: true, inProvider: ctx.inProvider }
+          : ctx
+      if (ts.isJsxElement(node)) {
+        for (const child of node.children) visit(child, next)
+      }
+      return
+    }
+    ts.forEachChild(node, (child) => visit(child, ctx))
+  }
+  visit(sf, { inShell: false, inProvider: false })
+  return frames
+}
+
+const r9Current = []
+for (const rel of filesToScan) {
+  if (!/\.(?:tsx|jsx)$/.test(rel)) continue
+  if (isFileExempt(rel)) continue
+  const src = readBlob(rel)
+  if (!src) continue
+  const frames = r9FramesOf(rel, src)
+  if (frames.length) r9Current.push({ rel, frames })
+}
+if (r9Current.length) {
+  let headMap = new Map()
+  try {
+    headMap = catBatch(
+      ROOT,
+      r9Current.map((x) => `HEAD:${x.rel}`),
+    )
+  } catch (e) {
+    console.error(
+      `[check-border-system] ⏭ 未判定:R9 取 HEAD 基线失败(${e instanceof Error ? e.message : String(e)})`,
+    )
+    process.exit(2)
+  }
+  for (const { rel, frames } of r9Current) {
+    const headSrc = headMap.get(`HEAD:${rel}`) ?? null
+    const headFrames = headSrc ? r9FramesOf(rel, headSrc) : []
+    if (frames.length > headFrames.length) {
+      const where = frames
+        .slice(0, 3)
+        .map((f) => `${f.line}行<${f.tag}>`)
+        .join('、')
+      add(
+        'R9',
+        rel,
+        frames[0].line,
+        `输入壳内控件双描边新增 ${frames.length - headFrames.length} 处(HEAD ${headFrames.length} → 当前 ${frames.length}):${where};请用 @ihui/ui-react 的 InputShell/InputShellProvider 托管外层描边,或给内层控件加 border-0`,
       )
     }
   }

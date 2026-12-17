@@ -24,7 +24,7 @@ import { describe, expect, it } from 'vitest'
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { Input } from '../input'
+import { Input, InputShell, InputShellProvider } from '../input'
 import { Textarea } from '../textarea'
 import { NativeSelect } from '../native-select'
 
@@ -85,5 +85,76 @@ describe('表单基座的聚焦环写法', () => {
       expect(outlineNone, `不得用 outline-none 吞掉聚焦环: ${outlineNone.join(', ')}`).toEqual([])
     },
   )
+})
+
+describe('InputShell 单描边不变量', () => {
+  it('InputShell 独占外壳描边,内部 Textarea 自动去描边与聚焦环', () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    React.act(() => {
+      root.render(
+        <InputShell>
+          <Textarea />
+        </InputShell>,
+      )
+    })
+    const shell = host.firstElementChild as HTMLElement
+    const field = host.querySelector('textarea') as HTMLElement
+    expect(shell.className).toContain('border')
+    expect(shell.className).toContain('border-stroke-default')
+    const tokens = new Set(field.className.split(/\s+/).filter(Boolean))
+    expect(tokens.has('border-0')).toBe(true)
+    expect(tokens.has('border-stroke-default')).toBe(false)
+    expect(tokens.has('shadow-none')).toBe(true)
+    expect(tokens.has('focus-visible:outline-solid')).toBe(false)
+    expect(tokens.has('focus-visible:outline-none')).toBe(true)
+  })
+
+  it('InputShell 内的单行 Input 同样自动去描边', () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    React.act(() => {
+      root.render(
+        <InputShell>
+          <Input />
+        </InputShell>,
+      )
+    })
+    const field = host.querySelector('input') as HTMLElement
+    const tokens = new Set(field.className.split(/\s+/).filter(Boolean))
+    expect(tokens.has('border-0')).toBe(true)
+    expect(tokens.has('border-stroke-default')).toBe(false)
+    expect(tokens.has('shadow-elevation-sm')).toBe(false)
+    expect(tokens.has('focus-visible:outline-solid')).toBe(false)
+  })
+
+  it('InputShellProvider 包裹的跨组件子节点也能感知输入壳上下文', () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    React.act(() => {
+      root.render(
+        <InputShellProvider>
+          <div>
+            <Textarea />
+          </div>
+        </InputShellProvider>,
+      )
+    })
+    const tokens = new Set(
+      (host.querySelector('textarea') as HTMLElement).className.split(/\s+/).filter(Boolean),
+    )
+    expect(tokens.has('border-0')).toBe(true)
+    expect(tokens.has('focus-visible:outline-solid')).toBe(false)
+  })
+
+  it('未进入输入壳的独立 Textarea 仍保留表单默认描边', () => {
+    const tokens = new Set(renderClass(<Textarea />).split(/\s+/).filter(Boolean))
+    expect(tokens.has('border')).toBe(true)
+    expect(tokens.has('border-stroke-default')).toBe(true)
+    expect(tokens.has('focus-visible:outline-solid')).toBe(true)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

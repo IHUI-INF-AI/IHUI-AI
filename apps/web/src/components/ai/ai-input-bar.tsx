@@ -22,7 +22,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { Camera, Check, ChevronDown, ImagePlus, Loader2, Send, Sparkles, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, InputShell, Textarea } from '@ihui/ui-react'
 
 export interface AiInputImage {
   url: string
@@ -101,13 +101,7 @@ export function AiInputBar({
   }
 
   return (
-    <div
-      className={cn(
-        'rounded-xl border border-stroke-default bg-background p-3 shadow-elevation-sm',
-        'transition-colors focus-within:border-stroke-focus',
-        className,
-      )}
-    >
+    <InputShell className={cn('bg-background p-3', className)}>
       {images.length > 0 && (
         <div className="mb-3 flex flex-wrap gap-2">
           {images.map((img, index) => (
@@ -149,11 +143,7 @@ export function AiInputBar({
             onSubmit()
           }
         }}
-        className={cn(
-          // 外层输入条已有唯一 1px 描边与圆角;这里清零共享 Textarea 的默认描边/阴影/聚焦环,避免双圈。
-          'min-h-[52px] w-full resize-none rounded-none border-0 bg-transparent text-body leading-relaxed shadow-none',
-          'placeholder:text-muted-foreground focus-visible:outline-none',
-        )}
+        className="min-h-[52px] w-full resize-none bg-transparent text-body leading-relaxed placeholder:text-muted-foreground"
       />
 
       <div className="mt-1 flex items-center gap-1">
@@ -269,7 +259,7 @@ export function AiInputBar({
           {submitLabel}
         </Button>
       </div>
-    </div>
+    </InputShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
