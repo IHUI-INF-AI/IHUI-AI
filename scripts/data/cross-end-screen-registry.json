@@ -202,11 +202,6 @@
       "miniapp": "pkg-user/bank-card/index"
     },
     {
-      "shared": "packages/app/src/features/bookmark/BookmarkScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/BookmarkScreen.tsx",
-      "miniapp": "pkg-user/bookmark/index"
-    },
-    {
       "shared": "packages/app/src/features/business-card/BusinessCardManageScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/BusinessCardScreen.tsx",
       "miniapp": "pkg-ai/business-card-manage/index"
@@ -515,11 +510,6 @@
       "shared": "packages/app/src/features/exam/ExamScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/ExamScreen.tsx",
       "miniapp": "pages/exam/list"
-    },
-    {
-      "shared": "packages/app/src/features/favorite/FavoriteScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/FavoriteScreen.tsx",
-      "miniapp": "pkg-user/favorites/index"
     },
     {
       "shared": "packages/app/src/features/favorite/FavoriteScreen.tsx",

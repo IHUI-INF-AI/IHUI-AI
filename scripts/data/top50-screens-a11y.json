@@ -346,11 +346,11 @@
       "reason": "内容收藏与回访"
     },
     {
-      "id": "bookmark",
-      "name": "书签",
+      "id": "follow",
+      "name": "我的关注",
       "journey": "工具",
-      "shared": "packages/app/src/features/bookmark/BookmarkScreen.tsx",
-      "reason": "跨端书签与阅读进度"
+      "shared": "packages/app/src/features/follow/FollowScreen.tsx",
+      "reason": "关注列表与动态回访"
     }
   ]
 }

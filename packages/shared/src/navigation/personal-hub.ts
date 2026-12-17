@@ -256,7 +256,7 @@ const MENU_ITEMS: readonly PersonalHubEntry[] = [
     iconKey: 'star',
     webHref: '/favorites',
     rn: { kind: 'route', name: 'Favorites' },
-    miniapp: '/pkg-user/favorites/index',
+    miniapp: '/pkg-mirror/favorites/index',
     requiresAuth: true,
     hubSection: 'study',
     webSidebar: 'learning',

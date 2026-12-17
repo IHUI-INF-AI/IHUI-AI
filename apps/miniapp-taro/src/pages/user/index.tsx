@@ -106,7 +106,7 @@ function renderIcon(iconStr: string, emojiClass: string, imgClass: string) {
 
 const quickEntries = [
   { icon: dingdanIcon, key: 'order.list.title', path: '/pkg-user/user/orders' },
-  { icon: icon('shoucang'), key: 'favorites.title', path: '/pkg-user/favorites/index' },
+  { icon: icon('shoucang'), key: 'favorites.title', path: '/pkg-mirror/favorites/index' },
   { icon: gerenIcon, key: 'following.title', path: '/pkg-user/following/index' },
   { icon: gonggaoIcon, key: 'user.menu.subscriptions', path: '/pkg-user/subscriptions/index' },
 ]
