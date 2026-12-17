@@ -2041,7 +2041,16 @@ def _make_loop_v2_llm(model: str | None) -> Any:
     (_detect_on_chunk_support)判定支持后,首试传入流式回调走 astream 通道:
     逐 chunk 回调(→ thinking.delta 增量),流结束聚合 content/usage/model 一次性
     返回;on_chunk 未传(重试降级轮)维持 complete 阻塞调用,行为与旧闭包一致。
+
+    2026-12-17:显式模型通道整体失败(异常或网关 error dict/error 事件)时,
+    自动切跨厂商 auto 路由兜底一次,避免单条模型通道故障把整轮执行判失败;
+    一旦切过 auto,同一闭包后续轮次沿用 auto,不再反复撞坏通道。请求模型本身就是
+    auto/空时不做二次兜底(已是最宽路由,再切无意义)。
     """
+    _active_model: list[str | None] = [model]
+
+    def _is_auto_route(m: str | None) -> bool:
+        return not m or str(m).strip().lower() == "auto"
 
     async def _llm(
         messages: list[dict[str, Any]],
@@ -2087,10 +2096,24 @@ def _make_loop_v2_llm(model: str | None) -> Any:
         tools_kwargs: dict[str, Any] = {"tools": tools_payload} if tools_payload else {}
 
         if on_chunk is None:
-            result = await llm_gateway.complete(
-                messages, model=model, **tools_kwargs, **model_kwargs
-            )
-            _raise_if_gateway_error(result, stream=False)
+            try:
+                result = await llm_gateway.complete(
+                    messages, model=_active_model[0], **tools_kwargs, **model_kwargs
+                )
+                _raise_if_gateway_error(result, stream=False)
+            except Exception as exc:
+                if _is_auto_route(_active_model[0]):
+                    raise
+                logger.warning(
+                    "AgentLoopV2 主模型 %s 调用失败,自动切换 auto 路由重试: %s",
+                    _active_model[0],
+                    exc,
+                )
+                _active_model[0] = "auto"
+                result = await llm_gateway.complete(
+                    messages, model="auto", **tools_kwargs, **model_kwargs
+                )
+                _raise_if_gateway_error(result, stream=False)
             if _finish_sink is not None:
                 _finish_sink["finish_reason"] = result.get("finish_reason")
             return {
@@ -2108,44 +2131,80 @@ def _make_loop_v2_llm(model: str | None) -> Any:
         raw_tool_calls: list[dict[str, Any]] = []
         usage: dict[str, Any] | None = None
         model_used = ""
-        async for evt in llm_gateway.astream(
-            messages,
-            model=model,
-            tool_call_args_stream=True,
-            **tools_kwargs,
-            **model_kwargs,
-        ):
-            evt_type = evt.get("type")
-            if evt_type == "chunk":
-                text = evt.get("content") or ""
-                if text:
-                    content_parts.append(text)
-                    await on_chunk(text)
-            elif evt_type == "tool-call-args-delta":
-                # 2026-12-07 流式预执行：参数完整的只读工具在流未结束时就先跑，
-                # 回调挂在 on_chunk 上（鸭子类型）；包装器失败不影响主链路。
-                if evt.get("argsComplete"):
-                    _ready = getattr(on_chunk, "on_tool_args_ready", None)
-                    if _ready is not None:
-                        try:
-                            await _ready(
-                                str(evt.get("name") or ""),
-                                evt.get("args"),
-                                str(evt.get("id") or ""),
-                            )
-                        except Exception:  # noqa: BLE001 - 预执行失败降级为不预取
-                            logger.debug("流式预执行回调失败(降级跳过)")
-            elif evt_type == "tool_calls":
-                raw_tool_calls = evt.get("tool_calls") or []
-            elif evt_type == "done":
-                usage = evt.get("usage")
-                model_used = evt.get("model", "")
-                if _finish_sink is not None:
-                    _finish_sink["finish_reason"] = evt.get("finishReason")
-            elif evt_type == "error":
-                # 网关流式失败事件(过去被静默忽略 → 空响应假成功),
-                # 抛错交给 _llm_call_with_retry 计 retries、耗尽计 errors。
-                _raise_if_gateway_error(evt, stream=True)
+        try:
+            async for evt in llm_gateway.astream(
+                messages,
+                model=_active_model[0],
+                tool_call_args_stream=True,
+                **tools_kwargs,
+                **model_kwargs,
+            ):
+                evt_type = evt.get("type")
+                if evt_type == "chunk":
+                    text = evt.get("content") or ""
+                    if text:
+                        content_parts.append(text)
+                        await on_chunk(text)
+                elif evt_type == "tool-call-args-delta":
+                    # 2026-12-07 流式预执行：参数完整的只读工具在流未结束时就先跑，
+                    # 回调挂在 on_chunk 上（鸭子类型）；包装器失败不影响主链路。
+                    if evt.get("argsComplete"):
+                        _ready = getattr(on_chunk, "on_tool_args_ready", None)
+                        if _ready is not None:
+                            try:
+                                await _ready(
+                                    str(evt.get("name") or ""),
+                                    evt.get("args"),
+                                    str(evt.get("id") or ""),
+                                )
+                            except Exception:  # noqa: BLE001 - 预执行失败降级为不预取
+                                logger.debug("流式预执行回调失败(降级跳过)")
+                elif evt_type == "tool_calls":
+                    raw_tool_calls = evt.get("tool_calls") or []
+                elif evt_type == "done":
+                    usage = evt.get("usage")
+                    model_used = evt.get("model", "")
+                    if _finish_sink is not None:
+                        _finish_sink["finish_reason"] = evt.get("finishReason")
+                elif evt_type == "error":
+                    # 网关流式失败事件(过去被静默忽略 → 空响应假成功),
+                    # 抛错交给 _llm_call_with_retry 计 retries、耗尽计 errors。
+                    _raise_if_gateway_error(evt, stream=True)
+        except Exception as exc:
+            if _is_auto_route(_active_model[0]):
+                raise
+            logger.warning(
+                "AgentLoopV2 流式主模型 %s 调用失败,自动切换 auto 路由非流式兜底: %s",
+                _active_model[0],
+                exc,
+            )
+            _active_model[0] = "auto"
+            emitted = "".join(content_parts)
+            result = await llm_gateway.complete(
+                messages, model="auto", **tools_kwargs, **model_kwargs
+            )
+            _raise_if_gateway_error(result, stream=False)
+            if _finish_sink is not None:
+                _finish_sink["finish_reason"] = result.get("finish_reason")
+            fallback_content = result.get("content", "")
+            if not isinstance(fallback_content, str):
+                fallback_content = "" if fallback_content is None else str(fallback_content)
+            if fallback_content:
+                # 已流出前缀与兜底正文有重叠时只补缺口,避免前端拼接重复;
+                # 完全不重叠时补发整段,宁可重一点也要把这一轮完整收口。
+                suffix = (
+                    fallback_content[len(emitted):]
+                    if emitted and fallback_content.startswith(emitted)
+                    else fallback_content
+                )
+                if suffix:
+                    await on_chunk(suffix)
+            return {
+                "content": fallback_content,
+                "tool_calls": _convert_openai_tool_calls(result.get("tool_calls")),
+                "usage": result.get("usage"),
+                "model": result.get("model", ""),
+            }
         return {
             "content": "".join(content_parts),
             "tool_calls": _convert_openai_tool_calls(raw_tool_calls),
