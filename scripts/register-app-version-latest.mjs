@@ -40,7 +40,11 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { DEFAULT_MOBILE_DOWNLOAD_URL, SITE_LEG_PUBLIC_BASE } from './lib/mobile-download-leg.mjs'
+import {
+  DEFAULT_MOBILE_DOWNLOAD_URL,
+  SITE_LEG_PUBLIC_BASE,
+  isOfficialDownloadUrl,
+} from './lib/mobile-download-leg.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = join(HERE, '..')
@@ -197,7 +201,8 @@ export function validateDesired({ platform, store, version, buildNumber, downloa
   }
   if (u) {
     if (u.protocol !== 'https:') red.push(`downloadUrl 不是 https: ${downloadUrl}`)
-    if (!String(u.hostname).endsWith('aizhs.top')) red.push(`downloadUrl 不在自有域: ${u.hostname}`)
+    if (!isOfficialDownloadUrl(u))
+      red.push(`downloadUrl 不在自有域或官方 Gitee 国内直链: ${u.hostname}${u.pathname}`)
     if (u.pathname.length > 512) red.push('downloadUrl 超过列宽 512')
     // 2026-11-11 真机事故:线上 android latest=0.0.20 那行登记的是 OSS **临时签名直链**
     // (...?OSSAccessKeyId=&Expires=&Signature=)。签名过期或 bucket 被禁用后,系统安装器

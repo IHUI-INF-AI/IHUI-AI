@@ -39,6 +39,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(__dirname, '..')
 const DEFAULT_NAV_DATA = path.join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'sidebar', 'nav-data.ts')
 const DEFAULT_APP_DIR = path.join(REPO_ROOT, 'apps', 'web', 'app')
+// 2026-12-17 扩面:同族横向导航条(FamilyNavBar)与后台侧栏(admin-nav-groups)同样会登记站内入口,
+// 之前只扫侧栏 nav-data ⇒ 两处已删页面的死链漏网(实测 /agent-step-recorder、/vip/trader 长期挂在族表)。
+const DEFAULT_FAMILY_NAV = path.join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'layout', 'FamilyNavBar.tsx')
+const DEFAULT_ADMIN_NAV_GROUPS = path.join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'layout', 'admin-nav-groups.ts')
 const PAGE_RE = /^page\.(tsx|ts|jsx|js|mdx)$/
 
 /** 从 nav-data.ts 解析全部 href(去重、仅保留站内绝对路径);读不到即抛,由 main 转 exit 2 */
@@ -46,6 +50,25 @@ function loadSidebarHrefs(navData) {
   const src = readFileSync(navData, 'utf8')
   const hrefs = [...src.matchAll(/href:\s*'([^']+)'/g)].map((m) => m[1])
   return [...new Set(hrefs)].filter((h) => h.startsWith('/'))
+}
+
+/** 从 FamilyNavBar / admin-nav-groups 解析站内 href(同一把 href 尺;文件不存在返回空) */
+function loadExtraHrefs(file) {
+  if (!file) return []
+  let src
+  try {
+    src = readFileSync(file, 'utf8')
+  } catch {
+    return []
+  }
+  const hrefs = [...src.matchAll(/href:\s*'([^']+)'/g)].map((m) => m[1])
+  return [...new Set(hrefs)].filter((h) => h.startsWith('/'))
+}
+
+/** 去掉查询串/哈希/尾斜杠:/following?tab=followers → /following(路由只看 path 部分) */
+function routePathOf(href) {
+  const pathOnly = String(href).split('?')[0].split('#')[0]
+  return pathOnly.replace(/\/$/, '') || '/'
 }
 
 /** 递归收集所有 page 文件;目录读不到即抛,由 main 转 exit 2 */
@@ -78,24 +101,40 @@ function main() {
   const argv = process.argv.slice(2)
   const navDataArg = flagValue(argv, '--nav-data')
   const appDirArg = flagValue(argv, '--app-dir')
+  const familyNavArg = flagValue(argv, '--family-nav')
+  const adminNavArg = flagValue(argv, '--admin-nav-groups')
   const navData = navDataArg ? path.resolve(navDataArg) : DEFAULT_NAV_DATA
   const appDir = appDirArg ? path.resolve(appDirArg) : DEFAULT_APP_DIR
+  // 自定义夹具(--nav-data)时默认不掺仓库真实导航,保持测试隔离;显式传参才扫。
+  const familyNav = familyNavArg
+    ? path.resolve(familyNavArg)
+    : navDataArg
+      ? null
+      : DEFAULT_FAMILY_NAV
+  const adminNav = adminNavArg
+    ? path.resolve(adminNavArg)
+    : navDataArg
+      ? null
+      : DEFAULT_ADMIN_NAV_GROUPS
 
-  let hrefs
+  let sidebarHrefs
   try {
-    hrefs = loadSidebarHrefs(navData)
+    sidebarHrefs = loadSidebarHrefs(navData)
   } catch (e) {
     console.error(
       `❌ check-nav-dead-links: 读不到导航数据 ${navData} —— 未判定(exit 2):${e?.message ?? e}`,
     )
     process.exit(2)
   }
-  if (hrefs.length === 0) {
+  if (sidebarHrefs.length === 0) {
     console.error(
       `❌ check-nav-dead-links: 未从 ${navData} 解析到任何 href,扫描面为空 —— 未判定(exit 2)`,
     )
     process.exit(2)
   }
+  const familyHrefs = loadExtraHrefs(familyNav)
+  const adminHrefs = loadExtraHrefs(adminNav)
+  const hrefs = [...new Set([...sidebarHrefs, ...familyHrefs, ...adminHrefs])]
 
   let pageFiles
   try {
@@ -133,11 +172,13 @@ function main() {
   }))
 
   const dead = hrefs.filter((href) => {
-    const clean = href.replace(/\/$/, '') || '/'
+    const clean = routePathOf(href)
     return !patterns.some((p) => p.re.test(clean))
   })
 
-  console.log(`侧边栏 href: ${hrefs.length} 条`)
+  console.log(
+    `导航 href: ${hrefs.length} 条(侧栏 ${sidebarHrefs.length} / 同族条 ${familyHrefs.length} / 后台侧栏 ${adminHrefs.length})`,
+  )
   console.log(`可用页面路由: ${available.size} 条(${appDir} 下 page 文件 ${pageFiles.length} 个)`)
 
   if (dead.length === 0) {
@@ -147,7 +188,7 @@ function main() {
 
   console.log(`\n❌ 发现 ${dead.length} 条死链(导航有入口但页面不存在):`)
   for (const d of dead) console.log('   ' + d)
-  console.log('\n修复建议:删除 nav-data.ts 中对应导航项,或补建 apps/web/app 下页面。')
+  console.log('\n修复建议:删除导航源(nav-data.ts / FamilyNavBar.tsx / admin-nav-groups.ts)中对应导航项,或补建 apps/web/app 下页面。')
   process.exit(1)
 }
 
@@ -157,8 +198,12 @@ if (isDirectRun) main()
 export const __test__ = {
   DEFAULT_NAV_DATA,
   DEFAULT_APP_DIR,
+  DEFAULT_FAMILY_NAV,
+  DEFAULT_ADMIN_NAV_GROUPS,
   PAGE_RE,
   loadSidebarHrefs,
+  loadExtraHrefs,
+  routePathOf,
   collectPageFiles,
   toRoutePattern,
 }

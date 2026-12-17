@@ -105,9 +105,13 @@ function makeItem(overrides: Partial<AutomationItem>): AutomationItem {
   }
 }
 
+// 守门 theme-prop-wiring：主题驱动组件的渲染点必须显式接线。
+const testColorScheme: 'light' | 'dark' = 'light'
+
 function renderScreen(items: AutomationItem[]) {
   return render(
     <AutomationsScreen
+      colorScheme={testColorScheme}
       t={t}
       tk={tk}
       items={items}

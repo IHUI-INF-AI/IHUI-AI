@@ -31,6 +31,7 @@ import type { TFunction } from '@ihui/types'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import {
   badgeBox,
@@ -191,6 +192,10 @@ export function TeamKnowledgeScreen({
   const canEdit = Boolean(selected && selected.myRole !== 'viewer')
   const canOperate = Boolean(teamId.trim()) && !loading
   const shownError = error ?? actionError
+  const kindItems = KINDS.map((value) => ({
+    id: value || 'all',
+    label: value ? kindLabel(t, value) : t('teamKnowledge.kindAll'),
+  }))
 
   const handleSearch = async () => {
     if (!teamId.trim()) {
@@ -469,17 +474,30 @@ export function TeamKnowledgeScreen({
               <>
                 <View style={styles.sectionHead}>
                   <Text style={styles.sectionTitle}>{t('teamKnowledge.itemsTitle')}</Text>
-                  {onCreateItem ? (
-                    <Button
-                      variant="outline"
-                      style={[styles.outlineBtn, (!canEdit || loading) && styles.disabled]}
-                      disabled={!canEdit || loading}
-                      onPress={() => setItemForm((open) => !open)}
-                    >
-                      <Plus size={ICON_SIZES.sm} color={tk.text.primary} />
-                      <Text style={styles.outlineBtnText}>{t('teamKnowledge.newItemBtn')}</Text>
-                    </Button>
-                  ) : null}
+                  <View style={styles.sectionActions}>
+                    {onSelectKind ? (
+                      <CategoryMenu
+                        items={kindItems}
+                        selectedId={kind || 'all'}
+                        onSelect={(id) =>
+                          onSelectKind(id === 'all' ? '' : (id as TeamKnowledgeKind))
+                        }
+                        colorScheme={mode}
+                        testID="team-knowledge-kind-filter"
+                      />
+                    ) : null}
+                    {onCreateItem ? (
+                      <Button
+                        variant="outline"
+                        style={[styles.outlineBtn, (!canEdit || loading) && styles.disabled]}
+                        disabled={!canEdit || loading}
+                        onPress={() => setItemForm((open) => !open)}
+                      >
+                        <Plus size={ICON_SIZES.sm} color={tk.text.primary} />
+                        <Text style={styles.outlineBtnText}>{t('teamKnowledge.newItemBtn')}</Text>
+                      </Button>
+                    ) : null}
+                  </View>
                 </View>
 
                 {itemForm && onCreateItem ? (
@@ -530,23 +548,6 @@ export function TeamKnowledgeScreen({
                         <Text style={styles.outlineBtnText}>{t('teamKnowledge.cancelBtn')}</Text>
                       </Button>
                     </View>
-                  </View>
-                ) : null}
-
-                {onSelectKind ? (
-                  <View style={styles.toggleRow}>
-                    {KINDS.map((value) => (
-                      <Tappable
-                        accessibilityRole="button"
-                        key={value || 'all'}
-                        style={[styles.toggle, kind === value && styles.toggleActive]}
-                        onPress={() => onSelectKind(value)}
-                      >
-                        <Text style={kind === value ? styles.toggleTextActive : styles.toggleText}>
-                          {value ? kindLabel(t, value) : t('teamKnowledge.kindAll')}
-                        </Text>
-                      </Tappable>
-                    ))}
                   </View>
                 ) : null}
 
@@ -696,6 +697,13 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
       marginTop: rnSpacing.xs,
+    },
+    sectionActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: rnSpacing.sm,
+      flexShrink: 1,
     },
     sectionTitle: {
       fontSize: rnType.title.size,

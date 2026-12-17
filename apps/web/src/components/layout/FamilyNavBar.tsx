@@ -115,7 +115,6 @@ const FAMILIES: Family[] = [
       { href: '/agent-plan', label: '计划', labelKey: 'agentPlan' },
       { href: '/agent-kanban', label: '看板', labelKey: 'agentKanban' },
       { href: '/agent-timeline', label: '活动时间线', labelKey: 'agentTimeline' },
-      { href: '/agent-step-recorder', label: '步骤记录', labelKey: 'agentStepRecorder' },
     ],
   },
   {
@@ -236,8 +235,8 @@ const FAMILIES: Family[] = [
       { href: '/distribution', label: '分销总览', labelKey: 'distributionOverview' },
       { href: '/distribution/orders', label: '分销订单', labelKey: 'distributionOrders' },
       { href: '/distribution/commission', label: '佣金', labelKey: 'commissionNav' },
-      { href: '/wallet/withdraw', label: '提现', labelKey: 'withdrawNav' },
-      { href: '/wallet/withdraw/records', label: '提现记录', labelKey: 'withdrawRecordsNav' },
+      // 2026-12-17:/wallet/withdraw 与 /wallet/withdraw/records 归钱包族单主
+      // (同 href 挂两族会让两族同时点亮,也违反族表单主约束),分销族不再重复登记。
       { href: '/distribution/referrer', label: '推荐人', labelKey: 'referrerNav' },
       { href: '/distribution/team', label: '分销团队', labelKey: 'distributionTeam' },
       { href: '/distribution/token', label: '推广码', labelKey: 'promoCode' },
@@ -265,7 +264,6 @@ const FAMILIES: Family[] = [
       { href: '/pricing', label: '会员定价', labelKey: 'membershipPricing' },
       { href: '/models-pricing', label: '模型定价', labelKey: 'modelPricingNav' },
       { href: '/vip/referral', label: '推广中心', labelKey: 'referralCenter' },
-      { href: '/vip/trader', label: '交易者方案', labelKey: 'traderPlans' },
     ],
   },
   {
@@ -371,9 +369,9 @@ export function FamilyNavBar() {
 
   /**
    * 2026-12-13：一族里同一时刻只许点亮一个标签。
-   * 病灶：`/vip/trader` 既命中 `/vip`（前缀匹配）又命中 `/vip/trader`，
-   * 旧写法按「每项各自判 active」⇒ 「会员中心」和「交易者方案」同时带下划线，
-   * 用户看不出自己在哪一页（实测 /vip/trader 截图两项同时高亮）。
+   * 病灶：`/vip/referral` 既命中 `/vip`（前缀匹配）又命中 `/vip/referral`，
+   * 旧写法按「每项各自判 active」⇒ 「会员中心」和「推广中心」同时带下划线，
+   * 用户看不出自己在哪一页（实测子页两项同时高亮）。
    * 改为整族先选出**最长匹配前缀**那一项，其余一律按未选中渲染。
    */
   const activeHref = family.items

@@ -158,6 +158,27 @@ test('validateDesired:临时签名直链 / 非 apk 路径一律拦下,稳定件�
   assert.deepEqual(validateDesired({ platform: 'android', ...DESIRED }), [])
 })
 
+test('validateDesired:官方 Gitee 国内直链零红,非官方 Gitee 仓库仍拦下', () => {
+  const cnLeg =
+    'https://gitee.com/JLSLSSZWHYXGS_0/ihui-apk-leg/releases/download/mobile-apk-latest/ihui-ai-latest.apk'
+  assert.deepEqual(
+    validateDesired({
+      platform: 'android',
+      ...DESIRED,
+      version: '1.34.2',
+      buildNumber: 103402000,
+      downloadUrl: cnLeg,
+    }),
+    [],
+  )
+  const foreign = validateDesired({
+    platform: 'android',
+    ...DESIRED,
+    downloadUrl: 'https://gitee.com/someone-else/other-repo/releases/download/x/ihui-ai-latest.apk',
+  })
+  assert.ok(foreign.some((r) => /不在自有域或官方 Gitee 国内直链/.test(r)), foreign.join('\n'))
+})
+
 test('parseArgs:两腿凭据来自环境变量,缺省指向线上站点', () => {
   const a = parseArgs([], { IHUI_ADMIN_TOKEN: 'jwt-x', DATABASE_URL: 'postgres://dev' })
   assert.equal(a.via, 'api')

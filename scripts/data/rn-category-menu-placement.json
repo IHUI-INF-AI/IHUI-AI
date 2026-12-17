@@ -333,6 +333,11 @@
       "placements": ["field", "field"]
     },
     {
+      "file": "packages/app/src/features/team-knowledge/TeamKnowledgeScreen.tsx",
+      "placements": ["local"],
+      "note": "团队知识条目类型筛选:位于当前空间条目区标题右侧,只筛该空间条目列表"
+    },
+    {
       "file": "packages/app/src/features/team/TeamScreen.tsx",
       "placements": ["header"],
       "note": "订单数排序/邀请日期筛选合并为单轴页头 CategoryMenu"

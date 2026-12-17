@@ -912,6 +912,14 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: MessageSquareReply,
         dynamicLabel: '微信智联',
       },
+      // 2026-12-17 零入口补登记:生成式 UI 管理台(含 ai / audit-ledger / drift / preview 子页,
+      // 原先进不到,/admin/gen-ui 只能靠手输地址;子页入口在管理台页头内)。
+      {
+        href: '/admin/gen-ui',
+        labelKey: 'dashboard',
+        icon: Sparkles,
+        dynamicLabel: '生成式 UI 管理台',
+      },
     ],
   },
   // 营销直播
