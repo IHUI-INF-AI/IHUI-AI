@@ -1072,6 +1072,34 @@ async def test_run_master_auto_followup_retries_with_auto_on_primary_failure(
     assert notified[0]["text"] == "先让内容组补三条选题，再交给设计组。"
 
 
+@pytest.mark.asyncio
+async def test_run_master_auto_followup_auto_retry_exception_is_skipped_cleanly(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """主模型与 auto 兜底都抛异常时，自动跟进安静跳过而不向外抛错。"""
+    from app.api.v1 import master_chat as module
+
+    async def fake_system_prompt(*_args: Any, **_kwargs: Any) -> str:
+        return "SYS"
+
+    async def fake_model(_uid: str | None, explicit: str | None) -> str:
+        return "auto" if explicit == "auto" else "primary-model"
+
+    async def fake_tier(_uid: str | None) -> str:
+        return "auto"
+
+    async def fake_chat(**_kwargs: Any) -> object:
+        raise RuntimeError("网关全挂")
+
+    monkeypatch.setattr(module, "_master_system_prompt", fake_system_prompt)
+    monkeypatch.setattr(module, "_master_model_for", fake_model)
+    monkeypatch.setattr(module, "_master_tier_for", fake_tier)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(module.memory_store, "clear", lambda *_a, **_k: None)
+
+    await module._run_master_auto_followup("user-1", "值班汇报", "正文")
+
+
 def _followup_report_row(followup_of: str | None = None) -> dict[str, Any]:
     metadata: dict[str, Any] = {
         "source": "master_auto_followup",
@@ -1887,6 +1915,55 @@ async def test_run_master_report_execution_retries_with_auto_and_marks_success(
     assert notified[0]["metadata"]["ok"] is True
     assert "failed" not in notified[0]["metadata"]
     assert "已把日报发到群里" in notified[0]["text"]
+
+
+@pytest.mark.asyncio
+async def test_run_master_report_execution_auto_retry_exception_writes_readable_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """主模型和 auto 兜底都抛异常时，写出一条可读的失败回报而不是静默消失。"""
+    from app.api.v1 import master_chat as module
+
+    calls: list[str] = []
+    notified: list[dict[str, Any]] = []
+
+    async def fake_system_prompt(*_args: Any, **_kwargs: Any) -> str:
+        return "SYS"
+
+    async def fake_model(_uid: str | None, explicit: str | None) -> str:
+        return "auto" if explicit == "auto" else "primary-model"
+
+    async def fake_tier(_uid: str | None) -> str:
+        return "auto"
+
+    async def fake_chat(**kwargs: Any) -> object:
+        calls.append(str(kwargs.get("model")))
+        raise RuntimeError("网关全挂")
+
+    async def fake_notify(**kwargs: Any) -> dict[str, Any]:
+        notified.append(kwargs)
+        return {"ok": True}
+
+    monkeypatch.setattr(module, "_master_system_prompt", fake_system_prompt)
+    monkeypatch.setattr(module, "_master_model_for", fake_model)
+    monkeypatch.setattr(module, "_master_tier_for", fake_tier)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(module.memory_store, "clear", lambda *_a, **_k: None)
+    monkeypatch.setattr(module, "notify_master", fake_notify)
+    monkeypatch.setattr(module, "_spawn_master_auto_followup", lambda **_kwargs: None)
+
+    await module._run_master_report_execution(
+        user_id="user-1",
+        report_id="report-both-down",
+        title="总管跟进 · 每日早报",
+        detail="建议把日报发到群里。",
+    )
+
+    assert calls == ["primary-model", "auto"]
+    assert len(notified) == 1
+    assert notified[0]["metadata"]["failed"] is True
+    assert "没跑成" in notified[0]["text"]
+    assert "网关全挂" in notified[0]["text"]
 
 
 @pytest.mark.asyncio

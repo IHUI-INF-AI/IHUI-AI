@@ -405,16 +405,21 @@ async def _run_master_auto_followup(
                     primary_model,
                     fallback_model,
                 )
-                data = await _call_master_once(
-                    user_id=user_id,
-                    session_prefix="auto-followup",
-                    model=fallback_model,
-                    prompt=prompt,
-                    system_prompt=system_prompt,
-                    allowed_tools=[],
-                    max_iterations=1,
-                )
-                suggestion = _usable_master_text(data)
+                try:
+                    data = await _call_master_once(
+                        user_id=user_id,
+                        session_prefix="auto-followup",
+                        model=fallback_model,
+                        prompt=prompt,
+                        system_prompt=system_prompt,
+                        allowed_tools=[],
+                        max_iterations=1,
+                    )
+                    suggestion = _usable_master_text(data)
+                    if not suggestion:
+                        last_error = str(data.get("final_response") or "空回复")[:300]
+                except Exception as error:  # noqa: BLE001 -- 自动路由也抖动时按跳过处理，不炸主流程
+                    last_error = str(error)[:300]
         if not suggestion:
             logger.info(
                 "master auto followup skipped: empty or failed response (%s)",
@@ -553,16 +558,21 @@ async def _run_master_report_execution(
                     fallback_model,
                     report_id,
                 )
-                data = await _call_master_once(
-                    user_id=user_id,
-                    session_prefix="auto-execute",
-                    model=fallback_model,
-                    prompt=prompt,
-                    system_prompt=system_prompt,
-                    allowed_tools=list(MASTER_TOOL_NAMES),
-                    max_iterations=_REPORT_EXECUTION_MAX_ITERATIONS,
-                )
-                final_text = _usable_master_text(data) or _tool_activity_summary(data)
+                try:
+                    data = await _call_master_once(
+                        user_id=user_id,
+                        session_prefix="auto-execute",
+                        model=fallback_model,
+                        prompt=prompt,
+                        system_prompt=system_prompt,
+                        allowed_tools=list(MASTER_TOOL_NAMES),
+                        max_iterations=_REPORT_EXECUTION_MAX_ITERATIONS,
+                    )
+                    final_text = _usable_master_text(data) or _tool_activity_summary(data)
+                    if not final_text:
+                        last_error = str(data.get("final_response") or "空回复")[:300]
+                except Exception as error:  # noqa: BLE001 -- 自动路由也失败时交给外层写可读失败回报
+                    last_error = str(error)[:300]
         if not final_text:
             raise RuntimeError(f"总管执行没有返回可用结果：{last_error or '空回复'}")
         if len(final_text) > 3500:
