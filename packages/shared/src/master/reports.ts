@@ -297,6 +297,37 @@ export function reportMatchesQuery(
   )
 }
 
+/** 给关键词高亮用的文本片段：match 为真的一段需要在两端画成醒目的强调色。 */
+export interface ReportHighlightSegment {
+  text: string
+  match: boolean
+}
+
+/** 按关键词把一段文本切成普通片段与命中片段，不改变原文内容，供两种端渲染高亮。 */
+export function reportHighlightSegments(
+  text: string | null | undefined,
+  query: string | null | undefined,
+): ReportHighlightSegment[] {
+  const source = text ?? ''
+  const needle = (query ?? '').trim().toLowerCase()
+  if (!source) return []
+  if (!needle) return [{ text: source, match: false }]
+  const lower = source.toLowerCase()
+  const segments: ReportHighlightSegment[] = []
+  let cursor = 0
+  while (cursor < source.length) {
+    const hit = lower.indexOf(needle, cursor)
+    if (hit < 0) {
+      segments.push({ text: source.slice(cursor), match: false })
+      break
+    }
+    if (hit > cursor) segments.push({ text: source.slice(cursor, hit), match: false })
+    segments.push({ text: source.slice(hit, hit + needle.length), match: true })
+    cursor = hit + needle.length
+  }
+  return segments
+}
+
 /** 按档位与关键词筛选值班汇报；计数与筛选共用同一份判据，不在两端各写一套。 */
 export function filterReportItems(
   items: readonly MasterReportItem[],

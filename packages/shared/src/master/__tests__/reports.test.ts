@@ -28,6 +28,7 @@ import {
   reportHandleAllSummary,
   reportHandleAllTargets,
   reportHasMore,
+  reportHighlightSegments,
   reportKindLabel,
   reportMatchesQuery,
   reportStatusLabel,
@@ -485,5 +486,23 @@ describe('report labels', () => {
       execution_succeeded: 0,
       execution_failed: 0,
     })
+  })
+
+  it('按关键词切分高亮片段，保留原文并忽略大小写与首尾空白', () => {
+    expect(reportHighlightSegments('接口返回 500，接口超时', ' 接口 ')).toEqual([
+      { text: '接口', match: true },
+      { text: '返回 500，', match: false },
+      { text: '接口', match: true },
+      { text: '超时', match: false },
+    ])
+    expect(reportHighlightSegments('Report OK', 'ok')).toEqual([
+      { text: 'Report ', match: false },
+      { text: 'OK', match: true },
+    ])
+    expect(reportHighlightSegments('每日早报', '')).toEqual([{ text: '每日早报', match: false }])
+    expect(reportHighlightSegments('每日早报', '查无此项')).toEqual([
+      { text: '每日早报', match: false },
+    ])
+    expect(reportHighlightSegments('', '接口')).toEqual([])
   })
 })

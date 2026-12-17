@@ -914,6 +914,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     fireEvent.change(search, { target: { value: '接口' } })
     expect(screen.getByText('全部 1')).toBeTruthy()
     expect(screen.queryByText('每日早报')).toBeNull()
+    expect(screen.getAllByText('接口').length).toBeGreaterThan(0)
 
     fireEvent.change(search, { target: { value: '查无此项' } })
     expect(

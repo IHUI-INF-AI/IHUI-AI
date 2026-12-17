@@ -31,6 +31,7 @@ import {
   reportExecutionAttempts,
   reportFilterCounts,
   reportHandleAllSummary,
+  reportHighlightSegments,
   reportKindLabel,
   reportStatusLabel,
   resolvedOriginalReportIds,
@@ -62,6 +63,32 @@ const EXPANDED_LIMIT = 6
 interface BatchReceiptState {
   summary: string
   items: { reportId: string; title: string; queued: boolean; reason?: string }[]
+}
+
+function ReportHighlightedText({
+  text,
+  query,
+  highlightStyle,
+}: {
+  text: string
+  query: string
+  highlightStyle: ReturnType<typeof createMasterStyles>['reportHighlight']
+}) {
+  const segments = reportHighlightSegments(text, query)
+  if (segments.length <= 1 && !segments[0]?.match) return <>{text}</>
+  return (
+    <>
+      {segments.map((segment, index) =>
+        segment.match ? (
+          <Text key={`${index}-${segment.text}`} style={highlightStyle}>
+            {segment.text}
+          </Text>
+        ) : (
+          <Text key={`${index}-${segment.text}`}>{segment.text}</Text>
+        ),
+      )}
+    </>
+  )
 }
 
 export function MasterReportsSheet({
@@ -603,7 +630,11 @@ export function MasterReportsSheet({
                             <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />
                           )}
                           <Text style={styles.reportGroupTitle} numberOfLines={1}>
-                            {group.title}
+                            <ReportHighlightedText
+                              text={group.title}
+                              query={trimmedSearch}
+                              highlightStyle={styles.reportHighlight}
+                            />
                           </Text>
                           <Text style={styles.reportGroupKind}>{reportKindLabel(group.kind)}</Text>
                         </View>
@@ -619,7 +650,13 @@ export function MasterReportsSheet({
                               group.latestOk ? styles.reportDotOk : styles.reportDotFail,
                             ]}
                           />
-                          <Text style={styles.reportLatestText}>{group.latestSummary}</Text>
+                          <Text style={styles.reportLatestText}>
+                            <ReportHighlightedText
+                              text={group.latestSummary}
+                              query={trimmedSearch}
+                              highlightStyle={styles.reportHighlight}
+                            />
+                          </Text>
                         </View>
                       </Tappable>
                       {expanded && recent.length > 0 ? (
@@ -669,14 +706,26 @@ export function MasterReportsSheet({
                                     {formatRunTime(item.created_at)}
                                   </Text>
                                 </View>
-                                <Text style={styles.reportItemSummary}>{item.summary}</Text>
+                                <Text style={styles.reportItemSummary}>
+                                  <ReportHighlightedText
+                                    text={item.summary}
+                                    query={trimmedSearch}
+                                    highlightStyle={styles.reportHighlight}
+                                  />
+                                </Text>
                                 {resolvedIds.has(item.id) ? (
                                   <Text style={styles.reportItemSummary}>
                                     总管跟进建议已执行成功，这条已跟进解决。
                                   </Text>
                                 ) : null}
                                 {showsReportDetail(item) && item.detail ? (
-                                  <Text style={styles.reportItemSummary}>{item.detail}</Text>
+                                  <Text style={styles.reportItemSummary}>
+                                    <ReportHighlightedText
+                                      text={item.detail}
+                                      query={trimmedSearch}
+                                      highlightStyle={styles.reportHighlight}
+                                    />
+                                  </Text>
                                 ) : null}
                                 {isExecutableReport(item) && onExecute ? (
                                   <Button

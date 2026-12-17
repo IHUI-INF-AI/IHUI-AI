@@ -50,6 +50,11 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.sm,
     },
+    reportHighlight: {
+      backgroundColor: tk.warning.amberLight,
+      color: tk.warning.amberText,
+      borderRadius: rnRadiusFor.tiny,
+    },
     reportFilterEmpty: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.lg,

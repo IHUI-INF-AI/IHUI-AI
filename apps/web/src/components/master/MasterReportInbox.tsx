@@ -42,6 +42,7 @@ import {
   reportFilterCounts,
   reportHandleAllSummary,
   reportHasMore,
+  reportHighlightSegments,
   reportKindLabel,
   reportStatusLabel,
   resolvedOriginalReportIds,
@@ -76,6 +77,27 @@ function reportDotClass(ok: boolean): string {
   return ok ? 'bg-master-green' : 'bg-master-red'
 }
 
+function ReportHighlightedText({ text, query }: { text: string; query: string }) {
+  const segments = reportHighlightSegments(text, query)
+  if (segments.length <= 1 && !segments[0]?.match) return <>{text}</>
+  return (
+    <>
+      {segments.map((segment, index) =>
+        segment.match ? (
+          <mark
+            key={`${index}-${segment.text}`}
+            className="rounded-xs bg-master-gold-soft px-0.5 text-master-ink"
+          >
+            {segment.text}
+          </mark>
+        ) : (
+          <span key={`${index}-${segment.text}`}>{segment.text}</span>
+        ),
+      )}
+    </>
+  )
+}
+
 interface BatchReceiptState {
   summary: string
   items: { reportId: string; title: string; queued: boolean; reason?: string }[]
@@ -92,6 +114,7 @@ function ReportItemRow({
   liveSuggesting = null,
   failedExecution = null,
   attempts = [],
+  query = '',
   onExecute,
   onRequestFollowup,
 }: {
@@ -105,6 +128,7 @@ function ReportItemRow({
   liveSuggesting?: MasterReportSuggesting | null
   failedExecution?: MasterReportItem | null
   attempts?: MasterReportExecutionAttempt[]
+  query?: string
   onExecute?: (item: MasterReportItem) => void
   onRequestFollowup?: (item: MasterReportItem) => void
 }) {
@@ -134,7 +158,7 @@ function ReportItemRow({
           </span>
         </div>
         <p className="mt-0.5 break-words text-size-caption leading-5 text-master-ink-subtle">
-          {item.summary}
+          <ReportHighlightedText text={item.summary} query={query} />
         </p>
         {resolved ? (
           <p className="mt-0.5 text-size-caption leading-5 text-master-green">
@@ -143,7 +167,7 @@ function ReportItemRow({
         ) : null}
         {showsReportDetail(item) && item.detail ? (
           <p className="mt-1 whitespace-pre-wrap break-words text-size-caption leading-5 text-master-ink-faint">
-            {item.detail}
+            <ReportHighlightedText text={item.detail} query={query} />
           </p>
         ) : null}
         {isExecutableReport(item) && onExecute ? (
@@ -637,14 +661,25 @@ export function MasterReportInbox({
                 ) : null}
               </div>
 
-              <div className="mx-1 mb-1.5">
+              <div className="mx-1 mb-1.5 flex items-center gap-1">
                 <Input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="搜索标题、摘要或正文"
                   aria-label="搜索值班汇报"
-                  className="h-7 text-size-caption"
+                  className="h-7 flex-1 text-size-caption"
                 />
+                {trimmedSearch ? (
+                  <Button
+                    variant="bare"
+                    type="button"
+                    size="2xs"
+                    onClick={() => setSearch('')}
+                    className="shrink-0 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+                  >
+                    清空
+                  </Button>
+                ) : null}
               </div>
 
               <div className="mx-1 mb-1.5 flex flex-wrap items-center gap-1">
@@ -868,7 +903,7 @@ export function MasterReportInbox({
                               />
                             )}
                             <span className="min-w-0 flex-1 truncate text-label font-medium text-master-ink">
-                              {group.title}
+                              <ReportHighlightedText text={group.title} query={trimmedSearch} />
                             </span>
                             <span className="shrink-0 rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
                               {reportKindLabel(group.kind)}
@@ -885,7 +920,10 @@ export function MasterReportInbox({
                               aria-hidden
                             />
                             <p className="min-w-0 flex-1 break-words leading-5 text-master-ink-subtle">
-                              {group.latestSummary}
+                              <ReportHighlightedText
+                                text={group.latestSummary}
+                                query={trimmedSearch}
+                              />
                             </p>
                           </div>
                         </TapTarget>
@@ -902,6 +940,7 @@ export function MasterReportInbox({
                                 failedExecution={failedExecutions.get(item.id) ?? null}
                                 attempts={reportExecutionAttempts(item.id, items)}
                                 requesting={requestingId === item.id}
+                                query={trimmedSearch}
                                 suggested={suggestedIds.has(item.id)}
                                 resolved={resolvedIds.has(item.id)}
                                 onExecute={executeReport}
