@@ -11,7 +11,6 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 
