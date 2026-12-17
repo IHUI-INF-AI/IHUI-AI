@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-17T13:42:09.121Z",
+  "generatedAt": "2026-12-17T13:46:10.269Z",
   "fileCount": 1375,
   "rules": [
     {
@@ -275,7 +275,7 @@
     "R42": 0,
     "R43": 0,
     "R44": 0,
-    "R45": 17
+    "R45": 0
   },
   "files": {
     "R1": {},
@@ -324,18 +324,6 @@
     "R42": {},
     "R43": {},
     "R44": {},
-    "R45": {
-      "packages/app/src/features/community-home/CommunityHomeScreen.tsx": 1,
-      "packages/app/src/features/edu-ai/edu-ai-styles.ts": 2,
-      "packages/app/src/features/plan/plan-styles.ts": 2,
-      "packages/app/src/features/status/status-styles.ts": 2,
-      "packages/app/src/features/student/student-styles.ts": 2,
-      "packages/app/src/features/support/support-styles.ts": 1,
-      "packages/app/src/features/tags/tags-styles.ts": 2,
-      "packages/app/src/features/tools/tools-styles.ts": 2,
-      "packages/app/src/features/workflows/WorkflowDetailScreen.tsx": 1,
-      "packages/app/src/features/workflows/WorkflowInstanceDetailScreen.tsx": 1,
-      "packages/app/src/features/workflows/WorkflowListScreen.tsx": 1
-    }
+    "R45": {}
   }
 }
