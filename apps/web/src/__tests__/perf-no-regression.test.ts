@@ -322,3 +322,14 @@ describe('聊天主体/顶栏/工具面板不得逐 token 重渲染或扫描(对
     expect(tools).toMatch(/const rawMessages = chatStore\(\(s\) => s\.messages\)/)
   })
 })
+
+describe('虚拟滚动测量回调不得每帧重建(对标 Chrome)', () => {
+  it('measureItem(id) 按 id 缓存稳定 ref 回调,流式提交不再逐行强制回流', () => {
+    const src = read('src/components/chat/message-list/use-message-list-scroll.ts')
+    expect(src).toMatch(/measureCallbacksRef/)
+    expect(src).toMatch(/const measureItem = React\.useCallback\(\(id: string\) => \{/)
+    expect(src).toMatch(/const cached = callbacks\.get\(id\)/)
+    expect(src).toMatch(/scheduleScrollUpdateRef\.current\(\)/)
+    expect(src).not.toMatch(/const measureItem = React\.useCallback\(\s*\(id: string\) => \(el: HTMLElement \| null\) => \{/)
+  })
+})

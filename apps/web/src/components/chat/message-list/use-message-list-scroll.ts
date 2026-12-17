@@ -733,8 +733,24 @@ export function useMessageListScroll({
     if (evicted) heightMapVersionRef.current++
   }, [])
 
-  const measureItem = React.useCallback(
-    (id: string) => (el: HTMLElement | null) => {
+  // 性能(2026-12-17 对标 Chrome):measureItem(id) 必须按 id 返回**稳定引用**。
+  // 旧实现每次渲染对每个 id 都新建一个箭头 ref 回调;React 发现 ref 函数身份变化,
+  // 会在每次提交时对整列已挂载消息先调旧 ref(null) 再调新 ref(node) —— 即使消息
+  // 完全没变,也要逐行 getBoundingClientRect() 强制同步布局 + 反复出入脱离队列。
+  // 流式 25fps 提交下这就是每帧几十次强制回流,长会话直接掉帧。
+  // 改为模块级按 id 缓存回调,回调内部经 ref 调最新调度函数(避免闭包陈旧)。
+  const measureCallbacksRef = React.useRef(
+    new Map<string, (el: HTMLElement | null) => void>(),
+  )
+  const evictDetachedMeasurementsRef = React.useRef(evictDetachedMeasurements)
+  evictDetachedMeasurementsRef.current = evictDetachedMeasurements
+  const scheduleScrollUpdateRef = React.useRef(scheduleScrollUpdate)
+  scheduleScrollUpdateRef.current = scheduleScrollUpdate
+  const measureItem = React.useCallback((id: string) => {
+    const callbacks = measureCallbacksRef.current
+    const cached = callbacks.get(id)
+    if (cached) return cached
+    const callback = (el: HTMLElement | null) => {
       const map = heightMapRef.current
       const detached = detachedIdsRef.current
       if (!el) {
@@ -745,7 +761,7 @@ export function useMessageListScroll({
         if (map.has(id)) {
           detached.delete(id)
           detached.add(id)
-          evictDetachedMeasurements()
+          evictDetachedMeasurementsRef.current()
         }
         return
       }
@@ -758,10 +774,22 @@ export function useMessageListScroll({
         // P1-3 修复:heightMap 变化时版本号 +1,强制下次 computeCumulative 重算缓存
         // 高度变化后重算可见范围(下一帧,避免布局抖动);用 scheduleScrollUpdate 合并多消息同时变化
         heightMapVersionRef.current++
-        scheduleScrollUpdate()
+        scheduleScrollUpdateRef.current()
       }
+    }
+    // 缓存有界:超过测量高度缓存同量级即按插入序淘汰最老一枚(回调无状态,淘汰安全)
+    if (callbacks.size >= MEASURED_HEIGHT_CACHE_MAX) {
+      const oldest = callbacks.keys().next().value
+      if (oldest !== undefined) callbacks.delete(oldest)
+    }
+    callbacks.set(id, callback)
+    return callback
+  }, [])
+  React.useEffect(
+    () => () => {
+      measureCallbacksRef.current.clear()
     },
-    [evictDetachedMeasurements, scheduleScrollUpdate],
+    [],
   )
 
   // 消息列表重置(切换会话)时清空高度映射 + 重置可见范围
