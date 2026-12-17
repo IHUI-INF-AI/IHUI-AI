@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=e90e08a67cac6679a6ff293bc39e928733b0dd544f147d2f330d8089d7c875e7 navigator=9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
+// inputSha256: contract=1a0fb41a35f9983d28feb23209779b35955cbe0da2cada09aa6f896fd7c93f54 navigator=9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b overrides=64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -718,7 +718,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   SelfMedia: { path: 'self-media/koubo', alias: ['self-media/automation', 'self-media/wechat'] },
   Services: 'services',
   Settings: { path: 'settings', alias: ['settings/appearance', 'settings/preferences'] },
-  SettingsActivity: 'settings/activity',
   ShareLanding: { path: 'share/:code', alias: ['chat/share/:id', 'h5/share/:code'] },
   SignUp: 'user/sign-up',
   SkillEarnings: 'skills/market/earnings',
