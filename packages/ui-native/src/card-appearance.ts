@@ -19,7 +19,7 @@
  * 靠页底与卡面的色差分层的;叠在图片/画布上的浮层卡片才用 raised 档。
  */
 import type { ViewStyle } from 'react-native'
-import { rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import { ELEVATION_STEPS, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 
 /** 只取本档真正用到的色槽(结构性最小集) */
 export interface CardSurfaceTokens {
@@ -30,11 +30,18 @@ export interface CardSurfaceTokens {
 /** 卡片内边距唯一档(px):与 card-spec 的 CARD_PADDING_PX 同值,屏内不再写 12/14/16 */
 export const CARD_PADDING = rnSpacingFor.cardPad
 
-/** 静息卡片表面:只是「一块卡片」,不要描边 */
+/**
+ * 静息卡片表面:只是「一块卡片」,不要描边。
+ *
+ * 2026-12-17 美化细化:叠一层最轻的纸片投影(ELEVATION_STEPS.sm,不透明度 0.05 / 圆角 2 / elevation 2),
+ * 白卡在页底上从「平面色块」变成「一张纸」,但远看仍是纯色、不加描边(与 2026-11-23 定档不冲突)。
+ * 投影仍走 ELEVATION_STEPS 单一真相源,改档只改 elevation.ts 一处。
+ */
 export function cardSurface(_tk: CardSurfaceTokens): ViewStyle {
   return {
     backgroundColor: _tk.surface.card,
     borderRadius: rnRadiusFor.card,
+    ...ELEVATION_STEPS.sm,
   }
 }
 

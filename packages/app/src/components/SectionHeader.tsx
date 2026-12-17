@@ -19,7 +19,14 @@ import {
 import { MoreLink } from './MoreLink'
 import { getTokens, type AppThemeMode } from '../theme/tokens'
 import type { ReactNode } from 'react'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  TYPE_TRACKING,
+  rnCssDark,
+  rnCssLight,
+  rnRadiusFor,
+  rnSpacing,
+} from '@ihui/design-tokens'
 
 /**
  * 区段头(标题 + 可选副标题 + 可选「更多」)的 RN 唯一渲染腿。
@@ -69,6 +76,9 @@ export function SectionHeader({
 }: SectionHeaderProps) {
   const tk = getTokens(colorScheme)
   const renderMore = showMore ?? Boolean(onMore)
+  // 2026-12-17 美化细化:品牌竖条由蓝灰改为暖金,与 BrandHero 的金线/金点组成同一条品牌语言
+  // (明暗两档走同一 masterGold 槽,暗档自动提亮,对比度由 masterGold 自身保证)
+  const accentColor = colorScheme === 'dark' ? rnCssDark.masterGold : rnCssLight.masterGold
 
   return (
     <View style={[styles.container, style]} testID={testID}>
@@ -78,7 +88,7 @@ export function SectionHeader({
             accessibilityElementsHidden
             importantForAccessibility="no"
             testID="section-header-accent"
-            style={[styles.accent, { backgroundColor: tk.brandAccent.deep }]}
+            style={[styles.accent, { backgroundColor: accentColor }]}
           />
         ) : null}
         {leading}
@@ -133,6 +143,8 @@ const styles = StyleSheet.create({
   title: {
     fontSize: SECTION_HEADER_TITLE_FONT_PX,
     fontWeight: FONT_WEIGHTS.bold,
+    // 2026-12-17 美化细化:16px 区段标题轻收字距(字距单源 TYPE_TRACKING)
+    letterSpacing: TYPE_TRACKING.title,
   } as TextStyle,
   subtitle: {
     marginLeft: SECTION_HEADER_SUBTITLE_GAP_PX,

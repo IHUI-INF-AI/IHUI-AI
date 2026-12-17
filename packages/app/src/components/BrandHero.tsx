@@ -2,13 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, type ReactNode } from 'react'
+import { useId, useMemo, type ReactNode } from 'react'
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
-import Svg, { Circle, Path } from 'react-native-svg'
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg'
 import { ChevronRight } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
   ICON_SIZES,
+  TYPE_TRACKING,
   rnControlHeight,
   rnCssDark,
   rnCssLight,
@@ -75,6 +76,14 @@ function createStyles(p: BrandHeroPalette) {
       borderColor: p.masterGoldLine,
       backgroundColor: p.masterGoldSoft,
     },
+    /** 2026-12-17 美化细化:图标砖后方的金色微光晕(径向渐变,只做光晕不做实底) */
+    halo: {
+      position: 'absolute',
+      left: -26,
+      top: -18,
+      width: 96,
+      height: 96,
+    },
     main: { flex: 1, minWidth: 0, gap: rnSpacing['2xs'] },
     eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     eyebrowDot: {
@@ -87,7 +96,7 @@ function createStyles(p: BrandHeroPalette) {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
-      letterSpacing: 0.8,
+      letterSpacing: TYPE_TRACKING.eyebrow,
       color: p.masterGold,
     },
     metricRow: {
@@ -143,9 +152,25 @@ export function BrandHero({
 }: BrandHeroProps) {
   const p = colorScheme === 'dark' ? rnCssDark : rnCssLight
   const styles = useMemo(() => createStyles(p), [p])
+  // 径向渐变 id 每卡一枚(同屏可有多张 BrandHero,id 冲突会让后一张的引用串色)
+  const haloId = `brandHeroHalo${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const withChevron = showChevron ?? Boolean(onPress)
   const content = (
     <>
+      {icon ? (
+        <View pointerEvents="none" style={styles.halo}>
+          <Svg width={96} height={96} viewBox="0 0 96 96">
+            <Defs>
+              <RadialGradient id={haloId} cx="48" cy="48" r="48" gradientUnits="userSpaceOnUse">
+                <Stop offset="0" stopColor={p.masterGold} stopOpacity={0.22} />
+                <Stop offset="0.55" stopColor={p.masterGold} stopOpacity={0.08} />
+                <Stop offset="1" stopColor={p.masterGold} stopOpacity={0} />
+              </RadialGradient>
+            </Defs>
+            <Circle cx={48} cy={48} r={48} fill={`url(#${haloId})`} />
+          </Svg>
+        </View>
+      ) : null}
       <View pointerEvents="none" style={styles.ornament}>
         <Svg width={128} height={128} viewBox="0 0 128 128" fill="none">
           <Circle

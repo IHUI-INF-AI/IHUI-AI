@@ -21,7 +21,14 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  TYPE_TRACKING,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import { getTokens } from '../theme/tokens'
 import { useAppColorScheme } from '../theme/color-scheme'
 import {
@@ -437,6 +444,8 @@ const styles = StyleSheet.create({
     fontSize: rnType.subtitle.size,
     lineHeight: rnType.subtitle.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
+    // 2026-12-17 美化细化:18px 页头标题轻收 0.2px 字距,字面重心更稳(字距单源 TYPE_TRACKING)
+    letterSpacing: TYPE_TRACKING.title,
     textAlign: 'center',
   },
   subtitle: {
@@ -446,6 +455,8 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     marginTop: rnSpacing['2xs'],
     fontSize: rnType.label.size,
+    // 行高与字号档同源,中文副标题换行不再挤成一团
+    lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.regular,
     textAlign: 'center',
   },

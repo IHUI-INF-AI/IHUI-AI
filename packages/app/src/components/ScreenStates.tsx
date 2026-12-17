@@ -11,6 +11,8 @@ import {
   rnRadiusFor,
   rnMotion,
   rnMotionSpring,
+  rnCssDark,
+  rnCssLight,
 } from '@ihui/design-tokens'
 import {
   SCREEN_STATES_STATE_BTN_PAD_X_PX,
@@ -284,6 +286,10 @@ export function EmptyState({
 }: EmptyStateProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  // 2026-12-17 美化细化:空态图标砖改「暖纸底 + 细金线 + 金图标」,与 BrandHero 同一套品牌语言
+  // (明暗两档走 masterSoft / masterGoldLine / masterGold 三槽,暗档自动提亮)
+  const master = colorScheme === 'dark' ? rnCssDark : rnCssLight
+  const glyphTone = { backgroundColor: master.masterSoft, borderColor: master.masterGoldLine }
   const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, title)
   // 进场淡入(2026-12-12 全链路动效):列表由加载切到空态是"整块替换",硬闪一下像卡了;
   // 240ms 渐显把这一跳抹平。bare 档(列表内的极简空文案)不参与 —— 它常随列表重排,淡入反而抖。
@@ -333,20 +339,17 @@ export function EmptyState({
       style={[styles.stateWrap, dense && styles.stateWrapDense, { opacity: enter }]}
       testID={testID}
     >
-      <View style={[styles.stateGlyphCircle, dense && styles.stateGlyphCircleDense]}>
+      <View style={[styles.stateGlyphCircle, dense && styles.stateGlyphCircleDense, glyphTone]}>
         {icon ? (
           resolveEmptyIcon(icon, {
             size: dense ? 22 : EMPTY_ICON_PX,
-            color: tk.text.medium,
+            color: master.masterGold,
             strokeWidth: 1.75,
           })
         ) : glyph ? (
-          <Text style={styles.stateGlyph}>{glyph}</Text>
+          <Text style={[styles.stateGlyph, { color: master.masterGold }]}>{glyph}</Text>
         ) : (
-          /* 默认图标走真图标库(AGENTS §4:图标一律图标库,不许用字符当图标)。
-             2026-12-15 真机:智汇值空态是一个 `◍` 字符缩在 64 圆底里,像一颗脏点。
-             尺寸与 web Empty(h-8 w-8 = 32)同一档(empty-state-spec),dense 紧凑档保留 22。 */
-          <Inbox size={dense ? 22 : EMPTY_ICON_PX} color={tk.text.medium} strokeWidth={1.75} />
+          <Inbox size={dense ? 22 : EMPTY_ICON_PX} color={master.masterGold} strokeWidth={1.75} />
         )}
       </View>
       <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{title}</Text>
@@ -400,6 +403,9 @@ export function ErrorState({
 }: ErrorStateProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  // 2026-12-17 美化细化:错误态图标砖与空态同壳(暖纸底 + 细金线),图标用错误语义红,不再借蓝灰强调色
+  const master = colorScheme === 'dark' ? rnCssDark : rnCssLight
+  const glyphTone = { backgroundColor: master.masterSoft, borderColor: master.masterGoldLine }
   const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, message)
   // 进场淡入(2026-12-12 全链路动效):请求失败整块替换成错误态时不再硬闪,与空态同一档 240ms。
   const enter = useRef(new Animated.Value(0)).current
@@ -416,8 +422,8 @@ export function ErrorState({
       style={[styles.stateWrap, dense && styles.stateWrapDense, { opacity: enter }]}
       testID={testID}
     >
-      <View style={[styles.stateGlyphCircle, dense && styles.stateGlyphCircleDense]}>
-        <TriangleAlert size={dense ? 22 : 28} color={tk.brandAccent.deep} strokeWidth={1.75} />
+      <View style={[styles.stateGlyphCircle, dense && styles.stateGlyphCircleDense, glyphTone]}>
+        <TriangleAlert size={dense ? 22 : 28} color={tk.danger.DEFAULT} strokeWidth={1.75} />
       </View>
       <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{message}</Text>
       {onRetry ? (
@@ -554,9 +560,9 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius[EMPTY_ICON_RADIUS_TIER], // 与 web Empty 图标砖(64 + rounded-2xl)同一档;写 50% 会让两端一个圆角方、一个正圆
       alignItems: 'center',
       justifyContent: 'center',
-      // 空态图标底是「小块占位」不是卡片:L2 契约里小块标签/图标底取 surface.muted。
-      // 2026-12-14 实机:原取 surface.card 时,空态压在页底上像一张独立白卡,与页面卡片抢层级。
-      backgroundColor: tk.surface.muted,
+      // 2026-12-17 美化细化:图标砖底色/描边由组件按主题注入(暖纸底 masterSoft + 细金线 masterGoldLine),
+      // 这里只留几何。旧值表面灰(surface.muted)在页底上像一块冷色贴片,与暖金纸感主卡不是一套语言。
+      borderWidth: 1,
     },
     // 紧凑档:只降密度,不改语义(列表格/面板内的空态与错误态)
     stateWrapDense: {
@@ -583,12 +589,13 @@ function createStyles(tk: AppThemeTokens) {
       // 与 web Empty 标题(16 / font-medium)同一档;此前 strong=15 / semibold=600,两端差一号
       fontSize: rnType[EMPTY_TITLE_TIER].size,
       fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.medium,
+      // 2026-12-17 美化细化:标题取墨档主文色、描述取二级灰,层次从「整块同灰」拉成两级
+      color: tk.text.primary,
       textAlign: 'center',
     },
     stateDesc: {
       fontSize: rnType[EMPTY_DESC_TIER].size,
-      color: tk.text.medium,
+      color: tk.text.secondary,
       textAlign: 'center',
       lineHeight: rnType[EMPTY_DESC_TIER].lineHeight,
     },
