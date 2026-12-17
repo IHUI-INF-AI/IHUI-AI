@@ -1460,6 +1460,18 @@ class AgentOrchestrator:
                 if summary_result.get("error"):
                     raise RuntimeError(str(summary_result.get("error_message") or summary_result.get("error")))
             final_output = str(summary_result.get("content", "") or "").strip()
+            if (
+                not final_output
+                and model_override
+                and str(model_override).strip().lower() != "auto"
+            ):
+                logger.warning("agent_orchestrator.run_debate 主模型总结返回空正文,切换 auto")
+                summary_result = await llm_gateway.complete(summary_messages, model="auto")
+                if summary_result.get("error"):
+                    raise RuntimeError(
+                        str(summary_result.get("error_message") or summary_result.get("error"))
+                    )
+                final_output = str(summary_result.get("content", "") or "").strip()
             if not final_output:
                 raise ValueError("总结模型未返回正文")
         except Exception as e:
