@@ -139,7 +139,6 @@ export interface AdminNavItem {
     | 'grayRelease'
     | 'apiDebug'
     | 'apiGroups'
-    | 'apiLogs'
     | 'apiUsage'
     | 'developer'
     | 'dict'
@@ -185,9 +184,6 @@ export interface AdminNavItem {
     | 'developerLink'
     | 'identityProportion'
     | 'productIdentity'
-    | 'userAgentAudio'
-    | 'userAgentContext'
-    | 'userAgentImage'
     | 'userAgentAssets'
     | 'authAccounts'
     | 'authDept'
@@ -293,7 +289,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   // 旧的 monitoring-dashboard 已删除,backend-health 不再挂导航。
   // R6: API 管理
   { href: '/admin/api-groups', labelKey: 'apiGroups', icon: FolderTree },
-  { href: '/admin/api-logs', labelKey: 'apiLogs', icon: ListChecks },
   { href: '/admin/api-usage', labelKey: 'apiUsage', icon: BarChart3 },
   // R6: 开发者工具
   { href: '/admin/developer', labelKey: 'developer', icon: Code2 },

@@ -264,14 +264,6 @@ export const THEME_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/theme/export', label: '导出主题' },
 ]
 
-/** 用户 Agent 资源:资源总览、音频、上下文、图片统一入口。 */
-export const USER_AGENT_TABS: AdminWorkspaceTab[] = [
-  { href: '/admin/user-agent-assets', label: '代理资源总览' },
-  { href: '/admin/user-agent-audio', label: '音频素材' },
-  { href: '/admin/user-agent-context', label: '上下文素材' },
-  { href: '/admin/user-agent-image', label: '图片素材' },
-]
-
 const WORKSPACES: AdminWorkspaceTab[][] = [
   PRICING_TABS,
   ANALYTICS_TABS,
@@ -306,7 +298,6 @@ const WORKSPACES: AdminWorkspaceTab[][] = [
   SAAS_TABS,
   SMS_TABS,
   THEME_TABS,
-  USER_AGENT_TABS,
 ]
 
 export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {

@@ -25,7 +25,7 @@ describe('pageNameFromPath', () => {
 
   it('管理台子路由按前缀归到管理台,公告等新登记路由可命中', () => {
     // 2026-12-05 起高频子页已有细化名(users → 用户管理),兜底例子改用未登记的深子页。
-    expect(pageNameFromPath('/admin/api-logs/today')).toBe('管理台')
+    expect(pageNameFromPath('/admin/system/tasks/log/today')).toBe('管理台')
     expect(pageNameFromPath('/announcements')).toBe('公告')
     expect(pageNameFromPath('/announcements/abc12345')).toBe('公告')
   })

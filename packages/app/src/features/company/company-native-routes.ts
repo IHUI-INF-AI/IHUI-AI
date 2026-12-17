@@ -134,7 +134,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
     params: { route: 'admin/agents/settlement' },
   },
   'admin/api-groups': { route: 'AdminConsole', params: { route: 'admin/api-groups' } },
-  'admin/api-logs': { route: 'AdminConsole', params: { route: 'admin/api-logs' } },
   'admin/api-usage': { route: 'AdminConsole', params: { route: 'admin/api-usage' } },
   'admin/bi-dashboard': { route: 'AdminConsole', params: { route: 'admin/bi-dashboard' } },
   'admin/demand-square': { route: 'AdminConsole', params: { route: 'admin/demand-square' } },
