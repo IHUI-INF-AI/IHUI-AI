@@ -349,10 +349,12 @@ export function MasterScreen() {
         refreshing: reports.refreshing,
         marking: reports.marking,
         executingId: reports.executingId,
+        followupId: reports.followupId,
         errorText: reports.errorText,
         onRefresh: reports.refresh,
         onMarkAllRead: reports.markAllRead,
         onExecute: reports.executeReport,
+        onRequestFollowup: reports.requestFollowup,
       }}
       reportsLabel="值班汇报"
       pulse={pulse}

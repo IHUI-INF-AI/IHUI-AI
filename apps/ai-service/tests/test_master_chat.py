@@ -962,6 +962,96 @@ def _followup_report_row() -> dict[str, Any]:
 
 
 @pytest.mark.asyncio
+async def test_report_followup_endpoint_queues_suggestion_for_any_other_report(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """任意定时/常驻/研讨/执行回报都能请总管支招，生成一条总管跟进建议。"""
+    from fastapi import HTTPException
+
+    from app.api.v1 import master_chat as module
+    from app.api.v1.master_chat import MasterReportFollowupRequest
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    row = {
+        "role": "assistant",
+        "content": "每日早报\n\n到点替你跑的「运营助手」没跑成：接口 500",
+        "metadata": {"source": "scheduler", "master_notify": True, "title": "每日早报"},
+        "timestamp": "2026-12-17T09:00:00",
+    }
+    rows = [row]
+    report_id = module._parse_report_row(row)[0]["id"]
+    spawned: list[dict[str, Any]] = []
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return rows if session_id == "master-notify" else []
+
+    def fake_spawn(**kwargs: Any) -> None:
+        spawned.append(kwargs)
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+    monkeypatch.setattr(module, "_spawn_master_report_followup", fake_spawn)
+
+    request = Request(
+        {"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat/reports/followup"}
+    )
+    body = await module.master_chat_report_followup(
+        request, MasterReportFollowupRequest(report_id=report_id)
+    )
+    assert body["data"] == {"queued": True}
+    assert spawned == [
+        {
+            "user_id": "user-1",
+            "report_id": report_id,
+            "title": "每日早报",
+            "text": "到点替你跑的「运营助手」没跑成：接口 500",
+        }
+    ]
+
+    rows[:] = [_followup_report_row()]
+    followup_id = module._parse_report_row(rows[0])[0]["id"]
+    with pytest.raises(HTTPException) as exc:
+        await module.master_chat_report_followup(
+            request, MasterReportFollowupRequest(report_id=followup_id)
+        )
+    assert exc.value.status_code == 400
+
+    with pytest.raises(HTTPException) as missing_exc:
+        await module.master_chat_report_followup(
+            request, MasterReportFollowupRequest(report_id="report-missing")
+        )
+    assert missing_exc.value.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_run_master_report_followup_releases_running_lock(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """支招任务跑完或异常都要释放同报告锁，不能把按钮永久卡在排队中。"""
+    from app.api.v1 import master_chat as module
+
+    called: dict[str, Any] = {}
+
+    async def fake_followup(user_id: str, title: str, text: str) -> None:
+        called.update({"user_id": user_id, "title": title, "text": text})
+
+    monkeypatch.setattr(module, "_run_master_auto_followup", fake_followup)
+    module._REPORT_FOLLOWUP_RUNNING.add("user-1:report-a")
+    try:
+        await module._run_master_report_followup(
+            user_id="user-1", report_id="report-a", title="每日早报", text="接口 500"
+        )
+    finally:
+        module._REPORT_FOLLOWUP_RUNNING.discard("user-1:report-a")
+    assert called == {"user_id": "user-1", "title": "每日早报", "text": "接口 500"}
+    assert "user-1:report-a" not in module._REPORT_FOLLOWUP_RUNNING
+
+
+@pytest.mark.asyncio
 async def test_report_execute_endpoint_queues_master_execution_with_budget(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildReportDigest,
+  canRequestReportFollowup,
   isExecutableReport,
   reportKindLabel,
   reportStatusLabel,
@@ -103,5 +104,12 @@ describe('report labels', () => {
       item({ id: 'follow', kind: 'master_auto_followup', ok: true }),
     ])
     expect([...ids]).toEqual(['f1'])
+  })
+
+  it('除总管跟进本身外，其它值班汇报都能请总管支招', () => {
+    expect(canRequestReportFollowup(item({ kind: 'master_auto_followup' }))).toBe(false)
+    expect(canRequestReportFollowup(item({ kind: 'always_on' }))).toBe(true)
+    expect(canRequestReportFollowup(item({ kind: 'schedule' }))).toBe(true)
+    expect(canRequestReportFollowup(item({ kind: 'master_auto_execution' }))).toBe(true)
   })
 })

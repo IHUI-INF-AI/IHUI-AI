@@ -31,10 +31,12 @@ export interface MasterReportsState {
   refreshing: boolean
   marking: boolean
   executingId: string | null
+  followupId: string | null
   errorText: string
   refresh: () => void
   markAllRead: () => Promise<boolean>
   executeReport: (reportId: string) => Promise<MasterReportExecuteResult>
+  requestFollowup: (reportId: string) => Promise<MasterReportExecuteResult>
 }
 
 export interface UseMasterReportsOptions {
@@ -58,6 +60,7 @@ export function useMasterReports({
   const [refreshing, setRefreshing] = useState(false)
   const [marking, setMarking] = useState(false)
   const [executingId, setExecutingId] = useState<string | null>(null)
+  const [followupId, setFollowupId] = useState<string | null>(null)
   const [errorText, setErrorText] = useState('')
   const aliveRef = useRef(true)
   const enabledRef = useRef(enabled)
@@ -182,6 +185,44 @@ export function useMasterReports({
     [executingId, load],
   )
 
+  const requestFollowup = useCallback(
+    async (reportId: string): Promise<MasterReportExecuteResult> => {
+      const req = requestRef.current
+      if (!req || followupId) return { ok: false, message: '总管正在给上一条支招，稍等一下' }
+      setFollowupId(reportId)
+      try {
+        const res = await req<{ queued?: boolean; reason?: string }>(
+          '/api/master/chat/reports/followup',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ report_id: reportId }),
+          },
+        )
+        if (!res.success) {
+          return { ok: false, message: res.message || '没请到总管支招，稍后再试一次' }
+        }
+        await load()
+        if (res.data?.queued === false && res.data?.reason === 'running') {
+          return { ok: true, message: '总管正在为这条汇报支招，稍等片刻看新的值班汇报' }
+        }
+        return {
+          ok: true,
+          message: '已请总管支招，想好后会生成一条「总管跟进」建议，到时候可以交给总管执行',
+        }
+      } catch (err) {
+        return {
+          ok: false,
+          message:
+            err instanceof Error && err.message ? err.message : '没请到总管支招，稍后再试一次',
+        }
+      } finally {
+        if (aliveRef.current) setFollowupId(null)
+      }
+    },
+    [followupId, load],
+  )
+
   return {
     items,
     total,
@@ -191,10 +232,12 @@ export function useMasterReports({
     refreshing,
     marking,
     executingId,
+    followupId,
     errorText,
     refresh,
     markAllRead,
     executeReport,
+    requestFollowup,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

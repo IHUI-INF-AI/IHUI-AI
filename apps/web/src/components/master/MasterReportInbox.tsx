@@ -21,6 +21,7 @@ import { Button, TapTarget } from '@ihui/ui-react'
 import {
   REPORT_INBOX_TITLE,
   buildReportDigest,
+  canRequestReportFollowup,
   isExecutableReport,
   reportKindLabel,
   reportStatusLabel,
@@ -50,12 +51,16 @@ function ReportItemRow({
   item,
   executing = false,
   executed = false,
+  requesting = false,
   onExecute,
+  onRequestFollowup,
 }: {
   item: MasterReportItem
   executing?: boolean
   executed?: boolean
+  requesting?: boolean
   onExecute?: (item: MasterReportItem) => void
+  onRequestFollowup?: (item: MasterReportItem) => void
 }) {
   return (
     <li className="flex items-start gap-1.5 py-1.5">
@@ -93,6 +98,19 @@ function ReportItemRow({
             {executing ? '正在交给总管…' : executed ? '总管已执行' : '交给总管执行'}
           </Button>
         ) : null}
+        {canRequestReportFollowup(item) && onRequestFollowup ? (
+          <Button
+            variant="bare"
+            type="button"
+            size="2xs"
+            disabled={requesting}
+            onClick={() => onRequestFollowup(item)}
+            className="mt-1.5 gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
+          >
+            {requesting ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+            {requesting ? '总管正在支招…' : '请总管支招'}
+          </Button>
+        ) : null}
       </div>
     </li>
   )
@@ -107,6 +125,7 @@ export function MasterReportInbox({
   const queryClient = useQueryClient()
   const [marking, setMarking] = useState(false)
   const [executingId, setExecutingId] = useState<string | null>(null)
+  const [requestingId, setRequestingId] = useState<string | null>(null)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
 
   const reportsQuery = useQuery({
@@ -189,6 +208,37 @@ export function MasterReportInbox({
       })
     } finally {
       setExecutingId(null)
+    }
+  }
+
+  const requestFollowup = async (item: MasterReportItem) => {
+    if (requestingId) return
+    setRequestingId(item.id)
+    try {
+      const result = await masterApi<{ queued?: boolean; reason?: string }>(
+        '/api/master/chat/reports/followup',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ report_id: item.id }),
+        },
+      )
+      if (result.queued) {
+        toast.success('已请总管支招', {
+          description:
+            '总管正在想下一步，想好后会生成一条「总管跟进」建议，到时候可以交给总管执行。',
+        })
+      } else {
+        toast.info('总管正在为这条汇报支招', { description: '稍等片刻看新的值班汇报即可。' })
+      }
+      await queryClient.invalidateQueries({ queryKey: ['master-reports'] })
+      await reportsQuery.refetch()
+    } catch (err) {
+      toast.error('没请到总管支招', {
+        description: describeMasterError(err, '稍后再试一次'),
+      })
+    } finally {
+      setRequestingId(null)
     }
   }
 
@@ -340,7 +390,9 @@ export function MasterReportInbox({
                               item={item}
                               executing={executingId === item.id}
                               executed={executedIds.has(item.id)}
+                              requesting={requestingId === item.id}
                               onExecute={executeReport}
+                              onRequestFollowup={requestFollowup}
                             />
                           ))}
                         </ul>

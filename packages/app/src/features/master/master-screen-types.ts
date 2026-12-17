@@ -398,10 +398,12 @@ export interface SharedMasterScreenProps {
     refreshing?: boolean
     marking?: boolean
     executingId?: string | null
+    followupId?: string | null
     errorText?: string
     onRefresh?: () => void
     onMarkAllRead: () => Promise<boolean>
     onExecute?: (reportId: string) => Promise<{ ok: boolean; message: string }>
+    onRequestFollowup?: (reportId: string) => Promise<{ ok: boolean; message: string }>
   }
   reportsLabel?: string
 }

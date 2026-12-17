@@ -15,6 +15,7 @@ import { CheckCheck, ChevronDown, ChevronRight, Inbox, RefreshCw, X } from 'luci
 import {
   REPORT_INBOX_TITLE,
   buildReportDigest,
+  canRequestReportFollowup,
   isExecutableReport,
   reportKindLabel,
   reportStatusLabel,
@@ -42,10 +43,12 @@ export function MasterReportsSheet({
   refreshing = false,
   marking = false,
   executingId = null,
+  followupId = null,
   errorText = '',
   onRefresh,
   onMarkAllRead,
   onExecute,
+  onRequestFollowup,
   onOpenHistory,
   titleLabel = REPORT_INBOX_TITLE,
 }: {
@@ -60,10 +63,12 @@ export function MasterReportsSheet({
   refreshing?: boolean
   marking?: boolean
   executingId?: string | null
+  followupId?: string | null
   errorText?: string
   onRefresh?: () => void
   onMarkAllRead?: () => Promise<boolean>
   onExecute?: (reportId: string) => Promise<{ ok: boolean; message: string }>
+  onRequestFollowup?: (reportId: string) => Promise<{ ok: boolean; message: string }>
   onOpenHistory?: () => void
   titleLabel?: string
 }) {
@@ -77,6 +82,13 @@ export function MasterReportsSheet({
     if (!onExecute || executingId || executedIds.has(item.id)) return
     setExecuteNotice(null)
     const result = await onExecute(item.id)
+    setExecuteNotice({ ok: result.ok, text: result.message })
+  }
+
+  const handleRequestFollowup = async (item: MasterReportItem) => {
+    if (!onRequestFollowup || followupId || !canRequestReportFollowup(item)) return
+    setExecuteNotice(null)
+    const result = await onRequestFollowup(item.id)
     setExecuteNotice({ ok: result.ok, text: result.message })
   }
 
@@ -256,6 +268,21 @@ export function MasterReportsSheet({
                                   : executedIds.has(item.id)
                                     ? '总管已执行'
                                     : '交给总管执行'}
+                              </Button>
+                            ) : null}
+                            {canRequestReportFollowup(item) && onRequestFollowup ? (
+                              <Button
+                                variant="outline"
+                                size="mini"
+                                style={
+                                  followupId !== null ? styles.reportActionDisabled : undefined
+                                }
+                                onPress={() => void handleRequestFollowup(item)}
+                                disabled={followupId !== null}
+                                accessibilityRole="button"
+                                accessibilityLabel={`请总管支招：${item.title}`}
+                              >
+                                {followupId === item.id ? '总管正在支招…' : '请总管支招'}
                               </Button>
                             ) : null}
                           </View>

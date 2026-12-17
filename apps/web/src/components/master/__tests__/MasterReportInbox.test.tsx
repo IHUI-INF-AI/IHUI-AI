@@ -221,5 +221,33 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     const doneButton = await screen.findByRole('button', { name: '总管已执行' })
     expect((doneButton as HTMLButtonElement).disabled).toBe(true)
   })
+
+  it('定时任务等普通汇报可展开后一键请总管支招', async () => {
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (String(url).includes('/chat/reports/followup') && init?.method === 'POST') {
+        return okEnvelope({ queued: true })
+      }
+      return okEnvelope(reportsPayload(0))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderInbox()
+
+    fireEvent.click(await screen.findByRole('button', { name: '值班汇报' }))
+    await screen.findByRole('dialog', { name: '值班汇报' })
+    fireEvent.click(screen.getByRole('button', { name: /每日早报/ }))
+    fireEvent.click(await screen.findByRole('button', { name: '请总管支招' }))
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some((call) => String(call[0]).includes('/chat/reports/followup')),
+      ).toBe(true),
+    )
+    const followupCall = fetchMock.mock.calls.find((call) =>
+      String(call[0]).includes('/chat/reports/followup'),
+    )
+    expect(followupCall?.[1]?.method).toBe('POST')
+    expect(JSON.parse(String(followupCall?.[1]?.body))).toEqual({ report_id: 'r3' })
+    expect(screen.queryByRole('button', { name: '交给总管执行' })).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

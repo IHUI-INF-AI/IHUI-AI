@@ -146,6 +146,11 @@ export function isExecutableReport(item: Pick<MasterReportItem, 'kind'>): boolea
   return item.kind === 'master_auto_followup'
 }
 
+/** 除「总管跟进」本身外，任意值班汇报都能请总管支招生成下一步建议。 */
+export function canRequestReportFollowup(item: Pick<MasterReportItem, 'kind'>): boolean {
+  return item.kind !== 'master_auto_followup'
+}
+
 /** 已被成功执行过的「总管跟进」报告 id 集合，供两端把按钮置为「总管已执行」。 */
 export function successfullyExecutedReportIds(items: readonly MasterReportItem[]): Set<string> {
   const ids = new Set<string>()

@@ -240,5 +240,31 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     fireEvent.click(doneButton)
     expect(onExecute).not.toHaveBeenCalled()
   })
+
+  it('普通定时回报可展开后请总管支招，并显示结果提示', async () => {
+    const reports = makeReports()
+    const onRequestFollowup = vi.fn(async () => ({
+      ok: true,
+      message: '已请总管支招，想好后会生成一条「总管跟进」建议，到时候可以交给总管执行',
+    }))
+    render(
+      <MasterReportsSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        items={reports.items}
+        unread={reports.unread}
+        onMarkAllRead={reports.onMarkAllRead}
+        onRequestFollowup={onRequestFollowup}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '每日早报' }))
+    fireEvent.click(await screen.findByRole('button', { name: '请总管支招：每日早报' }))
+    await waitFor(() => expect(onRequestFollowup).toHaveBeenCalledWith('r3'))
+    await screen.findByText(
+      '已请总管支招，想好后会生成一条「总管跟进」建议，到时候可以交给总管执行',
+    )
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
