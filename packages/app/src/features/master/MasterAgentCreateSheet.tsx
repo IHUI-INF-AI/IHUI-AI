@@ -22,6 +22,7 @@ import { Text, View } from 'react-native'
 import { X } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
+import { createMasterEditorStyles } from './master-styles-editor'
 import type { MasterAgentCreateInput } from './use-master-agents'
 import { useMasterAgentCreateForm } from './master-agent-create-form-model'
 import { MasterAgentCreateFields } from './master-agent-create-fields'
@@ -55,7 +56,10 @@ export function MasterAgentCreateSheet({
 }: MasterAgentCreateSheetProps) {
   const mode = colorScheme ?? 'light'
   const tk = useMemo(() => getTokens(mode), [mode])
-  const styles = useMemo(() => createMasterStyles(tk), [tk])
+  const styles = useMemo(
+    () => ({ ...createMasterStyles(tk), ...createMasterEditorStyles(tk) }),
+    [tk],
+  )
   // 编辑器限高走统一比例档,不在样式表里写裸百分比
   const cardMaxStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)
   const {

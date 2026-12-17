@@ -162,7 +162,31 @@ export function clampPaneAboveAffordanceRail(paneEl: HTMLElement, x: number, y: 
 
 // ─── 主组件(v13:Phase 20 全量集成) ─────────────────────────────────
 
+/** 性能(2026-12-17 对标 Chrome):关闭态只做轻量会话号同步/联动清理,不挂载重型内层。
+ * 内层有约 900 行 hooks 与 memo 且订阅整份消息;原实现把 if (!open) return null 放在底部,
+ * 关闭时仍会随每个流式 token 完整执行一遍。 */
 export function AgentTaskProgressPane() {
+  const open = useAgentProgressPaneStore((s) => s.open)
+  const threadId = useAgentProgressPaneStore((s) => s.threadId)
+  const setThreadId = useAgentProgressPaneStore((s) => s.setThreadId)
+  const conversationId = useChatStore((s) => s.conversationId)
+  const jumpStore = useProgressJumpStoreForPane()
+
+  React.useEffect(() => {
+    hydrateAgentProgressPaneFromStorage()
+  }, [])
+  React.useEffect(() => {
+    if (conversationId !== threadId) setThreadId(conversationId)
+  }, [conversationId, threadId, setThreadId])
+  React.useEffect(() => {
+    if (!open) jumpStore.getState().clearAllLinks()
+  }, [open, threadId, jumpStore])
+
+  if (!open) return null
+  return <AgentTaskProgressPaneInner />
+}
+
+function AgentTaskProgressPaneInner() {
   const t = useTranslations('ai.pane')
   const open = useAgentProgressPaneStore((s) => s.open)
   const threadId = useAgentProgressPaneStore((s) => s.threadId)

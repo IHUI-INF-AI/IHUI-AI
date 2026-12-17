@@ -28,6 +28,20 @@ import { TapTarget, Button } from '@ihui/ui-react'
 // (发送链固定全工具开放,由 AI 自主决定是否使用工具)。
 const MODE_LABEL_KEY = 'modeBuild'
 const ModeIcon = Hammer
+const EMPTY_LATEST_PLAN_STEPS: { status: string }[] = []
+
+/** 性能(2026-12-17 对标 Chrome):只返回稳定 planSteps 数组引用,避免订阅整份 messages。 */
+function selectLatestPlanSteps(state: {
+  messages: readonly { role?: string; planSteps?: { status: string }[] }[]
+}): { status: string }[] {
+  for (let i = state.messages.length - 1; i >= 0; i -= 1) {
+    const row = state.messages[i]
+    if (row?.role === 'assistant' && (row.planSteps?.length ?? 0) > 0) {
+      return row.planSteps ?? EMPTY_LATEST_PLAN_STEPS
+    }
+  }
+  return EMPTY_LATEST_PLAN_STEPS
+}
 
 /**
  * AgentProgressTrigger — AI 输入框上方的"构建"按钮(2026-08-02 v10 恢复 Pane 版)
@@ -75,7 +89,8 @@ export function AgentProgressTrigger({
   const conversationId = chatStore((s) => s.conversationId)
   // 2026-11-04 第四轮:普通对话的真流式状态与 plan_updated 都住在 chat store 上
   const chatStreaming = chatStore((s) => s.isStreaming)
-  const chatMessages = chatStore((s) => s.messages)
+  // 逐字输出只改 content,planSteps 引用不变 ⇒ 触发器不随流式 token 重渲染
+  const latestPlanSteps = chatStore(selectLatestPlanSteps)
 
   // 左侧文案:用户自定义 > 固定构建语义
   const modeLabel = leftIconText ?? t(MODE_LABEL_KEY)
@@ -90,13 +105,6 @@ export function AgentProgressTrigger({
   // 所以"步数"与"是否在流式"都必须双源取真值:
   //   ① LangGraph 线程:agentProgress.planSteps / agentProgress.isStreaming;
   //   ② 普通对话:最后一条带 planSteps 的 assistant 消息 + chat store.isStreaming。
-  const latestPlanSteps = React.useMemo<{ status: string }[]>(() => {
-    for (let i = chatMessages.length - 1; i >= 0; i -= 1) {
-      const row = chatMessages[i] as { role?: string; planSteps?: { status: string }[] } | undefined
-      if (row?.role === 'assistant' && (row.planSteps?.length ?? 0) > 0) return row.planSteps ?? []
-    }
-    return []
-  }, [chatMessages])
   const effectivePlanSteps: { status: string }[] =
     planSteps.length > 0 ? planSteps : latestPlanSteps
 

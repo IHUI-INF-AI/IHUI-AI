@@ -277,7 +277,19 @@ export interface AiSidePanelToolsProps {
   embeddedTab?: ToolTabKey
 }
 
+/** 性能(2026-12-17 对标 Chrome):收起态只留空壳占位,不挂载重型内层。
+ * 内层会订阅整份 messages 并触发用量/计价/派单/拓扑请求;若收起仍挂载,流式对话每个 token
+ * 都会把它连同大量 hooks 重跑一遍,还会在面板里常驻多余的接口请求。 */
 export function AiSidePanelTools({ embeddedTab }: AiSidePanelToolsProps = {}) {
+  const toolsPanelStore = usePaneAiToolsPanelStore()
+  const open = toolsPanelStore((s) => s.open)
+  if (!embeddedTab && !open) {
+    return <div data-testid="ai-side-panel-tools" className="hidden" />
+  }
+  return <AiSidePanelToolsInner embeddedTab={embeddedTab} />
+}
+
+function AiSidePanelToolsInner({ embeddedTab }: AiSidePanelToolsProps = {}) {
   const t = useTranslations('aiToolsPanel')
   // 2026-11-27 整合：任务中心聚焦视图的返回文案属于 agentTaskCenter 命名空间
   const tCenter = useTranslations('agentTaskCenter')
