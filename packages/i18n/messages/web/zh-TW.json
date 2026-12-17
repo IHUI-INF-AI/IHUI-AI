@@ -19431,37 +19431,16 @@
       "title": "對話管理"
     },
     "contact": {
-      "channels": {
-        "email": "郵箱",
-        "emailDesc": "郵件諮詢,工作日 24 小時回復",
-        "phone": "電話",
-        "phoneDesc": "7x24 小時服務熱線",
-        "qq": "QQ 群",
-        "qqDesc": "加入官方 QQ 群交流",
-        "wechat": "微信",
-        "wechatDesc": "添加官方微信諮詢"
-      },
-      "form": {
-        "email": "郵箱",
-        "emailPlaceholder": "請輸入您的郵箱",
-        "message": "內容",
-        "messagePlaceholder": "請詳細描述您的問題...",
-        "name": "您的姓名",
-        "namePlaceholder": "請輸入您的姓名",
-        "subject": "主題",
-        "subjectPlaceholder": "請輸入諮詢主題",
-        "submit": "提交諮詢",
-        "title": "在線諮詢"
-      },
-      "hours": {
-        "closed": "休息",
-        "holiday": "節假日",
-        "title": "服務時間",
-        "weekday": "工作日",
-        "weekend": "週末"
-      },
-      "subtitle": "如有任何問題,歡迎通過以下方式聯系我們",
-      "title": "聯系我們"
+      "title": "聯繫我們",
+      "subtitle": "商務合作、企業採購與技術支援請聯繫以下渠道",
+      "emailTitle": "商務信箱",
+      "emailDesc": "企業採購、私有化部署與客製化方案諮詢",
+      "businessTitle": "企業需求表單",
+      "businessDesc": "填寫企業諮詢表單，我們會在 1 個工作日內聯繫您",
+      "businessAction": "提交企業諮詢",
+      "supportTitle": "客服支援",
+      "supportDesc": "帳戶、計費與使用問題可透過幫助中心提交工單",
+      "supportAction": "前往幫助中心"
     },
     "contextLength": "上下文長度",
     "detail": {

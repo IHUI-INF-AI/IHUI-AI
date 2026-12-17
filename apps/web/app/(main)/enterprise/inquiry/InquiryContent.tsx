@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { Suspense } from 'react'
 import { useTranslations } from 'next-intl'
-import { Mail, Phone, Clock, Headphones, ShieldCheck } from 'lucide-react'
+import { Mail, Clock, Headphones, ShieldCheck } from 'lucide-react'
 import { Card, CardContent } from '@ihui/ui-react'
 import { InquiryForm } from '../../services/InquiryForm'
 
@@ -25,16 +25,21 @@ export function InquiryContent(): React.JSX.Element {
           {t('enterpriseInquiry.subtitle')}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-6 pt-2 text-body">
-          <span className="inline-flex items-center gap-1.5">
+          <a
+            href="mailto:lizong@aizhs.top"
+            className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+          >
             <Mail className="h-4 w-4 text-muted-foreground" />
             <span className="text-muted-foreground">{t('enterpriseInquiry.contactEmail')}:</span>
             <span className="font-medium">lizong@aizhs.top</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Phone className="h-4 w-4 text-muted-foreground" />
-            <span className="text-muted-foreground">{t('enterpriseInquiry.contactPhone')}:</span>
-            <span className="font-medium">400-888-0000</span>
-          </span>
+          </a>
+          <a
+            href="mailto:support@aizhs.top"
+            className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <Mail className="h-4 w-4 text-muted-foreground" />
+            <span className="font-medium">support@aizhs.top</span>
+          </a>
         </div>
       </section>
 

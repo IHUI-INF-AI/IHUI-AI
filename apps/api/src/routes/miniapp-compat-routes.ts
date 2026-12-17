@@ -2991,9 +2991,9 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
   server.get('/contact', async (_request, reply) => {
     return reply.send(
       success({
-        phone: '400-000-0000',
-        email: 'IHUI-AI@aizhs.top',
-        address: '中国北京',
+        phone: '',
+        email: 'lizong@aizhs.top',
+        address: '吉林省长春市',
       }),
     )
   })

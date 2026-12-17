@@ -19441,37 +19441,16 @@
       "title": "对话管理"
     },
     "contact": {
-      "channels": {
-        "email": "邮箱",
-        "emailDesc": "邮件咨询，工作日 24 小时回复",
-        "phone": "电话",
-        "phoneDesc": "7x24 小时服务热线",
-        "qq": "QQ 群",
-        "qqDesc": "加入官方 QQ 群交流",
-        "wechat": "微信",
-        "wechatDesc": "添加官方微信咨询"
-      },
-      "form": {
-        "email": "邮箱",
-        "emailPlaceholder": "请输入您的邮箱",
-        "message": "内容",
-        "messagePlaceholder": "请详细描述您的问题...",
-        "name": "您的姓名",
-        "namePlaceholder": "请输入您的姓名",
-        "subject": "主题",
-        "subjectPlaceholder": "请输入咨询主题",
-        "submit": "提交咨询",
-        "title": "在线咨询"
-      },
-      "hours": {
-        "closed": "休息",
-        "holiday": "节假日",
-        "title": "服务时间",
-        "weekday": "工作日",
-        "weekend": "周末"
-      },
-      "subtitle": "如有任何问题，欢迎通过以下方式联系我们",
-      "title": "联系我们"
+      "title": "联系我们",
+      "subtitle": "商务合作、企业采购与技术支持请联系以下渠道",
+      "emailTitle": "商务邮箱",
+      "emailDesc": "企业采购、私有化部署与定制方案咨询",
+      "businessTitle": "企业需求表单",
+      "businessDesc": "填写企业咨询表单，我们会在 1 个工作日内联系您",
+      "businessAction": "提交企业咨询",
+      "supportTitle": "客服支持",
+      "supportDesc": "账户、计费与使用问题可通过帮助中心提交工单",
+      "supportAction": "前往帮助中心"
     },
     "contextLength": "上下文长度",
     "detail": {

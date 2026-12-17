@@ -19441,37 +19441,16 @@
       "title": "Chats"
     },
     "contact": {
-      "channels": {
-        "email": "Email",
-        "emailDesc": "Email inquiry, replied within 24 hours on business days",
-        "phone": "Phone",
-        "phoneDesc": "24/7 service hotline",
-        "qq": "QQ Group",
-        "qqDesc": "Join the official QQ group to communicate",
-        "wechat": "WeChat",
-        "wechatDesc": "Add official WeChat for inquiries"
-      },
-      "form": {
-        "email": "Email",
-        "emailPlaceholder": "Please enter your email",
-        "message": "Message",
-        "messagePlaceholder": "Please describe your issue in detail...",
-        "name": "Your Name",
-        "namePlaceholder": "Please enter your name",
-        "subject": "Subject",
-        "subjectPlaceholder": "Please enter the subject",
-        "submit": "Submit",
-        "title": "Online Consultation"
-      },
-      "hours": {
-        "closed": "Closed",
-        "holiday": "Holidays",
-        "title": "Service Hours",
-        "weekday": "Weekdays",
-        "weekend": "Weekends"
-      },
-      "subtitle": "If you have any questions, please contact us via the following methods",
-      "title": "Contact Us"
+      "title": "Contact us",
+      "subtitle": "Contact us for business partnerships, enterprise procurement, and technical support.",
+      "emailTitle": "Business email",
+      "emailDesc": "Enterprise procurement, private deployment, and custom solutions.",
+      "businessTitle": "Enterprise inquiry",
+      "businessDesc": "Fill out the enterprise inquiry form and we will get back to you within one business day.",
+      "businessAction": "Submit enterprise inquiry",
+      "supportTitle": "Customer support",
+      "supportDesc": "Submit a ticket for account, billing, or usage issues through the help center.",
+      "supportAction": "Go to help center"
     },
     "contextLength": "Context",
     "detail": {
