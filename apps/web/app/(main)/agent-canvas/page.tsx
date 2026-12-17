@@ -13,7 +13,6 @@ export const metadata: Metadata = {
     canonical: '/agent-canvas',
     languages: {
       'x-default': '/agent-canvas',
-      en: '/en/agent-canvas',
     },
   },
 }
