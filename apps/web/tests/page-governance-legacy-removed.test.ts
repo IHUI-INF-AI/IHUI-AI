@@ -546,3 +546,30 @@ describe('导航与公司能力入口零死链', () => {
     expect(dead, '导航 href 必须指向现存 page.tsx，不得指向已删页面').toEqual([])
   })
 })
+
+describe('i18n 路由词库映射与真实路由大小写一致', () => {
+  it('每条真实页路由都在 route-ns-map 中有同名精确键', () => {
+    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const routeNsMap = JSON.parse(
+      readFileSync(join(repoRoot, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'),
+    ) as Record<string, readonly string[]>
+    const missing: string[] = []
+    for (const route of UI_ROUTES) {
+      const key = route.path
+        .split('/')
+        .map((seg) => (seg.startsWith(':') ? '*' : seg))
+        .join('/')
+      if (!(key in routeNsMap)) missing.push(key)
+    }
+    expect(missing, '路由大小写/动态段须与 route-ns-map 一致，否则首屏词库切片失效').toEqual([])
+  })
+
+  it('繁体中文用例路由沿用 zh-TW 真实目录大小写', () => {
+    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const routeNsMap = JSON.parse(
+      readFileSync(join(repoRoot, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'),
+    ) as Record<string, readonly string[]>
+    expect('/zh-TW/use-cases/ai-edu' in routeNsMap).toBe(true)
+    expect('/zh-tw/use-cases/ai-edu' in routeNsMap).toBe(false)
+  })
+})
