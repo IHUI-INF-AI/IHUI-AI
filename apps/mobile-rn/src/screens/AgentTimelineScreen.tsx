@@ -25,6 +25,7 @@ import {
 } from '@ihui/design-tokens'
 import { Button, Loading, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -67,6 +68,7 @@ const KIND_COLORS: Record<TimelineEvent['kind'], 'brand' | 'success' | 'warning'
 export function AgentTimelineScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
   const [sessionId, setSessionId] = useState('')
@@ -166,10 +168,14 @@ export function AgentTimelineScreen() {
             ]}
           >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>汇总</Text>
-            <Row label="事件总数" value={String(events.length)} tk={tk} />
-            <Row label="总 Token" value={String(data.summary.total_tokens ?? 0)} tk={tk} />
+            <Row label={t('agentTimeline.totalEvents')} value={String(events.length)} tk={tk} />
             <Row
-              label="总成本"
+              label={t('agentTimeline.totalTokens')}
+              value={String(data.summary.total_tokens ?? 0)}
+              tk={tk}
+            />
+            <Row
+              label={t('agentTimeline.totalCost')}
               value={`$${(data.summary.total_cost_usd ?? 0).toFixed(4)}`}
               tk={tk}
             />

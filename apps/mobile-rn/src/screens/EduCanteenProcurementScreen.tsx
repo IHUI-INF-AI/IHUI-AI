@@ -20,6 +20,7 @@ import { BrandHero, PageShell, getTokens, SegmentedTabs, CategoryMenu } from '@i
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { AppImage, Button, cardSurfaceRaised, Input, ProgressBar, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { errText } from '../utils/error-text'
 
@@ -114,6 +115,7 @@ function money(value: number | null | undefined): string {
 export function EduCanteenProcurementScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
   const [tab, setTab] = useState<TabKey>('ai')
   const [ledgerStatus, setLedgerStatus] = useState('all')
@@ -121,7 +123,7 @@ export function EduCanteenProcurementScreen() {
 
   return (
     <PageShell
-      title="食堂采购记账"
+      title={t('eduProcurement.pageTitle')}
       onBack={() => navigation.goBack()}
       backLabel="返回"
       colorScheme={resolvedTheme}
@@ -179,6 +181,7 @@ function AiTab({
   setError: (v: string | null) => void
 }) {
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [image, setImage] = useState<{ uri: string; dataUri: string } | null>(null)
   const [hint, setHint] = useState('')
   const [notes, setNotes] = useState('')
@@ -258,7 +261,7 @@ function AiTab({
       <BrandHero
         colorScheme={resolvedTheme}
         eyebrow="IHUI AI"
-        title={'食堂采购记账'}
+        title={t('eduProcurement.pageTitle')}
         style={{ marginBottom: rnSpacing.sm }}
       />
       {error ? <PageError text={error} tk={tk} onRetry={() => void analyze()} /> : null}
@@ -302,7 +305,9 @@ function AiTab({
 
       {result ? (
         <View style={[styles.card, cardSurfaceRaised(tk)]}>
-          <Text style={[styles.cardTitle, { color: tk.text.primary }]}>识别结果</Text>
+          <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
+            {t('eduProcurement.ai.resultTitle')}
+          </Text>
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
             {result.procurement.procurementDate} ·{' '}
             {result.procurement.supplierName ?? '未识别供应商'} ·{' '}
@@ -343,6 +348,7 @@ function LedgerTab({
   status: string
 }) {
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [rows, setRows] = useState<ProcurementRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -401,13 +407,15 @@ function LedgerTab({
       <BrandHero
         colorScheme={resolvedTheme}
         eyebrow="IHUI AI"
-        title={'食堂采购记账'}
+        title={t('eduProcurement.pageTitle')}
         style={{ marginBottom: rnSpacing.sm }}
       />
       {error ? <PageError text={error} tk={tk} onRetry={() => void load(page)} /> : null}
       <Text style={[styles.meta, { color: tk.text.secondary }]}>共 {total} 单</Text>
       {loading ? (
-        <Text style={[styles.meta, { color: tk.text.secondary }]}>加载中…</Text>
+        <Text style={[styles.meta, { color: tk.text.secondary }]}>
+          {t('eduProcurement.common.loading')}
+        </Text>
       ) : rows.length === 0 ? (
         <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无采购单</Text>
       ) : (
@@ -436,9 +444,18 @@ function LedgerTab({
                 <Action label="重核对" onPress={() => void act(row, 'ai-verify')} tk={tk} />
               ) : null}
               {row.status !== 'voided' ? (
-                <Action label="作废" onPress={() => void act(row, 'void')} tk={tk} />
+                <Action
+                  label={t('eduProcurement.action.void')}
+                  onPress={() => void act(row, 'void')}
+                  tk={tk}
+                />
               ) : null}
-              <Action label="删除" onPress={() => void act(row, 'delete')} tk={tk} danger />
+              <Action
+                label={t('eduProcurement.action.delete')}
+                onPress={() => void act(row, 'delete')}
+                tk={tk}
+                danger
+              />
             </View>
           </View>
         ))
@@ -474,6 +491,7 @@ function SupplierTab({
   setError: (v: string | null) => void
 }) {
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [rows, setRows] = useState<SupplierRow[]>([])
   const [loading, setLoading] = useState(true)
   const [name, setName] = useState('')
@@ -553,7 +571,7 @@ function SupplierTab({
       <BrandHero
         colorScheme={resolvedTheme}
         eyebrow="IHUI AI"
-        title={'食堂采购记账'}
+        title={t('eduProcurement.pageTitle')}
         style={{ marginBottom: rnSpacing.sm }}
       />
       {error ? <PageError text={error} tk={tk} onRetry={() => void load()} /> : null}
@@ -574,13 +592,19 @@ function SupplierTab({
           tk={tk}
         />
         <Field
-          label="联系人"
+          label={t('eduProcurement.supplier.colContact')}
           value={contact}
           onChange={setContact}
           placeholder="联系人姓名"
           tk={tk}
         />
-        <Field label="电话" value={phone} onChange={setPhone} placeholder="联系电话" tk={tk} />
+        <Field
+          label={t('eduProcurement.supplier.colPhone')}
+          value={phone}
+          onChange={setPhone}
+          placeholder="联系电话"
+          tk={tk}
+        />
         <Action
           label={saving ? '保存中…' : '保存供应商'}
           onPress={() => void create()}
@@ -590,7 +614,9 @@ function SupplierTab({
       </View>
       <Text style={[styles.meta, { color: tk.text.secondary }]}>共 {rows.length} 家</Text>
       {loading ? (
-        <Text style={[styles.meta, { color: tk.text.secondary }]}>加载中…</Text>
+        <Text style={[styles.meta, { color: tk.text.secondary }]}>
+          {t('eduProcurement.common.loading')}
+        </Text>
       ) : rows.length === 0 ? (
         <Text style={[styles.meta, { color: tk.text.secondary }]}>还没有供应商</Text>
       ) : (
@@ -606,7 +632,12 @@ function SupplierTab({
               {[row.category, row.contactPerson, row.phone].filter(Boolean).join(' · ') ||
                 '暂无联系方式'}
             </Text>
-            <Action label="删除" onPress={() => void remove(row.id)} tk={tk} danger />
+            <Action
+              label={t('eduProcurement.action.delete')}
+              onPress={() => void remove(row.id)}
+              tk={tk}
+              danger
+            />
           </View>
         ))
       )}
@@ -624,6 +655,7 @@ function StatsTab({
   setError: (v: string | null) => void
 }) {
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [stats, setStats] = useState<StatsResp | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -652,12 +684,14 @@ function StatsTab({
       <BrandHero
         colorScheme={resolvedTheme}
         eyebrow="IHUI AI"
-        title={'食堂采购记账'}
+        title={t('eduProcurement.pageTitle')}
         style={{ marginBottom: rnSpacing.sm }}
       />
       {error ? <PageError text={error} tk={tk} onRetry={() => void load()} /> : null}
       {loading ? (
-        <Text style={[styles.meta, { color: tk.text.secondary }]}>加载中…</Text>
+        <Text style={[styles.meta, { color: tk.text.secondary }]}>
+          {t('eduProcurement.common.loading')}
+        </Text>
       ) : !stats ? (
         <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无统计</Text>
       ) : (
@@ -678,7 +712,9 @@ function StatsTab({
           <View style={[styles.card, cardSurfaceRaised(tk)]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>品类排行</Text>
             {stats.byCategory.length === 0 ? (
-              <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无数据</Text>
+              <Text style={[styles.meta, { color: tk.text.secondary }]}>
+                {t('eduProcurement.common.noData')}
+              </Text>
             ) : (
               stats.byCategory.map((row) => (
                 <View key={row.category} style={styles.rankRow}>
@@ -701,7 +737,9 @@ function StatsTab({
           <View style={[styles.card, cardSurfaceRaised(tk)]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>供应商排行</Text>
             {stats.bySupplier.length === 0 ? (
-              <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无数据</Text>
+              <Text style={[styles.meta, { color: tk.text.secondary }]}>
+                {t('eduProcurement.common.noData')}
+              </Text>
             ) : (
               stats.bySupplier.map((row) => (
                 <View key={row.supplierName} style={styles.rowBetween}>
@@ -716,7 +754,9 @@ function StatsTab({
           <View style={[styles.card, cardSurfaceRaised(tk)]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>月度走势</Text>
             {stats.byMonth.length === 0 ? (
-              <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无数据</Text>
+              <Text style={[styles.meta, { color: tk.text.secondary }]}>
+                {t('eduProcurement.common.noData')}
+              </Text>
             ) : (
               stats.byMonth.map((row) => (
                 <View key={row.month} style={styles.rowBetween}>

@@ -19,6 +19,7 @@ import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -65,6 +66,7 @@ interface Metrics {
 export function ForgeScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
   const [metrics, setMetrics] = useState<Metrics | null>(null)
@@ -362,7 +364,7 @@ export function ForgeScreen() {
                 disabled={submitting}
                 onPress={() => void resumeRun()}
               >
-                继续执行
+                {t('eduAi.forge.execute')}
               </Button>
             </View>
             {detail === null ? (

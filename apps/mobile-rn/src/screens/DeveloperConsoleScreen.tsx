@@ -37,6 +37,7 @@ import { ChevronRight } from 'lucide-react-native'
 import { useTheme } from '../context/ThemeContext'
 import { appAlert } from '../components/BottomPops'
 import { useDeepLinkSubPath } from '../lib/deep-link-path'
+import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -271,6 +272,7 @@ export function DeveloperConsoleScreen() {
   const section: DeveloperSection = route.params?.section ?? 'overview'
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
   const [active, setActive] = useState<DeveloperSection>(section)
@@ -709,7 +711,7 @@ export function DeveloperConsoleScreen() {
                       size="mini"
                       onPress={() => void removeHook(hook.id)}
                     >
-                      删除
+                      {t('developer.relayKeys.delete')}
                     </Button>
                   </View>
                 </View>
@@ -788,7 +790,7 @@ export function DeveloperConsoleScreen() {
                           size="mini"
                           onPress={() => confirmKeyAction(key.id, 'revoke')}
                         >
-                          吊销
+                          {t('developer.relayKeys.revoke')}
                         </Button>
                       )}
                       <Button

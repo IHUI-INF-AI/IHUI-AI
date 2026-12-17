@@ -7,9 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
+import { getTokens, PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { Button, openExternal } from '@ihui/ui-native'
+import { Button, Tappable, openExternal } from '@ihui/ui-native'
 
 import { formatCompactCount } from '@ihui/shared/utils/format'
 import { formatDateTime } from '../lib/format-date'
@@ -166,27 +166,34 @@ export function DouyinWorkspaceScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
-        <BrandHero
-          colorScheme={resolvedTheme}
-          eyebrow="IHUI AI"
-          title={t('webViewPortal.publish.workspace')}
-          style={{ marginBottom: rnSpacing.sm }}
-        />
-        <SegmentedTabs
-          items={(['videos', 'favorites'] as const).map((key) => ({
-            id: key,
-            label: t(`douyinWorkspace.${key}`),
-          }))}
-          value={tab}
-          onChange={(id) => setTab(id as 'videos' | 'favorites')}
-          colorScheme={resolvedTheme}
-          testID="douyin-workspace-tabs"
-        />
+        <View style={styles.tabs}>
+          {(['videos', 'favorites'] as const).map((key) => (
+            <Tappable
+              key={key}
+              accessibilityRole="button"
+              onPress={() => setTab(key)}
+              style={[
+                styles.tab,
+                { borderWidth: 1, borderColor: tab === key ? tk.stroke.selected : tk.stroke.field },
+              ]}
+            >
+              <Text
+                style={{
+                  color: tab === key ? tk.text.primary : tk.text.secondary,
+                  fontSize: rnType.caption.size,
+                  lineHeight: rnType.caption.lineHeight,
+                }}
+              >
+                {t(`douyinWorkspace.${key}`)}
+              </Text>
+            </Tappable>
+          ))}
+        </View>
         {loading ? (
           <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
         ) : error ? (
           <Button variant="ghost" size="sm" onPress={() => void load()}>
-            {t('common.retry')}
+            {t('publish.workspace.retryQr')}
           </Button>
         ) : !status?.loggedIn ? (
           <View style={styles.loginBox}>
@@ -282,15 +289,14 @@ export function DouyinWorkspaceScreen() {
                 {t('douyinWorkspace.comments')} {formatCompactCount(item.comment)}
               </Text>
               {item.shareUrl ? (
-                <Button
-                  variant="ghost"
-                  size="mini"
+                <Tappable
+                  accessibilityRole="link"
                   onPress={() => item.shareUrl && void openExternal(item.shareUrl)}
                 >
                   <Text style={[styles.link, { color: tk.brand.cta }]}>
                     {t('douyinWorkspace.openOriginal')}
                   </Text>
-                </Button>
+                </Tappable>
               ) : null}
             </View>
           ))
@@ -307,6 +313,12 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
+  },
+  tabs: { flexDirection: 'row', gap: rnSpacing.sm },
+  tab: {
+    borderRadius: rnRadiusFor.chip,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.sm,
   },
   hint: {
     fontSize: rnType.bodySm.size,

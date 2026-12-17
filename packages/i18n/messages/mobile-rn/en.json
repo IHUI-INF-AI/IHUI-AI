@@ -1405,7 +1405,10 @@
     "known": "OK",
     "cannotOpenLink": "Cannot open this link. Check whether the matching app is installed.",
     "cannotOpenSettings": "Unable to open Settings. Please turn the permission on manually.",
-    "shareFailed": "Sharing failed. Please try again."
+    "shareFailed": "Sharing failed. Please try again.",
+    "mcp": {
+      "title": "MCP Projects"
+    }
   },
   "network": {
     "offline": "You're offline. Some features are unavailable.",
@@ -1567,6 +1570,10 @@
     "settings": {
       "infoName": "Name",
       "infoTitle": "Developer Info"
+    },
+    "relayKeys": {
+      "delete": "Delete",
+      "revoke": "Revoke"
     }
   },
   "liveHost": {
@@ -2652,7 +2659,10 @@
     "title": "MCP projects"
   },
   "agentTimeline": {
-    "title": "Activity timeline"
+    "title": "Activity timeline",
+    "totalEvents": "Total events",
+    "totalTokens": "Total tokens",
+    "totalCost": "Total cost"
   },
   "agentStepRecorder": {
     "title": "Step replay"
@@ -3922,7 +3932,8 @@
     "commissionTotal": "Total commission",
     "withdrawable": "Withdrawable",
     "withdrawalPending": "Pending withdrawal",
-    "withdrawn": "Withdrawn"
+    "withdrawn": "Withdrawn",
+    "processingAmount": "Processing"
   },
   "activity": {
     "empty": "No activities",
@@ -4757,7 +4768,10 @@
       "submitNow": "Publish Now",
       "submitSchedule": "Schedule Publish"
     },
-    "statsRate": "Success rate"
+    "statsRate": "Success rate",
+    "workspace": {
+      "retryQr": "Get a new QR code"
+    }
   },
   "spec": {
     "title": "Spec Templates",
@@ -8104,7 +8118,8 @@
     "fenlei": "Categories"
   },
   "chatSettingsPage": {
-    "model": "Model"
+    "model": "Model",
+    "systemPrompt": "System prompt"
   },
   "eduExamListPage": {
     "start": "Start Exam"
@@ -8124,6 +8139,9 @@
     "dailyReview": {
       "questionLabel": "Card",
       "statAvgDifficulty": "Average difficulty"
+    },
+    "topic": {
+      "title": "Learning Topics"
     }
   },
   "learnPaymentConfirmPage": {
@@ -8207,6 +8225,23 @@
     },
     "video": {
       "error": "Compose failed"
+    },
+    "a2a": {
+      "agentId": "Agent ID"
+    },
+    "personas": {
+      "inputSchema": "Input contract",
+      "outputSchema": "Output contract"
+    },
+    "voice": {
+      "title": "Voice Call",
+      "calleeId": "Callee User ID"
+    },
+    "orch": {
+      "status": "Status"
+    },
+    "forge": {
+      "execute": "Resume"
     }
   },
   "articles": {
@@ -8802,7 +8837,9 @@
     "title": "API Playground"
   },
   "computerUse": {
-    "title": "Cloud Browser"
+    "title": "Cloud Browser",
+    "screenshot": "Screenshot",
+    "close": "Close"
   },
   "adminConsole": {
     "title": "Admin Console"
@@ -8822,7 +8859,9 @@
   "oauthPlatform": {
     "title": "Open Platform",
     "manageHint": "App registration and key management are available in the app under Admin → OAuth apps. This page explains the platform and lets you view your own grants.",
-    "manageApps": "Manage OAuth apps"
+    "manageApps": "Manage OAuth apps",
+    "featuresTitle": "Platform Features",
+    "heroBadge": "Open Platform"
   },
   "docs": {
     "title": "Documentation"
@@ -9073,5 +9112,56 @@
   "switchPrefs": {
     "heroSubtitle": "Toggle capabilities to match your habits, changes apply instantly",
     "heroCountLabel": "settings"
+  },
+  "mobileDashboardPage": {
+    "devices": {
+      "title": "Device Distribution"
+    }
+  },
+  "recruitmentDetailPage": {
+    "requirementsTitle": "Requirements"
+  },
+  "eduProcurement": {
+    "ai": {
+      "resultTitle": "Recognition Result"
+    },
+    "common": {
+      "loading": "Loading…",
+      "noData": "No data"
+    },
+    "pageTitle": "Canteen Procurement Ledger",
+    "action": {
+      "void": "Void",
+      "delete": "Delete"
+    },
+    "supplier": {
+      "colContact": "Contact",
+      "colPhone": "Phone"
+    }
+  },
+  "eduHomework": {
+    "pageTitle": "Homework Management"
+  },
+  "knowledgeGraph": {
+    "title": "Knowledge Graph"
+  },
+  "memberExamSignUpPage": {},
+  "apps": {
+    "myApps": "My apps",
+    "loadingApps": "Loading apps…",
+    "open": "Open"
+  },
+  "featureCenter": {
+    "sdks": {
+      "viewDocs": "View Docs",
+      "download": "Download"
+    }
+  },
+  "modelsPricing": {
+    "retry": "Retry"
+  },
+  "examRegistration": {
+    "title": "My Exam Sign-ups",
+    "cancelBtn": "Cancel Sign-up"
   }
 }
