@@ -689,6 +689,78 @@ class TestParallel:
         statuses = {s.status for s in result.steps}
         assert "failed" in statuses
 
+    @pytest.mark.asyncio
+    async def test_parallel_partial_success_marks_batch_completed(self, monkeypatch):
+        """并行中一名成员成功一名失败，整批应算完成，失败保留在步骤里。"""
+        orchestrator = AgentOrchestrator()
+
+        async def fake_invoke(name, user_input, session_id=None):
+            if name == "researcher":
+                return AgentStepResult(
+                    agent_name=name,
+                    input=user_input,
+                    output="调研结论：可行",
+                    status="completed",
+                    duration_ms=1.0,
+                )
+            return AgentStepResult(
+                agent_name=name,
+                input=user_input,
+                output="",
+                status="failed",
+                error="临时通道失败",
+            )
+
+        monkeypatch.setattr(orchestrator, "invoke", fake_invoke)
+        result = await orchestrator.run_parallel(
+            agent_inputs=[
+                {"agent": "researcher", "input": "调研 A"},
+                {"agent": "coder", "input": "实现 B"},
+            ]
+        )
+
+        assert result.status == "completed"
+        assert "调研结论：可行" in result.final_output
+        assert any(step.status == "failed" for step in result.steps)
+
+    @pytest.mark.asyncio
+    async def test_communication_partial_success_marks_completed(self, monkeypatch):
+        """共享黑板协作中一名成员有产出、一名失败，整轮按完成收口。"""
+        from types import SimpleNamespace
+
+        orchestrator = AgentOrchestrator()
+        monkeypatch.setattr(
+            orchestrator,
+            "_get_agent",
+            lambda name: SimpleNamespace(name=name, system_prompt="", tools=[], model="", max_iterations=1),
+        )
+
+        async def fake_run_agent(agent, user_input, *args, **kwargs):
+            if agent.name == "researcher":
+                return AgentStepResult(
+                    agent_name=agent.name,
+                    input=user_input,
+                    output="协作产出：已梳理方案",
+                    status="completed",
+                    duration_ms=1.0,
+                )
+            return AgentStepResult(
+                agent_name=agent.name,
+                input=user_input,
+                output="",
+                status="failed",
+                error="临时通道失败",
+            )
+
+        monkeypatch.setattr(orchestrator, "_run_agent", fake_run_agent)
+        result = await orchestrator.run_with_communication(
+            ["researcher", "coder"], "协作推进一个任务"
+        )
+
+        assert result.status == "completed"
+        assert "协作产出：已梳理方案" in result.final_output
+        assert any(step.status == "failed" for step in result.steps)
+
 
 # =============================================================================
 # 序列化

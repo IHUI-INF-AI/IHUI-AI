@@ -1187,9 +1187,18 @@ class AgentOrchestrator:
         joined = "\n\n---\n\n".join(
             f"[{r.agent_name}]: {r.output}" for r in ordered if r.status == "completed"
         )
+        any_completed = any(r.status == "completed" for r in ordered)
         any_failed = any(r.status == "failed" for r in ordered)
         any_stub = any(r.status == "stub" for r in ordered)
-        batch_status = "failed" if any_failed else ("stub" if any_stub else "completed")
+        # 至少一名成员交付有效输出时整批按 completed 收口；失败成员保留在 steps/trace。
+        if any_completed:
+            batch_status = "completed"
+        elif any_failed:
+            batch_status = "failed"
+        elif any_stub:
+            batch_status = "stub"
+        else:
+            batch_status = "completed"
         return OrchestrationResult(
             orchestration_id=orchestration_id,
             steps=ordered,
@@ -2838,6 +2847,11 @@ class AgentOrchestrator:
             for r in step_results if r.status == "completed" and r.output
         ) or "[所有 agent 执行失败]"
 
+        # 至少一名成员交付有效输出时整轮算完成，个别失败保留在 steps/trace。
+        if any(r.status == "completed" and r.output for r in step_results):
+            status = "completed"
+        elif any(r.status == "failed" for r in step_results):
+            status = "failed"
         return OrchestrationResult(
             orchestration_id=orchestration_id,
             steps=step_results,
