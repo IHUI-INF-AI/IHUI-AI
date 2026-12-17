@@ -18,6 +18,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
   BrandHero,
+  EmptyState,
   LabeledField,
   PageShell,
   getTokens,
@@ -431,7 +432,14 @@ function LedgerTab({
           {t('eduProcurement.common.loading')}
         </Text>
       ) : rows.length === 0 ? (
-        <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无采购单</Text>
+        <EmptyState
+          bare
+          title="暂无采购单"
+          bareSize="caption"
+          bareTone="secondary"
+          barePadding="sm"
+          colorScheme={resolvedTheme}
+        />
       ) : (
         rows.map((row) => (
           <View key={row.id} style={[styles.card, cardSurfaceRaised(tk)]}>

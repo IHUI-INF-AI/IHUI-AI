@@ -13,7 +13,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
-import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
+import { BrandHero, EmptyState, PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -248,7 +248,14 @@ export function AiOrchestrationScreen() {
             >
               <Text style={[styles.cardTitle, { color: tk.text.primary }]}>预置 Playbook</Text>
               {dashboard.playbooks.length === 0 ? (
-                <Text style={{ color: tk.text.secondary }}>暂无预置剧本。</Text>
+                <EmptyState
+                  bare
+                  title="暂无预置剧本。"
+                  bareSize="body"
+                  bareTone="secondary"
+                  barePadding="none"
+                  colorScheme={resolvedTheme}
+                />
               ) : null}
               {dashboard.playbooks.map((playbook) => (
                 <View key={playbook.id} style={styles.row}>

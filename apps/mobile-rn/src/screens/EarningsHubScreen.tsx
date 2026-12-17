@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { BrandHero, PageShell, getTokens } from '@ihui/rn-app'
+import { BrandHero, EmptyState, PageShell, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -201,7 +201,14 @@ export function EarningsHubScreen() {
                 BYOK 抽成趋势（近 30 天）
               </Text>
               {trendPoints.length === 0 ? (
-                <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无数据</Text>
+                <EmptyState
+                  bare
+                  title="暂无数据"
+                  bareSize="caption"
+                  bareTone="secondary"
+                  barePadding="none"
+                  colorScheme={resolvedTheme}
+                />
               ) : (
                 <View style={styles.chart}>
                   {trendPoints.map((point) => (
@@ -238,7 +245,14 @@ export function EarningsHubScreen() {
                 引流渠道（共 {totalReferral} 人）
               </Text>
               {referral.length === 0 ? (
-                <Text style={[styles.meta, { color: tk.text.secondary }]}>暂无数据</Text>
+                <EmptyState
+                  bare
+                  title="暂无数据"
+                  bareSize="caption"
+                  bareTone="secondary"
+                  barePadding="none"
+                  colorScheme={resolvedTheme}
+                />
               ) : (
                 referral.map((item) => (
                   <View key={item.channel} style={styles.row}>
@@ -306,7 +320,6 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xl,
     textAlign: 'center',
   },
-  retry: { alignItems: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   metric: {
     borderRadius: rnRadiusFor.card,
