@@ -2,10 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// 智能体团队管理页 v1(读侧,2026-09-07 工作线 B)。
+// 智能体团队运行回看面板(原 /agent-teams 页,2026-12-17 页面治理并入 /subagents)。
 // 团队运行列表(运行中/完成/失败,数据源 GET /api/subagents/all)+ 运行详情
 // (成员角色活动流 SubAgentActivityFeed + Swarm 拓扑 SwarmTopologyView)。
-// 写侧(发起团队协作)由 /orchestration 团队编排承担,本页仅回看。
+// 写侧(发起团队协作)由 /orchestration 团队编排承担,本面板仅回看。
 
 'use client'
 
@@ -20,9 +20,8 @@ import {
   type SubagentDispatch,
   type SubagentGlobalStats,
 } from '@ihui/api-client'
-import { RunDetail } from './run-detail'
+import { RunDetail } from './DispatchHistoryRunDetail'
 import { Button, TapTarget, SelectableChip } from '@ihui/ui-react'
-import { PageShell } from '@/components/common'
 
 type StatusFilter = 'all' | 'running' | 'completed' | 'failed'
 
@@ -43,7 +42,7 @@ const STATUS_DOT: Record<string, string> = {
   cancelled: 'bg-muted-foreground/50',
 }
 
-export default function AgentTeamsPage() {
+export default function DispatchHistoryPanel() {
   const t = useTranslations('agentTeams')
   const [stats, setStats] = React.useState<SubagentGlobalStats | null>(null)
   const [dispatches, setDispatches] = React.useState<SubagentDispatch[]>([])
@@ -92,11 +91,10 @@ export default function AgentTeamsPage() {
   ]
 
   return (
-    <PageShell className="mx-auto max-w-6xl">
-      
-      <div className="mb-4 flex items-center gap-2">
+    <section aria-label={t('title')} className="space-y-3 rounded-xl border bg-card p-3">
+      <div className="flex items-center gap-2">
         <UsersRound className="h-5 w-5 text-primary" />
-        <h1 className="text-display font-bold">{t('title')}</h1>
+        <h2 className="section-title font-bold">{t('title')}</h2>
         <Button
           variant="ghost"
           size="icon"
@@ -193,7 +191,7 @@ export default function AgentTeamsPage() {
           </div>
         )}
       </div>
-    </PageShell>
+    </section>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

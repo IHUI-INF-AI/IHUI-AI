@@ -113,7 +113,6 @@ const PRIORITY_ROUTES = [
   '/favorites',
   '/memory',
   '/playground',
-  '/agent-teams',
   '/computer-use',
   '/media-tasks',
   '/web-tools',

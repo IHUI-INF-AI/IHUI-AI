@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-17T03:16:12.360Z",
+  "generatedAt": "2026-12-17T04:03:14.763Z",
   "inputSha256": {
-    "contract": "a168a826ec65c8ecc5980e4e35a32f9cb04913a68ebb6336e8c2c246a4ff0b7f",
+    "contract": "61fa59ce800816d882c11b83e0ec89d121206ea9f2fabf2a4a020d9479e537d8",
     "navigator": "77c21398b99c7134d1b4c4c2ff4bd251d8b24e61e3232a5530e064d37b9c7995",
     "overrides": "64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0"
   },
-  "contractRowsWithRn": 822,
-  "coveredRows": 822,
-  "resolvedRows": 821,
+  "contractRowsWithRn": 821,
+  "coveredRows": 821,
+  "resolvedRows": 820,
   "aliasMerged": 1,
   "unresolvedRows": 0,
   "screenCount": 332,
-  "aliasRows": 489,
+  "aliasRows": 488,
   "nestedTabs": 2,
   "unresolved": [],
   "screens": {
@@ -365,13 +365,6 @@
       "path": "agent-runtime",
       "alias": [
         "models/trajectory"
-      ]
-    },
-    "Subagents": {
-      "path": "subagents",
-      "alias": [
-        "agent-teams",
-        "subagents/topology"
       ]
     },
     "AgentTimeline": "agent-timeline",
@@ -1021,6 +1014,12 @@
     "NoteList": "student/notes",
     "OfflineRecords": "student/offline-records",
     "MyPapers": "student/papers",
+    "Subagents": {
+      "path": "subagents",
+      "alias": [
+        "subagents/topology"
+      ]
+    },
     "SubagentDispatchDetail": "subagents/detail",
     "SubagentDispatchCreate": "subagents/dispatch",
     "Support": "support",

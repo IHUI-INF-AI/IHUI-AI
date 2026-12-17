@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: b300b70ed080598299e8e4044f7d36cccffb1814
-// inputsSha256: 573956d3d274526c954928d657af9b3654af75a17fa4bfcd2a3e972a59057862
+// sourceCommit: a80e3298b6b5c20bbea56563f17e55873290a723
+// inputsSha256: ce1363767682326cd1dbcbcb31a6e231b5562c16caa0ebfb7370e1d99a15c153
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -346,7 +346,6 @@
 // input: apps/web/app/(main)/agent-plan/page.tsx b9bfb43736fa7955ec0aef8ff68c5bf1122fd3eedbe520f3e5adac1361974473
 // input: apps/web/app/(main)/agent-plan/progress/page.tsx ef0f72869c5cc930b655d490cc9ede38f6f5648881f802850933a17cd9b593d1
 // input: apps/web/app/(main)/agent-runtime/page.tsx 3167bed6936d0ba6f7a9ddc3566b2fbce413651c1fbd8f8d73c3aa7f19a19431
-// input: apps/web/app/(main)/agent-teams/page.tsx e046b6863da0b5210edf2e4c8cf253e0c3f6896359f03290273eb1e0176a42b7
 // input: apps/web/app/(main)/agent-timeline/page.tsx 6a049faf18304ae71eb69953188f5cd49acefd74f787a0b95a833edc8c59cef1
 // input: apps/web/app/(main)/agent-workbench/page.tsx 25ce081123f9a907079652e62e142911a5233183876299ecd97120aa32eed8dc
 // input: apps/web/app/(main)/agents/[id]/page.tsx aa87c22226e7b4f4618429c44041536bd60b8774b1a7109580b93eadb0363876
@@ -792,7 +791,7 @@
 // input: apps/web/app/(main)/student/wrong-book/page.tsx 33bc865aae8aea65ddbff077a3e1db7630fcb86662a90950870c1200517bbd93
 // input: apps/web/app/(main)/subagents/detail/page.tsx 984254f7629aa023a7c03c41296bd1170dd8a986e7d14635b8beb70d4b844a35
 // input: apps/web/app/(main)/subagents/dispatch/page.tsx f859d64175f1993f9683305567ef22b0c316800ae18662b648e52a01131f4654
-// input: apps/web/app/(main)/subagents/page.tsx 9e9d80aecd11c61d91b800e70dc7f3dd32df830f618598dd9d25d3c4abb79f9b
+// input: apps/web/app/(main)/subagents/page.tsx 3f75c87641391879d36940a55eba0dcd754cbc2be55680648665cf9e54def7fa
 // input: apps/web/app/(main)/subagents/topology/page.tsx 89be08bba1b6f0c0067a69e501d2cb13b85a549c3b3a5e262897ca7117457b36
 // input: apps/web/app/(main)/subscriptions/page.tsx 3f9025e33cc27dae85d9ab934f480dcd3aae89efe70352f6eca71e9124d20150
 // input: apps/web/app/(main)/super-agent/page.tsx 55699bd5a4d6045197e820dec254e1be649090d38ed18cec988858c1053d8a1a
@@ -802,7 +801,7 @@
 // input: apps/web/app/(main)/team-knowledge/page.tsx 4803178f5f5b7088709f655dfa92189fe99589aa987ca4371bf856eb3f86f4f2
 // input: apps/web/app/(main)/team-memory/page.tsx a3a6955b033324ed4102d3161c21e3ddae020de4c406de9ce3e1aebfe52d30ac
 // input: apps/web/app/(main)/teams/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
-// input: apps/web/app/(main)/teams/page.tsx 0d3525961763058a8b88f104f616b87640eabee8236deb1452b5679d2ca77995
+// input: apps/web/app/(main)/teams/page.tsx 47838d00ce1abb912aac2aa36f9a04042844160aeb95a670450718185711b107
 // input: apps/web/app/(main)/tools/exchange-rates/page.tsx 6f1728bb492d6f79e52cf2edebc9639b3b505d54f124b8c5d98189c5c9cffc24
 // input: apps/web/app/(main)/tools/page.tsx c9a87b7fe024a42b57acda6d9044bfb283ec8b37f32eeaed1e173cf7f5492df5
 // input: apps/web/app/(main)/tools/pdf/merge/page.tsx aa3aec1ede5b42f82fc07437ca54dfe1b23cca538cf3dccebd2145772989c16f
@@ -881,7 +880,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 4a0640b91b55cdce036d25bc117851a18a7f6f3b1ed45a9a484ad8d1d3030b6e
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-17T03:15:38.453Z
+// generatedAt: 2026-12-17T04:02:49.502Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1213,7 +1212,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/agent-plan', param: false, group: 'agent-plan' },
   { path: '/agent-plan/progress', param: false, group: 'agent-plan' },
   { path: '/agent-runtime', param: false, group: 'agent-runtime' },
-  { path: '/agent-teams', param: false, group: 'agent-teams' },
   { path: '/agent-timeline', param: false, group: 'agent-timeline' },
   { path: '/agent-workbench', param: false, group: 'agent-workbench' },
   { path: '/agents', param: false, group: 'agents' },

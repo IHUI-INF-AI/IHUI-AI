@@ -79,7 +79,6 @@ const HEAD_ADVANCED_DIRECT: Record<NavAdvancedTier, string[]> = {
 /** advancedAi 有效成员 = 父项 /memory + 14 子项(两代都靠继承) */
 const HEAD_ADVANCED_AI_EFFECTIVE = [
   '/a2a',
-  '/agent-teams',
   '/cloud-run',
   '/computer-use',
   '/context',
