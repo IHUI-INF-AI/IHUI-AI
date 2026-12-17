@@ -82,11 +82,11 @@ type ProfileRoute = keyof RootStackParamList
 type RootRoute = keyof RootStackParamList
 
 /** 特殊菜单 key:M4 WebView 承载入口(非路由名,onNavigate 内单独处理) */
-export type MenuSpecialKey = 'CompanyHub'
+export type MenuSpecialKey = 'CompanyHub' | 'AiMain'
 
 export type MenuItem =
   | {
-      key: ProfileRoute
+      key: ProfileRoute | MenuSpecialKey
       labelKey: string
       labelText?: string
       icon: AppIcon | string
@@ -355,7 +355,7 @@ export const MENU_SECTIONS: MenuSection[] = [
   {
     titleKey: 'menu.sectionAgent',
     items: [
-      { key: 'Agent', labelKey: 'menu.agent', icon: Bot },
+      { key: 'AiMain', labelKey: 'menu.agent', icon: Bot },
       // 助手管理(对齐原项目 dev_enter pageType=index「我的智能体」:草稿/审核中/已发布管理)
       { key: 'Assistant', labelKey: 'menu.assistant', icon: Puzzle },
       { key: 'AgentMarket', labelKey: 'menu.agentMarket', icon: Store, viaParent: true },

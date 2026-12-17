@@ -102,6 +102,10 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
   }, [normalizedQuery, t])
 
   const openItem = (key: string) => {
+    if (key === 'AiMain') {
+      navigation.navigate('Main', { screen: 'AiMain' })
+      return
+    }
     if (key === 'CompanyHub') {
       navigation.navigate('Main', { screen: 'CompanyMain' })
       return

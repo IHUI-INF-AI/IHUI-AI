@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-17T13:29:30.301Z",
+  "generatedAt": "2026-12-17T14:01:04.653Z",
   "inputSha256": {
     "contract": "2e18d536b9ecda37a6d556129b79352c8462b3ed5703ddad3766af4d3c36cc1c",
-    "navigator": "d3208b1ed20b04b23e1b9c60bb329c50e4cd39c90671a95a36f4d674849d60ce",
-    "overrides": "64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0"
+    "navigator": "9249d9479bc378f10fbde51f18bb2f160a187aac8be2e776a3e9a6dc703f0873",
+    "overrides": "d9dbe4e00052cdc8232c20a1e07cba17f7535c5851d4529f4b36475ccef151ab"
   },
   "contractRowsWithRn": 799,
   "coveredRows": 799,
   "resolvedRows": 798,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 329,
-  "aliasRows": 469,
-  "nestedTabs": 2,
+  "screenCount": 328,
+  "aliasRows": 470,
+  "nestedTabs": 3,
   "unresolved": [],
   "screens": {
     "A2AConsole": "a2a",
@@ -357,7 +357,6 @@
         "agent-workbench"
       ]
     },
-    "Agent": "agents",
     "AgentDetail": "agents/:id",
     "AgentCategories": {
       "path": "agents/categories",

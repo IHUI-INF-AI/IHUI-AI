@@ -581,7 +581,6 @@ export type RootStackParamList = {
   Favorites: undefined
   // Following(2026-09-04 收敛):功能为 Follow 子集,路由删除,菜单入口并入 Follow
   Subscriptions: undefined
-  Agent: undefined
   Register: undefined
   OrderRefund: undefined
   Payment: undefined
@@ -1907,7 +1906,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="MessageCenter" component={MessageCenterScreen} />
             <RootStack.Screen name="ProfileEdit" component={ProfileEditScreen} />
             <RootStack.Screen name="ProfileAllFunctions" component={ProfileAllFunctionsScreen} />
-            <RootStack.Screen name="Agent" component={AgentScreen} />
             {/* P0(2026-09-04):讲师列表/详情(镜像 miniapp pages/teacher/*,课程交易链路) */}
             <RootStack.Screen name="TeacherList" component={TeacherListScreen} />
             <RootStack.Screen name="TeacherDetail" component={TeacherDetailScreen} />

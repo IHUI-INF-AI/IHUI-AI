@@ -135,7 +135,6 @@ type DrawerNavRouteName =
   | 'History'
   | 'Workspace'
   | 'Automations'
-  | 'Agent'
   | 'AgentMarket'
   | 'AgentCreate'
   | 'AgentCategories'
@@ -492,8 +491,9 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
       {
         labelKey: 'nav.agents',
         Icon: Cpu,
-        route: 'Agent',
-        target: { type: 'route', name: 'Agent' },
+        // AiMain 即 AgentScreen 唯一路由（旧根栈 Agent 副本已并入），父项回 AI 应用主 tab
+        route: 'AiMain',
+        target: { type: 'drawerTab', tab: 'ai' },
         children: [
           {
             labelKey: 'menu.agentMarket',

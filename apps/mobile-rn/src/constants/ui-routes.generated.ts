@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 2c3ffeb8d7fcb1981d58afa5fcf5b3eb7e2cfca5
-// inputsSha256: ffffb83199cf44d52f8a3e1de48d66d374dbad89f40f69919d189427085af1ea
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx a0978e569eda6ce7f36fb8ce2687d5e02f127f29c1c727955f6f52f09d9b4277
-// input: apps/mobile-rn/src/navigation/linking.ts f75bc07817cf148dd3a84633454ff94290c661ab9e25a13e8dfbc3a057ffe23b
+// sourceCommit: a9edd32f3602660f785aaf95c23b3aa2c35a3401
+// inputsSha256: 623774d7a22c2fe9ca7d0ae5acf72f15267ec4d680d5118ee3773c862147932e
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 9249d9479bc378f10fbde51f18bb2f160a187aac8be2e776a3e9a6dc703f0873
+// input: apps/mobile-rn/src/navigation/linking.ts 92ee71f4dbe0242dd0ee4d2fb6fd840636270bbf337169567ac44e14d284d052
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-17T13:42:05.598Z
+// generatedAt: 2026-12-17T14:01:07.848Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 443 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 442 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -471,7 +471,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'MessageCenter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ProfileEdit', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ProfileAllFunctions', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'Agent', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'TeacherList', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'TeacherDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'Cart', tab: false, requiresParams: false, requiredParams: [] },

@@ -47,10 +47,7 @@
     "screen": "VipEnterprise",
     "reason": "同上：企业版会员页 → VipEnterprise。"
   },
-  "/vip/refund": {
-    "screen": "VipRefund",
-    "reason": "同上：退款页 → VipRefund。"
-  },
+  "/vip/refund": { "screen": "VipRefund", "reason": "同上：退款页 → VipRefund。" },
   "/settings": {
     "screen": "Settings",
     "reason": "web /settings 是设置总入口，App 对应 Settings 屏；契约 basename 把 SecuritySettingsScreen 定到 settings，与手写段 Settings: 'settings' 同 pattern，React Navigation 判冲突后整份 linking 失效（2026-11-30 release 包实测：所有 ihui:// 深链落首页）。SecuritySettings 是账户安全子屏，已在手写段以 settings/login-security 独立注册。"
@@ -108,5 +105,9 @@
   "/traders": {
     "screen": "Traders",
     "reason": "basename TradersScreen，RootStack 路由名 Traders（2026-12-15 由桌面专属转原生屏）。"
+  },
+  "/agents": {
+    "screen": "__NESTED_MAIN_AI__",
+    "reason": "AgentScreen 现只作为 MainTabs 的 AiMain 子路由（与 /ai 同一屏）；旧 RootStack Agent 副本已下线，深链走手写段 Main.screens.AiMain（含 alias agents）。"
   }
 }
