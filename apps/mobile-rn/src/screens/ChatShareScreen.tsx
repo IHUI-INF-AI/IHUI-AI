@@ -14,16 +14,18 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { Button } from '@ihui/ui-native'
 import { shareContent } from '@ihui/ui-native/share'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import Loading from '../components/common/Loading'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type ChatShareRoute = RouteProp<RootStackParamList, 'ChatShare'>
@@ -44,11 +46,7 @@ interface SharedConversationDetail {
 const SHARE_TOKEN_RE = /^[a-zA-Z0-9]{16}$/
 
 function formatMessageTime(value?: string): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return formatDateByTemplate(value, 'YYYY-MM-DD HH:mm')
 }
 
 export function ChatShareScreen() {
@@ -108,8 +106,7 @@ export function ChatShareScreen() {
     >
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.secondary} />
-          <Text style={styles.muted}>{t('common.loading')}</Text>
+          <Loading text={t('common.loading')} />
         </View>
       ) : error ? (
         <View style={styles.center}>
@@ -163,9 +160,12 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.sm,
-      padding: rnSpacing.lg,
     },
-    content: { gap: rnSpacing.sm, padding: rnSpacing.md },
+    content: {
+      gap: rnSpacing.sm,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     card: {
       backgroundColor: tk.surface.card,
       borderColor: tk.stroke.default,
