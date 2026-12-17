@@ -21,7 +21,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createServer } from 'node:net'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -36,6 +36,20 @@ const { probeWindow, readLastRotation, decideWindow, runWindowCheck } = GEN
 const DAY = 86400000
 const NOW = Date.parse('2026-11-01T12:00:00.000Z')
 const tmpDir = mkdtempSync(join(tmpdir(), 'ihui-devdb-window-'))
+// 变异体落在 tmpDir 里执行;门体启动会 import lib/face-reader(requireWorktreeFace),
+// 必须把取材层依赖闭包一并拷到变异体旁,否则两条变异臂在模块解析阶段就红(测不到判据)。
+mkdirSync(join(tmpDir, 'lib'), { recursive: true })
+for (const f of [
+  'lib/face-reader.mjs',
+  'lib/gate-body-provenance.mjs',
+  'lib/gitdir.mjs',
+  'lib/scratch-dir.mjs',
+  'lib/flag-value.mjs',
+  'lib/mirror-verify.mjs',
+  'seal-c-root-stray.mjs',
+]) {
+  copyFileSync(join(ROOT, 'scripts', f), join(tmpDir, f))
+}
 test.after(() => {
   try {
     rmSync(tmpDir, { recursive: true, force: true })

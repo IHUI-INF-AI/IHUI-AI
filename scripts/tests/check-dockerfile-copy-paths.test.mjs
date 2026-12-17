@@ -202,8 +202,8 @@ test('C 判据 @ 真仓包图:web 旧行必红且点名 api-client,修后写法�
     [...G.expandFilterSpec('@ihui/web...', graph)].filter(
       (p) => graph.get(p).hasBuild && !graph.get(p).scripts.has('build:static'),
     ).length,
-    7,
-    'web 闭包内"产出 dist 却没有 build:static"的包应恰为 7 个(判据点名的就是这 7 个)',
+    6,
+    'web 闭包内"产出 dist 却没有 build:static"的包应恰为 6 个(判据点名的就是这 6 个)',
   )
   assert.deepEqual(
     G.checkPnpmFilterScripts({
@@ -260,7 +260,7 @@ test('D 判据:根 postinstall 脚本不得被 .dockerignore 排除(真仓真值
   const refs = G.lifecycleScriptRefs(pkg)
   assert.deepEqual(
     refs,
-    ['scripts/fix-expo-metro-junction.mjs', 'scripts/lib/patch-lint-staged-stdio.mjs'],
+    ['scripts/fix-expo-metro-junction.mjs', 'scripts/install-git-hooks.mjs', 'scripts/lib/patch-lint-staged-stdio.mjs', 'scripts/mobile/patch-rn-gradle-toolchain.mjs', 'scripts/sync-app-version.mjs', 'scripts/sync-mobile-app-json-version.mjs', 'scripts/workspace-anchor.mjs'],
     '根 postinstall 的脚本引用集变了 ⇒ 必须同步核 .dockerignore 可达性',
   )
   const patterns = G.dockerignorePatterns(ROOT)

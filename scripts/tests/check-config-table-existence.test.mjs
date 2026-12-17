@@ -124,12 +124,13 @@ test('真实文件冒烟: catalog 可解析 7 表 + schema 含 llm_call_logs + �
   }
   assert.ok(schemaObjects.size > 100, `真实 schema: 对象集合非空(${schemaObjects.size} > 100)`)
   assert.ok(schemaObjects.has('llm_call_logs'), '真实 schema: llm_call_logs 在集合中')
-  // 反向断言:两个白名单表确实不在 schema(白名单登记依据仍成立,防解析面漂移)
+  // 反向断言:未收敛的白名单表确实不在 schema(2026-12-17:agent_runs 已在
+// packages/database/src/schema/agent-runs.ts 落表 ⇒ 从 KNOWN_GHOST_TABLES 收敛删除)
   assert.ok(!schemaObjects.has('api_key_usage_windows'), '真实 schema: api_key_usage_windows 不在(白名单依据成立)')
-  assert.ok(!schemaObjects.has('agent_runs'), '真实 schema: agent_runs 不在(白名单依据成立)')
+  assert.ok(schemaObjects.has('agent_runs'), '真实 schema: agent_runs 已落表')
 
   assert.ok('api_key_usage_windows' in src.KNOWN_GHOST_TABLES, '白名单含 api_key_usage_windows')
-  assert.ok('agent_runs' in src.KNOWN_GHOST_TABLES, '白名单含 agent_runs')
-  assert.equal(Object.keys(src.KNOWN_GHOST_TABLES).length, 2, '白名单条数=2(只减不增基线)')
+  assert.ok(!('agent_runs' in src.KNOWN_GHOST_TABLES), '白名单不得再含已落表的 agent_runs')
+  assert.equal(Object.keys(src.KNOWN_GHOST_TABLES).length, 1, '白名单条数=1(只减不增基线)')
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

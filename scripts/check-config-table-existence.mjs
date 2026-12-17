@@ -61,9 +61,6 @@ export const KNOWN_GHOST_TABLES = {
   api_key_usage_windows: {
     reason: 'O20d 存量(计划已知):真实表为 key_rate_window_counts / api_key_minute_usage,改名后清单未跟上',
   },
-  agent_runs: {
-    reason: 'O20d 存量(2026-09-23 机械门首跑新发现):packages/database 全域无此表定义,清单指向空表',
-  },
 }
 
 // ══════════════ 纯函数层(零副作用,经 __test__ 供 §22c 镜像测试直接 import) ══════════════
