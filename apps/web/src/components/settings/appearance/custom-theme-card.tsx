@@ -28,14 +28,7 @@ import {
 import { SectionCard, ToggleField } from './controls'
 const MagicIcon = semanticIconComponent('aiMagic')
 
-const PALETTE_KEYS = [
-  'primary',
-  'background',
-  'foreground',
-  'card',
-  'muted',
-  'border',
-] as const
+const PALETTE_KEYS = ['primary', 'background', 'foreground', 'card', 'muted', 'border'] as const
 type PaletteKey = (typeof PALETTE_KEYS)[number]
 type ThemeMode = 'light' | 'dark'
 
@@ -103,7 +96,7 @@ export function CustomThemeCard() {
         const palette = theme[mode]
         const primaryFg = contrastForeground(palette.primary)
         return (
-          <div key={mode} className="space-y-3 rounded-md border border-stroke-default p-3">
+          <div key={mode} className="space-y-3 rounded-md p-3">
             <div className="flex items-center gap-2 text-body font-medium">
               {mode === 'light' ? (
                 <Sun className="h-4 w-4" aria-hidden="true" />
@@ -136,7 +129,7 @@ export function CustomThemeCard() {
 
             {/* 实时预览:直接用当前色板渲染,不受明暗主题影响 */}
             <div
-              className="flex flex-wrap items-center gap-2 rounded-md border border-stroke-default p-2.5"
+              className="flex flex-wrap items-center gap-2 rounded-md p-2.5"
               style={
                 {
                   background: palette.background,

@@ -312,7 +312,7 @@ export function MasterExpandBoard({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        <section className="mb-2 rounded-lg border border-stroke-subtle bg-master-soft px-3 py-2.5">
+        <section className="mb-2 rounded-lg bg-master-soft px-3 py-2.5">
           <h3 className="inline-flex items-center gap-1.5 text-size-label font-medium text-master-ink">
             <Sparkles className="h-3.5 w-3.5 text-master-gold" aria-hidden />
             一句话说目标：自动拆出一支新班子
@@ -462,10 +462,7 @@ export function MasterExpandBoard({
             const thisBusy = busyKit === kit.id
             const blocked = !!busyKit || staffUnread || loading
             return (
-              <section
-                key={kit.id}
-                className="rounded-lg border border-stroke-subtle bg-master-surface px-3 py-2.5"
-              >
+              <section key={kit.id} className="rounded-lg bg-master-surface px-3 py-2.5">
                 <h3 className="text-size-label font-medium text-master-ink">{kit.name}</h3>
                 <p className="mt-0.5 text-size-badge leading-4 text-master-ink-subtle">
                   {kit.tagline}

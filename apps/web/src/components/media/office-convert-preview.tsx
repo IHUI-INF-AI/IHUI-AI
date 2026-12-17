@@ -90,7 +90,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
     return (
       <div
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md border border-stroke-default bg-muted/30 p-6 text-center',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6 text-center',
           className,
         )}
       >
@@ -106,7 +106,7 @@ export function OfficeConvertPreview({ src, name, ext, className }: OfficeConver
       <div
         role="alert"
         className={cn(
-          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md border border-stroke-default border-dashed bg-muted/30 p-6 text-center',
+          'flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-md bg-muted/30 p-6 text-center',
           className,
         )}
       >
