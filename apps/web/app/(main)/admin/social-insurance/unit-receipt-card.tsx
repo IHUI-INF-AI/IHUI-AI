@@ -17,6 +17,7 @@ import { Plus, RefreshCw, Trash2 } from 'lucide-react'
 
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
+import { useConfirm } from '@/hooks/use-confirm'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Empty, field } from '../hr-lifecycle/ui'
 
@@ -73,6 +74,7 @@ function displayAmount(value: string | null | undefined): string {
 }
 
 export function UnitReceiptCard({ period }: { period: string }) {
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [data, setData] = React.useState<ReceiptData | null>(null)
   const [loading, setLoading] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
@@ -143,7 +145,14 @@ export function UnitReceiptCard({ period }: { period: string }) {
   }
 
   const remove = async (row: Receipt) => {
-    if (!window.confirm(`删除 ${TYPE_LABEL[row.receiptType] ?? '回执'} 这条记录？`)) return
+    const typeLabel = TYPE_LABEL[row.receiptType] ?? '回执'
+    // 2026-12-17 页面治理：禁用原生 window.confirm，统一走项目 useConfirm 二次确认弹窗。
+    const ok = await confirm({
+      title: `删除${typeLabel}这条记录？`,
+      description: '删除后无法恢复，回执汇总会同步更新。',
+      variant: 'destructive',
+    })
+    if (!ok) return
     try {
       await api(`/api/social-insurance/unit/receipts/${row.id}`, { method: 'DELETE' })
       toast.success('回执已删除')
@@ -319,6 +328,7 @@ export function UnitReceiptCard({ period }: { period: string }) {
       <p className="text-label text-muted-foreground">
         在这里登记人工办理的结果；由系统代办的申报、缴款和证明，会自动登记到本台账。
       </p>
+      <ConfirmDialogRenderer />
     </section>
   )
 }
