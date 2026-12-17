@@ -99,7 +99,9 @@ describe('收藏字段口径:FavoriteItem 必须等于后端真实回传键', ()
 
   it('收藏分类页签只允许后端支持的类型(不再把 Uniapp 假类型直接发成 resourceType)', () => {
     const types = read('packages/types/src/app-engagement.ts')
-    const tabMatch = types.match(/export type FavoriteFilterTab =\s*([\s\S]*?)\n\n/)
+    const tabMatch = types.match(
+      /export type FavoriteFilterTab =([\s\S]*?)export interface FavoriteItemRow/,
+    )
     expect(tabMatch).not.toBeNull()
     const tabs = [...(tabMatch?.[1] ?? '').matchAll(/'([a-z]+)'/g)].map((m) => m[1])
     expect(tabs.length).toBeGreaterThan(0)
