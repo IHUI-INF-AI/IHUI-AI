@@ -49,7 +49,8 @@ function skipDir(name) {
     name === 'coverage' ||
     name === 'build' ||
     name === 'out' ||
-    name === 'public'
+    name === 'public' ||
+    name === 'public-edge'
   ) {
     return true
   }

@@ -263,24 +263,6 @@
       "evidence": "LiveVideoWebView.tsx:25 html background"
     },
     {
-      "component": "SpecAdvancedPanel",
-      "value": "#fff",
-      "file": "apps/mobile-rn/src/components/spec/SpecAdvancedPanel.tsx",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "画在彩色底上的文字/图标恒白；取 tokens.brand.foreground 会随主题翻黑，语义直接变错",
-      "evidence": "SpecAdvancedPanel.tsx:134 green/red tone text"
-    },
-    {
-      "component": "master-approvals-card",
-      "value": "#fff",
-      "file": "packages/app/src/features/master/master-approvals-card.tsx",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "画在彩色底上的文字/图标恒白；取 tokens.brand.foreground 会随主题翻黑，语义直接变错",
-      "evidence": "master-approvals-card.tsx:111 Check icon"
-    },
-    {
       "component": "master-screen-chrome",
       "value": "#d9534f",
       "file": "packages/app/src/features/master/master-screen-chrome.tsx",
