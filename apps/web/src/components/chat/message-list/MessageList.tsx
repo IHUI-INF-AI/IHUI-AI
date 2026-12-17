@@ -435,19 +435,37 @@ export function MessageList({
   // 用「锚点签名 + 记录引用」双判复用上一次落点:否则每帧新 Map 会把全部消息块拖进重渲染
   // (renderMessageBlock 的依赖里有 noticePlacement),长会话流式直接掉帧。
   const noticePlacementCache = React.useRef<{
-    key: string
+    ids: string[]
+    ats: number[]
     notices: readonly unknown[]
     placement: ReturnType<typeof placeNotices>
   } | null>(null)
   const noticePlacement = React.useMemo(() => {
-    const key = visibleMessages.map((m) => `${m.id}:${m.createdAt}`).join('|')
     const cached = noticePlacementCache.current
-    if (cached && cached.key === key && cached.notices === notices) return cached.placement
+    // 性能(2026-12-17 对标 Chrome):旧实现每帧为全部消息拼一条 `${id}:${createdAt}|...`
+    // 大字符串(千条消息≈几十 KB/帧,25fps 持续分配触发 GC)。改为逐项引用比较:
+    // id/createdAt 均为字符串/数字原语且旧消息对象复用,命中缓存零字符串分配。
+    let same =
+      cached !== null &&
+      cached.notices === notices &&
+      cached.ids.length === visibleMessages.length
+    if (same && cached) {
+      for (let i = 0; i < visibleMessages.length; i += 1) {
+        const m = visibleMessages[i]!
+        if (cached.ids[i] !== m.id || cached.ats[i] !== m.createdAt) {
+          same = false
+          break
+        }
+      }
+    }
+    if (same && cached) return cached.placement
+    const ids = visibleMessages.map((m) => m.id)
+    const ats = visibleMessages.map((m) => m.createdAt)
     const placement = placeNotices(
       notices,
       visibleMessages.map((m) => ({ id: m.id, at: m.createdAt })),
     )
-    noticePlacementCache.current = { key, notices, placement }
+    noticePlacementCache.current = { ids, ats, notices, placement }
     return placement
   }, [notices, visibleMessages])
 

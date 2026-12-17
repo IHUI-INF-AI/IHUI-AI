@@ -362,3 +362,12 @@ describe('消息列表外观过滤与版本族索引不得击穿 memo(对标 Chr
     expect(index).toMatch(/prev\.entries === entries/)
   })
 })
+describe('消息列表通知归属与画布订阅不得逐帧分配/重复订阅(对标 Chrome)', () => {
+  it('通知归属缓存按 id/createdAt 逐项比较,不再每帧拼大字符串;画布节点脱离 messages 重复订阅', () => {
+    const list = read('src/components/chat/message-list/MessageList.tsx')
+    expect(list).not.toMatch(/visibleMessages\.map\(\(m\) => `\$\{m\.id\}:\$\{m\.createdAt\}`\)\.join\('\|'\)/)
+    expect(list).toMatch(/cached\.ids\[i\] !== m\.id \|\| cached\.ats\[i\] !== m\.createdAt/)
+    const canvas = read('src/components/canvas/canvas-ai-panel-body.tsx')
+    expect(canvas).toMatch(/useChat\(\{\s*subscribeMessages:\s*false\s*\}\)/)
+  })
+})

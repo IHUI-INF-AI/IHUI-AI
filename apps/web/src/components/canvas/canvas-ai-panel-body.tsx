@@ -39,7 +39,9 @@ function CanvasChatNodeBody() {
   const conversationId = chatStore((s) => s.conversationId)
   const isStreaming = chatStore((s) => s.isStreaming)
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
-  const { sendMessage, stop } = useChat()
+  // 性能(2026-12-17 对标 Chrome):本件只需要发送/停止动作,消息与流式态已由上面的
+  // usePaneChatStore 精确订阅;不再让 useChat 默认再订阅一份 messages 造成每 token 双重通知。
+  const { sendMessage, stop } = useChat({ subscribeMessages: false })
   const [draft, setDraft] = React.useState('')
 
   const submit = () => {
