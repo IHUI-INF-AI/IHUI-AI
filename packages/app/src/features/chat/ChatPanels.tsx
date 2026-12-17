@@ -2,12 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+CloseButton,
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
-import { AppModal, Button, Tappable } from '@ihui/ui-native'
-import { X as CloseIcon } from 'lucide-react-native'
+import { CloseButton, AppModal, Button } from '@ihui/ui-native'
 export type ChatPanelMode = 'none' | 'functions' | 'source'
 
 export interface ChatPanelItem {
@@ -76,15 +76,7 @@ export function ChatPanels({
             ) : (
               <View style={styles.titleSpacer} />
             )}
-            <Tappable
-              accessibilityRole="button"
-              style={styles.closeBtn}
-              hitSlop={4}
-              onPress={onClose}
-              accessibilityLabel={t('common.close')}
-            >
-              <CloseIcon size={ICON_SIZES.lg} color={tk.text.secondary} />
-            </Tappable>
+            <CloseButton hitSlop={4} onPress={onClose} accessibilityLabel={t('common.close')} />
           </View>
 
           <ScrollView style={styles.body} contentContainerStyle={styles.grid}>
@@ -151,12 +143,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     titleSpacer: { flex: 1 },
-    closeBtn: {
-      width: rnSpacing['4xl'],
-      height: rnSpacing['4xl'],
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     body: { maxHeight: PANEL_MAX_HEIGHT },
     grid: {
       flexDirection: 'row',

@@ -9,7 +9,7 @@
  * 逻辑全部在页面侧,这里只做展示与回调,避免授权状态机被 UI 拆散。
  */
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, QrImage } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Loader2, LogOut, QrCode, RefreshCw, ShieldCheck, ShieldAlert } from 'lucide-react'
 
@@ -129,8 +129,7 @@ export function AccountStatusCard({
         <div className="flex flex-col items-center gap-2 rounded-md bg-muted/40 p-3">
           <span className="text-label font-medium">{t('loginTitle')}</span>
           {qrUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- 服务端 CLI 生成的二维码,只能走 blob URL
-            <img src={qrUrl} alt="Douyin QR" className="h-44 w-44 rounded-md bg-white p-1" />
+            <QrImage src={qrUrl} alt="Douyin QR" size="lg" />
           ) : (
             <div className="h-44 w-44 animate-pulse rounded-md bg-muted" />
           )}

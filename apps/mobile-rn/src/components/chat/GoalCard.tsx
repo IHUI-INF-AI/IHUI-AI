@@ -11,6 +11,7 @@
 //  - 顶栏目标条 `GoalBanner` 是会话内常驻入口,不占顶栏图标位(顶栏已有 5 个图标)。
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+CloseButton,
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   Check,
@@ -38,7 +39,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
-import { badgeBox, Button, ProgressBar, Tappable, badgeTextStyle } from '@ihui/ui-native'
+import { CloseButton, badgeBox, Button, ProgressBar, Tappable, badgeTextStyle } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
@@ -234,9 +235,11 @@ export function GoalCard(props: GoalCardProps) {
         <View style={s.chrome}>
           <Target size={ICON_SIZES.md} color={tokens.brand.DEFAULT} />
           <Text style={s.sheetTitle}>{t('goalCard.title')}</Text>
-          <Tappable hitSlop={8} onPress={props.onClose} accessibilityLabel={t('goalCard.close')}>
-            <X size={ICON_SIZES.lg} color={tokens.text.medium} />
-          </Tappable>
+          <CloseButton
+            hitSlop={8}
+            onPress={props.onClose}
+            accessibilityLabel={t('goalCard.close')}
+          />
         </View>
 
         {!goal ? (

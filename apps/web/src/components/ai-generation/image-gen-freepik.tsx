@@ -174,7 +174,7 @@ export function ImageGenFreepik() {
                     width={800}
                     height={600}
                     unoptimized
-                    className="h-auto w-full rounded-md border border-stroke-default"
+                    className="h-auto w-full rounded-md"
                   />
                   <a
                     href={url}

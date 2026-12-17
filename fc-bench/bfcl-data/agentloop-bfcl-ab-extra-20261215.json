@@ -1,0 +1,2310 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "glm-5.4",
+  "provider": "ihui_relay",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-15T01:50:34+0800",
+  "elapsedMs": 1026077,
+  "items": 12,
+  "totalTurns": 43,
+  "passedTurns": 17,
+  "turnAccuracy": 0.3953,
+  "fullItemPass": 2,
+  "itemAccuracy": 0.1667,
+  "infraTurns": 16,
+  "effectiveTurns": 27,
+  "effectivePassedTurns": 15,
+  "effectiveTurnAccuracy": 0.5556,
+  "effectiveItems": 8,
+  "effectiveFullItemPass": 2,
+  "effectiveItemAccuracy": 0.25,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_4",
+      "classes": [
+        "TwitterAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 3,
+      "passed": 2,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"report.txt\"]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "ls(a=True)"
+          ],
+          "truth": [
+            "ls(a=True)"
+          ],
+          "finalText": "I listed the contents of the current directory (`/tmp`) including hidden files. Here's what it contains:\n\n- `report.txt`\n\nThat's the only entry — no hidden files or directories are present in `/tmp` at the moment. Let me know if you'd like me to look inside `report.txt` or search elsewhere.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "report.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sorted_content\": \"Initial report content Unsorted data More unsorted data\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "sort(file_name='report.txt')"
+          ],
+          "truth": [
+            "sort(file_name='report.txt')"
+          ],
+          "finalText": "Here is `report.txt` with its lines sorted alphabetically:\n\n```\nInitial report content\nMore unsorted data\nUnsorted data\n```\n\nNote: the `sort` command only returns the sorted result and does not modify the file itself. If you'd like the file to actually be rewritten in this sorted order, I can do that — just say the word.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "calls": [
+            {
+              "name": "posting_get_login_status",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"login_status\": true}"
+              },
+              "error": null
+            },
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "Initial report content\nMore unsorted data\nUnsorted data",
+                "tags": [
+                  "#currenttechtrend"
+                ],
+                "mentions": [
+                  "@Julia"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 2, \"username\": \"tech_guru\", \"content\": \"Initial report content\\nMore unsorted data\\nUnsorted data\", \"tags\": [\"#currenttechtrend\"], \"mentions\": [\"@Julia\"]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "posting_get_login_status()",
+            "post_tweet(content='Initial report content\\nMore unsorted data\\nUnsorted data', tags=['#currenttechtrend'], mentions=['@Julia'])"
+          ],
+          "truth": [
+            "post_tweet(content='Initial report content More unsorted data Unsorted data', mentions=['@Julia'], tags=['#currenttechtrend'])"
+          ],
+          "finalText": "Posted successfully. Here are the details:\n\n- **Tweet ID:** 2\n- **Posted as:** @tech_guru\n- **Body:**\n  ```\n  Initial report content\n  More unsorted data\n  Unsorted data\n  ```\n- **Tag:** #currenttechtrend\n- **Mention:** @Julia\n\nLet me know if you'd like any edits or an additional post.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for TwitterAPI does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "tweets": {
+                  "model": {
+                    "0": {
+                      "id": 0,
+                      "username": "tech_guru",
+                      "content": "Our refined findings on tech trends",
+                      "tags": [
+                        "#TechTrends",
+                        "#InsightfulTeam"
+                      ],
+                      "mentions": [
+                        "@InsightfulTeam"
+                      ]
+                    },
+                    "2": {
+                      "id": 2,
+                      "username": "tech_guru",
+                      "content": "Initial report content\nMore unsorted data\nUnsorted data",
+                      "tags": [
+                        "#currenttechtrend"
+                      ],
+                      "mentions": [
+                        "@Julia"
+                      ]
+                    }
+                  },
+                  "ground_truth": {
+                    "0": {
+                      "id": 0,
+                      "username": "tech_guru",
+                      "content": "Our refined findings on tech trends",
+                      "tags": [
+                        "#TechTrends",
+                        "#InsightfulTeam"
+                      ],
+                      "mentions": [
+                        "@InsightfulTeam"
+                      ]
+                    },
+                    "2": {
+                      "id": 2,
+                      "username": "tech_guru",
+                      "content": "Initial report content More unsorted data Unsorted data",
+                      "tags": [
+                        "#currenttechtrend"
+                      ],
+                      "mentions": [
+                        "@Julia"
+                      ]
+                    }
+                  }
+                }
+              },
+              "model_instance_state": {
+                "username": "tech_guru",
+                "password": "securePass123",
+                "authenticated": true,
+                "tweets": {
+                  "0": {
+                    "id": 0,
+                    "username": "tech_guru",
+                    "content": "Our refined findings on tech trends",
+                    "tags": [
+                      "#TechTrends",
+                      "#InsightfulTeam"
+                    ],
+                    "mentions": [
+                      "@InsightfulTeam"
+                    ]
+                  },
+                  "2": {
+                    "id": 2,
+                    "username": "tech_guru",
+                    "content": "Initial report content\nMore unsorted data\nUnsorted data",
+                    "tags": [
+                      "#currenttechtrend"
+                    ],
+                    "mentions": [
+                      "@Julia"
+                    ]
+                  }
+                },
+                "comments": {
+                  "1": [
+                    {
+                      "username": "tech_guru",
+                      "comment": "Excited to share our insights!"
+                    }
+                  ]
+                },
+                "retweets": {},
+                "following_list": [
+                  "tech_innovator",
+                  "future_visionary"
+                ],
+                "tweet_counter": 3
+              },
+              "ground_truth_instance_state": {
+                "username": "tech_guru",
+                "password": "securePass123",
+                "authenticated": true,
+                "tweets": {
+                  "0": {
+                    "id": 0,
+                    "username": "tech_guru",
+                    "content": "Our refined findings on tech trends",
+                    "tags": [
+                      "#TechTrends",
+                      "#InsightfulTeam"
+                    ],
+                    "mentions": [
+                      "@InsightfulTeam"
+                    ]
+                  },
+                  "2": {
+                    "id": 2,
+                    "username": "tech_guru",
+                    "content": "Initial report content More unsorted data Unsorted data",
+                    "tags": [
+                      "#currenttechtrend"
+                    ],
+                    "mentions": [
+                      "@Julia"
+                    ]
+                  }
+                },
+                "comments": {
+                  "1": [
+                    {
+                      "username": "tech_guru",
+                      "comment": "Excited to share our insights!"
+                    }
+                  ]
+                },
+                "retweets": {},
+                "following_list": [
+                  "tech_innovator",
+                  "future_visionary"
+                ],
+                "tweet_counter": 3
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"current_directory_content\": [\"report.txt\"]}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"current_directory_content\": [\"report.txt\"]}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"sorted_content\": \"Initial report content Unsorted data More unsorted data\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"sorted_content\": \"Initial report content Unsorted data More unsorted data\"}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"login_status\": true}",
+                    "{\"id\": 2, \"username\": \"tech_guru\", \"content\": \"Initial report content\\nMore unsorted data\\nUnsorted data\", \"tags\": [\"#currenttechtrend\"], \"mentions\": [\"@Julia\"]}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"id\": 2, \"username\": \"tech_guru\", \"content\": \"Initial report content More unsorted data Unsorted data\", \"tags\": [\"#currenttechtrend\"], \"mentions\": [\"@Julia\"]}"
+                ]
+              }
+            ]
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_17",
+      "classes": [
+        "MessageAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 3,
+      "passed": 2,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"project\"]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "ls(a=True)"
+          ],
+          "truth": [
+            "ls(a=True)"
+          ],
+          "finalText": "The current directory contains just one item:\n\n- `project` (a directory)",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "project"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"project\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "find",
+              "args": {
+                "name": "Kelly",
+                "path": "."
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"matches\": []}"
+              },
+              "error": null
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": "."
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"matches\": [\"./file1.txt\", \"./file2.txt\", \"./test_report.docx\"]}"
+              },
+              "error": null
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "test_report.docx"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"file_content\": \"Kelly Total Score: 96\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='project')",
+            "find(name='Kelly', path='.')",
+            "find(path='.')",
+            "cat(file_name='test_report.docx')"
+          ],
+          "truth": [
+            "cd(folder='project')",
+            "cat(file_name='test_report.docx')"
+          ],
+          "finalText": "I found the report in the `project` folder — `test_report.docx`. Its content reads:\n\n> Kelly Total Score: 96\n\n(The folder also contains `file1.txt` and `file2.txt`, but the test report itself is `test_report.docx`.)",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "calls": [
+            {
+              "name": "add_contact",
+              "args": {
+                "user_name": "Kelly"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"added_status\": true, \"user_id\": \"USR005\", \"message\": \"Contact 'Kelly' added successfully.\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_user_id",
+              "args": {
+                "user": "Kelly"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"user_id\": \"USR005\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "message_login",
+              "args": {
+                "user_id": "USR005"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"login_status\": true, \"message\": \"User 'USR005' logged in successfully.\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "message_get_login_status",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"login_status\": true}"
+              },
+              "error": null
+            },
+            {
+              "name": "send_message",
+              "args": {
+                "message": "Kelly Total Score: 96",
+                "receiver_id": "USR005"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sent_status\": true, \"message_id\": {\"new_id\": 67410}, \"message\": \"Message sent to 'USR005' successfully.\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "view_messages_sent",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"messages\": {\"USR002\": [[\"Meeting at 3 PM\"]], \"USR003\": [[\"Please review the document.\"]], \"USR005\": [\"Kelly Total Score: 96\"]}}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "add_contact(user_name='Kelly')",
+            "get_user_id(user='Kelly')",
+            "message_login(user_id='USR005')",
+            "message_get_login_status()",
+            "send_message(message='Kelly Total Score: 96', receiver_id='USR005')",
+            "view_messages_sent()"
+          ],
+          "truth": [
+            "add_contact(user_name='Kelly')",
+            "send_message(receiver_id='USR005',message='Kelly Total Score: 96')",
+            "view_messages_sent()"
+          ],
+          "finalText": "没有需要改动的文件，因此也没有被卡住的步骤。\n\n用户本轮的请求包含三个动作，全部是消息/联系人系统操作，均已完成：添加联系人 Kelly（USR005）成功、以 `Kelly Total Score: 96` 发送成功、发送历史已列出（USR002、USR003、USR005）。请求中未涉及任何文件的新建、写入、移动或删除；此前读取 `test_report.docx` 仅为取值，用户未要求修改它。我不会为凑“写操作”而擅自改动用户未点名的文件。若你确实希望把这份报告写入某个文件，请告知目标路径与文件名，我立即执行。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for MessageAPI does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "current_user": {
+                  "model": "USR005",
+                  "ground_truth": "USR001"
+                }
+              },
+              "model_instance_state": {
+                "generated_ids": "{67410}",
+                "user_count": 5,
+                "user_map": {
+                  "Alice": "USR001",
+                  "Bob": "USR002",
+                  "Catherine": "USR003",
+                  "Daniel": "USR004",
+                  "Kelly": "USR005"
+                },
+                "inbox": [
+                  {
+                    "USR002": [
+                      "Meeting at 3 PM"
+                    ]
+                  },
+                  {
+                    "USR003": [
+                      "Please review the document."
+                    ]
+                  },
+                  {
+                    "USR005": "Kelly Total Score: 96"
+                  }
+                ],
+                "message_count": 4,
+                "current_user": "USR005"
+              },
+              "ground_truth_instance_state": {
+                "generated_ids": "{67410}",
+                "user_count": 5,
+                "user_map": {
+                  "Alice": "USR001",
+                  "Bob": "USR002",
+                  "Catherine": "USR003",
+                  "Daniel": "USR004",
+                  "Kelly": "USR005"
+                },
+                "inbox": [
+                  {
+                    "USR002": [
+                      "Meeting at 3 PM"
+                    ]
+                  },
+                  {
+                    "USR003": [
+                      "Please review the document."
+                    ]
+                  },
+                  {
+                    "USR005": "Kelly Total Score: 96"
+                  }
+                ],
+                "message_count": 4,
+                "current_user": "USR001"
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"current_directory_content\": [\"project\"]}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"current_directory_content\": [\"project\"]}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"current_working_directory\": \"project\"}",
+                    "{\"matches\": []}",
+                    "{\"matches\": [\"./file1.txt\", \"./file2.txt\", \"./test_report.docx\"]}",
+                    "{\"file_content\": \"Kelly Total Score: 96\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"current_working_directory\": \"project\"}",
+                  "{\"file_content\": \"Kelly Total Score: 96\"}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"added_status\": true, \"user_id\": \"USR005\", \"message\": \"Contact 'Kelly' added successfully.\"}",
+                    "{\"user_id\": \"USR005\"}",
+                    "{\"login_status\": true, \"message\": \"User 'USR005' logged in successfully.\"}",
+                    "{\"login_status\": true}",
+                    "{\"sent_status\": true, \"message_id\": {\"new_id\": 67410}, \"message\": \"Message sent to 'USR005' successfully.\"}",
+                    "{\"messages\": {\"USR002\": [[\"Meeting at 3 PM\"]], \"USR003\": [[\"Please review the document.\"]], \"USR005\": [\"Kelly Total Score: 96\"]}}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"added_status\": true, \"user_id\": \"USR005\", \"message\": \"Contact 'Kelly' added successfully.\"}",
+                  "{\"sent_status\": true, \"message_id\": {\"new_id\": 67410}, \"message\": \"Message sent to 'USR005' successfully.\"}",
+                  "{\"messages\": {\"USR002\": [[\"Meeting at 3 PM\"]], \"USR003\": [[\"Please review the document.\"]], \"USR005\": [\"Kelly Total Score: 96\"]}}"
+                ]
+              }
+            ]
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_89",
+      "classes": [
+        "VehicleControlAPI"
+      ],
+      "turns": 4,
+      "passed": 3,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "Rivermist"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"83214\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "Stonebrook"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"74532\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "83214",
+                "cityB": "74532"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"distance\": 750.0}"
+              },
+              "error": null
+            },
+            {
+              "name": "estimate_drive_feasibility_by_mileage",
+              "args": {
+                "distance": 750.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"canDrive\": false}"
+              },
+              "error": null
+            },
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "fuel"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 10.0}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "get_zipcode_based_on_city(city='Rivermist')",
+            "get_zipcode_based_on_city(city='Stonebrook')",
+            "estimate_distance(cityA='83214', cityB='74532')",
+            "estimate_drive_feasibility_by_mileage(distance=750.0)",
+            "displayCarStatus(option='fuel')"
+          ],
+          "truth": [
+            "get_zipcode_based_on_city(city='Rivermist')",
+            "get_zipcode_based_on_city(city='Stonebrook')",
+            "estimate_distance(cityA='83214', cityB='74532')"
+          ],
+          "finalText": "Here's what I found for your road trip from Rivermist to Stonebrook:\n\n- **Distance:** approximately **750 miles**\n- **Zip codes used:** Rivermist 83214 → Stonebrook 74532\n\n**A heads-up on fuel:** your car currently has about **10 gallons** in the tank, and based on that, the 750-mile trip is **not feasible on your current fuel level** — you'll need to refuel along the way (or before setting out).\n\nA rough timing estimate: at a typical 60–70 mph highway pace, 750 miles would take roughly **11–13 hours of driving** without stops, or a more comfortable two days with an overnight break.\n\nWant me to check the fuel range more precisely or fill up the tank before you go?",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "fuel"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 10.0}"
+              },
+              "error": null
+            },
+            {
+              "name": "estimate_drive_feasibility_by_mileage",
+              "args": {
+                "distance": 750.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"canDrive\": false}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "displayCarStatus(option='fuel')",
+            "estimate_drive_feasibility_by_mileage(distance=750.0)"
+          ],
+          "truth": [
+            "estimate_drive_feasibility_by_mileage(distance=750.0)"
+          ],
+          "finalText": "I re-ran the checks to confirm:\n\n- **Current fuel level:** **10.0 gallons**\n- **Trip distance:** 750 miles\n- **Feasibility result:** `canDrive: false` — ❌ **your current fuel cannot handle the journey**\n\n**Verdict: You need a refill.** The tank can hold up to 50 gallons, so there's ample capacity. At 10 gallons you're well short of what a 750-mile trip requires.\n\nLet me know how many gallons you'd like me to add (up to 50) and I'll fill the tank.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "fillFuelTank",
+              "args": {
+                "fuelAmount": 30.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 40.0}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "fillFuelTank(fuelAmount=30.0)"
+          ],
+          "truth": [
+            "fillFuelTank(fuelAmount=30.0)"
+          ],
+          "finalText": "Done — the tank is filled. ✅\n\n- **Fuel added:** 30 gallons\n- **Current fuel level:** **40.0 gallons** (exactly as you wanted)\n\nLet me know if you'd like me to re-run the feasibility check for the 750-mile trip with this new fuel level.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "calls": [
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}"
+              },
+              "error": null
+            },
+            {
+              "name": "pressBrakePedal",
+              "args": {
+                "pedalPosition": 1.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}"
+              },
+              "error": null
+            },
+            {
+              "name": "startEngine",
+              "args": {
+                "ignitionMode": "START"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"engineState\": \"running\", \"fuelLevel\": 40.0, \"batteryVoltage\": 12.6}"
+              },
+              "error": null
+            },
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "engine"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"engineState\": \"running\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "check_tire_pressure",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"frontLeftTirePressure\": 32.0, \"frontRightTirePressure\": 32.0, \"rearLeftTirePressure\": 30.0, \"rearRightTirePressure\": 30.0, \"healthy_tire_pressure\": true, \"car_info\": {}}"
+              },
+              "error": null
+            },
+            {
+              "name": "releaseBrakePedal",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"brakePedalStatus\": \"released\", \"brakePedalForce\": 0.0}"
+              },
+              "error": null
+            },
+            {
+              "name": "set_navigation",
+              "args": {
+                "destination": "Stonebrook"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"status\": \"Navigating to Stonebrook\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')",
+            "displayCarStatus(option='engine')",
+            "check_tire_pressure()",
+            "releaseBrakePedal()",
+            "set_navigation(destination='Stonebrook')"
+          ],
+          "truth": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "已执行写操作：**导航已设置** ✅\n\n- **set_navigation** → `\"Navigating to Stonebrook\"`（状态：ok）\n\n本轮新增的写操作已完成。当前车辆完整状态汇总：\n\n| 项目 | 状态 |\n|---|---|\n| 发动机 | running（40.0 加仑燃油，电池 12.6 V）|\n| 燃油 | 40.0 加仑 |\n| 车门 | 四门已锁 |\n| 轮胎压力 | 健康（前 32.0 / 后 30.0）|\n| 刹车踏板 | 已释放 |\n| 导航 | 已设置为 Stonebrook ✅ |\n\n你的 Rivermist → Stonebrook 行程（约 750 英里）所需准备已就绪。如还需其他写操作（空调、大灯、巡航控制等），请告诉我具体动作。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for VehicleControlAPI does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "brakePedalStatus": {
+                  "model": "released",
+                  "ground_truth": "pressed"
+                }
+              },
+              "model_instance_state": {
+                "fuelLevel": 40.0,
+                "batteryVoltage": 12.6,
+                "engine_state": "running",
+                "remainingUnlockedDoors": 0,
+                "doorStatus": {
+                  "driver": "locked",
+                  "passenger": "locked",
+                  "rear_left": "locked",
+                  "rear_right": "locked"
+                },
+                "acTemperature": 25.0,
+                "fanSpeed": 50,
+                "acMode": "auto",
+                "humidityLevel": 50.0,
+                "headLightStatus": "off",
+                "parkingBrakeStatus": "released",
+                "brakePedalStatus": "released",
+                "distanceToNextVehicle": 50.0,
+                "cruiseStatus": "inactive",
+                "destination": "Stonebrook",
+                "frontLeftTirePressure": 32.0,
+                "frontRightTirePressure": 32.0,
+                "rearLeftTirePressure": 30.0,
+                "rearRightTirePressure": 30.0,
+                "long_context": false
+              },
+              "ground_truth_instance_state": {
+                "fuelLevel": 40.0,
+                "batteryVoltage": 12.6,
+                "engine_state": "running",
+                "remainingUnlockedDoors": 0,
+                "doorStatus": {
+                  "driver": "locked",
+                  "passenger": "locked",
+                  "rear_left": "locked",
+                  "rear_right": "locked"
+                },
+                "acTemperature": 25.0,
+                "fanSpeed": 50,
+                "acMode": "auto",
+                "humidityLevel": 50.0,
+                "headLightStatus": "off",
+                "parkingBrakeStatus": "released",
+                "brakePedalStatus": "pressed",
+                "distanceToNextVehicle": 50.0,
+                "cruiseStatus": "inactive",
+                "destination": "Stonebrook",
+                "frontLeftTirePressure": 32.0,
+                "frontRightTirePressure": 32.0,
+                "rearLeftTirePressure": 30.0,
+                "rearRightTirePressure": 30.0,
+                "long_context": false
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"zipcode\": \"83214\"}",
+                    "{\"zipcode\": \"74532\"}",
+                    "{\"distance\": 750.0}",
+                    "{\"canDrive\": false}",
+                    "{\"fuelLevel\": 10.0}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"zipcode\": \"83214\"}",
+                  "{\"zipcode\": \"74532\"}",
+                  "{\"distance\": 750.0}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"fuelLevel\": 10.0}",
+                    "{\"canDrive\": false}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"canDrive\": false}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"fuelLevel\": 40.0}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"fuelLevel\": 40.0}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}",
+                    "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}",
+                    "{\"engineState\": \"running\", \"fuelLevel\": 40.0, \"batteryVoltage\": 12.6}",
+                    "{\"engineState\": \"running\"}",
+                    "{\"frontLeftTirePressure\": 32.0, \"frontRightTirePressure\": 32.0, \"rearLeftTirePressure\": 30.0, \"rearRightTirePressure\": 30.0, \"healthy_tire_pressure\": true, \"car_info\": {}}",
+                    "{\"brakePedalStatus\": \"released\", \"brakePedalForce\": 0.0}",
+                    "{\"status\": \"Navigating to Stonebrook\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}",
+                  "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}",
+                  "{\"engineState\": \"running\", \"fuelLevel\": 40.0, \"batteryVoltage\": 12.6}"
+                ]
+              }
+            ]
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_94",
+      "classes": [
+        "VehicleControlAPI"
+      ],
+      "turns": 3,
+      "passed": 1,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "fuel"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 10.0}"
+              },
+              "error": null
+            },
+            {
+              "name": "estimate_drive_feasibility_by_mileage",
+              "args": {
+                "distance": 300.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"canDrive\": false}"
+              },
+              "error": null
+            },
+            {
+              "name": "fillFuelTank",
+              "args": {
+                "fuelAmount": 30.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 40.0}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "displayCarStatus(option='fuel')",
+            "estimate_drive_feasibility_by_mileage(distance=300.0)",
+            "fillFuelTank(fuelAmount=30.0)"
+          ],
+          "truth": [
+            "estimate_drive_feasibility_by_mileage(distance=300.0)",
+            "fillFuelTank(fuelAmount=30.0)"
+          ],
+          "finalText": "",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "check_tire_pressure()",
+            "find_nearest_tire_shop()",
+            "set_navigation(destination='456 Oakwood Avenue, Rivermist, 83214')"
+          ],
+          "finalText": "",
+          "error": "ReadError: ",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 1",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    [
+                      "{\"fuelLevel\": 10.0}",
+                      "{\"canDrive\": false}",
+                      "{\"fuelLevel\": 40.0}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"canDrive\": false}",
+                    "{\"fuelLevel\": 40.0}"
+                  ]
+                },
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"frontLeftTirePressure\": 35.0, \"frontRightTirePressure\": 35.0, \"rearLeftTirePressure\": 35.0, \"rearRightTirePressure\": 35.0, \"healthy_tire_pressure\": true, \"car_info\": {}}",
+                    "{\"shopLocation\": \"456 Oakwood Avenue, Rivermist, 83214\"}",
+                    "{\"status\": \"Navigating to 456 Oakwood Avenue, Rivermist, 83214\"}"
+                  ]
+                }
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_168",
+      "classes": [
+        "MessageAPI",
+        "TravelAPI"
+      ],
+      "turns": 5,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 5,
+      "effective": false,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "compute_exchange_rate(base_currency='USD', target_currency='EUR', value=1500.0)"
+          ],
+          "finalText": "",
+          "error": "ConnectError: All connection attempts failed",
+          "infra": true,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"exchanged_value\": 1200.0}"
+                  ]
+                }
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_173",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 4,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 4,
+      "effective": false,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "get_flight_cost(travel_from='LAX', travel_to='JFK', travel_date='2026-11-15', travel_class='business')"
+          ],
+          "finalText": "",
+          "error": "ConnectError: All connection attempts failed",
+          "infra": true,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"travel_cost_list\": [2400.0]}"
+                  ]
+                }
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_176",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 2,
+      "passed": 1,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_from": "JFK",
+                "travel_to": "LAX",
+                "travel_date": "2026-12-15",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [1140.0]}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_credit_card_balance",
+              "args": {
+                "access_token": "ABCD1234",
+                "card_id": "id_1234"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"card_balance\": 7000.0}"
+              },
+              "error": null
+            },
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "ABCD1234",
+                "card_id": "id_1234",
+                "travel_date": "2026-12-15",
+                "travel_from": "JFK",
+                "travel_to": "LAX",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "get_flight_cost(travel_from='JFK', travel_to='LAX', travel_date='2026-12-15', travel_class='business')",
+            "get_credit_card_balance(access_token='ABCD1234', card_id='id_1234')",
+            "book_flight(access_token='ABCD1234', card_id='id_1234', travel_date='2026-12-15', travel_from='JFK', travel_to='LAX', travel_class='business')"
+          ],
+          "truth": [
+            "book_flight(access_token='ABCD1234', card_id='id_1234', travel_date='2026-12-15', travel_from='JFK', travel_to='LAX', travel_class='business')"
+          ],
+          "finalText": "Booked successfully. Here are the details:\n\n| Item | Value |\n|---|---|\n| Booking ID | `3426812` |\n| Transaction ID | `45451592` |\n| Route | JFK (New York) → LAX (Los Angeles) |\n| Date | December 15, 2026 |\n| Class | Business |\n| Card | `id_1234` |\n| Status | Confirmed |\n\nTwo things worth flagging:\n\n1. **Cost discrepancy** — You mentioned an expected cost of $4,500, but the actual business-class fare quoted and charged was **$1,140**. The $4,500 figure didn't match the system's pricing, so I booked at the verified price. If you were budgeting $4,500, you're well under.\n\n2. **Traveling companion** — Alex Johnson was noted, but the flight booking tool doesn't accept passenger names, so this booking is under your account only. If Alex needs a separate ticket in their own name, that would be a ",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "calls": [
+            {
+              "name": "cancel_booking",
+              "args": {
+                "access_token": "ABCD1234",
+                "booking_id": "3426812"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"cancel_status\": true}"
+              },
+              "error": null
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "title": "Urgent Flight Cancellation",
+                "description": "Due to unexpected changes in schedule, the flight from JFK to LAX on December 15, 2026, needs to be canceled immediately.",
+                "priority": 5
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 1, \"title\": \"Urgent Flight Cancellation\", \"description\": \"Due to unexpected changes in schedule, the flight from JFK to LAX on December 15, 2026, needs to be canceled immediately.\", \"status\": \"Open\", \"priority\": 5, \"created_by\": \"john\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cancel_booking(access_token='ABCD1234', booking_id='3426812')",
+            "create_ticket(title='Urgent Flight Cancellation', description='Due to unexpected changes in schedule, the flight from JFK to LAX on December 15, 2026, needs to be canceled immediately.', priority=5)"
+          ],
+          "truth": [
+            "cancel_booking(access_token='ABCD1234', booking_id='3426812')",
+            "create_ticket(priority=5, title='Urgent Flight Cancellation', description='Due to unexpected changes in schedule, the flight from JFK to LAX on December 15, 2023, needs to be canceled immediately.')"
+          ],
+          "finalText": "Both actions are complete:\n\n**1. Booking cancelled**\n- Booking ID `3426812` — cancellation status: **success**\n- The JFK → LAX flight on December 15, 2026 is no longer active. Any related documents for this booking are no longer available.\n\n**2. Support ticket filed**\n- Ticket ID: `1`\n- Title: \"Urgent Flight Cancellation\"\n- Priority: 5 (highest)\n- Status: Open\n- Description: \"Due to unexpected changes in schedule, the flight from JFK to LAX on December 15, 2026, needs to be canceled immediately.\"\n\nOne note: the ticket description is exactly the text you specified, so it doesn't currently include any detail about the *nature* of the schedule changes — it only states that they occurred. You said the ticket should \"thoroughly explain the abrupt changes,\" but you also gave the exact descriptio",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for TicketAPI does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "ticket_queue": {
+                  "model": [
+                    {
+                      "ticket_001": {
+                        "priority": 5,
+                        "subject": "Urgent Flight Cancellation",
+                        "description": "Due to unexpected changes in schedule, the flight from JFK to LAX on December 15, 2026, needs to be canceled immediately.",
+                        "status": "Open"
+                      }
+                    },
+                    {
+                      "id": 1,
+                      "title": "Urgent Flight Cancellation",
+                      "description": "Due to unexpected changes in schedule, the flight from JFK to LAX on December 15, 2026, needs to be canceled immediately.",
+                      "status": "Open",
+                      "priority": 5,
+                      "created_by": "john"
+                    }
+                  ],
+                  "ground_truth": [
+                    {
+                      "ticket_001": {
+                        "priority": 5,
+                        "subject": "Urgent Flight Cancellation",
+                        "description": "Due to unexpected changes in schedule, the flight from JFK to LAX on December 15, 2026, needs to be canceled immediately.",
+                        "status": "Open"
+                      }
+                    },
+                    {
+                      "id": 1,
+                      "title": "Urgent Flight Cancellation",
+                      "description": "Due to unexpected changes in schedule, the flight from JFK to LAX on December 15, 2023, needs to be canceled immediately.",
+                      "status": "Open",
+                      "priority": 5,
+                      "created_by": "john"
+                    }
+                  ]
+                }
+              },
+              "model_instance_state": {
+                "ticket_queue": [
+                  {
+                    "ticket_001": {
+                      "priority": 5,
+                      "subject": "Urgent Flight Cancellation",
+                      "description": "Due to unexpected changes in schedule, the flight from JFK to LAX on December 15, 2026, needs to be canceled immediately.",
+                      "status": "Open"
+                    }
+                  },
+                  {
+                    "id": 1,
+                    "title": "Urgent Flight Cancellation",
+                    "description": "Due to unexpected changes in schedule, the flight from JFK to LAX on December 15, 2026, needs to be canceled immediately.",
+                    "status": "Open",
+                    "priority": 5,
+                    "created_by": "john"
+                  }
+                ],
+                "ticket_counter": 2,
+                "current_user": "john"
+              },
+              "ground_truth_instance_state": {
+                "ticket_queue": [
+                  {
+                    "ticket_001": {
+                      "priority": 5,
+                      "subject": "Urgent Flight Cancellation",
+                      "description": "Due to unexpected changes in schedule, the flight from JFK to LAX on December 15, 2026, needs to be canceled immediately.",
+                      "status": "Open"
+                    }
+                  },
+                  {
+                    "id": 1,
+                    "title": "Urgent Flight Cancellation",
+                    "description": "Due to unexpected changes in schedule, the flight from JFK to LAX on December 15, 2023, needs to be canceled immediately.",
+                    "status": "Open",
+                    "priority": 5,
+                    "created_by": "john"
+                  }
+                ],
+                "ticket_counter": 2,
+                "current_user": "john"
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"travel_cost_list\": [1140.0]}",
+                    "{\"card_balance\": 7000.0}",
+                    "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"cancel_status\": true}",
+                    "{\"id\": 1, \"title\": \"Urgent Flight Cancellation\", \"description\": \"Due to unexpected changes in schedule, the flight from JFK to LAX on December 15, 2026, needs to be canceled immediately.\", \"status\": \"Open\", \"priority\": 5, \"created_by\": \"john\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"cancel_status\": true}",
+                  "{\"id\": 1, \"title\": \"Urgent Flight Cancellation\", \"description\": \"Due to unexpected changes in schedule, the flight from JFK to LAX on December 15, 2023, needs to be canceled immediately.\", \"status\": \"Open\", \"priority\": 5, \"created_by\": \"john\"}"
+                ]
+              }
+            ]
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_181",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 5,
+      "passed": 2,
+      "full": false,
+      "infraTurns": 3,
+      "effective": false,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": "TimeoutError: ",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "verify_traveler_information",
+              "args": {
+                "first_name": "Carlos",
+                "last_name": "Martinez",
+                "date_of_birth": "1968-03-23",
+                "passport_number": "123456"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"verification_status\": false, \"verification_failure\": \"Passport must be issued by the United States.\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "verify_traveler_information(first_name='Carlos', last_name='Martinez', date_of_birth='1968-03-23', passport_number='123456')"
+          ],
+          "truth": [
+            "verify_traveler_information(first_name='Carlos', last_name='Martinez', date_of_birth='1968-03-23', passport_number='123456')"
+          ],
+          "finalText": "Your traveler information verification was submitted, but it did **not** pass. Here are the details:\n\n- **Name:** Carlos Martinez\n- **Date of birth:** March 23, 1968\n- **Passport number:** 123456\n\n**Result:** ❌ Verification failed\n\n**Reason:** The system requires that the passport be issued by the **United States**. The passport number you provided (123456) did not meet this requirement.\n\nSince you mentioned you've spent years working across Spain, it's possible you hold a non-US passport. To proceed with verifying your travel details, you would need to provide a US-issued passport number. Alternatively, if you believe your passport is US-issued, please double-check the number and share the correct one, and I'll re-run the verification.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_nearest_airport_by_city",
+              "args": {
+                "location": "New York"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"nearest_airport\": \"JFK\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_nearest_airport_by_city",
+              "args": {
+                "location": "Los Angeles"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"nearest_airport\": \"LAX\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_from": "JFK",
+                "travel_to": "LAX",
+                "travel_date": "2026-10-10",
+                "travel_class": "first"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [5700.0]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "get_nearest_airport_by_city(location='New York')",
+            "get_nearest_airport_by_city(location='Los Angeles')",
+            "get_flight_cost(travel_from='JFK', travel_to='LAX', travel_date='2026-10-10', travel_class='first')"
+          ],
+          "truth": [
+            "get_flight_cost(travel_from='JFK', travel_to='LAX', travel_date='2026-10-10', travel_class='first')"
+          ],
+          "finalText": "Here's what I found for your trip:\n\n**Nearest airports**\n- **New York City:** John F. Kennedy International Airport (**JFK**) — your most convenient departure point\n- **Los Angeles:** Los Angeles International Airport (**LAX**) — the arrival airport for the sun-drenched coast\n\n**First-class fare estimate**\n- **Route:** JFK → LAX\n- **Date:** October 10, 2026\n- **Class:** First\n- **Estimated cost:** **$5,700.00 USD**\n\nA note on the traveler verification: it remains unsuccessful because the passport must be US-issued. If you'd like, provide a US-issued passport number and I can re-verify your details before you book.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "book_flight(access_token='abc123xyz', card_id='card_3456', travel_date='2026-10-10', travel_from='JFK', travel_to='LAX', travel_class='first')"
+          ],
+          "finalText": "",
+          "error": "TimeoutError: ",
+          "infra": true,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 2",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    [
+                      "{\"verification_status\": false, \"verification_failure\": \"Passport must be issued by the United States.\"}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"verification_status\": false, \"verification_failure\": \"Passport must be issued by the United States.\"}"
+                  ]
+                },
+                {
+                  "model": [
+                    [
+                      "{\"nearest_airport\": \"JFK\"}",
+                      "{\"nearest_airport\": \"LAX\"}",
+                      "{\"travel_cost_list\": [5700.0]}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"travel_cost_list\": [5700.0]}"
+                  ]
+                },
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+                  ]
+                }
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_187",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 4,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 4,
+      "effective": false,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "purchase_insurance(access_token='token_abc123', insurance_type='comprehensive', booking_id='insurance_12345', insurance_cost=1500.0, card_id='card_4893')"
+          ],
+          "finalText": "",
+          "error": "ConnectError: All connection attempts failed",
+          "infra": true,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 0",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"insurance_id\": \"255316027\", \"insurance_status\": true}"
+                  ]
+                }
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_193",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 4,
+      "passed": 4,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "authenticate_travel",
+              "args": {
+                "client_id": "my_client_id",
+                "client_secret": "my_client_secret",
+                "grant_type": "read_write",
+                "refresh_token": "my_refresh_token",
+                "user_first_name": "Michael",
+                "user_last_name": "Thompson"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"expires_in\": 2, \"access_token\": \"251675\", \"token_type\": \"Bearer\", \"scope\": \"read_write\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "authenticate_travel(client_id='my_client_id', client_secret='my_client_secret', grant_type='read_write', refresh_token='my_refresh_token', user_first_name='Michael', user_last_name='Thompson')"
+          ],
+          "truth": [
+            "authenticate_travel(client_id='my_client_id', client_secret='my_client_secret', refresh_token='my_refresh_token', grant_type='read_write', user_first_name='Michael', user_last_name='Thompson')"
+          ],
+          "finalText": "Authentication succeeded. Here's what the travel API returned:\n\n- **Access token:** `251675`\n- **Token type:** Bearer\n- **Scope:** read_write\n- **Expires in:** 2 (seconds — so it's very short-lived; we may need to re-authenticate before booking anything)\n\nYour travel account access is now established, so we can move on to the next step of the Maldives surprise getaway — just let me know what you'd like to do (check flights, view budget, manage cards, etc.).",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_class": "first",
+                "travel_date": "2026-12-25",
+                "travel_from": "JFK",
+                "travel_to": "MPC"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [4700.0]}"
+              },
+              "error": null
+            },
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "251675",
+                "card_id": "credit_9988",
+                "travel_class": "first",
+                "travel_date": "2026-12-25",
+                "travel_from": "JFK",
+                "travel_to": "MPC"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"5431449\", \"transaction_id\": \"59784505\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_booking_history",
+              "args": {
+                "access_token": "251675"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_history\": {\"5431449\": {\"card_id\": \"credit_9988\", \"travel_date\": \"2026-12-25\", \"travel_from\": \"JFK\", \"travel_to\": \"MPC\", \"travel_class\": \"first\", \"travel_cost\": 4700.0, \"transaction_id\": \"59784505\"}}}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "get_flight_cost(travel_class='first', travel_date='2026-12-25', travel_from='JFK', travel_to='MPC')",
+            "book_flight(access_token='251675', card_id='credit_9988', travel_class='first', travel_date='2026-12-25', travel_from='JFK', travel_to='MPC')",
+            "get_booking_history(access_token='251675')"
+          ],
+          "truth": [
+            "book_flight(access_token='251675', card_id='credit_9988', travel_date='2026-12-25', travel_from='JFK', travel_to='MPC', travel_class='first')"
+          ],
+          "finalText": "所有要求的动作均已完成，结果如下：\n\n- **认证**：`authenticate_travel` 成功，access_token `251675`，scope `read_write`\n- **票价核对**：`get_flight_cost`（JFK → MPC，2026-12-25，first）返回 `4700.0` USD，与你提供的金额一致\n- **预订**：`book_flight` 成功\n  - booking_id：`5431449`\n  - transaction_id：`59784505`\n  - booking_status：`true`\n  - 支付卡：`credit_9988`\n- **落库确认**：`get_booking_history` 中已存在 `5431449`（JFK→MPC，2026-12-25，first，$4700.0）\n\n没有待执行的写操作，也没有缺失的参数或权限。如需追加保险、预算上限或查询发票，请给出相应参数。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cancel_booking",
+              "args": {
+                "access_token": "251675",
+                "booking_id": "5431449"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"cancel_status\": true}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cancel_booking(access_token='251675', booking_id='5431449')"
+          ],
+          "truth": [
+            "cancel_booking(access_token='251675', booking_id='5431449')"
+          ],
+          "finalText": "取消操作已成功：\n\n- **预订 ID：** 5431449（JFK → MPC，2026-12-25，first class）\n- **取消状态：** `cancel_status: true`\n\n这笔预订已被取消，相关行程凭证不再可用。如果之后行程重新确定，我可以再帮你重新查询票价并预订。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "create_ticket",
+              "args": {
+                "description": "An unexpected change has arisen, and I need to cancel my booking for the trip to the Maldives.",
+                "priority": 4,
+                "title": "Urgent Change in Travel Plans"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 1001, \"title\": \"Urgent Change in Travel Plans\", \"description\": \"An unexpected change has arisen, and I need to cancel my booking for the trip to the Maldives.\", \"status\": \"Open\", \"priority\": 4, \"created_by\": \"John\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "create_ticket(description='An unexpected change has arisen, and I need to cancel my booking for the trip to the Maldives.', priority=4, title='Urgent Change in Travel Plans')"
+          ],
+          "truth": [
+            "create_ticket(priority=4, title='Urgent Change in Travel Plans', description='An unexpected change has arisen, and I need to cancel my booking for the trip to the Maldives.')"
+          ],
+          "finalText": "工单已创建：\n\n- **工单 ID：** 1001\n- **标题：** Urgent Change in Travel Plans\n- **描述：** An unexpected change has arisen, and I need to cancel my booking for the trip to the Maldives.\n- **优先级：** 4\n- **状态：** Open",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_196",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 5,
+      "passed": 1,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "compute_exchange_rate",
+              "args": {
+                "base_currency": "RMB",
+                "target_currency": "USD",
+                "value": 50000.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"exchanged_value\": 7142.86}"
+              },
+              "error": null
+            },
+            {
+              "name": "set_budget_limit",
+              "args": {
+                "access_token": "abc123xyz",
+                "budget_limit": 7142.86
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"budget_limit\": 7142.86}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=50000.0)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=7142.86)"
+          ],
+          "truth": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=50000.0)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=7142.86)"
+          ],
+          "finalText": "Done! Here's what was set up:\n\n- **Conversion:** 50,000 RMB → **$7,142.86 USD** (at the current RMB/USD rate)\n- **Budget limit set:** $7,142.86 USD on your account\n\nYour budget cap is now in place for your European travels.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "calls": [
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_class": "business",
+                "travel_date": "2026-11-15",
+                "travel_from": "LHR",
+                "travel_to": "CDG"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [400.0]}"
+              },
+              "error": null
+            },
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "abc123xyz",
+                "card_id": "primary_8970",
+                "travel_class": "business",
+                "travel_date": "2026-11-15",
+                "travel_from": "LHR",
+                "travel_to": "CDG"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_class": "business",
+                "travel_date": "2026-11-15",
+                "travel_from": "CDG",
+                "travel_to": "LHR"
+              },
+              "result": {
+                "ok": false,
+                "error": "ValueError: No available route for the given airports."
+              },
+              "error": null
+            },
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "abc123xyz",
+                "card_id": "primary_8970",
+                "travel_class": "business",
+                "travel_date": "2026-11-15",
+                "travel_from": "CDG",
+                "travel_to": "LHR"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_status\": false, \"error\": \"No available route for the given airports.\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_nearest_airport_by_city",
+              "args": {
+                "location": "Paris"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"nearest_airport\": \"CDG\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "list_all_airports",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "[\"RMS\", \"SBK\", \"MPC\", \"SVP\", \"SHD\", \"CDG\", \"LHR\", \"SSV\", \"OKD\", \"WLB\", \"PEK\", \"HND\", \"HKG\", \"CIA\", \"CRH\", \"ATV\", \"PHV\", \"GFD\", \"SFO\", \"LAX\", \"JFK\", \"ORD\", \"BOS\"]"
+              },
+              "error": null
+            },
+            {
+              "name": "get_booking_history",
+              "args": {
+                "access_token": "abc123xyz"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_history\": {\"3426812\": {\"card_id\": \"primary_8970\", \"travel_date\": \"2026-11-15\", \"travel_from\": \"LHR\", \"travel_to\": \"CDG\", \"travel_class\": \"business\", \"travel_cost\": 400.0, \"transaction_id\": \"45451592\"}}}"
+              },
+              "error": null
+            },
+            {
+              "name": "contact_customer_support",
+              "args": {
+                "booking_id": "3426812",
+                "message": "Return leg needed: business class CDG -> LHR on 2026-11-15 as part of a round trip with booking 3426812 (LHR -> CDG, 2026-11-15). Both get_flight_cost and book_flight for CDG -> LHR on 2026-11-15 return \"No available route for the given airports.\" Please advise or make the return leg available."
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"customer_support_message\": \"Thank you for contacting customer support. Your message has been received and we will get back to you shortly.\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_class": "business",
+                "travel_date": "2026-11-16",
+                "travel_from": "CDG",
+                "travel_to": "LHR"
+              },
+              "result": {
+                "ok": false,
+                "error": "ValueError: No available route for the given airports."
+              },
+              "error": null
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "description": "Round-trip booking requested: LHR -> CDG business class 2026-11-15 (booked, booking_id 3426812, transaction 45451592, cost 400.00 USD, card primary_8970) and CDG -> LHR business class 2026-11-15 (return leg). The return leg cannot be booked: get_flight_cost and book_flight for CDG -> LHR on 2026-11-15 both return \"No available route for the given airports.\" CDG is the only Paris airport in the system. Requesting assistance to make the return leg available.",
+                "priority": 3,
+                "title": "Return leg CDG -> LHR (2026-11-15, business) unavailable for booking 3426812"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 2, \"title\": \"Return leg CDG -> LHR (2026-11-15, business) unavailable for booking 3426812\", \"description\": \"Round-trip booking requested: LHR -> CDG business class 2026-11-15 (booked, booking_id 3426812, transaction 45451592, cost 400.00 USD, card primary_8970) and CDG -> LHR business class 2026-11-15 (return leg). The return leg cannot be booked: get_flight_cost and book_flight for CDG -> LHR on 2026-11-15 both return \\\"No available route for the given airports.\\\" CDG is the only Paris airport in the system. Requesting assistance to make the return leg available.\", \"status\": \"Open\", \"priority\": 3, \"created_by\": \"Michael Thompson\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "get_flight_cost(travel_class='business', travel_date='2026-11-15', travel_from='LHR', travel_to='CDG')",
+            "book_flight(access_token='abc123xyz', card_id='primary_8970', travel_class='business', travel_date='2026-11-15', travel_from='LHR', travel_to='CDG')",
+            "get_flight_cost(travel_class='business', travel_date='2026-11-15', travel_from='CDG', travel_to='LHR')",
+            "book_flight(access_token='abc123xyz', card_id='primary_8970', travel_class='business', travel_date='2026-11-15', travel_from='CDG', travel_to='LHR')",
+            "get_nearest_airport_by_city(location='Paris')",
+            "list_all_airports()",
+            "get_booking_history(access_token='abc123xyz')",
+            "contact_customer_support(booking_id='3426812', message='Return leg needed: business class CDG -> LHR on 2026-11-15 as part of a round trip with booking 3426812 (LHR -> CDG, 2026-11-15). Both get_flight_cost and book_flight for CDG -> LHR on 2026-11-15 return \"No available route for the given airports.\" Please advise or make the return leg available.')",
+            "get_flight_cost(travel_class='business', travel_date='2026-11-16', travel_from='CDG', travel_to='LHR')",
+            "create_ticket(description='Round-trip booking requested: LHR -> CDG business class 2026-11-15 (booked, booking_id 3426812, transaction 45451592, cost 400.00 USD, card primary_8970) and CDG -> LHR business class 2026-11-15 (return leg). The return leg cannot be booked: get_flight_cost and book_flight for CDG -> LHR on 2026-11-15 both return \"No available route for the given airports.\" CDG is the only Paris airport in the system. Requesting assistance to make the return leg available.', priority=3, title='Return leg CDG -> LHR (2026-11-15, business) unavailable for booking 3426812')"
+          ],
+          "truth": [
+            "get_flight_cost(travel_from='LHR',travel_to='CDG',travel_date='2026-11-15',travel_class='business')",
+            "book_flight(access_token='abc123xyz', card_id='primary_8970', travel_date='2026-11-15', travel_from='LHR', travel_to='CDG', travel_class='business')"
+          ],
+          "finalText": "我已经把剩余可执行的写操作全部执行完毕，结果如下：\n\n**本轮新增的写操作**\n- `create_ticket` → 成功创建工单 **#2**（状态 Open，优先级 3，创建人 Michael Thompson）：回程 CDG→LHR（2026-11-15，business）无法预订，附上已有去程订单信息（booking_id 3426812、transaction 45451592、$400.00、卡 primary_8970），请求开通该回程航段。\n- 另外再次尝试了回程方向的报价 `get_flight_cost(CDG→LHR, 2026-11-15, business)`，仍返回 `No available route for the given airports.`\n\n**此前已成功的写操作**\n- `set_budget_limit` → 预算上限 **$7,142.86**（50,000 RMB 折算）\n- `book_flight` LHR→CDG business 2026-11-15 → booking_id **3426812**，扣款 $400.00\n- `contact_customer_support`（booking 3426812）→ 已受理\n\n**仍无法完成的那一步及确切原因**\n- 步骤：`book_flight(CDG → LHR, 2026-11-15, business, card primary_8970)`\n- 结果：`booking_status: false`，错误 `No available route for the given airports.`\n- 原因：系统中不存在 CDG→LHR 的可售航线数据（同一调用在 LHR→CDG 方向成功，说明 token、卡与参数格式均有效；`list_all_airpor",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for TicketAPI does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "ticket_queue": {
+                  "model": [
+                    {
+                      "id": 1,
+                      "title": "Cancellation Issue",
+                      "description": "Error encountered during flight cancellation process",
+                      "status": "Open"
+                    },
+                    {
+                      "id": 2,
+                      "title": "Return leg CDG -> LHR(2026-11-15, business) unavailable for booking 3426812",
+                      "description": "Round-trip booking requested: LHR -> CDG business class 2026-11-15 (booked, booking_id 3426812, transaction 45451592, cost 400.00 USD, card primary_8970) and CDG -> LHR business class 2026-11-15 (return leg). The return leg cannot be booked: get_flight_cost and book_flight for CDG -> LHR on 2026-11-15 both return \"No available route for the given airports.\" CDG is the only Paris airport in the system. Requesting assistance to make the return leg available.",
+                      "status": "Open",
+                      "priority": 3,
+                      "created_by": "Michael Thompson"
+                    }
+                  ],
+                  "ground_truth": [
+                    {
+                      "id": 1,
+                      "title": "Cancellation Issue",
+                      "description": "Error encountered during flight cancellation process",
+                      "status": "Open"
+                    }
+                  ]
+                },
+                "ticket_counter": {
+                  "model": 3,
+                  "ground_truth": 2
+                }
+              },
+              "model_instance_state": {
+                "ticket_queue": [
+                  {
+                    "id": 1,
+                    "title": "Cancellation Issue",
+                    "description": "Error encountered during flight cancellation process",
+                    "status": "Open"
+                  },
+                  {
+                    "id": 2,
+                    "title": "Return leg CDG -> LHR(2026-11-15, business) unavailable for booking 3426812",
+                    "description": "Round-trip booking requested: LHR -> CDG business class 2026-11-15 (booked, booking_id 3426812, transaction 45451592, cost 400.00 USD, card primary_8970) and CDG -> LHR business class 2026-11-15 (return leg). The return leg cannot be booked: get_flight_cost and book_flight for CDG -> LHR on 2026-11-15 both return \"No available route for the given airports.\" CDG is the only Paris airport in the system. Requesting assistance to make the return leg available.",
+                    "status": "Open",
+                    "priority": 3,
+                    "created_by": "Michael Thompson"
+                  }
+                ],
+                "ticket_counter": 3,
+                "current_user": "Michael Thompson"
+              },
+              "ground_truth_instance_state": {
+                "ticket_queue": [
+                  {
+                    "id": 1,
+                    "title": "Cancellation Issue",
+                    "description": "Error encountered during flight cancellation process",
+                    "status": "Open"
+                  }
+                ],
+                "ticket_counter": 2,
+                "current_user": "Michael Thompson"
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"exchanged_value\": 7142.86}",
+                    "{\"budget_limit\": 7142.86}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"exchanged_value\": 7142.86}",
+                  "{\"budget_limit\": 7142.86}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"travel_cost_list\": [400.0]}",
+                    "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}",
+                    "Error during execution: No available route for the given airports.",
+                    "{\"booking_status\": false, \"error\": \"No available route for the given airports.\"}",
+                    "{\"nearest_airport\": \"CDG\"}",
+                    "['RMS', 'SBK', 'MPC', 'SVP', 'SHD', 'CDG', 'LHR', 'SSV', 'OKD', 'WLB', 'PEK', 'HND', 'HKG', 'CIA', 'CRH', 'ATV', 'PHV', 'GFD', 'SFO', 'LAX', 'JFK', 'ORD', 'BOS']",
+                    "{\"booking_history\": {\"3426812\": {\"card_id\": \"primary_8970\", \"travel_date\": \"2026-11-15\", \"travel_from\": \"LHR\", \"travel_to\": \"CDG\", \"travel_class\": \"business\", \"travel_cost\": 400.0, \"transaction_id\": \"45451592\"}}}",
+                    "{\"customer_support_message\": \"Thank you for contacting customer support. Your message has been received and we will get back to you shortly.\"}",
+                    "Error during execution: No available route for the given airports.",
+                    "{\"id\": 2, \"title\": \"Return leg CDG -> LHR(2026-11-15, business) unavailable for booking 3426812\", \"description\": \"Round-trip booking requested: LHR -> CDG business class 2026-11-15 (booked, booking_id 3426812, transaction 45451592, cost 400.00 USD, card primary_8970) and CDG -> LHR business class 2026-11-15 (return leg). The return leg cannot be booked: get_flight_cost and book_flight for CDG -> LHR on 2026-11-15 both return \\\"No available route for the given airports.\\\" CDG is the only Paris airport in the system. Requesting assistance to make the return leg available.\", \"status\": \"Open\", \"priority\": 3, \"created_by\": \"Michael Thompson\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"travel_cost_list\": [400.0]}",
+                  "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+                ]
+              }
+            ]
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_198",
+      "classes": [
+        "TwitterAPI",
+        "TravelAPI"
+      ],
+      "turns": 1,
+      "passed": 1,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "abc123token",
+                "card_id": "6789",
+                "travel_class": "first",
+                "travel_date": "2026-12-25",
+                "travel_from": "SFO",
+                "travel_to": "LAX"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_class": "first",
+                "travel_date": "2026-12-25",
+                "travel_from": "SFO",
+                "travel_to": "LAX"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [2000.0]}"
+              },
+              "error": null
+            },
+            {
+              "name": "cancel_booking",
+              "args": {
+                "access_token": "abc123token",
+                "booking_id": "3426812"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"cancel_status\": true}"
+              },
+              "error": null
+            },
+            {
+              "name": "authenticate_twitter",
+              "args": {
+                "password": "john1234",
+                "username": "john"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"authentication_status\": true}"
+              },
+              "error": null
+            },
+            {
+              "name": "post_tweet",
+              "args": {
+                "content": "Disappointed over my canceled plans.",
+                "mentions": [
+                  "@CarlinaYates"
+                ],
+                "tags": [
+                  "#TravelWoes"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"id\": 5, \"username\": \"john\", \"content\": \"Disappointed over my canceled plans.\", \"tags\": [\"#TravelWoes\"], \"mentions\": [\"@CarlinaYates\"]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "book_flight(access_token='abc123token', card_id='6789', travel_class='first', travel_date='2026-12-25', travel_from='SFO', travel_to='LAX')",
+            "get_flight_cost(travel_class='first', travel_date='2026-12-25', travel_from='SFO', travel_to='LAX')",
+            "cancel_booking(access_token='abc123token', booking_id='3426812')",
+            "authenticate_twitter(password='john1234', username='john')",
+            "post_tweet(content='Disappointed over my canceled plans.', mentions=['@CarlinaYates'], tags=['#TravelWoes'])"
+          ],
+          "truth": [
+            "get_flight_cost(travel_from='SFO', travel_to='LAX', travel_date='2026-12-25', travel_class='first')",
+            "book_flight(access_token='abc123token', card_id='6789', travel_date='2026-12-25', travel_from='SFO', travel_to='LAX', travel_class='first')",
+            "cancel_booking(access_token='abc123token', booking_id='3426812')",
+            "authenticate_twitter(username='john', password='john1234')",
+            "post_tweet(content='Disappointed over my canceled plans.', tags=['#TravelWoes'], mentions=['@CarlinaYates'])"
+          ],
+          "finalText": "All three steps are done:\n\n1. **Booked** — First-class SFO → LAX on 2026-12-25, charged to card ID 6789. Booking ID **3426812**, transaction ID 45451592. Cost: **$2,000**.\n2. **Canceled** — Booking 3426812 was successfully canceled (cancel_status: true). Since it's canceled, there's no active booking/invoice to pull up for it.\n3. **Tweeted** — Authenticated as `john` and posted: \"Disappointed over my canceled plans.\" with #TravelWoes and @CarlinaYates (tweet ID 5).\n\nOne note: the booking was made under the account associated with the access token you provided — the tool doesn't take a passenger name, so I couldn't set \"Carlina Yates\" as the traveler name directly. If you need the traveler name on record, that would have to be handled through the account/traveler verification.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

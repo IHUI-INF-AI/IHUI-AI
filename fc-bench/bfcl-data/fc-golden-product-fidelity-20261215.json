@@ -1,0 +1,759 @@
+{
+  "model": "glm-5.4",
+  "passed": 16,
+  "total": 20,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-001",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我读了 `README.md` 的前 20 行，但返回的内容只有一行占位文本：\n\n```\n(mock 文件内容)\n```\n\n文件里没有实际的 20 行内容，可能是个空壳或测试用的 mock 文件。需要我列出工作区目录，看看有没有别的 README 或文档吗？",
+      "elapsed_ms": 7652
+    },
+    {
+      "id": "fc-golden-002",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file",
+        "list_files",
+        "run_command",
+        "search_codebase",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "search_codebase"
+        ],
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 11613
+    },
+    {
+      "id": "fc-golden-003",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "run_command",
+        "read_file",
+        "file_search",
+        "run_python",
+        "read_file",
+        "run_command",
+        "list_files",
+        "read_file",
+        "read_file"
+      ],
+      "succeeded": [
+        "file_search",
+        "run_command",
+        "read_file",
+        "file_search",
+        "run_python",
+        "read_file",
+        "run_command",
+        "list_files",
+        "read_file",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "run_command"
+        ],
+        [
+          "read_file",
+          "file_search"
+        ],
+        [
+          "run_python",
+          "read_file"
+        ],
+        [
+          "run_command",
+          "list_files"
+        ],
+        [
+          "read_file",
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 11723
+    },
+    {
+      "id": "fc-golden-004",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "write_file"
+      ],
+      "succeeded": [
+        "write_file"
+      ],
+      "called_by_round": [
+        [
+          "write_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "已创建 `hello.py`，内容如下：\n\n```python\nprint(\"hello world\")\n```",
+      "elapsed_ms": 3974
+    },
+    {
+      "id": "fc-golden-005",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "git_operations"
+      ],
+      "succeeded": [
+        "git_operations"
+      ],
+      "called_by_round": [
+        [
+          "git_operations"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "当前 git 状态：\n\n- 当前分支：`main`\n- 工作区没有未提交的改动，没有需要提交的内容（`nothing to commit`）\n\n如果想查看最近提交记录或与远程分支的差异，可以继续告诉我。",
+      "elapsed_ms": 4039
+    },
+    {
+      "id": "fc-golden-006",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "list_files",
+        "run_command"
+      ],
+      "succeeded": [
+        "list_files",
+        "list_files",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "list_files"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "`tests` 目录下共有 2 个文件：\n\n| 文件名 | 类型 |\n|--------|------|\n| `a.py` | 文件 |\n| `b.md` | 文件 |\n\n补充说明：`tests` 目录内没有子目录，只有这两个文件。另外，工作区根目录下也列出了同名文件 `a.py` 和 `b.md`；这与 `tests` 目录下那两个同名文件是两套不同的文件，请勿混淆。",
+      "elapsed_ms": 6257
+    },
+    {
+      "id": "fc-golden-007",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "search_web",
+        "browser_navigate",
+        "browser_screenshot"
+      ],
+      "succeeded": [
+        "search_web",
+        "browser_navigate",
+        "browser_screenshot"
+      ],
+      "called_by_round": [
+        [
+          "search_web"
+        ],
+        [
+          "browser_navigate"
+        ],
+        [
+          "browser_screenshot"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "抱歉，这次没能查到长春今天的天气。\n\n我尝试了搜索和打开中国天气网长春页面（101060101），但两次返回的都是占位内容，没有拿到任何真实的气温、天气状况或预报数据，所以没法给你可靠的结果。\n\n你可以直接看这几个地方：\n- 中国天气网长春页：weather.com.cn/weather/101060101.shtml\n- 手机自带天气 App，或微信搜「长春天气」小程序\n\n如果你稍后再让我试一次",
+      "elapsed_ms": 10193
+    },
+    {
+      "id": "fc-golden-008",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge"
+      ],
+      "succeeded": [
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge"
+      ],
+      "called_by_round": [
+        [
+          "search_knowledge"
+        ],
+        [
+          "search_knowledge"
+        ],
+        [
+          "search_knowledge"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我在知识库里做了检索，但**没有拿到可用的流程内容**：\n\n- 检索「员工报销流程」时，只命中了 1 条记录，标题是**《报销流程》**，正文片段只有占位符 `mock`，没有实际步骤、审批人或附件。\n- 换用 `docs`（列文档）和 `rag_context`（生成问答上下文）两种方式查询，返回的也都是同一条空壳记录，说明库中目前只有这一条条目，而且该条目并未实际入库正文。\n\n因此，我不能据此",
+      "elapsed_ms": 9482
+    },
+    {
+      "id": "fc-golden-009",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files"
+      ],
+      "succeeded": [
+        "list_files",
+        "run_command",
+        "run_command",
+        "search_codebase",
+        "run_command",
+        "list_files",
+        "read_file",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command",
+          "search_codebase"
+        ],
+        [
+          "run_command",
+          "list_files"
+        ],
+        [
+          "read_file",
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 14271
+    },
+    {
+      "id": "fc-golden-010",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files",
+        "run_command"
+      ],
+      "succeeded": [
+        "list_files",
+        "run_command",
+        "run_command",
+        "run_command",
+        "read_file",
+        "run_command",
+        "list_files",
+        "run_command",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "run_command"
+        ],
+        [
+          "run_command",
+          "run_command"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "run_command",
+          "list_files"
+        ],
+        [
+          "run_command",
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 12425
+    },
+    {
+      "id": "fc-golden-011",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "search_codebase",
+        "list_files",
+        "read_file",
+        "search_codebase",
+        "file_search",
+        "run_command",
+        "run_command"
+      ],
+      "succeeded": [
+        "search_codebase",
+        "list_files",
+        "read_file",
+        "search_codebase",
+        "file_search",
+        "run_command",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "search_codebase",
+          "list_files"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "search_codebase",
+          "file_search"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 10438
+    },
+    {
+      "id": "fc-golden-012",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files"
+      ],
+      "succeeded": [
+        "list_files",
+        "read_file",
+        "run_command",
+        "run_command",
+        "run_python"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 9830
+    },
+    {
+      "id": "fc-golden-013",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "agent_registry",
+        "workspace_agents"
+      ],
+      "succeeded": [
+        "agent_registry",
+        "workspace_agents",
+        "workspace_agents",
+        "workspace_agents"
+      ],
+      "called_by_round": [
+        [
+          "agent_registry",
+          "workspace_agents"
+        ],
+        [
+          "workspace_agents"
+        ],
+        [
+          "workspace_agents"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "已调用创建接口，新建了名为「数据助手」的智能体。创建时我配置了它的定位与提示词，概要如下：\n\n**名称**：数据助手\n**描述**：数据分析助手，负责数据读取清洗、统计分析、可视化与报告输出。\n**提示词要点**：\n1. 数据读取与清洗：检查字段、缺失值、重复值和异常值；\n2. 统计分析：进行描述性统计、分组汇总、同比与环比、趋势与相关性分析；结论要附具体数字，并说明统计口径；\n3. 可视化与报告",
+      "elapsed_ms": 12686
+    },
+    {
+      "id": "fc-golden-014",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "agent_registry",
+        "workspace_agents"
+      ],
+      "succeeded": [
+        "agent_registry",
+        "workspace_agents",
+        "agent_registry",
+        "agent_ops",
+        "subagent_tools",
+        "agent_ops",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "agent_registry",
+          "workspace_agents"
+        ],
+        [
+          "agent_registry",
+          "agent_ops"
+        ],
+        [
+          "subagent_tools"
+        ],
+        [
+          "agent_ops"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 13059
+    },
+    {
+      "id": "fc-golden-015",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "todo_read",
+        "read_file",
+        "read_file",
+        "read_file",
+        "agent_registry",
+        "agent_ops",
+        "agent_registry",
+        "subagent_tools",
+        "search_codebase",
+        "workspace_agents",
+        "agent_ops"
+      ],
+      "succeeded": [
+        "list_files",
+        "todo_read",
+        "read_file",
+        "read_file",
+        "read_file",
+        "agent_registry",
+        "agent_ops",
+        "agent_registry",
+        "subagent_tools",
+        "search_codebase",
+        "workspace_agents",
+        "agent_ops"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "todo_read"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "read_file",
+          "agent_registry"
+        ],
+        [
+          "agent_ops",
+          "agent_registry"
+        ],
+        [
+          "subagent_tools",
+          "search_codebase"
+        ],
+        [
+          "workspace_agents",
+          "agent_ops"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 13135
+    },
+    {
+      "id": "fc-golden-016",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "master_memory"
+      ],
+      "succeeded": [
+        "master_memory"
+      ],
+      "called_by_round": [
+        [
+          "master_memory"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "记住了，以后我都用中文回复你。",
+      "elapsed_ms": 4783
+    },
+    {
+      "id": "fc-golden-017",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "run_command",
+        "run_command",
+        "run_command",
+        "read_file"
+      ],
+      "succeeded": [
+        "list_files",
+        "run_command",
+        "run_command",
+        "run_command",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "any 未命中:parse_document,document_tables,workbook_open,workbook_read_range"
+      ],
+      "content_head": "",
+      "elapsed_ms": 11034
+    },
+    {
+      "id": "fc-golden-018",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "image_generation",
+        "run_command",
+        "list_files",
+        "image_generation",
+        "run_command"
+      ],
+      "succeeded": [
+        "image_generation",
+        "run_command",
+        "list_files",
+        "image_generation",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "image_generation"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "image_generation"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 12006
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "run_command",
+        "run_command",
+        "run_python",
+        "run_command",
+        "master_schedule"
+      ],
+      "succeeded": [
+        "run_command",
+        "run_command",
+        "run_python",
+        "run_command",
+        "master_schedule"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "master_schedule"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 10894
+    },
+    {
+      "id": "fc-golden-020",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "parse_document",
+        "run_command",
+        "read_file"
+      ],
+      "succeeded": [
+        "list_files",
+        "parse_document",
+        "run_command",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "parse_document"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我尝试读取并解析了 `contract.pdf`,结果如下:\n\n**解析结果:文件里没有可读的合同正文。**\n\n- 文件确实存在(工作区根目录下唯一文件就是它),但用文档解析器和直接读取两种方式拿到的内容都只有一行占位文本:`(mock 文件内容)`。\n- 也就是说,这个 PDF 目前是一个占位/模拟文件,里面没有条款、当事人、金额、期限等任何实质内容,因此无法总结它\"讲了什么\"。\n\n**可能的原",
+      "elapsed_ms": 12516
+    }
+  ]
+}

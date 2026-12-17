@@ -3,8 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
+CloseButton,
 import { FlatList, Pressable, ScrollView, StyleSheet, Dimensions, Text, View } from 'react-native'
-import { Sparkles, X } from 'lucide-react-native'
+import { Sparkles } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -24,8 +25,7 @@ import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-
-import {
+import { CloseButton,
   badgeBox,
   cardSurface,
   buttonForeground,
@@ -218,14 +218,11 @@ export function ImageGenTemplatesScreen({
               <Text style={styles.sheetTitle} numberOfLines={2}>
                 {preview?.name ?? t('imageGenTemplates.previewTitle')}
               </Text>
-              <Tappable
+              <CloseButton
                 onPress={onClosePreview}
                 hitSlop={8}
-                accessibilityRole="button"
                 accessibilityLabel={t('common.close')}
-              >
-                <X size={ICON_SIZES.xl} color={tk.text.secondary} />
-              </Tappable>
+              />
             </View>
             {preview?.description ? (
               <Text style={styles.sheetDesc}>{preview.description}</Text>

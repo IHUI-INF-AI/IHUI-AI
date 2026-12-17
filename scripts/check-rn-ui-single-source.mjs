@@ -572,6 +572,21 @@ const RULES = [
     count: countHandRolledCheckbox,
     fix: '复选框一律改用 @ihui/ui-native 的 Checkbox:整行可点时留空 onCheckedChange 渲染纯视觉勾选框,由外层行响应按压;独立勾选传 onCheckedChange;禁止自绘带描边小盒或 h-4 w-4 bg-*/border-* 选中块 + Check 图标',
   },
+  // R43:手写关闭按钮(2026-12-17 立,李总「所有按钮统一走共享实现」)。
+  // 关闭钮曾散落各屏用 Tappable/Pressable 包一个 X/CloseIcon 自绘,命中区、图标尺寸、
+  // 按压态、无障碍角色各屏一套。唯一出口 = @ihui/rn-app 的 CloseButton(尺寸取
+  // ICON_BUTTON_SIZES 五档、颜色走 muted/primary/onDark、交互继承共享 Button)。
+  // 判据:
+  //   a) <Tappable|Pressable ...> 的 accessibilityLabel 为关闭/close/dismiss/收起类文案
+  //      (含 t('common.close')/closeLabel/关闭),且标签体内直接渲染 <X|CloseIcon>;
+  //   b) 带三元切换的搜索开关(如 t('common.close') : t('common.search'))、纯文字「收起」、
+  //      删除/移除角标(accessibilityLabel 非关闭类)与遮罩层不在此档。
+  {
+    id: 'R43',
+    label: '手写关闭按钮(Tappable/Pressable + X/CloseIcon 自绘)',
+    count: countHandRolledCloseButton,
+    fix: '关闭按钮一律改用 @ihui/rn-app 的 CloseButton:尺寸取 3xs/2xs/sm/lg/xl 五档,色调取 muted/primary/onDark,无障碍文案经 accessibilityLabel 传入;禁止再自绘 Tappable/Pressable 包 X/CloseIcon',
+  },
 ]
 
 /**
@@ -2615,6 +2630,31 @@ function countHandRolledCheckbox(text, rel) {
   return n
 }
 
+function countHandRolledCloseButton(text, rel) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  if (/(?:^|\/)(?:packages\/ui-native|packages\/app)\/src\/components\/CloseButton\.tsx$/.test(rel || '')) {
+    return 0
+  }
+  let n = 0
+  const btnRe = /<(Tappable|Pressable)\b([^>]*)>([\s\S]*?)<\/\1>/g
+  let m
+  while ((m = btnRe.exec(text))) {
+    const attrs = m[2]
+    const body = m[3]
+    const labelMatch = attrs.match(
+      /\baccessibilityLabel\s*=\s*(?:"([^"]*)"|'([^']*)'|\{((?:[^{}]|\{[^{}]*\})*)\})/,
+    )
+    if (!labelMatch) continue
+    const labelExpr = labelMatch[1] ?? labelMatch[2] ?? labelMatch[3] ?? ''
+    if (/\?/.test(labelExpr)) continue
+    if (!/(?:close|dismiss|关闭|收起)/i.test(labelExpr)) continue
+    if (!/<(?:X|CloseIcon)\b/.test(body)) continue
+    if (/<CloseButton\b/.test(body)) continue
+    n += 1
+  }
+  return n
+}
+
 function countInText(text, rule, rel) {
   const clean = stripComments(text)
   if (typeof rule.count === 'function') return rule.count(clean, rel, text)
@@ -3934,6 +3974,43 @@ function selfTest() {
     {
       text: '<Tappable onPress={toggle}><View style={styles.row}><Checkbox checked={checked} /></View></Tappable>',
       id: 'R42',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    // R43:手写关闭按钮(Tappable/Pressable + X/CloseIcon)
+    {
+      text: "<Tappable onPress={onClose} accessibilityLabel={t('common.close')}><X size={16} /></Tappable>",
+      id: 'R43',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: '<Pressable onPress={onClose} accessibilityLabel="关闭"><X size={20} /></Pressable>',
+      id: 'R43',
+      want: 1,
+      rel: 'packages/app/src/features/x/X.tsx',
+    },
+    {
+      text: "<Tappable onPress={onClose} accessibilityLabel={closeLabel}><CloseIcon size={18} /></Tappable>",
+      id: 'R43',
+      want: 1,
+      rel: 'apps/mobile-rn/src/components/X.tsx',
+    },
+    {
+      text: "<Tappable onPress={toggle} accessibilityLabel={opened ? t('common.close') : t('common.search')}><X size={20} /></Tappable>",
+      id: 'R43',
+      want: 0,
+      rel: 'packages/app/src/features/search/SearchScreen.tsx',
+    },
+    {
+      text: "<Tappable onPress={remove} accessibilityLabel={t('chat.imageDelete')}><X size={12} /></Tappable>",
+      id: 'R43',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/ChatScreen.tsx',
+    },
+    {
+      text: "<Tappable onPress={onClose} accessibilityLabel={t('common.close')}><CloseButton onPress={onClose} accessibilityLabel={t('common.close')} /></Tappable>",
+      id: 'R43',
       want: 0,
       rel: 'apps/mobile-rn/src/screens/X.tsx',
     },

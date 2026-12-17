@@ -7,6 +7,7 @@ import {
   REPORT_BATCH_EXECUTION_LIMIT,
   REPORT_FILTERS,
   REPORT_FOLLOWUP_BATCH_LIMIT,
+  REPORT_GROUP_PAGE_SIZE,
   REPORT_MAX_LIMIT,
   REPORT_PAGE_SIZE,
   buildReportBriefing,
@@ -18,6 +19,7 @@ import {
   filterReportItems,
   isExecutableReport,
   latestFailedExecutionByReportIds,
+  nextReportGroupLimit,
   nextReportLimit,
   pendingExecutableReports,
   pendingFollowupReports,
@@ -459,6 +461,11 @@ describe('report labels', () => {
     expect(reportHasMore(50, 120, 50)).toBe(true)
     expect(reportHasMore(120, 120, 150)).toBe(false)
     expect(reportHasMore(50, 500, 300)).toBe(false)
+    expect(REPORT_GROUP_PAGE_SIZE).toBe(6)
+    expect(nextReportGroupLimit(6, 20)).toBe(12)
+    expect(nextReportGroupLimit(12, 15)).toBe(15)
+    expect(nextReportGroupLimit(12, 12)).toBe(12)
+    expect(nextReportGroupLimit(Number.NaN, 20)).toBe(12)
   })
 
   it('按关键词在标题、摘要、正文和类型名称里筛选汇报，并同步收窄筛选计数', () => {

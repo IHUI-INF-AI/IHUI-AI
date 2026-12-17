@@ -14,8 +14,9 @@ import http from 'node:http'
 import http2 from 'node:http2'
 import https from 'node:https'
 import net from 'node:net'
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import zlib from 'node:zlib'
+import { readFileSync, statSync } from 'node:fs'
+import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -34,6 +35,12 @@ const USE_H2 = process.env.IHUI_LOCAL_EDGE_H2 !== '0'
 const HOST = process.env.IHUI_LOCAL_EDGE_HOST || 'www.aizhs.top'
 const CERT_PEM = process.env.IHUI_LOCAL_EDGE_CERT_PEM || ''
 const KEY_PEM = process.env.IHUI_LOCAL_EDGE_KEY_PEM || ''
+const ALT_SVC = String(process.env.IHUI_LOCAL_EDGE_ALT_SVC || '').trim()
+
+function applyAltSvc(headers) {
+  if (ALT_SVC) headers['alt-svc'] = ALT_SVC
+  return headers
+}
 
 function loadTls() {
   if (CERT_PEM && KEY_PEM) {
@@ -48,6 +55,26 @@ function requestHost(req) {
   const raw = String(req.headers[':authority'] || req.headers.host || '').trim().toLowerCase()
   const host = raw.startsWith('[') ? raw : raw.split(':')[0]
   return host === 'www.aizhs.top' || host === 'fast.aizhs.top' ? host : HOST
+}
+
+function normalizeIp(ip) {
+  return String(ip || '').replace(/^::ffff:/, '')
+}
+
+/** 本机 Caddy 反代过来的 HTTP/3 请求要还原真实客户端 IP，避免全站把它们误认成 192.168.1.252。 */
+function clientIpFor(req) {
+  const remote = String(req.socket.remoteAddress || '127.0.0.1')
+  const plain = normalizeIp(remote)
+  const trustedProxy =
+    plain === '127.0.0.1' || plain === '::1' ||
+    plain === normalizeIp(LISTEN_HOST_V4) || plain === normalizeIp(LISTEN_HOST_V6)
+  if (trustedProxy) {
+    const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()
+    if (xff) return xff
+    const real = String(req.headers['x-real-ip'] || '').trim()
+    if (real) return real
+  }
+  return remote
 }
 
 /** 按路径挑上游端口：`/ws/*` 直连 API（WebSocket 不能被 Web 的 rewrite 处理），其余仍走 Web。 */
@@ -66,8 +93,9 @@ function upstreamHeaders(req, opts = {}) {
   // 本机边缘标记:上游 Web 路由器据此跳过「www -> fast:8443」的 301。
   // 家宽 NAT 无 hairpin,本机若被 301 到 fast:8443 会直接打不开;公网访问不带此头,照常提速。
   if (HOST === 'www.aizhs.top') headers['x-ihui-local-edge'] = '1'
-  headers['x-real-ip'] = req.socket.remoteAddress || '127.0.0.1'
-  headers['x-forwarded-for'] = req.socket.remoteAddress || '127.0.0.1'
+  const clientIp = clientIpFor(req)
+  headers['x-real-ip'] = clientIp
+  headers['x-forwarded-for'] = clientIp
   // 2026-12-14：upgrade 请求**必须**保留 Connection/Upgrade，否则上游只当普通 GET，
   // WS 路由匹配不到，直接 404（这也是桥接握手一直失败的第二处原因）。
   for (const key of HOP_BY_HOP) {
@@ -100,8 +128,1114 @@ function responseHeaders(up) {
   return headers
 }
 
+const COMPRESSIBLE_TYPE = /^(?:text\/(?!event-stream\b)|application\/(?:javascript|json|manifest\+json|xml|x-javascript)|image\/svg\+xml)/i
+const LOGIN_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MS || 60000)
+// 过期后仍可临时回退旧缓存（同时后台刷新），避免上游偶发 3-5 秒时把首访用户卡住。
+const LOGIN_CACHE_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_STALE_MS || 600000)
+// 后台预热的周期：默认半个 TTL；60s 缓存每 30s 主动刷一次，用户永远命中新鲜缓存。
+const LOGIN_CACHE_REFRESH_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_REFRESH_MS || Math.max(10000, Math.floor(LOGIN_CACHE_TTL_MS / 2)))
+const loginCache = new Map()
+const loginInflight = new Map()
+
+// 静态资源（Next 分片 JS、CSS、字体、图片）体积大、入口多：缓存在边缘并预压缩，
+// 避免每个访客都让 Node 重新回源+逐块 Brotli 压缩。登录页单次整页约 97 个资源。
+const STATIC_PATH_RE = /^\/(?:_next\/static\/|fonts\/|images\/|brands\/|footer\/|favicon\.ico|apple-touch-icon\.png|manifest\.webmanifest)/
+const STATIC_MAX_ENTRY_BYTES = 8 * 1024 * 1024
+const STATIC_MAX_CACHE_BYTES = 48 * 1024 * 1024
+const STATIC_MAX_ENTRIES = 500
+const STATIC_BROTLI_QUALITY = Number(process.env.IHUI_LOCAL_EDGE_STATIC_BR_QUALITY || 11)
+const staticCache = new Map()
+const staticInflight = new Map()
+let staticCacheBytes = 0
+
+function pickEncoding(acceptEncoding) {
+  let br = 0
+  let gzip = 0
+  for (const part of String(acceptEncoding || '').split(',')) {
+    const [name, ...params] = part.trim().toLowerCase().split(';')
+    if (!name) continue
+    let q = 1
+    for (const param of params) {
+      const m = /^\s*q\s*=\s*([0-9.]+)\s*$/.exec(param)
+      if (m) q = Number(m[1])
+    }
+    if (name === 'br') br = Math.max(br, q)
+    else if (name === 'gzip' || name === 'x-gzip') gzip = Math.max(gzip, q)
+  }
+  if (br > 0) return 'br'
+  if (gzip > 0) return 'gzip'
+  return null
+}
+
+function appendVary(headers, value) {
+  const current = String(headers.vary || '')
+  if (!current) {
+    headers.vary = value
+    return
+  }
+  const items = current.split(',').map((item) => item.trim().toLowerCase())
+  if (!items.includes(value.toLowerCase())) headers.vary = `${current}, ${value}`
+}
+
+function compressionHeaders(baseHeaders, enc) {
+  const headers = { ...baseHeaders }
+  headers['content-encoding'] = enc
+  delete headers['content-length']
+  delete headers['etag']
+  appendVary(headers, 'Accept-Encoding')
+  headers['x-ihui-edge-encoding'] = enc
+  return headers
+}
+
+function compressionStream(enc) {
+  if (enc === 'br') {
+    return zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } })
+  }
+  return zlib.createGzip({ level: 4 })
+}
+
+function compressSync(body, enc) {
+  if (enc === 'br') {
+    return zlib.brotliCompressSync(body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } })
+  }
+  return zlib.gzipSync(body, { level: 6 })
+}
+
+function compressBuffer(body, enc, quality) {
+  return new Promise((resolve, reject) => {
+    if (enc === 'br') {
+      zlib.brotliCompress(body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: quality } }, (err, buf) => err ? reject(err) : resolve(buf))
+    } else {
+      zlib.gzip(body, { level: quality }, (err, buf) => err ? reject(err) : resolve(buf))
+    }
+  })
+}
+
+/**
+ * Next 的生产配置关掉了 compress 以免 SSE 被攒包；但 HTML/JS/CSS 因此全部裸传
+ * （/login 单页 854KB 未压缩）。边缘只压缩普通文本响应，/api/* 与 SSE 一律不碰，
+ * 保留 AI 流式输出逐块到达的行为。
+ */
+function canCompress(req, headers) {
+  if (req.method === 'HEAD' || req.headers.range) return null
+  if (headers['content-encoding']) return null
+  const url = String(req.url || '')
+  if (url === '/api' || url.startsWith('/api/') || url === '/ws' || url.startsWith('/ws/')) return null
+  if (!COMPRESSIBLE_TYPE.test(String(headers['content-type'] || ''))) return null
+  return pickEncoding(req.headers['accept-encoding'])
+}
+
+function proxyResponse(req, res, up, started) {
+  const headers = applyAltSvc(responseHeaders(up))
+  const enc = canCompress(req, headers)
+  if (!enc) {
+    res.writeHead(up.statusCode || 502, headers)
+    up.pipe(res)
+  } else {
+    res.writeHead(up.statusCode || 502, compressionHeaders(headers, enc))
+    const z = compressionStream(enc)
+    up.pipe(z).pipe(res)
+    up.on('error', () => z.destroy())
+    z.on('error', () => res.destroy())
+    res.on('close', () => { up.destroy(); z.destroy() })
+  }
+  up.on('end', () => {
+    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+      console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${up.statusCode} ${Date.now() - started}ms${enc ? ` ${enc}` : ''}`)
+    }
+  })
+}
+
+function sendBadGateway(res, err) {
+  if (!res.headersSent) {
+    res.writeHead(502, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
+  }
+  if (!res.writableEnded) {
+    res.end(`<!doctype html><meta charset="utf-8"><title>本机加速器暂不可用</title><body style="font:15px/1.7 system-ui;padding:32px">本机加速器暂不可用：${String(err?.message || err)}</body>`)
+  }
+}
+
+const HOME_CACHE_PREFIX = '/__ihui_home__'
+const LOGIN_CACHE_PREFIX = '/__ihui_login__'
+const HOME_LOCALES = new Set(['zh-CN', 'zh-TW', 'en', 'ja', 'ko'])
+
+function parseCookieMap(cookieHeader) {
+  const map = {}
+  for (const part of String(cookieHeader || '').split(';')) {
+    const eq = part.indexOf('=')
+    if (eq <= 0) continue
+    const name = part.slice(0, eq).trim()
+    if (name) map[name] = part.slice(eq + 1).trim()
+  }
+  return map
+}
+
+/** 语言 / 展示货币 / auto 币种所需的主语言，三段拼成缓存桶后缀。 */
+function htmlVariantSuffix(req) {
+  const cookies = parseCookieMap(req.headers.cookie)
+  const localeRaw = cookies.locale
+  const locale = HOME_LOCALES.has(localeRaw) ? localeRaw : 'zh-CN'
+  const currencyRaw = cookies['ihui-display-currency']
+  const currency = currencyRaw === 'CNY' || currencyRaw === 'USD' || currencyRaw === 'USDT' ? currencyRaw : 'auto'
+  let lang = 'zh'
+  if (currency === 'auto') {
+    const first = String(req.headers['accept-language'] || '').split(',')[0].trim().toLowerCase()
+    lang = first.startsWith('en') ? 'en' : 'zh'
+  }
+  return `${locale}|${currency}|${lang}`
+}
+
+/**
+ * 匿名 GET /login 与首页 `/` 进边缘短缓存。
+ * 两个页面只读 locale / 展示货币两个 cookie：按归一后的值分桶缓存，其余 cookie（含汇率快照、登录态）不进桶；
+ * 回源时只带归一后的两个 cookie，避免登录用户或带汇率 cookie 的老访客被踢出缓存又吃 0.4~8 秒回源。
+ * RSC 预取、带 Authorization 的请求继续直连上游。
+ */
+function loginCacheKey(req) {
+  if (req.method !== 'GET') return null
+  const url = String(req.url || '')
+  if (req.headers.authorization || req.headers.rsc ||
+      req.headers['next-router-state-tree'] || req.headers['next-router-prefetch'] ||
+      req.headers.purpose) return null
+  const suffix = htmlVariantSuffix(req)
+  if (url === '/' || url.startsWith('/?')) return `${HOME_CACHE_PREFIX}${suffix}`
+  if (url === '/login' || url === '/login?') return `${LOGIN_CACHE_PREFIX}${suffix}`
+  if (url.startsWith('/login?')) {
+    if (req.headers.cookie) return null
+    return url
+  }
+  return null
+}
+
+function isHomeCacheKey(key) {
+  return String(key || '').startsWith(HOME_CACHE_PREFIX)
+}
+
+function isLoginCacheKey(key) {
+  return String(key || '').startsWith(LOGIN_CACHE_PREFIX)
+}
+
+function requestPathForKey(key) {
+  if (isHomeCacheKey(key)) return '/'
+  if (isLoginCacheKey(key)) return '/login'
+  return key
+}
+
+function variantSuffixOfKey(key) {
+  return isHomeCacheKey(key) ? key.slice(HOME_CACHE_PREFIX.length) : key.slice(LOGIN_CACHE_PREFIX.length)
+}
+
+/** 缓存桶请求只把归一后的 locale、货币 cookie 带给上游，与桶后缀保持一致。 */
+function fetchHeadersForKey(req, key) {
+  const headers = loginFetchHeaders(req)
+  if (!isHomeCacheKey(key) && !isLoginCacheKey(key)) return headers
+  const [locale, currency] = variantSuffixOfKey(key).split('|')
+  const parts = [`locale=${locale}`]
+  if (currency && currency !== 'auto') parts.push(`ihui-display-currency=${currency}`)
+  headers.cookie = parts.join('; ')
+  return headers
+}
+
+function buildLoginVariant(req, entry) {
+  const enc = pickEncoding(req.headers['accept-encoding'])
+  const variantKey = enc || 'identity'
+  let variant = entry.variants.get(variantKey)
+  if (!variant) {
+    let headers = { ...entry.headers }
+    let body = entry.raw
+    if (enc) {
+      body = compressSync(entry.raw, enc)
+      headers = compressionHeaders(headers, enc)
+    }
+    for (const key of HOP_BY_HOP) delete headers[key]
+    delete headers['content-length']
+    delete headers['etag']
+    headers['content-length'] = String(body.length)
+    variant = { headers, body }
+    entry.variants.set(variantKey, variant)
+  }
+  return variant
+}
+
+// 登录弹窗在客户端水合后由 LoginDialogHost 动态 import；它有 3 个分包不在首屏 HTML 的
+// <script> 里，浏览器要等水合后才发请求，多付一个往返。这里直接读 Next 的 loadable 清单
+// 把这几个动态分包补进 103 预加载、登录 HTML preload 和静态预热，跨构建自动跟随哈希。
+let loginDynamicCache = { key: '', urls: [] }
+function loginDialogDynamicUrls() {
+  try {
+    const manifestPath = process.env.IHUI_LOCAL_EDGE_LOADABLE_MANIFEST ||
+      join(HERE, '..', '..', 'apps', 'web', '.next', 'react-loadable-manifest.json')
+    const st = statSync(manifestPath)
+    const key = `${manifestPath}:${st.mtimeMs}:${st.size}`
+    if (loginDynamicCache.key === key) return loginDynamicCache.urls
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+    const urls = []
+    const seen = new Set()
+    for (const [entryKey, value] of Object.entries(manifest || {})) {
+      if (!/login-dialog-host/i.test(entryKey)) continue
+      const files = Array.isArray(value?.files) ? value.files : []
+      for (const file of files) {
+        if (typeof file !== 'string' || !file.startsWith('static/')) continue
+        const url = `/_next/${file}`
+        if (!/^\/_next\/static\/[A-Za-z0-9._/-]+$/.test(url) || seen.has(url)) continue
+        seen.add(url)
+        urls.push(url)
+      }
+    }
+    loginDynamicCache = { key, urls }
+    return urls
+  } catch {
+    return []
+  }
+}
+
+function injectLoginDynamicPreloads(raw) {
+  const urls = loginDialogDynamicUrls()
+  if (urls.length === 0) return raw
+  const html = raw.toString('utf8')
+  const close = html.indexOf('</head>')
+  if (close < 0) return raw
+  const missing = urls.filter((url) => !html.includes(`href="${url}"`))
+  if (missing.length === 0) return raw
+  const links = missing.map((url) => `<link rel="preload" as="script" href="${url}"/>`).join('')
+  return Buffer.from(html.slice(0, close) + links + html.slice(close), 'utf8')
+}
+
+function buildLoginEarlyHints(html) {
+  const hints = []
+  const seen = new Set()
+  const lines = new Set()
+  const pushLine = (line) => {
+    if (!line || lines.has(line) || hints.length >= 128) return
+    lines.add(line)
+    hints.push(line)
+  }
+  const add = (href, as, extra = '') => {
+    if (!href || !href.startsWith('/') || href.startsWith('//') || seen.has(href) || hints.length >= 128) return
+    seen.add(href)
+    pushLine(`<${href}>; rel=preload; as=${as}${extra}`)
+  }
+  for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
+    const tag = m[0]
+    const href = /\bhref=["']([^"']+)["']/i.exec(tag)?.[1]
+    if (!href) continue
+    if (/\brel=["']?dns-prefetch/i.test(tag)) {
+      if (/^https?:\/\//i.test(href)) pushLine(`<${href}>; rel=dns-prefetch`)
+      continue
+    }
+    if (/\brel=["']?preconnect/i.test(tag)) {
+      if (/^https?:\/\//i.test(href)) pushLine(`<${href}>; rel=preconnect; crossorigin=anonymous`)
+      continue
+    }
+    if (/\brel=["']?stylesheet/i.test(tag)) {
+      add(href, 'style')
+      continue
+    }
+    if (/\brel=["']?preload/i.test(tag)) {
+      const as = /\bas=["']([^"']+)["']/i.exec(tag)?.[1]
+      if (as === 'script' || as === 'style' || as === 'font' || as === 'image') {
+        add(href, as, as === 'font' ? '; crossorigin=anonymous' : '')
+      }
+    }
+  }
+  for (const m of html.matchAll(/<script\b[^>]*>/gi)) {
+    const src = /\bsrc=["']([^"']+)["']/i.exec(m[0])?.[1]
+    add(src, 'script')
+  }
+  for (const url of loginDialogDynamicUrls()) add(url, 'script')
+  return hints
+}
+
+/** 显式 CNY + 中文 / USD + 英文 与 auto 桶只在货币属性上不同，可直接派生，无需再等 SSR。 */
+function deriveCurrencyTargetForBase(key) {
+  if (!isHomeCacheKey(key) && !isLoginCacheKey(key)) return null
+  const [locale, currency, lang] = variantSuffixOfKey(key).split('|')
+  if (currency !== 'auto' || (lang !== 'zh' && lang !== 'en')) return null
+  const target = lang === 'en' ? 'USD' : 'CNY'
+  const prefix = isHomeCacheKey(key) ? HOME_CACHE_PREFIX : LOGIN_CACHE_PREFIX
+  // 显式币种桶不按 Accept-Language 分语言（htmlVariantSuffix 固定落 zh），
+  // 所以 USD 显式桶的键是 locale|USD|zh，对应 auto+英文 的 base。
+  return { key: `${prefix}${locale}|${target}|zh`, target }
+}
+
+function deriveCurrencyHtml(raw, target) {
+  try {
+    const replacements = [
+      ['data-currency="auto"', `data-currency="${target}"`],
+      ['\\"data-currency\\":\\"auto\\"', `\\"data-currency\\":\\"${target}\\"`],
+      ['\\"initialCurrency\\":\\"auto\\"', `\\"initialCurrency\\":\\"${target}\\"`],
+    ]
+    let html = raw.toString('utf8')
+    let count = 0
+    for (const [from, to] of replacements) {
+      const parts = html.split(from)
+      count += parts.length - 1
+      html = parts.join(to)
+    }
+    return count === 3 ? Buffer.from(html, 'utf8') : null
+  } catch {
+    return null
+  }
+}
+
+async function storeLoginEntry(key, entry) {
+  entry.expiresAt = Date.now() + LOGIN_CACHE_TTL_MS
+  entry.staleUntil = entry.expiresAt + LOGIN_CACHE_STALE_MS
+  entry.variants = new Map()
+  entry.earlyHints = buildLoginEarlyHints(entry.raw.toString('utf8'))
+  const makeVariant = (enc, body) => {
+    let headers = enc ? compressionHeaders(entry.headers, enc) : { ...entry.headers }
+    for (const hop of HOP_BY_HOP) delete headers[hop]
+    delete headers['content-length']
+    delete headers['etag']
+    delete headers['date']
+    headers['content-length'] = String(body.length)
+    return { headers, body }
+  }
+  entry.variants.set('identity', makeVariant(null, entry.raw))
+  try {
+    const [br, gzip] = await Promise.all([
+      compressBuffer(entry.raw, 'br', 11),
+      compressBuffer(entry.raw, 'gzip', 6),
+    ])
+    entry.variants.set('br', makeVariant('br', br))
+    entry.variants.set('gzip', makeVariant('gzip', gzip))
+  } catch {
+    for (const enc of ['br', 'gzip']) buildLoginVariant({ headers: { 'accept-encoding': enc } }, entry)
+  }
+  loginCache.set(key, entry)
+  while (loginCache.size > 32) loginCache.delete(loginCache.keys().next().value)
+  const derived = deriveCurrencyTargetForBase(key)
+  if (derived) {
+    const derivedRaw = deriveCurrencyHtml(entry.raw, derived.target)
+    if (derivedRaw) {
+      const derivedHeaders = { ...entry.headers }
+      delete derivedHeaders['content-length']
+      delete derivedHeaders['date']
+      delete derivedHeaders['etag']
+      storeLoginEntry(derived.key, { status: entry.status, headers: derivedHeaders, raw: derivedRaw, variants: new Map() })
+        .catch(() => {})
+    }
+  }
+}
+
+function loginFetchHeaders(req) {
+  const headers = upstreamHeaders(req)
+  headers['accept-encoding'] = 'identity'
+  delete headers['if-none-match']
+  delete headers['if-modified-since']
+  return headers
+}
+
+function prewarmHeaders(key) {
+  const headers = {
+    host: HOST,
+    accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'accept-language': 'zh-CN,zh;q=0.9',
+    'accept-encoding': 'identity',
+    'user-agent': 'ihui-edge-prewarm/1',
+    'x-forwarded-host': HOST,
+    'x-forwarded-proto': 'https',
+    'x-real-ip': '127.0.0.1',
+    'x-forwarded-for': '127.0.0.1',
+  }
+  if (HOST === 'www.aizhs.top') headers['x-ihui-local-edge'] = '1'
+  return headers
+}
+
+// 2026-12-17 登录页首包瘦身：Next 根 layout 对 /login 走 CORE 切片，仍把 shared 全量
+// （187 个命名空间）+ web 全局壳塞进 RSC 的 initialMessages（原始 HTML 854KB / Brotli 201KB），
+// 而登录页/全局宿主真正用到的只有 5 个命名空间（登录目录静态扫描 + 全局宿主逐个核对）。
+// 在边缘回源结果进入缓存前做无损裁剪：解析 self.__next_f.push 的初始词库对象，只保留这 5 项，
+// 其余 RSC 结构原样不动；解析失败直接返回原文，绝不把登录页改坏。
+const LOGIN_KEEP_NAMESPACES = {
+  auth: null,
+  a11y: ['showPassword', 'hidePassword'],
+  common: { drop: ['update', 'aiWorld', 'tools', 'mcp'] },
+  settings: [
+    'desktopAskTitle', 'desktopAskBody', 'desktopAskRemember',
+    'desktopAskCancel', 'desktopAskQuit', 'desktopAskHide',
+  ],
+  commandPalette: null,
+}
+
+function pickLoginMessages(orig) {
+  const picked = {}
+  for (const [ns, rule] of Object.entries(LOGIN_KEEP_NAMESPACES)) {
+    if (!Object.prototype.hasOwnProperty.call(orig, ns)) continue
+    const src = orig[ns]
+    if (!rule || !src || typeof src !== 'object' || Array.isArray(src)) {
+      picked[ns] = src
+      continue
+    }
+    const dst = {}
+    if (Array.isArray(rule)) {
+      for (const key of rule) {
+        if (Object.prototype.hasOwnProperty.call(src, key)) dst[key] = src[key]
+      }
+    } else if (Array.isArray(rule.drop)) {
+      for (const key of Object.keys(src)) {
+        if (!rule.drop.includes(key)) dst[key] = src[key]
+      }
+    }
+    picked[ns] = dst
+  }
+  return picked
+}
+
+function findJsonObjectEnd(text, start) {
+  let depth = 0
+  let inString = false
+  let escaped = false
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i]
+    if (inString) {
+      if (escaped) escaped = false
+      else if (ch === '\\') escaped = true
+      else if (ch === '"') inString = false
+      continue
+    }
+    if (ch === '"') inString = true
+    else if (ch === '{') depth++
+    else if (ch === '}') {
+      depth--
+      if (depth === 0) return i + 1
+    }
+  }
+  return -1
+}
+
+function shrinkLoginMessagesHtml(raw) {
+  try {
+    const html = raw.toString('utf8')
+    if (!html.includes('initialMessages')) return raw
+    let out = ''
+    let pos = 0
+    let changed = false
+    const OPEN = 'self.__next_f.push('
+    while (true) {
+      const start = html.indexOf(OPEN, pos)
+      if (start < 0) break
+      const close = html.indexOf(')</script>', start)
+      if (close < 0) break
+      out += html.slice(pos, start)
+      const expr = html.slice(start + OPEN.length, close)
+      let arr
+      try {
+        arr = JSON.parse(expr)
+      } catch {
+        out += html.slice(start, close)
+        pos = close
+        continue
+      }
+      if (Array.isArray(arr) && arr.length >= 2 && typeof arr[1] === 'string' &&
+          arr[1].includes('"initialMessages":')) {
+        const flight = arr[1]
+        const mi = flight.indexOf('"initialMessages":')
+        const objStart = flight.indexOf('{', mi)
+        const objEnd = objStart >= 0 ? findJsonObjectEnd(flight, objStart) : -1
+        if (objEnd > objStart) {
+          const orig = JSON.parse(flight.slice(objStart, objEnd))
+          const picked = pickLoginMessages(orig)
+          if (Object.keys(picked).length > 0) {
+            arr[1] = flight.slice(0, objStart) + JSON.stringify(picked) + flight.slice(objEnd)
+            out += OPEN + JSON.stringify(arr).replace(/</g, '\\u003c') + ')'
+            changed = true
+            pos = close
+            continue
+          }
+        }
+      }
+      out += html.slice(start, close)
+      pos = close
+    }
+    if (!changed) return raw
+    out += html.slice(pos)
+    const next = Buffer.from(out, 'utf8')
+    return next.length < raw.length ? next : raw
+  } catch {
+    return raw
+  }
+}
+
+function requestLoginEntry(url, headers) {
+  return new Promise((resolve, reject) => {
+    const upstream = http.request(
+      { host: UPSTREAM_HOST, port: UPSTREAM_PORT, method: 'GET', path: url, headers, timeout: 120000 },
+      (up) => {
+        const chunks = []
+        let total = 0
+        let overflow = false
+        up.on('data', (chunk) => {
+          total += chunk.length
+          if (!overflow && total <= 4 * 1024 * 1024) chunks.push(chunk)
+          else { overflow = true; chunks.length = 0 }
+        })
+        up.on('error', reject)
+        up.on('end', () => {
+          const headers = responseHeaders(up)
+          let raw = overflow ? null : Buffer.concat(chunks)
+          const cacheable = Boolean(
+            raw && up.statusCode === 200 && !up.headers['set-cookie'] &&
+            !up.headers['content-encoding'] && /^text\/html/i.test(String(up.headers['content-type'] || '')),
+          )
+          if (!cacheable) {
+            resolve({ cacheable: false, status: up.statusCode || 502, headers, raw })
+            return
+          }
+          const isLoginPath = url === '/login' || url.startsWith('/login?')
+          if (isLoginPath) raw = shrinkLoginMessagesHtml(raw)
+          if (isLoginPath || url === '/') raw = injectLoginDynamicPreloads(raw)
+          delete headers['date']
+          delete headers['etag']
+          delete headers['transfer-encoding']
+          delete headers['content-length']
+          resolve({ cacheable: true, entry: { status: up.statusCode, headers, raw, variants: new Map() } })
+        })
+      },
+    )
+    upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
+    upstream.on('error', reject)
+    upstream.end()
+  })
+}
+
+/** 同一个 key 同时只回源一次：并发冷启动/刷新请求合并，避免把 Next 打爆。 */
+function refreshLogin(key, headers) {
+  const existing = loginInflight.get(key)
+  if (existing) return existing
+  const promise = requestLoginEntry(requestPathForKey(key), headers)
+    .then(async (result) => {
+      if (result.cacheable) await storeLoginEntry(key, result.entry)
+      return result
+    })
+    .finally(() => {
+      if (loginInflight.get(key) === promise) loginInflight.delete(key)
+    })
+  loginInflight.set(key, promise)
+  return promise
+}
+
+function sendLoginEntry(req, res, entry, cacheState, started) {
+  const variant = buildLoginVariant(req, entry)
+  if (entry.earlyHints && entry.earlyHints.length && !res._ihuiEarlyHintsSent && typeof res.writeEarlyHints === 'function' && !res.headersSent) {
+    res._ihuiEarlyHintsSent = true
+    try { res.writeEarlyHints({ link: entry.earlyHints }) } catch {}
+  }
+  res.writeHead(entry.status, applyAltSvc({ ...variant.headers, 'x-ihui-edge-cache': cacheState }))
+  res.end(variant.body)
+  if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+    console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${entry.status} ${Date.now() - started}ms login-${cacheState}${variant.headers['x-ihui-edge-encoding'] ? ` ${variant.headers['x-ihui-edge-encoding']}` : ''}`)
+  }
+}
+
+function sendCachedFamilyEarlyHints(res, key) {
+  if (typeof res.writeEarlyHints !== 'function' || res.headersSent || res.writableEnded) return
+  const prefix = isHomeCacheKey(key) ? HOME_CACHE_PREFIX : isLoginCacheKey(key) ? LOGIN_CACHE_PREFIX : ''
+  if (!prefix) return
+  for (const [k, v] of loginCache) {
+    if (!k.startsWith(prefix) || !v.earlyHints || !v.earlyHints.length) continue
+    res._ihuiEarlyHintsSent = true
+    try { res.writeEarlyHints({ link: v.earlyHints }) } catch {}
+    return
+  }
+}
+
+function serveLogin(req, res, key, started) {
+  const now = Date.now()
+  const hit = loginCache.get(key)
+  if (hit && hit.expiresAt > now) {
+    sendLoginEntry(req, res, hit, 'HIT', started)
+    return
+  }
+  if (hit && hit.staleUntil > now) {
+    // 先回旧缓存保住首访速度，后台异步刷新；刷新失败也不影响这次访问。
+    sendLoginEntry(req, res, hit, 'STALE', started)
+    refreshLogin(key, prewarmHeadersForKey(key)).catch(() => {})
+    return
+  }
+  // 冷桶（如首次访问的外语/外币）回源可能要等数秒：先用同族已缓存 HTML 的静态资源清单发 103，
+  // 让浏览器在等待 SSR 时就开始下载已在边缘命中缓存的 JS/CSS/字体，HTML 到达后直接出首屏。
+  sendCachedFamilyEarlyHints(res, key)
+  refreshLogin(key, isHomeCacheKey(key) || isLoginCacheKey(key) ? fetchHeadersForKey(req, key) : loginFetchHeaders(req))
+    .then((result) => {
+      if (result.cacheable) {
+        sendLoginEntry(req, res, result.entry, 'MISS', started)
+        return
+      }
+      if (!result.raw) {
+        sendBadGateway(res, new Error('login response too large'))
+        return
+      }
+      const headers = { ...result.headers }
+      for (const hop of HOP_BY_HOP) delete headers[hop]
+      delete headers['etag']
+      delete headers['content-encoding']
+      headers['content-length'] = String(result.raw.length)
+      applyAltSvc(headers)
+      res.writeHead(result.status, headers)
+      res.end(result.raw)
+    })
+    .catch((err) => sendBadGateway(res, err))
+}
+
+function prewarmLogin() {
+  if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
+  const keys = [`${LOGIN_CACHE_PREFIX}zh-CN|auto|zh`, `${LOGIN_CACHE_PREFIX}zh-CN|auto|en`]
+  return keys.reduce((chain, key) => chain.then(() => refreshLogin(key, prewarmHeadersForKey(key))
+    .then((result) => {
+      if (!result.cacheable && process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+        console.log(`${new Date().toISOString()} prewarm /login not cacheable status=${result.status}`)
+      }
+      return result
+    })
+    .catch((err) => {
+      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm /login failed: ${err.message}`)
+    })), Promise.resolve())
+}
+
+function prewarmHeadersForKey(key) {
+  if (!isHomeCacheKey(key) && !isLoginCacheKey(key)) return prewarmHeaders(key)
+  const [locale, currency, lang] = variantSuffixOfKey(key).split('|')
+  const headers = prewarmHeaders(requestPathForKey(key))
+  const parts = [`locale=${locale}`]
+  if (currency && currency !== 'auto') parts.push(`ihui-display-currency=${currency}`)
+  headers.cookie = parts.join('; ')
+  headers['accept-language'] = lang === 'en' ? 'en-US,en;q=0.9' : 'zh-CN,zh;q=0.9'
+  return headers
+}
+
+/** 首页 `/` 回源一次常见要 0.4~8 秒（还要预取汇率），预热默认中文桶 + 英文 Accept-Language 桶。 */
+function prewarmHome() {
+  if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
+  const keys = [`${HOME_CACHE_PREFIX}zh-CN|auto|zh`, `${HOME_CACHE_PREFIX}zh-CN|auto|en`]
+  return keys.reduce((chain, key) => chain.then(() => refreshLogin(key, prewarmHeadersForKey(key))
+    .then((result) => {
+      if (!result.cacheable && process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+        console.log(`${new Date().toISOString()} prewarm / not cacheable status=${result.status}`)
+      }
+      return result
+    })
+    .catch((err) => {
+      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm / failed: ${err.message}`)
+    })), Promise.resolve())
+}
+
+function staticCacheKey(req) {
+  if (req.method !== 'GET' || req.headers.range) return null
+  const url = String(req.url || '')
+  return STATIC_PATH_RE.test(url) ? url : null
+}
+
+function putStaticEntry(key, entry) {
+  const old = staticCache.get(key)
+  if (old) {
+    staticCacheBytes -= old.raw.length
+    staticCache.delete(key)
+  }
+  staticCache.set(key, entry)
+  staticCacheBytes += entry.raw.length
+  while (staticCache.size > STATIC_MAX_ENTRIES || staticCacheBytes > STATIC_MAX_CACHE_BYTES) {
+    const oldestKey = staticCache.keys().next().value
+    const oldest = staticCache.get(oldestKey)
+    staticCache.delete(oldestKey)
+    if (oldest) staticCacheBytes -= oldest.raw.length
+  }
+}
+
+function staticVariant(entry, enc, quality) {
+  const variantKey = enc || 'identity'
+  const ready = entry.variants.get(variantKey)
+  if (ready) return Promise.resolve(ready)
+  const pending = entry.variantInflight.get(variantKey)
+  if (pending) return pending
+  const promise = (async () => {
+    let headers = { ...entry.headers }
+    let body = entry.raw
+    if (enc) {
+      body = await compressBuffer(entry.raw, enc, quality)
+      headers = compressionHeaders(headers, enc)
+    }
+    for (const hop of HOP_BY_HOP) delete headers[hop]
+    delete headers['content-length']
+    delete headers['etag']
+    delete headers['date']
+    headers['content-length'] = String(body.length)
+    const variant = { headers, body }
+    entry.variants.set(variantKey, variant)
+    entry.variantInflight.delete(variantKey)
+    return variant
+  })().catch((err) => {
+    entry.variantInflight.delete(variantKey)
+    throw err
+  })
+  entry.variantInflight.set(variantKey, promise)
+  return promise
+}
+
+const LOCAL_PUBLIC_ROOT = resolve(HERE, '..', '..', 'apps', 'web', 'public')
+const LOCAL_PUBLIC_MIME = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.json': 'application/json; charset=utf-8',
+}
+
+// 首页/登录页引用的位图在构建期离线转成更小的 AVIF/WebP，放在边缘自己的 img-opt 目录，
+// 按浏览器 Accept 协商返回；不改生产 public，也不用重启 Next。
+const IMG_OPT_ROOT = resolve(HERE, 'public-edge', 'img-opt')
+let imgOptIndex = null
+try {
+  const parsed = JSON.parse(readFileSync(resolve(IMG_OPT_ROOT, 'manifest.json'), 'utf8'))
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) imgOptIndex = parsed
+} catch {}
+const imgOptCache = new Map()
+const imgOptFileCache = new Map()
+
+function imgOptFile(item, format) {
+  const key = `${format}:${item[format]}`
+  const cached = imgOptFileCache.get(key)
+  if (cached) return cached
+  const file = resolve(IMG_OPT_ROOT, String(item[format]))
+  if (!file.startsWith(IMG_OPT_ROOT + sep)) return null
+  const st = statSync(file)
+  if (!st.isFile() || st.size > STATIC_MAX_ENTRY_BYTES) return null
+  const info = { file, size: st.size, mtime: st.mtime.toUTCString() }
+  imgOptFileCache.set(key, info)
+  return info
+}
+
+function pickImgOpt(req, url) {
+  if (!imgOptIndex) return null
+  const pathname = String(url || '').split('?')[0]
+  const item = imgOptIndex[pathname]
+  if (!item || typeof item !== 'object') return null
+  const accept = String(req.headers.accept || '').toLowerCase()
+  let candidates = []
+  if (item.avif && accept.includes('image/avif')) candidates.push('avif')
+  if (item.webp && accept.includes('image/webp')) candidates.push('webp')
+  if (!candidates.length) return null
+  let format = candidates[0]
+  if (candidates.length === 2) {
+    try {
+      const avif = imgOptFile(item, 'avif')
+      const webp = imgOptFile(item, 'webp')
+      if (avif && webp && webp.size < avif.size) format = 'webp'
+    } catch {}
+  }
+  const cacheKey = `${format}:${pathname}`
+  const cached = imgOptCache.get(cacheKey)
+  if (cached) return cached
+  try {
+    const info = imgOptFile(item, format)
+    if (!info) return null
+    const raw = readFileSync(info.file)
+    const headers = optimizeStaticHeaders(url, {
+      'content-type': format === 'avif' ? 'image/avif' : 'image/webp',
+      'content-length': String(raw.length),
+      'cache-control': 'public, max-age=86400',
+      'last-modified': info.mtime,
+      vary: 'Accept',
+      'x-ihui-img-opt': format,
+    })
+    const entry = { status: 200, headers, raw }
+    imgOptCache.set(cacheKey, entry)
+    return entry
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 兜底：生产 Next 只在启动时扫描一次 public 文件清单，启动后补进来的运营外挂资产（如小方图片）
+ * 会一直 404，且 404 页面是 1.4MB 未压缩 HTML（首页还把它当高优先级图片预加载）。
+ * 上游 404 时直接从同一份 public 目录读盘返回并写入静态缓存。
+ */
+function optimizeStaticHeaders(url, headers) {
+  for (const key of [
+    'content-security-policy', 'strict-transport-security', 'x-frame-options',
+    'referrer-policy', 'permissions-policy',
+  ]) delete headers[key]
+  if (/^\/fonts\//.test(url)) {
+    headers['cache-control'] = 'public, max-age=604800, stale-while-revalidate=604800'
+  } else if (url === '/manifest.webmanifest') {
+    headers['cache-control'] = 'public, max-age=86400, stale-while-revalidate=604800'
+  } else if (/^\/(?:images|brands|footer)\//.test(url)) {
+    headers['cache-control'] = /[?&]v=/.test(url)
+      ? 'public, max-age=2592000, immutable'
+      : 'public, max-age=86400, stale-while-revalidate=604800'
+  }
+  return headers
+}
+
+function localPublicEntry(url) {
+  try {
+    const pathname = decodeURIComponent(String(url || '').split('?')[0])
+    if (!pathname.startsWith('/') || pathname.includes('\0')) return null
+    const filePath = resolve(LOCAL_PUBLIC_ROOT, `.${pathname}`)
+    if (!filePath.startsWith(LOCAL_PUBLIC_ROOT + sep)) return null
+    const type = LOCAL_PUBLIC_MIME[extname(filePath).toLowerCase()]
+    if (!type) return null
+    const st = statSync(filePath)
+    if (!st.isFile() || st.size > STATIC_MAX_ENTRY_BYTES) return null
+    const raw = readFileSync(filePath)
+    const entry = {
+      status: 200,
+      headers: optimizeStaticHeaders(url, {
+        'content-type': type,
+        'cache-control': 'public, max-age=3600',
+        'last-modified': st.mtime.toUTCString(),
+      }),
+      raw,
+      variants: new Map(),
+      variantInflight: new Map(),
+      compressible: false,
+      quality: 0,
+    }
+    // 同目录下有更小的 avif / webp 时按 Accept 协商（小方 512px 主视觉 311KB → avif 36KB / webp 54KB）。
+    if (type === 'image/png' && raw.length > 64 * 1024) {
+      const base = filePath.slice(0, filePath.length - extname(filePath).length)
+      const negotiated = {}
+      for (const [format, ext, mime] of [
+        ['avif', '.avif', 'image/avif'],
+        ['webp', '.webp', 'image/webp'],
+      ]) {
+        try {
+          const optPath = base + ext
+          const optStat = statSync(optPath)
+          if (!optStat.isFile() || optStat.size >= raw.length) continue
+          negotiated[format] = { raw: readFileSync(optPath), type: mime }
+        } catch {}
+      }
+      if (Object.keys(negotiated).length) {
+        entry.negotiated = negotiated
+        entry.headers.vary = 'Accept'
+      }
+    }
+    return entry
+  } catch {
+    return null
+  }
+}
+
+function requestStaticEntry(url, headers, quality) {
+  return new Promise((resolve, reject) => {
+    const upstream = http.request(
+      { host: UPSTREAM_HOST, port: UPSTREAM_PORT, method: 'GET', path: url, headers, timeout: 120000 },
+      (up) => {
+        const chunks = []
+        let total = 0
+        let overflow = false
+        up.on('data', (chunk) => {
+          total += chunk.length
+          if (!overflow && total <= STATIC_MAX_ENTRY_BYTES) chunks.push(chunk)
+          else { overflow = true; chunks.length = 0 }
+        })
+        up.on('error', reject)
+        up.on('end', () => {
+          const resHeaders = responseHeaders(up)
+          const raw = overflow ? null : Buffer.concat(chunks)
+          if (!raw || up.statusCode !== 200 || up.headers['set-cookie'] || up.headers['content-encoding']) {
+            resolve({ cacheable: false, status: up.statusCode || 502, headers: resHeaders, raw })
+            return
+          }
+          for (const hop of HOP_BY_HOP) delete resHeaders[hop]
+          delete resHeaders['date']
+          delete resHeaders['etag']
+          delete resHeaders['content-length']
+          optimizeStaticHeaders(url, resHeaders)
+          const entry = {
+            status: up.statusCode,
+            headers: resHeaders,
+            raw,
+            variants: new Map(),
+            variantInflight: new Map(),
+            compressible: COMPRESSIBLE_TYPE.test(String(resHeaders['content-type'] || '')),
+            quality,
+          }
+          resolve({ cacheable: true, entry })
+        })
+      },
+    )
+    upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
+    upstream.on('error', reject)
+    upstream.end()
+  })
+}
+
+function loadStaticEntry(url, headers, quality) {
+  const existing = staticCache.get(url)
+  if (existing) return Promise.resolve({ cacheable: true, entry: existing })
+  const pending = staticInflight.get(url)
+  if (pending) return pending
+  const promise = requestStaticEntry(url, headers, quality)
+    .then((result) => {
+      if (!result.cacheable && result.status === 404) {
+        const local = localPublicEntry(url)
+        if (local) {
+          putStaticEntry(url, local)
+          return { cacheable: true, entry: local }
+        }
+      }
+      if (result.cacheable) putStaticEntry(url, result.entry)
+      return result
+    })
+    .finally(() => {
+      if (staticInflight.get(url) === promise) staticInflight.delete(url)
+    })
+  staticInflight.set(url, promise)
+  return promise
+}
+
+function sendStaticEntry(req, res, entry, cacheState, started) {
+  if (entry.negotiated) {
+    const accept = String(req.headers.accept || '').toLowerCase()
+    let picked = null
+    if (accept.includes('image/avif')) picked = entry.negotiated.avif
+    if (!picked && accept.includes('image/webp')) picked = entry.negotiated.webp
+    if (picked) {
+      const headers = applyAltSvc({
+        ...entry.headers,
+        'content-type': picked.type,
+        'content-length': String(picked.raw.length),
+        'x-ihui-edge-cache': cacheState,
+      })
+      res.writeHead(entry.status, headers)
+      res.end(picked.raw)
+      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+        console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${entry.status} ${Date.now() - started}ms static-${cacheState} ${picked.type}`)
+      }
+      return
+    }
+  }
+  const enc = entry.compressible ? pickEncoding(req.headers['accept-encoding']) : null
+  const quality = entry.quality || 4
+  staticVariant(entry, enc, quality)
+    .then((variant) => {
+      res.writeHead(entry.status, applyAltSvc({ ...variant.headers, 'x-ihui-edge-cache': cacheState }))
+      res.end(variant.body)
+      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+        console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${entry.status} ${Date.now() - started}ms static-${cacheState}${variant.headers['x-ihui-edge-encoding'] ? ` ${variant.headers['x-ihui-edge-encoding']}` : ''}`)
+      }
+    })
+    .catch((err) => sendBadGateway(res, err))
+}
+
+function serveStatic(req, res, key, started) {
+  const opt = pickImgOpt(req, key)
+  if (opt) {
+    res.writeHead(opt.status, applyAltSvc({ ...opt.headers, 'x-ihui-edge-cache': 'HIT' }))
+    res.end(opt.raw)
+    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+      console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${opt.status} ${Date.now() - started}ms static-img-opt ${opt.headers['x-ihui-img-opt']} ${opt.raw.length}`)
+    }
+    return
+  }
+  const hit = staticCache.get(key)
+  if (hit) {
+    sendStaticEntry(req, res, hit, 'HIT', started)
+    return
+  }
+  const headers = upstreamHeaders(req)
+  headers['accept-encoding'] = 'identity'
+  delete headers.cookie
+  delete headers.authorization
+  delete headers['if-none-match']
+  delete headers['if-modified-since']
+  loadStaticEntry(key, headers, STATIC_BROTLI_QUALITY)
+    .then((result) => {
+      if (result.cacheable) {
+        sendStaticEntry(req, res, result.entry, 'MISS', started)
+        return
+      }
+      if (result.status === 404 || result.status === 410) {
+        const body = Buffer.from('Not Found')
+        res.writeHead(result.status, applyAltSvc({
+          'content-type': 'text/plain; charset=utf-8',
+          'cache-control': 'no-store',
+          'content-length': String(body.length),
+        }))
+        res.end(body)
+        return
+      }
+      if (!result.raw) {
+        sendBadGateway(res, new Error('static response too large'))
+        return
+      }
+      const headers = { ...result.headers }
+      for (const hop of HOP_BY_HOP) delete headers[hop]
+      delete headers['etag']
+      delete headers['content-encoding']
+      headers['content-length'] = String(result.raw.length)
+      applyAltSvc(headers)
+      res.writeHead(result.status, headers)
+      res.end(result.raw)
+    })
+    .catch((err) => sendBadGateway(res, err))
+}
+
+let staticPrewarmPromise = null
+function prewarmStatic() {
+  if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
+  if (staticPrewarmPromise) return staticPrewarmPromise
+  const run = async () => {
+    const htmlSources = []
+    for (const [key, entry] of loginCache) {
+      if (entry && entry.raw && (isLoginCacheKey(key) || isHomeCacheKey(key))) htmlSources.push(entry.raw.toString('utf8'))
+    }
+    if (htmlSources.length === 0) return
+    const urls = [...new Set([
+      ...htmlSources.flatMap((html) => [...html.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map((m) => m[1])),
+      ...loginDialogDynamicUrls(),
+    ])].filter((url) => STATIC_PATH_RE.test(url))
+    const headers = prewarmHeaders('/login')
+    let cursor = 0
+    const worker = async () => {
+      while (cursor < urls.length) {
+        const url = urls[cursor++]
+        try {
+          if (staticCache.has(url)) continue
+          const result = await loadStaticEntry(url, headers, STATIC_BROTLI_QUALITY)
+          if (!result.cacheable) continue
+          if (result.entry.compressible) {
+            await staticVariant(result.entry, 'br', STATIC_BROTLI_QUALITY)
+            await staticVariant(result.entry, 'gzip', 6)
+          } else {
+            await staticVariant(result.entry, null, 0)
+          }
+        } catch (err) {
+          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm static failed ${url}: ${err.message}`)
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: 4 }, worker))
+  }
+  staticPrewarmPromise = run().finally(() => { staticPrewarmPromise = null })
+  return staticPrewarmPromise
+}
+
+function warmAll() {
+  prewarmLogin().then(() => prewarmHome()).then(() => prewarmStatic()).catch(() => {})
+}
+
 function handle(req, res) {
   const started = Date.now()
+  const staticKey = staticCacheKey(req)
+  if (staticKey) {
+    serveStatic(req, res, staticKey, started)
+    return
+  }
+  const cacheKey = LOGIN_CACHE_TTL_MS > 0 ? loginCacheKey(req) : null
+  if (cacheKey) {
+    serveLogin(req, res, cacheKey, started)
+    return
+  }
   const upstream = http.request(
     {
       host: UPSTREAM_HOST,
@@ -111,32 +1245,20 @@ function handle(req, res) {
       headers: upstreamHeaders(req),
       timeout: 120000,
     },
-    (up) => {
-      res.writeHead(up.statusCode || 502, responseHeaders(up))
-      up.pipe(res)
-      up.on('end', () => {
-        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-          console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${up.statusCode} ${Date.now() - started}ms`)
-        }
-      })
-    },
+    (up) => proxyResponse(req, res, up, started),
   )
   upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
-  upstream.on('error', (err) => {
-    if (!res.headersSent) {
-      res.writeHead(502, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
-    }
-    res.end(`<!doctype html><meta charset="utf-8"><title>本机加速器暂不可用</title><body style="font:15px/1.7 system-ui;padding:32px">本机加速器暂不可用：${String(err.message || err)}</body>`)
-  })
+  upstream.on('error', (err) => sendBadGateway(res, err))
   req.pipe(upstream)
   req.on('aborted', () => upstream.destroy())
 }
 
 function createServer(host) {
-  const tls = { ...loadTls(), minVersion: 'TLSv1.2' }
+  const tls = { ...loadTls(), minVersion: 'TLSv1.2', sessionTimeout: 86400 }
   const server = USE_H2 ? http2.createSecureServer({ ...tls, allowHTTP1: true }, handle) : https.createServer(tls, handle)
   server.keepAliveTimeout = 65000
   server.headersTimeout = 70000
+  server.on('secureConnection', (socket) => { try { socket.setNoDelay(true) } catch {} })
   server.on('upgrade', (req, socket, head) => {
     const upstream = http.request({
       host: UPSTREAM_HOST,
@@ -178,4 +1300,9 @@ function createServer(host) {
 
 createServer(LISTEN_HOST_V4)
 if (LISTEN_HOST_V6 && LISTEN_HOST_V6 !== 'off') createServer(LISTEN_HOST_V6)
+if (LOGIN_CACHE_TTL_MS > 0) {
+  const refreshEvery = Math.max(5000, Math.min(LOGIN_CACHE_REFRESH_MS, Math.floor(LOGIN_CACHE_TTL_MS * 0.9)))
+  setTimeout(warmAll, 300).unref?.()
+  setInterval(warmAll, refreshEvery).unref?.()
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

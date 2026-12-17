@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
+CloseButton,
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import {
   Calendar,
@@ -12,7 +13,6 @@ import {
   Trash2,
   Upload,
   Users,
-  X,
 } from 'lucide-react-native'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import type {
@@ -28,8 +28,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-
-import { badgeBox, cardSurface, buttonForeground, Button, Tappable } from '@ihui/ui-native'
+import { CloseButton, badgeBox, cardSurface, buttonForeground, Button } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 export type {
@@ -363,14 +362,11 @@ export function AiWorkspaceProjectScreen({
                 {t('aiWorkspace.convertResult')}
               </Text>
               {onCloseConvertResult ? (
-                <Tappable
+                <CloseButton
                   style={styles.closeBtn}
                   onPress={onCloseConvertResult}
-                  accessibilityRole="button"
                   accessibilityLabel={t('common.close')}
-                >
-                  <X size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-                </Tappable>
+                />
               ) : null}
             </View>
             <Text style={styles.convertFileName} numberOfLines={1}>
@@ -562,7 +558,6 @@ function createStyles(tk: AppThemeTokens) {
     /* 转换结果 */
     closeBtn: {
       marginLeft: 'auto',
-      padding: rnSpacing.xs,
     },
     convertFileName: {
       fontSize: rnType.caption.size,

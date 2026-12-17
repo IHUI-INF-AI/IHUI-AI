@@ -61,6 +61,7 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
+  QrImage,
 } from '@ihui/ui-react'
 import { CountdownTimer } from '@/components/publish/CountdownTimer'
 import { PlatformIcon } from '@/components/publish/platform-icon'
@@ -908,17 +909,14 @@ export function ScanLoginDialog({
           )}
 
           {phase === 'polling' && (
-            <div className="flex flex-col items-center gap-3 rounded-lg border border-stroke-default bg-muted/30 p-3">
+            <div className="flex flex-col items-center gap-3 rounded-lg bg-muted/30 p-3">
               {qrUrl ? (
                 // 二维码由后端截取登录页后逐帧更新(qr_updated_at 变一次取一帧);
                 // 用 blob 而不是裸 URL,是因为 /qr 那一口要带 Authorization。
-                // eslint-disable-next-line @next/next/no-img-element -- 同上:由后端逐帧截取登录页、带 Authorization 取回后转成的 blob: 二维码
-                <img
+                <QrImage
                   src={qrUrl}
                   alt={t('accounts.scanLoginQrAlt')}
-                  width={240}
-                  height={240}
-                  className="h-60 w-60 bg-white object-contain"
+                  size="3xl"
                   data-testid="qr-image"
                 />
               ) : (
@@ -1011,7 +1009,7 @@ export function ScanLoginDialog({
           )}
 
           {phase === 'chrome-import' && (
-            <div className="flex flex-col items-center gap-3 rounded-lg border border-stroke-default bg-muted/30 p-3">
+            <div className="flex flex-col items-center gap-3 rounded-lg bg-muted/30 p-3">
               <ImportIcon className="h-10 w-10 text-primary" />
               <p className="max-w-[18rem] text-center text-body text-foreground">
                 {t('accounts.chromeImportHint', { platform: platformName })}

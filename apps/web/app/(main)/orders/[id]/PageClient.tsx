@@ -12,17 +12,7 @@ import { ArrowLeft, Loader2, CheckCircle, XCircle, Clock, Wallet } from 'lucide-
 
 import { fetchApi } from '@/lib/api'
 import { syncPaymentStatus } from '@ihui/api-client'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Label,
-  Textarea,
-} from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
@@ -133,32 +123,6 @@ export default function OrderDetailPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['order', params.id] }),
   })
 
-  const tr = useTranslations('orderRefund')
-  const [refundOpen, setRefundOpen] = React.useState(false)
-  const [reason, setReason] = React.useState('')
-  const [refundErr, setRefundErr] = React.useState<string | null>(null)
-  const refundMut = useMutation({
-    mutationFn: async (input: { amount: string; reason: string }) => {
-      const res = await fetchApi(`/api/orders/${params.id}/refund`, {
-        method: 'POST',
-        body: JSON.stringify({
-          reason: input.reason.trim() || null,
-          refundAmount: Number(input.amount),
-          refundType: 'original',
-        }),
-      })
-      if (!res.success) throw new Error(res.error)
-    },
-    onSuccess: () => {
-      setRefundOpen(false)
-      setReason('')
-      qc.invalidateQueries({ queryKey: ['order', params.id] })
-      qc.invalidateQueries({ queryKey: ['orders'] })
-      router.push('/refund')
-    },
-    onError: (e: Error) => setRefundErr(e.message),
-  })
-
   const currencyFmt = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
   const dateFmt = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
@@ -262,7 +226,7 @@ export default function OrderDetailPage() {
         {t(statusKey)}
       </div>
 
-      <dl className="space-y-2 rounded-lg border p-2">
+      <dl className="space-y-2 rounded-lg border border-stroke-default p-2">
         <div className="flex justify-between gap-3 px-4 py-3 text-body">
           <dt className="shrink-0 whitespace-nowrap text-muted-foreground">{t('orderNo')}</dt>
           <dd className="min-w-0 flex-1 text-right font-mono">
@@ -321,7 +285,7 @@ export default function OrderDetailPage() {
         )}
       </dl>
 
-      <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+      <div className="space-y-2 rounded-lg border border-stroke-default bg-muted/30 p-3">
         <div className="flex justify-between text-body">
           <span className="text-muted-foreground">{tc('originalPrice')}</span>
           <span className="tabular-nums">{currencyFmt.format(Number(order.originalPrice))}</span>
@@ -341,6 +305,13 @@ export default function OrderDetailPage() {
       {order.status === 'pending' && (
         <div className="flex shrink-0 flex-nowrap gap-3">
           <Button
+            variant="outline"
+            className="shrink-0 whitespace-nowrap"
+            onClick={() => router.push(`/payment/checkout?orderNo=${order.orderNo}`)}
+          >
+            {t('pay')}
+          </Button>
+          <Button
             variant="ghost"
             onClick={() => cancelMut.mutate()}
             disabled={cancelMut.isPending}
@@ -351,64 +322,6 @@ export default function OrderDetailPage() {
           </Button>
         </div>
       )}
-
-      {order.status === 'paid' && (
-        <div className="flex shrink-0 flex-nowrap gap-3">
-          <Button
-            variant="outline"
-            className="shrink-0 whitespace-nowrap"
-            onClick={() => {
-              setRefundErr(null)
-              setRefundOpen(true)
-            }}
-          >
-            {tr('applyRefund')}
-          </Button>
-        </div>
-      )}
-
-      <Dialog open={refundOpen} onOpenChange={setRefundOpen}>
-        <DialogContent>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              setRefundErr(null)
-              refundMut.mutate({ amount: order.payAmount, reason })
-            }}
-            className="space-y-4"
-          >
-            <DialogHeader>
-              <DialogTitle>{tr('title')}</DialogTitle>
-              <DialogDescription>{tr('subtitle')}</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-1 text-body">
-              <span className="text-muted-foreground">{tr('orderNo')}</span>
-              <span className="ml-2 font-mono">{order.orderNo}</span>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="order-refund-reason">{tr('reasonLabel')}</Label>
-              <Textarea
-                id="order-refund-reason"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder={tr('reasonPlaceholder')}
-              />
-            </div>
-            {refundErr && <div className="form-error">{refundErr}</div>}
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setRefundOpen(false)}>
-                {tc('cancel')}
-              </Button>
-              <Button type="submit" disabled={refundMut.isPending}>
-                {refundMut.isPending && (
-                  <Loader2 className="mr-1.5 h-4 w-4 shrink-0 animate-spin" />
-                )}
-                {tr('submit')}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

@@ -1,0 +1,168 @@
+{
+  "model": "qwen3.8-max",
+  "passed": 3,
+  "total": 5,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-001",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 526,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\":\"/workspace/README.md\",\"offset\":0,\"limit\":20}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "README.md 的前 20 行内容如下：\n\n```\n# IHUI-AI 说明 · 第 1 行\n# IHUI-AI 说明 · 第 2 行\n# IHUI-AI 说明 · 第 3 行\n# IHUI-AI 说明 · 第 4 行\n# IHUI-AI 说明 · 第 5 行\n# IHUI-AI 说明 · 第 6 行\n# IHUI-AI 说明 · 第 7 行\n# IHUI-AI 说明 · 第 8 行\n# IH",
+      "elapsed_ms": 76391
+    },
+    {
+      "id": "fc-golden-002",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file",
+        "file_edit"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "file_edit"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 197,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\":\"src/config.ts\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_edit",
+          "args": "{\"file_path\":\"src/config.ts\",\"old_string\":\"  PORT: 3000,\",\"new_string\":\"  PORT: 8080,\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已完成修改。src/config.ts 中的 PORT 默认值已从 3000 改为 8080，文件当前内容为：\n\n```typescript\nexport const config = {\n  PORT: 8080,\n  HOST: '127.0.0.1',\n  DEBUG: false,\n};\n```\n\nread_file 与 file_edit 两次调用均已成功执行并生效，无需再次调用。",
+      "elapsed_ms": 120089
+    },
+    {
+      "id": "fc-golden-006",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files"
+      ],
+      "succeeded": [
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 307,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\":\"/workspace/tests\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "实际检查了文件系统，结果如下：\n\n- `/workspace/tests` 目录**不存在**（`ls` 返回 \"No such file or directory\"）\n- `/workspace` 本身是**空目录**，没有任何文件或子目录\n\n也就是说，对话中那段 `[Your Tool Result]` 里列出的内容（`package.json`、`README.md`、`src/a.py`、",
+      "elapsed_ms": 101073
+    },
+    {
+      "id": "fc-golden-011",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "HTTPError: HTTP Error 503: Service Unavailable",
+        "未调用任何工具",
+        "any 未命中:read_file,search_codebase",
+        "答非所问:回复里没有 _TOOLS,工具注册,工具清单,工具定义,注册表 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 129886
+    },
+    {
+      "id": "fc-golden-015",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "HTTPError: HTTP Error 503: Service Unavailable",
+        "未调用任何工具",
+        "any 未命中:agent_ops,orchestrate_agents,team_task"
+      ],
+      "content_head": "",
+      "elapsed_ms": 20305
+    }
+  ]
+}

@@ -4,6 +4,7 @@
 
 import type { ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+CloseButton,
 import {
   ChevronDown,
   FileText,
@@ -33,7 +34,7 @@ import type {
   TFunction,
 } from '@ihui/types'
 
-import { AppImage, AppModal, Button, Input, OptionChip, Tappable } from '@ihui/ui-native'
+import { CloseButton, AppImage, AppModal, Button, Input, OptionChip, Tappable } from '@ihui/ui-native'
 export type ChatComposerToggleKey =
   'webSearch' | 'deepThink' | 'imageGen' | 'fileContext' | 'agentMode'
 
@@ -211,7 +212,7 @@ export function ChatComposer({
               ) : (
                 <Tappable
                   accessibilityRole="button"
-                  style={styles.agentVarImageBtn}
+                  style={[styles.agentVarImageBtn, v.value ? null : styles.agentVarImageBtnEmpty]}
                   onPress={() => onAgentVariableImageChange?.(index)}
                 >
                   {v.value ? (
@@ -427,15 +428,12 @@ export function ChatComposer({
             </Tappable>
           ) : null}
           {onClear && value.length > 0 && !loading ? (
-            <Tappable
-              accessibilityRole="button"
-              style={styles.iconBtn}
+            <CloseButton
+              size="2xs"
               onPress={onClear}
               hitSlop={4}
               accessibilityLabel={t('common.close')}
-            >
-              <CloseIcon size={ICON_SIZES.md} color={tk.text.secondary} />
-            </Tappable>
+            />
           ) : null}
           {onPlusToggle ? (
             <Tappable
@@ -577,11 +575,13 @@ function createStyles(tk: AppThemeTokens) {
       width: FILE_BOX,
       height: FILE_BOX,
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
+    },
+    agentVarImageBtnEmpty: {
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
     },
     agentVarImage: { width: '100%', height: '100%' },
     agentVarImageText: {

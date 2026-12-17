@@ -123,10 +123,7 @@ const FAMILIES: Family[] = [
     name: 'eduScheduling',
     nsLiteral: 'eduScheduling',
     nsPath: ['eduScheduling'],
-    sources: [
-      'app/(main)/edu/edu-management/scheduling/PageClient.tsx',
-      'app/(main)/edu/edu-management/scheduling/scheduling-dialogs.tsx',
-    ],
+    sources: ['app/(main)/edu/edu-management/scheduling/PageClient.tsx'],
     minReferenced: 55,
   },
   {
@@ -135,7 +132,6 @@ const FAMILIES: Family[] = [
     nsPath: ['eduGrades'],
     sources: [
       'app/(main)/edu/edu-management/grades/PageClient.tsx',
-      'app/(main)/edu/edu-management/grades/grades-dialogs.tsx',
       'app/(main)/edu/edu-management/grades/trend/[studentId]/PageClient.tsx',
       'app/(main)/edu/edu-management/grades/page.tsx',
     ],
@@ -236,7 +232,6 @@ const FAMILIES: Family[] = [
     nsPath: ['eduAttendance'],
     sources: [
       'app/(main)/edu/edu-management/attendance/PageClient.tsx',
-      'app/(main)/edu/edu-management/attendance/attendance-dialogs.tsx',
       'app/(main)/edu/edu-management/attendance/AttendanceRulePanel.tsx',
       'app/(main)/edu/edu-management/attendance/BatchCheckInDialog.tsx',
       'app/(main)/edu/edu-management/attendance/CheckInQrPanel.tsx',

@@ -128,7 +128,7 @@ export function BrowserPanel() {
           {screenshot && (
             <div className="space-y-2">
               <p className="text-body font-medium">{t('browserView')}</p>
-              <div className="relative h-80 overflow-hidden rounded-md border border-stroke-default bg-background">
+              <div className="relative h-80 overflow-hidden rounded-md bg-background">
                 <Image
                   src={toMediaImageUrl(
                     screenshot.startsWith('data:')

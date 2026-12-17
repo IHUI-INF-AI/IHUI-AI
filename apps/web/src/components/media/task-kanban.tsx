@@ -217,7 +217,7 @@ function TaskKanbanCard({
         <img
           src={toMediaImageUrl(imageThumb)}
           alt={task.message || 'media'}
-          className="max-h-24 w-full rounded-md border border-stroke-subtle object-cover"
+          className="max-h-24 w-full rounded-md object-cover"
         />
       )}
       {!imageThumb && urls.video_url && (

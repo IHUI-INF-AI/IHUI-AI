@@ -66,7 +66,7 @@ export function VideoTaskRowExpansion({ task, warning }: { task: VideoTask; warn
         <video
           src={videoUrl}
           controls
-          className="w-full max-w-2xl rounded-lg border border-stroke-default bg-black"
+          className="w-full max-w-2xl rounded-lg bg-black"
         >
           <track kind="captions" />
         </video>

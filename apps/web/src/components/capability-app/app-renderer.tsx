@@ -561,7 +561,7 @@ function ImageBlock({ block }: BlockProps) {
         src={block.src}
         alt={block.alt}
         loading="lazy"
-        className="max-h-80 w-auto rounded-lg border border-stroke-default"
+        className="max-h-80 w-auto rounded-lg"
       />
       {block.caption ? (
         <figcaption className="font-[weight:inherit] text-label text-muted-foreground">

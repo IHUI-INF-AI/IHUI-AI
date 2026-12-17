@@ -7091,6 +7091,11 @@
         "PromotionRuleListData",
         "PromotionType"
       ],
+      "apps/web/app/(main)/admin/redis-monitor/types.ts": [
+        "RedisByPrefix",
+        "RedisKey",
+        "RedisOverview"
+      ],
       "apps/web/app/(main)/admin/refund/types.ts": [
         "OrderStatus"
       ],

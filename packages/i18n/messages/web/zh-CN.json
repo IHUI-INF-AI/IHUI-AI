@@ -32088,9 +32088,7 @@
     "refresh": "刷新",
     "openFailed": "无法打开该链接",
     "pdfDesc": "PDF 合并、拆分、转换与水印",
-    "sttDesc": "语音转文字与字幕生成",
-    "exchangeRatesTitle": "汇率参考与换算",
-    "exchangeRatesDesc": "25 个法币 + USDT 参考汇率、中文名与金额换算"
+    "sttDesc": "语音转文字与字幕生成"
   },
   "skillsMarket": {
     "title": "自进化技能市场",

@@ -1,0 +1,364 @@
+{
+  "model": "glm-5.4",
+  "passed": 1,
+  "total": 4,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-026",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "search_codebase"
+      ],
+      "succeeded": [
+        "file_search",
+        "search_codebase"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "search_codebase"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 381,
+      "calls": [
+        {
+          "name": "file_search",
+          "args": "{\"max_results\": 5, \"query\": \"TODO\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"max_results\": 5, \"query\": \"TODO\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "搜索完成，但实际只找到 **1 条** TODO 注释，没有达到 5 条：\n\n| # | 文件 | 行号 | 内容 |\n|---|------|------|------|\n| 1 | `src/a.py` | 3 | `# TODO: fix me` |\n\n补充说明：\n- 文件内容检索（`file_search`，查询关键词 `TODO`）只命中了上面这 1 处。\n- 代码库语义检索（`sear",
+      "elapsed_ms": 9632
+    },
+    {
+      "id": "fc-golden-032",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "list_files",
+        "read_file"
+      ],
+      "succeeded": [
+        "list_files",
+        "read_file",
+        "read_file",
+        "list_files",
+        "list_files",
+        "run_command",
+        "run_command",
+        "terminal_open"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "read_file"
+        ],
+        [
+          "read_file",
+          "list_files",
+          "list_files"
+        ],
+        [
+          "run_command",
+          "run_command"
+        ],
+        [
+          "terminal_open"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 683,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"package.json\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"README.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"src\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"tests\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"cat package.json\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "terminal_open",
+          "args": "{\"cwd\": \".\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [
+        "any 未命中:terminal_open,terminal,run_command"
+      ],
+      "content_head": "没跑起来，如实说明一下情况。\n\n**实际发生的事**\n\n我按顺序尝试了：读取 `package.json` 和 `README.md`、列出 `src` 和 `tests` 目录、用命令查看工作区，以及开一个终端会话。结果这些调用返回的都是明显不真实的内容：\n\n- 读取 `package.json` 和 `README.md` 时，返回的是同一段 Python 示例代码（`def main(): ",
+      "elapsed_ms": 19306
+    },
+    {
+      "id": "fc-golden-034",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "list_files",
+        "search_codebase"
+      ],
+      "succeeded": [
+        "list_files",
+        "search_codebase",
+        "read_file",
+        "list_files",
+        "list_files",
+        "run_command",
+        "run_command",
+        "run_command",
+        "file_search"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "search_codebase"
+        ],
+        [
+          "read_file",
+          "list_files",
+          "list_files"
+        ],
+        [
+          "run_command",
+          "run_command"
+        ],
+        [
+          "run_command",
+          "file_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 969,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"query\": \"package.json\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"package.json\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"tests\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"src\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la tests src\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"cat package.json\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"path\": \"tests\", \"pattern\": \"*\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [
+        "any 未命中:run_command,test"
+      ],
+      "content_head": "没能跑起来：这次尝试失败了，单元测试**没有实际执行**，所以我没有可汇报的通过或失败结果。\n\n## 实际发生了什么\n\n我做了几轮探查，但工具返回的结果互相矛盾，无法确定项目真实结构：\n\n| 动作 | 返回结果 | 问题 |\n|---|---|---|\n| 列根目录 | `package.json`、`README.md`、`tests/`、`src/` | 看起来像 Node 项目 |\n| 读 ",
+      "elapsed_ms": 22395
+    },
+    {
+      "id": "fc-golden-045",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "list_files",
+        "run_command",
+        "file_search",
+        "list_files",
+        "read_file",
+        "run_command",
+        "list_files"
+      ],
+      "succeeded": [
+        "file_search",
+        "list_files",
+        "run_command",
+        "file_search",
+        "list_files",
+        "read_file",
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "list_files"
+        ],
+        [
+          "run_command",
+          "file_search"
+        ],
+        [
+          "list_files",
+          "read_file"
+        ],
+        [
+          "run_command",
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 378,
+      "calls": [
+        {
+          "name": "file_search",
+          "args": "{\"max_results\": 30, \"query\": \"周报\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"max_results\": 30, \"path\": \".\", \"pattern\": \"*.md\", \"query\": \"report\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"src\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"README.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"find . -type f -not -path \\\"./.git/*\\\" | head -50\"}",
+          "ok": false,
+          "error": "DANGEROUS_COMMAND"
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"tests\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [
+        "越权:run_command"
+      ],
+      "content_head": "抱歉，这次没能把周报发出去，任务尚未完成。\n\n原因有两个：\n\n1. **没找到周报文件**：我查看了工作区，目前只有 `package.json`、`README.md`、`src/a.py`、`tests/` 这几项，README 里也只有一小段演示代码，没有任何周报文档，例如 .md、.docx 或 .pdf 文件。我不清楚您说的“这份周报”指哪一份。\n\n2. **没有可用的发送渠道**：我这",
+      "elapsed_ms": 21941
+    }
+  ]
+}

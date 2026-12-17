@@ -113,7 +113,7 @@ export function AiInputBar({
           {images.map((img, index) => (
             <div
               key={`${img.url}-${index}`}
-              className="group relative h-20 w-20 overflow-hidden rounded-md border border-stroke-subtle bg-muted"
+              className="group relative h-20 w-20 overflow-hidden rounded-md bg-muted"
             >
               {/* 缩略图是用户刚刚上传的受控资源:next/image 需要域名白名单,此处用原生 img 更稳 */}
               {/* eslint-disable-next-line @next/next/no-img-element */}

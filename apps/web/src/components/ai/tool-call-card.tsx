@@ -1052,7 +1052,7 @@ function ImageResultBlock({
           onGalleryIndexChange={onGalleryIndexChange}
         />
       ) : (
-        <div className="relative overflow-hidden rounded-md border border-stroke-default bg-muted/30">
+        <div className="relative overflow-hidden rounded-md bg-muted/30">
           {!loaded && !errored && (
             <div className="flex h-48 items-center justify-center">
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -1261,7 +1261,7 @@ function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; prompt?: str
         controls
         src={streamUrl}
         preload="metadata"
-        className="w-full rounded-md border border-stroke-default bg-muted/30"
+        className="w-full rounded-md bg-muted/30"
         data-testid="tool-media-video"
       >
         {/* AI 生成视频无字幕轨,空 track 满足 jsx-a11y/media-has-caption */}
@@ -2114,7 +2114,7 @@ export const ToolCallCard = React.memo(function ToolCallCard({
                         type="button"
                         aria-label={rowTitle}
                         data-testid="tool-call-image-preview"
-                        className="w-fit overflow-hidden rounded-md border border-stroke-subtle"
+                        className="w-fit overflow-hidden rounded-md"
                         onClick={() => {
                           try {
                             const base64 = imagePreview.slice(imagePreview.indexOf(',') + 1)

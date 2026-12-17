@@ -432,6 +432,26 @@ if (!process.env.HUSKY_SKIP_WEB_AVATAR_SINGLE_SOURCE) {
   }
 }
 
+// 0e1c. 全项目图片 / 视频 / 二维码描边单源(2026-12-17 李总定案)──────────────
+// 图片/视频一律无描边;二维码走 QrImage(Web/扩展)/RN 恒白底无描边;证照票据走 DocumentImage(仅最轻 subtle)。
+// 判据单源 scripts/check-image-border-single-source.mjs(AST,零存量,新增即红)。
+// 应急:HUSKY_SKIP_IMAGE_BORDER_SINGLE_SOURCE=1(须在提交信息写定向说明)。
+if (!process.env.HUSKY_SKIP_IMAGE_BORDER_SINGLE_SOURCE) {
+  try {
+    execSync('node scripts/check-image-border-single-source.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 图片描边单源守门失败:图片/视频/二维码不允许描边。' +
+        '请按上文逐条去掉媒体容器 border/ring/outline;证照票据迁 DocumentImage,二维码迁 QrImage 后重试。',
+    )
+    process.exit(1)
+  }
+}
+
 // 0e2. RN 图标尺寸统一 token(2026-12-17 李总定案)─────────────────────
 // 立因(李总原话):「纳闷了 图标为啥不一样大呢?为啥不是统一token」——顶栏、
 // 列表、空态、按钮各自拿裸数字/rnType 字号/rnGeometry.glyph*/本地 ICON 常量当图标边长。

@@ -22,6 +22,7 @@ import {
   REPORT_BATCH_EXECUTION_LIMIT,
   REPORT_FILTERS,
   REPORT_FOLLOWUP_BATCH_LIMIT,
+  REPORT_GROUP_PAGE_SIZE,
   REPORT_INBOX_TITLE,
   REPORT_PAGE_SIZE,
   buildReportBriefing,
@@ -33,6 +34,7 @@ import {
   filterReportItems,
   isExecutableReport,
   latestFailedExecutionByReportIds,
+  nextReportGroupLimit,
   nextReportLimit,
   pendingExecutableReports,
   pendingFollowupReports,
@@ -261,6 +263,7 @@ export function MasterReportInbox({
   const [executingId, setExecutingId] = useState<string | null>(null)
   const [requestingId, setRequestingId] = useState<string | null>(null)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
+  const [expandedLimit, setExpandedLimit] = useState(REPORT_GROUP_PAGE_SIZE)
   const [filter, setFilter] = useState<ReportFilter>('all')
   const [search, setSearch] = useState('')
   const [reportLimit, setReportLimit] = useState(REPORT_PAGE_SIZE)
@@ -913,12 +916,19 @@ export function MasterReportInbox({
                 <ul className="space-y-1">
                   {digest.groups.map((group) => {
                     const expanded = expandedKey === group.key
-                    const recent = group.items.slice(0, expanded ? 6 : 0)
+                    const recent = group.items.slice(0, expanded ? expandedLimit : 0)
                     return (
                       <li key={group.key} className="rounded-md border border-stroke-subtle">
                         <TapTarget
                           type="button"
-                          onClick={() => setExpandedKey(expanded ? null : group.key)}
+                          onClick={() => {
+                          if (expanded) {
+                            setExpandedKey(null)
+                          } else {
+                            setExpandedKey(group.key)
+                            setExpandedLimit(REPORT_GROUP_PAGE_SIZE)
+                          }
+                        }}
                           aria-expanded={expanded}
                           className="w-full rounded-md px-2 py-1.5 text-left transition-colors hover:bg-master-soft"
                         >
@@ -980,6 +990,23 @@ export function MasterReportInbox({
                               />
                             ))}
                           </ul>
+                        ) : null}
+                        {expanded && recent.length < group.items.length ? (
+                          <div className="mx-2 border-t border-stroke-subtle px-1 py-1">
+                            <Button
+                              variant="bare"
+                              type="button"
+                              size="2xs"
+                              onClick={() =>
+                                setExpandedLimit(
+                                  nextReportGroupLimit(expandedLimit, group.items.length),
+                                )
+                              }
+                              className="px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+                            >
+                              {`再显示更多（还有 ${group.items.length - recent.length} 条）`}
+                            </Button>
+                          </div>
                         ) : null}
                       </li>
                     )

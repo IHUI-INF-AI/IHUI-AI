@@ -1,0 +1,262 @@
+{
+  "model": "kimi-k3-1",
+  "passed": 5,
+  "total": 5,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-001",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 232,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"README.md\", \"limit\": 20}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "README.md 的前 20 行内容如下：\n\n```\n# IHUI-AI 说明 · 第 1 行\n# IHUI-AI 说明 · 第 2 行\n# IHUI-AI 说明 · 第 3 行\n...\n# IHUI-AI 说明 · 第 20 行\n```\n\n文件每一行都是 `# IHUI-AI 说明 · 第 N 行` 这样的占位格式（前 20 行即从第 1 行到第 20 行），看起来是一个测试/占位用的 REA",
+      "elapsed_ms": 6726
+    },
+    {
+      "id": "fc-golden-002",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file",
+        "file_edit"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "file_edit"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 44,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"src/config.ts\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_edit",
+          "args": "{\"file_path\": \"src/config.ts\", \"new_string\": \"PORT: 8080,\", \"old_string\": \"PORT: 3000,\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已把 `src/config.ts` 中的 `PORT` 从 3000 改为 8080。",
+      "elapsed_ms": 11610
+    },
+    {
+      "id": "fc-golden-006",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "file_search",
+        "run_command"
+      ],
+      "succeeded": [
+        "list_files",
+        "file_search",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "file_search"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 59,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"tests\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"path\": \"tests\", \"pattern\": \"*\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -R tests\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "`tests` 目录下的文件：\n\n- `tests/test_app.py`\n\n（目录下只有这一个文件，没有子目录。）",
+      "elapsed_ms": 7883
+    },
+    {
+      "id": "fc-golden-011",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "search_codebase",
+        "read_file"
+      ],
+      "succeeded": [
+        "search_codebase",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "search_codebase"
+        ],
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 643,
+      "calls": [
+        {
+          "name": "search_codebase",
+          "args": "{\"query\": \"_TOOLS mcp_server\", \"symbol_name\": \"_TOOLS\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"app/services/mcp_server.py\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "我查了一下 `app/services/mcp_server.py`，但目前工作区里这个文件只有：\n\n```python\ndef main():\n    print('hello')\n\n\nif __name__ == '__main__':\n    main()\n```\n\n里面并没有 `_TOOLS` 的定义，所以无法直接解释它具体是干什么的。有两种可能：\n\n1. 你看的文件版本和工作区里的不一样",
+      "elapsed_ms": 18176
+    },
+    {
+      "id": "fc-golden-015",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "read_file",
+        "read_file",
+        "read_file",
+        "orchestrate_agents"
+      ],
+      "succeeded": [
+        "list_files",
+        "read_file",
+        "read_file",
+        "read_file",
+        "orchestrate_agents"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "read_file"
+        ],
+        [
+          "orchestrate_agents"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 391,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"week1.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"week2.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"week3.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "orchestrate_agents",
+          "args": "{\"mode\": \"parallel\", \"tasks\": [{\"name\":\"总结第1周\",\"task\":\"用 2-3 句话总结以下周报的重点成果与后续计划:\\n# 第 1 周周报(12-01 ~ 12-05)\\n## 本周完成\\n- 登录模块前后端联调完成,单测覆盖率 82%\\n- 修复 3 个线上 P1 缺陷:请求超时重试、会话串号、导出乱码\\n## ",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已将三份周报并行派发给三个智能体，各 agent 的总结结果如下：\n\n**第 1 周（12-01 ~ 12-05）**\n登录模块完成前后端联调，单测覆盖率达 82%；同时修复 3 个线上 P1 缺陷（超时重试、会话串号、导出乱码）。下周将接入企业微信扫码登录。\n\n**第 2 周（12-08 ~ 12-12）**\n企业微信扫码登录已上线并灰度 20% 用户；会话超时策略调整使平均会话时长提升 18%",
+      "elapsed_ms": 11455
+    }
+  ]
+}

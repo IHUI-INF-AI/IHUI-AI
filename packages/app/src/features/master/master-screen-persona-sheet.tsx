@@ -13,14 +13,15 @@
  * 保存失败不弹原生提示，错误留在表单上。
  */
 import { useEffect, useState } from 'react'
+CloseButton,
 import { Platform, ScrollView, Text, View } from 'react-native'
-import { Check, X } from 'lucide-react-native'
+import { Check } from 'lucide-react-native'
 import { STROKE_WIDTH, ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterPersonaValue } from './master-screen-types'
 
-import { Button, KeyboardAware, Input, OptionChip, Tappable } from '@ihui/ui-native'
+import { CloseButton, Button, KeyboardAware, Input, OptionChip, Tappable } from '@ihui/ui-native'
 const EMPTY_PERSONA: MasterPersonaValue = { style: null, proactivity: null, preferredName: null }
 
 const STYLE_OPTIONS: Array<{ value: 'brief' | 'detailed'; label: string; hint: string }> = [
@@ -114,14 +115,7 @@ export function MasterPersonaSheet({
       <KeyboardAware behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.sheet}>
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>{titleLabel}</Text>
-          <Tappable
-            style={styles.headerAction}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel="关闭"
-          >
-            <X size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
+          <CloseButton onPress={onClose} accessibilityLabel="关闭" />
         </View>
 
         <Text style={styles.sheetHint}>{`当前：${summaryOf(value)}`}</Text>

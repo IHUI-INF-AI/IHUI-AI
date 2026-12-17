@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   FolderOpen,
   FileText,
+  ExternalLink,
 } from 'lucide-react'
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { toast } from 'sonner'
@@ -877,7 +878,8 @@ export function WebWorkPanel() {
       off?.()
     }
   }, [desktop, handleDockTabNewWithUrl])
-  // 「切换为独立窗口」是打开独立窗口的**唯一**入口(2026-10-24 用户规则)
+  // 2026-12-17 规则:独立窗只能由用户主动点「弹出窗口」打开;
+  // 程序自动打开(打开方式/账号后台/SSO/签到)一律走工作区标签。
   const handlePopout = React.useCallback(() => {
     if (!isDockedMode) return
     void runDockAction(dockedBrowserPopout)
@@ -1305,6 +1307,16 @@ export function WebWorkPanel() {
             className="inline-flex h-6 w-5 items-center justify-center rounded-md text-label text-muted-foreground hover:bg-background/60"
           >
             +
+          </TapTarget>
+        </Tooltip>
+        <Tooltip content="弹出为独立窗口（用户主动）">
+          <TapTarget
+            type="button"
+            aria-label="弹出为独立窗口"
+            onClick={handlePopout}
+            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
           </TapTarget>
         </Tooltip>
         <Tooltip content={panelLayout === 'float' ? '退出悬浮' : '悬浮'}>

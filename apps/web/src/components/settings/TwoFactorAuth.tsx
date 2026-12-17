@@ -5,12 +5,11 @@
 'use client'
 
 import * as React from 'react'
-import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { ShieldCheck, Loader2, Copy, Check } from 'lucide-react'
 import { toast } from '@/components/common'
 
-import { Card, CardHeader, CardTitle, CardContent, Button, Input, Label } from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardContent, Button, Input, Label, QrImage } from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
 import { fetchApi } from '@/lib/api'
 import { toMediaImageUrl } from '@/lib/media-proxy'
@@ -247,14 +246,7 @@ export function TwoFactorAuth() {
               {t('twofa.scanQR')}
             </p>
             <div className="flex justify-center">
-              <Image
-                src={toMediaImageUrl(setup.qrCodeUrl)}
-                alt="2FA QR"
-                width={160}
-                height={160}
-                unoptimized
-                className="h-40 w-40 rounded-lg border border-stroke-default"
-              />
+              <QrImage src={toMediaImageUrl(setup.qrCodeUrl)} alt="2FA QR" size="lg" />
             </div>
             <div className="font-[weight:inherit] flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-label">
               <span className="font-mono break-all">{setup.secret}</span>

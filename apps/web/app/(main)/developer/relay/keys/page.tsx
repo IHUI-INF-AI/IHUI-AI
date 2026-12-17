@@ -43,14 +43,66 @@ import { useConfirm } from '@/hooks/use-confirm'
 import { KeyUseDialog } from '@/components/developer/KeyUseDialog'
 import { AiAlert } from '@/components/ai/ai-assist'
 
-import {
-  KeysData,
-  SCOPES,
-  maskKey,
-  QuotaLabels,
-  formatToken,
-  formatBalance,
-} from './keys-shared'
+interface RelayKey {
+  id: string
+  name: string
+  key: string
+  permissions: string[]
+  status: string
+  rateLimit: number
+  tokenBalance: number
+  costBalanceCents: number
+  tokenUsedTotal: number
+  costUsedTotalCents: number
+  lastUsedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+interface KeysData {
+  list: RelayKey[]
+}
+
+// 2026-09-13 修复:原先的 read/write/admin/billing/webhook 不是合法权限点,
+// 会被后端 isValidApiKeyPermission 全部过滤掉,导致新建 Key permissions 为空
+// 2026-09-23 i18n 接线:本表只存 `developer.relayKeys` 族内的取词键名(渲染处 t(s.labelKey)),
+// value 是后端权限点字面值,不得改动。
+const SCOPES: Array<{ value: string; labelKey: string }> = [
+  { value: 'chat:write', labelKey: 'scopeChat' },
+  { value: 'models:read', labelKey: 'scopeModels' },
+  { value: 'embeddings:write', labelKey: 'scopeEmbeddings' },
+  { value: 'images:write', labelKey: 'scopeImages' },
+  { value: 'audio:write', labelKey: 'scopeAudio' },
+  { value: 'videos:write', labelKey: 'scopeVideos' },
+]
+
+function maskKey(k: string): string {
+  if (k.length <= 8) return k
+  return k.slice(0, 4) + '****' + k.slice(-4)
+}
+
+/** 额度三态文案(取词在组件内完成,模块层不取词) */
+interface QuotaLabels {
+  unlimited: string
+  exhausted: string
+}
+
+interface QuotaCell {
+  text: string
+  danger: boolean
+}
+
+function formatToken(n: number, labels: QuotaLabels, num: Intl.NumberFormat): QuotaCell {
+  if (n === -1) return { text: labels.unlimited, danger: false }
+  if (n === 0) return { text: labels.exhausted, danger: true }
+  return { text: num.format(n), danger: false }
+}
+
+function formatBalance(cents: number, labels: QuotaLabels, money: Intl.NumberFormat): QuotaCell {
+  if (cents === -1) return { text: labels.unlimited, danger: false }
+  if (cents === 0) return { text: labels.exhausted, danger: true }
+  return { text: money.format(cents / 100), danger: false }
+}
 
 export default function RelayKeysPage() {
   const { confirm, ConfirmDialogRenderer } = useConfirm()

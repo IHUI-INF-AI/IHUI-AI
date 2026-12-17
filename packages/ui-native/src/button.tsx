@@ -10,6 +10,7 @@ import { Loading } from './loading'
 import { cva, type VariantProps } from 'class-variance-authority'
 import {
   STROKE_WIDTH,
+  ICON_BUTTON_SIZES,
   ICON_SIZES,
   cn,
   rnControlHeight,
@@ -49,6 +50,8 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       'success-outline': 'border border-stroke-success bg-transparent text-success',
       // 反向对比档:落在品牌实底容器(如用户消息气泡)上的按钮,底取 ctaForeground、墨取 cta。
       inverse: 'bg-cta-foreground text-cta',
+      // 图标按钮弱化档(与 Web 同名同义):透明底 + 图标本体自带主题色,按压统一走 active:opacity-60。
+      'icon-muted': 'shrink-0 bg-transparent',
       // VIP 身份档(金底/金描边)与媒体浮层反色档:颜色取固定 token(见下方 BUTTON_VARIANT_STYLE),
       // 不再由各页面各写一套按钮外观;放在唯一 Button 基座里,全站改一处同步。
       vip: '',
@@ -71,6 +74,15 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       lg: SHARED_BUTTON_SIZE_CLASSES.lg,
       md: 'h-10 px-4',
       touch: 'h-11 px-4',
+      // 图标按钮尺寸档(与 Web icon-* 同源,全部引用 design-tokens icon-button.ts 五档表):
+      // 以前 RN 侧图标按钮只能 `<Tappable style={styles.iconBtn}>` 自绘,导致关闭/工具钮尺寸散落。
+      'icon-3xs': ICON_BUTTON_SIZES['3xs'].box,
+      'icon-2xs': ICON_BUTTON_SIZES['2xs'].box,
+      'icon-xs': ICON_BUTTON_SIZES.sm.box,
+      'icon-sm': ICON_BUTTON_SIZES.sm.box,
+      icon: ICON_BUTTON_SIZES.sm.box,
+      'icon-lg': ICON_BUTTON_SIZES.lg.box,
+      'icon-xl': ICON_BUTTON_SIZES.xl.box,
     },
   },
   defaultVariants: { variant: 'default', size: 'md' },
@@ -154,6 +166,8 @@ const BUTTON_LABEL_TONE: Record<string, string> = {
   'warning-soft': 'text-warning-text',
   'success-outline': 'text-success',
   inverse: 'text-cta',
+  // 图标档文字色由内部矢量图标自带 color 决定,不给文本着色覆盖。
+  'icon-muted': '',
   // vip / overlay 档的文字色由 BUTTON_VARIANT_LABEL_STYLE 以固定 token 给(不随主题翻转),
   // 这里留空避免 className 颜色盖掉内联 style。
   vip: '',
@@ -320,7 +334,9 @@ export function Button({
 
   const flatStyle = flattenButtonStyle(style)
   const ownHeight = 'height' in flatStyle || 'minHeight' in flatStyle
-  const baseStyle = ownHeight ? {} : { minHeight: BUTTON_MIN_HEIGHT[size ?? 'md'] }
+  const minHeight = BUTTON_MIN_HEIGHT[size ?? 'md']
+  // 图标档的高度由 h-*/w-* 尺寸类直接给,不落 minHeight(免与固定方形盒互相撑高)。
+  const baseStyle = ownHeight || minHeight == null ? {} : { minHeight }
   const variantStyle = BUTTON_VARIANT_STYLE[variant ?? 'default']
   const resolvedStyle =
     typeof style === 'function'

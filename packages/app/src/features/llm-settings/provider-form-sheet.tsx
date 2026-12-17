@@ -17,9 +17,10 @@
  * 的五种语言里都已就位,共享层不另立词表。
  */
 import { useMemo, useState } from 'react'
+CloseButton,
 import { ScrollView, Text, View } from 'react-native'
-import { Button, DIALOG_HEIGHT_RATIOS, Radio, Sheet, Switch, Tappable } from '@ihui/ui-native'
-import { ChevronDown, ClipboardPaste, FileText, X } from 'lucide-react-native'
+import { CloseButton, Button, DIALOG_HEIGHT_RATIOS, Radio, Sheet, Switch, Tappable } from '@ihui/ui-native'
+import { ChevronDown, ClipboardPaste, FileText } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -138,16 +139,7 @@ function PickerSheet({
       title={title}
       // 原先是手写 maxHeight 70%,与 standard 档同一数值;改走统一档位后不再各写一份
       heightRatio={DIALOG_HEIGHT_RATIOS.standard}
-      headerAction={
-        <Tappable
-          accessibilityRole="button"
-          accessibilityLabel={closeLabel}
-          onPress={onClose}
-          hitSlop={8}
-        >
-          <X size={ICON_SIZES.lg} color={tone.text.secondary} />
-        </Tappable>
-      }
+      headerAction={<CloseButton accessibilityLabel={closeLabel} onPress={onClose} hitSlop={8} />}
     >
       {options.map((o) => (
         <Tappable
@@ -304,15 +296,12 @@ export function LlmProviderFormSheet({
           borderBottomColor: tone.stroke.default,
         }}
       >
-        <Tappable
-          accessibilityRole="button"
+        <CloseButton
+          tone="primary"
           accessibilityLabel={t('a11y.close')}
           onPress={onClose}
-          style={{ padding: rnSpacing.xs }}
           hitSlop={8}
-        >
-          <X size={ICON_SIZES.xl} color={tone.text.primary} />
-        </Tappable>
+        />
         <Text
           style={{
             fontSize: rnType.title.size,

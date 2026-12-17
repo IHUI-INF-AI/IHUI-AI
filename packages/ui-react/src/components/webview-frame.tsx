@@ -333,7 +333,7 @@ export const WebViewFrame = React.forwardRef<HTMLDivElement, WebViewFrameProps>(
                   <img
                     src={`data:image/png;base64,${screenshot}`}
                     alt={title ?? url}
-                    className="h-auto w-full rounded-md border border-stroke-default shadow-elevation-sm"
+                    className="h-auto w-full rounded-md shadow-elevation-sm"
                   />
                 </div>
               </>

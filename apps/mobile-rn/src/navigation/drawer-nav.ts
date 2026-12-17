@@ -262,7 +262,7 @@ type DrawerNavRouteName =
   | 'SecurityCenter'
   | 'QrCode'
   | 'Privacy'
-  | 'AgreementByType'
+  | 'Agreement'
   | 'Recruitment'
   | 'IcpRecord'
   | 'UsageRules'
@@ -303,7 +303,7 @@ type DrawerNavRouteName =
 /** 点击目标:drawerTab 走父级 onNavigate 契约;route 直跳根栈;main 跳 Main Tab 容器 */
 export type DrawerNavTarget =
   | { type: 'drawerTab'; tab: DrawerTab }
-  | { type: 'route'; name: DrawerNavRouteName; params?: Record<string, unknown> }
+  | { type: 'route'; name: DrawerNavRouteName }
   | { type: 'main'; screen: MainTabKey }
 
 export interface DrawerNavItem {
@@ -1322,8 +1322,8 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
       {
         labelKey: 'agreement.title',
         Icon: ScrollText,
-        route: 'AgreementByType',
-        target: { type: 'route', name: 'AgreementByType', params: { type: 'user-agreement' } },
+        route: 'Agreement',
+        target: { type: 'route', name: 'Agreement' },
       },
       {
         labelKey: 'menu.usageRules',

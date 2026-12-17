@@ -153,7 +153,7 @@ export default function MomentLocalMedia({
                         aria-label={file.name}
                         controls
                         preload="metadata"
-                        className="max-h-80 w-full rounded-md border border-stroke-field bg-black"
+                        className="max-h-80 w-full rounded-md bg-black"
                       />
                     </div>
                   )
@@ -165,7 +165,7 @@ export default function MomentLocalMedia({
                       href={url}
                       target="_blank"
                       rel="noreferrer"
-                      className="block overflow-hidden rounded-md border border-stroke-field"
+                      className="block overflow-hidden rounded-md"
                     >
                       <img
                         src={url}

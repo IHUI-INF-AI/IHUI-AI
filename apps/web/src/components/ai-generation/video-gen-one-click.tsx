@@ -169,7 +169,7 @@ export function VideoGenOneClick() {
                 key={url}
                 src={toMediaStreamUrl(url)}
                 controls
-                className="w-full rounded-md border border-stroke-default"
+                className="w-full rounded-md"
               >
                 <track kind="captions" />
               </video>

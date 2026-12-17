@@ -13,8 +13,9 @@
  * 三端同一形态,窄屏也不用猜哪一格属于谁。
  */
 import { useEffect, useMemo, useState } from 'react'
+CloseButton,
 import { ScrollView, Text, View } from 'react-native'
-import { OptionChip, Tappable } from '@ihui/ui-native'
+import { CloseButton, OptionChip, Tappable } from '@ihui/ui-native'
 import {
   ArrowLeftRight,
   Check,
@@ -38,7 +39,6 @@ import {
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
-
 export interface LlmCompareModelView {
   id: number | string
   modelId: string
@@ -274,15 +274,12 @@ export function LlmCompareDialog({
           borderBottomColor: tone.stroke.default,
         }}
       >
-        <Tappable
-          accessibilityRole="button"
+        <CloseButton
+          tone="primary"
           accessibilityLabel={t('a11y.close')}
           onPress={onClose}
-          style={{ padding: rnSpacing.xs }}
           hitSlop={8}
-        >
-          <X size={ICON_SIZES.xl} color={tone.text.primary} />
-        </Tappable>
+        />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] }}>
           <ArrowLeftRight size={ICON_SIZES.md} color={tone.text.primary} />
           <Text

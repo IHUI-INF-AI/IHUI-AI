@@ -968,8 +968,6 @@ const styles = StyleSheet.create({
   },
   thumbMedia: {
     backgroundColor: tokens.surface.muted,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
   },
   thumbImage: {
     width: '100%',

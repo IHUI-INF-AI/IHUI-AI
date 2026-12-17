@@ -33,6 +33,7 @@
  * 平台独占:仅 mobile-rn 端,不涉及其他端。
  */
 import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
+CloseButton,
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
@@ -171,8 +172,8 @@ import {
   resendTargetText,
   conversationMetaLedger,
 } from '@ihui/shared/chat'
-import { badgeBox, badgeTextStyle, cardSurface, cardSurfaceRaised } from '@ihui/ui-native'
-import type { ModelConfigType } from '@ihui/ui-native'
+import { CloseButton, badgeBox, badgeTextStyle, cardSurface, cardSurfaceRaised } from '@ihui/ui-native'
+import type { CloseButton, ModelConfigType } from '@ihui/ui-native'
 import {
   ChatScreen as SharedChatScreen,
   ChatCollapsibleCard,
@@ -313,7 +314,7 @@ import {
 } from '@ihui/design-tokens'
 import { ELEVATION_STEPS } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
-import {
+import { CloseButton,
   Button,
   OptionChip,
   AppImage,
@@ -4414,9 +4415,13 @@ export function ChatScreen() {
       <AppModal visible={qrCodeVisible} variant="fade" onRequestClose={hideQrCode}>
         <Tappable style={styles.modalMask} onPress={hideQrCode}>
           <Pressable style={styles.qrCodeContent} onPress={(e) => e.stopPropagation()}>
-            <Tappable hitSlop={8} onPress={hideQrCode} style={styles.qrCodeClose}>
-              <X size={ICON_SIZES.xl} color={tokens.text.secondary} />
-            </Tappable>
+            <CloseButton
+              size="xl"
+              hitSlop={8}
+              onPress={hideQrCode}
+              accessibilityLabel={t('common.close')}
+              style={styles.qrCodeClose}
+            />
             <Tappable
               ref={qrCodeViewRef}
               style={styles.qrCodePlaceholder}
@@ -4763,16 +4768,14 @@ export function ChatScreen() {
               accessibilityLabel={t('chat.imagePreviewA11y')}
             />
           ) : null}
-          <Tappable
+          <CloseButton
+            size="xl"
+            tone="primary"
             hitSlop={10}
             onPress={() => setPreviewImageUrl(null)}
-            style={styles.imagePreviewClose}
-            accessibilityRole="button"
             accessibilityLabel={t('home.closePreview')}
-          >
-            {/* 底改实底白后字形必须换档:白底配 text.primary(亮近黑 / 暗近白),不再用 surface.light 白字 */}
-            <X size={ICON_SIZES.xl} color={tokens.text.primary} />
-          </Tappable>
+            style={styles.imagePreviewClose}
+          />
           <Tappable
             hitSlop={10}
             onPress={() => {
@@ -5253,14 +5256,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 52,
     right: 20,
-    width: rnGeometry.tapBox,
-    height: rnGeometry.tapBox,
-    borderRadius: rnRadius['2xl'],
-    // 实底取 surface.light(亮白/暗深灰随主题),字形配 text.primary —— 底与字同档反转,
-    // 不是"半透明白 + 白字"那种压在照片上的糊底。
-    backgroundColor: tokens.surface.light,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   // D124 标注入口:与关闭钮同一行,左移一个按钮位(right 20 + tapBox + 8 间距)
   imagePreviewAnnotate: {
@@ -5391,13 +5386,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 10,
     right: 10,
-    // 命中盒取 tapBox 档(原 30 是裸值);去老式描边圈 —— 矢量字形本身就是可见边界,
-    // 再套一圈 borderWidth 只会让关闭钮看起来像"未启用控件"。
-    width: rnGeometry.tapBox,
-    height: rnGeometry.tapBox,
-    borderRadius: rnRadiusFor.card,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   qrCodePlaceholder: {
     width: 280,

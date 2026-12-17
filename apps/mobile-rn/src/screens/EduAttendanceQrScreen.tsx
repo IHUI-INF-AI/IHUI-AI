@@ -467,8 +467,6 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       borderRadius: rnRadius.xl,
       // 二维码安静区必须恒白(暗主题翻面即扫不出),取明暗同值的浅色面板档
       backgroundColor: rnCssLight.surfaceLight,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
     },
     readout: {
       color: tk.text.primary,

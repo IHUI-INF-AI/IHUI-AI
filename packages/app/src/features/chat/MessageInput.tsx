@@ -125,7 +125,10 @@ export function MessageInput({
               ) : (
                 <Tappable
                   accessibilityRole="button"
-                  style={styles.agentVarImageBtn}
+                  style={[
+                    styles.agentVarImageBtn,
+                    v.value ? null : styles.agentVarImageBtnEmpty,
+                  ]}
                   onPress={() => onAgentVariableImageChange?.(i)}
                 >
                   {v.value ? (
@@ -391,12 +394,14 @@ function createStyles(tk: AppThemeTokens) {
       width: 80,
       height: 80,
       borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.default,
-      borderStyle: 'dashed',
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
+    },
+    agentVarImageBtnEmpty: {
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.stroke.default,
+      borderStyle: 'dashed',
     },
     agentVarImage: { width: '100%', height: '100%' },
     agentVarImageText: {

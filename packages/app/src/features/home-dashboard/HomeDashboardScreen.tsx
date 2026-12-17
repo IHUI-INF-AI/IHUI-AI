@@ -3,8 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
+CloseButton,
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { BookOpen, Megaphone, X } from 'lucide-react-native'
+import { BookOpen, Megaphone } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
@@ -17,7 +18,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { cardSurfaceRaised, ProgressBar, Tappable } from '@ihui/ui-native'
+import { CloseButton, cardSurfaceRaised, ProgressBar, Tappable } from '@ihui/ui-native'
 import { MoreLink } from '../../components/MoreLink'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 /** 学习进度行(与 GET /api/study/progress/all 的字段一一对应) */
@@ -171,13 +172,11 @@ export function HomeDashboardScreen({
           <Text style={styles.announcementText} numberOfLines={1}>
             {announcement.text}
           </Text>
-          <Tappable
+          <CloseButton
+            size="2xs"
             onPress={announcement.onClose}
-            accessibilityRole="button"
             accessibilityLabel={t('home.announcement.close')}
-          >
-            <X size={ICON_SIZES.sm} color={tk.text.secondary} />
-          </Tappable>
+          />
         </View>
       ) : null}
 

@@ -11,7 +11,7 @@
  *
  * 只在真有轮次时出现入口;采不到的 token 显示「未采到」,不拿字符数估算。
  */
-import { Button, Tappable } from '@ihui/ui-native'
+import { CloseButton, Button, Tappable } from '@ihui/ui-native'
 import { useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import {
@@ -31,7 +31,7 @@ import {
 } from '@ihui/shared/chat/turn-trace'
 import { toolDisplayKey } from '@ihui/shared/chat'
 import { formatTokenCount } from '@ihui/shared/utils/format'
-import { Activity, BarChart3, ChevronDown, ChevronRight, X } from 'lucide-react-native'
+import { Activity, BarChart3, ChevronDown, ChevronRight } from 'lucide-react-native'
 import type { TFunction } from '@ihui/types'
 import { tokens, currentRnTheme } from '../../theme/active-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
@@ -130,14 +130,7 @@ export function TurnTraceSheet({
                 <Text style={styles.inspectorText}>{t('chat.streamInspectorOpen')}</Text>
               </Button>
             ) : null}
-            <Tappable
-              hitSlop={8}
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.close')}
-            >
-              <X size={ICON_SIZES.md} color={tokens.text.medium} />
-            </Tappable>
+            <CloseButton hitSlop={8} onPress={onClose} accessibilityLabel={t('common.close')} />
           </View>
         </View>
 

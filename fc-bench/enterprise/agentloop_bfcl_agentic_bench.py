@@ -184,8 +184,57 @@ def _clean_html(text: str) -> str:
     return html.unescape(_TAG_RE.sub("", text or "")).strip()
 
 
-def default_web_search(keywords: str, max_results: int = 10, region: str = "wt-wt") -> list[dict[str, str]]:
-    """零成本默认检索:DuckDuckGo HTML 端点(lite/html),不花钱、不需要 key。"""
+_MOBILE_SEARCH_UA = (
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
+    "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+)
+_DDG_DOWN_UNTIL = 0.0
+_DDG_DOWN_TTL_S = 3600.0
+
+
+def _strip_search_tags(text: str) -> str:
+    import html
+
+    return re.sub(r"\s+", " ", html.unescape(_TAG_RE.sub("", text or ""))).strip()
+
+
+def _parse_so360_mobile_html(html_text: str, max_results: int) -> list[dict[str, str]]:
+    """解析 m.so.com 移动端结果页:取 res-title 标题、summary 摘要并还原 jump.u 真链。"""
+    results: list[dict[str, str]] = []
+    pattern = re.compile(
+        r'(?is)<a[^>]*href="(https://m\.so\.com/jump\?[^"]+)"[^>]*>\s*'
+        r'<h3[^>]*class=[\'"]?[^\'">]*res-title[^\'">]*[\'"]?[^>]*>(.*?)</h3>'
+    )
+    for match in pattern.finditer(html_text or ""):
+        href_raw = match.group(1).replace("&amp;", "&")
+        title = _strip_search_tags(match.group(2))
+        if not title:
+            continue
+        href = href_raw
+        try:
+            target = urllib.parse.parse_qs(urllib.parse.urlparse(href_raw).query).get("u", [""])[0]
+            if target:
+                href = urllib.parse.unquote(target)
+        except Exception:  # noqa: BLE001
+            pass
+        if "fanyi.so.com" in href or title.endswith("_360翻译"):
+            continue
+        tail = html_text[match.end() : match.end() + 2600]
+        next_h3 = tail.find("<h3")
+        if next_h3 > 0:
+            tail = tail[:next_h3]
+        snippet_match = re.search(
+            r'(?is)<(?:p|div)[^>]*class="[^"]*(?:summary|g-main)[^"]*"[^>]*>(.*?)</(?:p|div)>',
+            tail,
+        )
+        snippet = _strip_search_tags(snippet_match.group(1)) if snippet_match else _strip_search_tags(tail)[:300]
+        results.append({"title": title, "href": href, "body": snippet})
+        if len(results) >= max(1, int(max_results)):
+            break
+    return results
+
+
+def _ddg_html_search(keywords: str, max_results: int, region: str) -> list[dict[str, str]]:
     body = urllib.parse.urlencode({"q": keywords, "kl": region or "wt-wt"}).encode("utf-8")
     req = urllib.request.Request(
         "https://html.duckduckgo.com/html/",
@@ -193,7 +242,7 @@ def default_web_search(keywords: str, max_results: int = 10, region: str = "wt-w
         headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) IHUI-Eval/1.0"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=20) as resp:  # noqa: S310 - 固定公开检索端点
+    with urllib.request.urlopen(req, timeout=6) as resp:  # noqa: S310 - 固定公开检索端点
         html_text = resp.read().decode("utf-8", errors="replace")
     titles = _DDG_A_RE.findall(html_text)
     snippets = _DDG_SNIP_RE.findall(html_text)
@@ -209,6 +258,81 @@ def default_web_search(keywords: str, max_results: int = 10, region: str = "wt-w
         body_text = _clean_html(snippets[idx]) if idx < len(snippets) else ""
         results.append({"title": _clean_html(title_raw), "href": href, "body": body_text})
     return results
+
+
+def _so360_mobile_search(keywords: str, max_results: int, region: str) -> list[dict[str, str]]:
+    del region
+    url = "https://m.so.com/s?" + urllib.parse.urlencode({"q": keywords})
+    req = urllib.request.Request(url, headers={"User-Agent": _MOBILE_SEARCH_UA})
+    with urllib.request.urlopen(req, timeout=12) as resp:  # noqa: S310 - 固定公开检索端点
+        html_text = resp.read().decode("utf-8", errors="replace")
+    return _parse_so360_mobile_html(html_text, max_results)
+
+
+def _bing_rss_search(keywords: str, max_results: int, region: str) -> list[dict[str, str]]:
+    """必应 RSS 端点:免 key/免解析脚本,国内直连可达;结果字段映射为 title/href/body。"""
+    del region
+    import xml.etree.ElementTree as ET
+
+    url = "https://www.bing.com/search?" + urllib.parse.urlencode(
+        {"q": keywords, "format": "rss", "count": str(max(1, min(int(max_results), 10)))}
+    )
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            ),
+            "Accept-Language": "en-US,en;q=0.9",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=12) as resp:  # noqa: S310 - 固定公开检索端点
+        xml_text = resp.read().decode("utf-8", errors="replace")
+    root = ET.fromstring(xml_text)
+    out: list[dict[str, str]] = []
+    for item in root.findall(".//item"):
+        title = _strip_search_tags(item.findtext("title") or "")
+        href = (item.findtext("link") or "").strip()
+        body = _strip_search_tags(item.findtext("description") or "")
+        if not title or not href:
+            continue
+        out.append({"title": title, "href": href, "body": body})
+        if len(out) >= max(1, int(max_results)):
+            break
+    return out
+
+
+def default_web_search(keywords: str, max_results: int = 10, region: str = "wt-wt") -> list[dict[str, str]]:
+    """零成本默认检索:DuckDuckGo HTML 优先;国内直连不可达时自动回退 m.so.com。
+
+    2026-12-17 实测:本机(长春)直连 DuckDuckGo 必超时,BFCL v4 Agentic 的
+    web_search 套件每条题都会先空耗 20s 再拿到 error 工具结果,真实分测不出来;
+    国内可达的必应 RSS / 360 移动搜索端点返回结构稳定,且无需 key/付费,作为回退后端。
+    可用 `IHUI_EVAL_WEB_SEARCH_BACKEND=duckduckgo|bing_rss|so360_mobile` 强制单后端。
+    """
+    global _DDG_DOWN_UNTIL
+    backend = (os.environ.get("IHUI_EVAL_WEB_SEARCH_BACKEND") or "auto").strip().lower()
+    if backend in ("auto", "duckduckgo", "ddg"):
+        if backend != "auto" or time.monotonic() >= _DDG_DOWN_UNTIL:
+            try:
+                return _ddg_html_search(keywords, max_results, region)
+            except Exception:  # noqa: BLE001 - 境外端点不可达时回退国内可达后端
+                if backend != "auto":
+                    raise
+                _DDG_DOWN_UNTIL = time.monotonic() + _DDG_DOWN_TTL_S
+    if backend in ("auto", "bing_rss", "bing", "rss"):
+        try:
+            results = _bing_rss_search(keywords, max_results, region)
+        except Exception:  # noqa: BLE001 - 单个回退后端失败不影响下一个
+            if backend != "auto":
+                raise
+            results = []
+        if results:
+            return results
+    if backend in ("auto", "so360_mobile", "so360", "360"):
+        return _so360_mobile_search(keywords, max_results, region)
+    return []
 
 
 def default_fetch_url(url: str) -> str:

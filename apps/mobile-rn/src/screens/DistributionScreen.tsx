@@ -5,13 +5,13 @@
 // ai-entry-exempt: 邀请码空态在共享 DistributionScreen 的 qrSheet 内,AI 出口已由该屏 InlineAiAsk 承担 until 2027-03-08
 import { useTheme } from '../context/ThemeContext'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
   rnRadiusFor,
   rnSpacingFor,
   rnSpacing,
+  rnCssLight,
   DISPLAY_GLYPH_SIZES,
 } from '@ihui/design-tokens'
 
@@ -414,8 +414,8 @@ export function DistributionScreen() {
         <QRCode
           value={inviteLink}
           size={DISPLAY_GLYPH_SIZES.qrCanvas}
-          color={tokens.text.primary}
-          backgroundColor={tokens.surface.light}
+          color={rnCssLight.foreground}
+          backgroundColor={rnCssLight.card}
           ecl="M"
         />
       </View>
@@ -522,9 +522,7 @@ const shellStyles = {
     width: 200,
     height: 200,
     borderRadius: rnRadiusFor.panel,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.card,
+    backgroundColor: rnCssLight.card,
     alignItems: 'center',
     justifyContent: 'center',
   } as const,

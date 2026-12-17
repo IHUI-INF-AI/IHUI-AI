@@ -5,6 +5,7 @@
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
 import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
+CloseButton,
 import { DIALOG_HEIGHT_RATIOS, adaptiveDialogContentHeight } from '../lib/dialog-geometry'
 import { useDialogHeightStyle, useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
@@ -165,7 +166,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { Button, Input, KeyboardAware, Loading, log, Refreshable, Tappable } from '@ihui/ui-native'
+import { CloseButton, Button, Input, KeyboardAware, Loading, log, Refreshable, Tappable } from '@ihui/ui-native'
 import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>
@@ -1901,14 +1902,11 @@ export function HomeScreen() {
                     color={showModelSearch ? tokens.brand.cta : tokens.text.secondary}
                   />
                 </Tappable>
-                <Tappable
+                <CloseButton
                   onPress={closeModelModal}
                   hitSlop={8}
-                  accessibilityRole="button"
                   accessibilityLabel={t('home.closeBtn')}
-                >
-                  <CloseIcon size={ICON_SIZES['2xl']} color={tokens.text.medium} />
-                </Tappable>
+                />
               </View>
               {/* 搜索框:头部搜索图标开关控制展开/收起(收起即清词);非空时跨全部分类过滤 */}
               {showModelSearch ? (
@@ -2025,14 +2023,11 @@ export function HomeScreen() {
           />
           <View style={[shellStyles.materialSheet, materialHeightStyle]}>
             <View style={shellStyles.materialSheetBar}>
-              <Tappable
+              <CloseButton
                 onPress={() => setShowMaterialList(false)}
                 hitSlop={8}
-                accessibilityRole="button"
                 accessibilityLabel={t('home.closeBtn')}
-              >
-                <CloseIcon size={ICON_SIZES['2xl']} color={tokens.text.medium} />
-              </Tappable>
+              />
             </View>
             <MaterialList
               categories={materialCategories}
@@ -2124,15 +2119,12 @@ export function HomeScreen() {
               <Image source={QrCodeImage} style={shellStyles.qrImage} resizeMode="contain" />
             </Tappable>
             <Text style={shellStyles.qrTitle}>{t('home.qrHint')}</Text>
-            <Tappable
+            <CloseButton
               hitSlop={8}
               onPress={() => setQrCodeVisible(false)}
               style={shellStyles.qrClose}
-              accessibilityRole="button"
               accessibilityLabel={t('home.closeBtn')}
-            >
-              <CloseIcon size={ICON_SIZES['2xl']} color={tokens.text.medium} />
-            </Tappable>
+            />
           </Tappable>
         </Tappable>
       </AppModal>

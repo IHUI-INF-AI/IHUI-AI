@@ -67,6 +67,13 @@ $env:AGENT_EVAL_SHADOW = '1'
 if (-not $env:AGENT_EVAL_SHADOW_WORKSPACE) {
   $env:AGENT_EVAL_SHADOW_WORKSPACE = Join-Path $Root '.ihui-agent\state\fc-eval-workspace'
 }
+# 2026-12-17: 账号池反代固定走本机 8802(admin 账号池 API 实例)。
+# ai-service/.env 的 API_SERVICE_URL=8805 是业务 API 基址,不是账号池网关;不显式指定
+# 时 account_pool_route 会按 API_SERVICE_URL 拼出 8805/v1,admin 号池模型(如
+# raccoon/sn-glm-5-3-flash、workbuddy/hy4flash)请求打到 8805 后会挂到 300s 超时。
+if (-not $env:ACCOUNT_POOL_GATEWAY_BASE) {
+  $env:ACCOUNT_POOL_GATEWAY_BASE = 'http://127.0.0.1:8802/v1'
+}
 
 $args = @(
   '-m', 'uvicorn', 'app.main:app',

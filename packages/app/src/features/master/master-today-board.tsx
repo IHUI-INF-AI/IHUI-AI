@@ -12,15 +12,8 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { Activity, AlertTriangle, Clock, RefreshCw, ShieldCheck } from 'lucide-react-native'
 import type { MasterPulseCounts } from '@ihui/shared'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  ICON_SIZES,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export interface MasterTodayBoardProps {
@@ -133,7 +126,8 @@ export function MasterTodayBoard({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    board: { gap: rnSpacing['2xs'] },
+    // 独立成卡：与欢迎卡同级，不再嵌在白卡里叠第二层描边。
+    board: { ...cardSurfaceRaised(tk), padding: rnSpacing.md, gap: rnSpacing.sm },
     headRow: {
       flexDirection: 'row',
       alignItems: 'flex-start',
@@ -156,16 +150,15 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    row: { flexDirection: 'row', gap: rnSpacing['2xs'] },
+    // 四格之间留 8dp 呼吸，底色用页底浅灰区分，不再画四张互相贴边的描边小卡。
+    row: { flexDirection: 'row', gap: rnSpacing.sm },
     tile: {
       flex: 1,
-      gap: rnSpacing['2xs'],
+      gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
+      paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.subtle,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.bg,
     },
     tileLabelRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
     tileLabel: {

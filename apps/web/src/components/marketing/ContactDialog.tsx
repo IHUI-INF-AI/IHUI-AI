@@ -4,10 +4,9 @@
 
 'use client'
 
-import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, QrImage } from '@ihui/ui-react'
 
 /**
  * ContactDialog — 联系我们弹窗
@@ -63,14 +62,12 @@ export function ContactDialog({
           </div>
 
           <div className="flex items-center gap-3 rounded-md border border-stroke-default bg-muted/30 p-3">
-            <Image
+            <QrImage
               src="/footer/erweima/wechat-vx-480.webp?v=20261021"
               alt={t('contactWechat')}
-              width={64}
-              height={64}
-              className="h-16 w-16 rounded-md border border-stroke-default bg-background object-contain"
+              size="xs"
               loading="lazy"
-              decoding="async"
+              className="shrink-0"
             />
             <div className="text-label text-muted-foreground">{t('contactWechatHint')}</div>
           </div>

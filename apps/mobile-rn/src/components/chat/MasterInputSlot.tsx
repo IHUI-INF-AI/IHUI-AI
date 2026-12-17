@@ -116,7 +116,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: rnSpacing.xs,
     paddingHorizontal: rnSpacingFor.pagePadX,
-    paddingBottom: rnSpacing.sm,
   },
   toggleChip: {
     paddingHorizontal: rnSpacing.sm,

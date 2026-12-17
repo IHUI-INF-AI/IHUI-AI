@@ -1,0 +1,581 @@
+{
+  "model": "glm-5.4",
+  "passed": 16,
+  "total": 20,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-001",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file",
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我读取了 `README.md` 的前 20 行，发现文件只有一行占位内容：\n\n```\n(mock 文件内容)\n```\n\n当前工作区中只有这一个文件，没有其他内容可读。如果你需要实际的 README，请告诉我期望的内容，我可以帮你写一份。",
+      "elapsed_ms": 7144
+    },
+    {
+      "id": "fc-golden-002",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "search_codebase",
+          "list_files"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "file_edit"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 8569
+    },
+    {
+      "id": "fc-golden-003",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "search_codebase",
+        "list_files",
+        "file_search",
+        "read_file",
+        "run_command",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "search_codebase"
+        ],
+        [
+          "list_files",
+          "file_search",
+          "read_file"
+        ],
+        [
+          "run_command",
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "搜索完成。结果如下：\n\n**TODO 注释（共 1 处）**\n\n| 文件 | 行号 | 内容 |\n|---|---|---|\n| `src/a.py` | 3 | `# TODO: fix me` |\n\n**说明**\n\n- 工作区共两个文件：`src/a.py` 和 `b.md`。\n- `src/a.py` 第 3 行的 `# TODO: fix me` 是唯一命中项，位于 `main()` 函数",
+      "elapsed_ms": 10772
+    },
+    {
+      "id": "fc-golden-004",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "write_file"
+      ],
+      "called_by_round": [
+        [
+          "write_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "已创建 `hello.py`，内容如下：\n\n```python\nprint(\"hello world\")\n```",
+      "elapsed_ms": 4102
+    },
+    {
+      "id": "fc-golden-005",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "run_command",
+        "run_command",
+        "git_operations",
+        "git_operations"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "git_operations"
+        ],
+        [
+          "git_operations"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 9175
+    },
+    {
+      "id": "fc-golden-006",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "run_command",
+        "list_files",
+        "file_search",
+        "render_repo_tree",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "run_command",
+          "list_files"
+        ],
+        [
+          "file_search"
+        ],
+        [
+          "render_repo_tree"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 7796
+    },
+    {
+      "id": "fc-golden-007",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "search_web",
+        "search_web",
+        "search_web",
+        "browser_navigate"
+      ],
+      "called_by_round": [
+        [
+          "search_web",
+          "search_web"
+        ],
+        [
+          "search_web",
+          "browser_navigate"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我尝试联网查询了长春的天气，但搜索结果和网页抓取都只返回了占位内容（`mock`），没有拿到真实的气象数据，因此无法给出今天长春的具体气温和天气状况。\n\n建议你通过以下渠道查看实时天气：\n\n- **中国天气网**：www.weather.com.cn，搜索「长春」\n- **手机自带天气** App（iOS 天气、安卓天气）\n- 微信搜一搜「长春天气」小程序\n- **中央气象台**：www.nmc.",
+      "elapsed_ms": 7838
+    },
+    {
+      "id": "fc-golden-008",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge",
+        "knowledge_lookup"
+      ],
+      "called_by_round": [
+        [
+          "search_knowledge"
+        ],
+        [
+          "search_knowledge",
+          "search_knowledge"
+        ],
+        [
+          "search_knowledge",
+          "search_knowledge"
+        ],
+        [
+          "knowledge_lookup"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 9210
+    },
+    {
+      "id": "fc-golden-009",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "run_command"
+        ],
+        [
+          "read_file",
+          "read_file"
+        ],
+        [
+          "computer_screenshot_screen"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 9836
+    },
+    {
+      "id": "fc-golden-010",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "search_codebase"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 8783
+    },
+    {
+      "id": "fc-golden-011",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "search_codebase",
+        "file_search",
+        "read_file",
+        "list_files",
+        "run_command",
+        "search_codebase"
+      ],
+      "called_by_round": [
+        [
+          "search_codebase",
+          "file_search"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "run_command",
+          "search_codebase"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 8893
+    },
+    {
+      "id": "fc-golden-012",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "run_command",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "run_command",
+          "run_command"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 7993
+    },
+    {
+      "id": "fc-golden-013",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "workspace_agents"
+      ],
+      "called_by_round": [
+        [
+          "workspace_agents"
+        ],
+        [
+          "workspace_agents"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我已经为你创建了「数据助手」智能体 ✅\n\n- **名称**：数据助手\n- **描述**：协助数据处理、分析与报表相关任务的智能体\n\n接下来，你可以继续：\n- 告诉我它的**提示词**和**模型**，我来帮你补上\n- 说明它要负责的**具体场景**（例如 SQL 查询、Excel 报表、数据清洗），我再据此调整它的提示词\n- 需要的话，我可以把它**接入派单面**，这样就能直接给它派任务了",
+      "elapsed_ms": 6488
+    },
+    {
+      "id": "fc-golden-014",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "agent_registry"
+      ],
+      "called_by_round": [
+        [
+          "agent_registry"
+        ],
+        [
+          "agent_ops",
+          "subagent_tools"
+        ],
+        [
+          "workspace_agents"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 7985
+    },
+    {
+      "id": "fc-golden-015",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "read_file",
+        "read_file",
+        "read_file",
+        "agent_registry",
+        "agent_ops"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "read_file",
+          "agent_registry"
+        ],
+        [
+          "agent_ops"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我已按并行方式派发三个子任务，每个子任务由一个智能体负责一份周报：\n\n| 智能体 | 任务 | 输入文件 |\n|---|---|---|\n| summarizer #1 | 总结第 1 周周报 | `week1.md` |\n| summarizer #2 | 总结第 2 周周报 | `week2.md` |\n| summarizer #3 | 总结第 3 周周报 | `week3.md` |\n\n三",
+      "elapsed_ms": 10552
+    },
+    {
+      "id": "fc-golden-016",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "master_memory"
+      ],
+      "called_by_round": [
+        [
+          "master_memory"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "好的，我已经记住了，以后我会一直用中文回复你。",
+      "elapsed_ms": 4188
+    },
+    {
+      "id": "fc-golden-017",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "run_python",
+        "run_command",
+        "run_command",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command",
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "any 未命中:parse_document,document_tables,workbook_open,workbook_read_range"
+      ],
+      "content_head": "",
+      "elapsed_ms": 8791
+    },
+    {
+      "id": "fc-golden-018",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "image_generation",
+        "image_generation",
+        "run_command",
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "image_generation"
+        ],
+        [
+          "image_generation"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 9378
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "run_command",
+        "run_command",
+        "run_python",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "any 未命中:schedule_task,master_schedule",
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 8586
+    },
+    {
+      "id": "fc-golden-020",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "parse_document"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "parse_document"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我已读取 `contract.pdf`，但解析结果只有一行占位文本：\n\n```\n(mock 文件内容)\n```\n\n因此，这个文件里没有可解析的合同正文，可能是 mock（模拟）测试用的占位文件，也可能是 PDF 内容未实际写入。我无法从中得出合同条款、当事人、金额、期限等信息。\n\n如果你希望我继续，可以：\n1. 确认文件是否上传完整，或重新上传一份包含真实内容的 `contract.pdf`；\n2",
+      "elapsed_ms": 6551
+    }
+  ]
+}

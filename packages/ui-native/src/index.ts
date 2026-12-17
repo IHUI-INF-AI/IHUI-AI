@@ -36,6 +36,12 @@
 export { Tappable } from './tappable'
 export { Button, buttonVariants, type ButtonProps } from './button'
 export {
+  CloseButton,
+  type CloseButtonProps,
+  type CloseButtonSize,
+  type CloseButtonTone,
+} from './close-button'
+export {
   buttonAppearance,
   buttonForeground,
   type ButtonAppearanceTokens,
@@ -65,6 +71,7 @@ export { Loading, type LoadingProps } from './loading'
 export { Refreshable, type RefreshableProps } from './refreshable'
 // 远程图唯一口:加载失败换成同尺寸占位块,不再留白洞
 export { AppImage, type AppImageProps } from './app-image'
+export { DocumentImage, type DocumentImageProps } from './document-image'
 // 键盘避让唯一口:behavior 一处决定(iOS padding / 安卓 adjustResize)
 export { KeyboardAware, type KeyboardAwareProps } from './keyboard-aware'
 export { VipBadge } from './vip-badge'

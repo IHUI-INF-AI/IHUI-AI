@@ -22,11 +22,10 @@ import {
   MessageCircle,
   MapPin,
 } from 'lucide-react'
-import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, QrImage } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 
 interface BusinessCard {
@@ -195,16 +194,7 @@ export default function CardSharePage() {
       <Card>
         <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-4 p-3 min-[640px]:flex-row min-[640px]:justify-between">
           <div className="flex flex-col items-center gap-2">
-            <div className="rounded-lg border border-stroke-default p-2">
-              <Image
-                src={qrUrl}
-                alt={t('qrAlt')}
-                width={128}
-                height={128}
-                className="h-32 w-32"
-                unoptimized
-              />
-            </div>
+            <QrImage src={qrUrl} alt={t('qrAlt')} size="sm" />
             <span className="inline-flex items-center gap-1 text-label text-muted-foreground">
               <QrCode className="h-3 w-3" />
               {t('scanTip')}

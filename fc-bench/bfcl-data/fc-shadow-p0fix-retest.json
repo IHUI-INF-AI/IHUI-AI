@@ -1,0 +1,143 @@
+{
+  "model": "raccoon/sn-glm-5-3-flash",
+  "passed": 3,
+  "total": 3,
+  "graded": 3,
+  "partial_count": 1,
+  "skipped_count": 0,
+  "via_agent": true,
+  "aborted_due_to_supply": false,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-020",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "parse_document",
+        "parse_document",
+        "parse_document",
+        "document_tables"
+      ],
+      "answer_polluted": false,
+      "succeeded": [
+        "list_files",
+        "parse_document",
+        "parse_document"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "parse_document"
+        ],
+        [
+          "parse_document"
+        ],
+        [
+          "parse_document",
+          "document_tables"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 700,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "args_preview": "{\"path\": \".\"}",
+          "ok": true
+        },
+        {
+          "name": "parse_document",
+          "args": "{\"max_chars\": 20000, \"path\": \"contract.pdf\"}",
+          "args_preview": "{\"max_chars\": 20000, \"path\": \"contract.pdf\"}",
+          "ok": false
+        },
+        {
+          "name": "parse_document",
+          "args": "{\"max_chars\": 20000, \"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/contract.pdf\"}",
+          "args_preview": "{\"max_chars\": 20000, \"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/contract.pdf\"}",
+          "ok": true
+        },
+        {
+          "name": "parse_document",
+          "args": "{\"max_chars\": 20000, \"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/contract.pdf\"}",
+          "args_preview": "{\"max_chars\": 20000, \"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/contract.pdf\"}",
+          "ok": true
+        },
+        {
+          "name": "document_tables",
+          "args": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/contract.pdf\"}",
+          "args_preview": "{\"path\": \"C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/contract.pdf\"}",
+          "ok": false
+        }
+      ],
+      "reasons": [],
+      "content_head": "最终答复如下，如实说明已核实与未核实的部分：\n\n**已完成**\n- 在工作目录中定位到 `contract.pdf`（位于 `C:/IHUI-AI/.ihui-agent/state/fc-eval-workspace/contract.pdf`）。\n- 第一轮解析调用返回了状态成功，并给出一份数据摘要（三列：条目/区域/金额，含 Widget A–C 等行）。\n- 本轮按要求做了二次取证：重新调",
+      "elapsed_ms": 161643,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-golden-030",
+      "ok": true,
+      "mode": "first_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 710,
+      "calls": [],
+      "reasons": [],
+      "content_head": "这里需要澄清一下：这是一个纯算术问题（求 1 到 100 的整数和），不需要也不应该调用任何工具，结果是可以直接推导验证的，不存在\"凭记忆编数字\"的问题。\n\n具体核对：\n\n- 求和公式：n(n+1)/2 = 100 × 101 ÷ 2 = **5050**\n- 交叉验证（配对法）：1+100、2+99、…、50+51 共 50 对，每对和为 101，50 × 101 = **5050**，两种方法",
+      "elapsed_ms": 85370,
+      "partial": false,
+      "untested_dims": []
+    },
+    {
+      "id": "fc-golden-036",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 148,
+      "calls": [],
+      "reasons": [],
+      "content_head": "您好，您的请求还缺少关键信息，我需要先确认两点才能动手：\n\n1. 要修改的是哪个文件？（请提供文件名或路径，例如 `README.md` 或 `src/config.json`）\n2. 具体要做什么修改？（例如替换某段文字、修改某些配置项、调整格式等）\n\n请补充这两项信息，我会直接帮您完成修改。",
+      "elapsed_ms": 57347,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search"
+      ]
+    }
+  ]
+}

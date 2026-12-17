@@ -113,12 +113,12 @@ export function LinkPreviewCard({
 
   const tileTone =
     preview.status === 'ok'
-      ? 'border-stroke-default bg-gradient-to-br from-muted to-muted/40 text-foreground/70'
+      ? 'bg-gradient-to-br from-muted to-muted/40 text-foreground/70'
       : preview.status === 'loading'
         ? 'border-stroke-default bg-muted/50 text-muted-foreground'
         : preview.status === 'undetermined'
-          ? 'border-stroke-warning/25 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-          : 'border-stroke-danger/25 bg-destructive/10 text-destructive'
+          ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+          : 'bg-destructive/10 text-destructive'
 
   let body: React.ReactNode
   if (preview.status === 'loading') {
@@ -176,7 +176,7 @@ export function LinkPreviewCard({
       <span
         aria-hidden
         className={cn(
-          'grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-stroke-default',
+          'grid h-8 w-8 shrink-0 place-items-center rounded-lg',
           tileTone,
         )}
       >

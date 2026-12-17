@@ -19,6 +19,7 @@
  * 守门(见 float-box-toast-contrast.test.tsx)。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+CloseButton,
 import {
   Animated,
   Easing,
@@ -28,8 +29,8 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { log, Tappable } from '@ihui/ui-native'
-import { AlertCircle, AlertTriangle, Check, Info, X, type LucideIcon } from 'lucide-react-native'
+import { CloseButton, log } from '@ihui/ui-native'
+import { AlertCircle, AlertTriangle, Check, Info, type LucideIcon } from 'lucide-react-native'
 import {
   FLOAT_BOX_FONT_SIZE_PX,
   FLOAT_BOX_ICON_SIZE_PX,
@@ -292,15 +293,13 @@ export function FloatBox({
           {message}
         </Text>
       </View>
-      <Tappable
-        accessibilityRole="button"
+      <CloseButton
+        size="3xs"
+        tone="onDark"
         accessibilityLabel="关闭"
         onPress={dismiss}
-        style={styles.closeBtn}
         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-      >
-        <X size={ICON_SIZES.md} color={surface.fg} />
-      </Tappable>
+      />
     </Animated.View>
   )
 }

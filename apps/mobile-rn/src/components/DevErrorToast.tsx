@@ -21,10 +21,16 @@
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { tokens } from '../theme/active-tokens'
-import { X } from 'lucide-react-native'
 
-import { ICON_SIZES, ELEVATION_STEPS, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
-import { badgeTextStyle, Tappable } from '@ihui/ui-native'
+import {
+  ICON_SIZES,
+  ELEVATION_STEPS,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+} from '@ihui/design-tokens'
+import { badgeTextStyle, CloseButton, Tappable } from '@ihui/ui-native'
 import { t as tStatic } from '../i18n'
 
 interface DevErrorEntry {
@@ -152,15 +158,13 @@ export function DevErrorToast() {
             <Text style={styles.badgeText}>{count}</Text>
           </View>
         ) : null}
-        <Tappable
+        <CloseButton
+          size="3xs"
+          tone="onDark"
           hitSlop={8}
           onPress={clearErrors}
-          style={styles.closeBtn}
-          accessibilityRole="button"
           accessibilityLabel={tStatic('common.close')}
-        >
-          <X size={ICON_SIZES.md} color={TEXT_COLOR} />
-        </Tappable>
+        />
       </Tappable>
     </View>
   )

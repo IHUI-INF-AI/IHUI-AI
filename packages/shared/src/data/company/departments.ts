@@ -104,6 +104,8 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             pages: [
               p('经营统计', '/admin/statistics'),
               p('业务驾驶舱', '/admin/bi-dashboard'),
+              p('绩效看板', '/admin/performance-dashboard'),
+              p('错误看板', '/admin/error-dashboard'),
             ],
           },
           {
@@ -125,7 +127,10 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             summary: '管理操作、系统操作与授权审计统一检索。',
             href: '/admin/logs',
             adminOnly: true,
-            pages: [p('系统操作日志', '/admin/system/operation-logs')],
+            pages: [
+              p('系统操作日志', '/admin/system/operation-logs'),
+              p('授权审计', '/admin/oauth-audit-dashboard'),
+            ],
           },
           {
             name: '主题与品牌',
@@ -191,7 +196,10 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             name: '考试与错题',
             summary: '考试、错题本与每日复习闭环。',
             href: '/exam',
-            pages: [p('错题本', '/exam/wrong-questions'), p('每日复习', '/learn/review')],
+            pages: [
+              p('错题本', '/exam/wrong-questions'),
+              p('每日复习', '/learn/review'),
+            ],
           },
           {
             name: '课表与出勤',
@@ -965,15 +973,17 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
       {
         id: 'cockpit',
         title: '运营总览',
-        summary: '经营与监控。',
+        summary: '经营、监控与错误看板。',
         capabilities: [
           {
             name: '运营后台',
-            summary: '管理后台总入口与经营统计。',
+            summary: '管理后台总入口、经营统计与绩效/错误看板。',
             href: '/admin',
             adminOnly: true,
             pages: [
               p('经营统计', '/admin/statistics'),
+              p('绩效看板', '/admin/performance-dashboard'),
+              p('错误看板', '/admin/error-dashboard'),
             ],
           },
           {
@@ -1055,7 +1065,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
       {
         id: 'system',
         title: '系统与发布',
-        summary: '工作流与 API 运维。',
+        summary: '工作流、灰度、事件总线、数据库与 API 运维。',
         capabilities: [
           {
             name: '工作流',
@@ -1064,13 +1074,23 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             adminOnly: true,
           },
           {
+            name: '灰度与事件',
+            summary: '灰度发布、事件总线与数据库优化。',
+            href: '/admin/gray-release',
+            adminOnly: true,
+            pages: [
+              p('事件总线监控', '/admin/event-bus-monitor'),
+              p('数据库优化', '/admin/database-optimization'),
+            ],
+          },
+          {
             name: 'API 运维',
-            summary: 'API 分组、日志与用量。',
-            href: '/admin/logs',
+            summary: 'API 调试、分组、日志与用量。',
+            href: '/admin/api-debug',
             adminOnly: true,
             pages: [
               p('API 分组', '/admin/api-groups'),
-              p('API 日志', '/admin/logs'),
+              p('API 日志', '/admin/api-logs'),
               p('API 用量', '/admin/api-usage'),
             ],
           },
@@ -1149,9 +1169,9 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             ],
           },
           {
-            name: '授权应用',
-            summary: 'OAuth 授权应用与令牌。',
-            href: '/admin/oauth/apps',
+            name: '授权审计',
+            summary: 'OAuth 审计、应用与令牌。',
+            href: '/admin/oauth-audit-dashboard',
             adminOnly: true,
             pages: [p('授权应用', '/admin/oauth/apps'), p('授权令牌', '/admin/oauth/tokens')],
           },
@@ -1163,9 +1183,10 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           },
           {
             name: '人事合规',
-            summary: '人事审批。',
+            summary: '人事审批与操作日志。',
             href: '/admin/hr-approval',
             adminOnly: true,
+            pages: [p('审计日志', '/admin/logs')],
           },
         ],
       },

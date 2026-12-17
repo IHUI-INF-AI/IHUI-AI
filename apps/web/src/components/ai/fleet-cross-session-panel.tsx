@@ -31,7 +31,7 @@ import type { BackgroundAgent } from './types'
  * 票面硬约束:不新建 SSE 帧族、不做实时推送 —— 刷新一律手动按钮触发。
  */
 
-/** 状态分桶(与 /subagents 团队运行回看面板 FILTER_STATUS_SET 同族口径;pending/paused 归运行中桶) */
+/** 状态分桶(与 agent-teams 页 FILTER_STATUS_SET 同族口径;pending/paused 归运行中桶) */
 const STATUS_BUCKETS = [
   { key: 'running', labelKey: 'filter.running', statuses: ['pending', 'running', 'paused'] },
   { key: 'completed', labelKey: 'filter.completed', statuses: ['completed'] },
@@ -145,7 +145,7 @@ export function FleetCrossSessionPanel({ onCancel }: FleetCrossSessionPanelProps
   return (
     <div
       data-testid="fleet-cross-session-panel"
-      className="overflow-hidden rounded-lg border bg-card"
+      className="overflow-hidden rounded-lg border border-stroke-default bg-card"
     >
       <div className="flex items-center justify-between bg-muted/30 px-3 py-2">
         <div className="flex items-center gap-2">

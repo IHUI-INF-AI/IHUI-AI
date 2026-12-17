@@ -72,6 +72,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  QrImage,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiFailureToError } from '@ihui/shared/utils'
@@ -734,16 +735,15 @@ export function BatchScanLoginDialog({
           )}
 
           {running && activeItem && (
-            <div className="flex flex-col items-center gap-2 rounded-lg border border-stroke-default bg-muted/30 p-3">
+            <div className="flex flex-col items-center gap-2 rounded-lg bg-muted/30 p-3">
               {mode === 'internal' && qrUrl ? (
                 <>
                   {/* 二维码由后端截取登录页后逐帧更新(qr_updated_at 变一次取一帧),
                       经 fetchScanLoginQr 取字节(该口要带 Authorization)后直接显示在本弹窗内 */}
-                  {/* eslint-disable-next-line @next/next/no-img-element -- 二维码是带 Authorization 取回后转成的 blob: 地址,不走 next/image 优化链路(换成 Image 会直接渲染不出来) */}
-                  <img
+                  <QrImage
                     src={qrUrl}
                     alt={t('accounts.scanLoginQrAlt')}
-                    className="h-60 w-60 bg-white object-contain"
+                    size="3xl"
                     data-testid="batch-qr-image"
                   />
                   <p className="text-center text-label text-muted-foreground">

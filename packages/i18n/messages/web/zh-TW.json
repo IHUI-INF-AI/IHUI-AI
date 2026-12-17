@@ -32088,9 +32088,7 @@
     "refresh": "重新整理",
     "openFailed": "無法開啟此連結",
     "pdfDesc": "PDF 合併、拆分、轉換與浮水印",
-    "sttDesc": "語音轉文字與字幕產生",
-    "exchangeRatesTitle": "匯率參考與換算",
-    "exchangeRatesDesc": "25 個法幣 + USDT 參考匯率、中文名與金額換算"
+    "sttDesc": "語音轉文字與字幕產生"
   },
   "skillsMarket": {
     "title": "自進化技能市場",

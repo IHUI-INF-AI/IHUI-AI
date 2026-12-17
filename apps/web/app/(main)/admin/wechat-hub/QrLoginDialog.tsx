@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  QrImage,
 } from '@ihui/ui-react'
 import { wechatHubApi } from './wechat-hub-api'
 
@@ -61,10 +62,10 @@ export default function QrLoginDialog({
           {qrQuery.isLoading ? (
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           ) : qrQuery.data?.imageUrl ? (
-            <img
+            <QrImage
               src={qrQuery.data.imageUrl}
               alt="微信登录二维码"
-              className="h-56 w-56 rounded-md border border-stroke-subtle object-contain"
+              size="2xl"
             />
           ) : qrQuery.data?.qrcode ? (
             <code className="font-[weight:inherit] max-w-full break-all rounded-md bg-muted px-3 py-2 text-label">

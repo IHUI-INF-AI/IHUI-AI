@@ -145,7 +145,7 @@ export default function ImageGenPage() {
                   src={url}
                   alt="generated"
                   loading="lazy"
-                  className="w-full rounded-md border border-stroke-default object-cover"
+                  className="w-full rounded-md object-cover"
                 />
               ))}
             </div>

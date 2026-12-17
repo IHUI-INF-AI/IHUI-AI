@@ -209,6 +209,7 @@ import AiWorldCreateScreen from '../screens/AiWorldCreateScreen'
 import MyPapersScreen from '../screens/MyPapersScreen'
 import DistributionCompanyScreen from '../screens/DistributionCompanyScreen'
 import { PrivacyScreen } from '../screens/PrivacyScreen'
+import { AgreementScreen } from '../screens/AgreementScreen'
 import { AboutScreen } from '../screens/AboutScreen'
 import { ForgotPasswordScreen } from '../screens/ForgotPasswordScreen'
 import { StatusScreen } from '../screens/StatusScreen'
@@ -783,6 +784,7 @@ export type RootStackParamList = {
   MyPapers: undefined
   DistributionCompany: undefined
   Privacy: undefined
+  Agreement: undefined
   About: undefined
   Status: undefined
   SignUp: undefined
@@ -1633,6 +1635,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="MyPapers" component={MyPapersScreen} />
             <RootStack.Screen name="DistributionCompany" component={DistributionCompanyScreen} />
             <RootStack.Screen name="Privacy" component={PrivacyScreen} />
+            <RootStack.Screen name="Agreement" component={AgreementScreen} />
             <RootStack.Screen name="About" component={AboutScreen} />
             <RootStack.Screen name="Status" component={StatusScreen} />
             <RootStack.Screen name="SignUp" component={SignUpScreen} />
@@ -2030,7 +2033,7 @@ function RootNavigatorInner() {
             {/* XUI-004(2026-11-08):登录/注册页会跳转的法律与改密类路由,未登录分支必须同步注册,
                 否则 navigate 到未注册路由直接崩。 */}
             <RootStack.Screen name="Privacy" component={PrivacyScreen} />
-            <RootStack.Screen name="AgreementByType" component={AgreementByTypeScreen} />
+            <RootStack.Screen name="Agreement" component={AgreementScreen} />
             <RootStack.Screen
               name="ChangePhone"
               component={ChangePhoneScreen}

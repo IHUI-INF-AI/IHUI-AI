@@ -205,8 +205,6 @@ function createStyles(tk: AppThemeTokens) {
     bannerRow: { gap: rnSpacing.md, paddingVertical: rnSpacing['2xs'] },
     banner: {
       borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.stroke.subtle,
       overflow: 'hidden',
       justifyContent: 'flex-end',
     },
@@ -474,7 +472,6 @@ export function CommunityHomeScreen({
                     styles.banner,
                     {
                       backgroundColor: fallbackTone,
-                      borderColor: hasImage ? tk.stroke.default : 'rgba(255,255,255,0.18)',
                       width: bannerWidth,
                       height: bannerHeight,
                     },

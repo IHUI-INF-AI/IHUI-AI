@@ -1436,6 +1436,29 @@ fn emit_open_request(app: &AppHandle, url: &str) {
     );
 }
 
+/// 点开宿主「浏览器」工作区页签。前端 TagsView 对账在「已有停靠 Tab 但面板收起」
+/// 时不会自动展开，原生页就会铺在首页上且看不到地址栏；直接点前端自己的
+/// `handleBrowserTagClick`（公开可测 DOM），延迟 1.2s/4.2s 覆盖首帧与慢加载。
+fn reveal_browser_tag(app: &AppHandle) {
+    if let Some(main) = app.get_webview("main") {
+        // eval 是主线程专属调用；本函数也可能跑在 async 命令线程上，必须投递。
+        let _ = app.run_on_main_thread(move || {
+            let _ = main.eval(
+                r#"(function(){
+  function clickBrowser(){
+    var el=document.querySelector('[data-testid="tagsview-browser-tag"]');
+    if(!el) return false;
+    el.click();
+    return true;
+  }
+  setTimeout(clickBrowser, 1200);
+  setTimeout(clickBrowser, 4200);
+})();"#,
+            );
+        });
+    }
+}
+
 fn update_tab(app: &AppHandle, id: u64, url: Option<String>, title: Option<String>) {
     let changed = {
         let mut s = state(app);
@@ -2751,6 +2774,18 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
                 });
             }
             if matches!(payload.event(), PageLoadEvent::Finished) {
+                // 店铺后台标签：CoreWebView2 此时才真正就绪，种子注入必须在这一刻
+                // （与旧独立窗 on_browser_page_loaded 同一语义）。Cookie 调用不能
+                // 留在 on_page_load 回调线程上，投递到异步任务并延后一拍。
+                {
+                    let app_seed = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        std::thread::sleep(Duration::from_millis(200));
+                        if let Some(wv_seed) = app_seed.get_webview(&tab_label(id)) {
+                            crate::store_browser::on_browser_page_loaded(&app_seed, id, &wv_seed);
+                        }
+                    });
+                }
                 // 页面导航完成后 WebView2 会重置 zoom，必须重新按当前宿位缩放。
                 if let Some(rect) = LAST_DOCK_RECT.lock().ok().and_then(|r| *r) {
                     apply_page_zoom(&wv, &url, &rect);
@@ -3000,29 +3035,7 @@ fn ensure_open(app: &AppHandle, url: Url, rect: Option<DockRect>, announce: bool
     emit_tabs(app);
     if announce {
         emit_open_request(app, url.as_str());
-        // 前端目前没有监听 dock-open-request 的处理器（实测 0 处），只靠
-        // TagsView 的 2.5s 对账在“已有 docked Tab 但面板被收起”时不会自动展开，
-        // 结果原生页铺在首页上、没有地址栏。这里在宿主侧直接点一次顶部的
-        // 「浏览器」页签，走前端自己的 handleBrowserTagClick（公开可测的 DOM），
-        // 比再发一个没人收的事件可靠。延迟 1.2s/4.2s 两次，覆盖前端首帧和慢加载。
-        if let Some(main) = app.get_webview("main") {
-            // 点页签这段 JS 也是主线程专属调用；`ensure_open` 可能在 async 命令的
-            // 线程上跑，直接 eval 会跨线程等主线程，必须投递。
-            let _ = app.run_on_main_thread(move || {
-                let _ = main.eval(
-                    r#"(function(){
-  function clickBrowser(){
-    var el=document.querySelector('[data-testid="tagsview-browser-tag"]');
-    if(!el) return false;
-    el.click();
-    return true;
-  }
-  setTimeout(clickBrowser, 1200);
-  setTimeout(clickBrowser, 4200);
-})();"#,
-                );
-            });
-        }
+        reveal_browser_tag(app);
     }
     Ok(())
 }
@@ -3174,6 +3187,39 @@ pub fn home_active(app: &AppHandle) -> Result<(), String> {
 pub fn new_tab(app: &AppHandle, url: Option<String>) -> Result<Value, String> {
     let (value, _id) = new_tab_with_id(app, url)?;
     Ok(value)
+}
+
+/// 供 legacy embedded_browser::open_tab_for_url 转发：新建停靠标签，
+/// 返回标签 id 与 webview label（保持旧调用方的返回契约）。
+pub(crate) fn new_tab_labelled(
+    app: &AppHandle,
+    url: String,
+    title: Option<String>,
+) -> Option<(u64, String)> {
+    let (_value, id) = new_tab_with_id(app, Some(url)).ok()?;
+    if let Some(t) = title {
+        let mut s = state(app);
+        if let Some(tab) = s.tabs.iter_mut().find(|tab| tab.id == id) {
+            tab.title = t;
+        }
+    }
+    Some((id, webview_label(id)))
+}
+
+/// 默认浏览器 / 外部链接入口：在右侧工作区浏览器**新标签**打开 URL，并展开工作区。
+/// 与 [`open_default`]（AI navigate，复用/导航当前标签）不同：外链不覆盖用户
+/// 正在看的页面；也绝不创建独立浏览器窗口（独立窗只能由用户显式「弹出」）。
+pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
+    if !crate::embedded_browser::is_browsable_url(&url) {
+        return Err("内置浏览器只支持 http/https 地址".to_string());
+    }
+    let parsed: Url = url
+        .trim()
+        .parse()
+        .map_err(|e| format!("地址解析失败: {e}"))?;
+    let state = new_tab(&app, Some(parsed.to_string()))?;
+    reveal_browser_tag(&app);
+    Ok(state)
 }
 
 /// 页面 `window.open` 出来的弹窗标签：建标签，并把 opener / 窗口 key 绑上。
@@ -3868,11 +3914,13 @@ pub fn embedded_browser_dock_history_clear(app: AppHandle) -> crate::browser_sto
     crate::browser_store::snapshot(&app)
 }
 
-/// 把右侧浏览器当前标签弹出为独立窗口。
+/// 用户主动点工作区浏览器工具条「弹出窗口」→ 把当前标签变成独立窗。
+/// 2026-12-17 产品规则：独立窗**只能**由这个用户主动入口打开；程序自动打开
+/// （打开方式/账号后台/SSO/签到等）一律走右侧工作区标签。
 #[tauri::command]
 pub async fn embedded_browser_dock_popout(app: AppHandle) -> Result<(), String> {
     let url = current_url(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
-    crate::embedded_browser::open_or_navigate(app.clone(), url, None)
+    crate::embedded_browser::open_popout_window(app.clone(), url, None)
         .await
         .map_err(|e| e.to_string())?;
     destroy(&app);

@@ -12,8 +12,8 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
+CloseButton,
 import { ScrollView, Text, View } from 'react-native'
-import { X } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -29,13 +29,7 @@ import type {
 } from './use-master-agents'
 import { MasterAgentEditorFields } from './master-agent-editor-fields'
 
-import {
-  Button,
-  DIALOG_HEIGHT_RATIOS,
-  Loading,
-  Tappable,
-  useDialogMaxHeightStyle,
-} from '@ihui/ui-native'
+import { CloseButton, Button, DIALOG_HEIGHT_RATIOS, Loading, useDialogMaxHeightStyle } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 export interface MasterAgentEditorSheetProps {
   visible: boolean
@@ -206,14 +200,7 @@ export function MasterAgentEditorSheet({
       <View style={[styles.editorCard, cardMaxStyle]}>
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>编辑智能体</Text>
-          <Tappable
-            style={styles.headerAction}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel="关闭编辑"
-          >
-            <X size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
+          <CloseButton onPress={onClose} accessibilityLabel="关闭编辑" />
         </View>
 
         {!loading ? (

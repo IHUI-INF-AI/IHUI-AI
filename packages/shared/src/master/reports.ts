@@ -27,6 +27,18 @@ export function reportHasMore(shown: number, total: number, limit: number): bool
   return limit < REPORT_MAX_LIMIT && shown < total
 }
 
+/** 展开一个班组时先展示的明细条数，以及点「再显示更多」每次追加的条数。 */
+export const REPORT_GROUP_PAGE_SIZE = 6
+
+/** 组内「再显示更多」下一次展示的条数：每次多翻一页，最多到该组当前条数。 */
+export function nextReportGroupLimit(current: number, total: number): number {
+  const base = Number.isFinite(current)
+    ? Math.max(REPORT_GROUP_PAGE_SIZE, Math.floor(current))
+    : REPORT_GROUP_PAGE_SIZE
+  const cap = Number.isFinite(total) ? Math.max(0, Math.floor(total)) : base + REPORT_GROUP_PAGE_SIZE
+  return Math.min(cap, base + REPORT_GROUP_PAGE_SIZE)
+}
+
 export interface MasterReportExecutionBudget {
   usedToday: number
   dailyLimit: number

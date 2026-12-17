@@ -99,12 +99,12 @@ export function ContextReferencePanel({
                       alt={ref.label}
                       width={40}
                       height={40}
-                      className="h-10 w-10 shrink-0 rounded-md border border-stroke-default object-cover"
+                      className="h-10 w-10 shrink-0 rounded-md object-cover"
                     />
                   ) : hasThumbnail && ref.type === 'video' ? (
                     <video
                       src={toMediaStreamUrl(ref.thumbnail)}
-                      className="h-10 w-10 shrink-0 rounded-md border border-stroke-default bg-black object-cover"
+                      className="h-10 w-10 shrink-0 rounded-md bg-black object-cover"
                       muted
                       preload="metadata"
                     />

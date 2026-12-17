@@ -183,7 +183,7 @@ function VendorLogo({ vendor, model }: { vendor: string; model: string }) {
         src={brand.src}
         alt={`${brand.label} logo`}
         title={`${brand.label} 厂商图标`}
-        className="h-6 w-6 shrink-0 rounded-md border border-stroke-subtle bg-white object-contain p-0.5"
+        className="h-6 w-6 shrink-0 rounded-md bg-white object-contain p-0.5"
       />
     </>
   )

@@ -191,7 +191,7 @@ export default function PlazaDetailPageClient() {
               {images.map((src, index) => (
                 <div
                   key={`${src}-${index}`}
-                  className="overflow-hidden rounded-lg border border-stroke-default bg-secondary/40"
+                  className="overflow-hidden rounded-lg bg-secondary/40"
                 >
                   <img
                     src={src}

@@ -268,6 +268,7 @@ export default defineAppConfig({
         'about/index',
         'about-shared/index',
         'about/help',
+        'about/protocol',
         'about/privacy',
         'about/contact',
         'about/business-license/index',

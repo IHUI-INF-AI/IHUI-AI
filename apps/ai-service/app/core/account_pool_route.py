@@ -40,7 +40,6 @@ logger = logging.getLogger(__name__)
 _ALREADY_POOL_PREFIXES: tuple[str, ...] = (
     "ihui/",
     "ihui_relay/",
-    "raccoon/",
     "byok/",
     "siliconflow-byok/",
 )
@@ -96,6 +95,18 @@ _OFFICIAL_VENDOR_PREFIXES: tuple[str, ...] = (
     # workbuddy/deepseek-v3-2-volc 这类带前缀的名字，带 tools 原生返回 tool_calls）。
     # 留在 _ALREADY_POOL_PREFIXES 会让它去查 .env 里不存在的 workbuddy_relay 配置。
     "workbuddy/",
+    # 2026-12-17:raccoon/ 同理属于 admin 账号池渠道句柄（AI IDE 账号池里的
+    # raccoon 适配器，网关 /v1 直接按 <平台>/<模型> 路由，带 tools 正常返回
+    # tool_calls）。此前被当成“已在池里”的句柄放行，_resolve_provider 不认
+    # raccoon/ 前缀 ⇒ provider API key 未配置，号池里有 3 个可用号却用不上。
+    "raccoon/",
+    # 2026-12-17:admin 号池其余渠道句柄同样由 8802 网关承接（实测
+    # doubao/seed-lite-7b、loomy/spark-x2.6 带 tools 直接返回 tool_calls）。
+    # 漏在这些前缀里会在 _resolve 报 MODEL_NOT_CONFIGURED，号池有号却用不上。
+    "doubao/",
+    "cursor/",
+    "loomy/",
+    "zcode/",
 )
 
 # 与 apps/api/src/services/account-pool-gateway.ts 的头名逐字相同（HTTP 不区分大小写）。

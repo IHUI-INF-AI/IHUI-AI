@@ -8,13 +8,13 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { QrCodeItem, QrCodeScreenProps } from '../../types'
 
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
   rnSpacing,
   rnSpacingFor,
   rnType,
   rnRadiusFor,
+  rnCssLight,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -164,9 +164,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 200,
       height: 200,
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: 'transparent',
+      backgroundColor: rnCssLight.card,
       alignItems: 'center',
       justifyContent: 'center',
     },

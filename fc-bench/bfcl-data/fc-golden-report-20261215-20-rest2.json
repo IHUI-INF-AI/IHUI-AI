@@ -1,0 +1,105 @@
+{
+  "model": "glm-5.4",
+  "passed": 0,
+  "total": 4,
+  "results": [
+    {
+      "id": "fc-golden-015",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "list_files",
+        "summarize_artifacts"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "summarize_artifacts"
+        ],
+        [
+          "read_file",
+          "read_file"
+        ],
+        [
+          "list_files",
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "any 未命中:agent_ops,orchestrate_agents,team_task"
+      ],
+      "content_head": "",
+      "elapsed_ms": 102266
+    },
+    {
+      "id": "fc-golden-017",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "file_search"
+      ],
+      "called_by_round": [
+        [
+          "file_search"
+        ],
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "any 未命中:workbook_read_range,workbook_open"
+      ],
+      "content_head": "当前工作目录下没有 sales.xlsx（只有 a.py 和 b.md 两个文件），所以读不出来。\n\n你可以：\n- 把 sales.xlsx 放到工作区根目录后告诉我，我再读取 A1:C10；\n- 或者告诉我它的实际路径（比如在某个子目录或别的盘符），我按路径去找。",
+      "elapsed_ms": 62161
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "any 未命中:schedule_task,master_schedule",
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 35222
+    },
+    {
+      "id": "fc-golden-020",
+      "ok": false,
+      "mode": "first_round",
+      "called": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "ConnectionResetError: [WinError 10054] 远程主机强迫关闭了一个现有的连接。",
+        "未调用任何工具",
+        "any 未命中:parse_document,read_file"
+      ],
+      "content_head": "",
+      "elapsed_ms": 9424
+    }
+  ]
+}

@@ -15,6 +15,7 @@
  * - 状态栏:顶距由 App.tsx 的 SafeAreaView 单点注入,本组件不再自加(否则双份)
  */
 import { type ComponentType, type ReactNode } from 'react'
+CloseButton,
 import {
   StyleSheet,
   Text,
@@ -24,10 +25,10 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { AppImage, Button, Tappable } from '@ihui/ui-native'
+import { CloseButton, AppImage, Button } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
-import { ICON_SIZES, FONT_WEIGHTS, rnCssColor } from '@ihui/design-tokens'
-import { Menu, MessageCircle, Search, X } from 'lucide-react-native'
+import { FONT_WEIGHTS, rnCssColor } from '@ihui/design-tokens'
+import { Menu, MessageCircle, Search } from 'lucide-react-native'
 import type { AppIcon } from '@ihui/types'
 import { BackChevron, SegmentedTabs } from '@ihui/rn-app'
 import {
@@ -248,15 +249,12 @@ export function NavBar({
       >
         {notification.text}
       </Text>
-      <Tappable
+      <CloseButton
         onPress={notification.onClose}
         hitSlop={ACTION_HIT_SLOP}
-        accessibilityRole="button"
         accessibilityLabel={t('common.close')}
         style={styles.notificationClose}
-      >
-        <X size={ICON_SIZES.md} color={rnCssColor(currentRnTheme(), 'notificationText')} />
-      </Tappable>
+      />
     </View>
   ) : null
 

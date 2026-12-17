@@ -4,7 +4,12 @@
 
 import { View, Text, Image } from '@tarojs/components'
 import { cn } from '@ihui/design-tokens'
-import { type AvatarShape, type AvatarSize } from '@ihui/shared/ui/avatar-spec'
+import {
+  AVATAR_PX,
+  AVATAR_TEXT_PX,
+  type AvatarSize,
+  type AvatarShape,
+} from '@ihui/shared/ui/avatar-spec'
 import { useTt } from '@/i18n'
 
 export interface AvatarProps {

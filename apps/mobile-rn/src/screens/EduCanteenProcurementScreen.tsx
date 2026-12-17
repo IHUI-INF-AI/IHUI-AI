@@ -25,7 +25,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { AppImage, Button, cardSurfaceRaised, ProgressBar, Tappable } from '@ihui/ui-native'
+import { Button, cardSurfaceRaised, DocumentImage, ProgressBar, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -281,13 +281,7 @@ function AiTab({
           <Action label="从相册选" onPress={() => void pick('album')} tk={tk} />
         </View>
         {image ? (
-          <AppImage
-            source={{ uri: image.uri }}
-            style={[
-              styles.receipt,
-              { borderWidth: STROKE_WIDTH.base, borderColor: tk.stroke.default },
-            ]}
-          />
+          <DocumentImage source={{ uri: image.uri }} style={styles.receipt} resizeMode="contain" />
         ) : (
           <Text style={[styles.meta, { color: tk.text.secondary }]}>还没有选择小票图片</Text>
         )}
@@ -843,9 +837,7 @@ const styles = StyleSheet.create({
   rowBetween: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   receipt: {
-    borderRadius: rnRadiusFor.popover,
     height: 180,
-    resizeMode: 'cover',
     width: '100%',
   },
   itemRow: {

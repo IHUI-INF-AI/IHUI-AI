@@ -28,7 +28,7 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   AgentReviewList: '/pkg-user/agent-review-list/index',
   AgentSetting: '/pkg-user/agent-setting/index',
   AgentStat: '/pkg-user/agent-stat/index',
-  Agreement: '/pkg-about/about/agreement/index',
+  AgreementByType: '/pkg-about/about/agreement/index',
   AiAssistant: '/pkg-ai/ai-assistant/index',
   AiGroup: '/pkg-mirror/ai-group/index',
   AiMain: '/pkg-ai/ai/agent',

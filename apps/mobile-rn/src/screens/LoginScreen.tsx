@@ -17,7 +17,7 @@ import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { CommonActions, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { Eye, EyeOff, X } from 'lucide-react-native'
+import { Eye, EyeOff } from 'lucide-react-native'
 import { SvgXml, type SvgProps } from 'react-native-svg'
 import { WebView } from 'react-native-webview'
 import {
@@ -98,7 +98,7 @@ import { rnAuthStore } from '../stores/auth-store'
 // 顶层类型导入(用于 navigation 类型推断)
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
-import { Button, KeyboardAware, Tappable } from '@ihui/ui-native'
+import { CloseButton, Button, KeyboardAware, Tappable } from '@ihui/ui-native'
 
 /**
  * mobile-rn 登录页(2026-07-30 重构:3-tab + 协议同意 + 第三方登录区 + 忘记密码 + 注册链接)
@@ -110,7 +110,7 @@ import { Button, KeyboardAware, Tappable } from '@ihui/ui-native'
  *   + 现有 loginBySms / sendEmailCode / sendSmsCode 方法
  * - 第三方登录区:8 平台配置(wechat/google/github/feishu/dingtalk/enterpriseWechat/alipay/apple,
  *   apple forceDisabled(对齐 web use-third-party-config)
- * - 协议同意:onAgreedChange + onOpenTerms(AgreementByType user-agreement) + onOpenPrivacy(navigate('Privacy'))
+ * - 协议同意:onAgreedChange + onOpenTerms(onNavigate('Agreement')) + onOpenPrivacy(navigate('Privacy'))
  * - 忘记密码:原生 `ForgotPassword` 屏(2026-12-14 起不再内嵌 web `/forgot-password`;
  *   改密屏要旧密码,对未登录用户会成死环)
  * - 注册链接:navigate('Register')
@@ -853,7 +853,7 @@ export function LoginScreen() {
   const openAgreementFromModal = useCallback(() => {
     setAgreementModalVisible(false)
     setPendingLoginAction(null)
-    navigation.navigate('AgreementByType', { type: 'user-agreement' })
+    navigation.navigate('Agreement')
   }, [navigation])
 
   const openPrivacyFromModal = useCallback(() => {
@@ -1127,7 +1127,7 @@ export function LoginScreen() {
   }, [])
 
   const handleOpenTerms = useCallback(() => {
-    navigation.navigate('AgreementByType', { type: 'user-agreement' })
+    navigation.navigate('Agreement')
   }, [navigation])
 
   const handleOpenPrivacy = useCallback(() => {
@@ -1329,15 +1329,12 @@ export function LoginScreen() {
       >
         <View style={styles.carrierWebOverlay}>
           <View style={styles.carrierWebTopBar}>
-            <Tappable
+            <CloseButton
+              size="xl"
               onPress={() => setCarrierWebUrl(null)}
               hitSlop={8}
-              accessibilityRole="button"
               accessibilityLabel={t('login.closeCarrier')}
-            >
-              {/* 2026-12-12:字符 × 换矢量图标(门 102 GA1 型),观感与原来的 28 号字对齐 */}
-              <X size={ICON_SIZES['2xl']} color={getTokens(resolvedTheme).text.secondary} />
-            </Tappable>
+            />
           </View>
           {carrierWebUrl ? (
             <WebView

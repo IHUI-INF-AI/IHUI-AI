@@ -20,9 +20,14 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     // ── 来源页感知条(2026-12-05)──
     // 站在输入框正上方:用户一眼看到"我能接着这页聊",点一下就把上下文写进草稿。
+    // 横向留白统一由 PageFrame 的 pagePadX 给，不要在条上再加一层 marginHorizontal。
+    // 纵向间距统一由 noticeStack 的 gap 管，这里只保留条内的面与内距。
+    noticeStack: {
+      gap: rnSpacing.sm,
+      paddingTop: rnSpacing.sm,
+      paddingBottom: rnSpacing.lg,
+    },
     originBar: {
-      marginHorizontal: rnSpacing.md,
-      marginBottom: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.popover,
@@ -41,8 +46,6 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
-      marginHorizontal: rnSpacing.md,
-      marginBottom: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.popover,
@@ -60,8 +63,6 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: rnSpacing.xs,
-      marginHorizontal: rnSpacing.md,
-      marginBottom: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.popover,
@@ -88,8 +89,6 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
-      marginHorizontal: rnSpacing.md,
-      marginBottom: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.popover,
@@ -115,8 +114,6 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
     },
     // 中性语音状态条:与错误条同位置但更轻,不做成红色告警(正常态不是故障)
     voiceStatusBar: {
-      marginHorizontal: rnSpacing.md,
-      marginBottom: rnSpacing.sm,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.popover,

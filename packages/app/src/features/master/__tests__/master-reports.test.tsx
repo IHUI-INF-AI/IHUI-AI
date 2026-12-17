@@ -944,5 +944,35 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     expect(text).toContain('没跑成 1')
     expect(screen.getByText('今日简报已复制，可以直接粘贴到微信、飞书或日报里。')).toBeTruthy()
   })
+
+  it('同一班组超过首屏 6 条时可再显示更多', () => {
+    const base = Date.now()
+    const items = Array.from({ length: 8 }, (_, index) => ({
+      id: `p${index + 1}`,
+      title: '7×24 常驻 · 官网值守',
+      kind: 'always_on',
+      ok: true,
+      status: 'success',
+      summary: `第${index + 1}次巡检`,
+      detail: '',
+      created_at: new Date(base - index * 60_000).toISOString(),
+    }))
+    render(
+      <MasterReportsSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        items={items}
+        unread={0}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '7×24 常驻 · 官网值守' }))
+    expect(screen.getByText('第1次巡检')).toBeTruthy()
+    expect(screen.queryByText('第8次巡检')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '再显示更多，还有 2 条' }))
+    expect(screen.getByText('第8次巡检')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /再显示更多/ })).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

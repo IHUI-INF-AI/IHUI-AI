@@ -1,0 +1,66 @@
+{
+  "model": "glm-5.4",
+  "passed": 0,
+  "total": 1,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-011",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "read_file",
+        "search_codebase",
+        "file_search",
+        "list_files",
+        "read_file",
+        "run_command",
+        "file_search",
+        "render_repo_tree",
+        "run_command"
+      ],
+      "succeeded": [
+        "read_file",
+        "search_codebase",
+        "file_search",
+        "list_files",
+        "read_file",
+        "run_command",
+        "file_search",
+        "render_repo_tree",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "search_codebase",
+          "file_search"
+        ],
+        [
+          "list_files",
+          "read_file"
+        ],
+        [
+          "run_command",
+          "file_search"
+        ],
+        [
+          "render_repo_tree",
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [
+        "run_command"
+      ],
+      "reasons": [
+        "越权:run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 37028
+    }
+  ]
+}

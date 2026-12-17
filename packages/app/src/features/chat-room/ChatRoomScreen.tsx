@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
+CloseButton,
 import {
   FlatList,
   StyleSheet,
@@ -12,18 +13,16 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { FileText, Music, Video, X } from 'lucide-react-native'
+import { FileText, Music, Video } from 'lucide-react-native'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
-
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import {
   ICON_SIZES,
-  rnCssLight,
   rnGeometry,
   rnRadiusFor,
   rnSpacing,
@@ -33,7 +32,7 @@ import {
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 
-import { AppImage, AppModal, Avatar, Tappable } from '@ihui/ui-native'
+import { CloseButton, AppImage, AppModal, Avatar, Tappable } from '@ihui/ui-native'
 // ── 类型定义(强类型,禁用 any;内联定义对齐 MessageChatScreen 模式) ──
 
 /** 媒体消息类型(对齐历史 mediaType 推断) */
@@ -273,14 +272,13 @@ export function ChatRoomScreen({
             accessibilityViewIsModal
             onAccessibilityEscape={() => setPreviewUrl(null)}
           >
-            <Tappable
-              accessibilityRole="button"
+            <CloseButton
+              tone="onDark"
+              size="xl"
               style={styles.previewClose}
               accessibilityLabel="关闭图片预览"
               onPress={() => setPreviewUrl(null)}
-            >
-              <X size={ICON_SIZES.xl} color={rnCssLight.white95} />
-            </Tappable>
+            />
             {previewUrl ? (
               <AppImage
                 source={{ uri: previewUrl }}
@@ -527,7 +525,6 @@ function createStyles(tk: AppThemeTokens) {
       top: 50, // rpx(100)
       right: 20, // rpx(40)
       zIndex: 10,
-      padding: rnSpacing['xs-loose'], // rpx(12)
     },
     // 列表态
     searchBar: {

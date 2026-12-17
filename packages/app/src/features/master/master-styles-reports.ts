@@ -181,6 +181,13 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       gap: rnSpacing.sm,
     },
+    reportGroupMore: {
+      borderTopWidth: STROKE_WIDTH.hairline,
+      borderTopColor: tk.stroke.default,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      alignItems: 'flex-start',
+    },
     reportItem: { gap: rnSpacing['2xs'] },
     reportItemHead: {
       flexDirection: 'row',

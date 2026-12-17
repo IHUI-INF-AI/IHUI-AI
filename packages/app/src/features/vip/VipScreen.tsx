@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, type ReactNode } from 'react'
+CloseButton,
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import {
   BarChart3,
@@ -13,7 +14,6 @@ import {
   Palette,
   Radio,
   Sparkles,
-  X as CloseIcon,
 } from 'lucide-react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppIcon } from '@ihui/types'
@@ -41,7 +41,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { ErrorToast } from '../../components/ErrorToast'
 
-import {
+import { CloseButton,
   cardSurface,
   DIALOG_HEIGHT_RATIOS,
   Button,
@@ -255,13 +255,7 @@ export function VipScreen({
             <View style={styles.overlayHead}>
               <Text style={styles.overlayTitle}>{overlay.title}</Text>
               {overlay.onClose ? (
-                <Tappable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('common.close')}
-                  onPress={overlay.onClose}
-                >
-                  <CloseIcon size={ICON_SIZES['2xl']} color={tk.text.secondary} />
-                </Tappable>
+                <CloseButton onPress={overlay.onClose} accessibilityLabel={t('common.close')} />
               ) : null}
             </View>
             {overlay.kind === 'success' ? (

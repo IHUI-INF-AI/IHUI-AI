@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { View, Text, FlatList, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
+CloseButton,
 import { AppModal } from './common/AppModal'
 import { BottomPops } from './BottomPops'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
@@ -10,7 +11,7 @@ import { useEffect, useRef } from 'react'
 import { tokens } from '../theme/active-tokens'
 import { useNotificationStore } from '../stores/notification'
 import { formatShortDateTime } from '../utils/date-utils'
-import { Bell, X } from 'lucide-react-native'
+import { Bell } from 'lucide-react-native'
 import { useI18n, t as tStatic } from '../i18n'
 import {
   STROKE_WIDTH,
@@ -22,8 +23,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { Button, Tappable } from '@ihui/ui-native'
-
+import { CloseButton, Button, Tappable } from '@ihui/ui-native'
 /**
  * 通知面板(mobile-rn 端)。
  *
@@ -188,18 +188,16 @@ export function PushBanner({
                     <Text style={styles.time}>{formatPushTime(timestamp, t)}</Text>
                   ) : null}
                 </View>
-                <Tappable
+                <CloseButton
+                  size="3xs"
                   onPress={(e) => {
                     e.stopPropagation()
                     onClose?.()
                   }}
                   hitSlop={8}
-                  style={styles.close}
-                  accessibilityRole="button"
                   accessibilityLabel={t('common.close')}
-                >
-                  <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                </Tappable>
+                  style={{ marginLeft: rnSpacing.sm }}
+                />
               </View>
               {content ? (
                 <View style={styles.body}>

@@ -85,6 +85,8 @@ export function createMasterStyles(tk: AppThemeTokens) {
       emptyHost: { flex: 1 },
       // 空态卡片（欢迎语 + 开口示例 + 今日总账）在小屏/横屏/大字号下可滚动，不被输入条遮住。
       emptyScrollContent: { flexGrow: 1 },
+      // 空态内容区：今日总账与欢迎卡各自成卡，中间留出统一卡片间距，不再把总账嵌进欢迎卡里。
+      emptyStack: { paddingVertical: rnSpacing.md, gap: rnSpacing.md },
       listContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
       bubbleRowUser: { flexDirection: 'row', justifyContent: 'flex-end' },
       bubbleRowAssistant: { flexDirection: 'row', justifyContent: 'flex-start' },
@@ -131,8 +133,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       bubbleErrorText: { color: tk.text.secondary, fontStyle: FONT_STYLES.italic },
       welcome: {
         ...cardSurfaceRaised(tk),
-        // 只留纵向呼吸:横向由 PageFrame gutter 统一(同 list/composer)。
-        marginVertical: rnSpacing.md,
+        // 横纵留白全部交给 emptyStack / PageFrame：卡片不再自带外边距，避免层层叠加后贴边。
         padding: rnSpacing.md,
         gap: rnSpacing.sm,
       },
@@ -208,7 +209,6 @@ export function createMasterStyles(tk: AppThemeTokens) {
         color: tk.brand.ctaForeground,
       },
       errorBar: {
-        marginBottom: rnSpacing.sm,
         padding: rnSpacing.sm,
         borderRadius: rnRadiusFor.popover,
         backgroundColor: tk.surface.card,

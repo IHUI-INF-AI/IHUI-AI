@@ -4,6 +4,8 @@
 
 import { useI18n, t as tStatic } from '../i18n'
 
+CloseButton,
+
 /**
  * LoginPopUp 登录弹窗 (mobile-rn 端)
  *
@@ -50,7 +52,6 @@ import {
   LOGIN_POPUP_CHANGE_HINT_FONT_PX,
   LOGIN_POPUP_CHECKBOX_SIZE_PX,
   LOGIN_POPUP_CLOSE_BUTTON_SIZE_PX,
-  LOGIN_POPUP_CLOSE_ICON_FONT_PX,
   LOGIN_POPUP_CLOSE_INSET_PX,
   LOGIN_POPUP_DESC_MARGIN_BOTTOM_PX,
   LOGIN_POPUP_DRAG_BAR_HEIGHT_PX,
@@ -77,12 +78,12 @@ import {
   LOGIN_POPUP_TITLE_FONT_PX,
   LOGIN_POPUP_TITLE_MARGIN_BOTTOM_PX,
 } from '@ihui/shared/ui/login-popup-spec'
-import { BadgeCheck, Phone, User, X as CloseIcon } from 'lucide-react-native'
+import { BadgeCheck, Phone, User } from 'lucide-react-native'
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
 import { PasswordField, TextField } from '@ihui/rn-app'
-import { Avatar, Button, Checkbox, Loading as Spinner, Tappable } from '@ihui/ui-native'
+import { CloseButton, Avatar, Button, Checkbox, Loading as Spinner, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 export type LoginPopUpRole = 'normal' | 'vip' | 'trader'
@@ -267,14 +268,12 @@ export function LoginPopUp({
     >
       <View style={styles.card}>
         <View style={styles.dragBar} />
-        <Tappable
+        <CloseButton
           style={styles.closeButton}
           onPress={onClose}
           hitSlop={8}
           accessibilityLabel={t('common.close')}
-        >
-          <CloseIcon size={LOGIN_POPUP_CLOSE_ICON_FONT_PX} color={tokens.text.secondary} />
-        </Tappable>
+        />
         {showProfile ? (
           <ProfileForm
             avatarUrl={resolvedAvatarUrl}

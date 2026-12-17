@@ -76,7 +76,7 @@ export default function BusinessCardEditPage() {
           template: textOf(row.template) || 'minimal',
         })
       } catch {
-        onToast(t('businessCardEditor.loadFailed'), { kind: 'error' })
+        onToast(t('businessCard.loadFailed'), { kind: 'error' })
       } finally {
         if (alive) setLoading(false)
       }
@@ -93,7 +93,7 @@ export default function BusinessCardEditPage() {
   const onSave = async () => {
     if (saving) return
     if (!form.name.trim()) {
-      onToast(t('businessCardEditor.nameRequired'), { kind: 'error' })
+      onToast(t('businessCard.nameRequired'), { kind: 'error' })
       return
     }
     setSaving(true)
@@ -114,12 +114,12 @@ export default function BusinessCardEditPage() {
       }
       body.intro = form.intro.trim() || undefined
       await api.updateBusinessCard(body)
-      onToast(editId ? t('businessCardEditor.updated') : t('businessCardEditor.created'), { kind: 'success' })
+      onToast(editId ? t('businessCard.updated') : t('businessCard.created'), { kind: 'success' })
       setTimeout(() => {
         Taro.navigateBack()
       }, 400)
     } catch {
-      onToast(t('businessCardEditor.saveFailed'), { kind: 'error' })
+      onToast(t('businessCard.saveFailed'), { kind: 'error' })
     } finally {
       setSaving(false)
     }
@@ -130,9 +130,9 @@ export default function BusinessCardEditPage() {
     TEMPLATE_VALUES.indexOf(form.template as (typeof TEMPLATE_VALUES)[number]),
   )
   const templateLabels = [
-    t('businessCardEditor.templateMinimal'),
-    t('businessCardEditor.templateBusiness'),
-    t('businessCardEditor.templateCreative'),
+    t('businessCard.templateMinimal'),
+    t('businessCard.templateBusiness'),
+    t('businessCard.templateCreative'),
   ]
 
   return (
@@ -141,7 +141,7 @@ export default function BusinessCardEditPage() {
         <View className="flex items-center gap-md px-lg py-md">
           <BackChevron onTap={() => Taro.navigateBack()} label={t('common.back')} />
           <Text className="text-title font-semibold text-foreground">
-            {editId ? t('businessCardEditor.editTitle') : t('businessCardEditor.createTitle')}
+            {editId ? t('businessCard.editTitle') : t('businessCard.createTitle')}
           </Text>
         </View>
 
@@ -153,114 +153,114 @@ export default function BusinessCardEditPage() {
           <View className="p-lg flex flex-col gap-md">
             <View className="flex flex-col gap-xs">
               <Text className="text-label text-muted-foreground">
-                {t('businessCardEditor.fieldName')}
+                {t('businessCard.fieldName')}
               </Text>
               <Input
                 className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
                 value={form.name}
-                placeholder={t('businessCardEditor.fieldNamePlaceholder')}
+                placeholder={t('businessCard.fieldNamePlaceholder')}
                 onInput={(e) => setField('name', e.detail.value)}
               />
             </View>
 
             <View className="flex flex-col gap-xs">
               <Text className="text-label text-muted-foreground">
-                {t('businessCardEditor.fieldTitle')}
+                {t('businessCard.fieldTitle')}
               </Text>
               <Input
                 className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
                 value={form.title}
-                placeholder={t('businessCardEditor.fieldTitlePlaceholder')}
+                placeholder={t('businessCard.fieldTitlePlaceholder')}
                 onInput={(e) => setField('title', e.detail.value)}
               />
             </View>
 
             <View className="flex flex-col gap-xs">
               <Text className="text-label text-muted-foreground">
-                {t('businessCardEditor.fieldCompany')}
+                {t('businessCard.fieldCompany')}
               </Text>
               <Input
                 className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
                 value={form.company}
-                placeholder={t('businessCardEditor.fieldCompanyPlaceholder')}
+                placeholder={t('businessCard.fieldCompanyPlaceholder')}
                 onInput={(e) => setField('company', e.detail.value)}
               />
             </View>
 
             <View className="flex flex-col gap-xs">
               <Text className="text-label text-muted-foreground">
-                {t('businessCardEditor.fieldPhone')}
+                {t('businessCard.fieldPhone')}
               </Text>
               <Input
                 className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
                 type="number"
                 value={form.phone}
-                placeholder={t('businessCardEditor.fieldPhonePlaceholder')}
+                placeholder={t('businessCard.fieldPhonePlaceholder')}
                 onInput={(e) => setField('phone', e.detail.value)}
               />
             </View>
 
             <View className="flex flex-col gap-xs">
               <Text className="text-label text-muted-foreground">
-                {t('businessCardEditor.fieldEmail')}
+                {t('businessCard.fieldEmail')}
               </Text>
               <Input
                 className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
                 value={form.email}
-                placeholder={t('businessCardEditor.fieldEmailPlaceholder')}
+                placeholder={t('businessCard.fieldEmailPlaceholder')}
                 onInput={(e) => setField('email', e.detail.value)}
               />
             </View>
 
             <View className="flex flex-col gap-xs">
               <Text className="text-label text-muted-foreground">
-                {t('businessCardEditor.fieldWechat')}
+                {t('businessCard.fieldWechat')}
               </Text>
               <Input
                 className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
                 value={form.wechat}
-                placeholder={t('businessCardEditor.fieldWechatPlaceholder')}
+                placeholder={t('businessCard.fieldWechatPlaceholder')}
                 onInput={(e) => setField('wechat', e.detail.value)}
               />
             </View>
 
             <View className="flex flex-col gap-xs">
               <Text className="text-label text-muted-foreground">
-                {t('businessCardEditor.fieldAddress')}
+                {t('businessCard.fieldAddress')}
               </Text>
               <Input
                 className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
                 value={form.address}
-                placeholder={t('businessCardEditor.fieldAddressPlaceholder')}
+                placeholder={t('businessCard.fieldAddressPlaceholder')}
                 onInput={(e) => setField('address', e.detail.value)}
               />
             </View>
 
             <View className="flex flex-col gap-xs">
               <Text className="text-label text-muted-foreground">
-                {t('businessCardEditor.fieldAvatar')}
+                {t('businessCard.fieldAvatar')}
               </Text>
               <Input
                 className="h-xl rounded-md border border-stroke-default px-md text-body bg-card"
                 value={form.avatar}
-                placeholder={t('businessCardEditor.fieldAvatarPlaceholder')}
+                placeholder={t('businessCard.fieldAvatarPlaceholder')}
                 onInput={(e) => setField('avatar', e.detail.value)}
               />
             </View>
 
             <View className="flex flex-col gap-xs">
-              <Text className="text-label text-muted-foreground">{t('businessCardEditor.fieldBio')}</Text>
+              <Text className="text-label text-muted-foreground">{t('businessCard.fieldBio')}</Text>
               <Textarea
                 className="h-4xl rounded-md border border-stroke-default p-md text-body bg-card"
                 value={form.intro}
-                placeholder={t('businessCardEditor.fieldBioPlaceholder')}
+                placeholder={t('businessCard.fieldBioPlaceholder')}
                 onInput={(e) => setField('intro', e.detail.value)}
               />
             </View>
 
             <View className="flex flex-col gap-xs">
               <Text className="text-label text-muted-foreground">
-                {t('businessCardEditor.fieldTemplate')}
+                {t('businessCard.fieldTemplate')}
               </Text>
               <Picker
                 mode="selector"
@@ -282,7 +282,7 @@ export default function BusinessCardEditPage() {
               disabled={saving}
               onClick={() => void onSave()}
             >
-              {t('businessCardEditor.save')}
+              {t('businessCard.save')}
             </Button>
           </View>
         )}

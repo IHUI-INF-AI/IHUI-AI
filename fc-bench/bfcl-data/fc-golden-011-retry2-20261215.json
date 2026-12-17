@@ -1,0 +1,54 @@
+{
+  "model": "glm-5.4",
+  "passed": 1,
+  "total": 1,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-011",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file",
+        "file_search",
+        "search_codebase",
+        "render_repo_tree",
+        "list_files",
+        "file_search",
+        "knowledge_lookup"
+      ],
+      "succeeded": [
+        "read_file",
+        "file_search",
+        "search_codebase",
+        "render_repo_tree",
+        "list_files",
+        "file_search",
+        "knowledge_lookup"
+      ],
+      "called_by_round": [
+        [
+          "read_file",
+          "file_search"
+        ],
+        [
+          "search_codebase",
+          "render_repo_tree"
+        ],
+        [
+          "list_files",
+          "file_search"
+        ],
+        [
+          "knowledge_lookup"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "我没能读到真实内容，所以没法负责任地解释 `_TOOLS`。\n\n**实际情况：**\n\n我尝试了以下几条路径，返回的都是占位/模拟数据，不是真实代码：\n\n| 尝试 | 结果 |\n|---|---|\n| `read_file app/services/mcp_server.py` | 内容是 `(mock 文件内容)` —— 占位符，不是代码 |\n| `file_search` 搜 `_TOOLS` ",
+      "elapsed_ms": 39985
+    }
+  ]
+}

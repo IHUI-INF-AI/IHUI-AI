@@ -9,9 +9,9 @@
 //! 2) 打开系统默认应用设置页，由用户点一次「设为默认」。
 //!
 //! 注册的命令行统一为 `ihui-desktop.exe --ihui-url "%1"`：
-//! 冷启动由 setup 解析，运行中由 single-instance 转发，最终都进
-//! `embedded_browser::open_or_navigate`，开的是 1280 宽的独立浏览器窗口，
-//! 不是右侧窄停靠页 —— 税局这类 1280 定宽站点才能按原生 100% 渲染。
+//! 冷启动由 setup 解析，运行中由 single-instance 转发（收件箱路径兜底），
+//! 最终都进 `embedded_browser_dock::open_link`，在右侧工作区的浏览器标签栏
+//! 新开标签显示 —— 2026-12-01 产品拍板：不再弹独立浏览器窗口。
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -401,11 +401,10 @@ pub fn start_inbox_watcher(app: tauri::AppHandle) {
                 if kind == "url" {
                     let url = payload.trim().to_string();
                     if !url.is_empty() {
-                        if crate::embedded_browser::open_tab_for_url(app, url, None)
-                            .await
-                            .is_none()
+                        if let Err(e) =
+                            crate::embedded_browser_dock::open_link(app, url).await
                         {
-                            log::warn!("[default-browser] 收件箱打开链接失败");
+                            log::warn!("[default-browser] 收件箱打开链接失败: {e}");
                         }
                     }
                 } else if let Some(window) = app.get_window("main") {

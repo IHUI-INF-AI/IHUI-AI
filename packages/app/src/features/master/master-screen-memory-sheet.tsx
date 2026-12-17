@@ -12,8 +12,9 @@
  * 数据由宿主注入（memory.groups），本文件不碰网络：与智能体/任务抽屉同一条约定。
  */
 import { useState } from 'react'
+CloseButton,
 import { ScrollView, Text, View } from 'react-native'
-import { Input, Tappable } from '@ihui/ui-native'
+import { CloseButton, Input, Tappable } from '@ihui/ui-native'
 import { Brain, RefreshCw, Search, X } from 'lucide-react-native'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -94,14 +95,7 @@ export function MasterMemorySheet({
               />
             </Tappable>
           ) : null}
-          <Tappable
-            style={styles.headerAction}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel="关闭"
-          >
-            <X size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
+          <CloseButton onPress={onClose} accessibilityLabel="关闭" />
         </View>
 
         {allTotal > 0 ? (

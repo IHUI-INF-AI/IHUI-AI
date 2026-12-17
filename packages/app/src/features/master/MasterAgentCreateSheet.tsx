@@ -18,8 +18,8 @@
  */
 
 import { useEffect, useMemo } from 'react'
+CloseButton,
 import { Text, View } from 'react-native'
-import { X } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
 import { createMasterEditorStyles } from './master-styles-editor'
@@ -27,13 +27,7 @@ import type { MasterAgentCreateInput } from './use-master-agents'
 import { useMasterAgentCreateForm } from './master-agent-create-form-model'
 import { MasterAgentCreateFields } from './master-agent-create-fields'
 
-import {
-  Button,
-  DIALOG_HEIGHT_RATIOS,
-  Loading,
-  Tappable,
-  useDialogMaxHeightStyle,
-} from '@ihui/ui-native'
+import { CloseButton, Button, DIALOG_HEIGHT_RATIOS, Loading, useDialogMaxHeightStyle } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 export interface MasterAgentCreateSheetProps {
   visible: boolean
@@ -89,14 +83,7 @@ export function MasterAgentCreateSheet({
       <View style={[styles.editorCard, cardMaxStyle]}>
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>新建智能体</Text>
-          <Tappable
-            style={styles.headerAction}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel="关闭新建"
-          >
-            <X size={ICON_SIZES.md} color={tk.text.secondary} />
-          </Tappable>
+          <CloseButton onPress={onClose} accessibilityLabel="关闭新建" />
         </View>
 
         <MasterAgentCreateFields

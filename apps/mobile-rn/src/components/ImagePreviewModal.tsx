@@ -18,6 +18,7 @@
  * imageTransferView 显式渲染成/败,失败不静默吞。
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+CloseButton,
 import {
   Image,
   Pressable,
@@ -28,7 +29,7 @@ import {
   type ImageSourcePropType,
 } from 'react-native'
 import { AppModal } from './common/AppModal'
-import { ChevronLeft, ChevronRight, Copy, Download, Minus, Plus, X } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight, Copy, Download, Minus, Plus } from 'lucide-react-native'
 import {
   ELEMENT_PACK_NAMESPACE,
   imageCounterView,
@@ -46,8 +47,7 @@ import {
 } from '@ihui/shared/utils/image-preview-offset'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
-import { Tappable } from '@ihui/ui-native'
-
+import { CloseButton, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
 /** 盒尺寸(dp)。RN 的 onLayout / onLoad 给的都是这个量纲,与平移量同一坐标系。 */
 export interface ImagePreviewBox {
@@ -241,14 +241,13 @@ export default function ImagePreviewModal({
           </View>
         ) : null}
         <View style={styles.closeBtn}>
-          <Tappable
+          <CloseButton
+            size="xl"
+            tone="onDark"
             onPress={onClose}
             hitSlop={8}
-            accessibilityRole="button"
             accessibilityLabel={t('common.close')}
-          >
-            <X size={ICON_SIZES['4xl']} color={HUD_COLOR} />
-          </Tappable>
+          />
         </View>
         {/*
           手势面只在本端真的溢出时才打开(pointerEvents 由共享判据给值):

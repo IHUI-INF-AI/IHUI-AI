@@ -13,6 +13,7 @@
  * - materials 仅在给了 activeCategory 时按 category 等值过滤，过滤不改组内顺序。
  */
 import { useMemo } from 'react'
+CloseButton,
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ICON_SIZES,
@@ -20,7 +21,6 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
@@ -30,8 +30,7 @@ import { DIALOG_HEIGHT_RATIOS } from '@ihui/ui-native/dialog-geometry'
 import { useDialogMaxHeightStyle } from '@ihui/ui-native/use-dialog-height'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { badgeBox, AppImage, AppModal, Button, Radio, Tappable } from '@ihui/ui-native'
-import { X as CloseIcon } from 'lucide-react-native'
+import { CloseButton, badgeBox, AppImage, AppModal, Button, Radio, Tappable } from '@ihui/ui-native'
 export type ChatPickerMode = 'none' | 'model' | 'agent' | 'material'
 
 export interface ChatPickerModel {
@@ -149,15 +148,12 @@ export function ChatPickers({
         >
           <View style={styles.header}>
             <Text style={styles.title}>{t(titleKeyFor(mode))}</Text>
-            <Tappable
-              style={styles.closeButton}
+            <CloseButton
+              tone="primary"
               hitSlop={8}
               onPress={onClose}
-              accessibilityRole="button"
               accessibilityLabel={t('common.close')}
-            >
-              <CloseIcon size={ICON_SIZES.md} color={tokens.text.medium} />
-            </Tappable>
+            />
           </View>
 
           {mode === 'model' ? (
@@ -335,12 +331,6 @@ function createStyles(tokens: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
-    },
-    closeButton: {
-      width: rnControlHeight.compact,
-      height: rnControlHeight.compact,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     body: {
       flexGrow: 0,

@@ -64,14 +64,6 @@ import {
   judgeBlockStability,
 } from '@/lib/markdown-stable-split'
 import { healIncompleteMarkdown } from '@/lib/markdown-incomplete-heal'
-
-// 性能(2026-12-17 对标 Chrome):流式正文每帧都渲染 ActiveBlock/无 stable 分支,
-// 旧实现每帧新建三组插件数组与 GFM 选项对象;外提为模块常量后所有分支共享同一引用。
-const STREAM_REMARK_PLUGINS: NonNullable<Options['remarkPlugins']> = [
-  [remarkGfm, { singleTilde: false }],
-  remarkMath,
-  remarkTrimCjkAutolink,
-]
 // 2026-10-29(遵循统一工程规范):静态长文档块级虚拟化 —— 流式已完且 ≥16384 字符时
 // 只挂可视区块 + overscan,窗口外不进 React 树(用上下占位撑住总高)。
 // 刻意**不用** content-visibility / contain-intrinsic-size(AGENTS G-828 明文禁恢复)。
@@ -1213,7 +1205,7 @@ const StableBlock = React.memo(function StableBlock({
 }) {
   return (
     <ReactMarkdown
-      remarkPlugins={STREAM_REMARK_PLUGINS}
+      remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkMath, remarkTrimCjkAutolink]}
       rehypePlugins={rehypePlugins}
       components={components}
     >
@@ -1244,7 +1236,7 @@ const ActiveBlock = React.memo(function ActiveBlock({
 }) {
   return (
     <ReactMarkdown
-      remarkPlugins={STREAM_REMARK_PLUGINS}
+      remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkMath, remarkTrimCjkAutolink]}
       rehypePlugins={rehypePlugins}
       components={components}
     >
@@ -1283,7 +1275,7 @@ function bionicizeChildren(children: React.ReactNode, enabled: boolean): React.R
   return changed ? next : children
 }
 
-function MarkdownStreamImpl({
+export function MarkdownStream({
   content,
   isStreaming,
   collapseLines = 5,
@@ -1968,7 +1960,7 @@ function MarkdownStreamImpl({
         </>
       ) : (
         <ReactMarkdown
-          remarkPlugins={STREAM_REMARK_PLUGINS}
+          remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkMath, remarkTrimCjkAutolink]}
           rehypePlugins={rehypePlugins}
           components={components}
         >
@@ -1978,9 +1970,6 @@ function MarkdownStreamImpl({
     </div>
   )
 }
-
-export const MarkdownStream = React.memo(MarkdownStreamImpl)
-MarkdownStream.displayName = 'MarkdownStream'
 
 export default MarkdownStream
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

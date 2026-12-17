@@ -10,12 +10,14 @@
  * 分组统计走 `@ihui/shared` 的 `buildReportDigest`，不在这里另写一套口径。
  */
 import { useEffect, useMemo, useState } from 'react'
+CloseButton,
 import { ScrollView, Text, View } from 'react-native'
 import { CheckCheck, ChevronDown, ChevronRight, Copy, Inbox, RefreshCw } from 'lucide-react-native'
 import {
   REPORT_BATCH_EXECUTION_LIMIT,
   REPORT_FILTERS,
   REPORT_FOLLOWUP_BATCH_LIMIT,
+  REPORT_GROUP_PAGE_SIZE,
   REPORT_INBOX_TITLE,
   buildReportBriefing,
   buildReportDigest,
@@ -26,6 +28,7 @@ import {
   filterReportItems,
   isExecutableReport,
   latestFailedExecutionByReportIds,
+  nextReportGroupLimit,
   pendingExecutableReports,
   pendingFollowupReports,
   reportBatchSkipReasonLabel,
@@ -48,10 +51,9 @@ import {
   type ReportFilter,
 } from '@ihui/shared/master'
 import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
-import { Button, OptionChip, Tappable } from '@ihui/ui-native'
+import { CloseButton, Button, OptionChip, Tappable } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { SearchInput } from '../../components/SearchInput'
-import { CloseButton } from '../../components/CloseButton'
 import type { createMasterStyles } from './master-styles'
 import type {
   MasterReportBatchExecuteOutcome,
@@ -59,7 +61,6 @@ import type {
 } from './use-master-reports'
 import { formatRunTime } from './master-org-meta'
 
-const EXPANDED_LIMIT = 6
 
 interface BatchReceiptState {
   summary: string
@@ -158,6 +159,7 @@ export function MasterReportsSheet({
   titleLabel?: string
 }) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
+  const [expandedLimit, setExpandedLimit] = useState(REPORT_GROUP_PAGE_SIZE)
   const [filter, setFilter] = useState<ReportFilter>('all')
   const [search, setSearch] = useState('')
   const [executeNotice, setExecuteNotice] = useState<{ ok: boolean; text: string } | null>(null)
@@ -642,12 +644,19 @@ export function MasterReportsSheet({
               >
                 {digest.groups.map((group) => {
                   const expanded = expandedKey === group.key
-                  const recent = group.items.slice(0, expanded ? EXPANDED_LIMIT : 0)
+                  const recent = group.items.slice(0, expanded ? expandedLimit : 0)
                   return (
                     <View key={group.key} style={styles.reportGroup}>
                       <Tappable
                         style={styles.reportGroupHead}
-                        onPress={() => setExpandedKey(expanded ? null : group.key)}
+                        onPress={() => {
+                          if (expanded) {
+                            setExpandedKey(null)
+                          } else {
+                            setExpandedKey(group.key)
+                            setExpandedLimit(REPORT_GROUP_PAGE_SIZE)
+                          }
+                        }}
                         accessibilityRole="button"
                         accessibilityLabel={group.title}
                         accessibilityState={{ expanded }}
@@ -851,6 +860,23 @@ export function MasterReportsSheet({
                               </View>
                             )
                           })}
+                        </View>
+                      ) : null}
+                      {expanded && recent.length < group.items.length ? (
+                        <View style={styles.reportGroupMore}>
+                          <Button
+                            variant="outline"
+                            size="mini"
+                            onPress={() =>
+                              setExpandedLimit(
+                                nextReportGroupLimit(expandedLimit, group.items.length),
+                              )
+                            }
+                            accessibilityRole="button"
+                            accessibilityLabel={`再显示更多，还有 ${group.items.length - recent.length} 条`}
+                          >
+                            {`再显示更多（还有 ${group.items.length - recent.length} 条）`}
+                          </Button>
                         </View>
                       ) : null}
                     </View>

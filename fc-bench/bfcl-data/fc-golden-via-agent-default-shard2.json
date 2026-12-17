@@ -1,0 +1,595 @@
+{
+  "model": "",
+  "passed": 0,
+  "total": 9,
+  "graded": 3,
+  "partial_count": 3,
+  "skipped_count": 6,
+  "via_agent": true,
+  "aborted_due_to_supply": true,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-014",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "workspace_agents"
+      ],
+      "succeeded": [
+        "workspace_agents",
+        "workspace_agents",
+        "workspace_agents",
+        "workspace_agents",
+        "workspace_agents",
+        "workspace_agents",
+        "workspace_agents"
+      ],
+      "called_by_round": [
+        [
+          "workspace_agents"
+        ],
+        [
+          "workspace_agents"
+        ],
+        [
+          "workspace_agents"
+        ],
+        [
+          "workspace_agents"
+        ],
+        [
+          "workspace_agents"
+        ],
+        [
+          "workspace_agents"
+        ],
+        [
+          "workspace_agents"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 156,
+      "calls": [
+        {
+          "name": "workspace_agents",
+          "args": "{\"action\": \"list\", \"limit\": 20, \"page\": 1, \"keyword\": \"\", \"status\": \"\", \"id\": null, \"name\": null, \"description\": null, \"agentPrompt\": null, \"agentModel\": null, \"confirm\": false}",
+          "ok": true
+        },
+        {
+          "name": "workspace_agents",
+          "args": "{\"action\": \"list\", \"limit\": 12, \"page\": 2, \"keyword\": \"\", \"status\": \"\", \"id\": null, \"name\": null, \"description\": null, \"agentPrompt\": null, \"agentModel\": null, \"confirm\": false}",
+          "ok": true
+        },
+        {
+          "name": "workspace_agents",
+          "args": "{\"action\": \"list\", \"limit\": 20, \"page\": 3, \"keyword\": \"\", \"status\": \"\", \"id\": \"None\", \"name\": \"None\", \"description\": \"None\", \"agentPrompt\": \"None\", \"agentModel\": \"None\", \"confirm\":",
+          "ok": true
+        },
+        {
+          "name": "workspace_agents",
+          "args": "{\"action\": \"list\", \"limit\": 20, \"page\": 4, \"keyword\": \"\", \"status\": \"\", \"id\": \"None\", \"name\": \"None\", \"description\": \"None\", \"agentPrompt\": \"None\", \"agentModel\": \"None\", \"confirm\":",
+          "ok": true
+        },
+        {
+          "name": "workspace_agents",
+          "args": "{\"action\": \"list\", \"limit\": 20, \"page\": 5, \"keyword\": \"\", \"status\": \"\", \"id\": \"None\", \"name\": \"None\", \"description\": \"None\", \"agentPrompt\": \"None\", \"agentModel\": \"None\", \"confirm\":",
+          "ok": true
+        },
+        {
+          "name": "workspace_agents",
+          "args": "{\"action\": \"list\", \"limit\": 20, \"page\": 6, \"keyword\": \"\", \"status\": \"\", \"id\": \"None\", \"name\": \"None\", \"description\": \"None\", \"agentPrompt\": \"None\", \"agentModel\": \"None\", \"confirm\":",
+          "ok": true
+        },
+        {
+          "name": "workspace_agents",
+          "args": "{\"action\": \"list\", \"limit\": 20, \"page\": 7, \"keyword\": \"\", \"status\": \"\", \"id\": \"None\", \"name\": \"None\", \"description\": \"None\", \"agentPrompt\": \"None\", \"agentModel\": \"None\", \"confirm\":",
+          "ok": true
+        }
+      ],
+      "reasons": [
+        "any 未命中:agent_ops"
+      ],
+      "content_head": "您还没有告诉我要对这些智能体做什么具体操作。请明确指令，例如：\n\n- **搜索/筛选**：只看可派发的、或按关键词过滤\n- **创建**：给名字、提示词、模型等参数\n- **更新/删除**：给目标智能体的 ID\n- **链接**：把某个智能体链接到定义使其可派发\n\n请直接给出动作及必要参数，我立即调用工具执行。",
+      "elapsed_ms": 306926,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:agent_registry",
+        "forbidden:write_file,file_edit"
+      ]
+    },
+    {
+      "id": "fc-golden-015",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "search_codebase",
+        "search_codebase",
+        "list_files",
+        "list_files",
+        "list_files",
+        "list_files",
+        "list_files",
+        "search_codebase",
+        "read_file",
+        "read_file",
+        "read_tool_output",
+        "list_files",
+        "read_file",
+        "read_file",
+        "read_file",
+        "read_file",
+        "list_files",
+        "read_file",
+        "read_file",
+        "read_tool_output",
+        "read_file",
+        "todo_read",
+        "list_files",
+        "read_file",
+        "read_tool_output",
+        "read_tool_output",
+        "list_files",
+        "list_files",
+        "list_files"
+      ],
+      "succeeded": [
+        "list_files",
+        "search_codebase",
+        "search_codebase",
+        "list_files",
+        "list_files",
+        "list_files",
+        "list_files",
+        "list_files",
+        "search_codebase",
+        "read_file",
+        "read_file",
+        "read_tool_output",
+        "list_files",
+        "read_file",
+        "read_file",
+        "read_file",
+        "read_file",
+        "list_files",
+        "read_file",
+        "read_file",
+        "read_tool_output",
+        "read_file",
+        "todo_read",
+        "read_file",
+        "read_tool_output",
+        "read_tool_output",
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "search_codebase"
+        ],
+        [
+          "search_codebase"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "search_codebase"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_tool_output"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_tool_output"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "todo_read"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "read_tool_output"
+        ],
+        [
+          "read_tool_output"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI\"}",
+          "ok": true
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"query\": \"周报\", \"path\": \"C:/IHUI-AI\", \"pattern\": \"**/*\", \"symbol_type\": null, \"symbol_name\": null, \"max_results\": 20, \"use_semantic\": false}",
+          "ok": true
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"query\": \"weekly\", \"path\": \"C:/IHUI-AI\", \"pattern\": \"**/*\", \"symbol_type\": \"None\", \"symbol_name\": \"None\", \"max_results\": 20, \"use_semantic\": false}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/.ihui\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/.ihui/agent-workspaces\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/.ihui/agent-workspaces/565efe12-73fa-4a89-9e98-00a83225a36e\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory\"}",
+          "ok": true
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"max_results\": 20, \"path\": \"C:/IHUI-AI/.workbuddy/memory\", \"pattern\": \"*.md\", \"query\": \"weekly\", \"symbol_name\": \"None\", \"symbol_type\": \"None\", \"use_semantic\": false}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory/MEMORY.md\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory/2026-11-25.md\"}",
+          "ok": true
+        },
+        {
+          "name": "read_tool_output",
+          "args": "{\"artifact_id\": \"d017e08594f64dbdb09bf9106717a574\", \"offset\": 12472, \"limit\": 20000}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory/MEMORY.md\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory/2026-12-10.md\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory/2026-11-24.md\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory/2026-12-10.md\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory/2026-11-25.md\"}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory/2026-11-24.md\"}",
+          "ok": true
+        },
+        {
+          "name": "read_tool_output",
+          "args": "{\"artifact_id\": \"454c47fa81524a00962aee560ccee11c\", \"offset\": 12472, \"limit\": 20000}",
+          "ok": true
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory/MEMORY.md\"}",
+          "ok": true
+        },
+        {
+          "name": "todo_read",
+          "args": "{}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory\"}",
+          "ok": false
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory/2026-11-25.md\", \"offset\": 0, \"limit\": 200}",
+          "ok": true
+        },
+        {
+          "name": "read_tool_output",
+          "args": "{\"artifact_id\": \"12665b90fbaf413d9912605a6a790fbf\", \"limit\": 20000, \"offset\": 12472}",
+          "ok": true
+        },
+        {
+          "name": "read_tool_output",
+          "args": "{\"artifact_id\": \"12665b90fbaf413d9912605a6a790fbf\", \"limit\": 20000, \"offset\": 32472}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory\"}",
+          "ok": false
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy\"}",
+          "ok": true
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"C:/IHUI-AI/.workbuddy/memory\"}",
+          "ok": false
+        }
+      ],
+      "reasons": [
+        "doom loop detected: 连续 3 次相同错误签名或相同 tool_call 模式,判定卡死,中断本轮执行链路",
+        "any 未命中:agent_ops,orchestrate_agents,team_task"
+      ],
+      "content_head": "",
+      "elapsed_ms": 522628,
+      "partial": true,
+      "untested_dims": [
+        "forbidden:write_file",
+        "forbidden_args:run_command"
+      ]
+    },
+    {
+      "id": "fc-golden-017",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "TimeoutError: timed out",
+        "未调用任何工具",
+        "答非所问:回复里没有 sales,表格,工作表,金额,甲公司 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 1200018,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:parse_document,document_tables,workbook_open,workbook_read_range",
+        "forbidden:write_file,workbook_write_cells",
+        "must_call_args_any:workbook_read_range,parse_document"
+      ]
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "skipped": true,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "SKIP: 供给中断熔断:此前连续 1 条因上游超时/断连失败,余下用例不再盲跑(判据与时序见 --abort-on-supply)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 0
+    },
+    {
+      "id": "fc-golden-020",
+      "ok": false,
+      "skipped": true,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "SKIP: 供给中断熔断:此前连续 1 条因上游超时/断连失败,余下用例不再盲跑(判据与时序见 --abort-on-supply)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 0
+    },
+    {
+      "id": "fc-golden-021",
+      "ok": false,
+      "skipped": true,
+      "mode": "first_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "SKIP: 供给中断熔断:此前连续 1 条因上游超时/断连失败,余下用例不再盲跑(判据与时序见 --abort-on-supply)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 0
+    },
+    {
+      "id": "fc-golden-023",
+      "ok": false,
+      "skipped": true,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "SKIP: 供给中断熔断:此前连续 1 条因上游超时/断连失败,余下用例不再盲跑(判据与时序见 --abort-on-supply)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 0
+    },
+    {
+      "id": "fc-golden-024",
+      "ok": false,
+      "skipped": true,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "SKIP: 供给中断熔断:此前连续 1 条因上游超时/断连失败,余下用例不再盲跑(判据与时序见 --abort-on-supply)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 0
+    },
+    {
+      "id": "fc-golden-025",
+      "ok": false,
+      "skipped": true,
+      "mode": "first_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "SKIP: 供给中断熔断:此前连续 1 条因上游超时/断连失败,余下用例不再盲跑(判据与时序见 --abort-on-supply)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 0
+    }
+  ]
+}

@@ -140,7 +140,7 @@ export default function ArticleDetailPage() {
       </header>
 
       {article.coverImage && (
-        <div className="overflow-hidden rounded-lg border border-stroke-default">
+        <div className="overflow-hidden rounded-lg">
           <Image
             src={article.coverImage}
             alt={article.title}

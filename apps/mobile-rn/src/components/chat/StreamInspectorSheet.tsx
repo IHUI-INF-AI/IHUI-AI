@@ -14,6 +14,7 @@
  * 关闭面板即停采集,避免后台静默累积对话原文。
  */
 import { useEffect, useMemo, useState } from 'react'
+CloseButton,
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import BottomPops from '../BottomPops'
 import {
@@ -33,8 +34,8 @@ import {
   setStreamFrameCapture,
   type RawStreamFrame,
 } from '@ihui/api-client'
-import { Copy, Download, Play, Square, Trash2, X } from 'lucide-react-native'
-import { Button, Tappable, shareContent } from '@ihui/ui-native'
+import { Copy, Download, Play, Square, Trash2 } from 'lucide-react-native'
+import { CloseButton, Button, Tappable, shareContent } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu, EmptyState } from '@ihui/rn-app'
@@ -153,14 +154,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
             <Text style={styles.title}>{t('chat.streamInspectorTitle')}</Text>
             <Text style={styles.subtitle}>{t('chat.streamInspectorSubtitle')}</Text>
           </View>
-          <Tappable
-            hitSlop={8}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.close')}
-          >
-            <X size={ICON_SIZES.md} color={tokens.text.medium} />
-          </Tappable>
+          <CloseButton hitSlop={8} onPress={onClose} accessibilityLabel={t('common.close')} />
         </View>
 
         <FlatList

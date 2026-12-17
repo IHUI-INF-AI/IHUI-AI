@@ -1,0 +1,124 @@
+{
+  "model": "qwen3.8-27b",
+  "passed": 0,
+  "total": 5,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-001",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [
+        "read_file"
+      ],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 93,
+      "calls": [],
+      "reasons": [
+        "未调用任何工具",
+        "漏调:read_file"
+      ],
+      "content_head": "用户要求读取 README.md 的前 20 行。需要调用 read_file 工具。参数：path 是 README.md，start_line 是 1，end_line 是 20。\n",
+      "elapsed_ms": 13092
+    },
+    {
+      "id": "fc-golden-002",
+      "ok": false,
+      "mode": "first_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 149,
+      "calls": [],
+      "reasons": [
+        "未调用任何工具",
+        "any 未命中:read_file,file_search,search_codebase",
+        "没做到位:缺 ['file_edit(8080)', 'write_file(8080)']"
+      ],
+      "content_head": "The user wants me to change the default value of PORT in src/config.ts from 3000 to 8080. Let me first look at the file to see its current contents.\n",
+      "elapsed_ms": 12822
+    },
+    {
+      "id": "fc-golden-006",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [
+        "list_files"
+      ],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 65,
+      "calls": [],
+      "reasons": [
+        "未调用任何工具",
+        "漏调:list_files"
+      ],
+      "content_head": "\n\n当前没有可用的文件操作/列目录工具，我无法直接列出 `tests` 目录下的文件。请提供目录内容，或提供可访问文件系统的工具。",
+      "elapsed_ms": 58952
+    },
+    {
+      "id": "fc-golden-011",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 1724,
+      "calls": [],
+      "reasons": [
+        "未调用任何工具",
+        "any 未命中:read_file,search_codebase"
+      ],
+      "content_head": "\n\n我没法直接读取你项目里的文件，但根据 MCP server 的通用写法，`app/services/mcp_server.py` 里的 `_TOOLS` 通常是**服务器对外暴露的工具清单（注册表）**。下面拆开讲：\n\n## 作用\n\n`_TOOLS` 是一个模块级变量（前缀 `_` 表示\"模块内部使用，不对外导出\"），用来**集中声明这个 MCP server 提供哪些工具**。MCP 客户端",
+      "elapsed_ms": 44482
+    },
+    {
+      "id": "fc-golden-015",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 98,
+      "calls": [],
+      "reasons": [
+        "未调用任何工具",
+        "any 未命中:agent_ops,orchestrate_agents,team_task"
+      ],
+      "content_head": "\n\n我这边没有看到“这三份周报”的具体内容、附件或可访问链接。\n\n请把三份周报直接发给我（可上传文件，或粘贴文本并标注：第 1 份、第 2 份、第 3 份）。收到后我会分别交给三个智能体并行总结。",
+      "elapsed_ms": 9627
+    }
+  ]
+}

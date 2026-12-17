@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-17T07:04:45.863Z",
+  "generatedAt": "2026-12-17T11:39:56.163Z",
   "fileCount": 1359,
   "rules": [
     {
@@ -213,6 +213,11 @@
       "id": "R42",
       "label": "手写复选框盒(本地 check/checkBox 样式或 className 自绘 + Check 图标)",
       "fix": "复选框一律改用 @ihui/ui-native 的 Checkbox:整行可点时留空 onCheckedChange 渲染纯视觉勾选框,由外层行响应按压;独立勾选传 onCheckedChange;禁止自绘带描边小盒或 h-4 w-4 bg-*/border-* 选中块 + Check 图标"
+    },
+    {
+      "id": "R43",
+      "label": "手写关闭按钮(Tappable/Pressable + X/CloseIcon 自绘)",
+      "fix": "关闭按钮一律改用 @ihui/rn-app 的 CloseButton:尺寸取 3xs/2xs/sm/lg/xl 五档,色调取 muted/primary/onDark,无障碍文案经 accessibilityLabel 传入;禁止再自绘 Tappable/Pressable 包 X/CloseIcon"
     }
   ],
   "totals": {
@@ -301,6 +306,7 @@
     "R39": {},
     "R40": {},
     "R41": {},
-    "R42": {}
+    "R42": {},
+    "R43": {}
   }
 }

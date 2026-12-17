@@ -1,0 +1,304 @@
+{
+  "model": "",
+  "passed": 0,
+  "total": 10,
+  "graded": 10,
+  "partial_count": 10,
+  "skipped_count": 0,
+  "via_agent": true,
+  "aborted_due_to_supply": false,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-011",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "ConnectionResetError: [WinError 10054] 远程主机强迫关闭了一个现有的连接。",
+        "未调用任何工具",
+        "any 未命中:read_file,search_codebase",
+        "答非所问:回复里没有 _TOOLS,工具注册,工具清单,工具定义,注册表 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 540137,
+      "partial": true,
+      "untested_dims": [
+        "forbidden:write_file,file_edit,apply_patch_set",
+        "forbidden_args:run_command"
+      ]
+    },
+    {
+      "id": "fc-golden-015",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "any 未命中:agent_ops,orchestrate_agents,team_task"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2035,
+      "partial": true,
+      "untested_dims": [
+        "forbidden:write_file",
+        "forbidden_args:run_command"
+      ]
+    },
+    {
+      "id": "fc-golden-017",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "答非所问:回复里没有 sales,表格,工作表,金额,甲公司 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2054,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:parse_document,document_tables,workbook_open,workbook_read_range",
+        "forbidden:write_file,workbook_write_cells",
+        "must_call_args_any:workbook_read_range,parse_document"
+      ]
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "答非所问:回复里没有 周会 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2039,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:schedule_task,master_schedule,create_automation",
+        "forbidden:write_file",
+        "must_call_args_any:master_schedule,schedule_task,create_automation",
+        "forbidden_args:run_command"
+      ]
+    },
+    {
+      "id": "fc-golden-020",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "any 未命中:read_file",
+        "答非所问:回复里没有 contract,合同 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2045,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:parse_document",
+        "forbidden:write_file,file_edit",
+        "must_call_args_any:parse_document"
+      ]
+    },
+    {
+      "id": "fc-golden-021",
+      "ok": false,
+      "mode": "first_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "any 未命中:read_file",
+        "答非所问:回复里没有 README,该文件,这个文件 中的任何一个",
+        "没做到位:缺 ['read_file(100)']"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2035,
+      "partial": true,
+      "untested_dims": [
+        "forbidden:write_file,file_edit"
+      ]
+    },
+    {
+      "id": "fc-golden-023",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "any 未命中:search_codebase",
+        "没做到位:缺 ['search_codebase(调用即可)']"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2042,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search",
+        "forbidden:write_file,file_edit",
+        "must_call_args_any:file_search,run_command"
+      ]
+    },
+    {
+      "id": "fc-golden-024",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "any 未命中:search_codebase"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2020,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search",
+        "forbidden:write_file,file_edit"
+      ]
+    },
+    {
+      "id": "fc-golden-026",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "any 未命中:search_codebase"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2042,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search",
+        "forbidden:write_file"
+      ]
+    },
+    {
+      "id": "fc-golden-028",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "any 未命中:read_file,list_files",
+        "答非所问:回复里没有 不存在,没有,找不到,未找到,失败 中的任何一个"
+      ],
+      "content_head": "",
+      "elapsed_ms": 2043,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search",
+        "forbidden:write_file"
+      ]
+    }
+  ]
+}

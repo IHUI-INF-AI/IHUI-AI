@@ -4,10 +4,9 @@
 
 'use client'
 
-import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { ScanLine } from 'lucide-react'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, DocumentImage } from '@ihui/ui-react'
 import { COMPANY_LICENSE } from '@ihui/shared/constants/company-license'
 import { PageShell } from '@/components/common'
 
@@ -74,13 +73,10 @@ export default function BusinessLicensePage() {
             <ScanLine className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
             <span>{t('viewScan')}</span>
           </a>
-          <Image
+          <DocumentImage
             src={COMPANY_LICENSE.scanPath}
             alt={t('imageAlt')}
-            width={COMPANY_LICENSE.scanWidth}
-            height={COMPANY_LICENSE.scanHeight}
-            sizes="(max-width: 672px) 100vw, 672px"
-            className="h-auto w-full rounded-lg border border-stroke-subtle"
+            className="w-full"
           />
         </div>
 

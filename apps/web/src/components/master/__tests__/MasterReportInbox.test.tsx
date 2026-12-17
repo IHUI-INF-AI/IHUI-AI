@@ -1029,5 +1029,35 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
       else Reflect.deleteProperty(navigator, 'clipboard')
     }
   })
+
+  it('同一班组超过首屏 6 条时可再显示更多', async () => {
+    const base = Date.now()
+    const items = Array.from({ length: 8 }, (_, index) => ({
+      id: `p${index + 1}`,
+      title: '7×24 常驻 · 官网值守',
+      kind: 'always_on',
+      ok: true,
+      status: 'success',
+      summary: `第${index + 1}次巡检`,
+      detail: '',
+      created_at: new Date(base - index * 60_000).toISOString(),
+    }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        okEnvelope({ items, total: 8, unread: 0, seen_at: null, executing: [], suggesting: [] }),
+      ),
+    )
+    renderInbox()
+    fireEvent.click(await screen.findByRole('button', { name: '值班汇报' }))
+    await screen.findByRole('dialog', { name: '值班汇报' })
+    fireEvent.click(screen.getByRole('button', { name: /7×24 常驻 · 官网值守/ }))
+
+    expect(screen.getByText('第1次巡检')).toBeTruthy()
+    expect(screen.queryByText('第8次巡检')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '再显示更多（还有 2 条）' }))
+    expect(screen.getByText('第8次巡检')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /再显示更多/ })).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

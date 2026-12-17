@@ -54,7 +54,7 @@ export function AboutScreen() {
    * 会把「屏改名」从编译期错误降级成运行时白屏。
    */
   const goTo: Record<(typeof ABOUT_ENTRY_IDS)[number], () => void> = {
-    agreement: () => onNavigate('AgreementByType', { type: 'user-agreement' }),
+    agreement: () => onNavigate('Agreement'),
     privacy: () => onNavigate('Privacy'),
     appPermission: () => onNavigate('AppPermission'),
     usageRules: () => onNavigate('UsageRules'),

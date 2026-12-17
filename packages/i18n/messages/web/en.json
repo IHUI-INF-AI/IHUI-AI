@@ -32110,9 +32110,7 @@
     "refresh": "Refresh",
     "openFailed": "Unable to open this link",
     "pdfDesc": "Merge, split, convert and watermark PDF files",
-    "sttDesc": "Speech-to-text and subtitle generation",
-    "exchangeRatesTitle": "Exchange Rates & Converter",
-    "exchangeRatesDesc": "Reference rates for 25 currencies + USDT, with currency names and amount conversion"
+    "sttDesc": "Speech-to-text and subtitle generation"
   },
   "skillsMarket": {
     "title": "Skill Market",

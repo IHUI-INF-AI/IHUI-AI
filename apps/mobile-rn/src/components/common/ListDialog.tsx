@@ -4,9 +4,8 @@
 
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { X } from 'lucide-react-native'
-import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
-import { KeyboardAware, Tappable } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { CloseButton, KeyboardAware, Tappable } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from '../../lib/dialog-geometry'
 import { useDialogHeightStyle, useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 import { tokens } from '../../theme/active-tokens'
@@ -149,15 +148,12 @@ export function ListDialog({
               </Text>
               <View style={styles.headerRight}>
                 {headerAction}
-                <Tappable
+                <CloseButton
+                  size="2xs"
                   hitSlop={8}
                   onPress={onClose}
-                  style={styles.close}
-                  accessibilityRole="button"
                   accessibilityLabel={closeLabel}
-                >
-                  <X size={ICON_SIZES.xl} color={tokens.text.primary} />
-                </Tappable>
+                />
               </View>
             </View>
             <View style={styles.body}>{children}</View>

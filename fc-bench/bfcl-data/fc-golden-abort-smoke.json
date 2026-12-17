@@ -1,0 +1,65 @@
+{
+  "model": "spark-x2.6",
+  "passed": 0,
+  "total": 2,
+  "graded": 1,
+  "partial_count": 1,
+  "skipped_count": 1,
+  "via_agent": true,
+  "aborted_due_to_supply": true,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-002",
+      "ok": false,
+      "mode": "first_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "[LLM_ERROR] litellm.InternalServerError: InternalServerError: OpenAIException - Connection error.",
+        "未调用任何工具",
+        "any 未命中:read_file,search_codebase"
+      ],
+      "content_head": "",
+      "elapsed_ms": 225714,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search",
+        "forbidden:write_file",
+        "must_call_args_any:file_edit,write_file"
+      ]
+    },
+    {
+      "id": "fc-golden-003",
+      "ok": false,
+      "skipped": true,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "SKIP: 供给中断熔断:此前连续 1 条因上游超时/断连失败,余下用例不再盲跑(判据与时序见 --abort-on-supply)"
+      ],
+      "content_head": "",
+      "elapsed_ms": 0
+    }
+  ]
+}

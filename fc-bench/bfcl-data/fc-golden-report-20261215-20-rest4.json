@@ -1,0 +1,104 @@
+{
+  "model": "glm-5.4",
+  "passed": 1,
+  "total": 3,
+  "results": [
+    {
+      "id": "fc-golden-013",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "workspace_agents"
+      ],
+      "called_by_round": [
+        [
+          "workspace_agents"
+        ],
+        [
+          "workspace_agents"
+        ]
+      ],
+      "missing": [
+        "agent_registry"
+      ],
+      "violated": [],
+      "reasons": [
+        "漏调:agent_registry"
+      ],
+      "content_head": "智能体「数据助手」已创建 ✅\n\n- **名称**：数据助手\n- **描述**：负责数据查询、整理、分析与可视化的智能体\n- **职责**：数据查询、清洗汇总、趋势/对比/异常分析、图表生成\n- **工作原则**：先澄清口径、不编造数据、结论先行、中文简洁表达\n\n它已经接入派单面，现在可以直接给它派活，比如「帮我把这份销售明细按月汇总并画个趋势图」。\n\n需要我调整它的提示词，或者给它配一个默认模型吗",
+      "elapsed_ms": 25612
+    },
+    {
+      "id": "fc-golden-015",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "summarize_artifacts",
+        "read_file",
+        "read_file",
+        "read_file",
+        "agent_registry",
+        "agent_ops"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "summarize_artifacts"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "read_file"
+        ],
+        [
+          "agent_registry"
+        ],
+        [
+          "agent_ops"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 17259
+    },
+    {
+      "id": "fc-golden-017",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "list_files",
+        "sheet_formula_eval",
+        "parse_document",
+        "document_tables",
+        "run_python"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "list_files"
+        ],
+        [
+          "sheet_formula_eval"
+        ],
+        [
+          "parse_document",
+          "document_tables"
+        ],
+        [
+          "run_python"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "reasons": [
+        "any 未命中:workbook_read_range,workbook_open"
+      ],
+      "content_head": "",
+      "elapsed_ms": 20209
+    }
+  ]
+}

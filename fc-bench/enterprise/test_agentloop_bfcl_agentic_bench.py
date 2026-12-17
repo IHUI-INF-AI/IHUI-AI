@@ -61,6 +61,40 @@ def test_web_search_loader_variants_and_answer_aliases():
     assert no_snip[0]["id"] == "web_search_no_snippet_0"
 
 
+def test_parse_so360_mobile_html_decodes_jump_and_skips_translate(monkeypatch):
+    html_text = (
+        '<a class=alink href="https://m.so.com/jump?u=https%3A%2F%2Fexample.com%2Fa&m=1">'
+        '<h3 class="res-title">Example <em>Title</em></h3></a>'
+        '<p class="g-main summary">First <b>snippet</b></p>'
+        '<a class=alink href="https://m.so.com/jump?u=https%3A%2F%2Ffanyi.so.com%2F%3Fsrc%3Done">'
+        '<h3 class="res-title g-flex">q_360翻译</h3></a>'
+        '<a class=alink href="https://m.so.com/jump?u=https%3A%2F%2Fexample.com%2Fb&m=2">'
+        '<h3 class="res-title">Second</h3></a><div class="summary">Second snippet</div>'
+    )
+    parsed = ab._parse_so360_mobile_html(html_text, 5)
+    assert [r["title"] for r in parsed] == ["Example Title", "Second"]
+    assert parsed[0]["href"] == "https://example.com/a"
+    assert parsed[0]["body"] == "First snippet"
+    assert parsed[1]["body"] == "Second snippet"
+
+
+def test_default_web_search_falls_back_to_so360_when_ddg_unreachable(monkeypatch):
+    monkeypatch.setattr(ab, "_DDG_DOWN_UNTIL", 0.0)
+    monkeypatch.setenv("IHUI_EVAL_WEB_SEARCH_BACKEND", "auto")
+
+    def boom(*_args, **_kwargs):
+        raise TimeoutError("ddg blocked")
+
+    monkeypatch.setattr(ab, "_ddg_html_search", boom)
+    monkeypatch.setattr(
+        ab,
+        "_so360_mobile_search",
+        lambda kw, n, r: [{"title": "ok", "href": "https://ok", "body": kw}],
+    )
+    out = ab.default_web_search("query", 3, "wt-wt")
+    assert out == [{"title": "ok", "href": "https://ok", "body": "query"}]
+
+
 def test_web_world_snippet_toggle_and_error_shape():
     def fake_search(keywords, max_results, region):
         assert keywords == "tea"

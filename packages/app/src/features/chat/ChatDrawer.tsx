@@ -13,6 +13,7 @@
  * 契约明确禁止滑动手势，删除与收藏用行内显式按钮。
  */
 import { useMemo } from 'react'
+CloseButton,
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   ICON_SIZES,
@@ -20,19 +21,18 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 // 2026-11-23:会话标题显示兜底 —— 与 web 侧栏/生成侧同一份净化规则。
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 import type { TFunction } from '@ihui/types'
-import { MessageSquare, X as CloseIcon } from 'lucide-react-native'
+import { MessageSquare } from 'lucide-react-native'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 
-import { AppModal, Button, Tappable } from '@ihui/ui-native'
+import { CloseButton, AppModal, Button, Tappable } from '@ihui/ui-native'
 export interface ChatDrawerConversation {
   id: string
   title: string
@@ -113,15 +113,12 @@ export function ChatDrawer({
         >
           <View style={styles.header}>
             <Text style={styles.headerTitle}>{t('drawer.history')}</Text>
-            <Tappable
-              style={styles.closeButton}
+            <CloseButton
+              tone="primary"
               hitSlop={8}
               onPress={onClose}
-              accessibilityRole="button"
               accessibilityLabel={t('common.close')}
-            >
-              <CloseIcon size={ICON_SIZES.md} color={tokens.text.medium} />
-            </Tappable>
+            />
           </View>
 
           {showClaimFree && onClaimFree ? (
@@ -290,12 +287,6 @@ function createStyles(tokens: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
-    },
-    closeButton: {
-      width: rnControlHeight.compact,
-      height: rnControlHeight.compact,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     claimFree: {
       marginBottom: rnSpacing.sm,
