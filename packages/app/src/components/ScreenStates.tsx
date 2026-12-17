@@ -560,8 +560,9 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius[EMPTY_ICON_RADIUS_TIER], // 与 web Empty 图标砖(64 + rounded-2xl)同一档;写 50% 会让两端一个圆角方、一个正圆
       alignItems: 'center',
       justifyContent: 'center',
-      // 2026-12-17 美化细化:图标砖底色/描边由组件按主题注入(暖纸底 masterSoft + 细金线 masterGoldLine),
-      // 这里只留几何。旧值表面灰(surface.muted)在页底上像一块冷色贴片,与暖金纸感主卡不是一套语言。
+      // 2026-12-17 美化细化:图标砖底色/描边由组件按主题注入(暖纸底 masterSoft + 细金线 masterGoldLine);
+      // 样式表内保留 token 基础描边色,避免 RN 未注色时回落黑色,并满足门 315 的描边宽度+基础色同源。
+      borderColor: tk.stroke.subtle,
       borderWidth: 1,
     },
     // 紧凑档:只降密度,不改语义(列表格/面板内的空态与错误态)
