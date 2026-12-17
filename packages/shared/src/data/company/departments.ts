@@ -196,10 +196,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             name: '考试与错题',
             summary: '考试、错题本与每日复习闭环。',
             href: '/exam',
-            pages: [
-              p('错题本', '/exam/wrong-questions'),
-              p('每日复习', '/learn/review'),
-            ],
+            pages: [p('错题本', '/exam/wrong-questions'), p('每日复习', '/learn/review')],
           },
           {
             name: '课表与出勤',
@@ -1075,13 +1072,10 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           },
           {
             name: '灰度与事件',
-            summary: '灰度发布、事件总线与数据库优化。',
+            summary: '灰度发布与发布规则。',
             href: '/admin/gray-release',
             adminOnly: true,
-            pages: [
-              p('事件总线监控', '/admin/event-bus-monitor'),
-              p('数据库优化', '/admin/database-optimization'),
-            ],
+            pages: [],
           },
           {
             name: 'API 运维',

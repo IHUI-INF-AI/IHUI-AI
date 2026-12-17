@@ -1,4 +1,5 @@
 {
+<<<<<<< 3c5b9ba3c7fd89c951efcd523b942c391a19f725
   "generatedAt": "2026-12-17T10:10:23.413Z",
   "inputSha256": {
     "contract": "c74b4344d4ab196df8a7204c4c67871b96dfb1a103d8512b613f2a8eda522ad0",
@@ -11,6 +12,20 @@
   "aliasMerged": 1,
   "unresolvedRows": 0,
   "screenCount": 330,
+=======
+  "generatedAt": "2026-12-17T10:05:54.128Z",
+  "inputSha256": {
+    "contract": "9b5e793a5f6f6d3051829d5eea9def18263c0c292822b09b97c244ad56d43054",
+    "navigator": "9b82db6eca1d20a1d99271320fdc33ea0a5da480aec1a40bf9d5c43136702f8b",
+    "overrides": "64cd15297952a212bde00e4558ee2f1b300b7634e5baf553c8b0e86e275e59a0"
+  },
+  "contractRowsWithRn": 817,
+  "coveredRows": 817,
+  "resolvedRows": 816,
+  "aliasMerged": 1,
+  "unresolvedRows": 0,
+  "screenCount": 331,
+>>>>>>> 587fafeddc58907a5d301e4dc0e0be7d45daaed0
   "aliasRows": 485,
   "nestedTabs": 2,
   "unresolved": [],
