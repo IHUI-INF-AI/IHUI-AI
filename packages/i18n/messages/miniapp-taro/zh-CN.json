@@ -69,7 +69,7 @@
     "analysisVarPlaceholder": "填写 {name}（可留空）",
     "analysisOptionalHint": "变量可留空：留空的部分会明确标为「待补充」，不会被静默丢弃。",
     "analysisPendingVar": "（待补充：{name}）",
-    "analysisEstimate": "预计约 {tokens} tokens · 难度 {difficulty}",
+    "analysisEstimate": "预计约 {tokens} 词元 · 难度 {difficulty}",
     "analysisPickFirst": "请先选择一个场景",
     "analysisSubmit": "发起分析"
   },
@@ -639,7 +639,7 @@
       "speak": "朗读",
       "stopSpeak": "停止朗读",
       "thinkingProcess": "思考过程",
-      "tokenCost": "消耗 {n} tokens",
+      "tokenCost": "消耗 {n} 词元",
       "viewDigitalHuman": "查看数字人",
       "voiceMessage": "语音消息"
     },
@@ -786,7 +786,7 @@
       "title": "执行过程",
       "toolSummary": "工具汇总:{calls} 次调用",
       "terminal": "终端任务:{status}",
-      "usage": "用量:{n} tokens"
+      "usage": "用量:{n} 词元"
     },
     "switchAgent": {
       "confirm": "确认切换"
@@ -941,7 +941,7 @@
     },
     "compactionBoundary": {
       "title": "上下文已压缩",
-      "summary": "折叠 {n} 条 · {before} → {after} token",
+      "summary": "折叠 {n} 条 · {before} → {after} 词元",
       "collapse": "收起",
       "expand": "查看压缩前关键片段",
       "removedRange": "折叠范围"
@@ -1326,11 +1326,11 @@
     "ctaSecondary": "查看文档",
     "ctaTitle": "30 分钟开始你的 AI 之旅",
     "heroBadge": "关于智汇 AI",
-    "heroSubtitle": "智汇 AI(IHUI AI)是开源的全栈 AI 操作系统，把 Agent 设计、知识库、多模型调度、跨端协作和团队运营装进同一个平台。",
+    "heroSubtitle": "智汇 AI(IHUI AI)是开源的全栈 AI 操作系统，把智能体设计、知识库、多模型调度、跨端协作和团队运营装进同一个平台。",
     "heroTitle": "一码六端，一站 AI",
     "numbersTitle": "数字见证",
-    "platformAgentsDesc": "可视化拖拽搭建 AI Agent,200+ 模板，插件/MCP 工具，一键发布到任意端。",
-    "platformAgentsTitle": "Agent 市场与编排",
+    "platformAgentsDesc": "可视化拖拽搭建 AI 智能体,200+ 模板，插件/MCP 工具，一键发布到任意端。",
+    "platformAgentsTitle": "智能体市场与编排",
     "platformCollabDesc": "多租户工作区，角色权限，积分共享，审计日志，SSO/OAuth。",
     "platformCollabTitle": "团队协作",
     "platformMcpDesc": "原生 Model Context Protocol 支持，接入任意 MCP Server,工具市场 100+ 预置。",
@@ -1343,7 +1343,7 @@
     "platformWorkflowDesc": "可视化节点画布，触发器+LLM+工具+条件分支+人机协同。",
     "platformWorkflowTitle": "工作流编排",
     "statAgents": "200+",
-    "statAgentsDesc": "Agent 模板",
+    "statAgentsDesc": "智能体模板",
     "statLanguages": "5",
     "statLanguagesDesc": "UI 语言",
     "statOpensource": "100%",
@@ -1544,7 +1544,7 @@
     },
     "apiSettings": {
       "savedTip": "保存成功",
-      "title": "API 设置"
+      "title": "接口设置"
     }
   },
   "businessCardEditor": {
@@ -1843,7 +1843,7 @@
   },
   "aiSkillDetail": {
     "retry": "重试",
-    "prompt": "Prompt 模板",
+    "prompt": "提示词模板",
     "noPrompt": "无模板",
     "source": "来源"
   },
@@ -2180,7 +2180,7 @@
       "tapPreview": "点击查看大图",
       "fromAlbum": "从相册选择",
       "takePhoto": "拍照",
-      "noUrl": "上传成功但未返回 URL",
+      "noUrl": "上传成功但未返回地址",
       "uploading": "上传中…"
     },
     "email": {
@@ -2723,13 +2723,13 @@
     "d20": "会员专属内容",
     "d21": "解锁全部付费课程",
     "rich1": "限时优惠<span style=\"font-weight: bold;\">588</span>元,<span style=\"font-weight: bold;\">8</span>月<span style=\"font-weight: bold;\">8</span>日恢复<span style=\"font-weight: bold;\">1288</span>元",
-    "rich2": "赠送<span style=\"font-weight: bold;\">800</span>万算力,爽用独家<span style=\"font-weight: bold;\">Agent</span>",
+    "rich2": "赠送<span style=\"font-weight: bold;\">800</span>万算力,爽用独家<span style=\"font-weight: bold;\">智能体</span>",
     "rich3": "获得分销权益,用<span style=\"font-weight: bold;\">AI</span>降本增效<span style=\"font-weight: bold;\">100</span>倍赚米",
     "rich4": "私人<span style=\"font-weight: bold;\">AI</span>客服定制权,拥有只属于自己的私密<span style=\"font-weight: bold;\">AI</span>",
     "rich5": "多对一答疑陪跑:<span style=\"font-weight: bold;\">AI</span>教学/自媒体账号搭建/<span style=\"font-weight: bold;\">AI</span>+全域流量陪跑/<span style=\"font-weight: bold;\">MCN</span>超级个人<span style=\"font-weight: bold;\">IP</span>孵化权",
     "rich6": "免费<span style=\"font-weight: bold;\">AI</span>导航站,<span style=\"font-weight: bold;\">AI</span>服务成本价,不用再被<span style=\"font-weight: bold;\">割</span>韭菜",
     "rich7": "最新研发前沿<span style=\"font-weight: bold;\">agentic</span>内测免费使用资格<span style=\"font-weight: bold;\">一年</span>",
-    "rich8": "插队定制独家定制<span style=\"font-weight: bold;\">agent</span>功能<span style=\"font-weight: bold;\">8</span>折优惠",
+    "rich8": "插队定制独家定制<span style=\"font-weight: bold;\">智能体</span>功能<span style=\"font-weight: bold;\">8</span>折优惠",
     "rich9": "<span style=\"font-weight: bold;\">AI</span>深度认知课/<span style=\"font-weight: bold;\">AI</span>专家一对一陪跑教学/升维课程/深度商业课/流量全链路打法课程/免费观看",
     "rich10": "<span style=\"font-weight: bold;\">AI</span>+垂类账号孵化优先陪跑机会/加入<span style=\"font-weight: bold;\">MCN</span>机会",
     "rich11": "插队<span style=\"font-weight: bold;\">AI</span>分身/<span style=\"font-weight: bold;\">AI</span>客服定制开通",
@@ -2828,7 +2828,7 @@
   "ModelList": {
     "d1": "对话",
     "d2": "全能",
-    "text1": "Agent模式"
+    "text1": "智能体模式"
   },
   "PhoneAreaCodePicker": {
     "d1": "中国"
@@ -3294,8 +3294,8 @@
     "provider": "平台",
     "name": "名称",
     "namePlaceholder": "给账号起个名字",
-    "token": "Token（访问凭证）",
-    "refreshToken": "Refresh Token",
+    "token": "令牌（访问凭证）",
+    "refreshToken": "Refresh 令牌",
     "optional": "可选",
     "save": "保存",
     "cancel": "取消",
@@ -3324,7 +3324,7 @@
     "adding": "添加中…",
     "namePlaceholder": "账号名称",
     "tokenPlaceholder": "粘贴访问凭证",
-    "refreshTokenLabel": "Refresh Token（可选）",
+    "refreshTokenLabel": "Refresh 令牌（可选）",
     "enabled": "已启用",
     "disabled": "已停用",
     "enable": "启用",
@@ -3398,7 +3398,7 @@
   "llmSettings": {
     "title": "模型服务商",
     "empty": "还没有配置服务商",
-    "emptyDesc": "点击右上角向导，4 步配置 API Key",
+    "emptyDesc": "点击右上角向导，4 步配置接口密钥",
     "enabled": "已启用",
     "disabled": "已停用"
   },
@@ -3406,10 +3406,10 @@
     "fab": "快速配置",
     "title": "一键配置向导",
     "step1Title": "选择厂商",
-    "step2Title": "填写 API Key",
+    "step2Title": "填写接口密钥",
     "step3Title": "验证密钥",
     "step4Title": "完成",
-    "keyPlaceholder": "粘贴 API Key(sk-…)",
+    "keyPlaceholder": "粘贴接口密钥(sk-…)",
     "verify": "验证",
     "next": "下一步",
     "activate": "激活并创建",
@@ -3587,7 +3587,7 @@
     "title": "智能体统计",
     "conversations": "对话数",
     "messages": "消息数",
-    "tokens": "Token 消耗",
+    "tokens": "词元消耗",
     "avgRating": "平均评分"
   },
   "aiMultimodal": {
@@ -3734,7 +3734,7 @@
     "avgRatio": "平均压缩率",
     "avgQuality": "平均质量分",
     "recentEvents": "最近压缩事件",
-    "tokensRange": "{{before}} → {{after}} tokens · 压缩 {{ratio}} · 质量 {{quality}}",
+    "tokensRange": "{{before}} → {{after}} 词元 · 压缩 {{ratio}} · 质量 {{quality}}",
     "mentionsSearch": "上下文提及检索",
     "mentionsPlaceholder": "搜索文件/表/符号…",
     "empty": "暂无匹配结果"
@@ -4134,7 +4134,7 @@
   "qrCode": {
     "title": "我的二维码",
     "scanTip": "扫一扫上面的二维码，一起学习成长",
-    "share": "分享",
+    "share": "分享邀请链接",
     "loading": "二维码加载中",
     "from": "来自:{name}",
     "generating": "二维码生成中",
@@ -4239,8 +4239,8 @@
     "pipelineCommit": "提交",
     "pipelineStages": "阶段",
     "pipelineStatusQuery": "查询流水线状态",
-    "pipelineStatusPlaceholder": "输入流水线 ID",
-    "pipelineStatusEmpty": "请输入流水线 ID",
+    "pipelineStatusPlaceholder": "输入流水线编号",
+    "pipelineStatusEmpty": "请输入流水线编号",
     "pipelineStatusFailed": "状态查询失败",
     "pipelineRollback": "回滚到备份",
     "pipelineRollbackConfirm": "确认回滚",
@@ -4439,7 +4439,7 @@
     "usagePercent": "使用率",
     "periodMonth": "统计周期：本月（自然月）",
     "statsTitle": "用量总览（近 30 天）",
-    "totalTokens": "总 Token",
+    "totalTokens": "总词元",
     "inputTokens": "输入",
     "outputTokens": "输出",
     "totalCost": "总花费",
@@ -4507,7 +4507,7 @@
   },
   "eduAiPage": {
     "aigcAlternatives": "替代工具",
-    "aigcApi": "提供 API",
+    "aigcApi": "提供接口",
     "aigcCons": "缺点",
     "aigcCoreFeatures": "核心功能",
     "aigcEmpty": "暂无工具",
@@ -4600,7 +4600,7 @@
     "videoPromptPlaceholder": "输入视频创意，例如：制作一条 30 秒的 AI 科普短视频，介绍大模型如何工作",
     "videoRegenerate": "重新生成",
     "videoSubtitle": "一句话生成脚本、素材、合成与字幕，全流程 AI 自动完成",
-    "videoTaskId": "任务 ID",
+    "videoTaskId": "任务编号",
     "videoTitle": "AI 视频编排"
   },
   "planPage": {
@@ -4724,7 +4724,7 @@
     "editTitle": "编辑线下学习记录",
     "edit": "编辑",
     "type": "类型",
-    "typePlaceholder": "如 线下培训 / 工作坊",
+    "typePlaceholder": "如线下培训 / 工作坊",
     "titleField": "标题",
     "titlePlaceholder": "请输入记录标题",
     "descLabel": "说明",
@@ -4990,8 +4990,8 @@
     "fieldRemark": "备注",
     "namePlaceholder": "请输入智能体名称",
     "descPlaceholder": "请输入描述(选填)",
-    "avatarPlaceholder": "请输入头像 URL",
-    "coverPlaceholder": "请输入封面图 URL",
+    "avatarPlaceholder": "请输入头像地址",
+    "coverPlaceholder": "请输入封面图地址",
     "categoryPlaceholder": "请选择分类",
     "remarkPlaceholder": "请输入备注(选填)",
     "saving": "保存中..."
@@ -5211,15 +5211,15 @@
     "empty": "暂无笔记"
   },
   "cloudRuns": {
-    "title": "云托管 Agent 运行",
-    "subtitle": "查看云托管 Agent 的历次运行记录与详细输出",
+    "title": "云托管智能体运行",
+    "subtitle": "查看云托管智能体的历次运行记录与详细输出",
     "refresh": "刷新",
     "empty": "暂无运行记录",
     "loading": "加载中…",
     "back": "返回",
     "detailTitle": "运行详情",
-    "runId": "运行 ID",
-    "agentType": "Agent 类型",
+    "runId": "运行编号",
+    "agentType": "智能体类型",
     "sessionAlias": "会话别名",
     "startTime": "开始时间",
     "endTime": "结束时间",
@@ -5263,13 +5263,13 @@
     "location": "活动地点"
   },
   "apiSettings": {
-    "title": "API 设置",
+    "title": "接口设置",
     "capabilitiesTitle": "智能体配置",
-    "apiToken": "API Token",
-    "tokenPlaceholder": "请输入 API Token",
+    "apiToken": "接口令牌",
+    "tokenPlaceholder": "请输入接口令牌",
     "baseUrl": "接口地址",
-    "botId": "Bot ID",
-    "botIdPlaceholder": "请输入 Bot ID",
+    "botId": "Bot 编号",
+    "botIdPlaceholder": "请输入 Bot 编号",
     "timeout": "超时时间(秒)",
     "tokenHint": "用于调用智能体接口的访问令牌",
     "save": "保存",
@@ -5311,7 +5311,7 @@
     "invitedCount": "邀请人数",
     "rules": "分佣规则",
     "rateTitle": "分佣比例",
-    "openVip": "开通 VIP 会员 参与分佣计划"
+    "openVip": "开通 VIP 会员参与分佣计划"
   },
   "examQuestion": {
     "loadFailed": "加载试卷失败",
@@ -5601,8 +5601,8 @@
     "product": "商品"
   },
   "privacy": {
-    "sectionCookie": "Cookie 使用",
-    "sectionCookieBody": "我们使用 Cookie 来记住您的偏好和登录状态，以提供更好的浏览体验。您可以在浏览器设置中禁用 Cookie,但部分功能可能无法正常使用。",
+    "sectionCookie": "登录凭据使用说明",
+    "sectionCookieBody": "我们使用登录凭据来记住您的偏好和登录状态，以提供更好的浏览体验。您可以在浏览器设置中禁用登录凭据,但部分功能可能无法正常使用。",
     "sectionData": "数据收集",
     "sectionDataBody": "我们收集您在使用本平台过程中主动提供的信息，包括账号信息、学习记录、互动内容等，用于为您提供个性化服务和改进产品体验。",
     "sectionThirdParty": "第三方共享",
@@ -5726,7 +5726,7 @@
     }
   },
   "developerHomePage": {
-    "statApiKeys": "API 密钥"
+    "statApiKeys": "接口密钥"
   },
   "distributionTeamDetailPage": {
     "noSubordinates": "暂无下级成员"

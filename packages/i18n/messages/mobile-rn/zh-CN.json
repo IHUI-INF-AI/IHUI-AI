@@ -300,7 +300,7 @@
     "phnAav": "视音合成",
     "phnGenericModel": "通用模型",
     "phnDefaultKb": "默认知识库",
-    "phdGenericAgent": "通用问答 Agent",
+    "phdGenericAgent": "通用问答智能体",
     "phdTextChat": "通用文本对话",
     "phdHiImage": "高质量图像生成",
     "phdTextVideo": "文生视频",
@@ -922,7 +922,7 @@
     "delConvBody": "确认删除此对话？",
     "chatDeleteFail": "删除失败，请重试",
     "topBarMenu": "打开菜单",
-    "topBarAgent": "选择 Agent",
+    "topBarAgent": "选择智能体",
     "topBarProfile": "个人中心",
     "topBarCommunity": "加入社区",
     "exitTitle": "退出",
@@ -1056,10 +1056,10 @@
     "searchEmpty": "没有匹配的消息",
     "traceTitle": "轮次追踪",
     "traceSubtitle": "本轮的调用与用量明细",
-    "traceStripMeta": "{turns} 轮 · {tokens} tokens",
+    "traceStripMeta": "{turns} 轮 · {tokens} 词元",
     "traceTurns": "轮次",
     "traceDuration": "耗时",
-    "traceTokens": "Tokens",
+    "traceTokens": "词元",
     "traceToolCalls": "工具调用",
     "traceEmpty": "暂无调用记录",
     "traceRound": "第 {n} 轮",
@@ -1168,7 +1168,7 @@
     "modelRecord": "模型备案",
     "sectionDiscover": "发现",
     "assistant": "我的助手",
-    "apiSettings": "API 设置",
+    "apiSettings": "接口设置",
     "knowledgeBase": "知识库",
     "aiSkill": "AI 技能",
     "memory": "记忆",
@@ -1357,7 +1357,7 @@
     "budgetNote": "{title}：{detail}",
     "budgetWarningTitle": "今日 AI 用量较高",
     "budgetCriticalTitle": "今日 AI 用量即将耗尽",
-    "budgetUsedTokens": "已用 {used} / {limit} tokens",
+    "budgetUsedTokens": "已用 {used} / {limit} 词元",
     "budgetResetTomorrow": "明日 0 点重置",
     "budgetTier": "{tier} 档",
     "more": "更多",
@@ -1652,7 +1652,7 @@
     "video": "视频",
     "addFile": "添加附件",
     "compactButton": "压缩上下文",
-    "compactSuccess": "上下文已压缩: {before} → {after} tokens(节省 {saved})",
+    "compactSuccess": "上下文已压缩: {before} → {after} 词元(节省 {saved})",
     "compactTooFew": "对话消息太少，无需压缩",
     "compactIncompressible": "当前上下文已无可压缩空间",
     "compactFailed": "压缩失败",
@@ -1731,7 +1731,7 @@
   "about": {
     "heroBadge": "关于智汇 AI",
     "heroTitle": "一码六端，一站 AI",
-    "heroSubtitle": "智汇 AI(IHUI AI)是开源的全栈 AI 操作系统，把 Agent 设计、知识库、多模型调度、跨端协作和团队运营装进同一个平台。",
+    "heroSubtitle": "智汇 AI(IHUI AI)是开源的全栈 AI 操作系统，把智能体设计、知识库、多模型调度、跨端协作和团队运营装进同一个平台。",
     "storyBadge": "我们的故事",
     "storyTitle": "为什么做智汇 AI?",
     "storyP1": "2024 年，我们发现企业在落地 AI 时普遍面临\"四件套难题\":选模型难、接知识库难、跨端分发难、协作计费难。市面上的产品要么只解决一件，要么闭源锁死，要么贵到用不起。",
@@ -1745,8 +1745,8 @@
     "valueEnterpriseTitle": "企业级安全",
     "valueEnterpriseDesc": "SSO/OAuth、审计日志、角色权限、私有化部署，服务多家上市公司。",
     "platformTitle": "全栈 AI 操作系统",
-    "platformAgentsTitle": "Agent 市场与编排",
-    "platformAgentsDesc": "可视化拖拽搭建 AI Agent,200+ 模板，插件/MCP 工具，一键发布到任意端。",
+    "platformAgentsTitle": "智能体市场与编排",
+    "platformAgentsDesc": "可视化拖拽搭建 AI 智能体,200+ 模板，插件/MCP 工具，一键发布到任意端。",
     "platformRagTitle": "知识库 RAG",
     "platformRagDesc": "PDF/Word/Markdown/网页解析，向量+BM25 混合检索，中文友好，知识图谱。",
     "platformModelsTitle": "多模型统一调度",
@@ -1761,7 +1761,7 @@
     "statUsers": "25+",
     "statUsersDesc": "企业用户",
     "statAgents": "200+",
-    "statAgentsDesc": "Agent 模板",
+    "statAgentsDesc": "智能体模板",
     "statLanguages": "5",
     "statLanguagesDesc": "UI 语言",
     "statOpensource": "100%",
@@ -1827,7 +1827,7 @@
     "pendingCount": "待审核数",
     "conversations": "对话数",
     "messages": "消息数",
-    "tokens": "Token 消耗",
+    "tokens": "词元消耗",
     "avgRating": "平均评分",
     "loadFailed": "加载统计失败"
   },
@@ -1836,12 +1836,12 @@
     "loadFailed": "加载公告详情失败"
   },
   "apiSettings": {
-    "title": "API 设置",
-    "apiToken": "API Token",
-    "tokenPlaceholder": "请输入 API Token",
+    "title": "接口设置",
+    "apiToken": "接口令牌",
+    "tokenPlaceholder": "请输入接口令牌",
     "baseUrl": "接口地址",
-    "botId": "Bot ID",
-    "botIdPlaceholder": "请输入 Bot ID",
+    "botId": "Bot 编号",
+    "botIdPlaceholder": "请输入 Bot 编号",
     "timeout": "超时时间(秒)",
     "tokenHint": "用于调用智能体接口的访问令牌",
     "save": "保存",
@@ -2136,7 +2136,7 @@
     "invitedCount": "邀请人数",
     "rules": "分佣规则",
     "rateTitle": "分佣比例",
-    "openVip": "开通 VIP 会员 参与分佣计划"
+    "openVip": "开通 VIP 会员参与分佣计划"
   },
   "exam": {
     "detail": {
@@ -2603,7 +2603,7 @@
   "agentTimeline": {
     "title": "活动时间线",
     "totalEvents": "事件总数",
-    "totalTokens": "总 Token",
+    "totalTokens": "总词元",
     "totalCost": "总成本"
   },
   "modelsEval": {
@@ -2614,7 +2614,7 @@
   },
   "apiKeys": {
     "copied": "已复制",
-    "title": "API 密钥",
+    "title": "接口密钥",
     "createTitle": "创建密钥",
     "nameLabel": "名称",
     "namePlaceholder": "例如：生产环境",
@@ -2623,7 +2623,7 @@
     "nameRequired": "请输入密钥名称",
     "createFailed": "创建失败",
     "listTitle": "我的密钥",
-    "emptyTitle": "还没有 API 密钥",
+    "emptyTitle": "还没有接口密钥",
     "emptyHint": "创建后即可在第三方应用中使用",
     "loadFailed": "加载失败",
     "retry": "重试",
@@ -2809,7 +2809,7 @@
     "usagePercent": "使用率",
     "periodMonth": "统计周期：本月（自然月）",
     "statsTitle": "用量总览（近 30 天）",
-    "totalTokens": "总 Token",
+    "totalTokens": "总词元",
     "inputTokens": "输入",
     "outputTokens": "输出",
     "totalCost": "总花费",
@@ -3150,7 +3150,7 @@
     "statusSkipped": "已跳过",
     "statusUnknown": "未知状态",
     "platforms": "{count} 个平台",
-    "taskId": "任务 ID",
+    "taskId": "任务编号",
     "status": "状态",
     "scheduledAt": "计划时间",
     "createdAt": "创建时间",
@@ -3198,7 +3198,7 @@
     "submitting": "提交中…",
     "submitSuccess": "发布任务已创建",
     "submitFailed": "提交失败",
-    "taskCreated": "任务 ID：{taskId}"
+    "taskCreated": "任务编号：{taskId}"
   },
   "agentCategories": {
     "title": "智能体分类",
@@ -3314,12 +3314,12 @@
     "typeFeedback": "反馈",
     "typeSkillRef": "技能引用",
     "categoryLabel": "分类",
-    "categoryPlaceholder": "例如:UI 偏好 / API 约定",
+    "categoryPlaceholder": "例如:UI 偏好 / 接口约定",
     "textLabel": "记忆内容",
     "textPlaceholder": "详细描述这条记忆...",
     "textRequired": "记忆内容不能为空",
-    "sessionLabel": "会话 ID(可选)",
-    "sessionPlaceholder": "scope=session 时填写",
+    "sessionLabel": "会话编号(可选)",
+    "sessionPlaceholder": "scope=会话时填写",
     "projectLabel": "项目标识(可选)",
     "projectPlaceholder": "scope=project 时填写",
     "submit": "创建记忆",
@@ -4366,8 +4366,8 @@
     "loadFailed": "加载帖子失败"
   },
   "privacy": {
-    "sectionCookie": "Cookie 使用",
-    "sectionCookieBody": "我们使用 Cookie 来记住您的偏好和登录状态，以提供更好的浏览体验。您可以在浏览器设置中禁用 Cookie,但部分功能可能无法正常使用。",
+    "sectionCookie": "登录凭据使用说明",
+    "sectionCookieBody": "我们使用登录凭据来记住您的偏好和登录状态，以提供更好的浏览体验。您可以在浏览器设置中禁用登录凭据,但部分功能可能无法正常使用。",
     "sectionData": "数据收集",
     "sectionDataBody": "我们收集您在使用本平台过程中主动提供的信息，包括账号信息、学习记录、互动内容等，用于为您提供个性化服务和改进产品体验。",
     "sectionThirdParty": "第三方共享",
@@ -4500,7 +4500,7 @@
   "aiSkillDetail": {
     "loadFailed": "技能详情加载失败",
     "retry": "重试",
-    "prompt": "Prompt 模板",
+    "prompt": "提示词模板",
     "noPrompt": "无模板",
     "source": "来源",
     "invoke": "执行",
@@ -4681,8 +4681,8 @@
     "pipelineCommit": "提交",
     "pipelineStages": "阶段",
     "pipelineStatusQuery": "查询流水线状态",
-    "pipelineStatusPlaceholder": "输入流水线 ID",
-    "pipelineStatusEmpty": "请输入流水线 ID",
+    "pipelineStatusPlaceholder": "输入流水线编号",
+    "pipelineStatusEmpty": "请输入流水线编号",
     "pipelineStatusFailed": "状态查询失败",
     "pipelineRollback": "回滚到备份",
     "pipelineRollbackConfirm": "确认回滚",
@@ -4849,7 +4849,7 @@
     "avgRatio": "平均压缩率",
     "avgQuality": "平均质量分",
     "recentEvents": "最近压缩事件",
-    "tokensRange": "{{before}} → {{after}} tokens · 压缩 {{ratio}} · 质量 {{quality}}",
+    "tokensRange": "{{before}} → {{after}} 词元 · 压缩 {{ratio}} · 质量 {{quality}}",
     "mentionsSearch": "上下文提及检索",
     "mentionsPlaceholder": "搜索文件/表/符号…",
     "empty": "暂无匹配结果"
@@ -5144,7 +5144,7 @@
     "sourceClaudeCode": "Claude Code",
     "sourceClaudeCodeHint": "典型路径:~/.claude/projects/**/*.jsonl",
     "sourceCodex": "Codex CLI",
-    "sourceCodexHint": "典型路径:~/.codex/sessions/**/*.jsonl",
+    "sourceCodexHint": "典型路径:~/.codex/会话/**/*.jsonl",
     "sourceCursor": "Cursor",
     "sourceCursorHint": "典型路径:Cursor 工作区 state.vscdb 导出",
     "sourceAider": "Aider",
@@ -5197,7 +5197,7 @@
     "analysisVarPlaceholder": "填写 {name}（可留空）",
     "analysisOptionalHint": "变量可留空：留空的部分会明确标为「待补充」，不会被静默丢弃。",
     "analysisPendingVar": "（待补充：{name}）",
-    "analysisEstimate": "预计约 {tokens} tokens · 难度 {difficulty}",
+    "analysisEstimate": "预计约 {tokens} 词元 · 难度 {difficulty}",
     "analysisPickFirst": "请先选择一个场景",
     "analysisSubmit": "发起分析",
     "noValidContent": "无可导入的有效内容",
@@ -5540,7 +5540,7 @@
     "spaceNamePlaceholder": "为这个知识空间起个名字",
     "teamVisible": "团队可见",
     "restricted": "受限可见",
-    "needTeam": "请先填写团队 ID",
+    "needTeam": "请先填写团队编号",
     "needSpaceName": "空间名称不能为空",
     "saveFailed": "保存失败",
     "needTitle": "标题不能为空",
@@ -5772,8 +5772,8 @@
     "title": "个人号池",
     "subtitle": "你自己的第三方 AI 账号池：与签到助手同一批账号，支持每日自动签到，并优先用于你自己的转发请求。",
     "namePlaceholder": "给账号起个名字",
-    "token": "Token（访问凭证）",
-    "refreshToken": "Refresh Token",
+    "token": "令牌（访问凭证）",
+    "refreshToken": "Refresh 令牌",
     "optional": "可选",
     "save": "保存",
     "empty": "还没有账号",
@@ -5804,9 +5804,9 @@
     "add": "添加",
     "adding": "添加中…",
     "namePlaceholder": "账号名称",
-    "tokenLabel": "Token",
+    "tokenLabel": "令牌",
     "tokenPlaceholder": "粘贴访问凭证",
-    "refreshTokenLabel": "Refresh Token（可选）",
+    "refreshTokenLabel": "Refresh 令牌（可选）",
     "optional": "可选",
     "enabled": "已启用",
     "disabled": "已停用",
@@ -5872,7 +5872,7 @@
     "myLabel": "我的佣金"
   },
   "agentList": {
-    "emptyText": "暂无 Agent"
+    "emptyText": "暂无智能体"
   },
   "myAgents": {
     "title": "我的AI APP",
@@ -5892,7 +5892,7 @@
   "llmSettings": {
     "title": "模型服务商",
     "empty": "还没有配置服务商",
-    "emptyDesc": "点击右上角向导，4 步配置 API Key",
+    "emptyDesc": "点击右上角向导，4 步配置接口密钥",
     "enabled": "已启用",
     "disabled": "已停用"
   },
@@ -5900,10 +5900,10 @@
     "fab": "快速配置",
     "title": "一键配置向导",
     "step1Title": "选择厂商",
-    "step2Title": "填写 API Key",
+    "step2Title": "填写接口密钥",
     "step3Title": "验证密钥",
     "step4Title": "完成",
-    "keyPlaceholder": "粘贴 API Key(sk-…)",
+    "keyPlaceholder": "粘贴接口密钥(sk-…)",
     "showKey": "显示密钥",
     "hideKey": "隐藏密钥",
     "verify": "验证",
@@ -5966,7 +5966,7 @@
     "usage": "用量"
   },
   "developerWebhooks": {
-    "title": "Webhooks",
+    "title": "回调",
     "url": "地址",
     "status": "状态",
     "events": "事件",
@@ -5975,8 +5975,8 @@
     "disabled": "停用",
     "never": "未触发",
     "delete": "删除",
-    "deleteConfirmTitle": "删除 Webhook",
-    "deleteConfirmDesc": "确定删除该 Webhook 吗？"
+    "deleteConfirmTitle": "删除回调",
+    "deleteConfirmDesc": "确定删除该回调吗？"
   },
   "tabBar": {
     "market": "AI应用",
@@ -6017,9 +6017,9 @@
   },
   "developerNotifications": {
     "title": "通知偏好",
-    "apiError": "API 异常通知",
+    "apiError": "接口异常通知",
     "quotaWarning": "配额预警",
-    "webhookFailure": "Webhook 失败通知",
+    "webhookFailure": "回调失败通知",
     "weeklyReport": "每周报告",
     "versionUpdate": "版本更新",
     "billingReminder": "账单提醒"
@@ -6069,7 +6069,7 @@
     "title2": "会话",
     "model": "模型",
     "messages": "消息",
-    "tokens": "Tokens",
+    "tokens": "词元",
     "cost": "费用(元)",
     "lastActive": "最近活跃"
   },
@@ -6146,7 +6146,7 @@
     "type3": "视频",
     "type4": "音频",
     "type5": "数字人",
-    "agentMode": "Agent模式"
+    "agentMode": "智能体模式"
   },
   "aiCard": {
     "tFreeVip": "会员免费",
@@ -6189,7 +6189,7 @@
     "homeTitle": "学习首页",
     "homeDesc": "学习进度与计划",
     "groupTitle": "AI 群组",
-    "groupDesc": "多 Agent 协作",
+    "groupDesc": "多智能体协作",
     "aigcTitle": "AIGC 创作",
     "aigcDesc": "AI 内容生成",
     "courseDesc": "探索精选课程"
@@ -6520,7 +6520,7 @@
     "uptimeLabel": "运行时长",
     "updatedAtLabel": "更新时间",
     "services": "服务状态",
-    "serviceApi": "API 服务",
+    "serviceApi": "接口服务",
     "serviceDatabase": "数据库",
     "serviceRedis": "缓存",
     "serviceOperational": "正常运行",
@@ -6687,7 +6687,7 @@
     "triggerManual": "手动",
     "triggerSchedule": "定时",
     "triggerEvent": "事件",
-    "triggerWebhook": "Webhook",
+    "triggerWebhook": "回调",
     "stepsCount": "{count} 个步骤",
     "statusActive": "启用",
     "statusInactive": "禁用",
@@ -6768,7 +6768,7 @@
   },
   "eduAiPage": {
     "aigcAlternatives": "替代工具",
-    "aigcApi": "提供 API",
+    "aigcApi": "提供接口",
     "aigcCons": "缺点",
     "aigcCoreFeatures": "核心功能",
     "aigcEmpty": "暂无工具",
@@ -6860,7 +6860,7 @@
     "videoPromptPlaceholder": "输入视频创意，例如：制作一条 30 秒的 AI 科普短视频，介绍大模型如何工作",
     "videoRegenerate": "重新生成",
     "videoSubtitle": "一句话生成脚本、素材、合成与字幕，全流程 AI 自动完成",
-    "videoTaskId": "任务 ID",
+    "videoTaskId": "任务编号",
     "videoTitle": "AI 视频编排",
     "viewDetail": "查看详情",
     "tabAigc": "AIGC",
@@ -7066,7 +7066,7 @@
     "editTitle": "编辑线下学习记录",
     "edit": "编辑",
     "type": "类型",
-    "typePlaceholder": "如 线下培训 / 工作坊",
+    "typePlaceholder": "如线下培训 / 工作坊",
     "titleField": "标题",
     "titlePlaceholder": "请输入记录标题",
     "descLabel": "说明",
@@ -7189,8 +7189,8 @@
     "fieldRemark": "备注",
     "namePlaceholder": "请输入智能体名称",
     "descPlaceholder": "请输入描述(选填)",
-    "avatarPlaceholder": "请输入头像 URL",
-    "coverPlaceholder": "请输入封面图 URL",
+    "avatarPlaceholder": "请输入头像地址",
+    "coverPlaceholder": "请输入封面图地址",
     "categoryPlaceholder": "请选择分类",
     "remarkPlaceholder": "请输入备注(选填)",
     "saving": "保存中...",
@@ -7539,8 +7539,8 @@
     "action": "立即更新"
   },
   "cloudRuns": {
-    "title": "云托管 Agent 运行",
-    "subtitle": "查看云托管 Agent 的历次运行记录与详细输出",
+    "title": "云托管智能体运行",
+    "subtitle": "查看云托管智能体的历次运行记录与详细输出",
     "refresh": "刷新",
     "loadFailed": "加载失败",
     "empty": "暂无运行记录",
@@ -7550,8 +7550,8 @@
     "error": "失败",
     "back": "返回",
     "detailTitle": "运行详情",
-    "runId": "运行 ID",
-    "agentType": "Agent 类型",
+    "runId": "运行编号",
+    "agentType": "智能体类型",
     "sessionAlias": "会话别名",
     "startTime": "开始时间",
     "endTime": "结束时间",
@@ -7695,7 +7695,7 @@
       "createdAt": "创建时间",
       "owner": "群主",
       "membersUnavailable": "成员信息暂不可用",
-      "userId": "用户 ID",
+      "userId": "用户编号",
       "addMember": "添加成员",
       "memberList": "成员列表",
       "delete": "删除",
@@ -7711,7 +7711,7 @@
       "error": "编排失败"
     },
     "a2a": {
-      "agentId": "智能体 ID"
+      "agentId": "智能体编号"
     },
     "personas": {
       "inputSchema": "输入契约",
@@ -7719,7 +7719,7 @@
     },
     "voice": {
       "title": "实时语音通话",
-      "calleeId": "对方用户 ID"
+      "calleeId": "对方用户编号"
     },
     "orch": {
       "status": "运行状态"
@@ -7770,7 +7770,7 @@
     "delete": "删除"
   },
   "developerHomePage": {
-    "statApiKeys": "API 密钥"
+    "statApiKeys": "接口密钥"
   },
   "agentTeams": {
     "statsActive": "运行中"
@@ -7788,27 +7788,27 @@
   },
   "financeAi": {
     "automationTitle": "国标平台自动化 · 内置浏览器执行腿",
-    "automationDesc": "代账与申报的对外腿:AI 用项目内置浏览器在电子税务局/社保医保网报厅データ取得、预填、走到提交闸；原生客户端场景走桌面自动化面(人在旁)。",
+    "automationDesc": "代账与申报的对外腿:AI 用项目内置浏览器在电子税务局/社保医保网报厅数据获取、预填、走到提交闸；原生客户端场景走桌面自动化面(人在旁)。",
     "targetEtaxInvoiceLedger": "电子税务局·发票底账/勾选认证",
-    "targetEtaxVatDeclaration": "电子税务局·增值税及지방세申报",
+    "targetEtaxVatDeclaration": "电子税务局·增值税及地方税申报",
     "targetEtaxCitQuarterly": "电子税务局·企业所得税季缴",
     "targetEtaxIitDeclaration": "个税·工资薪金扣缴申报",
     "targetSocialInsurance": "社保·单位增减员与缴费",
     "targetMedicalInsurance": "医保·单位增减员与缴费",
-    "targetBankStatement": "企业网银·回单与流水データ取得",
+    "targetBankStatement": "企业网银·回单与流水数据获取",
     "submitModeLabel": "提交闸门",
     "submitModeManual": "停在提交前一步，由我亲自点击(推荐)",
     "submitModeConfirmed": "AI 复述关键数字并获我确认后执行提交",
-    "provinceLabel": "성(省)拼音(展开电子税务局域名)",
+    "provinceLabel": "省份拼音(展开电子税务局域名)",
     "portalLabel": "平台入口 JSON(可选)",
     "portalPh": "例:{\"etax_portal\":\"https://etax.henan.chinatax.gov.cn\",\"bank_portal\":\"https://...\",\"social_portal\":\"https://...\",\"medical_portal\":\"https://...\"}",
     "portalInvalid": "portal 必须是合法的 JSON 对象",
     "automationNoTargets": "请至少勾选一个平台目标",
     "automationCta": "发起平台自动化(内置浏览器)",
-    "browserPrereq": "前置:打开本工作台所在浏览器页面并保持登录态(内置扩展/WorkPanel 连接);登录/验证码/人脸/U 盾环节由人完成，AI 只在已登录页面内データ取得与填报。",
+    "browserPrereq": "前置:打开本工作台所在浏览器页面并保持登录态(内置扩展/WorkPanel 连接);登录/验证码/人脸/U 盾环节由人完成，AI 只在已登录页面内数据获取与填报。",
     "automationTrust": "对外申报的最终责任在纳税人:提交动作默认保留给人；所有数字可回溯到平台回执或系统草案，平台校验差异会被如实上报而不是改数凑平。",
-    "automationPrompt": "【财务部·国标平台自动化】申报/データ取得期间 {period}，提交闸门档位 {mode}(manual_gate=停在提交前一步由我亲自点击；user_confirmed=先向我复述目标·期间·应缴额并明示确认后才执行提交步)。请调用 ai_tax_filing phase=automation(targets={targets}{portals})产出分步计划，然后用内置浏览器工具(browser_*;页面在本工作台，经 tool-delegate 执行)逐步在当前会话执行并逐步汇报进度(每完成一步报:第几目标·第几步);登录态、验证码、人脸、U 盾等环节暂停等我完成后继续；TARGET_NOT_CONNECTED 时指导我连接后从断点续跑；缺入口地址先问我、绝不猜 URL;平台校验差异、申报数字要能指回草案或平台回执。",
-    "promptAutomationNote": "如需要，先取发票底账与银行回单(可与 ai_bookkeeping phase=automation 的データ取得計画配合),再回到账与税的计算链。",
+    "automationPrompt": "【财务部·国标平台自动化】申报/数据获取期间 {period}，提交闸门档位 {mode}(manual_gate=停在提交前一步由我亲自点击；user_confirmed=先向我复述目标·期间·应缴额并明示确认后才执行提交步)。请调用 ai_tax_filing phase=automation(targets={targets}{portals})产出分步计划，然后用内置浏览器工具(browser_*;页面在本工作台，经 tool-delegate 执行)逐步在当前会话执行并逐步汇报进度(每完成一步报:第几目标·第几步);登录态、验证码、人脸、U 盾等环节暂停等我完成后继续；TARGET_NOT_CONNECTED 时指导我连接后从断点续跑；缺入口地址先问我、绝不猜地址;平台校验差异、申报数字要能指回草案或平台回执。",
+    "promptAutomationNote": "如需要，先取发票底账与银行回单(可与 ai_bookkeeping phase=automation 的数据获取计划配合),再回到账与税的计算链。",
     "title": "财务部",
     "intro": "与人事部并列的部门板块。AI 一键代账与 AI 一键报税以插件形态接入对话：AI 自动调用会计内核分阶段执行，过程与进度实时回显。",
     "bookkeepingTitle": "AI 一键代账",
@@ -7905,7 +7905,7 @@
     "demoVipCard": "VIP 卡片(带购买入口)",
     "demoUserInfoCard": "用户信息卡片",
     "demoBusinessCard": "商务名片",
-    "demoAgentCard": "Agent 卡片",
+    "demoAgentCard": "智能体卡片",
     "demoCourseCard": "课程卡片",
     "benefitsIntro": "权益介绍",
     "traderBenefits": "操盘手权益",
@@ -7993,7 +7993,7 @@
       "partial": "部分成功",
       "failed": "失败"
     },
-    "securityHint": "API Key 只提交到服务端加密保存，不会在端上留存"
+    "securityHint": "接口密钥只提交到服务端加密保存，不会在端上留存"
   },
   "settingsHub": {
     "title": "设置中心"
@@ -8092,9 +8092,9 @@
   },
   "planProgress": {
     "title": "计划进度",
-    "placeholder": "输入计划 ID",
+    "placeholder": "输入计划编号",
     "load": "查看",
-    "empty": "输入计划 ID 查看进度",
+    "empty": "输入计划编号查看进度",
     "error": "加载失败",
     "status": "状态",
     "progress": "进度",
@@ -8163,7 +8163,7 @@
     "cmdUpgrade": "升级"
   },
   "dramaScreen": {
-    "scriptId": "剧本 ID",
+    "scriptId": "剧本编号",
     "scriptTitle": "标题（可选）",
     "sceneIndex": "场次序号",
     "lineIndex": "台词序号",
@@ -8294,7 +8294,7 @@
     "resetFailed": "密码重置失败"
   },
   "agentKanban": {
-    "title": "Agent 看板"
+    "title": "智能体看板"
   },
   "agentCanvas": {
     "title": "画布运行"
@@ -8303,7 +8303,7 @@
     "title": "REA 能力清单"
   },
   "playground": {
-    "title": "API 调试台"
+    "title": "接口调试台"
   },
   "computerUse": {
     "title": "云端浏览器",
@@ -8393,13 +8393,13 @@
       "introPh": "一句话说清这份资源讲什么",
       "category": "分类",
       "categoryPh": "选择分类",
-      "extraCid": "附加分类 ID",
+      "extraCid": "附加分类编号",
       "extraCidPh": "可留空；多个用英文逗号分隔",
       "type": "类型",
       "typePh": "选择类型",
-      "productId": "关联产品 ID",
-      "productIdPh": "必填，填产品 ID",
-      "tags": "标签 ID",
+      "productId": "关联产品编号",
+      "productIdPh": "必填，填产品编号",
+      "tags": "标签编号",
       "tagsPh": "可留空；多个用英文逗号分隔",
       "image": "封面图地址",
       "imagePh": "可留空；填图片完整地址",
@@ -8417,12 +8417,12 @@
     "loadFailed": "加载失败",
     "uploadFailed": "上传失败",
     "saveFailed": "保存失败",
-    "emptyCategories": "分类取不到，先手填分类 ID 再保存",
+    "emptyCategories": "分类取不到，先手填分类编号再保存",
     "errTitle": "请填写标题",
     "errType": "请选择类型",
-    "errProductId": "请填写关联产品 ID",
+    "errProductId": "请填写关联产品编号",
     "errIntroduction": "请填写详细介绍",
-    "errCategory": "请填写分类 ID"
+    "errCategory": "请填写分类编号"
   },
   "genUiVerify": {
     "title": "生成式 UI 审计导出包 · 公开验签",
@@ -8529,7 +8529,7 @@
     "settingsActivity": "账号动态",
     "support": "客服支持",
     "legalDoc": "法律文档",
-    "webhooks": "Webhook 回调",
+    "webhooks": "回调",
     "availableChannels": "可用通道",
     "channelStatus": "通道状态",
     "cloudRun": "云端运行",

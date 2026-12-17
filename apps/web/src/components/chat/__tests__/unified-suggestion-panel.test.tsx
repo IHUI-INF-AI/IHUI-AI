@@ -424,7 +424,7 @@ describe('D68 词包覆盖(读真实词包,不 mock)', () => {
     expect(ns.degradePartial).toBe('{failed} 暂时无法加载，仍可继续使用 {ok}')
     expect(ns.degradeAll).toBe('所有建议来源暂时无法加载，仍可直接输入并发送消息')
     expect(ns.title).toBe('多源建议')
-    expect(ns.sourceAgent).toBe('Agent')
+    expect(ns.sourceAgent).toBe('智能体')
     for (const k of ['sourceTask', 'sourceSkill', 'sourcePlugin', 'sourceConnector', 'sourceFile']) {
       expect(ns[k]).toBeTruthy()
     }

@@ -177,7 +177,7 @@ describe('buildOverviewSummaryMarkdown', () => {
       etaMs: 1234,
       contextUsage: 42,
     })
-    expect(md).toContain('Token: 1.5k')
+    expect(md).toContain('词元: 1.5k')
     expect(md).toContain('速率: 25/s')
     expect(md).toContain('预计:')
     expect(md).toContain('上下文: 42%')

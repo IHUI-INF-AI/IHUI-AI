@@ -100,7 +100,7 @@ const DEFAULT_UPLOAD_LABELS: UploadLabels = {
   uploadFailed: '上传失败',
   uploadFailedWithStatus: '上传失败:HTTP {status}',
   invalidJsonResponse: '响应不是合法 JSON',
-  noUrlField: '响应中未找到可用的 URL 字段',
+  noUrlField: '响应中未找到可用的地址字段',
   networkError: '网络错误',
   uploadCancelled: '上传已取消',
   imageAltText: '反馈截图 {index}',

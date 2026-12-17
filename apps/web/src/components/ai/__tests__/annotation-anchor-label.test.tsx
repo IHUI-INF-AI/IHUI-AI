@@ -215,7 +215,7 @@ describe('D91 词包覆盖(读真实词包,不 mock)', () => {
     expect(node.label.xlsx).toBe('{sheet} · {range}')
     expect(node.label.xlsxSheet).toBe('{sheet}')
     expect(node.label.xlsxSelected).toBe('已选择 {range}')
-    expect(node.taskInputPlaceholder).toBe('描述希望 Agent 修改或检查的内容')
+    expect(node.taskInputPlaceholder).toBe('描述希望智能体修改或检查的内容')
     expect(node.addToTask).toBe('添加到任务')
     expect(node.cancel).toBe('取消')
     expect(node.delete).toBe('删除')

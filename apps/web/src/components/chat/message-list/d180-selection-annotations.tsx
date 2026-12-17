@@ -27,7 +27,7 @@ interface SelectionAnnotationBarProps {
 }
 
 /** 消息尾部划词批注条:无批注时整体不渲染(零占位)。 */
-export function SelectionAnnotationBar({ conversationId, messageId }: SelectionAnnotationBarProps) {
+function SelectionAnnotationBarImpl({ conversationId, messageId }: SelectionAnnotationBarProps) {
   const t = useTranslations('chat')
   const key = selectionAnnotationKey(conversationId, messageId)
   const annotations = useSelectionAnnotationsStore(
@@ -73,14 +73,12 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
             {annotations.length}
           </span>
         </Button>
-        <Button
-          size="icon-3xs"
+        <Button size="icon-3xs"
           onClick={() => removeAllAnnotations(conversationId, messageId)}
           aria-label={t('selectionAnnotations.removeAll')}
           data-testid={`selection-annotation-remove-all-${messageId}`}
           className="border border-stroke-default bg-card shadow-elevation-sm hover:border-stroke-danger-soft hover:text-destructive"
-          variant="icon-muted"
-        >
+         variant="icon-muted">
           <Eraser aria-hidden />
         </Button>
       </div>
@@ -165,4 +163,6 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
     </div>
   )
 }
+
+export const SelectionAnnotationBar = React.memo(SelectionAnnotationBarImpl)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

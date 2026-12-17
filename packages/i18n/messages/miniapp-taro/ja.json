@@ -4131,7 +4131,7 @@
   "qrCode": {
     "title": "マイQRコード",
     "scanTip": "上のQRコードをスキャンして、一緒に学び成長しましょう",
-    "share": "共有",
+    "share": "招待リンクを共有",
     "loading": "QRコード読込中",
     "from": "送信元:{name}",
     "generating": "QRコード生成中",

@@ -69,7 +69,7 @@
     "analysisVarPlaceholder": "填寫 {name}（可留空）",
     "analysisOptionalHint": "變數可留空：留空的部分會明確標為「待補充」，不會被靜默丟棄。",
     "analysisPendingVar": "（待補充：{name}）",
-    "analysisEstimate": "預計約 {tokens} tokens · 難度 {difficulty}",
+    "analysisEstimate": "預計約 {tokens} 詞元 · 難度 {difficulty}",
     "analysisPickFirst": "請先選擇一個場景",
     "analysisSubmit": "發起分析"
   },
@@ -786,7 +786,7 @@
       "title": "執行過程",
       "toolSummary": "工具彙總:{calls} 次調用",
       "terminal": "終端任務:{status}",
-      "usage": "用量:{n} tokens"
+      "usage": "用量:{n} 詞元"
     },
     "switchAgent": {
       "confirm": "確認切換"
@@ -808,7 +808,7 @@
       "generateFailed": "生成失敗,請重試",
       "generating": "生成中…",
       "history": "歷史記錄",
-      "modelUnavailable": "該模型 API 暫未開放",
+      "modelUnavailable": "該模型介面暫未開放",
       "notAvailable": "未開放",
       "pending": "排隊中…",
       "promptPlaceholder": "描述你想要生成的影片內容...",
@@ -941,7 +941,7 @@
     },
     "compactionBoundary": {
       "title": "上下文已壓縮",
-      "summary": "摺疊 {n} 則 · {before} → {after} token",
+      "summary": "摺疊 {n} 則 · {before} → {after} 詞元",
       "collapse": "收起",
       "expand": "檢視壓縮前關鍵片段",
       "removedRange": "摺疊範圍"
@@ -1326,11 +1326,11 @@
     "ctaSecondary": "查看文檔",
     "ctaTitle": "30 分鐘開始你的 AI 之旅",
     "heroBadge": "關於智匯 AI",
-    "heroSubtitle": "智匯 AI(IHUI AI)是開源的全棧 AI 操作系統,把 Agent 設計、知識庫、多模型調度、跨端協作和團隊運營裝進同一個平臺。",
+    "heroSubtitle": "智匯 AI(IHUI AI)是開源的全棧 AI 操作系統,把智能體設計、知識庫、多模型調度、跨端協作和團隊運營裝進同一個平臺。",
     "heroTitle": "一碼六端,一站 AI",
     "numbersTitle": "數字見證",
-    "platformAgentsDesc": "可視化拖拽搭建 AI Agent,200+ 模板,插件/MCP 工具,一鍵發布到任意端。",
-    "platformAgentsTitle": "Agent 市場與編排",
+    "platformAgentsDesc": "可視化拖拽搭建 AI 智能體,200+ 模板,插件/MCP 工具,一鍵發布到任意端。",
+    "platformAgentsTitle": "智能體市場與編排",
     "platformCollabDesc": "多租戶工作區,角色權限,積分共享,審計日誌,SSO/OAuth。",
     "platformCollabTitle": "團隊協作",
     "platformMcpDesc": "原生 Model Context Protocol 支持,接入任意 MCP Server,工具市場 100+ 預置。",
@@ -1343,7 +1343,7 @@
     "platformWorkflowDesc": "視覺化節點畫布,觸發器+LLM+工具+條件分支+人機協同。",
     "platformWorkflowTitle": "工作流編排",
     "statAgents": "200+",
-    "statAgentsDesc": "Agent 模板",
+    "statAgentsDesc": "智能體模板",
     "statLanguages": "5",
     "statLanguagesDesc": "UI 語言",
     "statOpensource": "100%",
@@ -1544,7 +1544,7 @@
     },
     "apiSettings": {
       "savedTip": "儲存成功",
-      "title": "API 設定"
+      "title": "介面設定"
     }
   },
   "businessCardEditor": {
@@ -1843,7 +1843,7 @@
   },
   "aiSkillDetail": {
     "retry": "重試",
-    "prompt": "Prompt 模板",
+    "prompt": "提示詞模板",
     "noPrompt": "無模板",
     "source": "來源"
   },
@@ -2180,7 +2180,7 @@
       "tapPreview": "點選檢視大圖",
       "fromAlbum": "從相簿選擇",
       "takePhoto": "拍照",
-      "noUrl": "上傳成功但未返回 URL",
+      "noUrl": "上傳成功但未返回網址",
       "uploading": "上傳中…"
     },
     "email": {
@@ -2729,7 +2729,7 @@
     "rich5": "多對一答疑陪跑:<span style=\"font-weight: bold;\">AI</span>教學/自媒體帳號搭建/<span style=\"font-weight: bold;\">變現</span>",
     "rich6": "免費<span style=\"font-weight: bold;\">AI</span>導航站,<span style=\"font-weight: bold;\">一鍵</span>觸達全部AI工具",
     "rich7": "最新研發前沿<span style=\"font-weight: bold;\">agentic</span>內測免費使用資格<span style=\"font-weight: bold;\">一個月</span>",
-    "rich8": "插隊訂製獨家訂製<span style=\"font-weight: bold;\">agent</span>功能,<span style=\"font-weight: bold;\">專屬優惠</span>",
+    "rich8": "插隊訂製獨家訂製<span style=\"font-weight: bold;\">智能體</span>功能,<span style=\"font-weight: bold;\">專屬優惠</span>",
     "rich9": "<span style=\"font-weight: bold;\">AI</span>深度認知課/<span style=\"font-weight: bold;\">商業</span>課免費觀看",
     "rich10": "<span style=\"font-weight: bold;\">AI</span>+垂類帳號孵化優先陪跑機會/加入<span style=\"font-weight: bold;\">社區服務商名列</span>",
     "rich11": "插隊<span style=\"font-weight: bold;\">AI</span>分身/<span style=\"font-weight: bold;\">AI</span>客服訂製開通",
@@ -2828,7 +2828,7 @@
   "ModelList": {
     "d1": "對話",
     "d2": "全能",
-    "text1": "Agent模式"
+    "text1": "智能體模式"
   },
   "PhoneAreaCodePicker": {
     "d1": "中國"
@@ -3294,8 +3294,8 @@
     "provider": "平臺",
     "name": "名稱",
     "namePlaceholder": "給帳號起個名字",
-    "token": "Token（存取憑證）",
-    "refreshToken": "Refresh Token",
+    "token": "令牌（存取憑證）",
+    "refreshToken": "Refresh 令牌",
     "optional": "選填",
     "save": "儲存",
     "cancel": "取消",
@@ -3324,7 +3324,7 @@
     "adding": "新增中…",
     "namePlaceholder": "帳號名稱",
     "tokenPlaceholder": "貼上存取憑證",
-    "refreshTokenLabel": "Refresh Token（選填）",
+    "refreshTokenLabel": "Refresh 令牌（選填）",
     "enabled": "已啟用",
     "disabled": "已停用",
     "enable": "啟用",
@@ -3398,7 +3398,7 @@
   "llmSettings": {
     "title": "模型服務商",
     "empty": "還沒有配置服務商",
-    "emptyDesc": "點擊右上角嚮導,4 步配置 API Key",
+    "emptyDesc": "點擊右上角嚮導,4 步配置介面金鑰",
     "enabled": "已啟用",
     "disabled": "已停用"
   },
@@ -3406,10 +3406,10 @@
     "fab": "快速配置",
     "title": "一鍵配置嚮導",
     "step1Title": "選擇廠商",
-    "step2Title": "填寫 API Key",
+    "step2Title": "填寫介面金鑰",
     "step3Title": "驗證密鑰",
     "step4Title": "完成",
-    "keyPlaceholder": "貼上 API Key(sk-…)",
+    "keyPlaceholder": "貼上介面金鑰(sk-…)",
     "verify": "驗證",
     "next": "下一步",
     "activate": "啟用並建立",
@@ -3587,7 +3587,7 @@
     "title": "智能體統計",
     "conversations": "對話數",
     "messages": "訊息數",
-    "tokens": "Token 消耗",
+    "tokens": "詞元消耗",
     "avgRating": "平均評分"
   },
   "aiMultimodal": {
@@ -3734,7 +3734,7 @@
     "avgRatio": "平均壓縮率",
     "avgQuality": "平均品質分",
     "recentEvents": "最近壓縮事件",
-    "tokensRange": "{{before}} → {{after}} tokens · 壓縮 {{ratio}} · 品質 {{quality}}",
+    "tokensRange": "{{before}} → {{after}} 詞元 · 壓縮 {{ratio}} · 品質 {{quality}}",
     "mentionsSearch": "上下文提及檢索",
     "mentionsPlaceholder": "搜尋檔案/表/符號…",
     "empty": "暫無符合結果"
@@ -4131,7 +4131,7 @@
   "qrCode": {
     "title": "我的二維碼",
     "scanTip": "掃描上方的二維碼,一起學習成長",
-    "share": "分享",
+    "share": "分享邀請連結",
     "loading": "二維碼載入中",
     "from": "來自:{name}",
     "generating": "二維碼生成中",
@@ -4236,8 +4236,8 @@
     "pipelineCommit": "提交",
     "pipelineStages": "階段",
     "pipelineStatusQuery": "查詢流水線狀態",
-    "pipelineStatusPlaceholder": "輸入流水線 ID",
-    "pipelineStatusEmpty": "請輸入流水線 ID",
+    "pipelineStatusPlaceholder": "輸入流水線編號",
+    "pipelineStatusEmpty": "請輸入流水線編號",
     "pipelineStatusFailed": "狀態查詢失敗",
     "pipelineRollback": "回滾到備份",
     "pipelineRollbackConfirm": "確認回滾",
@@ -4436,7 +4436,7 @@
     "usagePercent": "使用率",
     "periodMonth": "統計週期：本月（曆月）",
     "statsTitle": "用量總覽（近 30 天）",
-    "totalTokens": "總 Token",
+    "totalTokens": "總詞元",
     "inputTokens": "輸入",
     "outputTokens": "輸出",
     "totalCost": "總花費",
@@ -4504,7 +4504,7 @@
   },
   "eduAiPage": {
     "aigcAlternatives": "替代工具",
-    "aigcApi": "提供 API",
+    "aigcApi": "提供介面",
     "aigcCons": "缺點",
     "aigcCoreFeatures": "核心功能",
     "aigcEmpty": "暫無工具",
@@ -4597,7 +4597,7 @@
     "videoPromptPlaceholder": "輸入視頻創意，例如：製作一條 30 秒的 AI 科普短視頻，介紹大模型如何工作",
     "videoRegenerate": "重新生成",
     "videoSubtitle": "一句話生成腳本、素材、合成與字幕，全流程 AI 自動完成",
-    "videoTaskId": "任務 ID",
+    "videoTaskId": "任務編號",
     "videoTitle": "AI 視頻編排"
   },
   "planPage": {
@@ -4721,7 +4721,7 @@
     "editTitle": "編輯線下學習記錄",
     "edit": "編輯",
     "type": "類型",
-    "typePlaceholder": "如 線下培訓 / 工作坊",
+    "typePlaceholder": "如線下培訓 / 工作坊",
     "titleField": "標題",
     "titlePlaceholder": "請輸入記錄標題",
     "descLabel": "說明",
@@ -4987,8 +4987,8 @@
     "fieldRemark": "備注",
     "namePlaceholder": "請輸入智能體名稱",
     "descPlaceholder": "請輸入描述(選填)",
-    "avatarPlaceholder": "請輸入頭像 URL",
-    "coverPlaceholder": "請輸入封面圖 URL",
+    "avatarPlaceholder": "請輸入頭像網址",
+    "coverPlaceholder": "請輸入封面圖網址",
     "categoryPlaceholder": "請選擇分類",
     "remarkPlaceholder": "請輸入備注(選填)",
     "saving": "儲存中..."
@@ -5208,15 +5208,15 @@
     "empty": "暫無筆記"
   },
   "cloudRuns": {
-    "title": "雲託管 Agent 運行",
-    "subtitle": "查看雲託管 Agent 的歷次運行記錄與詳細輸出",
+    "title": "雲託管智能體運行",
+    "subtitle": "查看雲託管智能體的歷次運行記錄與詳細輸出",
     "refresh": "重新整理",
     "empty": "暫無運行記錄",
     "loading": "載入中…",
     "back": "返回",
     "detailTitle": "運行詳情",
-    "runId": "運行 ID",
-    "agentType": "Agent 類型",
+    "runId": "運行編號",
+    "agentType": "智能體類型",
     "sessionAlias": "會話別名",
     "startTime": "開始時間",
     "endTime": "結束時間",
@@ -5260,15 +5260,15 @@
     "location": "活動地點"
   },
   "apiSettings": {
-    "title": "API 設定",
+    "title": "介面設定",
     "capabilitiesTitle": "智能體配置",
-    "apiToken": "API Token",
-    "tokenPlaceholder": "請輸入 API Token",
+    "apiToken": "介面令牌",
+    "tokenPlaceholder": "請輸入介面令牌",
     "baseUrl": "介面位址",
-    "botId": "Bot ID",
-    "botIdPlaceholder": "請輸入 Bot ID",
+    "botId": "Bot 編號",
+    "botIdPlaceholder": "請輸入 Bot 編號",
     "timeout": "逾時時間(秒)",
-    "tokenHint": "用於呼叫 智能體 介面的存取權杖",
+    "tokenHint": "用於呼叫智能體介面的存取權杖",
     "save": "儲存",
     "reset": "重設",
     "diagnoseTitle": "連通性診斷",
@@ -5308,7 +5308,7 @@
     "invitedCount": "邀請人數",
     "rules": "分傭規則",
     "rateTitle": "分傭比例",
-    "openVip": "開通 VIP 會員 參與分傭計畫"
+    "openVip": "開通 VIP 會員參與分傭計畫"
   },
   "examQuestion": {
     "loadFailed": "載入試卷失敗",
@@ -5598,8 +5598,8 @@
     "product": "商品"
   },
   "privacy": {
-    "sectionCookie": "Cookie 使用",
-    "sectionCookieBody": "我們使用 Cookie 來記住您的偏好和登入狀態,以提供更好的瀏覽體驗。您可以在瀏覽器設定中停用 Cookie,但部分功能可能無法正常使用。",
+    "sectionCookie": "登入憑證使用說明",
+    "sectionCookieBody": "我們使用登入憑證來記住您的偏好和登入狀態,以提供更好的瀏覽體驗。您可以在瀏覽器設定中停用登入憑證,但部分功能可能無法正常使用。",
     "sectionData": "資料收集",
     "sectionDataBody": "我們收集您在使用本平臺過程中主動提供的資訊,包括帳號資訊、學習紀錄、互動內容等,用於為您提供個人化服務和改進產品體驗。",
     "sectionThirdParty": "第三方共用",
@@ -5723,7 +5723,7 @@
     }
   },
   "developerHomePage": {
-    "statApiKeys": "API 密鑰"
+    "statApiKeys": "介面密鑰"
   },
   "distributionTeamDetailPage": {
     "noSubordinates": "暫無下級成員"

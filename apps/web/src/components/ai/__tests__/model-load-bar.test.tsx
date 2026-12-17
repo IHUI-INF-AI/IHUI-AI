@@ -206,10 +206,10 @@ describe('D59 词包覆盖(读真实词包,不 mock)', () => {
     expect(node.slowLane).toBe('已进入慢速队列·当前排位 {position}')
     expect(node.fastPass).toBe('已开启速通免排')
     expect(node.recovering).toBe('模型可用，正在继续请求')
-    expect(node.wait.under1min).toBe('预计等待 不足1分钟')
-    expect(node.wait.about1min).toBe('预计等待 约1分钟')
-    expect(node.wait.aboutNmin).toBe('预计等待 约{minutes}分钟')
-    expect(node.wait.over10min).toBe('预计等待 超过10分钟')
+    expect(node.wait.under1min).toBe('预计等待不足1分钟')
+    expect(node.wait.about1min).toBe('预计等待约1分钟')
+    expect(node.wait.aboutNmin).toBe('预计等待约{minutes}分钟')
+    expect(node.wait.over10min).toBe('预计等待超过10分钟')
   })
 
   it('同批键存活:ai.pane.cloudChatOps / ai.pane.inputNotices 硬断言(词包锚点插入不得冲掉并行改动)', () => {

@@ -4131,7 +4131,7 @@
   "qrCode": {
     "title": "내 QR코드",
     "scanTip": "QR코드를 스캔하여 함께 학습하며 성장하세요",
-    "share": "공유",
+    "share": "초대 링크 공유",
     "loading": "QR 코드 로딩중",
     "from": "출처: {name}",
     "generating": "QR 코드 생성중",

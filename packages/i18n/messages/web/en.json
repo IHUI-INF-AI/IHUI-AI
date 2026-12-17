@@ -8442,7 +8442,9 @@
         "stageHunk": "Stage",
         "unstageHunk": "Unstage",
         "staged": "Staged",
-        "unstaged": "Unstaged"
+        "unstaged": "Unstaged",
+        "accept": "Accept",
+        "reject": "Reject"
       },
       "dragHandle": "Drag to reposition",
       "elapsedTitle": "Elapsed {time}",
@@ -19459,7 +19461,24 @@
       "businessAction": "Submit enterprise inquiry",
       "supportTitle": "Customer support",
       "supportDesc": "Submit a ticket for account, billing, or usage issues through the help center.",
-      "supportAction": "Go to help center"
+      "supportAction": "Go to help center",
+      "channels": {
+        "qq": "Business QQ",
+        "qqDesc": "Online 9:00-22:00 on weekdays",
+        "wechat": "WeChat",
+        "wechatDesc": "Scan or search to add and note your purpose",
+        "email": "Business Email",
+        "emailDesc": "Enterprise procurement, private deployment, and customization",
+        "phone": "Business Phone",
+        "phoneDesc": "Weekdays 9:00-18:00 (Li Chunchuan)"
+      },
+      "hours": {
+        "title": "Service Hours",
+        "weekday": "Monday - Friday",
+        "weekend": "Saturday - Sunday",
+        "holiday": "Public Holidays",
+        "closed": "Closed"
+      }
     },
     "contextLength": "Context",
     "detail": {
