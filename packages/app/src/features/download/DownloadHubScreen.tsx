@@ -33,7 +33,7 @@ import {
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 
@@ -126,10 +126,13 @@ export function DownloadHubScreen({
           <ScreenSkeleton variant="list" count={3} colorScheme={colorScheme} />
         ) : null}
         {state === 'failed' ? (
-          <Tappable accessibilityRole="button" style={styles.errorBar} onPress={onRetry}>
-            <Text style={styles.errorText}>{t('downloadHub.loadFailed')}</Text>
-            <Text style={styles.errorAction}>{t('downloadHub.retry')}</Text>
-          </Tappable>
+          <ErrorState
+            message={t('downloadHub.loadFailed')}
+            onRetry={onRetry}
+            retryLabel={t('downloadHub.retry')}
+            colorScheme={colorScheme}
+            dense
+          />
         ) : null}
 
         {DOWNLOAD_PLATFORMS.map((entry) => {
@@ -230,27 +233,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
       paddingVertical: rnSpacing.xs,
-    },
-    errorBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: rnSpacing.sm,
-      padding: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.muted,
-      minHeight: 40,
-    },
-    errorText: {
-      flex: 1,
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.secondary,
-    },
-    errorAction: {
-      fontSize: rnType.caption.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.cta,
     },
 
     card: {

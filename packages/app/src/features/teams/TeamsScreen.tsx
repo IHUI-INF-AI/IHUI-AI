@@ -334,7 +334,6 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
     },
     btnDisabled: { opacity: 0.6 },
-    errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     errorText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

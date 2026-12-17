@@ -26,6 +26,7 @@ import type {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
@@ -245,24 +246,7 @@ export function EduTeacherStudyPlanScreen({
         <Text style={styles.subtitle}>{t('eduTeacherStudyPlan.subtitle')}</Text>
 
         {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-        {error && !formOpen ? (
-          /* 有数据时的错误不走整屏错误态(不抖掉已读列表),但必须给出口 —— 否则只能杀进程重进 */
-          <View style={styles.errorRow}>
-            <Text style={styles.errorText} accessibilityRole="text">
-              {error}
-            </Text>
-            <Button
-              variant="outline"
-              size="mini"
-              style={styles.errorRetry}
-              onPress={onRetry}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.retry')}
-            >
-              <Text style={styles.errorRetryText}>{t('common.retry')}</Text>
-            </Button>
-          </View>
-        ) : null}
+        <ErrorToast message={error && !formOpen ? error : null} />
 
         {/* ── 学期 / 班级 / 新建 ── */}
         <View style={styles.filterCard}>
@@ -906,28 +890,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.error.onBg,
-    },
-    /* 内联错误行:文案 + 重试(有数据时的错误不顶整屏,但必须能重试) */
-    errorRow: {
-      marginTop: rnSpacing.sm,
-      flexDirection: 'row',
-      alignItems: 'center',
-      flexWrap: 'wrap',
-      gap: rnSpacing.sm,
-    },
-    errorText: {
-      flexShrink: 1,
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.error.onBg,
-    },
-    errorRetry: {
-      flexShrink: 0,
-    },
-    errorRetryText: {
-      fontSize: rnType.caption.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
     },
     /* 选择区 */
     filterCard: {

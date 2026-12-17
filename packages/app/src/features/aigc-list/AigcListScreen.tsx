@@ -416,12 +416,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       alignSelf: 'flex-start',
     },
-    errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
     fab: {
       position: 'absolute',
       bottom: 24,

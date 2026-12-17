@@ -10,6 +10,7 @@ import type { CouponItem, CouponScreenProps, CouponStatus } from '../../types'
 import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
 import { BrandHero } from '../../components/BrandHero'
 import { Ticket } from 'lucide-react-native'
@@ -92,14 +93,7 @@ export function CouponScreen({
         items={TABS.map((s) => ({ id: s, label: t(TAB_KEYS[s]!) }))}
       />
 
-      {error ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Button variant="ghost" size="sm" onPress={onRefresh}>
-            <Text style={styles.retryText}>{t('coupon.retry')}</Text>
-          </Button>
-        </View>
-      ) : null}
+      <ErrorToast message={error} />
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -177,22 +171,6 @@ function createStyles(tk: AppThemeTokens) {
     heroWrap: { marginBottom: rnSpacing.sm },
     tabsSwitch: {
       marginVertical: rnSpacing.sm,
-    },
-    errorBar: {
-      paddingVertical: rnSpacing.sm,
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
-    retryText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.success.deepText,
     },
     listBody: {
       gap: rnSpacing['sm-loose'],

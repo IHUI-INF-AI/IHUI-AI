@@ -83,8 +83,9 @@ import {
   rnSpacing,
   rnType,
   rnCssLight,
-  rnGeometry,
+  withAlpha,
 } from '@ihui/design-tokens'
+import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
 import { TextField } from '@ihui/rn-app'
 // 放大钮内缩 / 命中外扩 / 计数浮层距底 / 语音钮间距 —— 唯一源在
 // @ihui/shared/ui/input-area-spec(与小程序端同档;上一轮只搬小程序侧的 6 造成台账 23→24,
@@ -102,12 +103,6 @@ import {
   INPUT_AREA_STACK_GAP_PX,
   INPUT_AREA_CONTROL_RIGHT_PX,
   INPUT_AREA_SECONDARY_FONT_PX,
-  /**
-   * ⤢ 展开钮的定位盒边长 —— spec 注(2026-10-27 O02 票④)明写"与 RN 端 expandBtn 同一枚档,
-   * 两端必须同枚提交改指,漏一侧这枚档就成'仅一侧具名档'"。本文件 2026-11-23 之前写裸 28,
-   * 正是那条注点名的漏侧形态:盒比 spec 档大 8,且门 128 读成"仅小程序档 20"。
-   */
-  INPUT_AREA_EXPAND_BTN_BOX_PX,
   // 缩略图占位图标 24:与同行文档缩略图同档
   INPUT_AREA_THUMB_GLYPH_PX,
   INPUT_AREA_CONTROL_GLYPH_PX,
@@ -268,22 +263,22 @@ export interface InputAreaProps {
   transparentBackground?: boolean
 }
 
-// 输入框自动撑高:默认档 1 行(MIN=48),最高 6 行(MAX=148,行高取 rnType.body.lineHeight=20)。
-// 唯一源仍在 @ihui/shared/ui/input-area-spec,本端不再自定 120 之类的旧档。
+// 输入框自动撑高:最高 6 行(MAX=148,行高取行高角色档),默认 3 行由 Web/RN 共用规格给出。
+// 唯一源在 @ihui/shared/ui/input-area-spec 与 @ihui/shared/ui/master-composer-spec。
 const MIN_INPUT_HEIGHT = INPUT_AREA_INPUT_MIN_HEIGHT_PX
 const MAX_INPUT_HEIGHT = INPUT_AREA_INPUT_MAX_HEIGHT_PX
 // AI 大输入卡默认高对齐 web textarea `height: 3lh`(2026-12-18 实测生产页面):
-// 外层 px-3 pt-2(12/8)→ 内层无底透明、1px field 描边、圆角 6、padding 8×12、3 行高;
-// 底部工具条 px-2 pt-1 pb-2(8/4/8)+ 32 高控件,整壳静态高 = 8 + 60 + 4 + 32 + 8 + 描边 2 = 114。
-const AI_INPUT_DEFAULT_LINES = 3
-const AI_INPUT_DEFAULT_HEIGHT = rnType.body.lineHeight * AI_INPUT_DEFAULT_LINES
+// 外层 px-3 pt-2(12/8)→ 内层无底透明、无内边距、3 行 14px/leading-snug 正文;
+// 底部工具条 px-2 pt-1 pb-2(8/4/8)+ 32 高控件,整壳静态高与 web 同一套数。
+const AI_INPUT_DEFAULT_LINES = MASTER_COMPOSER_SPEC.input.defaultLines
+const AI_INPUT_DEFAULT_HEIGHT = MASTER_COMPOSER_SPEC.input.lineHeight * AI_INPUT_DEFAULT_LINES
 const SHELL_STATIC_HEIGHT =
   AI_INPUT_DEFAULT_HEIGHT +
-  rnSpacing.sm +
-  rnGeometry.controlBox +
-  rnSpacing.xs +
-  rnSpacing.sm +
-  INPUT_AREA_SHELL_BORDER_PX * 2
+  MASTER_COMPOSER_SPEC.input.wrapperPadTop +
+  MASTER_COMPOSER_SPEC.toolbar.control +
+  MASTER_COMPOSER_SPEC.toolbar.padTop +
+  MASTER_COMPOSER_SPEC.toolbar.padBottom +
+  MASTER_COMPOSER_SPEC.shell.borderWidth * 2
 /** 文档文件名滚动(对应原 scroll-container 跑马灯) */
 function FilenameMarquee({ text }: { text: string }) {
   const translateX = useRef(new Animated.Value(0)).current
@@ -693,7 +688,10 @@ export function InputArea({
                           )
                         }
                         placeholder={placeholder}
-                        placeholderTextColor={tokens.text.secondary}
+                        placeholderTextColor={withAlpha(
+                          tokens.text.secondary,
+                          MASTER_COMPOSER_SPEC.input.placeholderOpacity,
+                        )}
                         multiline
                         textAlignVertical="top"
                         editable={!disabled}
@@ -894,7 +892,10 @@ export function InputArea({
                   )
                 }
                 placeholder={placeholder}
-                placeholderTextColor={tokens.text.secondary}
+                placeholderTextColor={withAlpha(
+                          tokens.text.secondary,
+                          MASTER_COMPOSER_SPEC.input.placeholderOpacity,
+                        )}
                 multiline
                 textAlignVertical="top"
                 editable={!disabled}
@@ -993,7 +994,10 @@ export function InputArea({
                 onFocus={onFocus}
                 onBlur={onBlur}
                 placeholder={placeholder}
-                placeholderTextColor={tokens.text.secondary}
+                placeholderTextColor={withAlpha(
+                          tokens.text.secondary,
+                          MASTER_COMPOSER_SPEC.input.placeholderOpacity,
+                        )}
                 multiline
                 textAlignVertical="top"
                 editable={!disabled}
@@ -1141,12 +1145,12 @@ const styles = StyleSheet.create({
   fieldShell: {
     flexDirection: 'column',
     alignItems: 'stretch',
-    // 静态高 114 = web 结构:上衬 8 + 3 行文本 60 + 工具条(4+32+8) + 上下描边 2
+    // 与 web 输入卡同一套高度公式（3 行正文 57.75 + 上衬 8 + 工具条 44 + 上下描边 2）
     minHeight: SHELL_STATIC_HEIGHT,
     // 2026-10-15 用户定档:原 control(4) 实拍「圆角生硬」→ 收 panel(xl=12),
     // 与 web 输入壳 rounded-xl(message-input.tsx 'ai-input-shell')同档
-    borderRadius: rnRadiusFor.panel,
-    borderWidth: INPUT_AREA_SHELL_BORDER_PX,
+    borderRadius: MASTER_COMPOSER_SPEC.shell.radius,
+    borderWidth: MASTER_COMPOSER_SPEC.shell.borderWidth,
     // 2026-11-23 用户定档:与 web .ai-input-shell 同档 —— 常态 1px field 灰描边,
     // 聚焦只加双层紫辉光,不再换墨档/黑描边。1px 宽度恒占位,零布局跳动。
     borderColor: tokens.stroke.default,
@@ -1158,8 +1162,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     position: 'relative',
     // 对齐 web 文本区包裹层 `px-3 pt-2`(12 / 8)
-    paddingHorizontal: rnSpacing.md,
-    paddingTop: rnSpacing.sm,
+    paddingHorizontal: MASTER_COMPOSER_SPEC.input.wrapperPadX,
+    paddingTop: MASTER_COMPOSER_SPEC.input.wrapperPadTop,
   },
   // 录音/转写态单行紧凑排版:上 8 下沿用壳内衬 6,不预留工具条高度
   textRowVoice: {
@@ -1171,12 +1175,15 @@ const styles = StyleSheet.create({
   toolbarRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rnSpacing.xs,
+    gap: MASTER_COMPOSER_SPEC.toolbar.gap,
     // 对齐 web `.ai-input-toolbar`:`px-2 pb-2 pt-1` + 32 高按钮 = 44 高
-    height: INPUT_AREA_IN_SHELL_BTN_PX + rnSpacing.xs + rnSpacing.sm,
-    paddingHorizontal: rnSpacing.sm,
-    paddingTop: rnSpacing.xs,
-    paddingBottom: rnSpacing.sm,
+    height:
+      MASTER_COMPOSER_SPEC.toolbar.control +
+      MASTER_COMPOSER_SPEC.toolbar.padTop +
+      MASTER_COMPOSER_SPEC.toolbar.padBottom,
+    paddingHorizontal: MASTER_COMPOSER_SPEC.toolbar.padX,
+    paddingTop: MASTER_COMPOSER_SPEC.toolbar.padTop,
+    paddingBottom: MASTER_COMPOSER_SPEC.toolbar.padBottom,
   },
   /** 录音/转写态：整条工具栏移出文档流、透明挂载；只留麦克风按钮接住松手事件，不再预留底排高度 */
   toolbarRowVoiceHidden: {
@@ -1196,14 +1203,15 @@ const styles = StyleSheet.create({
   },
   /** 实时语音对话模式激活态:只换浅底,不改宽高(状态不改几何,门 212 同源口径) */
   inputBare: {
-    // 对齐 web textarea:`border border-stroke-default rounded-md px-3 py-2 bg-transparent`,
-    // 左右内边距对称 12(展开手柄已移到卡片顶部居中,不再在框内右侧占位)。
-    paddingLeft: INPUT_AREA_INPUT_PADDING_X_PX,
-    paddingRight: INPUT_AREA_INPUT_PADDING_X_PX,
-    paddingTop: rnSpacing.sm,
-    paddingBottom: rnSpacing.sm,
-    fontSize: INPUT_AREA_INPUT_FONT_PX,
-    lineHeight: rnType.body.lineHeight,
+    // 对齐 web textarea:外层 `px-3 pt-2` 已给左/上留白，内层本身不能再加内边距；
+    // 仅右侧留 12 给滚动条（web `pr-3`），行高取 web `leading-snug`（19.25）。
+    paddingLeft: MASTER_COMPOSER_SPEC.input.padLeft,
+    paddingRight: MASTER_COMPOSER_SPEC.input.padRight,
+    paddingTop: MASTER_COMPOSER_SPEC.input.padTop,
+    paddingBottom: MASTER_COMPOSER_SPEC.input.padBottom,
+    fontSize: MASTER_COMPOSER_SPEC.input.fontSize,
+    lineHeight: MASTER_COMPOSER_SPEC.input.lineHeight,
+    includeFontPadding: false,
     color: tokens.text.primary,
     backgroundColor: 'transparent',
   },
@@ -1315,27 +1323,31 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   // 顶部居中拖拽手柄(对齐 web 输入卡上沿的小横条):绝对定位不占布局高度,
-  // 点按仍进全屏编辑;命中盒沿用展开钮规格档(INPUT_AREA_EXPAND_BTN_BOX_PX)。
+  // 命中盒高度取 MASTER_COMPOSER_SPEC.handle.hitHeight;点按仍进全屏编辑。
   expandHandleHit: {
     position: 'absolute',
-    top: rnSpacing['2xs'],
+    top: 0,
     left: 0,
     right: 0,
-    height: INPUT_AREA_EXPAND_BTN_BOX_PX,
+    height: MASTER_COMPOSER_SPEC.handle.hitHeight,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     zIndex: 2,
   },
   expandHandle: {
-    width: rnSpacing['2xl'],
-    height: rnSpacing.xs,
-    borderRadius: rnRadiusFor.tiny,
-    backgroundColor: tokens.stroke.strong,
-    opacity: 0.7,
+    // 对齐 web `h-1.5 w-14 rounded-md border border-stroke-default bg-card`：
+    // 56×6 的卡片色小横条，描边与卡片同源，压在卡片上沿正中。
+    width: MASTER_COMPOSER_SPEC.handle.width,
+    height: MASTER_COMPOSER_SPEC.handle.height,
+    marginTop: -(MASTER_COMPOSER_SPEC.handle.height / 2),
+    borderRadius: MASTER_COMPOSER_SPEC.handle.radius,
+    borderWidth: MASTER_COMPOSER_SPEC.handle.borderWidth,
+    borderColor: tokens.stroke.default,
+    backgroundColor: tokens.surface.card,
   },
   sendInShell: {
-    width: INPUT_AREA_IN_SHELL_BTN_PX,
-    height: INPUT_AREA_IN_SHELL_BTN_PX,
+    width: MASTER_COMPOSER_SPEC.toolbar.control,
+    height: MASTER_COMPOSER_SPEC.toolbar.control,
     paddingHorizontal: 0,
   },
 

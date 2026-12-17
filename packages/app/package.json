@@ -22,6 +22,11 @@
       "import": "./src/components/SearchInput.tsx",
       "default": "./src/components/SearchInput.tsx"
     },
+    "./components/MasterTierPicker": {
+      "types": "./src/components/MasterTierPicker.tsx",
+      "import": "./src/components/MasterTierPicker.tsx",
+      "default": "./src/components/MasterTierPicker.tsx"
+    },
     "./components/ai-ask-bridge": {
       "types": "./src/components/ai-ask-bridge.ts",
       "import": "./src/components/ai-ask-bridge.ts",

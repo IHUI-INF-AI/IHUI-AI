@@ -553,17 +553,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,
     },
-    errorBar: {
-      marginBottom: rnSpacing.sm,
-      padding: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
-    },
-    errorText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.danger.deepText,
-    },
     noticeBar: {
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,

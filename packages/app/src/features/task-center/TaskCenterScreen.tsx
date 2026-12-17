@@ -17,6 +17,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorToast } from '../../components/ErrorToast'
 import { BrandHero } from '../../components/BrandHero'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -27,7 +28,6 @@ import {
   Button,
   buttonForeground,
   ProgressBar,
-  Tappable,
   Refreshable,
 } from '@ihui/ui-native'
 /** 任务中心共享屏 — props 注入式跨端组件 */
@@ -51,7 +51,6 @@ export function TaskCenterScreen({
   claimingId,
   onTabChange,
   onRefresh,
-  onRetry,
   onClaim,
   onAction,
   onBack,
@@ -104,18 +103,7 @@ export function TaskCenterScreen({
           items={TABS.map((tab) => ({ id: tab, label: t(TAB_KEYS[tab]) }))}
         />
 
-        {error ? (
-          <View style={styles.errorBar}>
-            <Text style={styles.errorText}>{error}</Text>
-            <Tappable
-              accessibilityRole="button"
-              onPress={onRetry}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-            >
-              <Text style={styles.retryText}>{t('taskCenter.retry')}</Text>
-            </Tappable>
-          </View>
-        ) : null}
+        <ErrorToast message={error} />
 
         <View style={styles.list}>
           {filtered.length === 0 ? (
@@ -199,24 +187,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing['sm-loose'],
     },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
     tabsSwitch: {},
-    errorBar: {
-      paddingVertical: rnSpacing.sm,
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-    },
-    retryText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
-    },
     list: { gap: rnSpacing.md },
     card: {
       ...cardSurface(tk),

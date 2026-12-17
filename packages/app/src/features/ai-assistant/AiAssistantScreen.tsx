@@ -149,16 +149,6 @@ function createStyles(tk: AppThemeTokens) {
     backBtn: { paddingHorizontal: rnSpacing['sm-loose'], paddingTop: rnSpacing.md },
     searchRow: { marginTop: rnSpacing.sm },
     catScroll: { marginTop: rnSpacing.md },
-    errorBar: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      backgroundColor: tk.danger.light,
-    },
-    errorText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.danger.deepText,
-    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

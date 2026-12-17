@@ -21,6 +21,9 @@ export const MODEL_TIER_OPTIONS: MasterModelTierOption[] = [
   { value: 'fast', label: '快档', hint: '压最快的那条腿，先出结果再细修' },
 ]
 
+/** 档位面板顶部说明（Web 与 RN 的输入卡档位面板共用一句文案）。 */
+export const MODEL_TIER_PANEL_HINT = '模型档位 · 总管和它派出去的智能体都按这一档跑，不改说话风格'
+
 /** null / undefined 都归到「自动」。 */
 export function normalizeModelTier(value: MasterModelTier | null | undefined): MasterModelTier {
   return value === 'fast' || value === 'strong' ? value : 'auto'
