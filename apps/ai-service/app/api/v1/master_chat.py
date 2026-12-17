@@ -222,19 +222,20 @@ _REPORT_EXECUTION_RUNNING: set[str] = set()
 _REPORT_EXECUTION_STARTED: dict[str, str] = {}
 _REPORT_FOLLOWUP_TASKS: set[asyncio.Task[Any]] = set()
 _REPORT_FOLLOWUP_RUNNING: set[str] = set()
+_REPORT_FOLLOWUP_STARTED: dict[str, str] = {}
 _REPORT_EXECUTION_DAILY_LIMIT = 5
 _REPORT_EXECUTION_MAX_ITERATIONS = 6
 _REPORT_EXECUTION_BATCH_LIMIT = 20
 _REPORT_FOLLOWUP_BATCH_LIMIT = 10
 
 
-def _executing_reports(user_id: str | None) -> list[dict[str, Any]]:
-    """当前用户正在执行的总管建议（内存即时态，用于前端显示执行中与用时）。"""
+def _running_reports(started: dict[str, str], user_id: str | None) -> list[dict[str, Any]]:
+    """当前用户正在后台跑的汇报条目（内存即时态，带开始时间给前端算用时）。"""
     if not user_id:
         return []
     prefix = f"{user_id}:"
     entries: list[dict[str, Any]] = []
-    for run_key, started_raw in list(_REPORT_EXECUTION_STARTED.items()):
+    for run_key, started_raw in list(started.items()):
         if not run_key.startswith(prefix):
             continue
         report_id = run_key[len(prefix) :]
@@ -247,6 +248,16 @@ def _executing_reports(user_id: str | None) -> list[dict[str, Any]]:
             }
         )
     return entries
+
+
+def _executing_reports(user_id: str | None) -> list[dict[str, Any]]:
+    """当前用户正在执行的总管建议（内存即时态，用于前端显示执行中与用时）。"""
+    return _running_reports(_REPORT_EXECUTION_STARTED, user_id)
+
+
+def _suggesting_reports(user_id: str | None) -> list[dict[str, Any]]:
+    """当前用户正在请总管支招的原始汇报（内存即时态，用于禁用重复支招与显示用时）。"""
+    return _running_reports(_REPORT_FOLLOWUP_STARTED, user_id)
 
 
 def _execution_budget(rows: list[dict[str, Any]]) -> dict[str, int]:
@@ -365,6 +376,7 @@ async def _run_master_report_followup(
         await _run_master_auto_followup(user_id, title, text, followup_of=report_id)
     finally:
         _REPORT_FOLLOWUP_RUNNING.discard(run_key)
+        _REPORT_FOLLOWUP_STARTED.pop(run_key, None)
 
 
 def _spawn_master_report_execution(
@@ -1405,6 +1417,7 @@ async def master_chat_reports(
             "seen_at": _history_timestamp(seen_raw) if seen_raw else None,
             "execution": _execution_budget(rows),
             "executing": _executing_reports(user_id),
+            "suggesting": _suggesting_reports(user_id),
         },
     }
 
@@ -1514,6 +1527,9 @@ async def master_chat_report_followup(
     if run_key in _REPORT_FOLLOWUP_RUNNING:
         return {"code": 0, "message": "ok", "data": {"queued": False, "reason": "running"}}
     _REPORT_FOLLOWUP_RUNNING.add(run_key)
+    _REPORT_FOLLOWUP_STARTED[run_key] = datetime.now(UTC).replace(tzinfo=None).isoformat(
+        timespec="seconds"
+    )
     title = _report_base_title(str(target.get("title") or "值班汇报"))
     detail = str(target.get("detail") or "").strip() or str(target.get("summary") or "").strip()
     try:
@@ -1525,6 +1541,7 @@ async def master_chat_report_followup(
         )
     except Exception as exc:  # noqa: BLE001
         _REPORT_FOLLOWUP_RUNNING.discard(run_key)
+        _REPORT_FOLLOWUP_STARTED.pop(run_key, None)
         raise HTTPException(
             status_code=500, detail=f"总管支招任务排队失败: {type(exc).__name__}"
         ) from exc
@@ -1599,6 +1616,9 @@ async def master_chat_report_followup_batch(
             )
             continue
         _REPORT_FOLLOWUP_RUNNING.add(run_key)
+        _REPORT_FOLLOWUP_STARTED[run_key] = datetime.now(UTC).replace(tzinfo=None).isoformat(
+            timespec="seconds"
+        )
         title = _report_base_title(str(target.get("title") or "值班汇报"))
         detail = str(target.get("detail") or "").strip() or str(target.get("summary") or "").strip()
         try:
@@ -1610,6 +1630,7 @@ async def master_chat_report_followup_batch(
             )
         except Exception as exc:  # noqa: BLE001
             _REPORT_FOLLOWUP_RUNNING.discard(run_key)
+            _REPORT_FOLLOWUP_STARTED.pop(run_key, None)
             logger.warning(
                 "[master-report-followup-batch] 支招任务排队失败 report=%s: %s",
                 report_id,

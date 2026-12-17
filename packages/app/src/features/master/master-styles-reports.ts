@@ -58,6 +58,19 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       textAlign: 'center',
     },
+    reportSuggestingNotice: {
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginBottom: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing['xs-loose'],
+      borderRadius: rnRadiusFor.popover,
+      backgroundColor: tk.surface.muted,
+    },
+    reportSuggestingText: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     reportBatchNotice: {
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.sm,

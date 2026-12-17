@@ -765,5 +765,53 @@ describe('MasterReportInbox 值班汇报收件箱', () => {
     const suggestedButton = await screen.findByRole('button', { name: '总管已支招' })
     expect((suggestedButton as HTMLButtonElement).disabled).toBe(true)
   })
+
+  it('正在支招的汇报显示支招中与用时，不重复列入批量支招', async () => {
+    const now = new Date().toISOString()
+    const payload = {
+      items: [
+        {
+          id: 'd1',
+          title: '每日早报',
+          kind: 'schedule',
+          ok: false,
+          status: 'failed',
+          summary: '接口 500',
+          detail: '接口 500',
+          created_at: now,
+        },
+        {
+          id: 'd2',
+          title: '夜间巡检',
+          kind: 'always_on',
+          ok: false,
+          status: 'failed',
+          summary: '超时',
+          detail: '超时',
+          created_at: now,
+        },
+      ],
+      total: 2,
+      unread: 0,
+      seen_at: null,
+      executing: [],
+      suggesting: [{ reportId: 'd1', startedAt: now }],
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => okEnvelope(payload)),
+    )
+    renderInbox()
+
+    fireEvent.click(await screen.findByRole('button', { name: '值班汇报' }))
+    await screen.findByRole('dialog', { name: '值班汇报' })
+    expect(screen.getByRole('status').textContent).toContain('总管正在为 1 条汇报支招')
+    expect(screen.getByRole('button', { name: '批量支招 1' })).toBeTruthy()
+
+    fireEvent.click(screen.getByText('每日早报'))
+    const suggestingButton = await screen.findByRole('button', { name: '总管支招中…' })
+    expect((suggestingButton as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText(/总管正在为这条汇报支招（已用时/)).toBeTruthy()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -178,6 +178,36 @@ describe('useMasterReports', () => {
     )
   })
 
+  it('读取当前正在支招的原始汇报与开始时间', async () => {
+    const request = vi.fn(async () => ({
+      success: true,
+      data: {
+        items: [
+          {
+            id: 'r1',
+            title: '每日早报',
+            kind: 'schedule',
+            ok: false,
+            status: 'failed',
+            summary: '接口 500',
+            detail: '接口 500',
+            created_at: new Date().toISOString(),
+          },
+        ],
+        total: 1,
+        unread: 0,
+        seen_at: null,
+        suggesting: [{ reportId: 'r1', startedAt: '2026-12-17T09:00:00Z' }],
+      },
+    })) as unknown as MasterRequest
+    const { result } = renderHook(() => useMasterReports({ request, enabled: true }))
+    await waitFor(() =>
+      expect(result.current.suggesting).toEqual([
+        { reportId: 'r1', startedAt: '2026-12-17T09:00:00Z' },
+      ]),
+    )
+  })
+
   it('把多条待处理建议一次性交给总管并返回汇总与逐条回执', async () => {
     const request = vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
       if (url.includes('/api/master/chat/reports/execute-batch') && init?.method === 'POST') {

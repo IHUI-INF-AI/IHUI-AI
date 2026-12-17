@@ -747,5 +747,54 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     fireEvent.click(suggestedButton)
     expect(onRequestFollowup).not.toHaveBeenCalled()
   })
+
+  it('正在支招的汇报显示支招中与用时，不重复列入批量支招', async () => {
+    const now = new Date().toISOString()
+    const onRequestFollowup = vi.fn(async () => ({ ok: true, message: '不该被调用' }))
+    render(
+      <MasterReportsSheet
+        open
+        onClose={() => {}}
+        styles={styles}
+        tk={tk}
+        items={[
+          {
+            id: 'd1',
+            title: '每日早报',
+            kind: 'schedule',
+            ok: false,
+            status: 'failed',
+            summary: '接口 500',
+            detail: '接口 500',
+            created_at: now,
+          },
+          {
+            id: 'd2',
+            title: '夜间巡检',
+            kind: 'always_on',
+            ok: false,
+            status: 'failed',
+            summary: '超时',
+            detail: '超时',
+            created_at: now,
+          },
+        ]}
+        unread={0}
+        suggesting={[{ reportId: 'd1', startedAt: now }]}
+        onRequestFollowup={onRequestFollowup}
+      />,
+    )
+    expect(
+      screen.getByText('总管正在为 1 条汇报支招，想好后会自动刷新并生成「总管跟进」建议。'),
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: '批量支招 1 条' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '每日早报' }))
+    const suggestingButton = await screen.findByRole('button', {
+      name: '总管支招中：每日早报',
+    })
+    fireEvent.click(suggestingButton)
+    expect(screen.getByText(/总管正在为这条汇报支招（已用时/)).toBeTruthy()
+    expect(onRequestFollowup).not.toHaveBeenCalled()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

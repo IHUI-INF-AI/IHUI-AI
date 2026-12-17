@@ -42,6 +42,7 @@ import {
   reportStatusLabel,
   showsReportDetail,
   suggestedReportIds,
+  suggestingReportIds,
   successfullyExecutedReportIds,
   type MasterReportBatchExecuteResult,
   type MasterReportBatchFollowupResult,
@@ -49,6 +50,7 @@ import {
   type MasterReportExecutionAttempt,
   type MasterReportItem,
   type MasterReportsPayload,
+  type MasterReportSuggesting,
   type ReportFilter,
 } from '@ihui/shared/master'
 
@@ -81,6 +83,7 @@ function ReportItemRow({
   requesting = false,
   suggested = false,
   liveExecuting = null,
+  liveSuggesting = null,
   failedExecution = null,
   attempts = [],
   onExecute,
@@ -92,6 +95,7 @@ function ReportItemRow({
   requesting?: boolean
   suggested?: boolean
   liveExecuting?: MasterReportExecuting | null
+  liveSuggesting?: MasterReportSuggesting | null
   failedExecution?: MasterReportItem | null
   attempts?: MasterReportExecutionAttempt[]
   onExecute?: (item: MasterReportItem) => void
@@ -100,6 +104,11 @@ function ReportItemRow({
   const liveRunning = Boolean(liveExecuting) && !executed
   const running = executing || liveRunning
   const elapsed = liveRunning ? executionElapsedLabel(liveExecuting?.startedAt) : ''
+  const liveSuggestingRunning = Boolean(liveSuggesting) && !suggested
+  const followupRunning = requesting || liveSuggestingRunning
+  const suggestionElapsed = liveSuggestingRunning
+    ? executionElapsedLabel(liveSuggesting?.startedAt)
+    : ''
   const failedReason =
     !running && !executed && failedExecution ? executionFailureReason(failedExecution) : ''
   return (
@@ -183,15 +192,20 @@ function ReportItemRow({
             variant="bare"
             type="button"
             size="2xs"
-            disabled={requesting || suggested}
+            disabled={followupRunning || suggested}
             onClick={() => {
-              if (!suggested) onRequestFollowup(item)
+              if (!suggested && !liveSuggestingRunning) onRequestFollowup(item)
             }}
             className="mt-1.5 gap-1 border border-stroke-default px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
           >
-            {requesting ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
-            {requesting ? '总管正在支招…' : suggested ? '总管已支招' : '请总管支招'}
+            {followupRunning ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+            {followupRunning ? '总管支招中…' : suggested ? '总管已支招' : '请总管支招'}
           </Button>
+        ) : null}
+        {canRequestReportFollowup(item) && liveSuggestingRunning ? (
+          <p className="mt-1 text-size-caption leading-5 text-master-ink-muted">
+            {`总管正在为这条汇报支招${suggestionElapsed ? `（${suggestionElapsed}）` : ''}，想好后会生成新的「总管跟进」建议。`}
+          </p>
         ) : null}
       </div>
     </li>
@@ -219,8 +233,10 @@ export function MasterReportInbox({
     queryKey: ['master-reports'],
     queryFn: () => masterApi<MasterReportsPayload>('/api/master/chat/reports?limit=50'),
     staleTime: 10_000,
-    refetchInterval: (query) =>
-      (query.state.data as MasterReportsPayload | undefined)?.executing?.length ? 4_000 : 60_000,
+    refetchInterval: (query) => {
+      const payload = query.state.data as MasterReportsPayload | undefined
+      return payload?.executing?.length || payload?.suggesting?.length ? 4_000 : 60_000
+    },
   })
 
   // 打开时补一拍新鲜数据：角标轮询可能刚好错过刚收口的一轮。
@@ -257,6 +273,11 @@ export function MasterReportInbox({
     () => new Map((data?.executing ?? []).map((entry) => [entry.reportId, entry])),
     [data?.executing],
   )
+  const suggestingByReport = useMemo(
+    () => new Map((data?.suggesting ?? []).map((entry) => [entry.reportId, entry])),
+    [data?.suggesting],
+  )
+  const suggestingIds = useMemo(() => suggestingReportIds(data?.suggesting), [data?.suggesting])
   const batchTargets = useMemo(() => {
     const limit = Math.max(
       0,
@@ -266,8 +287,8 @@ export function MasterReportInbox({
   }, [items, executingByReport, execution?.remaining])
   const suggestedIds = useMemo(() => suggestedReportIds(items), [items])
   const batchFollowupTargets = useMemo(
-    () => pendingFollowupReports(items).slice(0, REPORT_FOLLOWUP_BATCH_LIMIT),
-    [items],
+    () => pendingFollowupReports(items, suggestingIds).slice(0, REPORT_FOLLOWUP_BATCH_LIMIT),
+    [items, suggestingIds],
   )
 
   useEffect(() => {
@@ -604,6 +625,21 @@ export function MasterReportInbox({
                 ) : null}
               </div>
 
+              {suggestingByReport.size > 0 ? (
+                <div
+                  role="status"
+                  className="mx-1 mb-1.5 flex items-start gap-1.5 rounded-md border border-stroke-default bg-master-soft px-2 py-1.5 text-size-caption leading-5 text-master-ink-subtle"
+                >
+                  <Loader2
+                    className="mt-0.5 h-3 w-3 shrink-0 animate-spin text-master-ink-muted"
+                    aria-hidden
+                  />
+                  <span>
+                    {`总管正在为 ${suggestingByReport.size} 条汇报支招，想好后会自动刷新并生成「总管跟进」建议。`}
+                  </span>
+                </div>
+              ) : null}
+
               {batchReceipt ? (
                 <div className="mx-1 mb-1.5 rounded-md border border-stroke-default bg-master-soft px-2 py-1.5 text-size-caption">
                   <div className="flex items-start justify-between gap-2">
@@ -742,6 +778,7 @@ export function MasterReportInbox({
                                 executing={executingId === item.id}
                                 executed={executedIds.has(item.id)}
                                 liveExecuting={executingByReport.get(item.id) ?? null}
+                                liveSuggesting={suggestingByReport.get(item.id) ?? null}
                                 failedExecution={failedExecutions.get(item.id) ?? null}
                                 attempts={reportExecutionAttempts(item.id, items)}
                                 requesting={requestingId === item.id}

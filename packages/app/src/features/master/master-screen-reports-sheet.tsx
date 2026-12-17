@@ -34,11 +34,13 @@ import {
   reportStatusLabel,
   showsReportDetail,
   suggestedReportIds,
+  suggestingReportIds,
   successfullyExecutedReportIds,
   type MasterReportExecuting,
   type MasterReportExecutionAttempt,
   type MasterReportExecutionBudget,
   type MasterReportItem,
+  type MasterReportSuggesting,
   type ReportFilter,
 } from '@ihui/shared/master'
 import { FONT_WEIGHTS, ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
@@ -67,6 +69,7 @@ export function MasterReportsSheet({
   unread,
   execution = null,
   executing = [],
+  suggesting = [],
   loading = false,
   refreshing = false,
   marking = false,
@@ -92,6 +95,7 @@ export function MasterReportsSheet({
   unread: number
   execution?: MasterReportExecutionBudget | null
   executing?: MasterReportExecuting[]
+  suggesting?: MasterReportSuggesting[]
   loading?: boolean
   refreshing?: boolean
   marking?: boolean
@@ -124,6 +128,11 @@ export function MasterReportsSheet({
     () => new Map(executing.map((entry) => [entry.reportId, entry])),
     [executing],
   )
+  const suggestingByReport = useMemo(
+    () => new Map(suggesting.map((entry) => [entry.reportId, entry])),
+    [suggesting],
+  )
+  const suggestingIds = useMemo(() => suggestingReportIds(suggesting), [suggesting])
   const batchLimit = Math.max(
     0,
     Math.min(REPORT_BATCH_EXECUTION_LIMIT, execution?.remaining ?? REPORT_BATCH_EXECUTION_LIMIT),
@@ -134,8 +143,8 @@ export function MasterReportsSheet({
   )
   const suggestedIds = useMemo(() => suggestedReportIds(items), [items])
   const batchFollowupTargets = useMemo(
-    () => pendingFollowupReports(items).slice(0, REPORT_FOLLOWUP_BATCH_LIMIT),
-    [items],
+    () => pendingFollowupReports(items, suggestingIds).slice(0, REPORT_FOLLOWUP_BATCH_LIMIT),
+    [items, suggestingIds],
   )
   useEffect(() => {
     if (!open) {
@@ -204,6 +213,7 @@ export function MasterReportsSheet({
       !onRequestFollowup ||
       followupId ||
       suggestedIds.has(item.id) ||
+      suggestingIds.has(item.id) ||
       !canRequestReportFollowup(item)
     ) {
       return
@@ -370,6 +380,14 @@ export function MasterReportsSheet({
               ) : null}
             </View>
 
+            {suggestingByReport.size > 0 ? (
+              <View style={styles.reportSuggestingNotice}>
+                <Text style={styles.reportSuggestingText} accessibilityRole="text">
+                  {`总管正在为 ${suggestingByReport.size} 条汇报支招，想好后会自动刷新并生成「总管跟进」建议。`}
+                </Text>
+              </View>
+            ) : null}
+
             {batchReceipt ? (
               <View style={styles.reportBatchNotice}>
                 <View style={styles.reportBatchNoticeHead}>
@@ -492,6 +510,17 @@ export function MasterReportsSheet({
                             const liveExecution = executingByReport.get(item.id) ?? null
                             const liveRunning = Boolean(liveExecution) && !executed
                             const running = executingId === item.id || liveRunning
+                            const liveSuggesting = suggestingByReport.get(item.id) ?? null
+                            const suggested = suggestedIds.has(item.id)
+                            const liveSuggestingRunning = Boolean(liveSuggesting) && !suggested
+                            const followupBusy =
+                              followupId !== null ||
+                              liveSuggestingRunning ||
+                              suggestedIds.has(item.id) ||
+                              suggestingIds.has(item.id)
+                            const suggestionElapsed = liveSuggestingRunning
+                              ? executionElapsedLabel(liveSuggesting?.startedAt)
+                              : ''
                             const failedExecution = failedExecutions.get(item.id) ?? null
                             const failedReason =
                               !running && !executed && failedExecution
@@ -593,26 +622,29 @@ export function MasterReportsSheet({
                                   <Button
                                     variant="outline"
                                     size="mini"
-                                    style={
-                                      followupId !== null || suggestedIds.has(item.id)
-                                        ? styles.reportActionDisabled
-                                        : undefined
-                                    }
+                                    style={followupBusy ? styles.reportActionDisabled : undefined}
                                     onPress={() => void handleRequestFollowup(item)}
-                                    disabled={followupId !== null || suggestedIds.has(item.id)}
+                                    disabled={followupBusy}
                                     accessibilityRole="button"
                                     accessibilityLabel={
-                                      suggestedIds.has(item.id)
-                                        ? `总管已支招：${item.title}`
-                                        : `请总管支招：${item.title}`
+                                      followupId === item.id || liveSuggestingRunning
+                                        ? `总管支招中：${item.title}`
+                                        : suggested
+                                          ? `总管已支招：${item.title}`
+                                          : `请总管支招：${item.title}`
                                     }
                                   >
-                                    {followupId === item.id
-                                      ? '总管正在支招…'
-                                      : suggestedIds.has(item.id)
+                                    {followupId === item.id || liveSuggestingRunning
+                                      ? '总管支招中…'
+                                      : suggested
                                         ? '总管已支招'
                                         : '请总管支招'}
                                   </Button>
+                                ) : null}
+                                {canRequestReportFollowup(item) && liveSuggestingRunning ? (
+                                  <Text style={styles.reportItemSummary}>
+                                    {`总管正在为这条汇报支招${suggestionElapsed ? `（${suggestionElapsed}）` : ''}，想好后会生成新的「总管跟进」建议。`}
+                                  </Text>
                                 ) : null}
                               </View>
                             )

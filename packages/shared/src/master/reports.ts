@@ -40,6 +40,12 @@ export interface MasterReportExecuting {
   startedAt: string | null
 }
 
+export interface MasterReportSuggesting {
+  reportId: string
+  /** 后台开始支招的时间（ISO，UTC 带 Z）。 */
+  startedAt: string | null
+}
+
 export interface MasterReportsPayload {
   items: MasterReportItem[]
   total: number
@@ -49,6 +55,19 @@ export interface MasterReportsPayload {
   execution?: MasterReportExecutionBudget
   /** 当前用户正在执行的总管建议（内存即时态）。 */
   executing?: MasterReportExecuting[]
+  /** 当前用户正在请总管支招的值班汇报（内存即时态）。 */
+  suggesting?: MasterReportSuggesting[]
+}
+
+/** 正在支招的原始汇报 id 集合：用于禁用重复支招、显示「总管支招中」。 */
+export function suggestingReportIds(
+  suggesting: readonly MasterReportSuggesting[] | null | undefined,
+): Set<string> {
+  const ids = new Set<string>()
+  for (const entry of suggesting ?? []) {
+    if (entry?.reportId) ids.add(entry.reportId)
+  }
+  return ids
 }
 
 export interface ReportGroup {

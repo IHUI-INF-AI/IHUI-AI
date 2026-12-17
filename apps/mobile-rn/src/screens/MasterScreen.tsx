@@ -346,6 +346,7 @@ export function MasterScreen() {
         unread: reports.unread,
         execution: reports.execution,
         executing: reports.executing,
+        suggesting: reports.suggesting,
         loading: reports.loading,
         refreshing: reports.refreshing,
         marking: reports.marking,

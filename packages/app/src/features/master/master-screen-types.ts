@@ -16,6 +16,7 @@ import type {
   MasterReportExecuting,
   MasterReportExecutionBudget,
   MasterReportItem,
+  MasterReportSuggesting,
 } from '@ihui/shared/master'
 import type { MasterMemoryDistilled } from './master-chat-types'
 import type {
@@ -401,6 +402,7 @@ export interface SharedMasterScreenProps {
     unread: number
     execution?: MasterReportExecutionBudget | null
     executing?: MasterReportExecuting[]
+    suggesting?: MasterReportSuggesting[]
     loading?: boolean
     refreshing?: boolean
     marking?: boolean

@@ -26,6 +26,7 @@ import {
   reportStatusLabel,
   showsReportDetail,
   suggestedReportIds,
+  suggestingReportIds,
   successfullyExecutedReportIds,
   type MasterReportItem,
 } from '../index'
@@ -348,5 +349,13 @@ describe('report labels', () => {
     expect(reportBatchFollowupSummary({ queued: 0, skipped: 2 })).toBe(
       '这次没有新请总管支招（跳过 2 条）。',
     )
+    expect(suggestingReportIds(null)).toEqual(new Set())
+    expect(
+      suggestingReportIds([
+        { reportId: 'fail-1', startedAt: '2026-12-17T09:00:00Z' },
+        { reportId: 'fail-2', startedAt: null },
+        { reportId: '', startedAt: null },
+      ]),
+    ).toEqual(new Set(['fail-1', 'fail-2']))
   })
 })

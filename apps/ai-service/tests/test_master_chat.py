@@ -666,6 +666,7 @@ async def test_reports_endpoint_parses_groups_summary_and_unread(
     assert "完成日报" in items[2]["summary"]
     assert items[2]["kind"] == "schedule"
     assert data["executing"] == []
+    assert data["suggesting"] == []
 
 
 @pytest.mark.asyncio
@@ -699,6 +700,40 @@ async def test_reports_endpoint_exposes_current_user_executing_with_started_at(
     assert body["data"]["executing"] == [
         {"reportId": "report-abc", "startedAt": "2026-12-17T09:00:00Z"}
     ]
+
+
+@pytest.mark.asyncio
+async def test_reports_endpoint_exposes_current_user_suggesting_with_started_at(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """值班汇报接口带出当前用户正在支招的原始汇报，前端据此显示支招中与用时。"""
+    from app.api.v1.master_chat import master_chat_reports
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return []
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+    monkeypatch.setattr(
+        module,
+        "_REPORT_FOLLOWUP_STARTED",
+        {
+            "user-1:report-abc": "2026-12-17T09:00:00",
+            "user-2:report-other": "2026-12-17T09:01:00",
+        },
+    )
+
+    request = Request({"type": "http", "method": "GET", "path": "/api/v1/ai/master/chat/reports"})
+    body = await master_chat_reports(request, limit=20)
+    assert body["data"]["suggesting"] == [
+        {"reportId": "report-abc", "startedAt": "2026-12-17T09:00:00Z"}
+    ]
+    assert body["data"]["executing"] == []
 
 
 @pytest.mark.asyncio
@@ -1050,6 +1085,9 @@ async def test_report_followup_endpoint_queues_suggestion_for_any_other_report(
             "text": "到点替你跑的「运营助手」没跑成：接口 500",
         }
     ]
+    assert f"user-1:{report_id}" in module._REPORT_FOLLOWUP_STARTED
+    module._REPORT_FOLLOWUP_RUNNING.discard(f"user-1:{report_id}")
+    module._REPORT_FOLLOWUP_STARTED.pop(f"user-1:{report_id}", None)
 
     rows[:] = [_followup_report_row()]
     followup_id = module._parse_report_row(rows[0])[0]["id"]
@@ -1097,6 +1135,7 @@ async def test_run_master_report_followup_releases_running_lock(
         "followup_of": "report-a",
     }
     assert "user-1:report-a" not in module._REPORT_FOLLOWUP_RUNNING
+    assert "user-1:report-a" not in module._REPORT_FOLLOWUP_STARTED
 
 
 @pytest.mark.asyncio
@@ -1169,6 +1208,8 @@ async def test_report_batch_followup_queues_new_reports_and_skips_duplicates(
         }
     )
     module._REPORT_FOLLOWUP_RUNNING.add(f"user-1:{ids['c']}")
+    module._REPORT_FOLLOWUP_STARTED[f"user-1:{ids['c']}"] = "2026-12-17T09:00:00"
+    started_snapshot: dict[str, str] = {}
     try:
         body = await module.master_chat_report_followup_batch(
             request,
@@ -1176,9 +1217,12 @@ async def test_report_batch_followup_queues_new_reports_and_skips_duplicates(
                 report_ids=[ids["a"], ids["b"], ids["c"], followup_id, "report-missing", ids["b"]]
             ),
         )
+        started_snapshot = dict(module._REPORT_FOLLOWUP_STARTED)
     finally:
         module._REPORT_FOLLOWUP_RUNNING.discard(f"user-1:{ids['c']}")
         module._REPORT_FOLLOWUP_RUNNING.discard(f"user-1:{ids['b']}")
+        module._REPORT_FOLLOWUP_STARTED.pop(f"user-1:{ids['c']}", None)
+        module._REPORT_FOLLOWUP_STARTED.pop(f"user-1:{ids['b']}", None)
 
     assert body["data"] == {
         "results": [
@@ -1199,6 +1243,8 @@ async def test_report_batch_followup_queues_new_reports_and_skips_duplicates(
             "text": "巡检完成，无异常",
         }
     ]
+    assert f"user-1:{ids['b']}" in started_snapshot
+    assert started_snapshot[f"user-1:{ids['c']}"] == "2026-12-17T09:00:00"
 
     with pytest.raises(HTTPException) as duplicate_exc:
         await module.master_chat_report_followup(
