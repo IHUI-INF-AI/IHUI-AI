@@ -43,7 +43,8 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu } from '@ihui/rn-app'
 import { useTheme } from '../../context/ThemeContext'
-import { Button, Input, Loading } from '@ihui/ui-native'
+import { Input, Loading } from '@ihui/ui-native'
+import { ActionButton } from '../ActionButton'
 import { ICON_SIZES } from '@ihui/design-tokens'
 
 export interface SpecAdvancedPanelProps {
@@ -98,34 +99,6 @@ function parseSpecStatus(spec: string): string {
  * 规格高级面板的动作按钮:2026-12-16 收编为统一 Button(此前是一枚自养 Tappable 按钮)。
  * tone 四档只做语义翻译:dark/green → default(主按钮),red → destructive,light → outline。
  */
-function ActionButton({
-  label,
-  busy,
-  disabled,
-  onPress,
-  tone = 'dark',
-}: {
-  label: string
-  busy?: boolean
-  disabled?: boolean
-  onPress: () => void
-  tone?: 'dark' | 'green' | 'red' | 'light'
-}) {
-  const variant = tone === 'red' ? 'destructive' : tone === 'light' ? 'outline' : 'default'
-  return (
-    <Button
-      variant={variant}
-      size="sm"
-      loading={busy}
-      disabled={disabled || busy}
-      onPress={onPress}
-      className="mr-2 mb-2"
-    >
-      {label}
-    </Button>
-  )
-}
-
 export function SpecAdvancedPanel({
   t,
   workspacePath,
@@ -546,7 +519,7 @@ export function SpecAdvancedPanel({
             className="mt-2 min-h-24 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
           />
           <View className="mt-2 flex-row flex-wrap">
-            <ActionButton
+            <ActionButton className="mr-2 mb-2"
               label={t(impactBusy ? 'spec.impactRunning' : 'spec.impactRun')}
               busy={impactBusy}
               onPress={() => void runImpact()}
@@ -615,7 +588,7 @@ export function SpecAdvancedPanel({
           ) : (
             <>
               <View className="mt-2 flex-row flex-wrap">
-                <ActionButton
+                <ActionButton className="mr-2 mb-2"
                   label={t(patchBusy ? 'spec.applyGenerating' : 'spec.applyGenerate')}
                   busy={patchBusy}
                   onPress={() => void runPatch()}
@@ -664,7 +637,7 @@ export function SpecAdvancedPanel({
                   {preview && !applied ? (
                     <>
                       <View className="mt-2 flex-row flex-wrap">
-                        <ActionButton
+                        <ActionButton className="mr-2 mb-2"
                           label={t('spec.applyConfirm')}
                           onPress={() => setApplyConfirming(true)}
                         />
@@ -675,13 +648,13 @@ export function SpecAdvancedPanel({
                             {t('spec.applyConfirmHint')}
                           </Text>
                           <View className="mt-2 flex-row flex-wrap">
-                            <ActionButton
+                            <ActionButton className="mr-2 mb-2"
                               label={t(applyBusy ? 'spec.applyApplying' : 'spec.applyConfirmYes')}
                               busy={applyBusy}
                               tone="green"
                               onPress={() => void runApply()}
                             />
-                            <ActionButton
+                            <ActionButton className="mr-2 mb-2"
                               label={t('spec.applyCancel')}
                               tone="light"
                               onPress={() => setApplyConfirming(false)}
@@ -731,7 +704,7 @@ export function SpecAdvancedPanel({
             <>
               <View className="mt-2 flex-row flex-wrap">
                 {(reviewStatus === 'draft' || reviewStatus === 'rejected') && (
-                  <ActionButton
+                  <ActionButton className="mr-2 mb-2"
                     label={t(reviewBusy ? 'spec.reviewSubmitting' : 'spec.reviewSubmit')}
                     busy={reviewBusy}
                     onPress={() => void runReview('submit')}
@@ -739,13 +712,13 @@ export function SpecAdvancedPanel({
                 )}
                 {reviewStatus === 'pending_review' && (
                   <>
-                    <ActionButton
+                    <ActionButton className="mr-2 mb-2"
                       label={t('spec.reviewApprove')}
                       busy={reviewBusy}
                       tone="green"
                       onPress={() => void runReview('approve')}
                     />
-                    <ActionButton
+                    <ActionButton className="mr-2 mb-2"
                       label={t('spec.reviewReject')}
                       busy={reviewBusy}
                       tone="red"
@@ -814,18 +787,18 @@ export function SpecAdvancedPanel({
               </Text>
               {branch.status === 'active' ? (
                 <View className="mt-1 flex-row flex-wrap">
-                  <ActionButton
+                  <ActionButton className="mr-2 mb-2"
                     label={t('spec.branchDiff')}
                     busy={branchDiffBusy}
                     tone="light"
                     onPress={() => void runBranchDiff(branch.name)}
                   />
-                  <ActionButton
+                  <ActionButton className="mr-2 mb-2"
                     label={t('spec.branchMerge')}
                     busy={branchBusy}
                     onPress={() => setBranchConfirm({ type: 'merge', name: branch.name })}
                   />
-                  <ActionButton
+                  <ActionButton className="mr-2 mb-2"
                     label={t('spec.branchAbandon')}
                     busy={branchBusy}
                     tone="red"
@@ -877,13 +850,13 @@ export function SpecAdvancedPanel({
                 )}
               </Text>
               <View className="mt-2 flex-row flex-wrap">
-                <ActionButton
+                <ActionButton className="mr-2 mb-2"
                   label={t(branchBusy ? 'common.loading' : 'spec.branchConfirmYes')}
                   busy={branchBusy}
                   tone={branchConfirm.type === 'merge' ? 'green' : 'red'}
                   onPress={() => void runBranchAction()}
                 />
-                <ActionButton
+                <ActionButton className="mr-2 mb-2"
                   label={t('spec.branchCancel')}
                   tone="light"
                   onPress={() => setBranchConfirm(null)}
@@ -919,7 +892,7 @@ export function SpecAdvancedPanel({
             className="mt-1 rounded-md border border-stroke-default px-3 py-2 text-sm text-foreground"
           />
           <View className="mt-2 flex-row flex-wrap">
-            <ActionButton
+            <ActionButton className="mr-2 mb-2"
               label={t(branchBusy ? 'spec.branchCreating' : 'spec.branchCreate')}
               busy={branchBusy}
               onPress={() => void runCreateBranch()}
