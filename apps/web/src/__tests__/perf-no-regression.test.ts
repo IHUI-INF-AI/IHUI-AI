@@ -232,7 +232,7 @@ describe('多端通知/朗读/播报/版本族索引不得逐 token 空转(对�
 
   it('消息列表版本族位置一次线性建索引,禁止逐条 O(N²) 调用 versionFamilyPosition', () => {
     const list = read('src/components/chat/message-list/MessageList.tsx')
-    expect(list).toMatch(/buildVersionInfoByMessageId\(messages\)/)
+    expect(list).toMatch(/buildVersionInfoByMessageId\(messages(?:, versionInfoCacheRef\.current)?\)/)
     expect(list).not.toMatch(/versionFamilyPosition\(messages/)
     const helper = read('src/lib/message-version-family-index.ts')
     expect(helper).toMatch(/export function buildVersionInfoByMessageId/)
@@ -348,5 +348,17 @@ describe('聊天持久化不得逐 token 同步写 localStorage(对标 Chrome)',
     expect(resetBody.indexOf('cancelCoalescedPersistWrites()')).toBeLessThan(
       resetBody.indexOf('clearPrivatePersistKeys()'),
     )
+  })
+})
+describe('消息列表外观过滤与版本族索引不得击穿 memo(对标 Chrome)', () => {
+  it('关闭思考/工具显示时按原消息对象缓存剥离结果,版本族 info 复用上一版', () => {
+    const list = read('src/components/chat/message-list/MessageList.tsx')
+    expect(list).toMatch(/strippedMessageCacheRef/)
+    expect(list).toMatch(/new WeakMap<ChatMessage, ChatMessage>\(\)/)
+    expect(list).toMatch(/buildVersionInfoByMessageId\(messages, versionInfoCacheRef\.current\)/)
+    expect(list).not.toMatch(/return projected\.map\(\(m\) => \{\s*if \(m\.role !== 'assistant'\) return m\s*const next = \{ \.\.\.m \}/)
+    const index = read('src/lib/message-version-family-index.ts')
+    expect(index).toMatch(/previous\?: ReadonlyMap<string, MessageVersionInfo>/)
+    expect(index).toMatch(/prev\.entries === entries/)
   })
 })

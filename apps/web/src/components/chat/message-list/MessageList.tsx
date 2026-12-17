@@ -39,6 +39,7 @@ import type { PresentationBlock } from './presentation-units'
 // 票59 2/3(2026-10-22):投影吃用户手动切换态(activeVersionByRoot),并给出每条
 // 消息的版本位置(versionFamilyPosition)供气泡上的版本菜单渲染。
 import { projectActiveMessages } from '@/lib/message-version-family'
+import type { MessageVersionInfo } from '@/lib/message-version-family-index'
 import { buildVersionInfoByMessageId } from '@/lib/message-version-family-index'
 // 差距⑤(2026-10-30):「分享此回合」深链的轮次序号投影 —— id → turnOrdinal 的
 // 唯一计算点在本组件(与版本族位置同一处置),MessageItem 只消费透传的序号。
@@ -188,11 +189,35 @@ export function MessageList({
   const activeVersionByRoot = chatStore((s) => s.activeVersionByRoot)
   // 差距⑤:当前列表是否来自 around 居中窗口(窗口头部不是 turn 1 ⇒ 未盖章行不给号)
   const messagesTurnWindowed = chatStore((s) => s.messagesTurnWindowed)
+  // 性能(2026-12-17 对标 Chrome):关掉「思考过程/工具调用」显示时,旧实现对投影后的
+  // **全部** assistant 消息逐个浅拷贝 —— 流式每帧消息对象全换新 ⇒ React.memo(MessageItem)
+  // 整列击穿,所有历史消息连同 Markdown 每帧重渲染。改为按(显示开关 × 原消息对象)
+  // 缓存剥离结果:旧消息对象不变就复用同一引用,只给新到/正在流式的对象生成新副本。
+  const strippedMessageCacheRef = React.useRef(
+    new Map<string, WeakMap<ChatMessage, ChatMessage>>(),
+  )
   const visibleMessages = React.useMemo(() => {
     const projected = projectActiveMessages(messages, activeVersionByRoot)
     if (showReasoning && showToolCalls) return projected
+    const modeKey = `${showReasoning ? 1 : 0}:${showToolCalls ? 1 : 0}`
+    let cache = strippedMessageCacheRef.current.get(modeKey)
+    if (!cache) {
+      cache = new WeakMap<ChatMessage, ChatMessage>()
+      strippedMessageCacheRef.current.set(modeKey, cache)
+    }
+    const bucket = cache
     return projected.map((m) => {
       if (m.role !== 'assistant') return m
+      const needsReasoningStrip = !showReasoning && m.reasoning !== undefined
+      const needsToolStrip =
+        !showToolCalls &&
+        (m.toolCalls !== undefined ||
+          m.planSteps !== undefined ||
+          m.subagentActivities !== undefined ||
+          m.terminalTasks !== undefined)
+      if (!needsReasoningStrip && !needsToolStrip) return m
+      const cached = bucket.get(m)
+      if (cached) return cached
       const next = { ...m }
       if (!showReasoning) next.reasoning = undefined
       if (!showToolCalls) {
@@ -201,6 +226,7 @@ export function MessageList({
         next.subagentActivities = undefined
         next.terminalTasks = undefined
       }
+      bucket.set(m, next)
       return next
     })
   }, [messages, activeVersionByRoot, showReasoning, showToolCalls])
@@ -209,10 +235,13 @@ export function MessageList({
   // Map 的 value 引用在 messages 不变时保持稳定 ⇒ React.memo 的消息行不乱重渲染。
   // 2026-12-17 对标 Chrome:改走线性建族索引(O(N)) —— 旧实现对每条消息各调一次
   // versionFamilyPosition(O(N²)),流式每 token 重算长会话直接卡死。
-  const versionInfoByMessageId = React.useMemo(
-    () => buildVersionInfoByMessageId(messages),
-    [messages],
-  )
+  // 传入上一版索引做内容等价复用:未改动的多版本消息继续拿同一 info 引用,memo 不击穿。
+  const versionInfoCacheRef = React.useRef<Map<string, MessageVersionInfo>>(new Map())
+  const versionInfoByMessageId = React.useMemo(() => {
+    const next = buildVersionInfoByMessageId(messages, versionInfoCacheRef.current)
+    versionInfoCacheRef.current = next
+    return next
+  }, [messages])
 
   // 差距⑤(2026-10-30):id → turnOrdinal 投影(口径见 @/lib/turn-deeplink)。
   // 吃全量 messages(不受呈现过滤影响),续算不被打断。
